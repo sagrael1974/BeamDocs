@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "442110758406",
+    "project_id": "pdfscanner-c33ea",
+    "storage_bucket": "pdfscanner-c33ea.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:442110758406:android:acc778d7c3eab770c4fd87",
+        "android_client_info": {
+          "package_name": "com.rafaelpaula.beamdocs"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDUNaAnKfGlOF4Mlowx1p_tlGZ8SWpTclA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

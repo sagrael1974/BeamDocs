@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.BeamDocs" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Alias for compatibility -->
+    <style name="Theme.ScannerApp" parent="Theme.BeamDocs" />
+</resources>

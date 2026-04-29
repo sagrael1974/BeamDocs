@@ -1,0 +1,49 @@
+package com.rafaelpaula.beamdocs.core.di
+
+import android.content.Context
+import androidx.room.Room
+import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DatabaseModule {
+
+    @Provides
+    @Singleton
+    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
+        Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            "scanner_db"
+        ).build()
+
+    @Provides
+    fun provideDocumentsDao(db: AppDatabase): DocumentsDao = db.documentsDao()
+
+    @Provides
+    @Singleton
+    fun providePdfFileManager(@ApplicationContext context: Context): PdfFileManager =
+        PdfFileManager(context)
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentsRepository(
+        impl: DocumentsRepositoryImpl
+    ): DocumentsRepository
+}

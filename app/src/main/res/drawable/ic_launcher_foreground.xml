@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Document Base Drop Shadow -->
+    <path android:fillColor="#33000000"
+          android:pathData="M44,28 L60,28 L72,40 L72,70 C72,72.2 70.2,74 68,74 L44,74 C41.8,74 40,72.2 40,70 L40,32 C40,29.8 41.8,28 44,28 Z" />
+
+    <!-- Document Base -->
+    <path android:fillColor="#FFFFFF"
+          android:pathData="M42,26 L58,26 L70,38 L70,68 C70,70.2 68.2,72 66,72 L42,72 C39.8,72 38,70.2 38,68 L38,30 C38,27.8 39.8,26 42,26 Z" />
+          
+    <!-- Document Fold -->
+    <path android:fillColor="#D8E2E8"
+          android:pathData="M58,26 L58,36 C58,37.1 58.9,38 60,38 L70,38 Z" />
+
+    <!-- Document Lines -->
+    <path android:strokeColor="#18D3B7"
+          android:strokeWidth="3"
+          android:strokeLineCap="round"
+          android:pathData="M46,44 L62,44 M46,52 L62,52 M46,60 L56,60" />
+
+    <!-- Scanner Beam Drop Shadow -->
+    <path android:strokeColor="#44000000"
+          android:strokeWidth="4"
+          android:strokeLineCap="round"
+          android:pathData="M24,56 L84,56" />
+
+    <!-- Scanner Beam -->
+    <path android:strokeColor="#FFFFFF"
+          android:strokeWidth="4"
+          android:strokeLineCap="round"
+          android:pathData="M24,54 L84,54" />
+
+    <!-- Viewfinder Brackets -->
+    <path android:strokeColor="#FFFFFF"
+          android:strokeWidth="3"
+          android:strokeLineCap="round"
+          android:fillColor="#00000000"
+          android:pathData="
+              M 40 30 L 34 30 C 31.8 30 30 31.8 30 34 L 30 40
+              M 68 30 L 74 30 C 76.2 30 78 31.8 78 34 L 78 40
+              M 40 78 L 34 78 C 31.8 78 30 76.2 30 74 L 30 68
+              M 68 78 L 74 78 C 76.2 78 78 76.2 78 74 L 78 68" />
+</vector>

@@ -1,0 +1,57 @@
+package com.rafaelpaula.beamdocs.documents.data.repository
+
+import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.data.local.toDomain
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+
+class DocumentsRepositoryImpl @Inject constructor(
+    private val dao: DocumentsDao,
+    private val pdfFileManager: PdfFileManager
+) : DocumentsRepository {
+
+    override fun getDocuments(): Flow<List<DocumentItem>> =
+        dao.getAll().map { list -> list.map { it.toDomain() } }
+
+    override suspend fun getDocument(id: Long): DocumentItem? =
+        dao.getById(id)?.toDomain()
+
+    override suspend fun saveDocument(
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int
+    ): Long {
+        val entity = DocumentEntity(
+            fileName = fileName,
+            fileUri = fileUri,
+            thumbnailUri = thumbnailUri,
+            createdAt = System.currentTimeMillis(),
+            pageCount = pageCount
+        )
+        return dao.insert(entity)
+    }
+
+    override suspend fun renameDocument(id: Long, newName: String) {
+        val entity = dao.getById(id) ?: return
+        val renamedFile = pdfFileManager.renameFile(entity.fileUri, newName)
+        dao.update(
+            entity.copy(
+                fileName = newName,
+                fileUri = renamedFile ?: entity.fileUri
+            )
+        )
+    }
+
+    override suspend fun deleteDocument(id: Long) {
+        val entity = dao.getById(id) ?: return
+        pdfFileManager.deleteFile(entity.fileUri)
+        entity.thumbnailUri?.let { pdfFileManager.deleteFile(it) }
+        dao.deleteById(id)
+    }
+}

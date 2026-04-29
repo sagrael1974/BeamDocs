@@ -1,0 +1,13 @@
+package com.rafaelpaula.beamdocs.documents.ui.detail
+
+/**
+ * All user actions from DocumentDetailScreen funneled through a single sealed class.
+ */
+sealed class DocumentDetailAction {
+    data object BackClick : DocumentDetailAction()
+    data object OpenPdfClick : DocumentDetailAction()
+    data object ShareClick : DocumentDetailAction()
+    data class RenameConfirm(val newName: String) : DocumentDetailAction()
+    data object DeleteClick : DocumentDetailAction()
+    data object DeleteOrphanClick : DocumentDetailAction()
+}

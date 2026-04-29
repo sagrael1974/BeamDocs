@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Document Base Hollow -->
+    <path android:strokeColor="#000000"
+          android:strokeWidth="3"
+          android:fillColor="#00000000"
+          android:pathData="M42,26 L58,26 L70,38 L70,68 C70,70.2 68.2,72 66,72 L42,72 C39.8,72 38,70.2 38,68 L38,30 C38,27.8 39.8,26 42,26 Z" />
+          
+    <!-- Document Fold -->
+    <path android:strokeColor="#000000"
+          android:strokeWidth="3"
+          android:fillColor="#00000000"
+          android:pathData="M58,26 L58,38 L70,38" />
+
+    <!-- Document Lines -->
+    <path android:strokeColor="#000000"
+          android:strokeWidth="3"
+          android:strokeLineCap="round"
+          android:pathData="M46,44 L62,44 M46,52 L62,52 M46,60 L56,60" />
+
+    <!-- Scanner Beam -->
+    <path android:strokeColor="#000000"
+          android:strokeWidth="4"
+          android:strokeLineCap="round"
+          android:pathData="M24,54 L84,54" />
+
+    <!-- Viewfinder Brackets -->
+    <path android:strokeColor="#000000"
+          android:strokeWidth="3"
+          android:strokeLineCap="round"
+          android:fillColor="#00000000"
+          android:pathData="
+              M 40 30 L 34 30 C 31.8 30 30 31.8 30 34 L 30 40
+              M 68 30 L 74 30 C 76.2 30 78 31.8 78 34 L 78 40
+              M 40 78 L 34 78 C 31.8 78 30 76.2 30 74 L 30 68
+              M 68 78 L 74 78 C 76.2 78 78 76.2 78 74 L 78 68" />
+</vector>

@@ -1,0 +1,15 @@
+package com.rafaelpaula.beamdocs.documents.ui.detail
+
+sealed class DocumentDetailUiState {
+    data object Loading : DocumentDetailUiState()
+    data class Success(val document: DocumentDetailUiModel) : DocumentDetailUiState()
+    data object FileNotFound : DocumentDetailUiState()
+    data class Error(val message: String) : DocumentDetailUiState()
+}
+
+sealed class DocumentDetailEvent {
+    data object NavigateBack : DocumentDetailEvent()
+    data class ShareDocument(val uiModel: DocumentDetailUiModel) : DocumentDetailEvent()
+    data class OpenDocument(val uiModel: DocumentDetailUiModel) : DocumentDetailEvent()
+    data class ShowError(val message: String) : DocumentDetailEvent()
+}

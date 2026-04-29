@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Documents Screen -->
+    <string name="documents_title">Dokumente</string>
+    <string name="scan_button">Dokument scannen</string>
+    <string name="scan_first_document">Scanne dein erstes Dokument</string>
+    <string name="no_documents_title">Noch keine Dokumente</string>
+    <string name="no_documents_message">Tippe auf den Button unten, um dein erstes Dokument zu scannen.</string>
+    <string name="loading">Wird geladen…</string>
+    <string name="saving">Wird gespeichert…</string>
+
+    <!-- Document Detail -->
+    <string name="open_pdf">PDF öffnen</string>
+    <string name="share">Teilen</string>
+    <string name="rename">Umbenennen</string>
+    <string name="delete">Löschen</string>
+    <plurals name="page_count">
+        <item quantity="one">%d Seite</item>
+        <item quantity="other">%d Seiten</item>
+    </plurals>
+
+    <!-- Rename Dialog -->
+    <string name="rename_dialog_title">Dokument umbenennen</string>
+    <string name="rename_hint">Dokumentenname</string>
+    <string name="rename_empty_error">Der Name darf nicht leer sein.</string>
+
+    <!-- Delete Dialog -->
+    <string name="delete_confirm_title">Dokument löschen</string>
+    <string name="delete_confirm_message">Möchtest du dieses Dokument wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</string>
+    <string name="delete_entry">Eintrag löschen</string>
+
+    <!-- Actions -->
+    <string name="cancel">Abbrechen</string>
+    <string name="confirm">Bestätigen</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="back">Zurück</string>
+
+    <!-- Error Messages -->
+    <string name="error_scan_failed">Der Scan konnte nicht abgeschlossen werden. Bitte versuche es erneut.</string>
+    <string name="error_save_failed">Das PDF-Dokument konnte nicht gespeichert werden.</string>
+    <string name="error_share_failed">Keine App zum Teilen der Datei gefunden.</string>
+    <string name="error_file_missing">Die Dokumentendatei ist nicht verfügbar.</string>
+    <string name="error_no_storage">Nicht genügend Speicherplatz auf deinem Gerät.</string>
+    <string name="error_load_failed">Dokumente konnten nicht geladen werden.</string>
+    <string name="error_rename_failed">Das Dokument konnte nicht umbenannt werden.</string>
+    <string name="error_delete_failed">Das Dokument konnte nicht gelöscht werden.</string>
+
+    <!-- Content Descriptions (Accessibility) -->
+    <string name="cd_document_thumbnail">Dokumenten-Vorschau</string>
+    <string name="cd_scan_fab">Dokument scannen</string>
+    <string name="cd_delete_document">Dokument löschen</string>
+    <string name="cd_back_button">Zurückgehen</string>
+    <string name="cd_share_document">Dokument teilen</string>
+
+    <!-- Settings -->
+    <string name="settings">Einstellungen</string>
+    <string name="appearance">Erscheinungsbild</string>
+    <string name="theme">Design</string>
+    <string name="theme_system">Systemeinstellung</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="choose_theme">Design auswählen</string>
+    <string name="about">Über die App</string>
+    <string name="version">Version</string>
+    <string name="privacy_policy">Datenschutzerklärung</string>
+    <string name="privacy_policy_desc">Lies unsere Datenschutzerklärung</string>
+    <string name="rate_app">App bewerten</string>
+    <string name="rate_app_desc">Hinterlasse eine Bewertung bei Google Play</string>
+    <string name="cd_back">Zurück navigieren</string>
+</resources>
