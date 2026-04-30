@@ -26,7 +26,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         
         // Sync locale with preferences before setting content
-        androidx.lifecycle.lifecycleScope.launch {
+        lifecycleScope.launch {
             settingsRepository.languageFlow.collect { lang ->
                 val currentLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
                 val targetLocales = if (lang == "system") {
