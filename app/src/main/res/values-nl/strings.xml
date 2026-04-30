@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BeamDocs</string>
+    <string name="app_subtitle">PRIVÉ PDF-SCANNER</string>
+
+    <!-- Documents Screen -->
+    <string name="documents_title">Documenten</string>
+    <string name="scan_button">SCANNEN</string>
+    <string name="scan_first_document">Scan uw eerste document</string>
+    <string name="no_documents_title">Nog geen documenten</string>
+    <string name="no_documents_message">Tik op de knop hieronder om uw eerste document te scannen.</string>
+    <string name="loading">Laden…</string>
+    <string name="saving">Opslaan…</string>
+
+    <!-- Document Messages -->
+    <string name="document_saved">PDF opgeslagen</string>
+    <string name="document_deleted">Document verwijderd</string>
+
+    <!-- Document Detail -->
+    <string name="open_pdf">PDF openen</string>
+    <string name="share_pdf">PDF delen</string>
+    <string name="action_share">Delen</string>
+    <string name="share">Delen</string>
+    <string name="rename">Hernoemen</string>
+    <string name="delete">Verwijderen</string>
+    <string name="action_delete">Verwijderen</string>
+
+    <string name="recent_documents">Recente documenten</string>
+    <string name="all_documents">Alle documenten</string>
+    <string name="view_all">Alles bekijken</string>
+    <string name="modified_at">Gewijzigd op %s</string>
+    <plurals name="page_count">
+        <item quantity="one">%d pagina</item>
+        <item quantity="other">%d pagina\'s</item>
+    </plurals>
+
+    <!-- Rename Dialog -->
+    <string name="rename_dialog_title">Document hernoemen</string>
+    <string name="rename_hint">Documentnaam</string>
+    <string name="rename_empty_error">Naam mag niet leeg zijn.</string>
+
+    <!-- Delete Dialog -->
+    <string name="delete_confirm_title">Document verwijderen</string>
+    <string name="delete_confirm_message">Weet u zeker dat u dit document wilt verwijderen? Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="delete_entry">Item verwijderen</string>
+
+    <!-- Actions -->
+    <string name="cancel">Annuleren</string>
+    <string name="confirm">Bevestigen</string>
+    <string name="retry">Opnieuw proberen</string>
+    <string name="back">Terug</string>
+
+    <!-- Error Messages -->
+    <string name="error_scan_failed">Kan de scan niet voltooien. Probeer het opnieuw.</string>
+    <string name="error_save_failed">Kan het PDF-document niet opslaan.</string>
+    <string name="error_share_failed">Geen app gevonden om het bestand te delen.</string>
+    <string name="error_file_missing">Het documentbestand is niet beschikbaar.</string>
+    <string name="error_no_storage">Onvoldoende opslagruimte op uw apparaat.</string>
+    <string name="error_load_failed">Kan documenten niet laden.</string>
+    <string name="error_rename_failed">Kan het document niet hernoemen.</string>
+    <string name="error_delete_failed">Kan het document niet verwijderen.</string>
+    <string name="error_pro_limit_reached">Scannen van meerdere pagina\'s is een PRO-functie. Upgrade naar PRO om meer pagina\'s te scannen.</string>
+
+    <!-- Content Descriptions (Accessibility) -->
+    <string name="cd_document_thumbnail">Documentminiatuur</string>
+    <string name="cd_scan_fab">Document scannen</string>
+    <string name="cd_delete_document">Document verwijderen</string>
+    <string name="cd_back_button">Terug</string>
+    <string name="cd_share_document">Document delen</string>
+
+    <!-- Settings -->
+    <string name="settings">Instellingen</string>
+    <string name="appearance">Uiterlijk</string>
+    <string name="theme">Thema</string>
+    <string name="theme_system">Systeemstandaard</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+    <string name="choose_theme">Thema kiezen</string>
+    <string name="about">Over de app</string>
+    <string name="version">Versie</string>
+    <string name="privacy_policy">Privacybeleid</string>
+    <string name="privacy_policy_desc">Lees ons privacybeleid</string>
+    <string name="rate_app">App beoordelen</string>
+    <string name="rate_app_desc">Laat een review achter op Google Play</string>
+    <string name="cd_back">Terug</string>
+    <string name="premium_status">Premium status</string>
+    <string name="premium_free">Gratis versie</string>
+    <string name="premium_pro">PRO-versie (Onbeperkt scannen)</string>
+    <string name="upgrade_to_pro">Upgrade naar PRO</string>
+
+    <!-- Paywall -->
+    <string name="paywall_title">Scan meerdere pagina\'s\nin één PDF</string>
+    <string name="paywall_benefit_multi">Combineer uw bonnen in één PDF</string>
+    <string name="paywall_benefit_fast">Verstuur schone documenten in seconden</string>
+    <string name="paywall_benefit_private">Blijf privé — alles blijft op uw apparaat</string>
+    <string name="paywall_cta">Ontgrendel PRO – Scan zonder limieten</string>
+    <string name="paywall_footer">Eenmalige aankoop • Geen abonnement</string>
+    <string name="paywall_free_limit">GRATIS: Limiet van 1 pagina</string>
+    <string name="paywall_pro_unlimited">PRO: Onbeperkt aantal pagina\'s</string>
+
+    <!-- Upsell -->
+    <string name="upsell_snackbar_message">Meerdere pagina\'s? Scan ze in één PDF.</string>
+    <string name="upsell_snackbar_action">PRO</string>
+
+    <!-- Sorting -->
+    <string name="sort_title">Documenten sorteren</string>
+    <string name="sort_date_desc">Datum (Nieuwste)</string>
+    <string name="sort_date_asc">Datum (Oudste)</string>
+    <string name="sort_name_asc">Naam (A-Z)</string>
+    <string name="sort_name_desc">Naam (Z-A)</string>
+    <string name="sort_page_count">Aantal pagina\'s</string>
+
+    <!-- Empty State -->
+    <string name="empty_desk_title">Uw digitale bureau is leeg</string>
+    <string name="empty_desk_message">Begin met het scannen van uw documenten, bonnen of contracten om ze georganiseerd te houden.</string>
+
+    <!-- Language -->
+    <string name="language">Taal</string>
+    <string name="choose_language">Taal kiezen</string>
+    <string name="language_system">Systeem (standaard)</string>
+    <string name="language_en">English</string>
+    <string name="language_de">Deutsch</string>
+    <string name="language_pl">Polski</string>
+    <string name="language_fr">Français</string>
+    <string name="language_es">Español</string>
+    <string name="language_it">Italiano</string>
+    <string name="language_pt">Português</string>
+    <string name="language_nl">Nederlands</string>
+    <string name="language_desc">Gebruikt standaard de taal van uw apparaat</string>
+</resources>

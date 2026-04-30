@@ -128,6 +128,11 @@ fun SettingsScreen(
                         "en" -> stringResource(R.string.language_en)
                         "de" -> stringResource(R.string.language_de)
                         "pl" -> stringResource(R.string.language_pl)
+                        "fr" -> stringResource(R.string.language_fr)
+                        "es" -> stringResource(R.string.language_es)
+                        "it" -> stringResource(R.string.language_it)
+                        "pt" -> stringResource(R.string.language_pt)
+                        "nl" -> stringResource(R.string.language_nl)
                         else -> stringResource(R.string.language_system)
                     },
                     onClick = { showLanguageDialog = true }
@@ -237,6 +242,11 @@ private fun LanguageDialog(
                 LanguageOption(stringResource(R.string.language_en), "en", currentLanguage, onLanguageSelected)
                 LanguageOption(stringResource(R.string.language_de), "de", currentLanguage, onLanguageSelected)
                 LanguageOption(stringResource(R.string.language_pl), "pl", currentLanguage, onLanguageSelected)
+                LanguageOption(stringResource(R.string.language_fr), "fr", currentLanguage, onLanguageSelected)
+                LanguageOption(stringResource(R.string.language_es), "es", currentLanguage, onLanguageSelected)
+                LanguageOption(stringResource(R.string.language_it), "it", currentLanguage, onLanguageSelected)
+                LanguageOption(stringResource(R.string.language_pt), "pt", currentLanguage, onLanguageSelected)
+                LanguageOption(stringResource(R.string.language_nl), "nl", currentLanguage, onLanguageSelected)
                 
                 Spacer(Modifier.height(16.dp))
                 Text(

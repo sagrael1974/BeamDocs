@@ -111,5 +111,10 @@
     <string name="language_en">English</string>
     <string name="language_de">Deutsch</string>
     <string name="language_pl">Polski</string>
+    <string name="language_fr">Français</string>
+    <string name="language_es">Español</string>
+    <string name="language_it">Italiano</string>
+    <string name="language_pt">Português</string>
+    <string name="language_nl">Nederlands</string>
     <string name="language_desc">Verwendet standardmäßig die Gerätesprache</string>
 </resources>

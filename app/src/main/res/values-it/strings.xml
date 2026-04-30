@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BeamDocs</string>
+    <string name="app_subtitle">SCANNER PDF PRIVATO</string>
+
+    <!-- Documents Screen -->
+    <string name="documents_title">Documenti</string>
+    <string name="scan_button">SCANSIONA</string>
+    <string name="scan_first_document">Scansiona il tuo primo documento</string>
+    <string name="no_documents_title">Nessun documento</string>
+    <string name="no_documents_message">Tocca il pulsante qui sotto per scansionare il tuo primo documento.</string>
+    <string name="loading">Caricamento…</string>
+    <string name="saving">Salvataggio…</string>
+
+    <!-- Document Messages -->
+    <string name="document_saved">PDF salvato</string>
+    <string name="document_deleted">Documento eliminato</string>
+
+    <!-- Document Detail -->
+    <string name="open_pdf">Apri PDF</string>
+    <string name="share_pdf">Condividi PDF</string>
+    <string name="action_share">Condividi</string>
+    <string name="share">Condividi</string>
+    <string name="rename">Rinomina</string>
+    <string name="delete">Elimina</string>
+    <string name="action_delete">Elimina</string>
+
+    <string name="recent_documents">Documenti recenti</string>
+    <string name="all_documents">Tutti i documenti</string>
+    <string name="view_all">Vedi tutto</string>
+    <string name="modified_at">Modificato il %s</string>
+    <plurals name="page_count">
+        <item quantity="one">%d pagina</item>
+        <item quantity="other">%d pagine</item>
+    </plurals>
+
+    <!-- Rename Dialog -->
+    <string name="rename_dialog_title">Rinomina documento</string>
+    <string name="rename_hint">Nome del documento</string>
+    <string name="rename_empty_error">Il nome non può essere vuoto.</string>
+
+    <!-- Delete Dialog -->
+    <string name="delete_confirm_title">Elimina documento</string>
+    <string name="delete_confirm_message">Sei sicuro di voler eliminare questo documento? L\'azione non può essere annullata.</string>
+    <string name="delete_entry">Elimina voce</string>
+
+    <!-- Actions -->
+    <string name="cancel">Annulla</string>
+    <string name="confirm">Conferma</string>
+    <string name="retry">Riprova</string>
+    <string name="back">Indietro</string>
+
+    <!-- Error Messages -->
+    <string name="error_scan_failed">Impossibile completare la scansione. Riprova.</string>
+    <string name="error_save_failed">Impossibile salvare il documento PDF.</string>
+    <string name="error_share_failed">Nessuna app trovata per condividere il file.</string>
+    <string name="error_file_missing">Il file del documento non è disponibile.</string>
+    <string name="error_no_storage">Spazio di archiviazione insufficiente sul dispositivo.</string>
+    <string name="error_load_failed">Impossibile caricare i documenti.</string>
+    <string name="error_rename_failed">Impossibile rinominare il documento.</string>
+    <string name="error_delete_failed">Impossibile eliminare il documento.</string>
+    <string name="error_pro_limit_reached">La scansione multipagina è una funzione PRO. Passa a PRO per scansionare più pagine.</string>
+
+    <!-- Content Descriptions (Accessibility) -->
+    <string name="cd_document_thumbnail">Miniatura del documento</string>
+    <string name="cd_scan_fab">Scansiona documento</string>
+    <string name="cd_delete_document">Elimina documento</string>
+    <string name="cd_back_button">Indietro</string>
+    <string name="cd_share_document">Condividi documento</string>
+
+    <!-- Settings -->
+    <string name="settings">Impostazioni</string>
+    <string name="appearance">Aspetto</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Predefinito di sistema</string>
+    <string name="theme_light">Chiaro</string>
+    <string name="theme_dark">Scuro</string>
+    <string name="choose_theme">Scegli tema</string>
+    <string name="about">Informazioni</string>
+    <string name="version">Versione</string>
+    <string name="privacy_policy">Informativa sulla privacy</string>
+    <string name="privacy_policy_desc">Leggi la nostra informativa sulla privacy</string>
+    <string name="rate_app">Valuta l\'app</string>
+    <string name="rate_app_desc">Lascia una recensione su Google Play</string>
+    <string name="cd_back">Torna indietro</string>
+    <string name="premium_status">Stato Premium</string>
+    <string name="premium_free">Versione gratuita</string>
+    <string name="premium_pro">Versione PRO (Scansioni illimitate)</string>
+    <string name="upgrade_to_pro">Passa a PRO</string>
+
+    <!-- Paywall -->
+    <string name="paywall_title">Scansiona più pagine\nin un unico PDF</string>
+    <string name="paywall_benefit_multi">Unisci le tue ricevute in un unico PDF</string>
+    <string name="paywall_benefit_fast">Invia documenti puliti in pochi secondi</string>
+    <string name="paywall_benefit_private">Resta privato — tutto rimane sul tuo dispositivo</string>
+    <string name="paywall_cta">Sblocca PRO – Scansiona senza limiti</string>
+    <string name="paywall_footer">Acquisto una tantum • Nessun abbonamento</string>
+    <string name="paywall_free_limit">GRATIS: Limite di 1 pagina</string>
+    <string name="paywall_pro_unlimited">PRO: Pagine illimitate</string>
+
+    <!-- Upsell -->
+    <string name="upsell_snackbar_message">Più pagine? Scansionale in un unico PDF.</string>
+    <string name="upsell_snackbar_action">PRO</string>
+
+    <!-- Sorting -->
+    <string name="sort_title">Ordina documenti</string>
+    <string name="sort_date_desc">Data (Recenti)</string>
+    <string name="sort_date_asc">Data (Meno recenti)</string>
+    <string name="sort_name_asc">Nome (A-Z)</string>
+    <string name="sort_name_desc">Nome (Z-A)</string>
+    <string name="sort_page_count">Numero di pagine</string>
+
+    <!-- Empty State -->
+    <string name="empty_desk_title">La tua scrivania digitale è vuota</string>
+    <string name="empty_desk_message">Inizia a scansionare i tuoi documenti, ricevute o contratti per tenerli organizzati.</string>
+
+    <!-- Language -->
+    <string name="language">Lingua</string>
+    <string name="choose_language">Scegli lingua</string>
+    <string name="language_system">Sistema (predefinita)</string>
+    <string name="language_en">English</string>
+    <string name="language_de">Deutsch</string>
+    <string name="language_pl">Polski</string>
+    <string name="language_fr">Français</string>
+    <string name="language_es">Español</string>
+    <string name="language_it">Italiano</string>
+    <string name="language_pt">Português</string>
+    <string name="language_nl">Nederlands</string>
+    <string name="language_desc">Usa la lingua del tuo dispositivo per impostazione predefinita</string>
+</resources>
