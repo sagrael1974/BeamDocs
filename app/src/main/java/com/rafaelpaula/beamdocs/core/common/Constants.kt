@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.core.common
 
 object Constants {
     /** Default file name pattern for auto-naming scanned documents. */
-    const val DEFAULT_FILE_NAME_PATTERN = "'Scan_'yyyy-MM-dd_HH-mm"
+    const val DEFAULT_FILE_NAME_PATTERN = "'BeamDocs_'dd_MMM_HH-mm"
     const val PDF_EXTENSION = ".pdf"
     const val THUMBNAIL_EXTENSION = ".jpg"
     const val DOCUMENTS_DIR = "Documents"
