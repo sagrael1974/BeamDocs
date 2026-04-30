@@ -211,6 +211,8 @@ fun SettingsScreen(
                         LocaleListCompat.forLanguageTags(lang)
                     }
                     AppCompatDelegate.setApplicationLocales(appLocale)
+                    // Force recreate for immediate feedback
+                    (context as? Activity)?.recreate()
                     showLanguageDialog = false
                 },
                 onDismiss = { showLanguageDialog = false }
