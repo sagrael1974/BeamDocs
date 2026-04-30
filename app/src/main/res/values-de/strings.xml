@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Documents Screen -->
-    <string name="documents_title">Dokumente</string>
-    <string name="scan_button">SCAN</string>
-    <string name="scan_first_document">Scanne dein erstes Dokument</string>
-    <string name="no_documents_title">Noch keine Dokumente</string>
-    <string name="no_documents_message">Tippe auf den Button unten, um dein erstes Dokument zu scannen.</string>
+    <string name="app_name">BeamDocs</string>
+    <string name="app_subtitle">PRIVATER PDF-SCANNER</string>
+    <string name="recent_documents">Zuletzt verwendete Dokumente</string>
+    <string name="all_documents">Alle Dokumente</string>
+    <string name="view_all">Alle anzeigen</string>
+    <string name="modified_at">Geändert am %s</string>
     <string name="loading">Wird geladen…</string>
     <string name="saving">Wird gespeichert…</string>
+
+    <!-- Error Codes used in UI -->
+    <string name="error_pro_limit_reached">Mehrseitiges Scannen jest eine PRO-Funktion. Upgrade auf PRO, um mehr Seiten zu scannen.</string>
+    <string name="error_no_storage">Nicht genügend Speicherplatz auf dem Gerät.</string>
+    <string name="error_scan_failed">Scan fehlgeschlagen. Bitte erneut versuchen.</string>
+    <string name="error_save_failed">PDF konnte nicht gespeichert werden.</string>
 
     <!-- Document Detail -->
     <string name="open_pdf">PDF öffnen</string>
