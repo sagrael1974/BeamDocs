@@ -86,34 +86,18 @@ fun DocumentsRoute(
     LaunchedEffect(scanState) {
         when (val s = scanState) {
             is ScanUiState.Success -> {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) // Light haptic for save
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 
-                onNavigateToDetail(s.documentId)
-                
-                // Smart Upsell Logic
-                if (!isPro) {
-                    if (scanCount == 1) {
-                        // First scan completed -> High priority trigger
-                        onNavigateToPaywall("first_scan_completed")
-                    } else if (scanCount % 3 == 0) {
-                        // Regular frequency upsell
-                        viewModel.trackUpsellShown("upsell_snackbar")
-                        val result = snackbarHostState.showSnackbar(
-                            message = context.getString(R.string.upsell_snackbar_message),
-                            actionLabel = context.getString(R.string.upsell_snackbar_action),
-                            duration = SnackbarDuration.Long
-                        )
-                        if (result == SnackbarResult.ActionPerformed) {
-                            viewModel.trackUpsellClicked("upsell_snackbar")
-                            onNavigateToPaywall("upsell_snackbar")
-                        }
-                    } else {
-                        snackbarHostState.showSnackbar(context.getString(R.string.document_saved))
-                    }
+                // Smart Upsell Logic - decides where to go
+                if (!isPro && (scanCount == 1 || (scanCount > 0 && scanCount % 3 == 0))) {
+                    // Show Paywall instead of Detail for specific triggers
+                    onNavigateToPaywall(if (scanCount == 1) "first_scan_completed" else "regular_upsell")
                 } else {
-                    snackbarHostState.showSnackbar(context.getString(R.string.document_saved))
+                    // Normal flow: Go to Detail
+                    onNavigateToDetail(s.documentId)
                 }
                 
+                snackbarHostState.showSnackbar(context.getString(R.string.document_saved))
                 scanViewModel.resetState()
             }
             is ScanUiState.Error -> {
