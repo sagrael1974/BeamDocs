@@ -18,7 +18,7 @@ fun NavGraph() {
     // Debug navigation stack
     androidx.compose.runtime.DisposableEffect(navController) {
         val listener = androidx.navigation.NavController.OnDestinationChangedListener { controller, _, _ ->
-            android.util.Log.d("NAV_STACK", "Stack: ${controller.backQueue.map { it.destination.route }}")
+            android.util.Log.d("NAV_STACK", "Stack: ${controller.currentBackStack.value.map { it.destination.route }}")
         }
         navController.addOnDestinationChangedListener(listener)
         onDispose {
