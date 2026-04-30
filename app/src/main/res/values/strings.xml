@@ -115,4 +115,13 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Your digital desk is empty</string>
     <string name="empty_desk_message">Start scanning your documents, receipts or contracts to keep them organized.</string>
+
+    <!-- Language -->
+    <string name="language">Language</string>
+    <string name="choose_language">Choose language</string>
+    <string name="language_system">System (default)</string>
+    <string name="language_en">English</string>
+    <string name="language_de">Deutsch</string>
+    <string name="language_pl">Polski</string>
+    <string name="language_desc">Uses your device language by default</string>
 </resources>

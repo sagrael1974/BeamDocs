@@ -101,4 +101,13 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer</string>
     <string name="empty_desk_message">Scanne Dokumente, Quittungen oder Verträge, um sie zu organisieren.</string>
+
+    <!-- Language -->
+    <string name="language">Sprache</string>
+    <string name="choose_language">Sprache wählen</string>
+    <string name="language_system">System (Standard)</string>
+    <string name="language_en">English</string>
+    <string name="language_de">Deutsch</string>
+    <string name="language_pl">Polski</string>
+    <string name="language_desc">Verwendet standardmäßig die Gerätesprache</string>
 </resources>

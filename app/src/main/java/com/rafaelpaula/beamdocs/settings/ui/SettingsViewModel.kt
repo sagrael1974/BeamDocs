@@ -32,9 +32,22 @@ class SettingsViewModel @Inject constructor(
             initialValue = false
         )
 
+    val language: StateFlow<String> = repository.languageFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = "system"
+        )
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             repository.setThemeMode(mode)
+        }
+    }
+
+    fun setLanguage(lang: String) {
+        viewModelScope.launch {
+            repository.setLanguage(lang)
         }
     }
 

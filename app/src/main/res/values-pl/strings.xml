@@ -114,4 +114,13 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Twoje cyfrowe biurko jest puste</string>
     <string name="empty_desk_message">Zacznij skanować dokumenty, paragony lub umowy, aby utrzymać w nich porządek.</string>
+
+    <!-- Language -->
+    <string name="language">Język</string>
+    <string name="choose_language">Wybierz język</string>
+    <string name="language_system">Systemowy (domyślny)</string>
+    <string name="language_en">English</string>
+    <string name="language_de">Deutsch</string>
+    <string name="language_pl">Polski</string>
+    <string name="language_desc">Domyślnie używa języka Twojego urządzenia</string>
 </resources>

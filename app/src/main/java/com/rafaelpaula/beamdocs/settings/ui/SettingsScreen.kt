@@ -13,7 +13,10 @@ import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.StarRate
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
+import androidx.core.os.LocaleListCompat
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,11 +38,14 @@ fun SettingsRoute(
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
     
     SettingsScreen(
         themeMode = themeMode,
         isPro = isPro,
+        currentLanguage = language,
         onThemeChanged = viewModel::setThemeMode,
+        onLanguageChanged = viewModel::setLanguage,
         onProStatusChanged = viewModel::setProStatus,
         onUpgradeClick = { onNavigateToPaywall("settings") },
         onNavigateBack = onNavigateBack
@@ -51,13 +57,16 @@ fun SettingsRoute(
 fun SettingsScreen(
     themeMode: ThemeMode,
     isPro: Boolean,
+    currentLanguage: String,
     onThemeChanged: (ThemeMode) -> Unit,
+    onLanguageChanged: (String) -> Unit,
     onProStatusChanged: (Boolean) -> Unit,
     onUpgradeClick: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     var showThemeDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
     var versionTapCount by remember { mutableIntStateOf(0) }
 
     Scaffold(
@@ -108,6 +117,19 @@ fun SettingsScreen(
                         ThemeMode.DARK -> stringResource(R.string.theme_dark)
                     },
                     onClick = { showThemeDialog = true }
+                )
+            }
+            item {
+                SettingsItem(
+                    icon = Icons.Default.Translate,
+                    title = stringResource(R.string.language),
+                    subtitle = when (currentLanguage) {
+                        "en" -> stringResource(R.string.language_en)
+                        "de" -> stringResource(R.string.language_de)
+                        "pl" -> stringResource(R.string.language_pl)
+                        else -> stringResource(R.string.language_system)
+                    },
+                    onClick = { showLanguageDialog = true }
                 )
             }
             item { Divider(Modifier.padding(vertical = 8.dp)) }
@@ -177,6 +199,74 @@ fun SettingsScreen(
                 onDismiss = { showThemeDialog = false }
             )
         }
+
+        if (showLanguageDialog) {
+            LanguageDialog(
+                currentLanguage = currentLanguage,
+                onLanguageSelected = { lang ->
+                    onLanguageChanged(lang)
+                    val appLocale: LocaleListCompat = if (lang == "system") {
+                        LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        LocaleListCompat.forLanguageTags(lang)
+                    }
+                    AppCompatDelegate.setApplicationLocales(appLocale)
+                    showLanguageDialog = false
+                },
+                onDismiss = { showLanguageDialog = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguageDialog(
+    currentLanguage: String,
+    onLanguageSelected: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.choose_language)) },
+        text = {
+            Column {
+                LanguageOption(stringResource(R.string.language_system), "system", currentLanguage, onLanguageSelected)
+                LanguageOption(stringResource(R.string.language_en), "en", currentLanguage, onLanguageSelected)
+                LanguageOption(stringResource(R.string.language_de), "de", currentLanguage, onLanguageSelected)
+                LanguageOption(stringResource(R.string.language_pl), "pl", currentLanguage, onLanguageSelected)
+                
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.language_desc),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                )
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun LanguageOption(
+    label: String,
+    tag: String,
+    currentTag: String,
+    onSelected: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSelected(tag) }
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = tag == currentTag, onClick = { onSelected(tag) })
+        Spacer(Modifier.width(8.dp))
+        Text(label)
     }
 }
 
