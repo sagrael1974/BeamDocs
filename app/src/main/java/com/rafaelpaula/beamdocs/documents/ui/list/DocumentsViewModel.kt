@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -53,10 +54,14 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
+    private val _events = kotlinx.coroutines.flow.MutableSharedFlow<DocumentsEvent>()
+    val events = _events.asSharedFlow()
+
     private fun deleteDocument(id: Long) {
         viewModelScope.launch {
             try {
                 repository.deleteDocument(id)
+                _events.emit(DocumentsEvent.DocumentDeleted)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "delete_document_failed")
                 _uiState.value = DocumentsUiState.Error("Nie udało się usunąć dokumentu.")
@@ -68,4 +73,8 @@ class DocumentsViewModel @Inject constructor(
         _uiState.value = DocumentsUiState.Loading
         observeDocuments()
     }
+}
+
+sealed class DocumentsEvent {
+    object DocumentDeleted : DocumentsEvent()
 }

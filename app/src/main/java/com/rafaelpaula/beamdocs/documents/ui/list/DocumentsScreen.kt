@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,8 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.animation.Crossfade
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +51,7 @@ fun DocumentsRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val haptic = LocalHapticFeedback.current
 
     val scanLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
@@ -57,10 +62,13 @@ fun DocumentsRoute(
     LaunchedEffect(scanState) {
         when (val s = scanState) {
             is ScanUiState.Success -> {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) // Light haptic for save
+                snackbarHostState.showSnackbar(context.getString(R.string.document_saved))
                 onNavigateToDetail(s.documentId)
                 scanViewModel.resetState()
             }
             is ScanUiState.Error -> {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress) // Heavy for error
                 val errorMessage = if (s.message == "ERROR_NO_STORAGE") {
                     context.getString(R.string.error_no_storage)
                 } else {
@@ -73,18 +81,34 @@ fun DocumentsRoute(
         }
     }
 
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is DocumentsEvent.DocumentDeleted -> {
+                    snackbarHostState.showSnackbar(context.getString(R.string.document_deleted))
+                }
+            }
+        }
+    }
+
     DocumentsScreen(
         uiState = uiState,
         scanState = scanState,
         snackbarHostState = snackbarHostState,
         onAction = { action ->
             when (action) {
-                is DocumentsAction.ScanClick ->
+                is DocumentsAction.ScanClick -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     scanViewModel.startScan(context as Activity, scanLauncher)
+                }
                 is DocumentsAction.DocumentClick ->
                     onNavigateToDetail(action.id)
                 is DocumentsAction.SettingsClick ->
                     onNavigateToSettings()
+                is DocumentsAction.DeleteClick -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.onAction(action)
+                }
                 else ->
                     viewModel.onAction(action)
             }
@@ -153,21 +177,23 @@ fun DocumentsScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            when (val state = uiState) {
-                is DocumentsUiState.Loading -> LoadingContent()
-                is DocumentsUiState.Empty ->
-                    EmptyContent(onScanClick = { onAction(DocumentsAction.ScanClick) })
-                is DocumentsUiState.Success ->
-                    DocumentsList(
-                        documents = state.documents,
-                        onDocumentClick = { onAction(DocumentsAction.DocumentClick(it)) },
-                        onDeleteClick = { deleteTargetId = it }
-                    )
-                is DocumentsUiState.Error ->
-                    ErrorContent(
-                        message = state.message,
-                        onRetryClick = { onAction(DocumentsAction.RetryClick) }
-                    )
+            Crossfade(targetState = uiState, label = "ui_state_crossfade") { state ->
+                when (state) {
+                    is DocumentsUiState.Loading -> LoadingContent()
+                    is DocumentsUiState.Empty ->
+                        EmptyContent(onScanClick = { onAction(DocumentsAction.ScanClick) })
+                    is DocumentsUiState.Success ->
+                        DocumentsList(
+                            documents = state.documents,
+                            onDocumentClick = { onAction(DocumentsAction.DocumentClick(it)) },
+                            onDeleteClick = { deleteTargetId = it }
+                        )
+                    is DocumentsUiState.Error ->
+                        ErrorContent(
+                            message = state.message,
+                            onRetryClick = { onAction(DocumentsAction.RetryClick) }
+                        )
+                }
             }
 
             if (scanState is ScanUiState.Saving) SavingOverlay()
@@ -210,7 +236,8 @@ private fun DocumentsList(
             DocumentCard(
                 document = doc,
                 onClick = { onDocumentClick(doc.id) },
-                onDeleteClick = { onDeleteClick(doc.id) }
+                onDeleteClick = { onDeleteClick(doc.id) },
+                modifier = Modifier.animateItem()
             )
         }
     }
@@ -220,10 +247,11 @@ private fun DocumentsList(
 private fun DocumentCard(
     document: DocumentUiModel,
     onClick: () -> Unit,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
@@ -302,13 +330,17 @@ private fun EmptyContent(onScanClick: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = Icons.Default.Description,
+            imageVector = Icons.Default.ImageSearch,
             contentDescription = null,
-            modifier = Modifier.size(80.dp),
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+            modifier = Modifier.size(100.dp),
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
         )
-        Spacer(Modifier.height(20.dp))
-        Text(stringResource(R.string.no_documents_title), style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = stringResource(R.string.no_documents_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground
+        )
         Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.no_documents_message),
@@ -316,11 +348,18 @@ private fun EmptyContent(onScanClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(28.dp))
-        Button(onClick = onScanClick, shape = RoundedCornerShape(50.dp)) {
+        Spacer(Modifier.height(32.dp))
+        Button(
+            onClick = onScanClick, 
+            shape = RoundedCornerShape(50.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+        ) {
             Icon(Icons.Default.CameraAlt, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.scan_first_document))
+            Text(
+                text = stringResource(R.string.scan_first_document),
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }

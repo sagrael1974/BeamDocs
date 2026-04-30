@@ -17,3 +17,9 @@ java_pid*.hprof
 
 # app level
 /app/build
+/app/release
+
+# keystore
+*.jks
+*.keystore
+beamdocs-keystore

@@ -11,6 +11,10 @@
     <string name="loading">Loading…</string>
     <string name="saving">Saving…</string>
 
+    <!-- Document Messages -->
+    <string name="document_saved">PDF saved</string>
+    <string name="document_deleted">Document deleted</string>
+
     <!-- Document Detail -->
     <string name="open_pdf">Open PDF</string>
     <string name="share">Share</string>
