@@ -74,4 +74,31 @@
     <string name="premium_status">Premium Status</string>
     <string name="premium_free">Kostenlose Version</string>
     <string name="premium_pro">Pro Version (Unbegrenztes Scannen)</string>
+    <string name="upgrade_to_pro">Upgrade auf PRO</string>
+
+    <!-- Paywall -->
+    <string name="paywall_title">Mehrere Seiten scannen\nin einem PDF</string>
+    <string name="paywall_benefit_multi">Belege in einem PDF kombinieren</string>
+    <string name="paywall_benefit_fast">Saubere Dokumente in Sekunden senden</string>
+    <string name="paywall_benefit_private">Privat bleiben – alles bleibt auf deinem Gerät</string>
+    <string name="paywall_cta">PRO freischalten – Ohne Limits scannen</string>
+    <string name="paywall_footer">Einmaliger Kauf • Kein Abo</string>
+    <string name="paywall_free_limit">FREE: 1 Seite Limit</string>
+    <string name="paywall_pro_unlimited">PRO: Unbegrenzte Seiten</string>
+
+    <!-- Upsell -->
+    <string name="upsell_snackbar_message">Mehrere Seiten? Scanne sie in einem PDF.</string>
+    <string name="upsell_snackbar_action">PRO</string>
+
+    <!-- Sorting -->
+    <string name="sort_title">Dokumente sortieren</string>
+    <string name="sort_date_desc">Datum (Neueste)</string>
+    <string name="sort_date_asc">Datum (Älteste)</string>
+    <string name="sort_name_asc">Name (A-Z)</string>
+    <string name="sort_name_desc">Name (Z-A)</string>
+    <string name="sort_page_count">Seitenanzahl</string>
+
+    <!-- Empty State -->
+    <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer</string>
+    <string name="empty_desk_message">Scanne Dokumente, Quittungen oder Verträge, um sie zu organisieren.</string>
 </resources>

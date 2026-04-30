@@ -121,7 +121,7 @@ fun PaywallScreen(
 
             // Header
             Text(
-                text = "Scan all pages\nin one go",
+                text = stringResource(R.string.paywall_title),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Bold,
                     lineHeight = 42.sp
@@ -149,7 +149,7 @@ fun PaywallScreen(
             ) {
                 ComparisonItem(
                     title = "FREE",
-                    subtitle = "1 page = 1 file",
+                    subtitle = stringResource(R.string.paywall_free_limit),
                     icon = Icons.Default.Description,
                     isPro = false
                 )
@@ -158,7 +158,7 @@ fun PaywallScreen(
 
                 ComparisonItem(
                     title = "PRO",
-                    subtitle = "5 pages = 1 PDF",
+                    subtitle = stringResource(R.string.paywall_pro_unlimited),
                     icon = Icons.Default.Layers,
                     isPro = true
                 )
@@ -167,9 +167,9 @@ fun PaywallScreen(
             Spacer(Modifier.height(56.dp))
 
             // Benefits
-            BenefitItem("Combine receipts into one PDF")
-            BenefitItem("Send clean documents in seconds")
-            BenefitItem("Stay organized automatically")
+            BenefitItem(stringResource(R.string.paywall_benefit_multi))
+            BenefitItem(stringResource(R.string.paywall_benefit_fast))
+            BenefitItem(stringResource(R.string.paywall_benefit_private))
 
             Spacer(Modifier.weight(1f))
             Spacer(Modifier.height(48.dp))
@@ -197,7 +197,7 @@ fun PaywallScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "Unlock PRO – Scan without limits",
+                        text = stringResource(R.string.paywall_cta),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = Color.White
                     )
@@ -208,7 +208,7 @@ fun PaywallScreen(
 
             // Footer
             Text(
-                text = "One-time purchase. No subscription.",
+                text = stringResource(R.string.paywall_footer),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.5f),
                 textAlign = TextAlign.Center

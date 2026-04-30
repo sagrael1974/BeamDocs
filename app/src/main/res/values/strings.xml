@@ -88,4 +88,31 @@
     <string name="premium_status">Premium Status</string>
     <string name="premium_free">Free Version</string>
     <string name="premium_pro">Pro Version (Unlimited Scanning)</string>
+    <string name="upgrade_to_pro">Upgrade to PRO</string>
+
+    <!-- Paywall -->
+    <string name="paywall_title">Scan multiple pages\nin one PDF</string>
+    <string name="paywall_benefit_multi">Combine receipts into one PDF</string>
+    <string name="paywall_benefit_fast">Send clean documents in seconds</string>
+    <string name="paywall_benefit_private">Stay private — everything stays on your device</string>
+    <string name="paywall_cta">Unlock PRO – Scan without limits</string>
+    <string name="paywall_footer">One-time purchase • No subscription</string>
+    <string name="paywall_free_limit">FREE: 1 page limit</string>
+    <string name="paywall_pro_unlimited">PRO: Unlimited pages</string>
+
+    <!-- Upsell -->
+    <string name="upsell_snackbar_message">Got more pages? Scan them in one PDF.</string>
+    <string name="upsell_snackbar_action">PRO</string>
+
+    <!-- Sorting -->
+    <string name="sort_title">Sort documents</string>
+    <string name="sort_date_desc">Date (Newest)</string>
+    <string name="sort_date_asc">Date (Oldest)</string>
+    <string name="sort_name_asc">Name (A-Z)</string>
+    <string name="sort_name_desc">Name (Z-A)</string>
+    <string name="sort_page_count">Page Count</string>
+
+    <!-- Empty State -->
+    <string name="empty_desk_title">Your digital desk is empty</string>
+    <string name="empty_desk_message">Start scanning your documents, receipts or contracts to keep them organized.</string>
 </resources>

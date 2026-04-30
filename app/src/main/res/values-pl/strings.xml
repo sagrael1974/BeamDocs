@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BeamDocs</string>
+    <string name="app_subtitle">PRYWATNY SKANER PDF</string>
 
     <!-- Documents Screen -->
     <string name="documents_title">Dokumenty</string>
     <string name="scan_button">SKANUJ</string>
-    <string name="scan_first_document">Skanuj pierwszy dokument</string>
+    <string name="scan_first_document">Zeskanuj swój pierwszy dokument</string>
     <string name="no_documents_title">Brak dokumentów</string>
     <string name="no_documents_message">Dotknij przycisku poniżej, aby zeskanować swój pierwszy dokument.</string>
     <string name="loading">Ładowanie…</string>
@@ -25,13 +26,13 @@
 
     <string name="recent_documents">Ostatnie dokumenty</string>
     <string name="all_documents">Wszystkie dokumenty</string>
-    <string name="view_all">Zobacz wszystkie</string>
-    <string name="modified_at">Edytowano %s</string>
+    <string name="view_all">Zobacz wszystko</string>
+    <string name="modified_at">Zmodyfikowano %s</string>
     <plurals name="page_count">
         <item quantity="one">%d strona</item>
         <item quantity="few">%d strony</item>
         <item quantity="many">%d stron</item>
-        <item quantity="other">%d strony</item>
+        <item quantity="other">%d stron</item>
     </plurals>
 
     <!-- Rename Dialog -->
@@ -51,17 +52,18 @@
     <string name="back">Wróć</string>
 
     <!-- Error Messages -->
-    <string name="error_scan_failed">Nie udało się zakończyć skanowania. Spróbuj ponownie.</string>
+    <string name="error_scan_failed">Nie udało się ukończyć skanowania. Spróbuj ponownie.</string>
     <string name="error_save_failed">Nie udało się zapisać dokumentu PDF.</string>
     <string name="error_share_failed">Nie znaleziono aplikacji do udostępnienia pliku.</string>
     <string name="error_file_missing">Plik dokumentu jest niedostępny.</string>
-    <string name="error_no_storage">Brak miejsca w pamięci urządzenia.</string>
+    <string name="error_no_storage">Brak wolnego miejsca na urządzeniu.</string>
     <string name="error_load_failed">Nie udało się załadować dokumentów.</string>
     <string name="error_rename_failed">Nie udało się zmienić nazwy dokumentu.</string>
     <string name="error_delete_failed">Nie udało się usunąć dokumentu.</string>
+    <string name="error_pro_limit_reached">Skanowanie wielostronicowe to funkcja PRO. Przejdź na PRO, aby skanować więcej stron.</string>
 
     <!-- Content Descriptions (Accessibility) -->
-    <string name="cd_document_thumbnail">Miniatura dokumentu</string>
+    <string name="cd_document_thumbnail">Miniaturka dokumentu</string>
     <string name="cd_scan_fab">Skanuj dokument</string>
     <string name="cd_delete_document">Usuń dokument</string>
     <string name="cd_back_button">Wróć</string>
@@ -71,7 +73,7 @@
     <string name="settings">Ustawienia</string>
     <string name="appearance">Wygląd</string>
     <string name="theme">Motyw</string>
-    <string name="theme_system">Systemowy</string>
+    <string name="theme_system">Domyślny systemowy</string>
     <string name="theme_light">Jasny</string>
     <string name="theme_dark">Ciemny</string>
     <string name="choose_theme">Wybierz motyw</string>
@@ -82,4 +84,34 @@
     <string name="rate_app">Oceń aplikację</string>
     <string name="rate_app_desc">Zostaw opinię w Google Play</string>
     <string name="cd_back">Wróć</string>
+    <string name="premium_status">Status Premium</string>
+    <string name="premium_free">Wersja Darmowa</string>
+    <string name="premium_pro">Wersja Pro (Nielimitowane skanowanie)</string>
+    <string name="upgrade_to_pro">Przejdź na PRO</string>
+
+    <!-- Paywall -->
+    <string name="paywall_title">Skanuj wiele stron\nw jednym PDF</string>
+    <string name="paywall_benefit_multi">Łącz paragony w jeden plik PDF</string>
+    <string name="paywall_benefit_fast">Wysyłaj dokumenty w kilka sekund</string>
+    <string name="paywall_benefit_private">Zachowaj prywatność – wszystko zostaje na urządzeniu</string>
+    <string name="paywall_cta">Odblokuj PRO – Skanuj bez limitów</string>
+    <string name="paywall_footer">Jednorazowy zakup • Bez subskrypcji</string>
+    <string name="paywall_free_limit">FREE: Limit 1 strony</string>
+    <string name="paywall_pro_unlimited">PRO: Brak limitu stron</string>
+
+    <!-- Upsell -->
+    <string name="upsell_snackbar_message">Więcej stron? Zeskanuj je w jednym PDF.</string>
+    <string name="upsell_snackbar_action">PRO</string>
+
+    <!-- Sorting -->
+    <string name="sort_title">Sortuj dokumenty</string>
+    <string name="sort_date_desc">Data (Najnowsze)</string>
+    <string name="sort_date_asc">Data (Najstarsze)</string>
+    <string name="sort_name_asc">Nazwa (A-Z)</string>
+    <string name="sort_name_desc">Nazwa (Z-A)</string>
+    <string name="sort_page_count">Liczba stron</string>
+
+    <!-- Empty State -->
+    <string name="empty_desk_title">Twoje cyfrowe biurko jest puste</string>
+    <string name="empty_desk_message">Zacznij skanować dokumenty, paragony lub umowy, aby utrzymać w nich porządek.</string>
 </resources>

@@ -98,8 +98,8 @@ fun DocumentsRoute(
                         // Regular frequency upsell
                         viewModel.trackUpsellShown("upsell_snackbar")
                         val result = snackbarHostState.showSnackbar(
-                            message = "Got more pages? Scan them in one PDF.",
-                            actionLabel = "PRO",
+                            message = context.getString(R.string.upsell_snackbar_message),
+                            actionLabel = context.getString(R.string.upsell_snackbar_action),
                             duration = SnackbarDuration.Long
                         )
                         if (result == SnackbarResult.ActionPerformed) {
@@ -705,14 +705,14 @@ private fun EmptyContent(onScanClick: () -> Unit) {
         )
         Spacer(Modifier.height(24.dp))
         Text(
-            text = "Your digital desk is empty",
+            text = stringResource(R.string.empty_desk_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Start scanning your documents, receipts or contracts to keep them organized.",
+            text = stringResource(R.string.empty_desk_message),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -855,7 +855,7 @@ private fun RenameDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Rename document")
+                Text(stringResource(R.string.rename_dialog_title))
                 Spacer(Modifier.width(8.dp))
                 Surface(
                     color = Color(0xFF4F7CFF).copy(alpha = 0.2f),
@@ -875,14 +875,14 @@ private fun RenameDialog(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Document name") },
+                label = { Text(stringResource(R.string.rename_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
             Button(onClick = { onConfirm(name) }) {
-                Text("Save")
+                Text(stringResource(R.string.confirm))
             }
         },
         dismissButton = {
@@ -901,14 +901,14 @@ private fun SortDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sort documents") },
+        title = { Text(stringResource(R.string.sort_title)) },
         text = {
             Column {
-                SortOption("Date (Newest)", SortOrder.DATE_DESC, currentOrder, onOrderSelected)
-                SortOption("Date (Oldest)", SortOrder.DATE_ASC, currentOrder, onOrderSelected)
-                SortOption("Name (A-Z)", SortOrder.NAME_ASC, currentOrder, onOrderSelected)
-                SortOption("Name (Z-A)", SortOrder.NAME_DESC, currentOrder, onOrderSelected)
-                SortOption("Page Count", SortOrder.PAGE_COUNT_DESC, currentOrder, onOrderSelected)
+                SortOption(stringResource(R.string.sort_date_desc), SortOrder.DATE_DESC, currentOrder, onOrderSelected)
+                SortOption(stringResource(R.string.sort_date_asc), SortOrder.DATE_ASC, currentOrder, onOrderSelected)
+                SortOption(stringResource(R.string.sort_name_asc), SortOrder.NAME_ASC, currentOrder, onOrderSelected)
+                SortOption(stringResource(R.string.sort_name_desc), SortOrder.NAME_DESC, currentOrder, onOrderSelected)
+                SortOption(stringResource(R.string.sort_page_count), SortOrder.PAGE_COUNT_DESC, currentOrder, onOrderSelected)
             }
         },
         confirmButton = {},
