@@ -25,6 +25,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by settingsRepository.themeModeFlow.collectAsState(initial = ThemeMode.SYSTEM)
             
+            // Sync locale with preferences on startup
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                settingsRepository.languageFlow.collect { lang ->
+                    val currentLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
+                    val targetLocales = if (lang == "system") {
+                        androidx.core.os.LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        androidx.core.os.LocaleListCompat.forLanguageTags(lang)
+                    }
+                    
+                    if (currentLocales.toLanguageTags() != targetLocales.toLanguageTags()) {
+                        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(targetLocales)
+                    }
+                }
+            }
+            
             ScannerAppTheme(themeMode = themeMode) {
                 NavGraph()
             }
