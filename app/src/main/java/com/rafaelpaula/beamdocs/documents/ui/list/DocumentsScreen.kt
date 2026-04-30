@@ -86,6 +86,7 @@ fun DocumentsRoute(
     LaunchedEffect(scanState) {
         when (val s = scanState) {
             is ScanUiState.Success -> {
+                scanViewModel.resetState()
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 
                 // Smart Upsell Logic - decides where to go
@@ -98,7 +99,6 @@ fun DocumentsRoute(
                 }
                 
                 snackbarHostState.showSnackbar(context.getString(R.string.document_saved))
-                scanViewModel.resetState()
             }
             is ScanUiState.Error -> {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress) // Heavy for error

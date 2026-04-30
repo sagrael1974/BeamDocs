@@ -15,6 +15,17 @@ import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
 fun NavGraph() {
     val navController = rememberNavController()
 
+    // Debug navigation stack
+    androidx.compose.runtime.DisposableEffect(navController) {
+        val listener = androidx.navigation.NavController.OnDestinationChangedListener { controller, _, _ ->
+            android.util.Log.d("NAV_STACK", "Stack: ${controller.backQueue.map { it.destination.route }}")
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose {
+            navController.removeOnDestinationChangedListener(listener)
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = Routes.DOCUMENTS
@@ -22,13 +33,21 @@ fun NavGraph() {
         composable(Routes.DOCUMENTS) {
             DocumentsRoute(
                 onNavigateToDetail = { id ->
-                    navController.navigate(Routes.documentDetail(id))
+                    navController.navigate(Routes.documentDetail(id)) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
                 },
                 onNavigateToSettings = {
-                    navController.navigate(Routes.SETTINGS)
+                    navController.navigate(Routes.SETTINGS) {
+                        launchSingleTop = true
+                    }
                 },
                 onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source))
+                    navController.navigate(Routes.paywall(source)) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
                 }
             )
         }
