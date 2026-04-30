@@ -10,4 +10,5 @@ sealed class DocumentsAction {
     data class DeleteClick(val id: Long) : DocumentsAction()
     data object SettingsClick : DocumentsAction()
     data object RetryClick : DocumentsAction()
+    data class ShareClick(val document: DocumentUiModel) : DocumentsAction()
 }

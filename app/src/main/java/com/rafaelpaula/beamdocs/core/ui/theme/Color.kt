@@ -39,3 +39,27 @@ val SurfaceContainerHighDark = Color(0xFF262636)
 val ErrorRed = Color(0xFFFF5449)
 val ErrorRedContainer = Color(0xFF5C1916)
 val SuccessGreen = Color(0xFF4CAF82)
+
+// --- Tailwind Slate Palette (Dark Mode) ---
+val Slate900 = Color(0xFF0F172A)
+val Slate800 = Color(0xFF1E293B)
+val Slate700 = Color(0xFF334155)
+val Slate600 = Color(0xFF475569)
+val Slate300 = Color(0xFFCBD5E1)
+val Slate50 = Color(0xFFF8FAFC)
+
+// --- Tailwind Luminous Teal ---
+val Teal400 = Color(0xFF2DD4BF)
+val Teal600 = Color(0xFF0D9488)
+val Teal900 = Color(0xFF003737) // on-primary
+val TealContainer = Color(0xFFCCE8E7) // light teal for badges
+
+// --- Tailwind Light Mode Palette ---
+val LightBackground = Color(0xFFF8F9FA)
+val LightSurface = Color(0xFFF8F9FA)
+val LightSurfaceContainerLow = Color(0xFFF3F4F5)
+val LightSurfaceContainerHigh = Color(0xFFE7E8E9)
+val LightOnSurface = Color(0xFF191C1D)
+val LightOutlineVariant = Color(0xFFBEC9C8)
+val LightPrimary = Color(0xFF005050)
+val LightOnSurfaceVariant = Color(0xFF3E4948)

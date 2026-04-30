@@ -50,7 +50,8 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.RetryClick -> retry()
             is DocumentsAction.ScanClick,
             is DocumentsAction.DocumentClick,
-            is DocumentsAction.SettingsClick -> Unit // handled by Route
+            is DocumentsAction.SettingsClick,
+            is DocumentsAction.ShareClick -> Unit // handled by Route
         }
     }
 

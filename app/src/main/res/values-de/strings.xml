@@ -2,7 +2,7 @@
 <resources>
     <!-- Documents Screen -->
     <string name="documents_title">Dokumente</string>
-    <string name="scan_button">Dokument scannen</string>
+    <string name="scan_button">SCAN</string>
     <string name="scan_first_document">Scanne dein erstes Dokument</string>
     <string name="no_documents_title">Noch keine Dokumente</string>
     <string name="no_documents_message">Tippe auf den Button unten, um dein erstes Dokument zu scannen.</string>
@@ -11,9 +11,12 @@
 
     <!-- Document Detail -->
     <string name="open_pdf">PDF öffnen</string>
+    <string name="share_pdf">PDF teilen</string>
+    <string name="action_share">Teilen</string>
     <string name="share">Teilen</string>
     <string name="rename">Umbenennen</string>
     <string name="delete">Löschen</string>
+    <string name="action_delete">Löschen</string>
     <plurals name="page_count">
         <item quantity="one">%d Seite</item>
         <item quantity="other">%d Seiten</item>

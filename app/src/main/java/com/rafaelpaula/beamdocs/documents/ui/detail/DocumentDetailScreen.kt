@@ -276,7 +276,7 @@ private fun DetailContent(
         ) {
             Icon(Icons.Default.Share, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.share))
+            Text(stringResource(R.string.share_pdf))
         }
 
         // Secondary actions: Rename + Delete – visually separated

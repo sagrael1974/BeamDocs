@@ -7,51 +7,44 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Indigo60,
-    onPrimary = Neutral99,
-    primaryContainer = Indigo30,
-    onPrimaryContainer = Indigo90,
-    secondary = Violet50,
-    onSecondary = Neutral99,
-    secondaryContainer = Violet40,
-    onSecondaryContainer = Neutral95,
-    background = SurfaceDark,
-    onBackground = Neutral90,
-    surface = SurfaceContainerDark,
-    onSurface = Neutral90,
-    surfaceVariant = SurfaceContainerHighDark,
-    onSurfaceVariant = Neutral80,
+    primary = Teal400,
+    onPrimary = Teal900,
+    primaryContainer = Teal600,
+    onPrimaryContainer = TealContainer,
+    background = Slate900,
+    onBackground = Slate50,
+    surface = Slate900,
+    onSurface = Slate50,
+    surfaceVariant = Slate800,
+    onSurfaceVariant = Slate300,
+    outline = Slate600,
+    outlineVariant = Slate700,
     error = ErrorRed,
-    onError = Neutral99,
-    errorContainer = ErrorRedContainer,
-    onErrorContainer = Neutral90,
-    outline = Neutral40
+    onError = Color.White
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Indigo50,
-    onPrimary = Neutral99,
-    primaryContainer = Indigo90,
-    onPrimaryContainer = Indigo10,
-    secondary = Violet40,
-    onSecondary = Neutral99,
-    secondaryContainer = Indigo95,
-    onSecondaryContainer = Indigo20,
-    background = Neutral99,
-    onBackground = Neutral10,
-    surface = Neutral95,
-    onSurface = Neutral10,
-    surfaceVariant = Neutral90,
-    onSurfaceVariant = Neutral40,
+    primary = LightPrimary,
+    onPrimary = Color.White,
+    primaryContainer = TealContainer,
+    onPrimaryContainer = LightPrimary,
+    background = LightBackground,
+    onBackground = LightOnSurface,
+    surface = LightSurface,
+    onSurface = LightOnSurface,
+    surfaceVariant = LightSurfaceContainerLow,
+    onSurfaceVariant = LightOnSurfaceVariant,
+    outline = LightOnSurfaceVariant,
+    outlineVariant = LightOutlineVariant,
     error = ErrorRed,
-    onError = Neutral99,
-    outline = Neutral80
+    onError = Color.White
 )
 
 @Composable

@@ -14,10 +14,12 @@ data class DocumentUiModel(
     val displayName: String,      // fileName without .pdf – used in UI
     val formattedDate: String,
     val pageCount: Int,
-    val thumbnailUri: String?
+    val thumbnailUri: String?,
+    val fileUri: String,
+    val formattedSize: String
 )
 
-private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
+private val dateFormatter = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
 
 fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     id = id,
@@ -25,5 +27,18 @@ fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     displayName = fileName.removeSuffix(".pdf"),
     formattedDate = dateFormatter.format(Date(createdAt)),
     pageCount = pageCount,
-    thumbnailUri = thumbnailUri
+    thumbnailUri = thumbnailUri,
+    fileUri = fileUri,
+    formattedSize = formatFileSize(fileUri)
 )
+
+private fun formatFileSize(path: String): String {
+    val file = java.io.File(path)
+    if (!file.exists()) return "0 B"
+    val bytes = file.length()
+    return when {
+        bytes >= 1024 * 1024 -> "%.1f MB".format(bytes / (1024f * 1024f))
+        bytes >= 1024 -> "%.0f KB".format(bytes / 1024f)
+        else -> "$bytes B"
+    }
+}
