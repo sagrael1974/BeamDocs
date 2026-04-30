@@ -5,6 +5,8 @@ object Routes {
     const val SCAN = "scan"
     const val SETTINGS = "settings"
     const val DOCUMENT_DETAIL = "documentDetail/{id}"
+    const val PAYWALL = "paywall?source={source}"
 
     fun documentDetail(id: Long) = "documentDetail/$id"
+    fun paywall(source: String) = "paywall?source=$source"
 }

@@ -17,6 +17,29 @@ class SettingsRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     private val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
+    private val IS_PRO_KEY = androidx.datastore.preferences.core.booleanPreferencesKey("is_pro_unlocked")
+    private val SCAN_COUNT_KEY = androidx.datastore.preferences.core.intPreferencesKey("scan_count")
+
+    val isProUnlockedFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[IS_PRO_KEY] ?: false
+    }
+
+    suspend fun setProStatus(unlocked: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[IS_PRO_KEY] = unlocked
+        }
+    }
+
+    val scanCountFlow: Flow<Int> = context.dataStore.data.map { preferences ->
+        preferences[SCAN_COUNT_KEY] ?: 0
+    }
+
+    suspend fun incrementScanCount() {
+        context.dataStore.edit { preferences ->
+            val current = preferences[SCAN_COUNT_KEY] ?: 0
+            preferences[SCAN_COUNT_KEY] = current + 1
+        }
+    }
 
     val themeModeFlow: Flow<ThemeMode> = context.dataStore.data.map { preferences ->
         val themeName = preferences[THEME_MODE_KEY] ?: ThemeMode.SYSTEM.name

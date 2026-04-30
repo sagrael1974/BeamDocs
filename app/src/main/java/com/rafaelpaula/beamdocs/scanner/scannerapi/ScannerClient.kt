@@ -22,24 +22,22 @@ import javax.inject.Singleton
 @Singleton
 class ScannerClient @Inject constructor() {
 
-    private val options = GmsDocumentScannerOptions.Builder()
-        .setGalleryImportAllowed(false)
-        .setPageLimit(1)           // MVP: single-page scan
-        .setResultFormats(
-            GmsDocumentScannerOptions.RESULT_FORMAT_PDF
-        )
-        .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
-        .build()
-
     /**
      * Launch the ML Kit document scanner flow.
-     * [launcher] must be created with [rememberLauncherForActivityResult] using
-     * [ActivityResultContracts.StartIntentSenderForResult].
+     * [isPro] determines the page limit (1 for free, 30 for pro).
      */
     fun startScan(
         activity: Activity,
-        launcher: ActivityResultLauncher<IntentSenderRequest>
+        launcher: ActivityResultLauncher<IntentSenderRequest>,
+        isPro: Boolean
     ) {
+        val options = GmsDocumentScannerOptions.Builder()
+            .setGalleryImportAllowed(false)
+            .setPageLimit(if (isPro) 30 else 1)
+            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_PDF)
+            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+            .build()
+
         GmsDocumentScanning.getClient(options)
             .getStartScanIntent(activity)
             .addOnSuccessListener { intentSender ->

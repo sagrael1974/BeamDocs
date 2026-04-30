@@ -14,8 +14,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.ImageSearch
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -31,6 +33,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
@@ -38,9 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +48,12 @@ import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
 
 // ─────────────────────────────────────────────
 // Route – owns ViewModels, wires state & actions
@@ -56,12 +62,17 @@ import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 fun DocumentsRoute(
     onNavigateToDetail: (Long) -> Unit,
     onNavigateToSettings: () -> Unit,
+    onNavigateToPaywall: (String) -> Unit,
     viewModel: DocumentsViewModel = hiltViewModel(),
     scanViewModel: ScanViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
+    val scanCount by viewModel.scanCount.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
+    
     val snackbarHostState = remember { SnackbarHostState() }
     val haptic = LocalHapticFeedback.current
 
@@ -75,19 +86,47 @@ fun DocumentsRoute(
         when (val s = scanState) {
             is ScanUiState.Success -> {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) // Light haptic for save
-                snackbarHostState.showSnackbar(context.getString(R.string.document_saved))
+                
                 onNavigateToDetail(s.documentId)
+                
+                // Smart Upsell Logic
+                if (!isPro) {
+                    if (scanCount == 1) {
+                        // First scan completed -> High priority trigger
+                        onNavigateToPaywall("first_scan_completed")
+                    } else if (scanCount % 3 == 0) {
+                        // Regular frequency upsell
+                        viewModel.trackUpsellShown("upsell_snackbar")
+                        val result = snackbarHostState.showSnackbar(
+                            message = "Got more pages? Scan them in one PDF.",
+                            actionLabel = "PRO",
+                            duration = SnackbarDuration.Long
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.trackUpsellClicked("upsell_snackbar")
+                            onNavigateToPaywall("upsell_snackbar")
+                        }
+                    } else {
+                        snackbarHostState.showSnackbar(context.getString(R.string.document_saved))
+                    }
+                } else {
+                    snackbarHostState.showSnackbar(context.getString(R.string.document_saved))
+                }
+                
                 scanViewModel.resetState()
             }
             is ScanUiState.Error -> {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress) // Heavy for error
-                val errorMessage = if (s.message == "ERROR_NO_STORAGE") {
-                    context.getString(R.string.error_no_storage)
-                } else {
-                    s.message
+                val errorMessage = when (s.message) {
+                    "ERROR_NO_STORAGE" -> context.getString(R.string.error_no_storage)
+                    "ERROR_PRO_LIMIT" -> context.getString(R.string.error_pro_limit_reached)
+                    else -> s.message
                 }
                 snackbarHostState.showSnackbar(errorMessage)
                 scanViewModel.resetState()
+            }
+            is ScanUiState.RenameRequest -> {
+                // Handled in DocumentsScreen via state
             }
             else -> Unit
         }
@@ -106,9 +145,21 @@ fun DocumentsRoute(
     DocumentsScreen(
         uiState = uiState,
         scanState = scanState,
+        isPro = isPro,
+        sortOrder = sortOrder,
         snackbarHostState = snackbarHostState,
         onAction = { action ->
             when (action) {
+                is DocumentsAction.SortClick -> {
+                    if (isPro) {
+                        // Handled in DocumentsScreen locally for dialog
+                    } else {
+                        onNavigateToPaywall("advanced_sorting")
+                    }
+                }
+                is DocumentsAction.ChangeSortOrder -> {
+                    viewModel.setSortOrder(action.order)
+                }
                 is DocumentsAction.ScanClick -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     scanViewModel.startScan(context as Activity, scanLauncher)
@@ -137,6 +188,12 @@ fun DocumentsRoute(
                         // show error if needed
                     }
                 }
+                is DocumentsAction.ConfirmRename -> {
+                    scanViewModel.confirmSave(action.name, action.uri, action.pageCount)
+                }
+                is DocumentsAction.CancelScan -> {
+                    scanViewModel.resetState()
+                }
                 else ->
                     viewModel.onAction(action)
             }
@@ -153,10 +210,13 @@ fun DocumentsRoute(
 fun DocumentsScreen(
     uiState: DocumentsUiState,
     scanState: ScanUiState,
+    isPro: Boolean,
+    sortOrder: SortOrder,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onAction: (DocumentsAction) -> Unit
 ) {
     var deleteTargetId by remember { mutableStateOf<Long?>(null) }
+    var showSortDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -176,6 +236,16 @@ fun DocumentsScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { 
+                        if (isPro) showSortDialog = true 
+                        else onAction(DocumentsAction.SortClick) 
+                    }) {
+                        Icon(
+                            imageVector = if (isPro) Icons.Default.FilterList else Icons.Default.Lock,
+                            contentDescription = "Sort",
+                            tint = if (isPro) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                        )
+                    }
                     IconButton(onClick = { /* Search logic */ }) {
                         Icon(Icons.Default.Search, contentDescription = null)
                     }
@@ -250,6 +320,16 @@ fun DocumentsScreen(
             }
 
             if (scanState is ScanUiState.Saving) SavingOverlay()
+            
+            if (scanState is ScanUiState.RenameRequest) {
+                RenameDialog(
+                    defaultName = scanState.defaultName,
+                    onConfirm = { newName ->
+                        onAction(DocumentsAction.ConfirmRename(newName, scanState.pdfUri, scanState.pageCount))
+                    },
+                    onDismiss = { onAction(DocumentsAction.CancelScan) }
+                )
+            }
         }
     }
 
@@ -260,6 +340,27 @@ fun DocumentsScreen(
                 deleteTargetId = null
             },
             onDismiss = { deleteTargetId = null }
+        )
+    }
+
+    if (scanState is ScanUiState.RenameRequest) {
+        RenameDialog(
+            defaultName = scanState.defaultName,
+            onConfirm = { newName ->
+                onAction(DocumentsAction.ConfirmRename(newName, scanState.pdfUri, scanState.pageCount))
+            },
+            onDismiss = { onAction(DocumentsAction.CancelScan) }
+        )
+    }
+
+    if (showSortDialog) {
+        SortDialog(
+            currentOrder = sortOrder,
+            onOrderSelected = {
+                onAction(DocumentsAction.ChangeSortOrder(it))
+                showSortDialog = false
+            },
+            onDismiss = { showSortDialog = false }
         )
     }
 }
@@ -361,10 +462,22 @@ private fun RecentDocumentCard(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "scale")
+
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            ),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -479,10 +592,22 @@ private fun DocumentCard(
     onShareClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (isPressed) 0.97f else 1f, label = "scale")
+
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            ),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -580,16 +705,18 @@ private fun EmptyContent(onScanClick: () -> Unit) {
         )
         Spacer(Modifier.height(24.dp))
         Text(
-            text = stringResource(R.string.no_documents_title),
+            text = "Your digital desk is empty",
             style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.no_documents_message),
+            text = "Start scanning your documents, receipts or contracts to keep them organized.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp)
         )
         Spacer(Modifier.height(32.dp))
         Button(
@@ -622,18 +749,77 @@ private fun ErrorContent(message: String, onRetryClick: () -> Unit) {
 
 @Composable
 private fun LoadingContent() {
-    Column(
+    LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        userScrollEnabled = false
     ) {
-        CircularProgressIndicator()
-        Spacer(Modifier.height(16.dp))
-        Text(
-            stringResource(R.string.loading),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        items(5) {
+            DocumentCardSkeleton()
+        }
+    }
+}
+
+@Composable
+private fun DocumentCardSkeleton() {
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    val translateAnim by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1000f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmer_anim"
+    )
+
+    val shimmerColors = listOf(
+        MaterialTheme.colorScheme.surfaceVariant,
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        MaterialTheme.colorScheme.surfaceVariant,
+    )
+
+    val brush = Brush.linearGradient(
+        colors = shimmerColors,
+        start = androidx.compose.ui.geometry.Offset.Zero,
+        end = androidx.compose.ui.geometry.Offset(x = translateAnim, y = translateAnim)
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(brush)
+            )
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.6f)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(brush)
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.3f)
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(brush)
+                )
+            }
+        }
     }
 }
 
@@ -654,6 +840,101 @@ private fun SavingOverlay() {
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
+    }
+}
+
+@Composable
+private fun RenameDialog(
+    defaultName: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by remember { mutableStateOf(defaultName) }
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Rename document")
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    color = Color(0xFF4F7CFF).copy(alpha = 0.2f),
+                    shape = RoundedCornerShape(4.dp)
+                ) {
+                    Text(
+                        "PRO",
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF4F7CFF),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Document name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(name) }) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun SortDialog(
+    currentOrder: SortOrder,
+    onOrderSelected: (SortOrder) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sort documents") },
+        text = {
+            Column {
+                SortOption("Date (Newest)", SortOrder.DATE_DESC, currentOrder, onOrderSelected)
+                SortOption("Date (Oldest)", SortOrder.DATE_ASC, currentOrder, onOrderSelected)
+                SortOption("Name (A-Z)", SortOrder.NAME_ASC, currentOrder, onOrderSelected)
+                SortOption("Name (Z-A)", SortOrder.NAME_DESC, currentOrder, onOrderSelected)
+                SortOption("Page Count", SortOrder.PAGE_COUNT_DESC, currentOrder, onOrderSelected)
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun SortOption(
+    label: String,
+    order: SortOrder,
+    currentOrder: SortOrder,
+    onSelected: (SortOrder) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSelected(order) }
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = order == currentOrder, onClick = { onSelected(order) })
+        Spacer(Modifier.width(8.dp))
+        Text(label)
     }
 }
 

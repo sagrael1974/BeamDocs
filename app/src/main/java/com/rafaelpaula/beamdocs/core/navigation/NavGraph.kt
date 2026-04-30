@@ -9,6 +9,7 @@ import androidx.navigation.navArgument
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
+import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
 
 @Composable
 fun NavGraph() {
@@ -25,6 +26,9 @@ fun NavGraph() {
                 },
                 onNavigateToSettings = {
                     navController.navigate(Routes.SETTINGS)
+                },
+                onNavigateToPaywall = { source ->
+                    navController.navigate(Routes.paywall(source))
                 }
             )
         }
@@ -42,6 +46,20 @@ fun NavGraph() {
 
         composable(Routes.SETTINGS) {
             SettingsRoute(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToPaywall = { source ->
+                    navController.navigate(Routes.paywall(source))
+                }
+            )
+        }
+
+        composable(
+            route = Routes.PAYWALL,
+            arguments = listOf(navArgument("source") { defaultValue = "unknown" })
+        ) { backStackEntry ->
+            val source = backStackEntry.arguments?.getString("source") ?: "unknown"
+            PaywallRoute(
+                source = source,
                 onNavigateBack = { navController.popBackStack() }
             )
         }

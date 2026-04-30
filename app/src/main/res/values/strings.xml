@@ -58,6 +58,7 @@
     <string name="error_load_failed">Could not load documents.</string>
     <string name="error_rename_failed">Could not rename the document.</string>
     <string name="error_delete_failed">Could not delete the document.</string>
+    <string name="error_pro_limit_reached">Multi-page scanning is a PRO feature. Upgrade to scan more pages.</string>
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Document thumbnail</string>
@@ -84,4 +85,7 @@
     <string name="rate_app">Rate App</string>
     <string name="rate_app_desc">Leave a review on Google Play</string>
     <string name="cd_back">Navigate back</string>
+    <string name="premium_status">Premium Status</string>
+    <string name="premium_free">Free Version</string>
+    <string name="premium_pro">Pro Version (Unlimited Scanning)</string>
 </resources>

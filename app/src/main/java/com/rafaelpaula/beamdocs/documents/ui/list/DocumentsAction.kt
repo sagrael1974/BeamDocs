@@ -11,4 +11,8 @@ sealed class DocumentsAction {
     data object SettingsClick : DocumentsAction()
     data object RetryClick : DocumentsAction()
     data class ShareClick(val document: DocumentUiModel) : DocumentsAction()
+    data class ConfirmRename(val name: String, val uri: android.net.Uri, val pageCount: Int) : DocumentsAction()
+    data object CancelScan : DocumentsAction()
+    data object SortClick : DocumentsAction()
+    data class ChangeSortOrder(val order: SortOrder) : DocumentsAction()
 }

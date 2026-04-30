@@ -47,6 +47,7 @@
     <string name="error_load_failed">Dokumente konnten nicht geladen werden.</string>
     <string name="error_rename_failed">Das Dokument konnte nicht umbenannt werden.</string>
     <string name="error_delete_failed">Das Dokument konnte nicht gelöscht werden.</string>
+    <string name="error_pro_limit_reached">Mehrseitiges Scannen ist ein PRO-Feature. Upgrade erforderlich.</string>
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Dokumenten-Vorschau</string>
@@ -70,4 +71,7 @@
     <string name="rate_app">App bewerten</string>
     <string name="rate_app_desc">Hinterlasse eine Bewertung bei Google Play</string>
     <string name="cd_back">Zurück navigieren</string>
+    <string name="premium_status">Premium Status</string>
+    <string name="premium_free">Kostenlose Version</string>
+    <string name="premium_pro">Pro Version (Unbegrenztes Scannen)</string>
 </resources>

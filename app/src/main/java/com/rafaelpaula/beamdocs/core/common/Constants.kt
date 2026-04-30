@@ -1,8 +1,9 @@
 package com.rafaelpaula.beamdocs.core.common
 
 object Constants {
-    /** Default file name pattern for auto-naming scanned documents. */
-    const val DEFAULT_FILE_NAME_PATTERN = "'BeamDocs_'dd_MMM_HH-mm"
+    /** Default file name patterns for different tiers. */
+    const val PRO_FILE_NAME_PATTERN = "'Document_'dd_MMM_HH-mm"
+    const val FREE_FILE_NAME_PATTERN = "'Scan_'dd_MMM_HH-mm"
     const val PDF_EXTENSION = ".pdf"
     const val THUMBNAIL_EXTENSION = ".jpg"
     const val DOCUMENTS_DIR = "Documents"
@@ -19,6 +20,11 @@ object Constants {
         const val SHARE_CLICKED = "share_clicked"
         const val SHARE_COMPLETED = "share_completed"
         const val SHARE_FAILED = "share_failed"
+        const val PAYWALL_SHOWN = "paywall_shown"
+        const val PAYWALL_CLICKED = "paywall_clicked"
+        const val PAYWALL_DISMISSED = "paywall_dismissed"
+        const val UPSELL_SHOWN = "upsell_shown"
+        const val UPSELL_CLICKED = "upsell_clicked"
     }
 
     /** Analytics parameter keys */
@@ -27,6 +33,7 @@ object Constants {
         const val PAGE_COUNT = "page_count"
         const val ERROR_TYPE = "error_type"
         const val SOURCE_SCREEN = "source_screen"
+        const val PAYWALL_SOURCE = "paywall_source"
         const val RESULT = "result"
     }
 }

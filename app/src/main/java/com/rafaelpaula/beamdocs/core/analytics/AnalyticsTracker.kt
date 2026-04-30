@@ -49,6 +49,31 @@ class AnalyticsTracker @Inject constructor() {
             putString(Params.ERROR_TYPE, errorType)
         }
 
+    fun trackPaywallShown(source: String) =
+        logEvent(Events.PAYWALL_SHOWN, flowId = "system") {
+            putString(Params.PAYWALL_SOURCE, source)
+        }
+
+    fun trackPaywallClicked(source: String) =
+        logEvent(Events.PAYWALL_CLICKED, flowId = "system") {
+            putString(Params.PAYWALL_SOURCE, source)
+        }
+
+    fun trackPaywallDismissed(source: String) =
+        logEvent(Events.PAYWALL_DISMISSED, flowId = "system") {
+            putString(Params.PAYWALL_SOURCE, source)
+        }
+
+    fun trackUpsellShown(source: String) =
+        logEvent(Events.UPSELL_SHOWN, flowId = "system") {
+            putString(Params.PAYWALL_SOURCE, source)
+        }
+
+    fun trackUpsellClicked(source: String) =
+        logEvent(Events.UPSELL_CLICKED, flowId = "system") {
+            putString(Params.PAYWALL_SOURCE, source)
+        }
+
     private fun logEvent(
         name: String,
         flowId: String,

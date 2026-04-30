@@ -4,20 +4,51 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(
     private val repository: DocumentsRepository,
+    private val settingsRepository: SettingsRepository,
+    private val purchaseManager: PurchaseManager,
+    private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker
 ) : ViewModel() {
+
+    val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val isPro: StateFlow<Boolean> = purchaseManager.isProUnlockedFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun trackUpsellShown(source: String) {
+        analytics.trackUpsellShown(source)
+    }
+
+    fun trackUpsellClicked(source: String) {
+        analytics.trackUpsellClicked(source)
+    }
+
+    private val _sortOrder = MutableStateFlow(SortOrder.DATE_DESC)
+    val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
+
+    fun setSortOrder(order: SortOrder) {
+        if (isPro.value) {
+            _sortOrder.value = order
+        }
+    }
 
     private val _uiState = MutableStateFlow<DocumentsUiState>(DocumentsUiState.Loading)
     val uiState: StateFlow<DocumentsUiState> = _uiState.asStateFlow()
@@ -28,7 +59,20 @@ class DocumentsViewModel @Inject constructor(
 
     private fun observeDocuments() {
         viewModelScope.launch {
-            repository.getDocuments()
+            kotlinx.coroutines.flow.combine(
+                repository.getDocuments(),
+                sortOrder
+            ) { docs, order ->
+                val sortedDocs = when (order) {
+                    SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
+                    SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
+                    SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
+                    SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
+                    SortOrder.SIZE_DESC -> docs.sortedByDescending { it.pageCount } // Using pageCount as proxy for size for now
+                    SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
+                }
+                sortedDocs
+            }
                 .catch { e ->
                     errorTracker.logNonFatal(e, "documents_load_failed")
                     _uiState.value = DocumentsUiState.Error("Nie udało się załadować dokumentów.")
@@ -37,7 +81,6 @@ class DocumentsViewModel @Inject constructor(
                     _uiState.value = if (docs.isEmpty()) {
                         DocumentsUiState.Empty
                     } else {
-                        // Mapping to UiModel happens here – date formatting stays out of UI
                         DocumentsUiState.Success(docs.map { it.toUiModel() })
                     }
                 }
@@ -51,7 +94,11 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.ScanClick,
             is DocumentsAction.DocumentClick,
             is DocumentsAction.SettingsClick,
-            is DocumentsAction.ShareClick -> Unit // handled by Route
+            is DocumentsAction.ShareClick,
+            is DocumentsAction.ConfirmRename,
+            is DocumentsAction.CancelScan,
+            is DocumentsAction.SortClick,
+            is DocumentsAction.ChangeSortOrder -> Unit // Handled by Route
         }
     }
 
@@ -78,4 +125,13 @@ class DocumentsViewModel @Inject constructor(
 
 sealed class DocumentsEvent {
     object DocumentDeleted : DocumentsEvent()
+}
+
+enum class SortOrder {
+    DATE_DESC,
+    DATE_ASC,
+    NAME_ASC,
+    NAME_DESC,
+    SIZE_DESC,
+    PAGE_COUNT_DESC
 }

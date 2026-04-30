@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +14,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val repository: SettingsRepository
+    private val repository: SettingsRepository,
+    private val purchaseManager: PurchaseManager
 ) : ViewModel() {
 
     val themeMode: StateFlow<ThemeMode> = repository.themeModeFlow
@@ -23,9 +25,22 @@ class SettingsViewModel @Inject constructor(
             initialValue = ThemeMode.SYSTEM
         )
 
+    val isPro: StateFlow<Boolean> = purchaseManager.isProUnlockedFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             repository.setThemeMode(mode)
+        }
+    }
+
+    fun setProStatus(unlocked: Boolean) {
+        viewModelScope.launch {
+            purchaseManager.setProStatus(unlocked)
         }
     }
 }

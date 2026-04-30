@@ -12,6 +12,8 @@ import com.rafaelpaula.beamdocs.core.file.NotEnoughSpaceException
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,9 +27,21 @@ class ScanViewModel @Inject constructor(
     private val scannerClient: ScannerClient,
     private val pdfFileManager: PdfFileManager,
     private val repository: DocumentsRepository,
+    private val settingsRepository: SettingsRepository,
+    private val purchaseManager: PurchaseManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker
 ) : ViewModel() {
+
+    private var isProUnlocked = false
+
+    init {
+        viewModelScope.launch {
+            purchaseManager.isProUnlockedFlow.collect {
+                isProUnlocked = it
+            }
+        }
+    }
 
     private val _uiState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
     val uiState: StateFlow<ScanUiState> = _uiState.asStateFlow()
@@ -39,7 +53,7 @@ class ScanViewModel @Inject constructor(
         currentFlowId = UUID.randomUUID().toString()
         analytics.trackScanStarted(currentFlowId)
         _uiState.value = ScanUiState.Scanning
-        scannerClient.startScan(activity, launcher)
+        scannerClient.startScan(activity, launcher, isProUnlocked)
     }
 
     /** Handle the result returned from the ML Kit scanner Activity. */
@@ -62,37 +76,70 @@ class ScanViewModel @Inject constructor(
             val scanSuccess = result.getOrNull() ?: return@launch
             analytics.trackScanCompleted(currentFlowId)
 
-            // Save PDF to app storage
-            _uiState.value = ScanUiState.Saving
-            analytics.trackPdfSaveStarted(currentFlowId)
-
-            val fileName = pdfFileManager.generateFileName()
-            val savedPath = try {
-                pdfFileManager.savePdf(scanSuccess.pdfUri, fileName)
-            } catch (e: NotEnoughSpaceException) {
-                analytics.trackPdfSaveFailed(currentFlowId, "no_storage")
-                _uiState.value = ScanUiState.Error("ERROR_NO_STORAGE")
+            // Soft Limit Check
+            if (!isProUnlocked && scanSuccess.pageCount > 1) {
+                analytics.trackPdfSaveFailed(currentFlowId, "free_limit_exceeded")
+                _uiState.value = ScanUiState.Error("ERROR_PRO_LIMIT")
                 return@launch
             }
 
-            if (savedPath == null) {
-                analytics.trackPdfSaveFailed(currentFlowId, "save_io_error")
-                _uiState.value = ScanUiState.Error("Nie udało się zapisać dokumentu PDF.")
-                return@launch
+            val defaultName = pdfFileManager.generateFileName(isProUnlocked).removeSuffix(".pdf")
+
+            if (isProUnlocked) {
+                // PRO: Request rename before saving
+                _uiState.value = ScanUiState.RenameRequest(
+                    defaultName = defaultName,
+                    pdfUri = scanSuccess.pdfUri,
+                    pageCount = scanSuccess.pageCount
+                )
+            } else {
+                // FREE: Save immediately
+                saveDocument(defaultName, scanSuccess.pdfUri, scanSuccess.pageCount)
             }
-
-            val thumbnailPath = pdfFileManager.generateThumbnail(savedPath)
-
-            val docId = repository.saveDocument(
-                fileName = fileName,
-                fileUri = savedPath,
-                thumbnailUri = thumbnailPath,
-                pageCount = scanSuccess.pageCount
-            )
-
-            analytics.trackPdfSaved(currentFlowId, scanSuccess.pageCount)
-            _uiState.value = ScanUiState.Success(documentId = docId)
         }
+    }
+
+    /** Called when user confirms the name in PRO rename dialog, or directly for FREE users. */
+    fun confirmSave(name: String, uri: android.net.Uri, pageCount: Int) {
+        viewModelScope.launch {
+            saveDocument(name, uri, pageCount)
+        }
+    }
+
+    private suspend fun saveDocument(name: String, uri: android.net.Uri, pageCount: Int) {
+        _uiState.value = ScanUiState.Saving
+        analytics.trackPdfSaveStarted(currentFlowId)
+
+        val fileName = if (name.endsWith(".pdf")) name else "$name.pdf"
+        val savedPath = try {
+            pdfFileManager.savePdf(uri, fileName)
+        } catch (e: NotEnoughSpaceException) {
+            analytics.trackPdfSaveFailed(currentFlowId, "no_storage")
+            _uiState.value = ScanUiState.Error("ERROR_NO_STORAGE")
+            return
+        }
+
+        if (savedPath == null) {
+            analytics.trackPdfSaveFailed(currentFlowId, "save_io_error")
+            _uiState.value = ScanUiState.Error("Nie udało sich zapisać dokumentu PDF.")
+            return
+        }
+
+        val thumbnailPath = pdfFileManager.generateThumbnail(savedPath)
+
+        val docId = repository.saveDocument(
+            fileName = fileName,
+            fileUri = savedPath,
+            thumbnailUri = thumbnailPath,
+            pageCount = pageCount
+        )
+
+        analytics.trackPdfSaved(currentFlowId, pageCount)
+        
+        // Increment scan count for upsell logic
+        settingsRepository.incrementScanCount()
+        
+        _uiState.value = ScanUiState.Success(documentId = docId)
     }
 
     /** Reset state back to Idle (e.g. after error dialog dismiss). */

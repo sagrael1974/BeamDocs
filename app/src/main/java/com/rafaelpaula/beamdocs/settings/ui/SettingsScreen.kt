@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -29,13 +30,18 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 @Composable
 fun SettingsRoute(
     onNavigateBack: () -> Unit,
+    onNavigateToPaywall: (String) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     
     SettingsScreen(
         themeMode = themeMode,
+        isPro = isPro,
         onThemeChanged = viewModel::setThemeMode,
+        onProStatusChanged = viewModel::setProStatus,
+        onUpgradeClick = { onNavigateToPaywall("settings") },
         onNavigateBack = onNavigateBack
     )
 }
@@ -44,11 +50,15 @@ fun SettingsRoute(
 @Composable
 fun SettingsScreen(
     themeMode: ThemeMode,
+    isPro: Boolean,
     onThemeChanged: (ThemeMode) -> Unit,
+    onProStatusChanged: (Boolean) -> Unit,
+    onUpgradeClick: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     var showThemeDialog by remember { mutableStateOf(false) }
+    var versionTapCount by remember { mutableIntStateOf(0) }
 
     Scaffold(
         topBar = {
@@ -68,9 +78,25 @@ fun SettingsScreen(
                 .padding(padding),
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
-            // Appearance Section
             item {
                 SettingsCategoryHeader(stringResource(R.string.appearance))
+            }
+            if (!isPro) {
+                item {
+                    Surface(
+                        onClick = onUpgradeClick,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        SettingsItem(
+                            icon = Icons.Default.StarRate,
+                            title = "Upgrade to PRO",
+                            subtitle = "Scan all pages in one go",
+                            onClick = null // Handled by Surface
+                        )
+                    }
+                }
             }
             item {
                 SettingsItem(
@@ -94,8 +120,14 @@ fun SettingsScreen(
                 SettingsItem(
                     icon = Icons.Default.Info,
                     title = stringResource(R.string.version),
-                    subtitle = "1.0.0", // Hardcoded for MVP
-                    onClick = null
+                    subtitle = "1.0.0",
+                    onClick = {
+                        versionTapCount++
+                        if (versionTapCount >= 5) {
+                            onProStatusChanged(!isPro)
+                            versionTapCount = 0
+                        }
+                    }
                 )
             }
             item {
@@ -107,6 +139,14 @@ fun SettingsScreen(
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sagrael1974.github.io/beamdocs-privacy/"))
                         context.startActivity(intent)
                     }
+                )
+            }
+            item {
+                SettingsItem(
+                    icon = Icons.Default.StarRate,
+                    title = stringResource(R.string.premium_status),
+                    subtitle = if (isPro) stringResource(R.string.premium_pro) else stringResource(R.string.premium_free),
+                    onClick = null // Now handled by Easter Egg
                 )
             }
             item {

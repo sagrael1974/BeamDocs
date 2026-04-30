@@ -6,7 +6,8 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.core.common.Constants.DOCUMENTS_DIR
-import com.rafaelpaula.beamdocs.core.common.Constants.DEFAULT_FILE_NAME_PATTERN
+import com.rafaelpaula.beamdocs.core.common.Constants.PRO_FILE_NAME_PATTERN
+import com.rafaelpaula.beamdocs.core.common.Constants.FREE_FILE_NAME_PATTERN
 import com.rafaelpaula.beamdocs.core.common.Constants.PDF_EXTENSION
 import com.rafaelpaula.beamdocs.core.common.Constants.THUMBNAIL_EXTENSION
 import com.rafaelpaula.beamdocs.core.common.Constants.THUMBNAILS_DIR
@@ -29,9 +30,10 @@ class PdfFileManager(private val context: Context) {
     private val thumbnailsDir: File
         get() = File(context.getExternalFilesDir(null), THUMBNAILS_DIR).also { it.mkdirs() }
 
-    /** Generate a default file name based on current timestamp. */
-    fun generateFileName(): String {
-        val formatter = SimpleDateFormat(DEFAULT_FILE_NAME_PATTERN, Locale.getDefault())
+    /** Generate a default file name based on current timestamp and tier. */
+    fun generateFileName(isPro: Boolean = false): String {
+        val pattern = if (isPro) PRO_FILE_NAME_PATTERN else FREE_FILE_NAME_PATTERN
+        val formatter = SimpleDateFormat(pattern, Locale.getDefault())
         return formatter.format(Date()) + PDF_EXTENSION
     }
 
