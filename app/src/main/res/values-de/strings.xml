@@ -45,15 +45,11 @@
     <string name="back">Zurück</string>
 
     <!-- Error Messages -->
-    <string name="error_scan_failed">Der Scan konnte nicht abgeschlossen werden. Bitte versuche es erneut.</string>
-    <string name="error_save_failed">Das PDF-Dokument konnte nicht gespeichert werden.</string>
     <string name="error_share_failed">Keine App zum Teilen der Datei gefunden.</string>
     <string name="error_file_missing">Die Dokumentendatei ist nicht verfügbar.</string>
-    <string name="error_no_storage">Nicht genügend Speicherplatz auf deinem Gerät.</string>
     <string name="error_load_failed">Dokumente konnten nicht geladen werden.</string>
     <string name="error_rename_failed">Das Dokument konnte nicht umbenannt werden.</string>
     <string name="error_delete_failed">Das Dokument konnte nicht gelöscht werden.</string>
-    <string name="error_pro_limit_reached">Mehrseitiges Scannen ist ein PRO-Feature. Upgrade erforderlich.</string>
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Dokumenten-Vorschau</string>
