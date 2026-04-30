@@ -101,8 +101,8 @@ fun SettingsScreen(
                     ) {
                         SettingsItem(
                             icon = Icons.Default.StarRate,
-                            title = "Upgrade to PRO",
-                            subtitle = "Scan all pages in one go",
+                            title = stringResource(R.string.upgrade_to_pro),
+                            subtitle = stringResource(R.string.paywall_benefit_multi),
                             onClick = null // Handled by Surface
                         )
                     }

@@ -243,7 +243,7 @@ fun DocumentsScreen(
                     }) {
                         Icon(
                             imageVector = if (isPro) Icons.Default.FilterList else Icons.Default.Lock,
-                            contentDescription = "Sort",
+                            contentDescription = stringResource(R.string.sort_title),
                             tint = if (isPro) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                         )
                     }
@@ -554,7 +554,7 @@ private fun RecentDocumentCard(
                 IconButton(onClick = { showMenu = true }) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Options",
+                        contentDescription = stringResource(R.string.settings),
                         tint = MaterialTheme.colorScheme.outline
                     )
                 }
@@ -629,7 +629,7 @@ private fun DocumentCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${document.formattedDate} • ${document.pageCount} Pages",
+                    text = "${document.formattedDate} • ${pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -639,7 +639,7 @@ private fun DocumentCard(
                 IconButton(onClick = onShareClick) {
                     Icon(
                         imageVector = Icons.Default.Share,
-                        contentDescription = "Share",
+                        contentDescription = stringResource(R.string.action_share),
                         tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(20.dp)
                     )
@@ -647,7 +647,7 @@ private fun DocumentCard(
                 IconButton(onClick = onDeleteClick) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete",
+                        contentDescription = stringResource(R.string.action_delete),
                         tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(20.dp)
                     )
@@ -742,7 +742,14 @@ private fun ErrorContent(message: String, onRetryClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+        val displayMessage = when(message) {
+            "ERROR_PRO_LIMIT" -> stringResource(R.string.error_pro_limit_reached)
+            "ERROR_NO_STORAGE" -> stringResource(R.string.error_no_storage)
+            "ERROR_SCAN_FAILED" -> stringResource(R.string.error_scan_failed)
+            "ERROR_SAVE_FAILED" -> stringResource(R.string.error_save_failed)
+            else -> message
+        }
+        Text(displayMessage, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
         Button(onClick = onRetryClick) { Text(stringResource(R.string.retry)) }
     }

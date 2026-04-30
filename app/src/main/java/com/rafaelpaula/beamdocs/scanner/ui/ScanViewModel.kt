@@ -68,7 +68,7 @@ class ScanViewModel @Inject constructor(
                 } else {
                     analytics.trackPdfSaveFailed(currentFlowId, throwable.javaClass.simpleName)
                     errorTracker.logNonFatal(throwable, "scan_failed")
-                    _uiState.value = ScanUiState.Error("Nie udało się zakończyć skanowania.")
+                    _uiState.value = ScanUiState.Error("ERROR_SCAN_FAILED")
                 }
                 return@launch
             }
@@ -121,7 +121,7 @@ class ScanViewModel @Inject constructor(
 
         if (savedPath == null) {
             analytics.trackPdfSaveFailed(currentFlowId, "save_io_error")
-            _uiState.value = ScanUiState.Error("Nie udało sich zapisać dokumentu PDF.")
+            _uiState.value = ScanUiState.Error("ERROR_SAVE_FAILED")
             return
         }
 
