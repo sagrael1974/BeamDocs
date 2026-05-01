@@ -134,4 +134,36 @@
     <string name="language_pt">Português</string>
     <string name="language_nl">Nederlands</string>
     <string name="language_desc">Domyślnie używa języka Twojego urządzenia</string>
+    <string name="confirm">Potwierdź</string>
+    <string name="cancel">Anuluj</string>
+
+    <!-- OCR Status -->
+    <string name="ocr_status_none">Nieprzetworzone</string>
+    <string name="ocr_status_pending">W kolejce…</string>
+    <string name="ocr_status_processing">Wyodrębnianie tekstu…</string>
+    <string name="ocr_status_done">Tekst rozpoznany</string>
+    <string name="ocr_status_no_text">Nie znaleziono czytelnego tekstu</string>
+    <string name="ocr_search_hint">Szukanie… niektóre dokumenty są wciąż przetwarzane.</string>
+    <string name="documents_moved_to">dokumenty przeniesione do</string>
+    <string name="action_show">Pokaż</string>
+    <string name="unsorted">Nieprzypisane</string>
+    <string name="folder_deleted">Folder usunięty</string>
+    <string name="documents_kept">dokumenty zachowane</string>
+    <string name="delete_folder_title">Usunąć folder?</string>
+    <string name="delete_folder_confirm_prefix">Folder</string>
+    <string name="delete_folder_confirm_suffix">zostanie usunięty.</string>
+    <string name="documents_kept_explanation">Dokumenty nie zostaną usunięte. Pozostaną dostępne w sekcji \"Wszystkie dokumenty\".</string>
+    <string name="delete_folder_action">Usuń folder</string>
+    <string name="folder_renamed">Nazwa folderu zmieniona</string>
+    <string name="rename_folder_title">Zmień nazwę folderu</string>
+    <string name="folder_name_label">Nazwa folderu</string>
+    <string name="error_folder_name_too_long">Nazwa zbyt długa (maks. 32 znaki)</string>
+    
+    <!-- Privacy & Transparency -->
+    <string name="privacy_transparency">Prywatność i Przejrzystość</string>
+    <string name="privacy_firebase_info">Firebase Analytics i Crashlytics są używane do ulepszania aplikacji. Treści dokumentów ani teksty OCR nigdy nie opuszczają Twojego urządzenia. Całe przetwarzanie odbywa się w 100% lokalnie.</string>
+    <string name="privacy_analytics_opt_in">Udostępniaj dane diagnostyczne</string>
+    <string name="privacy_analytics_opt_in_desc">Pomóż nam identyfikować awarie i błędy. Dokumenty i teksty OCR nigdy nie są wysyłane.</string>
+    <string name="privacy_local_only">Tylko przetwarzanie lokalne</string>
+    <string name="privacy_local_only_desc">Twoje dokumenty nigdy nie trafiają do chmury.</string>
 </resources>

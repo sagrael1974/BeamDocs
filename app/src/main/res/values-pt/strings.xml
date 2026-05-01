@@ -134,4 +134,34 @@
     <string name="language_pt">Português</string>
     <string name="language_nl">Nederlands</string>
     <string name="language_desc">Usa o idioma do seu dispositivo por padrão</string>
+
+    <!-- OCR Status -->
+    <string name="ocr_status_none">Não processado</string>
+    <string name="ocr_status_pending">Na fila…</string>
+    <string name="ocr_status_processing">Extraindo texto…</string>
+    <string name="ocr_status_done">Texto reconhecido</string>
+    <string name="ocr_status_no_text">Nenhum texto legível encontrado</string>
+    <string name="ocr_search_hint">Pesquisando… alguns documentos ainda estão sendo processados.</string>
+    <string name="documents_moved_to">documentos movidos para</string>
+    <string name="action_show">Mostrar</string>
+    <string name="unsorted">Não categorizado</string>
+    <string name="folder_deleted">Pasta excluída</string>
+    <string name="documents_kept">documentos mantidos</string>
+    <string name="delete_folder_title">Excluir pasta?</string>
+    <string name="delete_folder_confirm_prefix">A pasta</string>
+    <string name="delete_folder_confirm_suffix">será excluída.</string>
+    <string name="documents_kept_explanation">Os documentos não serão excluídos. Eles permanecem disponíveis em \"Todos os documentos\".</string>
+    <string name="delete_folder_action">Excluir pasta</string>
+    <string name="folder_renamed">Pasta renomeada</string>
+    <string name="rename_folder_title">Renomear pasta</string>
+    <string name="folder_name_label">Nome da pasta</string>
+    <string name="error_folder_name_too_long">Nome muito longo (máx. 32 caracteres)</string>
+    
+    <!-- Privacy & Transparency -->
+    <string name="privacy_transparency">Privacidade e Transparência</string>
+    <string name="privacy_firebase_info">Firebase Analytics e Crashlytics são usados para melhorar o aplicativo. Nenhum conteúdo de documento ou texto OCR sai do seu dispositivo. Todo o processamento é 100% local.</string>
+    <string name="privacy_analytics_opt_in">Compartilhar dados de diagnóstico</string>
+    <string name="privacy_analytics_opt_in_desc">Ajude-nos a identificar falhas e erros. Documentos e textos OCR nunca são enviados.</string>
+    <string name="privacy_local_only">Apenas processamento local</string>
+    <string name="privacy_local_only_desc">Seus documentos nunca tocam a nuvem.</string>
 </resources>

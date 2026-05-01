@@ -134,4 +134,34 @@
     <string name="language_pt">Português</string>
     <string name="language_nl">Nederlands</string>
     <string name="language_desc">Usa la lingua del tuo dispositivo per impostazione predefinita</string>
+
+    <!-- OCR Status -->
+    <string name="ocr_status_none">Non elaborato</string>
+    <string name="ocr_status_pending">In coda…</string>
+    <string name="ocr_status_processing">Estrazione testo…</string>
+    <string name="ocr_status_done">Testo riconosciuto</string>
+    <string name="ocr_status_no_text">Nessun testo leggibile trovato</string>
+    <string name="ocr_search_hint">Ricerca in corso… alcuni documenti sono ancora in fase di elaborazione.</string>
+    <string name="documents_moved_to">documenti spostati in</string>
+    <string name="action_show">Mostra</string>
+    <string name="unsorted">Non classificato</string>
+    <string name="folder_deleted">Cartella eliminata</string>
+    <string name="documents_kept">documenti conservati</string>
+    <string name="delete_folder_title">Eliminare la cartella?</string>
+    <string name="delete_folder_confirm_prefix">La cartella</string>
+    <string name="delete_folder_confirm_suffix">verrà eliminata.</string>
+    <string name="documents_kept_explanation">I documenti non verranno eliminati. Rimarranno disponibili in \"Tutti i documenti\".</string>
+    <string name="delete_folder_action">Elimina cartella</string>
+    <string name="folder_renamed">Cartella rinominata</string>
+    <string name="rename_folder_title">Rinomina cartella</string>
+    <string name="folder_name_label">Nome della cartella</string>
+    <string name="error_folder_name_too_long">Nome troppo lungo (max. 32 caratteri)</string>
+    
+    <!-- Privacy & Transparency -->
+    <string name="privacy_transparency">Privacy e Trasparenza</string>
+    <string name="privacy_firebase_info">Firebase Analytics e Crashlytics sono utilizzati per migliorare l\'app. Nessun contenuto del documento o testo OCR lascia mai il tuo dispositivo. Tutto l\'elaborazione è al 100% locale.</string>
+    <string name="privacy_analytics_opt_in">Condividi dati diagnostici</string>
+    <string name="privacy_analytics_opt_in_desc">Aiutaci a identificare crash e bug. I documenti e i testi OCR non vengono mai inviati.</string>
+    <string name="privacy_local_only">Solo elaborazione locale</string>
+    <string name="privacy_local_only_desc">I tuoi documenti non toccano mai il cloud.</string>
 </resources>

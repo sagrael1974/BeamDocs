@@ -142,4 +142,26 @@
     <string name="ocr_status_done">Texto reconocido</string>
     <string name="ocr_status_no_text">No se encontró texto legible</string>
     <string name="ocr_search_hint">Buscando… algunos documentos aún se están procesando.</string>
+    <string name="documents_moved_to">documentos movidos a</string>
+    <string name="action_show">Ver</string>
+    <string name="unsorted">Sin clasificar</string>
+    <string name="folder_deleted">Carpeta eliminada</string>
+    <string name="documents_kept">documentos conservados</string>
+    <string name="delete_folder_title">¿Eliminar carpeta?</string>
+    <string name="delete_folder_confirm_prefix">La carpeta</string>
+    <string name="delete_folder_confirm_suffix">será eliminada.</string>
+    <string name="documents_kept_explanation">Los documentos no serán eliminados. Seguirán disponibles en \"Todos los documentos\".</string>
+    <string name="delete_folder_action">Eliminar carpeta</string>
+    <string name="folder_renamed">Carpeta renombrada</string>
+    <string name="rename_folder_title">Renombrar carpeta</string>
+    <string name="folder_name_label">Nombre de la carpeta</string>
+    <string name="error_folder_name_too_long">Nombre demasiado largo (máx. 32 caracteres)</string>
+    
+    <!-- Privacy & Transparency -->
+    <string name="privacy_transparency">Privacidad y Transparencia</string>
+    <string name="privacy_firebase_info">Firebase Analytics y Crashlytics se utilizan para mejorar la aplicación. Ningún contenido de documento o texto OCR sale de tu dispositivo. Todo el procesamiento es 100% local.</string>
+    <string name="privacy_analytics_opt_in">Compartir datos de diagnóstico</string>
+    <string name="privacy_analytics_opt_in_desc">Ayúdanos a identificar fallos y errores. Los documentos y textos OCR nunca se envían.</string>
+    <string name="privacy_local_only">Solo procesamiento local</string>
+    <string name="privacy_local_only_desc">Tus documentos nunca tocan la nube.</string>
 </resources>

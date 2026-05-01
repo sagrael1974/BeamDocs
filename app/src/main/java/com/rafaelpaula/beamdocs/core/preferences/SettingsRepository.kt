@@ -66,4 +66,16 @@ class SettingsRepository @Inject constructor(
             preferences[THEME_MODE_KEY] = mode.name
         }
     }
+
+    private val ANALYTICS_ENABLED_KEY = androidx.datastore.preferences.core.booleanPreferencesKey("analytics_enabled")
+
+    val analyticsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[ANALYTICS_ENABLED_KEY] ?: true
+    }
+
+    suspend fun setAnalyticsEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[ANALYTICS_ENABLED_KEY] = enabled
+        }
+    }
 }

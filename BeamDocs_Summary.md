@@ -22,7 +22,7 @@ USP: Keine Cloud, kein Konto, keine Abonnements. 100% lokal und privat.
 - **Navigation:** Jetpack Compose Navigation mit Type-Safe Routes.
 
 ### 🌍 Lokalisierung & Rechtliches
-- **Sprachen:** DE, EN, ES, FR, IT, NL, PL, PT vollständig implementiert und synchronisiert.
+- **Sprachen:** DE, EN, ES, FR, IT, NL, PL, PT vollständig implementiert und synchronisiert (inkl. Folders & Privacy).
 - **Privacy Policy:** Rechtssichere Erklärung erstellt und via GitHub Pages gehostet.
 - **Play Store Vorbereitung:** App-Link zur Privacy Policy im Settings-Screen integriert.
 

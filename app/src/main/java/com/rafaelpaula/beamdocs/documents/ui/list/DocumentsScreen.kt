@@ -660,12 +660,6 @@ private fun DocumentCard(
                             true
                         )
                     }
-                    OcrStatus.DONE -> listOf(
-                        Color(0xFF2E7D32), // Dark Green
-                        stringResource(R.string.ocr_status_done),
-                        Icons.Default.CheckCircle,
-                        false
-                    )
                     OcrStatus.FAILED -> listOf(
                         MaterialTheme.colorScheme.error,
                         stringResource(R.string.ocr_status_failed_short),

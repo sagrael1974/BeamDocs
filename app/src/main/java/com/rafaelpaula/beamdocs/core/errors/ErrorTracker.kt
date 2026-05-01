@@ -1,14 +1,30 @@
 package com.rafaelpaula.beamdocs.core.errors
 
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class ErrorTracker @Inject constructor() {
-
+class ErrorTracker @Inject constructor(
+    private val settingsRepository: SettingsRepository
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val crashlytics = FirebaseCrashlytics.getInstance()
+
+    init {
+        settingsRepository.analyticsEnabledFlow
+            .onEach { enabled ->
+                crashlytics.setCrashlyticsCollectionEnabled(enabled)
+            }
+            .launchIn(scope)
+    }
 
     /** Log a non-fatal exception with optional context keys. */
     fun logNonFatal(throwable: Throwable, context: String? = null) {

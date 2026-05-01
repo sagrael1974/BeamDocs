@@ -160,4 +160,12 @@
     <string name="rename_folder_title">Rename folder</string>
     <string name="folder_name_label">Folder name</string>
     <string name="error_folder_name_too_long">Name too long (max. 32 characters)</string>
+    
+    <!-- Privacy & Transparency -->
+    <string name="privacy_transparency">Privacy &amp; Transparency</string>
+    <string name="privacy_firebase_info">Firebase Analytics &amp; Crashlytics are used to improve the app. No document contents or OCR text ever leave your device. All processing is 100% local.</string>
+    <string name="privacy_analytics_opt_in">Share diagnostic data</string>
+    <string name="privacy_analytics_opt_in_desc">Helps us identify crashes and bugs. Documents and OCR texts are never sent.</string>
+    <string name="privacy_local_only">Local Processing Only</string>
+    <string name="privacy_local_only_desc">Your documents never touch the cloud.</string>
 </resources>

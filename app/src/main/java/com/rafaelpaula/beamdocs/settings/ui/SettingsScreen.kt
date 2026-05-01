@@ -37,16 +37,16 @@ fun SettingsRoute(
     onNavigateToPaywall: (String) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
-    val language by viewModel.language.collectAsStateWithLifecycle()
+    val analyticsEnabled by viewModel.analyticsEnabled.collectAsStateWithLifecycle()
     
     SettingsScreen(
         themeMode = themeMode,
         isPro = isPro,
         currentLanguage = language,
+        analyticsEnabled = analyticsEnabled,
         onThemeChanged = viewModel::setThemeMode,
         onLanguageChanged = viewModel::setLanguage,
+        onAnalyticsChanged = viewModel::setAnalyticsEnabled,
         onProStatusChanged = viewModel::setProStatus,
         onUpgradeClick = { onNavigateToPaywall("settings") },
         onNavigateBack = onNavigateBack
@@ -59,8 +59,10 @@ fun SettingsScreen(
     themeMode: ThemeMode,
     isPro: Boolean,
     currentLanguage: String,
+    analyticsEnabled: Boolean,
     onThemeChanged: (ThemeMode) -> Unit,
     onLanguageChanged: (String) -> Unit,
+    onAnalyticsChanged: (Boolean) -> Unit,
     onProStatusChanged: (Boolean) -> Unit,
     onUpgradeClick: () -> Unit,
     onNavigateBack: () -> Unit
@@ -168,6 +170,34 @@ fun SettingsScreen(
                         context.startActivity(intent)
                     }
                 )
+            }
+            item { Divider(Modifier.padding(vertical = 8.dp)) }
+
+            // Privacy & Transparency Section
+            item {
+                SettingsCategoryHeader(stringResource(R.string.privacy_transparency))
+            }
+            item {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.privacy_analytics_opt_in),
+                    subtitle = stringResource(R.string.privacy_analytics_opt_in_desc),
+                    checked = analyticsEnabled,
+                    onCheckedChange = onAnalyticsChanged
+                )
+            }
+            item {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.privacy_firebase_info),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
             }
             item {
                 SettingsItem(
@@ -323,6 +353,38 @@ private fun SettingsItem(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsSwitchItem(
+    title: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
     }
 }
 

@@ -6,13 +6,29 @@ import com.google.firebase.analytics.ktx.analytics
 import com.google.firebase.ktx.Firebase
 import com.rafaelpaula.beamdocs.core.common.Constants.Events
 import com.rafaelpaula.beamdocs.core.common.Constants.Params
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class AnalyticsTracker @Inject constructor() {
-
+class AnalyticsTracker @Inject constructor(
+    private val settingsRepository: SettingsRepository
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val analytics: FirebaseAnalytics = Firebase.analytics
+
+    init {
+        settingsRepository.analyticsEnabledFlow
+            .onEach { enabled ->
+                analytics.setAnalyticsCollectionEnabled(enabled)
+            }
+            .launchIn(scope)
+    }
 
     fun trackScanStarted(flowId: String) =
         logEvent(Events.SCAN_STARTED, flowId = flowId)

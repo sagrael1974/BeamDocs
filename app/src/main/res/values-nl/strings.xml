@@ -134,4 +134,34 @@
     <string name="language_pt">Português</string>
     <string name="language_nl">Nederlands</string>
     <string name="language_desc">Gebruikt standaard de taal van uw apparaat</string>
+
+    <!-- OCR Status -->
+    <string name="ocr_status_none">Niet verwerkt</string>
+    <string name="ocr_status_pending">In de wachtrij…</string>
+    <string name="ocr_status_processing">Tekst extraheren…</string>
+    <string name="ocr_status_done">Tekst herkend</string>
+    <string name="ocr_status_no_text">Geen leesbare tekst gevonden</string>
+    <string name="ocr_search_hint">Zoeken… sommige documenten worden nog verwerkt.</string>
+    <string name="documents_moved_to">documenten verplaatst naar</string>
+    <string name="action_show">Weergeven</string>
+    <string name="unsorted">Ongeordend</string>
+    <string name="folder_deleted">Map verwijderd</string>
+    <string name="documents_kept">documenten behouden</string>
+    <string name="delete_folder_title">Map verwijderen?</string>
+    <string name="delete_folder_confirm_prefix">De map</string>
+    <string name="delete_folder_confirm_suffix">wordt verwijderd.</string>
+    <string name="documents_kept_explanation">De documenten worden niet verwijderd. Ze blijven beschikbaar onder \"Alle documenten\".</string>
+    <string name="delete_folder_action">Map verwijderen</string>
+    <string name="folder_renamed">Map hernoemd</string>
+    <string name="rename_folder_title">Map hernoemen</string>
+    <string name="folder_name_label">Mapnaam</string>
+    <string name="error_folder_name_too_long">Naam te lang (max. 32 tekens)</string>
+    
+    <!-- Privacy & Transparency -->
+    <string name="privacy_transparency">Privacy &amp; Transparantie</string>
+    <string name="privacy_firebase_info">Firebase Analytics &amp; Crashlytics worden gebruikt om de app te verbeteren. Geen enkele documentinhoud of OCR-tekst verlaat uw apparaat. Alle verwerking is 100% lokaal.</string>
+    <string name="privacy_analytics_opt_in">Diagnostische gegevens delen</string>
+    <string name="privacy_analytics_opt_in_desc">Helpt ons bij het identificeren van crashes en bugs. Documenten en OCR-teksten worden nooit verzonden.</string>
+    <string name="privacy_local_only">Alleen lokale verwerking</string>
+    <string name="privacy_local_only_desc">Uw documenten raken nooit de cloud aan.</string>
 </resources>

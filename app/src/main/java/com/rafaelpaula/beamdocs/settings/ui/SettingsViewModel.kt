@@ -56,4 +56,17 @@ class SettingsViewModel @Inject constructor(
             purchaseManager.setProStatus(unlocked)
         }
     }
+
+    val analyticsEnabled: StateFlow<Boolean> = repository.analyticsEnabledFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = true
+        )
+
+    fun setAnalyticsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setAnalyticsEnabled(enabled)
+        }
+    }
 }

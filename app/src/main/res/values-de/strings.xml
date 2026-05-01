@@ -149,4 +149,12 @@
     <string name="rename_folder_title">Ordner umbenennen</string>
     <string name="folder_name_label">Ordnername</string>
     <string name="error_folder_name_too_long">Name zu lang (max. 32 Zeichen)</string>
+
+    <!-- Privacy & Transparenz -->
+    <string name="privacy_transparency">Datenschutz &amp; Transparenz</string>
+    <string name="privacy_firebase_info">Firebase Analytics &amp; Crashlytics helfen uns, die App zu verbessern. Weder Dokumentinhalte noch OCR-Texte verlassen jemals das Gerät. Alles bleibt 100% lokal.</string>
+    <string name="privacy_analytics_opt_in">Diagnosedaten teilen</string>
+    <string name="privacy_analytics_opt_in_desc">Hilft uns, Abstürze und Fehler zu erkennen. Dokumente und OCR-Texte werden nie gesendet.</string>
+    <string name="privacy_local_only">Nur lokale Verarbeitung</string>
+    <string name="privacy_local_only_desc">Deine Dokumente berühren niemals die Cloud.</string>
 </resources>
