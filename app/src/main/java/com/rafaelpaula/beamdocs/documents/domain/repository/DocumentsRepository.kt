@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.repository
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import kotlinx.coroutines.flow.Flow
 
 interface DocumentsRepository {
@@ -14,4 +15,6 @@ interface DocumentsRepository {
     ): Long
     suspend fun renameDocument(id: Long, newName: String)
     suspend fun deleteDocument(id: Long)
+    suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus)
+    fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>>
 }

@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
@@ -51,6 +53,13 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    fun setSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
     private val _uiState = MutableStateFlow<DocumentsUiState>(DocumentsUiState.Loading)
     val uiState: StateFlow<DocumentsUiState> = _uiState.asStateFlow()
 
@@ -60,30 +69,41 @@ class DocumentsViewModel @Inject constructor(
 
     private var observeJob: Job? = null
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun observeDocuments() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(
-                repository.getDocuments(),
-                sortOrder
-            ) { docs, order ->
-                val sortedDocs = when (order) {
-                    SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
-                    SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
-                    SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
-                    SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
-                    SortOrder.SIZE_DESC -> docs.sortedByDescending { it.pageCount } // Using pageCount as proxy for size for now
-                    SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
+            combine(
+                searchQuery,
+                isPro
+            ) { query, pro ->
+                if (query.isBlank()) {
+                    repository.getDocuments()
+                } else {
+                    repository.searchDocuments(query, pro)
                 }
-                sortedDocs
-            }
+            }.flatMapLatest { it }
+                .combine(sortOrder) { docs, order ->
+                    when (order) {
+                        SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
+                        SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
+                        SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
+                        SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
+                        SortOrder.SIZE_DESC -> docs.sortedByDescending { it.pageCount }
+                        SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
+                    }
+                }
                 .catch { e ->
                     errorTracker.logNonFatal(e, "documents_load_failed")
                     _uiState.value = DocumentsUiState.Error("Nie udało się załadować dokumentów.")
                 }
                 .collect { docs ->
                     _uiState.value = if (docs.isEmpty()) {
-                        DocumentsUiState.Empty
+                        if (searchQuery.value.isNotEmpty()) {
+                            DocumentsUiState.Empty // Maybe add a specific SearchEmpty state later
+                        } else {
+                            DocumentsUiState.Empty
+                        }
                     } else {
                         DocumentsUiState.Success(docs.map { it.toUiModel() })
                     }
@@ -103,6 +123,7 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.CancelScan,
             is DocumentsAction.SortClick,
             is DocumentsAction.ChangeSortOrder -> Unit // Handled by Route
+            is DocumentsAction.SearchQueryChanged -> Unit // Handled by Route directly or delegated
         }
     }
 

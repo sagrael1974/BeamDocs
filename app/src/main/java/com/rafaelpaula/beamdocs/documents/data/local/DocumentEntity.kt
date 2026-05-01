@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.data.local
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 
 @Entity(tableName = "documents")
 data class DocumentEntity(
@@ -10,5 +11,7 @@ data class DocumentEntity(
     val fileUri: String,
     val thumbnailUri: String?,
     val createdAt: Long,
-    val pageCount: Int
+    val pageCount: Int,
+    val extractedText: String? = null,
+    val ocrStatus: OcrStatus = OcrStatus.NONE
 )

@@ -18,6 +18,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.rafaelpaula.beamdocs.core.ocr.OcrManager
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -29,6 +31,7 @@ class ScanViewModel @Inject constructor(
     private val repository: DocumentsRepository,
     private val settingsRepository: SettingsRepository,
     private val purchaseManager: PurchaseManager,
+    private val ocrManager: OcrManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker
 ) : ViewModel() {
@@ -144,6 +147,22 @@ class ScanViewModel @Inject constructor(
         settingsRepository.incrementScanCount()
         
         _uiState.value = ScanUiState.Success(documentId = docId)
+
+        // Run OCR in background
+        viewModelScope.launch {
+            try {
+                repository.updateOcrStatus(docId, null, OcrStatus.PROCESSING)
+                val text = ocrManager.extractText(savedPath)
+                if (text != null) {
+                    repository.updateOcrStatus(docId, text, OcrStatus.DONE)
+                } else {
+                    repository.updateOcrStatus(docId, null, OcrStatus.FAILED)
+                }
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "ocr_processing_failed")
+                repository.updateOcrStatus(docId, null, OcrStatus.FAILED)
+            }
+        }
     }
 
     /** Reset state back to Idle (e.g. after error dialog dismiss). */

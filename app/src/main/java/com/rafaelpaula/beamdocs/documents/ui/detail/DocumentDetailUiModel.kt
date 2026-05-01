@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -15,7 +16,9 @@ data class DocumentDetailUiModel(
     val formattedDate: String,
     val pageCount: Int,
     val thumbnailUri: String?,
-    val fileUri: String
+    val fileUri: String,
+    val ocrStatus: OcrStatus,
+    val extractedText: String?
 )
 
 private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
@@ -27,5 +30,7 @@ fun DocumentItem.toDetailUiModel(): DocumentDetailUiModel = DocumentDetailUiMode
     formattedDate = dateFormatter.format(Date(createdAt)),
     pageCount = pageCount,
     thumbnailUri = thumbnailUri,
-    fileUri = fileUri
+    fileUri = fileUri,
+    ocrStatus = ocrStatus,
+    extractedText = extractedText
 )

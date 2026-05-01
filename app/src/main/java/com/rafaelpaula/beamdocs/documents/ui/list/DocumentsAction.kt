@@ -15,4 +15,5 @@ sealed class DocumentsAction {
     data object CancelScan : DocumentsAction()
     data object SortClick : DocumentsAction()
     data class ChangeSortOrder(val order: SortOrder) : DocumentsAction()
+    data class SearchQueryChanged(val query: String) : DocumentsAction()
 }

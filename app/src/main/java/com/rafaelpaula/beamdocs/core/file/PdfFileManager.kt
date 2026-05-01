@@ -6,8 +6,6 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.core.common.Constants.DOCUMENTS_DIR
-import com.rafaelpaula.beamdocs.core.common.Constants.PRO_FILE_NAME_PATTERN
-import com.rafaelpaula.beamdocs.core.common.Constants.FREE_FILE_NAME_PATTERN
 import com.rafaelpaula.beamdocs.core.common.Constants.PDF_EXTENSION
 import com.rafaelpaula.beamdocs.core.common.Constants.THUMBNAIL_EXTENSION
 import com.rafaelpaula.beamdocs.core.common.Constants.THUMBNAILS_DIR
@@ -15,9 +13,6 @@ import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import android.os.StatFs
 
 class NotEnoughSpaceException : IOException("Not enough space on device")
@@ -32,9 +27,7 @@ class PdfFileManager(private val context: Context) {
 
     /** Generate a default file name based on current timestamp and tier. */
     fun generateFileName(isPro: Boolean = false): String {
-        val pattern = if (isPro) PRO_FILE_NAME_PATTERN else FREE_FILE_NAME_PATTERN
-        val formatter = SimpleDateFormat(pattern, Locale.getDefault())
-        return formatter.format(Date()) + PDF_EXTENSION
+        return FileNamingUtils.generateFileName(isPro)
     }
 
     /**
@@ -42,7 +35,10 @@ class PdfFileManager(private val context: Context) {
      * Returns the destination file URI string or null on failure.
      */
     fun savePdf(sourceUri: Uri, fileName: String): String? {
-        val destFile = getUniqueFile(documentsDir, fileName)
+        val uniqueName = FileNamingUtils.getUniqueName(fileName) { name ->
+            File(documentsDir, name).exists()
+        }
+        val destFile = File(documentsDir, uniqueName)
         return try {
 
             // Check available space
@@ -117,7 +113,10 @@ class PdfFileManager(private val context: Context) {
             // If the name is already correct, do nothing
             if (currentFile.name == newFileName) return currentPath
 
-            val newFile = getUniqueFile(documentsDir, newFileName)
+            val uniqueName = FileNamingUtils.getUniqueName(newFileName) { name ->
+                File(documentsDir, name).exists()
+            }
+            val newFile = File(documentsDir, uniqueName)
             if (currentFile.renameTo(newFile)) newFile.absolutePath else null
         } catch (e: Exception) {
             Timber.e(e, "Failed to rename file: $currentPath -> $newName")
@@ -132,18 +131,5 @@ class PdfFileManager(private val context: Context) {
         } catch (e: Exception) {
             Timber.e(e, "Failed to delete file: $path")
         }
-    }
-
-    private fun getUniqueFile(directory: File, fileName: String): File {
-        var file = File(directory, fileName)
-        if (!file.exists()) return file
-
-        val nameWithoutExtension = fileName.removeSuffix(PDF_EXTENSION)
-        var count = 1
-        while (file.exists()) {
-            file = File(directory, "$nameWithoutExtension ($count)$PDF_EXTENSION")
-            count++
-        }
-        return file
     }
 }

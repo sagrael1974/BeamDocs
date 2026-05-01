@@ -8,6 +8,7 @@
     <string name="modified_at">Geändert am %s</string>
     <string name="loading">Wird geladen…</string>
     <string name="saving">Wird gespeichert…</string>
+    <string name="search_placeholder">Dokumente suchen…</string>
 
     <!-- Error Codes used in UI -->
     <string name="error_pro_limit_reached">Mehrseitiges Scannen ist eine PRO-Funktion. Upgrade auf PRO, um mehr Seiten zu scannen.</string>
@@ -116,5 +117,15 @@
     <string name="language_it">Italiano</string>
     <string name="language_pt">Português</string>
     <string name="language_nl">Nederlands</string>
-    <string name="language_desc">Verwendet standardmäßig die Gerätesprache</string>
+    <string name="language_desc">Verwendet standardmäßig Ihre Gerätesprache</string>
+
+    <!-- OCR Status -->
+    <string name="ocr_status_none">Nicht verarbeitet</string>
+    <string name="ocr_status_pending">Warte auf Start…</string>
+    <string name="ocr_status_processing">Text wird extrahiert…</string>
+    <string name="ocr_status_done">Text erkannt</string>
+    <string name="ocr_status_no_text">Kein lesbarer Text gefunden</string>
+    <string name="ocr_status_failed">OCR fehlgeschlagen</string>
+    <string name="ocr_retry">OCR erneut versuchen</string>
+    <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
 </resources>

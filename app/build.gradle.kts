@@ -81,6 +81,7 @@ dependencies {
 
     // ML Kit Document Scanner
     implementation(libs.mlkit.document.scanner)
+    implementation(libs.mlkit.text.recognition)
 
     // Firebase
     implementation(platform(libs.firebase.bom))
@@ -98,6 +99,9 @@ dependencies {
 
     // Testing
     testImplementation(libs.junit)
+    testImplementation(libs.mockito.core)
+    testImplementation(libs.mockito.kotlin)
+    testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

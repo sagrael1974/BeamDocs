@@ -10,4 +10,5 @@ sealed class DocumentDetailAction {
     data class RenameConfirm(val newName: String) : DocumentDetailAction()
     data object DeleteClick : DocumentDetailAction()
     data object DeleteOrphanClick : DocumentDetailAction()
+    data object RetryOcr : DocumentDetailAction()
 }

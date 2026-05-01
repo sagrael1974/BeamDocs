@@ -12,12 +12,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import com.rafaelpaula.beamdocs.core.ocr.OcrManager
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import java.io.File
 import javax.inject.Inject
 
 @HiltViewModel
 class DocumentDetailViewModel @Inject constructor(
     private val repository: DocumentsRepository,
+    private val ocrManager: OcrManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker
 ) : ViewModel() {
@@ -70,6 +73,9 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.DeleteOrphanClick ->
                 deleteDocument()
+
+            is DocumentDetailAction.RetryOcr ->
+                retryOcr()
         }
     }
 
@@ -111,6 +117,27 @@ class DocumentDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "delete_document_failed")
                 _events.send(DocumentDetailEvent.ShowError("Nie udało się usunąć dokumentu."))
+            }
+        }
+    }
+
+    private fun retryOcr() {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                repository.updateOcrStatus(doc.id, null, OcrStatus.PROCESSING)
+                loadDocument(doc.id) // Show loading in UI
+                val text = ocrManager.extractText(doc.fileUri)
+                if (text != null) {
+                    repository.updateOcrStatus(doc.id, text, OcrStatus.DONE)
+                } else {
+                    repository.updateOcrStatus(doc.id, null, OcrStatus.FAILED)
+                }
+                loadDocument(doc.id) // Update UI with result
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "ocr_retry_failed")
+                repository.updateOcrStatus(doc.id, null, OcrStatus.FAILED)
+                loadDocument(doc.id)
             }
         }
     }

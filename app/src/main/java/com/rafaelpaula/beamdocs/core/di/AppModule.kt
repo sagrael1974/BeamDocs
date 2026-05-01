@@ -26,7 +26,7 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "scanner_db"
-        ).build()
+        ).fallbackToDestructiveMigration().build()
 
     @Provides
     fun provideDocumentsDao(db: AppDatabase): DocumentsDao = db.documentsDao()

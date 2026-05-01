@@ -25,4 +25,10 @@ interface DocumentsDao {
 
     @Query("DELETE FROM documents WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("SELECT * FROM documents WHERE fileName LIKE '%' || :query || '%' ORDER BY createdAt DESC")
+    fun searchByFileName(query: String): Flow<List<DocumentEntity>>
+
+    @Query("SELECT * FROM documents WHERE fileName LIKE '%' || :query || '%' OR extractedText LIKE '%' || :query || '%' ORDER BY createdAt DESC")
+    fun searchFullText(query: String): Flow<List<DocumentEntity>>
 }

@@ -8,7 +8,9 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     fileUri = fileUri,
     thumbnailUri = thumbnailUri,
     createdAt = createdAt,
-    pageCount = pageCount
+    pageCount = pageCount,
+    extractedText = extractedText,
+    ocrStatus = ocrStatus
 )
 
 fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
@@ -17,5 +19,7 @@ fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     fileUri = fileUri,
     thumbnailUri = thumbnailUri,
     createdAt = createdAt,
-    pageCount = pageCount
+    pageCount = pageCount,
+    extractedText = extractedText,
+    ocrStatus = ocrStatus
 )

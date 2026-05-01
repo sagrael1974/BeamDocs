@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -53,5 +54,24 @@ class DocumentsRepositoryImpl @Inject constructor(
         pdfFileManager.deleteFile(entity.fileUri)
         entity.thumbnailUri?.let { pdfFileManager.deleteFile(it) }
         dao.deleteById(id)
+    }
+
+    override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
+        val entity = dao.getById(id) ?: return
+        dao.update(
+            entity.copy(
+                extractedText = text,
+                ocrStatus = status
+            )
+        )
+    }
+
+    override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> {
+        val flow = if (includeContent) {
+            dao.searchFullText(query)
+        } else {
+            dao.searchByFileName(query)
+        }
+        return flow.map { list -> list.map { it.toDomain() } }
     }
 }

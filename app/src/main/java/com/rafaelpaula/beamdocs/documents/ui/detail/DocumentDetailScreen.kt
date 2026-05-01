@@ -13,19 +13,23 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 
 // ─────────────────────────────────────────────
 // Route – owns ViewModel, handles side effects
@@ -157,7 +161,8 @@ fun DocumentDetailScreen(
                     onOpenPdf = { onAction(DocumentDetailAction.OpenPdfClick) },
                     onShare = { onAction(DocumentDetailAction.ShareClick) },
                     onRename = { showRenameDialog = true },
-                    onDelete = { showDeleteDialog = true }
+                    onDelete = { showDeleteDialog = true },
+                    onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) }
                 )
             }
         }
@@ -208,7 +213,8 @@ private fun DetailContent(
     onOpenPdf: () -> Unit,
     onShare: () -> Unit,
     onRename: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onRetryOcr: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -256,6 +262,13 @@ private fun DetailContent(
                 )
             }
         }
+
+        // OCR Status Section
+        OcrStatusSection(
+            status = document.ocrStatus,
+            extractedText = document.extractedText,
+            onRetryOcr = onRetryOcr
+        )
 
         // Primary: Open PDF
         Button(
@@ -310,6 +323,73 @@ private fun DetailContent(
                 Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.delete))
+            }
+        }
+    }
+}
+
+@Composable
+private fun OcrStatusSection(
+    status: OcrStatus,
+    extractedText: String?,
+    onRetryOcr: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val (icon, color, labelRes) = when (status) {
+                    OcrStatus.NONE -> Triple(Icons.Default.HelpOutline, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
+                    OcrStatus.PENDING -> Triple(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
+                    OcrStatus.PROCESSING -> Triple(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
+                    OcrStatus.DONE -> Triple(Icons.Default.CheckCircle, Color(0xFF4CAF50), R.string.ocr_status_done)
+                    OcrStatus.FAILED -> Triple(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
+                }
+                
+                if (status == OcrStatus.PROCESSING) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                }
+                
+                Text(
+                    text = stringResource(labelRes),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = color
+                )
+                
+                if (status == OcrStatus.FAILED) {
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onRetryOcr, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.ocr_retry), fontSize = 12.sp)
+                    }
+                }
+            }
+            
+            if (status == OcrStatus.DONE && !extractedText.isNullOrBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = extractedText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
+                        .padding(8.dp)
+                )
             }
         }
     }

@@ -11,6 +11,7 @@
     <string name="no_documents_message">Tap the button below to scan your first document.</string>
     <string name="loading">Loading…</string>
     <string name="saving">Saving…</string>
+    <string name="search_placeholder">Search documents…</string>
 
     <!-- Document Messages -->
     <string name="document_saved">PDF saved</string>
@@ -130,4 +131,14 @@
     <string name="language_pt">Português</string>
     <string name="language_nl">Nederlands</string>
     <string name="language_desc">Uses your device language by default</string>
+    
+    <!-- OCR Status -->
+    <string name="ocr_status_none">Not processed</string>
+    <string name="ocr_status_pending">Waiting to start…</string>
+    <string name="ocr_status_processing">Extracting text…</string>
+    <string name="ocr_status_done">Text recognized</string>
+    <string name="ocr_status_no_text">No readable text found</string>
+    <string name="ocr_status_failed">OCR failed</string>
+    <string name="ocr_retry">Retry OCR</string>
+    <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
 </resources>
