@@ -79,4 +79,10 @@ USP: Keine Cloud, kein Konto, keine Abonnements. 100% lokal und privat.
 - **PDF-Export Optionen:** Komprimierung und Passwortschutz.
 
 ---
-*Status am 01.05.2026: V1.3.0 erfolgreich abgeschlossen. Das Ordner-Management und die Batch-Verarbeitung sind voll funktionsfähig und auf Senior-Niveau implementiert.*
+- **Privacy & Transparency:** Dedizierter Bereich in den Einstellungen mit Erklärungen zur lokalen Verarbeitung.
+- **Analytics Opt-out:** Reaktiver Toggle für Firebase Analytics & Crashlytics (maximaler Datenschutz-Standard).
+- **Full Localization:** Alle Features (Ordner, Privatsphäre) sind nun in allen 8 Sprachen (DE, EN, ES, FR, IT, NL, PL, PT) vollständig übersetzt.
+- **Tech-Debt Cleanup:** Alle Deprecation-Warnungen (Material 3) behoben und Code-Stabilität in den Settings optimiert.
+
+---
+*Status am 01.05.2026: V1.3.0 ist finalisiert. Die App ist globalisiert, datenschutzkonform (Opt-out) und technisch auf dem neuesten Stand. Bereit für Monetarisierung (V1.4).*

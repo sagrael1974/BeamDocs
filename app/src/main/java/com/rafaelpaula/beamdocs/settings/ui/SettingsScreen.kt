@@ -9,7 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Policy
@@ -37,6 +37,9 @@ fun SettingsRoute(
     onNavigateToPaywall: (String) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
     val analyticsEnabled by viewModel.analyticsEnabled.collectAsStateWithLifecycle()
     
     SettingsScreen(
@@ -78,7 +81,7 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 }
             )
@@ -140,7 +143,7 @@ fun SettingsScreen(
                     onClick = { showLanguageDialog = true }
                 )
             }
-            item { Divider(Modifier.padding(vertical = 8.dp)) }
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
 
             // About Section
             item {
@@ -171,7 +174,7 @@ fun SettingsScreen(
                     }
                 )
             }
-            item { Divider(Modifier.padding(vertical = 8.dp)) }
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
 
             // Privacy & Transparency Section
             item {
