@@ -133,4 +133,9 @@
     <string name="ocr_status_running">OCR läuft</string>
     <string name="ocr_retry">OCR erneut versuchen</string>
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
+    <string name="documents_moved_to">Dokumente verschoben nach</string>
+    <string name="action_show">Anzeigen</string>
+    <string name="unsorted">Unsortiert</string>
+    <string name="document_saved">PDF gespeichert</string>
+    <string name="document_deleted">Dokument gelöscht</string>
 </resources>

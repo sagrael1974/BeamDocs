@@ -55,6 +55,17 @@ USP: Keine Cloud, kein Konto, keine Abonnements. 100% lokal und privat.
 
 ---
 
+### 📁 Folder Management & Batch Actions (V1.3.0) - *JETZT LIVE*
+- **Ordner-System:** Vollständige Implementierung von Kategorien (Erstellen, Filtern, Löschen).
+- **Datenbank V4:** Migration auf Room Schema V4 mit Foreign-Key-Logik (SET_NULL beim Löschen).
+- **Batch-Selection Mode:** Long-Press-Geste zum Markieren mehrerer Dokumente gleichzeitig.
+- **Batch-Aktionen:** Massenweises Verschieben in Ordner oder Löschen ausgewählter Dateien.
+- **Dynamischer Move-Workflow:** Erstellen von neuen Ordnern direkt während des Verschiebens ("Create & Move").
+- **UX Polish:** Haptisches Feedback bei Selektionen und intelligente Status-Anzeigen für leere Ordner.
+- **Folder Badges:** Sichtbare Zuordnung der Ordnernamen direkt auf den Dokumentenkarten.
+
+---
+
 ## 🚀 Kommende Schritte (Monetarisierungs-Sprint)
 
 ### 💰 Monetarisierung (FREE + PRO Model)
@@ -62,9 +73,9 @@ USP: Keine Cloud, kein Konto, keine Abonnements. 100% lokal und privat.
 - **PurchaseManager:** Integration von Google Play Billing Library.
 - **Paywall:** Erstellung eines Verkaufs-Screens (USP: "No Cloud, No Account").
 
-### 🔒 PRO Features (V1.2+)
-- **Ordner-Logik:** Funktionale Implementierung der Kategorien (Filtern & Erstellen).
+### 🔒 PRO Features (V1.4+)
 - **Signaturen:** Dokumente direkt in der App unterschreiben.
+- **PDF-Export Optionen:** Komprimierung und Passwortschutz.
 
 ---
-*Status am 01.05.2026: UI/UX Meilenstein erreicht. Die App ist optisch und funktional auf Senior-Niveau.*
+*Status am 01.05.2026: V1.3.0 erfolgreich abgeschlossen. Das Ordner-Management und die Batch-Verarbeitung sind voll funktionsfähig und auf Senior-Niveau implementiert.*

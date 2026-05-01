@@ -146,4 +146,7 @@
     <string name="ocr_status_running">OCR running</string>
     <string name="ocr_retry">Retry OCR</string>
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
+    <string name="documents_moved_to">documents moved to</string>
+    <string name="action_show">Show</string>
+    <string name="unsorted">Unsorted</string>
 </resources>

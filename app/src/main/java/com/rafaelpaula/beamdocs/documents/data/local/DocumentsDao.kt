@@ -31,4 +31,16 @@ interface DocumentsDao {
 
     @Query("SELECT * FROM documents WHERE fileName LIKE '%' || :query || '%' OR extractedText LIKE '%' || :query || '%' ORDER BY createdAt DESC")
     fun searchFullText(query: String): Flow<List<DocumentEntity>>
+
+    @Query("UPDATE documents SET folderId = :folderId WHERE id IN (:documentIds)")
+    suspend fun updateDocumentsFolder(documentIds: List<Long>, folderId: Long?)
+
+    @Query("SELECT * FROM documents WHERE folderId = :folderId ORDER BY createdAt DESC")
+    fun getByFolderId(folderId: Long): Flow<List<DocumentEntity>>
+
+    @Query("SELECT * FROM documents WHERE folderId IS NULL ORDER BY createdAt DESC")
+    fun getUnfiled(): Flow<List<DocumentEntity>>
+
+    @Query("UPDATE documents SET folderId = :newFolderId WHERE folderId = :oldFolderId")
+    suspend fun updateDocumentsFolderByFolderId(oldFolderId: Long, newFolderId: Long?)
 }

@@ -7,6 +7,10 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
+import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +30,7 @@ import timber.log.Timber
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(
     private val repository: DocumentsRepository,
+    private val foldersRepository: FoldersRepository,
     private val settingsRepository: SettingsRepository,
     private val purchaseManager: PurchaseManager,
     private val analytics: AnalyticsTracker,
@@ -62,24 +67,37 @@ class DocumentsViewModel @Inject constructor(
         _searchQuery.value = query
     }
 
+    private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
+    val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
+
+    private val _currentFilter = MutableStateFlow<FolderFilter>(FolderFilter.All)
+    val currentFilter: StateFlow<FolderFilter> = _currentFilter.asStateFlow()
+
+    val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<DocumentsUiState> = combine(
         searchQuery,
         isPro,
-        sortOrder
-    ) { query: String, pro: Boolean, order: SortOrder ->
-        Triple(query, pro, order)
-    }.flatMapLatest { (query, pro, order) ->
-        val tokens = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-        Timber.d("DocumentsViewModel: Search triggered. Query: '$query', Tokens: ${tokens.size}, ProMode: $pro")
-        val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = if (query.isBlank()) {
-            repository.getDocuments()
-        } else {
+        sortOrder,
+        currentFilter,
+        folders
+    ) { query: String, pro: Boolean, order: SortOrder, filter: FolderFilter, folderList: List<FolderItem> ->
+        Quint(query, pro, order, filter, folderList)
+    }.flatMapLatest { (query, pro, order, filter, folderList) ->
+        val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = if (query.isNotBlank()) {
             repository.searchDocuments(query, pro)
+        } else {
+            when (filter) {
+                is FolderFilter.All -> repository.getDocuments()
+                is FolderFilter.Unfiled -> repository.getDocumentsByFolder(null)
+                is FolderFilter.Folder -> repository.getDocumentsByFolder(filter.id)
+            }
         }
         
         flow.map { docs: List<DocumentItem> ->
-            when (order) {
+            val sortedDocs = when (order) {
                 SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
                 SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
                 SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
@@ -87,18 +105,22 @@ class DocumentsViewModel @Inject constructor(
                 SortOrder.SIZE_DESC -> docs.sortedByDescending { it.pageCount }
                 SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
             }
-        }
-    }.map { docs ->
-        Timber.d("DocumentsViewModel: UI list updated with ${docs.size} documents")
-        if (docs.isEmpty()) {
-            DocumentsUiState.Empty
-        } else {
-            DocumentsUiState.Success(docs.map { it.toUiModel() })
+
+            val mapped = sortedDocs.map { doc ->
+                val name = folderList.find { it.id == doc.folderId }?.name
+                doc.toUiModel().copy(folderName = name)
+            }
+
+            if (mapped.isEmpty() && filter is FolderFilter.All && query.isEmpty()) {
+                DocumentsUiState.Empty
+            } else {
+                DocumentsUiState.Success(mapped)
+            }
         }
     }.catch { e ->
         Timber.e(e, "Error observing documents")
         errorTracker.logNonFatal(e, "documents_load_failed")
-        emit(DocumentsUiState.Error("Nie udało się załadować dokumentów."))
+        emit(DocumentsUiState.Error("Nie udało sich załadować dokumentów."))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -108,21 +130,89 @@ class DocumentsViewModel @Inject constructor(
     fun onAction(action: DocumentsAction) {
         when (action) {
             is DocumentsAction.DeleteClick -> deleteDocument(action.id)
-            is DocumentsAction.RetryClick -> Unit 
-            is DocumentsAction.ScanClick,
-            is DocumentsAction.DocumentClick,
-            is DocumentsAction.SettingsClick,
-            is DocumentsAction.ShareClick,
-            is DocumentsAction.ConfirmRename,
-            is DocumentsAction.CancelScan,
-            is DocumentsAction.SortClick,
-            is DocumentsAction.ChangeSortOrder -> Unit // Handled by Route
-            is DocumentsAction.SearchQueryChanged -> Unit // Handled by Route directly or delegated
+            is DocumentsAction.ToggleSelection -> toggleSelection(action.id)
+            is DocumentsAction.ClearSelection -> clearSelection()
+            is DocumentsAction.MoveToFolder -> moveSelectedToFolder(action.folderId)
+            is DocumentsAction.CreateAndMoveToFolder -> createAndMoveToFolder(action.name)
+            is DocumentsAction.DeleteSelected -> deleteSelected()
+            is DocumentsAction.SetFilter -> setFilter(action.filter)
+            else -> Unit // Handled by Route
         }
     }
 
     private val _events = kotlinx.coroutines.flow.MutableSharedFlow<DocumentsEvent>()
     val events = _events.asSharedFlow()
+
+    private fun toggleSelection(id: Long) {
+        val current = _selectedIds.value
+        _selectedIds.value = if (current.contains(id)) {
+            current - id
+        } else {
+            current + id
+        }
+    }
+
+    private fun clearSelection() {
+        _selectedIds.value = emptySet()
+    }
+
+    private fun setFilter(filter: FolderFilter) {
+        _currentFilter.value = filter
+    }
+
+    private fun moveSelectedToFolder(folderId: Long?) {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                repository.moveDocumentsToFolder(ids, folderId)
+                val folderName = if (folderId == null) "Hauptverzeichnis" else {
+                    foldersRepository.getFolderById(folderId)?.name ?: ""
+                }
+                _events.emit(DocumentsEvent.DocumentsMoved(ids.size, folderName, folderId))
+                clearSelection()
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "move_documents_failed")
+            }
+        }
+    }
+
+    private fun createAndMoveToFolder(name: String) {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                val newId = foldersRepository.createFolder(name)
+                repository.moveDocumentsToFolder(ids, newId)
+                _events.emit(DocumentsEvent.DocumentsMoved(ids.size, name, newId))
+                clearSelection()
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.emit(DocumentsEvent.Error("Ordner existiert bereits."))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.emit(DocumentsEvent.Error("Name zu lang (max. 32 Zeichen)."))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "create_move_failed")
+                _events.emit(DocumentsEvent.Error("Fehler beim Erstellen des Ordners."))
+            }
+        }
+    }
+
+    private fun deleteSelected() {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                ids.forEach { repository.deleteDocument(it) }
+                _events.emit(DocumentsEvent.DocumentDeleted) // Reuse or add BatchDeleted
+                clearSelection()
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "delete_selected_failed")
+            }
+        }
+    }
 
     private fun deleteDocument(id: Long) {
         viewModelScope.launch {
@@ -136,8 +226,13 @@ class DocumentsViewModel @Inject constructor(
     }
 }
 
+data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+data class Quint<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
+
 sealed class DocumentsEvent {
     object DocumentDeleted : DocumentsEvent()
+    data class DocumentsMoved(val count: Int, val folderName: String, val folderId: Long?) : DocumentsEvent()
+    data class Error(val message: String) : DocumentsEvent()
 }
 
 enum class SortOrder {

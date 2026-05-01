@@ -80,4 +80,17 @@ class DocumentsRepositoryImpl @Inject constructor(
             }.map { it.toDomain() }
         }
     }
+
+    override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
+        dao.updateDocumentsFolder(ids, folderId)
+    }
+
+    override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> {
+        val flow = if (folderId == null) {
+            dao.getUnfiled()
+        } else {
+            dao.getByFolderId(folderId)
+        }
+        return flow.map { list -> list.map { it.toDomain() } }
+    }
 }

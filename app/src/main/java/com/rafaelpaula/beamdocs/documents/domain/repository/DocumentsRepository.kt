@@ -17,4 +17,6 @@ interface DocumentsRepository {
     suspend fun deleteDocument(id: Long)
     suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus)
     fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>>
+    suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?)
+    fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>>
 }

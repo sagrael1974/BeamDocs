@@ -10,7 +10,8 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     createdAt = createdAt,
     pageCount = pageCount,
     extractedText = extractedText,
-    ocrStatus = ocrStatus
+    ocrStatus = ocrStatus,
+    folderId = folderId
 )
 
 fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
@@ -21,5 +22,6 @@ fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     createdAt = createdAt,
     pageCount = pageCount,
     extractedText = extractedText,
-    ocrStatus = ocrStatus
+    ocrStatus = ocrStatus,
+    folderId = folderId
 )

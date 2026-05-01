@@ -1,0 +1,11 @@
+package com.rafaelpaula.beamdocs.documents.domain.repository
+
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import kotlinx.coroutines.flow.Flow
+
+interface FoldersRepository {
+    fun getFolders(): Flow<List<FolderItem>>
+    suspend fun createFolder(name: String): Long
+    suspend fun deleteFolder(id: Long)
+    suspend fun getFolderById(id: Long): FolderItem?
+}

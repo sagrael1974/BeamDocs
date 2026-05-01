@@ -20,6 +20,7 @@ data class DocumentUiModel(
     val formattedSize: String,
     val ocrStatus: OcrStatus,
     val extractedText: String?,
+    val folderId: Long? = null,
     val folderName: String? = null
 )
 
@@ -35,7 +36,8 @@ fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     fileUri = fileUri,
     formattedSize = formatFileSize(fileUri),
     ocrStatus = ocrStatus,
-    extractedText = extractedText
+    extractedText = extractedText,
+    folderId = folderId
 )
 
 private fun formatFileSize(path: String): String {

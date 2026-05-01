@@ -7,6 +7,8 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -14,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -39,6 +42,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 
@@ -104,20 +109,50 @@ fun DocumentsRoute(
                 is DocumentsEvent.DocumentDeleted -> {
                     snackbarHostState.showSnackbar(context.getString(R.string.document_deleted))
                 }
+                is DocumentsEvent.DocumentsMoved -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val result = snackbarHostState.showSnackbar(
+                        message = "${event.count} ${context.getString(R.string.documents_moved_to)} ${event.folderName}",
+                        actionLabel = context.getString(R.string.action_show),
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onAction(DocumentsAction.SetFilter(
+                            if (event.folderId == null) FolderFilter.Unfiled 
+                            else FolderFilter.Folder(event.folderId, event.folderName)
+                        ))
+                    }
+                }
+                is DocumentsEvent.Error -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    snackbarHostState.showSnackbar(event.message)
+                }
             }
         }
     }
+
+    val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
+    val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
 
     DocumentsScreen(
         uiState = uiState,
         scanState = scanState,
         isPro = isPro,
         sortOrder = sortOrder,
+        searchQuery = searchQuery,
+        selectedIds = selectedIds,
+        currentFilter = currentFilter,
+        folders = folders,
         snackbarHostState = snackbarHostState,
         onAction = { action ->
             when (action) {
                 is DocumentsAction.SortClick -> {
                     if (!isPro) onNavigateToPaywall("advanced_sorting")
+                }
+                is DocumentsAction.ToggleSelection -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    viewModel.onAction(action)
                 }
                 is DocumentsAction.ChangeSortOrder -> {
                     viewModel.setSortOrder(action.order)
@@ -160,8 +195,7 @@ fun DocumentsRoute(
                 else ->
                     viewModel.onAction(action)
             }
-        },
-        searchQuery = searchQuery
+        }
     )
 }
 
@@ -176,57 +210,72 @@ fun DocumentsScreen(
     isPro: Boolean,
     sortOrder: SortOrder,
     searchQuery: String,
+    selectedIds: Set<Long>,
+    currentFilter: FolderFilter,
+    folders: List<FolderItem>,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onAction: (DocumentsAction) -> Unit
 ) {
     var deleteTargetId by remember { mutableStateOf<Long?>(null) }
     var showSortDialog by remember { mutableStateOf(false) }
+    var showMoveDialog by remember { mutableStateOf(false) }
+    
+    val isSelectionMode = selectedIds.isNotEmpty()
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        if (isPro) {
-                            Spacer(Modifier.width(8.dp))
-                            Surface(
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                                shape = RoundedCornerShape(4.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
-                            ) {
-                                Text(
-                                    text = "PRO",
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
-                                )
+            if (isSelectionMode) {
+                SelectionTopAppBar(
+                    selectedCount = selectedIds.size,
+                    onClearSelection = { onAction(DocumentsAction.ClearSelection) },
+                    onMoveClick = { showMoveDialog = true },
+                    onDeleteClick = { onAction(DocumentsAction.DeleteSelected) }
+                )
+            } else {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (isPro) {
+                                Spacer(Modifier.width(8.dp))
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                    shape = RoundedCornerShape(4.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+                                ) {
+                                    Text(
+                                        text = "PRO",
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { onAction(DocumentsAction.SettingsClick) }) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.settings),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    },
+                    actions = {
+                        IconButton(onClick = { onAction(DocumentsAction.SettingsClick) }) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = stringResource(R.string.settings),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+            }
         },
         floatingActionButton = {
-            if (uiState !is DocumentsUiState.Empty) {
+            if (uiState !is DocumentsUiState.Empty && !isSelectionMode) {
                 FloatingActionButton(
                     onClick = { onAction(DocumentsAction.ScanClick) },
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -272,66 +321,27 @@ fun DocumentsScreen(
                                     focusedIndicatorColor = Color.Transparent,
                                     unfocusedIndicatorColor = Color.Transparent
                                 ),
-                                singleLine = true
+                                singleLine = true,
+                                enabled = !isSelectionMode
                             )
 
-                            // Folders Section (Preview)
-                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.folders),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    IconButton(onClick = { /* New Folder Logic */ }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Add,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                                
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    item { 
-                                        FilterChip(
-                                            selected = true, 
-                                            onClick = {}, 
-                                            label = { Text(stringResource(R.string.all_documents)) },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                                                selectedLabelColor = MaterialTheme.colorScheme.primary
-                                            ),
-                                            border = FilterChipDefaults.filterChipBorder(
-                                                enabled = true,
-                                                selected = true,
-                                                selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                            )
-                                        ) 
-                                    }
-                                    item { FilterChip(selected = false, onClick = {}, label = { Text("Rechnungen") }, enabled = false) }
-                                    item { FilterChip(selected = false, onClick = {}, label = { Text("Verträge") }, enabled = false) }
-                                    item { FilterChip(selected = false, onClick = {}, label = { Text("Steuer") }, enabled = false) }
-                                }
-                            }
+                            // Folders Section (Dynamic)
+                            FolderChipsRow(
+                                folders = folders,
+                                currentFilter = currentFilter,
+                                onFilterSelected = { onAction(DocumentsAction.SetFilter(it)) },
+                                isSelectionMode = isSelectionMode
+                            )
 
                             DocumentsList(
                                 documents = state.documents,
                                 isPro = isPro,
+                                selectedIds = selectedIds,
                                 onAction = onAction,
                                 onSortClick = { showSortDialog = true }
                             )
 
-                            if (state.documents.size <= 2) {
+                            if (state.documents.size <= 2 && searchQuery.isEmpty()) {
                                 Text(
                                     text = "Scanne weitere Dokumente oder erstelle Ordner.",
                                     style = MaterialTheme.typography.labelSmall,
@@ -358,6 +368,21 @@ fun DocumentsScreen(
                         onAction(DocumentsAction.ConfirmRename(name, scanState.pdfUri, scanState.pageCount))
                     },
                     onDismiss = { onAction(DocumentsAction.CancelScan) }
+                )
+            }
+            
+            if (showMoveDialog) {
+                MoveToFolderDialog(
+                    folders = folders,
+                    onMove = { folderId ->
+                        onAction(DocumentsAction.MoveToFolder(folderId))
+                        showMoveDialog = false
+                    },
+                    onCreateAndMove = { name ->
+                        onAction(DocumentsAction.CreateAndMoveToFolder(name))
+                        showMoveDialog = false
+                    },
+                    onDismiss = { showMoveDialog = false }
                 )
             }
         }
@@ -389,6 +414,7 @@ fun DocumentsScreen(
 private fun DocumentsList(
     documents: List<DocumentUiModel>,
     isPro: Boolean,
+    selectedIds: Set<Long>,
     onAction: (DocumentsAction) -> Unit,
     onSortClick: () -> Unit
 ) {
@@ -421,11 +447,27 @@ private fun DocumentsList(
                 }
             }
         }
+        
+        if (documents.isEmpty()) {
+            item {
+                FilteredEmptyState()
+            }
+        }
 
         items(documents, key = { it.id }) { doc ->
+            val isSelected = selectedIds.contains(doc.id)
             DocumentCard(
                 document = doc,
-                onClick = { onAction(DocumentsAction.DocumentClick(doc.id)) },
+                isSelected = isSelected,
+                isSelectionMode = selectedIds.isNotEmpty(),
+                onClick = { 
+                    if (selectedIds.isNotEmpty()) {
+                        onAction(DocumentsAction.ToggleSelection(doc.id))
+                    } else {
+                        onAction(DocumentsAction.DocumentClick(doc.id))
+                    }
+                },
+                onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
                 onDeleteClick = { onAction(DocumentsAction.DeleteClick(doc.id)) },
                 onShareClick = { onAction(DocumentsAction.ShareClick(doc)) },
                 modifier = Modifier.padding(horizontal = 16.dp).animateItem()
@@ -448,28 +490,65 @@ private fun DocumentsList(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun DocumentCard(
     document: DocumentUiModel,
+    isSelected: Boolean,
+    isSelectionMode: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onShareClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val backgroundColor = if (isSelected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)
+    }
+    
+    val borderColor = if (isSelected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+    } else {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(12.dp))
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)),
-        border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+        colors = CardDefaults.cardColors(containerColor = backgroundColor),
+        border = BorderStroke(if (isSelected) 1.5.dp else 0.5.dp, borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ThumbnailBox(thumbnailUri = document.thumbnailUri, size = 64.dp)
+            Box(contentAlignment = Alignment.BottomEnd) {
+                ThumbnailBox(thumbnailUri = document.thumbnailUri, size = 64.dp)
+                if (isSelected) {
+                    Surface(
+                        modifier = Modifier.padding(4.dp).size(20.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = CircleShape,
+                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            modifier = Modifier.padding(2.dp),
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -540,7 +619,7 @@ private fun DocumentCard(
                     Surface(
                         color = (badgeColor as Color).copy(alpha = 0.08f),
                         shape = RoundedCornerShape(4.dp),
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, (badgeColor as Color).copy(alpha = 0.1f))
+                        border = BorderStroke(0.5.dp, (badgeColor as Color).copy(alpha = 0.1f))
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -585,26 +664,28 @@ private fun DocumentCard(
                 }
             }
             
-            var showMenu by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { showMenu = true }) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_share)) },
-                        onClick = { showMenu = false; onShareClick() },
-                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_delete)) },
-                        onClick = { showMenu = false; onDeleteClick() },
-                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }
-                    )
+            if (!isSelectionMode) {
+                var showMenu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_share)) },
+                            onClick = { showMenu = false; onShareClick() },
+                            leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_delete)) },
+                            onClick = { showMenu = false; onDeleteClick() },
+                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }
+                        )
+                    }
                 }
             }
         }
@@ -750,4 +831,228 @@ private fun RenameDialog(defaultName: String, onConfirm: (String) -> Unit, onDis
         confirmButton = { TextButton(onClick = { if (text.isNotBlank()) onConfirm(text) }) { Text(stringResource(R.string.confirm)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectionTopAppBar(
+    selectedCount: Int,
+    onClearSelection: () -> Unit,
+    onMoveClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    TopAppBar(
+        title = { Text("$selectedCount ausgewählt", style = MaterialTheme.typography.titleMedium) },
+        navigationIcon = {
+            IconButton(onClick = onClearSelection) {
+                Icon(Icons.Default.Close, contentDescription = null)
+            }
+        },
+        actions = {
+            IconButton(onClick = onMoveClick) {
+                Icon(Icons.Default.CreateNewFolder, contentDescription = null)
+            }
+            IconButton(onClick = onDeleteClick) {
+                Icon(Icons.Default.Delete, contentDescription = null)
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface
+        )
+    )
+}
+
+@Composable
+private fun FolderChipsRow(
+    folders: List<FolderItem>,
+    currentFilter: FolderFilter,
+    onFilterSelected: (FolderFilter) -> Unit,
+    isSelectionMode: Boolean
+) {
+    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+        Text(
+            text = stringResource(R.string.folders),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+        
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item {
+                FolderFilterChip(
+                    label = stringResource(R.string.all_documents),
+                    selected = currentFilter is FolderFilter.All,
+                    onClick = { onFilterSelected(FolderFilter.All) },
+                    enabled = !isSelectionMode
+                )
+            }
+            
+            item {
+                FolderFilterChip(
+                    label = "Unsortiert",
+                    selected = currentFilter is FolderFilter.Unfiled,
+                    onClick = { onFilterSelected(FolderFilter.Unfiled) },
+                    enabled = !isSelectionMode
+                )
+            }
+            
+            items(folders) { folder ->
+                FolderFilterChip(
+                    label = folder.name,
+                    selected = (currentFilter as? FolderFilter.Folder)?.id == folder.id,
+                    onClick = { onFilterSelected(FolderFilter.Folder(folder.id, folder.name)) },
+                    enabled = !isSelectionMode
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { 
+            Text(
+                text = label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 120.dp)
+            ) 
+        },
+        enabled = enabled,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+            selectedLabelColor = MaterialTheme.colorScheme.primary
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+        )
+    )
+}
+
+@Composable
+private fun MoveToFolderDialog(
+    folders: List<FolderItem>,
+    onMove: (Long?) -> Unit,
+    onCreateAndMove: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("In Ordner verschieben") },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // New Folder Option
+                ListItem(
+                    headlineContent = { Text("Neuer Ordner...", color = MaterialTheme.colorScheme.primary) },
+                    leadingContent = { Icon(Icons.Default.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    modifier = Modifier.clickable { showCreateDialog = true }
+                )
+                
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp)
+                
+                // Existing Folders
+                LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
+                    item {
+                        ListItem(
+                            headlineContent = { Text("Hauptverzeichnis (Kein Ordner)") },
+                            leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
+                            modifier = Modifier.clickable { onMove(null) }
+                        )
+                    }
+                    items(folders) { folder ->
+                        ListItem(
+                            headlineContent = { Text(folder.name) },
+                            leadingContent = { Icon(Icons.Default.Folder, contentDescription = null) },
+                            modifier = Modifier.clickable { onMove(folder.id) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+
+    if (showCreateDialog) {
+        AlertDialog(
+            onDismissRequest = { showCreateDialog = false },
+            title = { Text("Neuer Ordner") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = newFolderName,
+                        onValueChange = { if (it.length <= 32) newFolderName = it },
+                        label = { Text("Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        supportingText = {
+                            Text(
+                                text = "${newFolderName.length}/32",
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.End
+                            )
+                        }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (newFolderName.isNotBlank()) {
+                            onCreateAndMove(newFolderName)
+                            showCreateDialog = false
+                        }
+                    },
+                    enabled = newFolderName.isNotBlank()
+                ) { Text("Erstellen & Verschieben") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateDialog = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun FilteredEmptyState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 64.dp, horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.SearchOff,
+            contentDescription = null,
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "Keine Dokumente in dieser Ansicht gefunden.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center
+        )
+    }
 }

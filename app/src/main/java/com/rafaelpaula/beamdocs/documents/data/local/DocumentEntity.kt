@@ -13,5 +13,6 @@ data class DocumentEntity(
     val createdAt: Long,
     val pageCount: Int,
     val extractedText: String? = null,
-    val ocrStatus: OcrStatus = OcrStatus.NONE
+    val ocrStatus: OcrStatus = OcrStatus.NONE,
+    val folderId: Long? = null
 )

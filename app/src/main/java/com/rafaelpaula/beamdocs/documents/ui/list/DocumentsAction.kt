@@ -16,4 +16,12 @@ sealed class DocumentsAction {
     data object SortClick : DocumentsAction()
     data class ChangeSortOrder(val order: SortOrder) : DocumentsAction()
     data class SearchQueryChanged(val query: String) : DocumentsAction()
+    
+    // Selection & Folders
+    data class ToggleSelection(val id: Long) : DocumentsAction()
+    data object ClearSelection : DocumentsAction()
+    data class MoveToFolder(val folderId: Long?) : DocumentsAction()
+    data class CreateAndMoveToFolder(val name: String) : DocumentsAction()
+    data object DeleteSelected : DocumentsAction()
+    data class SetFilter(val filter: com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter) : DocumentsAction()
 }

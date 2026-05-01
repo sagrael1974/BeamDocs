@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.room.Room
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import dagger.Binds
 import dagger.Module
@@ -28,12 +31,16 @@ object DatabaseModule {
             "scanner_db"
         ).addMigrations(
             AppDatabase.MIGRATION_1_2,
-            AppDatabase.MIGRATION_2_3
+            AppDatabase.MIGRATION_2_3,
+            AppDatabase.MIGRATION_3_4
         ).fallbackToDestructiveMigration()
             .build()
 
     @Provides
     fun provideDocumentsDao(db: AppDatabase): DocumentsDao = db.documentsDao()
+
+    @Provides
+    fun provideFolderDao(db: AppDatabase): FolderDao = db.folderDao()
 
     @Provides
     @Singleton
@@ -46,6 +53,7 @@ object DatabaseModule {
         androidx.work.WorkManager.getInstance(context)
 }
 
+
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
@@ -55,4 +63,10 @@ abstract class RepositoryModule {
     abstract fun bindDocumentsRepository(
         impl: DocumentsRepositoryImpl
     ): DocumentsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFoldersRepository(
+        impl: FoldersRepositoryImpl
+    ): FoldersRepository
 }

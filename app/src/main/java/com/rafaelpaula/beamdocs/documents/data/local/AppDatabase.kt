@@ -7,13 +7,14 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DocumentEntity::class],
-    version = 3,
+    entities = [DocumentEntity::class, FolderEntity::class],
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun documentsDao(): DocumentsDao
+    abstract fun folderDao(): FolderDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -33,6 +34,25 @@ abstract class AppDatabase : RoomDatabase() {
                 try {
                     db.execSQL("ALTER TABLE documents ADD COLUMN ocrStatus TEXT NOT NULL DEFAULT 'NONE'")
                 } catch (e: Exception) { /* Column might already exist */ }
+            }
+        }
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Create folders table with NOCASE for name uniqueness
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `folders` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
+                        `name` TEXT NOT NULL COLLATE NOCASE, 
+                        `createdAt` INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                
+                // Create unique index for name
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_folders_name` ON `folders` (`name`)")
+                
+                // Add folderId to documents table (Option B: Simple ALTER TABLE)
+                db.execSQL("ALTER TABLE documents ADD COLUMN folderId INTEGER DEFAULT NULL")
             }
         }
     }
