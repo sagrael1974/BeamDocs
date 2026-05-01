@@ -132,6 +132,8 @@ USP: Keine Cloud, kein Konto, keine Abonnements. 100% lokal und privat.
 - **Robustness:** Scanner-Hänger bei Start-Fehlern behoben; Fehler werden jetzt sauber an die UI kommuniziert.
 - **Performance:** Coroutine-Leaks in der Dokumentenliste (bei Retry-Aktionen) beseitigt.
 - **Data Integrity:** Kollisionsschutz für Dateinamen implementiert (Sekunden-Präzision + automatisches Suffix wie `(1)`).
+- **Security:** Sensible `google-services.json` aus Git entfernt und durch ein Template (`.example`) ersetzt. Keystore-Dateien sind via `.gitignore` abgesichert.
+- **Cleanup:** Unnötige Altlasten (750MB Heap-Dump) aus dem Workspace entfernt.
 - **Code Hygiene:** Trailing Whitespace entfernt und `.kotlin/` Logs in `.gitignore` aufgenommen.
 
 ---
