@@ -19,4 +19,5 @@ interface DocumentsRepository {
     fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>>
     suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?)
     fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>>
+    suspend fun getDocumentCountByFolder(folderId: Long): Int
 }

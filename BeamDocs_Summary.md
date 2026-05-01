@@ -55,13 +55,14 @@ USP: Keine Cloud, kein Konto, keine Abonnements. 100% lokal und privat.
 
 ---
 
-### 📁 Folder Management & Batch Actions (V1.3.0) - *JETZT LIVE*
-- **Ordner-System:** Vollständige Implementierung von Kategorien (Erstellen, Filtern, Löschen).
+### 📁 Folder Management & Stability (V1.3.0) - *STABILISIERT & POLIERT*
+- **UI State Stability:** Refactoring der ViewModel-Logik; Header, Suche und Ordner-Chips bleiben jetzt auch bei leeren Listen stabil sichtbar.
+- **Smart Folder Deletion:** Implementierung atomarer Room-Transaktionen (`withTransaction`); Dokumente werden beim Löschen eines Ordners sicher nach "Unsortiert" verschoben.
+- **Folder Options UX:** Einführung eines modernen Bottom-Sheets für Ordner (Umbennenen & Löschen) mit haptischem Feedback.
+- **Folder Renaming:** Vollständige Unterstützung für das nachträgliche Umbenennen von Ordnern inkl. Validierung.
 - **Datenbank V4:** Migration auf Room Schema V4 mit Foreign-Key-Logik (SET_NULL beim Löschen).
-- **Batch-Selection Mode:** Long-Press-Geste zum Markieren mehrerer Dokumente gleichzeitig.
-- **Batch-Aktionen:** Massenweises Verschieben in Ordner oder Löschen ausgewählter Dateien.
+- **Batch-Actions:** Massenweises Verschieben in Ordner oder Löschen ausgewählter Dateien.
 - **Dynamischer Move-Workflow:** Erstellen von neuen Ordnern direkt während des Verschiebens ("Create & Move").
-- **UX Polish:** Haptisches Feedback bei Selektionen und intelligente Status-Anzeigen für leere Ordner.
 - **Folder Badges:** Sichtbare Zuordnung der Ordnernamen direkt auf den Dokumentenkarten.
 
 ---

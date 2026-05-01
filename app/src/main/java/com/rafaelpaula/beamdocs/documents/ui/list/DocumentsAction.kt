@@ -24,4 +24,9 @@ sealed class DocumentsAction {
     data class CreateAndMoveToFolder(val name: String) : DocumentsAction()
     data object DeleteSelected : DocumentsAction()
     data class SetFilter(val filter: com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter) : DocumentsAction()
+    
+    // Folder Management
+    data class RequestDeleteFolder(val folder: com.rafaelpaula.beamdocs.documents.domain.model.FolderItem) : DocumentsAction()
+    data class ConfirmDeleteFolder(val folderId: Long) : DocumentsAction()
+    data class RenameFolder(val folderId: Long, val newName: String) : DocumentsAction()
 }

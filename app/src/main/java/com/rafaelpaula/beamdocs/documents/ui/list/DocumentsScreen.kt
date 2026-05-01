@@ -75,6 +75,10 @@ fun DocumentsRoute(
         scanViewModel.handleScanResult(result.resultCode, result.data)
     }
 
+    var folderToDelete by remember { mutableStateOf<Pair<com.rafaelpaula.beamdocs.documents.domain.model.FolderItem, Int>?>(null) }
+    var optionsFolder by remember { mutableStateOf<Pair<com.rafaelpaula.beamdocs.documents.domain.model.FolderItem, Int>?>(null) }
+    var folderToRename by remember { mutableStateOf<com.rafaelpaula.beamdocs.documents.domain.model.FolderItem?>(null) }
+
     LaunchedEffect(scanState) {
         when (val s = scanState) {
             is ScanUiState.Success -> {
@@ -90,11 +94,11 @@ fun DocumentsRoute(
                 snackbarHostState.showSnackbar(context.getString(R.string.document_saved))
             }
             is ScanUiState.Error -> {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 val errorMessage = when (s.message) {
                     "ERROR_NO_STORAGE" -> context.getString(R.string.error_no_storage)
                     "ERROR_PRO_LIMIT" -> context.getString(R.string.error_pro_limit_reached)
-                    else -> s.message
+                    "ERROR_SAVE_FAILED" -> context.getString(R.string.error_save_failed)
+                    else -> context.getString(R.string.error_scan_failed)
                 }
                 snackbarHostState.showSnackbar(errorMessage)
                 scanViewModel.resetState()
@@ -127,6 +131,24 @@ fun DocumentsRoute(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     snackbarHostState.showSnackbar(event.message)
                 }
+                is DocumentsEvent.FolderDeleted -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val message = if (event.documentCount > 0) {
+                        "${context.getString(R.string.folder_deleted)}. ${event.documentCount} ${context.getString(R.string.documents_kept)}."
+                    } else {
+                        context.getString(R.string.folder_deleted)
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
+                is DocumentsEvent.ShowFolderOptions -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    optionsFolder = event.folder to event.count
+                }
+                is DocumentsEvent.FolderRenamed -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    snackbarHostState.showSnackbar(context.getString(R.string.folder_renamed))
+                }
+                else -> Unit
             }
         }
     }
@@ -197,6 +219,44 @@ fun DocumentsRoute(
             }
         }
     )
+
+    folderToDelete?.let { (folder, count) ->
+        DeleteFolderConfirmDialog(
+            folderName = folder.name,
+            documentCount = count,
+            onConfirm = {
+                viewModel.onAction(DocumentsAction.ConfirmDeleteFolder(folder.id))
+                folderToDelete = null
+            },
+            onDismiss = { folderToDelete = null }
+        )
+    }
+
+    optionsFolder?.let { (folder, count) ->
+        FolderOptionsBottomSheet(
+            folderName = folder.name,
+            onRename = {
+                folderToRename = folder
+                optionsFolder = null
+            },
+            onDelete = {
+                folderToDelete = folder to count
+                optionsFolder = null
+            },
+            onDismiss = { optionsFolder = null }
+        )
+    }
+
+    folderToRename?.let { folder ->
+        RenameFolderDialog(
+            currentName = folder.name,
+            onConfirm = { newName ->
+                viewModel.onAction(DocumentsAction.RenameFolder(folder.id, newName))
+                folderToRename = null
+            },
+            onDismiss = { folderToRename = null }
+        )
+    }
 }
 
 // ─────────────────────────────────────────────
@@ -330,7 +390,8 @@ fun DocumentsScreen(
                                 folders = folders,
                                 currentFilter = currentFilter,
                                 onFilterSelected = { onAction(DocumentsAction.SetFilter(it)) },
-                                isSelectionMode = isSelectionMode
+                                isSelectionMode = isSelectionMode,
+                                onAction = onAction
                             )
 
                             DocumentsList(
@@ -784,6 +845,142 @@ private fun DeleteConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FolderOptionsBottomSheet(
+    folderName: String,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 32.dp)
+        ) {
+            Text(
+                text = folderName,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+            )
+
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.rename)) },
+                leadingContent = { Icon(Icons.Default.Edit, contentDescription = null) },
+                modifier = Modifier.clickable { onRename() }
+            )
+
+            ListItem(
+                headlineContent = { 
+                    Text(
+                        text = stringResource(R.string.delete),
+                        color = MaterialTheme.colorScheme.error
+                    ) 
+                },
+                leadingContent = { 
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    ) 
+                },
+                modifier = Modifier.clickable { onDelete() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun RenameFolderDialog(
+    currentName: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by remember { mutableStateOf(currentName) }
+    val isError = name.trim().isEmpty() || name.length > 32
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rename_folder_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { if (it.length <= 32) name = it },
+                    label = { Text(stringResource(R.string.folder_name_label)) },
+                    singleLine = true,
+                    isError = isError,
+                    supportingText = {
+                        if (name.length > 32) {
+                            Text(stringResource(R.string.error_folder_name_too_long))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(name) },
+                enabled = !isError
+            ) {
+                Text(stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun DeleteFolderConfirmDialog(
+    folderName: String,
+    documentCount: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.delete_folder_title)) },
+        text = {
+            Column {
+                Text(
+                    text = "${stringResource(R.string.delete_folder_confirm_prefix)} '$folderName' ${stringResource(R.string.delete_folder_confirm_suffix)}",
+                    fontWeight = FontWeight.Medium
+                )
+                if (documentCount > 0) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "$documentCount ${stringResource(R.string.documents_kept_explanation)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.delete_folder_action), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
 @Composable
 private fun SortDialog(currentOrder: SortOrder, onOrderSelected: (SortOrder) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -868,7 +1065,8 @@ private fun FolderChipsRow(
     folders: List<FolderItem>,
     currentFilter: FolderFilter,
     onFilterSelected: (FolderFilter) -> Unit,
-    isSelectionMode: Boolean
+    isSelectionMode: Boolean,
+    onAction: (DocumentsAction) -> Unit
 ) {
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
         Text(
@@ -887,6 +1085,7 @@ private fun FolderChipsRow(
                     label = stringResource(R.string.all_documents),
                     selected = currentFilter is FolderFilter.All,
                     onClick = { onFilterSelected(FolderFilter.All) },
+                    onLongClick = null,
                     enabled = !isSelectionMode
                 )
             }
@@ -896,6 +1095,7 @@ private fun FolderChipsRow(
                     label = "Unsortiert",
                     selected = currentFilter is FolderFilter.Unfiled,
                     onClick = { onFilterSelected(FolderFilter.Unfiled) },
+                    onLongClick = null,
                     enabled = !isSelectionMode
                 )
             }
@@ -905,6 +1105,7 @@ private fun FolderChipsRow(
                     label = folder.name,
                     selected = (currentFilter as? FolderFilter.Folder)?.id == folder.id,
                     onClick = { onFilterSelected(FolderFilter.Folder(folder.id, folder.name)) },
+                    onLongClick = { onAction(DocumentsAction.RequestDeleteFolder(folder)) },
                     enabled = !isSelectionMode
                 )
             }
@@ -912,35 +1113,68 @@ private fun FolderChipsRow(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun FolderFilterChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     enabled: Boolean
 ) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { 
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    
+    val containerColor = if (selected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+    } else {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+    }
+
+    Surface(
+        modifier = Modifier
+            .height(32.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .combinedClickable(
+                enabled = enabled,
+                onClick = onClick,
+                onLongClick = {
+                    if (onLongClick != null) {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        onLongClick()
+                    }
+                }
+            ),
+        shape = RoundedCornerShape(8.dp),
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(1.dp, borderColor)
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
                 text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 120.dp)
-            ) 
-        },
-        enabled = enabled,
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-            selectedLabelColor = MaterialTheme.colorScheme.primary
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-        )
-    )
+            )
+        }
+    }
 }
 
 @Composable

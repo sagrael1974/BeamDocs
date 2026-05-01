@@ -93,4 +93,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         }
         return flow.map { list -> list.map { it.toDomain() } }
     }
+
+    override suspend fun getDocumentCountByFolder(folderId: Long): Int =
+        dao.getDocumentCountByFolder(folderId)
 }

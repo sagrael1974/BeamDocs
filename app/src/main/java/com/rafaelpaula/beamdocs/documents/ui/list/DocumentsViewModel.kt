@@ -111,7 +111,7 @@ class DocumentsViewModel @Inject constructor(
                 doc.toUiModel().copy(folderName = name)
             }
 
-            if (mapped.isEmpty() && filter is FolderFilter.All && query.isEmpty()) {
+            if (mapped.isEmpty() && filter is FolderFilter.All && query.isEmpty() && folderList.isEmpty()) {
                 DocumentsUiState.Empty
             } else {
                 DocumentsUiState.Success(mapped)
@@ -120,7 +120,7 @@ class DocumentsViewModel @Inject constructor(
     }.catch { e ->
         Timber.e(e, "Error observing documents")
         errorTracker.logNonFatal(e, "documents_load_failed")
-        emit(DocumentsUiState.Error("Nie udało sich załadować dokumentów."))
+        emit(DocumentsUiState.Error("Nie udało się załadować dokumentów."))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -136,6 +136,9 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.CreateAndMoveToFolder -> createAndMoveToFolder(action.name)
             is DocumentsAction.DeleteSelected -> deleteSelected()
             is DocumentsAction.SetFilter -> setFilter(action.filter)
+            is DocumentsAction.RequestDeleteFolder -> requestDeleteFolder(action.folder)
+            is DocumentsAction.ConfirmDeleteFolder -> confirmDeleteFolder(action.folderId)
+            is DocumentsAction.RenameFolder -> renameFolder(action.folderId, action.newName)
             else -> Unit // Handled by Route
         }
     }
@@ -224,6 +227,52 @@ class DocumentsViewModel @Inject constructor(
             }
         }
     }
+
+    private fun requestDeleteFolder(folder: FolderItem) {
+        viewModelScope.launch {
+            try {
+                val count = repository.getDocumentCountByFolder(folder.id)
+                _events.emit(DocumentsEvent.ShowFolderOptions(folder, count))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "request_delete_folder_failed")
+            }
+        }
+    }
+
+    private fun confirmDeleteFolder(folderId: Long) {
+        viewModelScope.launch {
+            try {
+                val count = repository.getDocumentCountByFolder(folderId)
+                foldersRepository.deleteFolderKeepingDocuments(folderId)
+                
+                // If we are currently filtering by this folder, go back to ALL
+                val current = _currentFilter.value
+                if (current is FolderFilter.Folder && current.id == folderId) {
+                    _currentFilter.value = FolderFilter.All
+                }
+                
+                _events.emit(DocumentsEvent.FolderDeleted(count))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "confirm_delete_folder_failed")
+            }
+        }
+    }
+
+    private fun renameFolder(folderId: Long, newName: String) {
+        viewModelScope.launch {
+            try {
+                foldersRepository.renameFolder(folderId, newName)
+                _events.emit(DocumentsEvent.FolderRenamed)
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.emit(DocumentsEvent.Error("Ordner existiert bereits."))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.emit(DocumentsEvent.Error("Name zu lang (max. 32 Zeichen)."))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "rename_folder_failed")
+                _events.emit(DocumentsEvent.Error("Fehler beim Umbenennen."))
+            }
+        }
+    }
 }
 
 data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
@@ -232,8 +281,13 @@ data class Quint<A, B, C, D, E>(val first: A, val second: B, val third: C, val f
 sealed class DocumentsEvent {
     object DocumentDeleted : DocumentsEvent()
     data class DocumentsMoved(val count: Int, val folderName: String, val folderId: Long?) : DocumentsEvent()
+    data class FolderDeleted(val documentCount: Int) : DocumentsEvent()
+    data class ShowFolderOptions(val folder: FolderItem, val count: Int) : DocumentsEvent()
+    object FolderRenamed : DocumentsEvent()
     data class Error(val message: String) : DocumentsEvent()
 }
+
+
 
 enum class SortOrder {
     DATE_DESC,

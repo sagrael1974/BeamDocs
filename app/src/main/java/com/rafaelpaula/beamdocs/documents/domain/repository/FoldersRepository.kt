@@ -7,5 +7,7 @@ interface FoldersRepository {
     fun getFolders(): Flow<List<FolderItem>>
     suspend fun createFolder(name: String): Long
     suspend fun deleteFolder(id: Long)
+    suspend fun deleteFolderKeepingDocuments(id: Long)
+    suspend fun renameFolder(id: Long, newName: String)
     suspend fun getFolderById(id: Long): FolderItem?
 }

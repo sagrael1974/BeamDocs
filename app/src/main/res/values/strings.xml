@@ -149,4 +149,15 @@
     <string name="documents_moved_to">documents moved to</string>
     <string name="action_show">Show</string>
     <string name="unsorted">Unsorted</string>
+    <string name="folder_deleted">Folder deleted</string>
+    <string name="documents_kept">documents kept</string>
+    <string name="delete_folder_title">Delete folder?</string>
+    <string name="delete_folder_confirm_prefix">Folder</string>
+    <string name="delete_folder_confirm_suffix">will be deleted.</string>
+    <string name="documents_kept_explanation">The documents will not be deleted. They remain available under \"All Documents\".</string>
+    <string name="delete_folder_action">Delete folder</string>
+    <string name="folder_renamed">Folder renamed</string>
+    <string name="rename_folder_title">Rename folder</string>
+    <string name="folder_name_label">Folder name</string>
+    <string name="error_folder_name_too_long">Name too long (max. 32 characters)</string>
 </resources>

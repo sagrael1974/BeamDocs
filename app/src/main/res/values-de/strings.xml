@@ -138,4 +138,15 @@
     <string name="unsorted">Unsortiert</string>
     <string name="document_saved">PDF gespeichert</string>
     <string name="document_deleted">Dokument gelöscht</string>
+    <string name="folder_deleted">Ordner gelöscht</string>
+    <string name="documents_kept">Dokumente erhalten</string>
+    <string name="delete_folder_title">Ordner löschen?</string>
+    <string name="delete_folder_confirm_prefix">Der Ordner</string>
+    <string name="delete_folder_confirm_suffix">wird gelöscht.</string>
+    <string name="documents_kept_explanation">Die Dokumente werden nicht gelöscht. Sie bleiben unter \"Alle Dokumente\" verfügbar.</string>
+    <string name="delete_folder_action">Ordner löschen</string>
+    <string name="folder_renamed">Ordner umbenannt</string>
+    <string name="rename_folder_title">Ordner umbenennen</string>
+    <string name="folder_name_label">Ordnername</string>
+    <string name="error_folder_name_too_long">Name zu lang (max. 32 Zeichen)</string>
 </resources>

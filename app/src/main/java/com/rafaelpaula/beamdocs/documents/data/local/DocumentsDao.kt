@@ -43,4 +43,7 @@ interface DocumentsDao {
 
     @Query("UPDATE documents SET folderId = :newFolderId WHERE folderId = :oldFolderId")
     suspend fun updateDocumentsFolderByFolderId(oldFolderId: Long, newFolderId: Long?)
+
+    @Query("SELECT COUNT(*) FROM documents WHERE folderId = :folderId")
+    suspend fun getDocumentCountByFolder(folderId: Long): Int
 }
