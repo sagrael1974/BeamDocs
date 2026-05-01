@@ -26,7 +26,10 @@
     <string name="action_delete">Eliminar</string>
 
     <string name="recent_documents">Documentos recientes</string>
-    <string name="all_documents">Todos los documentos</string>
+    <string name="all_documents">Todos</string>
+    <string name="search_documents_pro">Buscar documentos</string>
+    <string name="folders">Carpetas</string>
+    <string name="documents_header">Documentos</string>
     <string name="view_all">Ver todo</string>
     <string name="modified_at">Modificado el %s</string>
     <plurals name="page_count">
@@ -46,9 +49,13 @@
 
     <!-- Actions -->
     <string name="cancel">Cancelar</string>
+    <string name="ocr_status_failed">OCR fallido</string>
+    <string name="ocr_status_failed_short">OCR fallido</string>
+    <string name="ocr_status_running">OCR en curso</string>
+    <string name="ocr_retry">Reintentar OCR</string>
+    <string name="back">Atrás</string>
     <string name="confirm">Confirmar</string>
     <string name="retry">Reintentar</string>
-    <string name="back">Atrás</string>
 
     <!-- Error Messages -->
     <string name="error_scan_failed">No se pudo completar el escaneo. Inténtalo de nuevo.</string>
@@ -127,4 +134,12 @@
     <string name="language_pt">Português</string>
     <string name="language_nl">Nederlands</string>
     <string name="language_desc">Usa el idioma de tu dispositivo por defecto</string>
+    
+    <!-- OCR Status -->
+    <string name="ocr_status_none">No procesado</string>
+    <string name="ocr_status_pending">En cola…</string>
+    <string name="ocr_status_processing">Extrayendo texto…</string>
+    <string name="ocr_status_done">Texto reconocido</string>
+    <string name="ocr_status_no_text">No se encontró texto legible</string>
+    <string name="ocr_search_hint">Buscando… algunos documentos aún se están procesando.</string>
 </resources>

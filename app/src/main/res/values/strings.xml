@@ -12,6 +12,9 @@
     <string name="loading">Loading…</string>
     <string name="saving">Saving…</string>
     <string name="search_placeholder">Search documents…</string>
+    <string name="search_documents_pro">Search documents</string>
+    <string name="folders">Folders</string>
+    <string name="documents_header">Documents</string>
 
     <!-- Document Messages -->
     <string name="document_saved">PDF saved</string>
@@ -134,11 +137,13 @@
     
     <!-- OCR Status -->
     <string name="ocr_status_none">Not processed</string>
-    <string name="ocr_status_pending">Waiting to start…</string>
+    <string name="ocr_status_pending">In queue…</string>
     <string name="ocr_status_processing">Extracting text…</string>
     <string name="ocr_status_done">Text recognized</string>
     <string name="ocr_status_no_text">No readable text found</string>
     <string name="ocr_status_failed">OCR failed</string>
+    <string name="ocr_status_failed_short">OCR failed</string>
+    <string name="ocr_status_running">OCR running</string>
     <string name="ocr_retry">Retry OCR</string>
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
 </resources>

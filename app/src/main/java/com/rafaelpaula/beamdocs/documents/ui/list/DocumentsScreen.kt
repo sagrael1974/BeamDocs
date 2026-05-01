@@ -3,46 +3,37 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.LocalIndication
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.ImageSearch
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.filled.Search
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -50,10 +41,6 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.graphics.graphicsLayer
 
 // ─────────────────────────────────────────────
 // Route – owns ViewModels, wires state & actions
@@ -194,70 +181,43 @@ fun DocumentsScreen(
 ) {
     var deleteTargetId by remember { mutableStateOf<Long?>(null) }
     var showSortDialog by remember { mutableStateOf(false) }
-    var isSearchActive by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    if (isSearchActive) {
-                        TextField(
-                            value = searchQuery,
-                            onValueChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
-                            placeholder = { Text(stringResource(R.string.search_placeholder)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent
-                            ),
-                            singleLine = true,
-                            trailingIcon = {
-                                IconButton(onClick = { 
-                                    isSearchActive = false
-                                    onAction(DocumentsAction.SearchQueryChanged(""))
-                                }) {
-                                    Icon(Icons.Default.Close, contentDescription = null)
-                                }
-                            }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.primary
                         )
-                    } else {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = stringResource(R.string.app_subtitle),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        if (isPro) {
+                            Spacer(Modifier.width(8.dp))
+                            Surface(
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                shape = RoundedCornerShape(4.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+                            ) {
+                                Text(
+                                    text = "PRO",
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 },
                 actions = {
-                    if (!isSearchActive) {
-                        IconButton(onClick = { 
-                            if (isPro) showSortDialog = true 
-                            else onAction(DocumentsAction.SortClick) 
-                        }) {
-                            Icon(
-                                imageVector = if (isPro) Icons.Default.FilterList else Icons.Default.Lock,
-                                contentDescription = stringResource(R.string.sort_title),
-                                tint = if (isPro) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                            )
-                        }
-                        IconButton(onClick = { isSearchActive = true }) {
-                            Icon(Icons.Default.Search, contentDescription = null)
-                        }
-                        IconButton(onClick = { onAction(DocumentsAction.SettingsClick) }) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = stringResource(R.string.settings)
-                            )
-                        }
+                    IconButton(onClick = { onAction(DocumentsAction.SettingsClick) }) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = stringResource(R.string.settings),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -271,27 +231,14 @@ fun DocumentsScreen(
                     onClick = { onAction(DocumentsAction.ScanClick) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.size(width = 84.dp, height = 84.dp)
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.size(72.dp)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CameraAlt,
-                            contentDescription = null,
-                            modifier = Modifier.size(36.dp)
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.scan_button),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.sp
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp)
+                    )
                 }
             }
         },
@@ -308,12 +255,92 @@ fun DocumentsScreen(
                     is DocumentsUiState.Empty ->
                         EmptyContent(onScanClick = { onAction(DocumentsAction.ScanClick) })
                     is DocumentsUiState.Success ->
-                        DocumentsList(
-                            documents = state.documents,
-                            onDocumentClick = { onAction(DocumentsAction.DocumentClick(it)) },
-                            onDeleteDocumentAction = { deleteTargetId = it },
-                            onShareClick = { onAction(DocumentsAction.ShareClick(it)) }
-                        )
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            // Integrated Search Bar
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                placeholder = { Text(stringResource(R.string.search_documents_pro)) },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                shape = RoundedCornerShape(16.dp),
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent
+                                ),
+                                singleLine = true
+                            )
+
+                            // Folders Section (Preview)
+                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.folders),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    IconButton(onClick = { /* New Folder Logic */ }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                                
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    item { 
+                                        FilterChip(
+                                            selected = true, 
+                                            onClick = {}, 
+                                            label = { Text(stringResource(R.string.all_documents)) },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                                selectedLabelColor = MaterialTheme.colorScheme.primary
+                                            ),
+                                            border = FilterChipDefaults.filterChipBorder(
+                                                enabled = true,
+                                                selected = true,
+                                                selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                            )
+                                        ) 
+                                    }
+                                    item { FilterChip(selected = false, onClick = {}, label = { Text("Rechnungen") }, enabled = false) }
+                                    item { FilterChip(selected = false, onClick = {}, label = { Text("Verträge") }, enabled = false) }
+                                    item { FilterChip(selected = false, onClick = {}, label = { Text("Steuer") }, enabled = false) }
+                                }
+                            }
+
+                            DocumentsList(
+                                documents = state.documents,
+                                isPro = isPro,
+                                onAction = onAction,
+                                onSortClick = { showSortDialog = true }
+                            )
+
+                            if (state.documents.size <= 2) {
+                                Text(
+                                    text = "Scanne weitere Dokumente oder erstelle Ordner.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     is DocumentsUiState.Error ->
                         ErrorContent(
                             message = state.message,
@@ -361,180 +388,199 @@ fun DocumentsScreen(
 @Composable
 private fun DocumentsList(
     documents: List<DocumentUiModel>,
-    onDocumentClick: (Long) -> Unit,
-    onDeleteDocumentAction: (Long) -> Unit,
-    onShareClick: (DocumentUiModel) -> Unit
+    isPro: Boolean,
+    onAction: (DocumentsAction) -> Unit,
+    onSortClick: () -> Unit
 ) {
-    val recentDocs = documents.take(2)
-    val remainingDocs = documents.drop(2)
-
     LazyColumn(
-        contentPadding = PaddingValues(bottom = 100.dp, top = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 140.dp, top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (recentDocs.isNotEmpty()) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Text(
-                        text = stringResource(R.string.recent_documents),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = stringResource(R.string.view_all),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { /* Logic */ }
+        // Document List Header
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.documents_header),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                IconButton(onClick = onSortClick) {
+                    Icon(
+                        imageVector = Icons.Default.FilterList,
+                        contentDescription = stringResource(R.string.sort_title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-            items(recentDocs, key = { "recent_${it.id}" }) { doc ->
-                RecentDocumentCard(
-                    document = doc,
-                    onClick = { onDocumentClick(doc.id) },
-                    onShareClick = { onShareClick(doc) },
-                    onDeleteClick = { onDeleteDocumentAction(doc.id) },
-                    modifier = Modifier.padding(horizontal = 16.dp).animateItem()
-                )
             }
         }
 
-        if (remainingDocs.isNotEmpty()) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.all_documents),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                }
-            }
-            items(remainingDocs, key = { it.id }) { doc ->
-                DocumentCard(
-                    document = doc,
-                    onClick = { onDocumentClick(doc.id) },
-                    onDeleteClick = { onDeleteDocumentAction(doc.id) },
-                    onShareClick = { onShareClick(doc) },
-                    modifier = Modifier.padding(horizontal = 16.dp).animateItem()
-                )
-            }
+        items(documents, key = { it.id }) { doc ->
+            DocumentCard(
+                document = doc,
+                onClick = { onAction(DocumentsAction.DocumentClick(doc.id)) },
+                onDeleteClick = { onAction(DocumentsAction.DeleteClick(doc.id)) },
+                onShareClick = { onAction(DocumentsAction.ShareClick(doc)) },
+                modifier = Modifier.padding(horizontal = 16.dp).animateItem()
+            )
         }
         
-        // Search Hint
+        // Search Hint (subtle)
         val isProcessingAny = documents.any { it.ocrStatus == OcrStatus.PENDING || it.ocrStatus == OcrStatus.PROCESSING }
         if (isProcessingAny) {
             item {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(R.string.ocr_search_hint),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.ocr_search_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
 }
 
 @Composable
-private fun RecentDocumentCard(
+private fun DocumentCard(
     document: DocumentUiModel,
     onClick: () -> Unit,
-    onShareClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    onShareClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "scale")
-
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                onClick = onClick
-            ),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)),
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ThumbnailBox(thumbnailUri = document.thumbnailUri, width = 96.dp, height = 128.dp)
+            ThumbnailBox(thumbnailUri = document.thumbnailUri, size = 64.dp)
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = document.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.padding(vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "PDF",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
                 
                 Text(
                     text = "${document.formattedDate} • ${pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                
-                if (document.ocrStatus == OcrStatus.PROCESSING || document.ocrStatus == OcrStatus.PENDING) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(10.dp), strokeWidth = 1.5.dp)
-                        Spacer(Modifier.width(4.dp))
+
+                // Defensive Folder Chip
+                document.folderName?.let { folder ->
+                    Spacer(Modifier.height(4.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(4.dp)
+                    ) {
                         Text(
-                            text = stringResource(R.string.ocr_status_processing),
+                            text = folder,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
                         )
+                    }
+                }
+
+                // OCR Status Badge
+                val (badgeColor, badgeText, badgeIcon, isAnimated) = when (document.ocrStatus) {
+                    OcrStatus.PENDING, OcrStatus.PROCESSING -> {
+                        val text = if (document.ocrStatus == OcrStatus.PENDING) 
+                            stringResource(R.string.ocr_status_pending) 
+                        else 
+                            stringResource(R.string.ocr_status_running)
+                        
+                        listOf(
+                            MaterialTheme.colorScheme.primary,
+                            text,
+                            Icons.Default.Sync,
+                            true
+                        )
+                    }
+                    OcrStatus.DONE -> listOf(
+                        Color(0xFF2E7D32), // Dark Green
+                        stringResource(R.string.ocr_status_done),
+                        Icons.Default.CheckCircle,
+                        false
+                    )
+                    OcrStatus.FAILED -> listOf(
+                        MaterialTheme.colorScheme.error,
+                        stringResource(R.string.ocr_status_failed_short),
+                        Icons.Default.Error,
+                        false
+                    )
+                    else -> listOf(null, null, null, false)
+                }
+
+                if (badgeColor != null && badgeText != null && badgeIcon != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Surface(
+                        color = (badgeColor as Color).copy(alpha = 0.08f),
+                        shape = RoundedCornerShape(4.dp),
+                        border = androidx.compose.foundation.BorderStroke(0.5.dp, (badgeColor as Color).copy(alpha = 0.1f))
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            if (isAnimated as Boolean) {
+                                val infiniteTransition = rememberInfiniteTransition(label = "ocr_sync")
+                                val rotation by infiniteTransition.animateFloat(
+                                    initialValue = 0f,
+                                    targetValue = 360f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(1500, easing = LinearEasing),
+                                        repeatMode = RepeatMode.Restart
+                                    ),
+                                    label = "ocr_rotation"
+                                )
+                                Icon(
+                                    imageVector = badgeIcon as androidx.compose.ui.graphics.vector.ImageVector,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(10.dp).graphicsLayer { rotationZ = rotation },
+                                    tint = badgeColor as Color
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = badgeIcon as androidx.compose.ui.graphics.vector.ImageVector,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(10.dp),
+                                    tint = badgeColor as Color
+                                )
+                            }
+                            
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = badgeText as String,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 9.sp,
+                                color = badgeColor as Color,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 }
             }
@@ -542,7 +588,11 @@ private fun RecentDocumentCard(
             var showMenu by remember { mutableStateOf(false) }
             Box {
                 IconButton(onClick = { showMenu = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = null)
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                     DropdownMenuItem(
@@ -562,57 +612,6 @@ private fun RecentDocumentCard(
 }
 
 @Composable
-private fun DocumentCard(
-    document: DocumentUiModel,
-    onClick: () -> Unit,
-    onDeleteClick: () -> Unit,
-    onShareClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ThumbnailBox(thumbnailUri = document.thumbnailUri, size = 64.dp)
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = document.displayName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "${document.formattedDate} • ${pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (document.ocrStatus == OcrStatus.PROCESSING || document.ocrStatus == OcrStatus.PENDING) {
-                        Spacer(Modifier.width(8.dp))
-                        CircularProgressIndicator(modifier = Modifier.size(10.dp), strokeWidth = 1.5.dp)
-                    }
-                }
-            }
-            IconButton(onClick = onShareClick) {
-                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-            IconButton(onClick = onDeleteClick) {
-                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-        }
-    }
-}
-
-@Composable
 private fun ThumbnailBox(
     thumbnailUri: String?, 
     size: androidx.compose.ui.unit.Dp = 64.dp,
@@ -622,7 +621,7 @@ private fun ThumbnailBox(
     Box(
         modifier = Modifier
             .then(if (width != null && height != null) Modifier.size(width, height) else Modifier.size(size))
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
@@ -634,7 +633,7 @@ private fun ThumbnailBox(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Icon(Icons.Default.Description, contentDescription = null)
+            Icon(Icons.Default.Description, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -729,7 +728,7 @@ private fun SortOption(order: SortOrder, current: SortOrder, onSelected: (SortOr
         SortOrder.NAME_ASC -> stringResource(R.string.sort_name_asc)
         SortOrder.NAME_DESC -> stringResource(R.string.sort_name_desc)
         SortOrder.SIZE_DESC -> stringResource(R.string.sort_page_count)
-        SortOrder.PAGE_COUNT_DESC -> stringResource(R.string.sort_page_count)
+        SortOrder.PAGE_COUNT_DESC -> stringResource(R.plurals.page_count, 99) // Placeholder logic
     }
     Row(
         modifier = Modifier.fillMaxWidth().clickable { onSelected(order) }.padding(12.dp),
@@ -752,4 +751,3 @@ private fun RenameDialog(defaultName: String, onConfirm: (String) -> Unit, onDis
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
-

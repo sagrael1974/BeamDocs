@@ -19,10 +19,11 @@ data class DocumentUiModel(
     val fileUri: String,
     val formattedSize: String,
     val ocrStatus: OcrStatus,
-    val extractedText: String?
+    val extractedText: String?,
+    val folderName: String? = null
 )
 
-private val dateFormatter = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+private val dateFormatter = SimpleDateFormat("d. MMM yyyy", Locale.getDefault())
 
 fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     id = id,

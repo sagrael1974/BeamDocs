@@ -3,12 +3,15 @@
     <string name="app_name">BeamDocs</string>
     <string name="app_subtitle">PRIVATER PDF-SCANNER</string>
     <string name="recent_documents">Letzte Dokumente</string>
-    <string name="all_documents">Alle Dokumente</string>
+    <string name="all_documents">Alle</string>
     <string name="view_all">Alle anzeigen</string>
     <string name="modified_at">Geändert am %s</string>
     <string name="loading">Wird geladen…</string>
     <string name="saving">Wird gespeichert…</string>
     <string name="search_placeholder">Dokumente suchen…</string>
+    <string name="search_documents_pro">Dokumente durchsuchen</string>
+    <string name="folders">Ordner</string>
+    <string name="documents_header">Dokumente</string>
 
     <!-- Error Codes used in UI -->
     <string name="error_pro_limit_reached">Mehrseitiges Scannen ist eine PRO-Funktion. Upgrade auf PRO, um mehr Seiten zu scannen.</string>
@@ -121,11 +124,13 @@
 
     <!-- OCR Status -->
     <string name="ocr_status_none">Nicht verarbeitet</string>
-    <string name="ocr_status_pending">Warte auf Start…</string>
+    <string name="ocr_status_pending">In Warteschlange…</string>
     <string name="ocr_status_processing">Text wird extrahiert…</string>
     <string name="ocr_status_done">Text erkannt</string>
     <string name="ocr_status_no_text">Kein lesbarer Text gefunden</string>
     <string name="ocr_status_failed">OCR fehlgeschlagen</string>
+    <string name="ocr_status_failed_short">OCR fehlgeschlagen</string>
+    <string name="ocr_status_running">OCR läuft</string>
     <string name="ocr_retry">OCR erneut versuchen</string>
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
 </resources>

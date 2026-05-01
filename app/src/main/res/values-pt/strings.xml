@@ -4,6 +4,10 @@
     <string name="app_subtitle">SCANNER PDF PRIVADO</string>
 
     <!-- Documents Screen -->
+    <string name="ocr_status_failed">OCR falhou</string>
+    <string name="ocr_status_failed_short">OCR falhou</string>
+    <string name="ocr_status_running">OCR em curso</string>
+    <string name="ocr_retry">Repetir OCR</string>
     <string name="documents_title">Documentos</string>
     <string name="scan_button">ESCANEAR</string>
     <string name="scan_first_document">Escaneie seu primeiro documento</string>
@@ -26,7 +30,10 @@
     <string name="action_delete">Excluir</string>
 
     <string name="recent_documents">Documentos recentes</string>
-    <string name="all_documents">Todos os documentos</string>
+    <string name="all_documents">Todos</string>
+    <string name="search_documents_pro">Pesquisar documentos</string>
+    <string name="folders">Pastas</string>
+    <string name="documents_header">Documentos</string>
     <string name="view_all">Ver tudo</string>
     <string name="modified_at">Modificado em %s</string>
     <plurals name="page_count">

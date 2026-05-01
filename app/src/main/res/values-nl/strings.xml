@@ -26,8 +26,11 @@
     <string name="action_delete">Verwijderen</string>
 
     <string name="recent_documents">Recente documenten</string>
-    <string name="all_documents">Alle documenten</string>
-    <string name="view_all">Alles bekijken</string>
+    <string name="all_documents">Alle</string>
+    <string name="search_documents_pro">Documenten zoeken</string>
+    <string name="folders">Mappen</string>
+    <string name="documents_header">Documenten</string>
+    <string name="view_all">Alles weergeven</string>
     <string name="modified_at">Gewijzigd op %s</string>
     <plurals name="page_count">
         <item quantity="one">%d pagina</item>
@@ -46,6 +49,10 @@
 
     <!-- Actions -->
     <string name="cancel">Annuleren</string>
+    <string name="ocr_status_failed">OCR mislukt</string>
+    <string name="ocr_status_failed_short">OCR mislukt</string>
+    <string name="ocr_status_running">OCR loopt</string>
+    <string name="ocr_retry">OCR opnieuw proberen</string>
     <string name="confirm">Bevestigen</string>
     <string name="retry">Opnieuw proberen</string>
     <string name="back">Terug</string>

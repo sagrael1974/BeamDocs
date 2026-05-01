@@ -26,8 +26,11 @@
     <string name="action_delete">Elimina</string>
 
     <string name="recent_documents">Documenti recenti</string>
-    <string name="all_documents">Tutti i documenti</string>
-    <string name="view_all">Vedi tutto</string>
+    <string name="all_documents">Tutti</string>
+    <string name="search_documents_pro">Cerca documenti</string>
+    <string name="folders">Cartelle</string>
+    <string name="documents_header">Documenti</string>
+    <string name="view_all">Vedi tutti</string>
     <string name="modified_at">Modificato il %s</string>
     <plurals name="page_count">
         <item quantity="one">%d pagina</item>
@@ -46,9 +49,13 @@
 
     <!-- Actions -->
     <string name="cancel">Annulla</string>
+    <string name="ocr_status_failed">OCR fallito</string>
+    <string name="ocr_status_failed_short">OCR fallito</string>
+    <string name="ocr_status_running">OCR in corso</string>
+    <string name="ocr_retry">Riprova OCR</string>
+    <string name="back">Indietro</string>
     <string name="confirm">Conferma</string>
     <string name="retry">Riprova</string>
-    <string name="back">Indietro</string>
 
     <!-- Error Messages -->
     <string name="error_scan_failed">Impossibile completare la scansione. Riprova.</string>

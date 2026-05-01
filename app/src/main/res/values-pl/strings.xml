@@ -26,7 +26,10 @@
     <string name="action_delete">Usuń</string>
 
     <string name="recent_documents">Ostatnie dokumenty</string>
-    <string name="all_documents">Wszystkie dokumenty</string>
+    <string name="all_documents">Wszystkie</string>
+    <string name="search_documents_pro">Szukaj dokumentów</string>
+    <string name="folders">Foldery</string>
+    <string name="documents_header">Dokumenty</string>
     <string name="view_all">Zobacz wszystko</string>
     <string name="modified_at">Zmodyfikowano %s</string>
     <plurals name="page_count">
@@ -47,8 +50,10 @@
     <string name="delete_entry">Usuń wpis</string>
 
     <!-- Actions -->
-    <string name="cancel">Anuluj</string>
-    <string name="confirm">Potwierdź</string>
+    <string name="ocr_status_failed">Błąd OCR</string>
+    <string name="ocr_status_failed_short">Błąd OCR</string>
+    <string name="ocr_status_running">OCR w toku</string>
+    <string name="ocr_retry">Ponów OCR</string>
     <string name="retry">Spróbuj ponownie</string>
     <string name="back">Wróć</string>
 
