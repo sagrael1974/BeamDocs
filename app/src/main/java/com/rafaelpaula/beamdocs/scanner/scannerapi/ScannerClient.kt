@@ -29,7 +29,8 @@ class ScannerClient @Inject constructor() {
     fun startScan(
         activity: Activity,
         launcher: ActivityResultLauncher<IntentSenderRequest>,
-        isPro: Boolean
+        isPro: Boolean,
+        onFailure: (Throwable) -> Unit
     ) {
         val options = GmsDocumentScannerOptions.Builder()
             .setGalleryImportAllowed(false)
@@ -45,6 +46,7 @@ class ScannerClient @Inject constructor() {
             }
             .addOnFailureListener { e ->
                 Timber.e(e, "ScannerClient: failed to get scan intent")
+                onFailure(e)
             }
     }
 

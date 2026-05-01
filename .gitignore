@@ -23,3 +23,6 @@ java_pid*.hprof
 *.jks
 *.keystore
 beamdocs-keystore
+ 
+# Kotlin logs
+.kotlin/

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import javax.inject.Inject
 
 @HiltViewModel
@@ -57,8 +58,11 @@ class DocumentsViewModel @Inject constructor(
         observeDocuments()
     }
 
+    private var observeJob: Job? = null
+
     private fun observeDocuments() {
-        viewModelScope.launch {
+        observeJob?.cancel()
+        observeJob = viewModelScope.launch {
             kotlinx.coroutines.flow.combine(
                 repository.getDocuments(),
                 sortOrder

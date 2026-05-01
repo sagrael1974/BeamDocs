@@ -53,7 +53,11 @@ class ScanViewModel @Inject constructor(
         currentFlowId = UUID.randomUUID().toString()
         analytics.trackScanStarted(currentFlowId)
         _uiState.value = ScanUiState.Scanning
-        scannerClient.startScan(activity, launcher, isProUnlocked)
+        scannerClient.startScan(activity, launcher, isProUnlocked) { e ->
+            analytics.trackPdfSaveFailed(currentFlowId, "intent_failed")
+            errorTracker.logNonFatal(e, "scan_start_failed")
+            _uiState.value = ScanUiState.Error("ERROR_SCAN_FAILED")
+        }
     }
 
     /** Handle the result returned from the ML Kit scanner Activity. */

@@ -42,7 +42,7 @@ class PdfFileManager(private val context: Context) {
      * Returns the destination file URI string or null on failure.
      */
     fun savePdf(sourceUri: Uri, fileName: String): String? {
-        val destFile = File(documentsDir, fileName)
+        val destFile = getUniqueFile(documentsDir, fileName)
         return try {
 
             // Check available space
@@ -58,7 +58,8 @@ class PdfFileManager(private val context: Context) {
                 throw NotEnoughSpaceException()
             }
 
-            context.contentResolver.openInputStream(sourceUri)?.use { input ->
+            val inputStream = context.contentResolver.openInputStream(sourceUri) ?: return null
+            inputStream.use { input ->
                 FileOutputStream(destFile).use { output ->
                     input.copyTo(output)
                 }
@@ -112,7 +113,11 @@ class PdfFileManager(private val context: Context) {
         return try {
             val currentFile = File(currentPath)
             val newFileName = if (newName.endsWith(PDF_EXTENSION)) newName else "$newName$PDF_EXTENSION"
-            val newFile = File(documentsDir, newFileName)
+
+            // If the name is already correct, do nothing
+            if (currentFile.name == newFileName) return currentPath
+
+            val newFile = getUniqueFile(documentsDir, newFileName)
             if (currentFile.renameTo(newFile)) newFile.absolutePath else null
         } catch (e: Exception) {
             Timber.e(e, "Failed to rename file: $currentPath -> $newName")
@@ -127,5 +132,18 @@ class PdfFileManager(private val context: Context) {
         } catch (e: Exception) {
             Timber.e(e, "Failed to delete file: $path")
         }
+    }
+
+    private fun getUniqueFile(directory: File, fileName: String): File {
+        var file = File(directory, fileName)
+        if (!file.exists()) return file
+
+        val nameWithoutExtension = fileName.removeSuffix(PDF_EXTENSION)
+        var count = 1
+        while (file.exists()) {
+            file = File(directory, "$nameWithoutExtension ($count)$PDF_EXTENSION")
+            count++
+        }
+        return file
     }
 }
