@@ -126,4 +126,13 @@ USP: Keine Cloud, kein Konto, keine Abonnements. 100% lokal und privat.
 - 👉 ETAP 3–5 = polish
 
 ---
-*Status am 30.04.2026: Bereit für den ersten Release in die Google Play Console.*
+### 🛠️ Stabilität & Production Polish (V1.0.1)
+- **Dependency Management:** `AppCompat` korrekt eingebunden für volle Kompatibilität auf frischen Setups.
+- **Gradle Wrapper:** Vollständiger Wrapper (`gradlew`) wiederhergestellt für konsistente CI/CD und lokale Builds.
+- **Robustness:** Scanner-Hänger bei Start-Fehlern behoben; Fehler werden jetzt sauber an die UI kommuniziert.
+- **Performance:** Coroutine-Leaks in der Dokumentenliste (bei Retry-Aktionen) beseitigt.
+- **Data Integrity:** Kollisionsschutz für Dateinamen implementiert (Sekunden-Präzision + automatisches Suffix wie `(1)`).
+- **Code Hygiene:** Trailing Whitespace entfernt und `.kotlin/` Logs in `.gitignore` aufgenommen.
+
+---
+*Status am 01.05.2026: Produktion-Stabilität verbessert, alle kritischen Bugs der V1.0 behoben.*
