@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import com.rafaelpaula.beamdocs.documents.data.worker.OcrWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import java.io.File
 import javax.inject.Inject
@@ -20,7 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class DocumentDetailViewModel @Inject constructor(
     private val repository: DocumentsRepository,
-    private val ocrManager: OcrManager,
+    private val workManager: WorkManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker
 ) : ViewModel() {
@@ -124,21 +127,19 @@ class DocumentDetailViewModel @Inject constructor(
     private fun retryOcr() {
         val doc = currentDoc() ?: return
         viewModelScope.launch {
-            try {
-                repository.updateOcrStatus(doc.id, null, OcrStatus.PROCESSING)
-                loadDocument(doc.id) // Show loading in UI
-                val text = ocrManager.extractText(doc.fileUri)
-                if (text != null) {
-                    repository.updateOcrStatus(doc.id, text, OcrStatus.DONE)
-                } else {
-                    repository.updateOcrStatus(doc.id, null, OcrStatus.FAILED)
-                }
-                loadDocument(doc.id) // Update UI with result
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "ocr_retry_failed")
-                repository.updateOcrStatus(doc.id, null, OcrStatus.FAILED)
-                loadDocument(doc.id)
-            }
+            repository.updateOcrStatus(doc.id, null, OcrStatus.PENDING)
+            
+            val ocrWork = OneTimeWorkRequestBuilder<OcrWorker>()
+                .setInputData(workDataOf(OcrWorker.KEY_DOCUMENT_ID to doc.id))
+                .build()
+
+            workManager.enqueueUniqueWork(
+                OcrWorker.getWorkName(doc.id),
+                androidx.work.ExistingWorkPolicy.REPLACE,
+                ocrWork
+            )
+            
+            loadDocument(doc.id) // Update UI to show pending/processing
         }
     }
 

@@ -323,6 +323,16 @@ fun DocumentsScreen(
             }
 
             if (scanState is ScanUiState.Saving) SavingOverlay()
+
+            if (scanState is ScanUiState.RenameRequest) {
+                RenameDialog(
+                    defaultName = scanState.defaultName,
+                    onConfirm = { name ->
+                        onAction(DocumentsAction.ConfirmRename(name, scanState.pdfUri, scanState.pageCount))
+                    },
+                    onDismiss = { onAction(DocumentsAction.CancelScan) }
+                )
+            }
         }
     }
 

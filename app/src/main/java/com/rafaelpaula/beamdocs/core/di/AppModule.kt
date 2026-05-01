@@ -26,7 +26,11 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "scanner_db"
-        ).fallbackToDestructiveMigration().build()
+        ).addMigrations(
+            AppDatabase.MIGRATION_1_2,
+            AppDatabase.MIGRATION_2_3
+        ).fallbackToDestructiveMigration()
+            .build()
 
     @Provides
     fun provideDocumentsDao(db: AppDatabase): DocumentsDao = db.documentsDao()
@@ -35,6 +39,11 @@ object DatabaseModule {
     @Singleton
     fun providePdfFileManager(@ApplicationContext context: Context): PdfFileManager =
         PdfFileManager(context)
+
+    @Provides
+    @Singleton
+    fun provideWorkManager(@ApplicationContext context: Context): androidx.work.WorkManager =
+        androidx.work.WorkManager.getInstance(context)
 }
 
 @Module

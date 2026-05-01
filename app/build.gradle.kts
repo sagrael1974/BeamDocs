@@ -97,6 +97,11 @@ dependencies {
     // DataStore
     implementation(libs.datastore.preferences)
 
+    // WorkManager
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.hilt.work)
+    ksp(libs.hilt.compiler.androidx)
+
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.mockito.core)

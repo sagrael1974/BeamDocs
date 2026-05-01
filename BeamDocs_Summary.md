@@ -116,7 +116,6 @@ USP: Keine Cloud, kein Konto, keine Abonnements. 100% lokal und privat.
   - `scan_abandoned`, `pdf_opened`
 
 ### ⚠️ NIE ROBIĆ TERAZ
-- ❌ OCR
 - ❌ foldery
 - ❌ cloud
 - ❌ slider brightness
@@ -134,7 +133,16 @@ USP: Keine Cloud, kein Konto, keine Abonnements. 100% lokal und privat.
 - **Data Integrity:** Kollisionsschutz für Dateinamen implementiert (Sekunden-Präzision + automatisches Suffix wie `(1)`).
 - **Security:** Sensible `google-services.json` aus Git entfernt und durch ein Template (`.example`) ersetzt. Keystore-Dateien sind via `.gitignore` abgesichert.
 - **Cleanup:** Unnötige Altlasten (750MB Heap-Dump) aus dem Workspace entfernt.
-- **Code Hygiene:** Trailing Whitespace entfernt und `.kotlin/` Logs in `.gitignore` aufgenommen.
 
 ---
-*Status am 01.05.2026: Produktion-Stabilität verbessert, alle kritischen Bugs der V1.0 behoben.*
+### 🧠 Intelligent OCR & Background Processing (V1.1.0)
+- **Background OCR:** Integration von `WorkManager` + `ML Kit` für asynchrone Texterkennung (funktioniert zuverlässig im Hintergrund).
+- **Hilt-Work Integration:** Saubere Dependency Injection für Hintergrund-Worker.
+- **Database Migration:** Upgrade auf Schema V3 mit dedizierten Spalten für `extractedText` und `ocrStatus`.
+- **Smart Token-Search:** Umstellung von Phrase-Search auf robuste Wort-Token-Suche (AND-Logik). Findet Inhalte auch bei Zeilenumbrüchen.
+- **Radical Normalization:** Bereinigung von Whitespace und Line-Breaks im OCR-Text für präzise Suchergebnisse.
+- **Real-time UI:** Refactoring des `DocumentsViewModel` auf deklarative Flows (`stateIn`) für sofortige Updates der Liste nach Hintergrund-Prozessen.
+- **Premium Workflow:** "Rename before saving" Dialog exklusiv für PRO-Nutzer integriert.
+
+---
+*Status am 01.05.2026: OCR-Meilenstein erreicht. App ist nun feature-complete für die erste intelligente Version.*

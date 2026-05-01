@@ -67,11 +67,17 @@ class DocumentsRepositoryImpl @Inject constructor(
     }
 
     override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> {
-        val flow = if (includeContent) {
-            dao.searchFullText(query)
-        } else {
-            dao.searchByFileName(query)
+        val tokens = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        
+        // Use all documents flow and filter in memory for robust multi-word support
+        return dao.getAll().map { list ->
+            list.filter { entity ->
+                tokens.all { token ->
+                    val inFileName = entity.fileName.contains(token, ignoreCase = true)
+                    val inContent = includeContent && entity.extractedText?.contains(token, ignoreCase = true) == true
+                    inFileName || inContent
+                }
+            }.map { it.toDomain() }
         }
-        return flow.map { list -> list.map { it.toDomain() } }
     }
 }

@@ -16,10 +16,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Job
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import javax.inject.Inject
+import timber.log.Timber
 
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(
@@ -60,61 +62,53 @@ class DocumentsViewModel @Inject constructor(
         _searchQuery.value = query
     }
 
-    private val _uiState = MutableStateFlow<DocumentsUiState>(DocumentsUiState.Loading)
-    val uiState: StateFlow<DocumentsUiState> = _uiState.asStateFlow()
-
-    init {
-        observeDocuments()
-    }
-
-    private var observeJob: Job? = null
-
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    private fun observeDocuments() {
-        observeJob?.cancel()
-        observeJob = viewModelScope.launch {
-            combine(
-                searchQuery,
-                isPro
-            ) { query, pro ->
-                if (query.isBlank()) {
-                    repository.getDocuments()
-                } else {
-                    repository.searchDocuments(query, pro)
-                }
-            }.flatMapLatest { it }
-                .combine(sortOrder) { docs, order ->
-                    when (order) {
-                        SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
-                        SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
-                        SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
-                        SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
-                        SortOrder.SIZE_DESC -> docs.sortedByDescending { it.pageCount }
-                        SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
-                    }
-                }
-                .catch { e ->
-                    errorTracker.logNonFatal(e, "documents_load_failed")
-                    _uiState.value = DocumentsUiState.Error("Nie udało się załadować dokumentów.")
-                }
-                .collect { docs ->
-                    _uiState.value = if (docs.isEmpty()) {
-                        if (searchQuery.value.isNotEmpty()) {
-                            DocumentsUiState.Empty // Maybe add a specific SearchEmpty state later
-                        } else {
-                            DocumentsUiState.Empty
-                        }
-                    } else {
-                        DocumentsUiState.Success(docs.map { it.toUiModel() })
-                    }
-                }
+    val uiState: StateFlow<DocumentsUiState> = combine(
+        searchQuery,
+        isPro,
+        sortOrder
+    ) { query: String, pro: Boolean, order: SortOrder ->
+        Triple(query, pro, order)
+    }.flatMapLatest { (query, pro, order) ->
+        val tokens = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        Timber.d("DocumentsViewModel: Search triggered. Query: '$query', Tokens: ${tokens.size}, ProMode: $pro")
+        val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = if (query.isBlank()) {
+            repository.getDocuments()
+        } else {
+            repository.searchDocuments(query, pro)
         }
-    }
+        
+        flow.map { docs: List<DocumentItem> ->
+            when (order) {
+                SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
+                SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
+                SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
+                SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
+                SortOrder.SIZE_DESC -> docs.sortedByDescending { it.pageCount }
+                SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
+            }
+        }
+    }.map { docs ->
+        Timber.d("DocumentsViewModel: UI list updated with ${docs.size} documents")
+        if (docs.isEmpty()) {
+            DocumentsUiState.Empty
+        } else {
+            DocumentsUiState.Success(docs.map { it.toUiModel() })
+        }
+    }.catch { e ->
+        Timber.e(e, "Error observing documents")
+        errorTracker.logNonFatal(e, "documents_load_failed")
+        emit(DocumentsUiState.Error("Nie udało się załadować dokumentów."))
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = DocumentsUiState.Loading
+    )
 
     fun onAction(action: DocumentsAction) {
         when (action) {
             is DocumentsAction.DeleteClick -> deleteDocument(action.id)
-            is DocumentsAction.RetryClick -> retry()
+            is DocumentsAction.RetryClick -> Unit 
             is DocumentsAction.ScanClick,
             is DocumentsAction.DocumentClick,
             is DocumentsAction.SettingsClick,
@@ -137,14 +131,8 @@ class DocumentsViewModel @Inject constructor(
                 _events.emit(DocumentsEvent.DocumentDeleted)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "delete_document_failed")
-                _uiState.value = DocumentsUiState.Error("Nie udało się usunąć dokumentu.")
             }
         }
-    }
-
-    fun retry() {
-        _uiState.value = DocumentsUiState.Loading
-        observeDocuments()
     }
 }
 
