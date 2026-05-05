@@ -8,7 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [DocumentEntity::class, FolderEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -53,6 +53,13 @@ abstract class AppDatabase : RoomDatabase() {
                 
                 // Add folderId to documents table (Option B: Simple ALTER TABLE)
                 db.execSQL("ALTER TABLE documents ADD COLUMN folderId INTEGER DEFAULT NULL")
+            }
+        }
+
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE documents ADD COLUMN category TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE documents ADD COLUMN suggestedName TEXT DEFAULT NULL")
             }
         }
     }

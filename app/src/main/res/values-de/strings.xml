@@ -155,6 +155,17 @@
     <string name="privacy_firebase_info">Firebase Analytics &amp; Crashlytics helfen uns, die App zu verbessern. Weder Dokumentinhalte noch OCR-Texte verlassen jemals das Gerät. Alles bleibt 100% lokal.</string>
     <string name="privacy_analytics_opt_in">Diagnosedaten teilen</string>
     <string name="privacy_analytics_opt_in_desc">Hilft uns, Abstürze und Fehler zu erkennen. Dokumente und OCR-Texte werden nie gesendet.</string>
-    <string name="privacy_local_only">Nur lokale Verarbeitung</string>
     <string name="privacy_local_only_desc">Deine Dokumente berühren niemals die Cloud.</string>
+
+    <!-- Categories -->
+    <string name="category_invoice">Rechnung</string>
+    <string name="category_contract">Vertrag</string>
+    <string name="category_receipt">Beleg / Quittung</string>
+    <string name="category_tax">Steuern</string>
+    <string name="category_note">Notiz</string>
+    <string name="category_other">Sonstiges</string>
+
+    <!-- Smart Suggestions -->
+    <string name="suggested_name">Namensvorschlag</string>
+    <string name="apply_suggestion">Anwenden</string>
 </resources>

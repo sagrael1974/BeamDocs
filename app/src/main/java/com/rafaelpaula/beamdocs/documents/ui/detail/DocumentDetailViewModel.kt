@@ -79,6 +79,9 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.RetryOcr ->
                 retryOcr()
+
+            is DocumentDetailAction.ApplySuggestedName ->
+                renameDocument(action.name)
         }
     }
 

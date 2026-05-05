@@ -11,7 +11,9 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     pageCount = pageCount,
     extractedText = extractedText,
     ocrStatus = ocrStatus,
-    folderId = folderId
+    folderId = folderId,
+    category = category,
+    suggestedName = suggestedName
 )
 
 fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
@@ -23,5 +25,7 @@ fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     pageCount = pageCount,
     extractedText = extractedText,
     ocrStatus = ocrStatus,
-    folderId = folderId
+    folderId = folderId,
+    category = category,
+    suggestedName = suggestedName
 )

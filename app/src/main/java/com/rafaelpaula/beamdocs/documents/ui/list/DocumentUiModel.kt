@@ -20,8 +20,10 @@ data class DocumentUiModel(
     val formattedSize: String,
     val ocrStatus: OcrStatus,
     val extractedText: String?,
-    val folderId: Long? = null,
-    val folderName: String? = null
+    val folderName: String? = null,
+    val category: String? = null,
+    val categoryLabel: Int? = null, // String resource ID
+    val suggestedName: String? = null
 )
 
 private val dateFormatter = SimpleDateFormat("d. MMM yyyy", Locale.getDefault())
@@ -37,8 +39,23 @@ fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     formattedSize = formatFileSize(fileUri),
     ocrStatus = ocrStatus,
     extractedText = extractedText,
-    folderId = folderId
+    folderId = folderId,
+    category = category,
+    categoryLabel = getCategoryLabel(category),
+    suggestedName = suggestedName
 )
+
+private fun getCategoryLabel(key: String?): Int? {
+    return when (key) {
+        "invoice" -> com.rafaelpaula.beamdocs.R.string.category_invoice
+        "contract" -> com.rafaelpaula.beamdocs.R.string.category_contract
+        "receipt" -> com.rafaelpaula.beamdocs.R.string.category_receipt
+        "tax" -> com.rafaelpaula.beamdocs.R.string.category_tax
+        "note" -> com.rafaelpaula.beamdocs.R.string.category_note
+        "other" -> com.rafaelpaula.beamdocs.R.string.category_other
+        else -> null
+    }
+}
 
 private fun formatFileSize(path: String): String {
     val file = java.io.File(path)

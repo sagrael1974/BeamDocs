@@ -168,4 +168,16 @@
     <string name="privacy_analytics_opt_in_desc">Helps us identify crashes and bugs. Documents and OCR texts are never sent.</string>
     <string name="privacy_local_only">Local Processing Only</string>
     <string name="privacy_local_only_desc">Your documents never touch the cloud.</string>
+
+    <!-- Categories -->
+    <string name="category_invoice">Invoice</string>
+    <string name="category_contract">Contract</string>
+    <string name="category_receipt">Receipt</string>
+    <string name="category_tax">Tax</string>
+    <string name="category_note">Note</string>
+    <string name="category_other">Other</string>
+
+    <!-- Smart Suggestions -->
+    <string name="suggested_name">Suggested Name</string>
+    <string name="apply_suggestion">Apply</string>
 </resources>

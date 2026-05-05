@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.classifier.DocumentClassifier
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -16,7 +17,8 @@ class OcrWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val repository: DocumentsRepository,
-    private val ocrManager: OcrManager
+    private val ocrManager: OcrManager,
+    private val classifier: DocumentClassifier
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -35,8 +37,15 @@ class OcrWorker @AssistedInject constructor(
             if (text != null) {
                 // Radical normalization: all whitespace/newlines -> single space, then trim
                 val normalizedText = text.replace(Regex("[\\s\\n\\r]+"), " ").trim()
+                
+                // Run Intelligent Classification
+                val category = classifier.classify(normalizedText)
+                val suggestedName = classifier.suggestName(category, normalizedText)
+                
                 repository.updateOcrStatus(documentId, normalizedText, OcrStatus.DONE)
-                Timber.d("OcrWorker: OCR completed for ID $documentId. Text normalized (${normalizedText.length} chars).")
+                repository.updateSmartMetadata(documentId, category, suggestedName)
+                
+                Timber.d("OcrWorker: OCR & Classification completed for ID $documentId. Category: $category")
                 return Result.success()
             } else {
                 repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)

@@ -20,4 +20,5 @@ interface DocumentsRepository {
     suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?)
     fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>>
     suspend fun getDocumentCountByFolder(folderId: Long): Int
+    suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -162,7 +163,8 @@ fun DocumentDetailScreen(
                     onShare = { onAction(DocumentDetailAction.ShareClick) },
                     onRename = { showRenameDialog = true },
                     onDelete = { showDeleteDialog = true },
-                    onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) }
+                    onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) },
+                    onApplySuggestion = { onAction(DocumentDetailAction.ApplySuggestedName(it)) }
                 )
             }
         }
@@ -214,7 +216,8 @@ private fun DetailContent(
     onShare: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
-    onRetryOcr: () -> Unit
+    onRetryOcr: () -> Unit,
+    onApplySuggestion: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -269,6 +272,51 @@ private fun DetailContent(
             extractedText = document.extractedText,
             onRetryOcr = onRetryOcr
         )
+
+        // Smart Suggestion Section
+        if (!document.suggestedName.isNullOrBlank() && document.suggestedName != document.displayName) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.suggested_name),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = document.suggestedName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    TextButton(
+                        onClick = { onApplySuggestion(document.suggestedName) },
+                        contentPadding = PaddingValues(horizontal = 12.dp)
+                    ) {
+                        Text(stringResource(R.string.apply_suggestion))
+                    }
+                }
+            }
+        }
 
         // Primary: Open PDF
         Button(

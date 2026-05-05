@@ -73,6 +73,9 @@ class DocumentsViewModel @Inject constructor(
     private val _currentFilter = MutableStateFlow<FolderFilter>(FolderFilter.All)
     val currentFilter: StateFlow<FolderFilter> = _currentFilter.asStateFlow()
 
+    private val _categoryFilter = MutableStateFlow<String?>(null)
+    val categoryFilter: StateFlow<String?> = _categoryFilter.asStateFlow()
+
     val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -82,10 +85,11 @@ class DocumentsViewModel @Inject constructor(
         isPro,
         sortOrder,
         currentFilter,
+        categoryFilter,
         folders
-    ) { query: String, pro: Boolean, order: SortOrder, filter: FolderFilter, folderList: List<FolderItem> ->
-        Quint(query, pro, order, filter, folderList)
-    }.flatMapLatest { (query, pro, order, filter, folderList) ->
+    ) { query, pro, order, filter, catFilter, folderList ->
+        Sext(query, pro, order, filter, catFilter, folderList)
+    }.flatMapLatest { (query, pro, order, filter, catFilter, folderList) ->
         val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = if (query.isNotBlank()) {
             repository.searchDocuments(query, pro)
         } else {
@@ -106,7 +110,13 @@ class DocumentsViewModel @Inject constructor(
                 SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
             }
 
-            val mapped = sortedDocs.map { doc ->
+            val filteredByCat = if (catFilter != null) {
+                sortedDocs.filter { it.category == catFilter }
+            } else {
+                sortedDocs
+            }
+
+            val mapped = filteredByCat.map { doc ->
                 val name = folderList.find { it.id == doc.folderId }?.name
                 doc.toUiModel().copy(folderName = name)
             }
@@ -139,6 +149,7 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.RequestDeleteFolder -> requestDeleteFolder(action.folder)
             is DocumentsAction.ConfirmDeleteFolder -> confirmDeleteFolder(action.folderId)
             is DocumentsAction.RenameFolder -> renameFolder(action.folderId, action.newName)
+            is DocumentsAction.SetCategoryFilter -> setCategoryFilter(action.category)
             else -> Unit // Handled by Route
         }
     }
@@ -161,6 +172,10 @@ class DocumentsViewModel @Inject constructor(
 
     private fun setFilter(filter: FolderFilter) {
         _currentFilter.value = filter
+    }
+
+    private fun setCategoryFilter(category: String?) {
+        _categoryFilter.value = category
     }
 
     private fun moveSelectedToFolder(folderId: Long?) {
@@ -277,6 +292,7 @@ class DocumentsViewModel @Inject constructor(
 
 data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 data class Quint<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
+data class Sext<A, B, C, D, E, F>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E, val sixth: F)
 
 sealed class DocumentsEvent {
     object DocumentDeleted : DocumentsEvent()

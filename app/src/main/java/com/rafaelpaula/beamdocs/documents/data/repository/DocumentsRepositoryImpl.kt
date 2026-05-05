@@ -96,4 +96,8 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override suspend fun getDocumentCountByFolder(folderId: Long): Int =
         dao.getDocumentCountByFolder(folderId)
+
+    override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) {
+        dao.updateSmartMetadata(id, category, suggestedName)
+    }
 }

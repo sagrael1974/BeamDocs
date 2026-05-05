@@ -18,7 +18,9 @@ data class DocumentDetailUiModel(
     val thumbnailUri: String?,
     val fileUri: String,
     val ocrStatus: OcrStatus,
-    val extractedText: String?
+    val extractedText: String?,
+    val categoryLabel: Int? = null,
+    val suggestedName: String? = null
 )
 
 private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
@@ -32,5 +34,19 @@ fun DocumentItem.toDetailUiModel(): DocumentDetailUiModel = DocumentDetailUiMode
     thumbnailUri = thumbnailUri,
     fileUri = fileUri,
     ocrStatus = ocrStatus,
-    extractedText = extractedText
+    extractedText = extractedText,
+    categoryLabel = getCategoryLabel(category),
+    suggestedName = suggestedName
 )
+
+private fun getCategoryLabel(key: String?): Int? {
+    return when (key) {
+        "invoice" -> com.rafaelpaula.beamdocs.R.string.category_invoice
+        "contract" -> com.rafaelpaula.beamdocs.R.string.category_contract
+        "receipt" -> com.rafaelpaula.beamdocs.R.string.category_receipt
+        "tax" -> com.rafaelpaula.beamdocs.R.string.category_tax
+        "note" -> com.rafaelpaula.beamdocs.R.string.category_note
+        "other" -> com.rafaelpaula.beamdocs.R.string.category_other
+        else -> null
+    }
+}

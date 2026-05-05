@@ -11,4 +11,5 @@ sealed class DocumentDetailAction {
     data object DeleteClick : DocumentDetailAction()
     data object DeleteOrphanClick : DocumentDetailAction()
     data object RetryOcr : DocumentDetailAction()
+    data class ApplySuggestedName(val name: String) : DocumentDetailAction()
 }

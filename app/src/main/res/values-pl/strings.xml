@@ -164,6 +164,17 @@
     <string name="privacy_firebase_info">Firebase Analytics i Crashlytics są używane do ulepszania aplikacji. Treści dokumentów ani teksty OCR nigdy nie opuszczają Twojego urządzenia. Całe przetwarzanie odbywa się w 100% lokalnie.</string>
     <string name="privacy_analytics_opt_in">Udostępniaj dane diagnostyczne</string>
     <string name="privacy_analytics_opt_in_desc">Pomóż nam identyfikować awarie i błędy. Dokumenty i teksty OCR nigdy nie są wysyłane.</string>
-    <string name="privacy_local_only">Tylko przetwarzanie lokalne</string>
     <string name="privacy_local_only_desc">Twoje dokumenty nigdy nie trafiają do chmury.</string>
+
+    <!-- Categories -->
+    <string name="category_invoice">Faktura</string>
+    <string name="category_contract">Umowa</string>
+    <string name="category_receipt">Rachunek / Paragon</string>
+    <string name="category_tax">Podatki</string>
+    <string name="category_note">Notatka</string>
+    <string name="category_other">Inne</string>
+
+    <!-- Smart Suggestions -->
+    <string name="suggested_name">Sugerowana nazwa</string>
+    <string name="apply_suggestion">Zastosuj</string>
 </resources>

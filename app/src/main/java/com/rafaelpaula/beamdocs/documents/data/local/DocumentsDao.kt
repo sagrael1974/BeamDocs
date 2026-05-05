@@ -46,4 +46,7 @@ interface DocumentsDao {
 
     @Query("SELECT COUNT(*) FROM documents WHERE folderId = :folderId")
     suspend fun getDocumentCountByFolder(folderId: Long): Int
+
+    @Query("UPDATE documents SET category = :category, suggestedName = :suggestedName WHERE id = :id")
+    suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)
 }

@@ -65,7 +65,9 @@ fun DocumentsRoute(
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    
+    val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
+    val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptic = LocalHapticFeedback.current
 
@@ -154,8 +156,6 @@ fun DocumentsRoute(
     }
 
     val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
-    val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
-    val folders by viewModel.folders.collectAsStateWithLifecycle()
 
     DocumentsScreen(
         uiState = uiState,
@@ -165,6 +165,7 @@ fun DocumentsRoute(
         searchQuery = searchQuery,
         selectedIds = selectedIds,
         currentFilter = currentFilter,
+        categoryFilter = categoryFilter,
         folders = folders,
         snackbarHostState = snackbarHostState,
         onAction = { action ->
@@ -272,6 +273,7 @@ fun DocumentsScreen(
     searchQuery: String,
     selectedIds: Set<Long>,
     currentFilter: FolderFilter,
+    categoryFilter: String?,
     folders: List<FolderItem>,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onAction: (DocumentsAction) -> Unit
@@ -392,6 +394,13 @@ fun DocumentsScreen(
                                 onFilterSelected = { onAction(DocumentsAction.SetFilter(it)) },
                                 isSelectionMode = isSelectionMode,
                                 onAction = onAction
+                            )
+                            
+                            // Categories Section (Static Keys)
+                            CategoryChipsRow(
+                                currentCategory = categoryFilter,
+                                onCategorySelected = { onAction(DocumentsAction.SetCategoryFilter(it)) },
+                                isSelectionMode = isSelectionMode
                             )
 
                             DocumentsList(
@@ -640,6 +649,24 @@ private fun DocumentCard(
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                // Category Badge
+                document.categoryLabel?.let { labelRes ->
+                    Spacer(Modifier.height(4.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -1283,4 +1310,53 @@ private fun FilteredEmptyState() {
             textAlign = TextAlign.Center
         )
     }
+}
+
+@Composable
+private fun CategoryChipsRow(
+    currentCategory: String?,
+    onCategorySelected: (String?) -> Unit,
+    isSelectionMode: Boolean
+) {
+    val categories = listOf(
+        null to R.string.all_documents,
+        "invoice" to R.string.category_invoice,
+        "contract" to R.string.category_contract,
+        "receipt" to R.string.category_receipt,
+        "tax" to R.string.category_tax,
+        "note" to R.string.category_note,
+        "other" to R.string.category_other
+    )
+
+    LazyRow(
+        modifier = Modifier.padding(bottom = 8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(categories) { (key, labelRes) ->
+            CategoryFilterChip(
+                label = stringResource(labelRes),
+                selected = currentCategory == key,
+                onClick = { onCategorySelected(key) },
+                enabled = !isSelectionMode
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CategoryFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp)
+    )
 }
