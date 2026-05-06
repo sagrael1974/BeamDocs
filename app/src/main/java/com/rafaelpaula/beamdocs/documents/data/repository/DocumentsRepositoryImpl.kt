@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.io.File
 import javax.inject.Inject
 
 class DocumentsRepositoryImpl @Inject constructor(
@@ -41,9 +42,11 @@ class DocumentsRepositoryImpl @Inject constructor(
     override suspend fun renameDocument(id: Long, newName: String) {
         val entity = dao.getById(id) ?: return
         val renamedFile = pdfFileManager.renameFile(entity.fileUri, newName)
+        val storedFileName = renamedFile?.let { File(it).name }
+            ?: if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
         dao.update(
             entity.copy(
-                fileName = newName,
+                fileName = storedFileName,
                 fileUri = renamedFile ?: entity.fileUri
             )
         )

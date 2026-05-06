@@ -12,4 +12,14 @@ sealed class DocumentDetailAction {
     data object DeleteOrphanClick : DocumentDetailAction()
     data object RetryOcr : DocumentDetailAction()
     data class ApplySuggestedName(val name: String) : DocumentDetailAction()
+    data class ApplySmartSuggestion(
+        val name: String,
+        val category: String?,
+        val folderName: String?
+    ) : DocumentDetailAction()
+    data class SavePostScanReview(
+        val name: String,
+        val folderId: Long?
+    ) : DocumentDetailAction()
+    data object IgnoreSmartSuggestion : DocumentDetailAction()
 }

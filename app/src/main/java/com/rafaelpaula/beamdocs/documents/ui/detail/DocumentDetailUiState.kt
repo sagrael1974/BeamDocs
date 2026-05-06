@@ -12,4 +12,6 @@ sealed class DocumentDetailEvent {
     data class ShareDocument(val uiModel: DocumentDetailUiModel) : DocumentDetailEvent()
     data class OpenDocument(val uiModel: DocumentDetailUiModel) : DocumentDetailEvent()
     data class ShowError(val message: String) : DocumentDetailEvent()
+    data object SmartSuggestionApplied : DocumentDetailEvent()
+    data object PostScanReviewSaved : DocumentDetailEvent()
 }

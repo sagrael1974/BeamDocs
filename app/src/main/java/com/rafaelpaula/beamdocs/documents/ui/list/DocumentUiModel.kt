@@ -20,6 +20,7 @@ data class DocumentUiModel(
     val formattedSize: String,
     val ocrStatus: OcrStatus,
     val extractedText: String?,
+    val folderId: Long? = null,
     val folderName: String? = null,
     val category: String? = null,
     val categoryLabel: Int? = null, // String resource ID

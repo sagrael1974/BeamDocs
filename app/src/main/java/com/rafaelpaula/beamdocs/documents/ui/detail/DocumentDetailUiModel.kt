@@ -19,13 +19,20 @@ data class DocumentDetailUiModel(
     val fileUri: String,
     val ocrStatus: OcrStatus,
     val extractedText: String?,
+    val folderId: Long? = null,
+    val folderName: String? = null,
+    val category: String? = null,
     val categoryLabel: Int? = null,
-    val suggestedName: String? = null
+    val suggestedName: String? = null,
+    val preferredFolderName: String? = null
 )
 
 private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
 
-fun DocumentItem.toDetailUiModel(): DocumentDetailUiModel = DocumentDetailUiModel(
+fun DocumentItem.toDetailUiModel(
+    preferredFolderName: String? = null,
+    folderName: String? = null
+): DocumentDetailUiModel = DocumentDetailUiModel(
     id = id,
     fileName = fileName,
     displayName = fileName.removeSuffix(".pdf"),
@@ -35,8 +42,12 @@ fun DocumentItem.toDetailUiModel(): DocumentDetailUiModel = DocumentDetailUiMode
     fileUri = fileUri,
     ocrStatus = ocrStatus,
     extractedText = extractedText,
+    folderId = folderId,
+    folderName = folderName,
+    category = category,
     categoryLabel = getCategoryLabel(category),
-    suggestedName = suggestedName
+    suggestedName = suggestedName,
+    preferredFolderName = preferredFolderName
 )
 
 private fun getCategoryLabel(key: String?): Int? {

@@ -10,4 +10,6 @@ interface FoldersRepository {
     suspend fun deleteFolderKeepingDocuments(id: Long)
     suspend fun renameFolder(id: Long, newName: String)
     suspend fun getFolderById(id: Long): FolderItem?
+    suspend fun recordFolderPreference(category: String?, folderId: Long?)
+    suspend fun getPreferredFolderForCategory(category: String): FolderItem?
 }

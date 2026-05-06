@@ -7,17 +7,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -133,7 +134,7 @@ fun PaywallScreen(
             Spacer(Modifier.height(8.dp))
             
             Text(
-                text = "Used by people scanning invoices, contracts & documents daily",
+                text = stringResource(R.string.paywall_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.6f),
                 textAlign = TextAlign.Center
@@ -141,33 +142,41 @@ fun PaywallScreen(
 
             Spacer(Modifier.height(48.dp))
 
-            // Visual Comparison
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                ComparisonItem(
+                PlanCard(
                     title = "FREE",
                     subtitle = stringResource(R.string.paywall_free_limit),
-                    icon = Icons.Default.Description,
-                    isPro = false
+                    features = listOf(
+                        stringResource(R.string.paywall_free_feature_single_page),
+                        stringResource(R.string.paywall_free_feature_basic_folders),
+                        stringResource(R.string.paywall_free_feature_manual_review),
+                        stringResource(R.string.paywall_free_feature_local_private)
+                    ),
+                    isPro = false,
+                    modifier = Modifier.weight(1f)
                 )
 
-                Text("vs", style = MaterialTheme.typography.titleLarge, color = Color.White.copy(alpha = 0.3f))
-
-                ComparisonItem(
+                PlanCard(
                     title = "PRO",
                     subtitle = stringResource(R.string.paywall_pro_unlimited),
-                    icon = Icons.Default.Layers,
-                    isPro = true
+                    features = listOf(
+                        stringResource(R.string.paywall_pro_feature_multi_page),
+                        stringResource(R.string.paywall_pro_feature_smart),
+                        stringResource(R.string.paywall_pro_feature_unlimited_folders),
+                        stringResource(R.string.paywall_pro_feature_search_sort)
+                    ),
+                    isPro = true,
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            Spacer(Modifier.height(56.dp))
+            Spacer(Modifier.height(32.dp))
 
-            // Benefits
             BenefitItem(stringResource(R.string.paywall_benefit_multi))
+            BenefitItem(stringResource(R.string.paywall_benefit_smart))
             BenefitItem(stringResource(R.string.paywall_benefit_fast))
             BenefitItem(stringResource(R.string.paywall_benefit_private))
 
@@ -220,32 +229,76 @@ fun PaywallScreen(
 }
 
 @Composable
-private fun ComparisonItem(
+private fun PlanCard(
     title: String,
     subtitle: String,
-    icon: ImageVector,
-    isPro: Boolean
+    features: List<String>,
+    isPro: Boolean,
+    modifier: Modifier = Modifier
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier
-                .size(80.dp)
-                .background(
-                    if (isPro) Color(0xFF4F7CFF).copy(alpha = 0.2f) else Color.White.copy(alpha = 0.05f),
-                    RoundedCornerShape(16.dp)
-                ),
-            contentAlignment = Alignment.Center
+    val accent = if (isPro) Color(0xFF4F7CFF) else Color.White.copy(alpha = 0.55f)
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isPro) Color(0xFF4F7CFF).copy(alpha = 0.14f) else Color.White.copy(alpha = 0.06f)
+        ),
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            color = if (isPro) Color(0xFF4F7CFF).copy(alpha = 0.35f) else Color.White.copy(alpha = 0.1f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = if (isPro) Color(0xFF4F7CFF) else Color.White.copy(alpha = 0.4f)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = accent,
+                fontWeight = FontWeight.Bold
             )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.72f),
+                lineHeight = 16.sp
+            )
+
+            Spacer(Modifier.height(2.dp))
+
+            features.forEach { feature ->
+                FeatureLine(
+                    text = feature,
+                    tint = accent
+                )
+            }
         }
-        Spacer(Modifier.height(12.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, color = if (isPro) Color(0xFF4F7CFF) else Color.White)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.5f))
+    }
+}
+
+@Composable
+private fun FeatureLine(
+    text: String,
+    tint: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Default.CheckCircle,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(Modifier.width(7.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.76f),
+            lineHeight = 15.sp
+        )
     }
 }
 
@@ -254,16 +307,22 @@ private fun BenefitItem(text: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val icon = when {
+            text.contains("Smart", ignoreCase = true) -> Icons.Default.AutoAwesome
+            text.contains("folder", ignoreCase = true) || text.contains("Ordner", ignoreCase = true) -> Icons.Default.Folder
+            text.contains("search", ignoreCase = true) || text.contains("sort", ignoreCase = true) -> Icons.Default.Search
+            else -> Icons.Default.CheckCircle
+        }
         Icon(
-            Icons.Default.CheckCircle,
+            icon,
             contentDescription = null,
             tint = Color(0xFF4F7CFF),
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(22.dp)
         )
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(14.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = Color.White)
     }
 }

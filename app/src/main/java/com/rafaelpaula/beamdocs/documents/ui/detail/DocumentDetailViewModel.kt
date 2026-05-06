@@ -5,16 +5,22 @@ import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.data.worker.OcrWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import java.io.File
@@ -23,7 +29,10 @@ import javax.inject.Inject
 @HiltViewModel
 class DocumentDetailViewModel @Inject constructor(
     private val repository: DocumentsRepository,
+    private val foldersRepository: FoldersRepository,
     private val workManager: WorkManager,
+    settingsRepository: SettingsRepository,
+    purchaseManager: PurchaseManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker
 ) : ViewModel() {
@@ -33,6 +42,15 @@ class DocumentDetailViewModel @Inject constructor(
 
     private val _events = Channel<DocumentDetailEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
+
+    val isPro: StateFlow<Boolean> = purchaseManager.isProUnlockedFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val folders = foldersRepository.getFolders()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     private var flowId: String = ""
 
@@ -44,8 +62,15 @@ class DocumentDetailViewModel @Inject constructor(
                 _uiState.value = DocumentDetailUiState.FileNotFound
                 return@launch
             }
+            val preferredFolderName = doc.category
+                ?.let { foldersRepository.getPreferredFolderForCategory(it) }
+                ?.name
+                ?: doc.category?.let { findExistingCategoryFolderName(it) }
+            val folderName = doc.folderId
+                ?.let { foldersRepository.getFolderById(it) }
+                ?.name
             _uiState.value = if (File(doc.fileUri).exists()) {
-                DocumentDetailUiState.Success(doc.toDetailUiModel())
+                DocumentDetailUiState.Success(doc.toDetailUiModel(preferredFolderName, folderName))
             } else {
                 DocumentDetailUiState.FileNotFound
             }
@@ -82,6 +107,15 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.ApplySuggestedName ->
                 renameDocument(action.name)
+
+            is DocumentDetailAction.ApplySmartSuggestion ->
+                applySmartSuggestion(action.name, action.category, action.folderName)
+
+            is DocumentDetailAction.SavePostScanReview ->
+                savePostScanReview(action.name, action.folderId)
+
+            is DocumentDetailAction.IgnoreSmartSuggestion ->
+                ignoreSmartSuggestion()
         }
     }
 
@@ -104,6 +138,94 @@ class DocumentDetailViewModel @Inject constructor(
                 _events.send(DocumentDetailEvent.ShowError("Nie udało się zmienić nazwy."))
             }
         }
+    }
+
+    private fun applySmartSuggestion(name: String, category: String?, folderName: String?) {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                if (name.isNotBlank() && name != doc.displayName) {
+                    repository.renameDocument(doc.id, name)
+                }
+
+                val targetFolderId = folderName
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { ensureFolder(category, it) }
+
+                repository.updateSmartMetadata(doc.id, category, null)
+                repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
+                foldersRepository.recordFolderPreference(category, targetFolderId)
+                loadDocument(doc.id)
+                _events.send(DocumentDetailEvent.SmartSuggestionApplied)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "apply_smart_suggestion_failed")
+                _events.send(DocumentDetailEvent.ShowError("Nie udało się zastosować sugestii."))
+            }
+        }
+    }
+
+    private fun ignoreSmartSuggestion() {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                repository.updateSmartMetadata(doc.id, doc.category, null)
+                loadDocument(doc.id)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "ignore_smart_suggestion_failed")
+            }
+        }
+    }
+
+    private fun savePostScanReview(name: String, folderId: Long?) {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                val trimmedName = name.trim()
+                if (trimmedName.isNotBlank() && trimmedName != doc.displayName) {
+                    repository.renameDocument(doc.id, trimmedName)
+                }
+                repository.moveDocumentsToFolder(listOf(doc.id), folderId)
+                foldersRepository.recordFolderPreference(doc.category, folderId)
+                _events.send(DocumentDetailEvent.PostScanReviewSaved)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "post_scan_review_save_failed")
+                _events.send(DocumentDetailEvent.ShowError("Nie udało się zapisać zmian."))
+            }
+        }
+    }
+
+    private suspend fun ensureFolder(category: String?, name: String): Long {
+        val folders = foldersRepository.getFolders().first()
+        val existing = folders.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: category
+                ?.let { categoryFolderAliases(it) }
+                ?.let { aliases ->
+                    folders.firstOrNull { folder ->
+                        aliases.any { alias -> folder.name.equals(alias, ignoreCase = true) }
+                    }
+                }
+
+        return existing?.id ?: foldersRepository.createFolder(name)
+    }
+
+    private suspend fun findExistingCategoryFolderName(category: String): String? {
+        val aliases = categoryFolderAliases(category)
+        return foldersRepository.getFolders()
+            .first()
+            .firstOrNull { folder ->
+                aliases.any { alias -> folder.name.equals(alias, ignoreCase = true) }
+            }
+            ?.name
+    }
+
+    private fun categoryFolderAliases(category: String): List<String> = when (category) {
+        "invoice" -> listOf("Invoices", "Rechnungen", "Faktury", "Rachunki")
+        "receipt" -> listOf("Receipts", "Belege", "Rachunki", "Paragony")
+        "contract" -> listOf("Contracts", "Verträge", "Umowy")
+        "tax" -> listOf("Taxes", "Steuern", "Podatki")
+        "note" -> listOf("Notes", "Notizen", "Notatki")
+        else -> listOf("Other", "Sonstiges", "Inne")
     }
 
     private fun deleteDocument() {

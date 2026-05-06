@@ -8,6 +8,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
 import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
 
@@ -34,6 +35,11 @@ fun NavGraph() {
             DocumentsRoute(
                 onNavigateToDetail = { id ->
                     navController.navigate(Routes.documentDetail(id)) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToPostScanReview = { id ->
+                    navController.navigate(Routes.postScanReview(id)) {
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
@@ -54,12 +60,49 @@ fun NavGraph() {
 
         composable(
             route = Routes.DOCUMENT_DETAIL,
+            arguments = listOf(
+                navArgument("id") { type = NavType.LongType },
+                navArgument("review") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                }
+            )
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getLong("id") ?: return@composable
+            val isReviewMode = backStackEntry.arguments?.getBoolean("review") ?: false
+            DocumentDetailRoute(
+                documentId = id,
+                isReviewMode = isReviewMode,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToDocuments = {
+                    navController.navigate(Routes.DOCUMENTS) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = Routes.POST_SCAN_REVIEW,
             arguments = listOf(navArgument("id") { type = NavType.LongType })
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
-            DocumentDetailRoute(
+            PostScanReviewRoute(
                 documentId = id,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToDocuments = {
+                    navController.navigate(Routes.DOCUMENTS) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToPaywall = { source ->
+                    navController.navigate(Routes.paywall(source)) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
             )
         }
 

@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
+import com.rafaelpaula.beamdocs.documents.domain.model.FREE_FOLDER_LIMIT
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -79,17 +80,26 @@ class DocumentsViewModel @Inject constructor(
     val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    private val filterInputs = combine(
+        currentFilter,
+        categoryFilter,
+        folders
+    ) { filter: FolderFilter, category: String?, folderList: List<FolderItem> ->
+        FilterInputs(filter, category, folderList)
+    }
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<DocumentsUiState> = combine(
         searchQuery,
         isPro,
         sortOrder,
-        currentFilter,
-        categoryFilter,
-        folders
-    ) { query, pro, order, filter, catFilter, folderList ->
-        Sext(query, pro, order, filter, catFilter, folderList)
-    }.flatMapLatest { (query, pro, order, filter, catFilter, folderList) ->
+        filterInputs
+    ) { query: String, pro: Boolean, order: SortOrder, filters: FilterInputs ->
+        UiInputs(query, pro, order, filters)
+    }.flatMapLatest { (query, pro, order, filters) ->
+        val filter = filters.folderFilter
+        val catFilter = filters.categoryFilter
+        val folderList = filters.folders
         val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = if (query.isNotBlank()) {
             repository.searchDocuments(query, pro)
         } else {
@@ -110,8 +120,9 @@ class DocumentsViewModel @Inject constructor(
                 SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
             }
 
-            val filteredByCat = if (catFilter != null) {
-                sortedDocs.filter { it.category == catFilter }
+            val effectiveCategoryFilter = if (pro) catFilter else null
+            val filteredByCat = if (effectiveCategoryFilter != null) {
+                sortedDocs.filter { it.category == effectiveCategoryFilter }
             } else {
                 sortedDocs
             }
@@ -185,6 +196,10 @@ class DocumentsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.moveDocumentsToFolder(ids, folderId)
+                ids.forEach { id ->
+                    val category = repository.getDocument(id)?.category
+                    foldersRepository.recordFolderPreference(category, folderId)
+                }
                 val folderName = if (folderId == null) "Hauptverzeichnis" else {
                     foldersRepository.getFolderById(folderId)?.name ?: ""
                 }
@@ -202,8 +217,17 @@ class DocumentsViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
+                if (!isPro.value && folders.value.size >= FREE_FOLDER_LIMIT) {
+                    _events.emit(DocumentsEvent.FolderLimitReached(FREE_FOLDER_LIMIT))
+                    return@launch
+                }
+
                 val newId = foldersRepository.createFolder(name)
                 repository.moveDocumentsToFolder(ids, newId)
+                ids.forEach { id ->
+                    val category = repository.getDocument(id)?.category
+                    foldersRepository.recordFolderPreference(category, newId)
+                }
                 _events.emit(DocumentsEvent.DocumentsMoved(ids.size, name, newId))
                 clearSelection()
             } catch (e: FolderException.FolderAlreadyExists) {
@@ -292,7 +316,17 @@ class DocumentsViewModel @Inject constructor(
 
 data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 data class Quint<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
-data class Sext<A, B, C, D, E, F>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E, val sixth: F)
+private data class FilterInputs(
+    val folderFilter: FolderFilter,
+    val categoryFilter: String?,
+    val folders: List<FolderItem>
+)
+private data class UiInputs(
+    val query: String,
+    val isPro: Boolean,
+    val sortOrder: SortOrder,
+    val filters: FilterInputs
+)
 
 sealed class DocumentsEvent {
     object DocumentDeleted : DocumentsEvent()
@@ -300,6 +334,7 @@ sealed class DocumentsEvent {
     data class FolderDeleted(val documentCount: Int) : DocumentsEvent()
     data class ShowFolderOptions(val folder: FolderItem, val count: Int) : DocumentsEvent()
     object FolderRenamed : DocumentsEvent()
+    data class FolderLimitReached(val limit: Int) : DocumentsEvent()
     data class Error(val message: String) : DocumentsEvent()
 }
 

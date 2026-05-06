@@ -20,6 +20,8 @@
     <string name="error_save_failed">PDF konnte nicht gespeichert werden.</string>
 
     <!-- Document Detail -->
+    <string name="post_scan_review_title">Scan prüfen</string>
+    <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
     <string name="share_pdf">PDF teilen</string>
     <string name="action_share">Teilen</string>
@@ -61,6 +63,9 @@
     <string name="cd_delete_document">Dokument löschen</string>
     <string name="cd_back_button">Zurückgehen</string>
     <string name="cd_share_document">Dokument teilen</string>
+    <string name="cd_clear_selection">Auswahl aufheben</string>
+    <string name="cd_move_to_folder">In Ordner verschieben oder Ordner erstellen</string>
+    <string name="cd_delete_selected">Ausgewählte Dokumente löschen</string>
 
     <!-- Settings -->
     <string name="settings">Einstellungen</string>
@@ -84,13 +89,23 @@
 
     <!-- Paywall -->
     <string name="paywall_title">Mehrere Seiten scannen\nin einem PDF</string>
+    <string name="paywall_subtitle">Scans schneller organisieren, privat auf diesem Gerät.</string>
     <string name="paywall_benefit_multi">Belege in einem PDF kombinieren</string>
+    <string name="paywall_benefit_smart">Smarte Namen, Kategorien und Ordnervorschläge</string>
     <string name="paywall_benefit_fast">Saubere Dokumente in Sekunden senden</string>
     <string name="paywall_benefit_private">Privat bleiben – alles bleibt auf deinem Gerät</string>
     <string name="paywall_cta">PRO freischalten – Ohne Limits scannen</string>
     <string name="paywall_footer">Einmaliger Kauf • Kein Abo</string>
     <string name="paywall_free_limit">FREE: 1 Seite Limit</string>
     <string name="paywall_pro_unlimited">PRO: Unbegrenzte Seiten</string>
+    <string name="paywall_free_feature_single_page">1 Seite pro Scan</string>
+    <string name="paywall_free_feature_basic_folders">Bis zu 3 Ordner</string>
+    <string name="paywall_free_feature_manual_review">Name und Ordner manuell</string>
+    <string name="paywall_free_feature_local_private">Lokale PDF-Ablage</string>
+    <string name="paywall_pro_feature_multi_page">Mehrseitige PDFs</string>
+    <string name="paywall_pro_feature_smart">Smart Organization</string>
+    <string name="paywall_pro_feature_unlimited_folders">Unbegrenzte Ordner</string>
+    <string name="paywall_pro_feature_search_sort">Suche und erweiterte Sortierung</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_message">Mehrere Seiten? Scanne sie in einem PDF.</string>
@@ -107,6 +122,13 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer</string>
     <string name="empty_desk_message">Scanne Dokumente, Quittungen oder Verträge, um sie zu organisieren.</string>
+    <string name="empty_value_local">Lokal</string>
+    <string name="empty_value_pdf">PDF</string>
+    <string name="empty_value_ocr">OCR</string>
+    <string name="home_folder_hint_title">In Ordnern organisieren</string>
+    <string name="home_next_step_hint">Halte ein Dokument gedrückt und tippe dann auf das Ordner-Symbol.</string>
+    <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden.</string>
+    <string name="selection_count">%d ausgewählt</string>
 
     <!-- Language -->
     <string name="language">Sprache</string>
@@ -133,6 +155,8 @@
     <string name="ocr_status_running">OCR läuft</string>
     <string name="ocr_retry">OCR erneut versuchen</string>
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
+    <string name="ocr_text_show">OCR-Text anzeigen</string>
+    <string name="ocr_text_hide">OCR-Text ausblenden</string>
     <string name="documents_moved_to">Dokumente verschoben nach</string>
     <string name="action_show">Anzeigen</string>
     <string name="unsorted">Unsortiert</string>
@@ -164,6 +188,31 @@
     <string name="category_tax">Steuern</string>
     <string name="category_note">Notiz</string>
     <string name="category_other">Sonstiges</string>
+    <string name="category_folder_invoice">Rechnungen</string>
+    <string name="category_folder_receipt">Belege</string>
+    <string name="category_folder_contract">Vertr&#228;ge</string>
+    <string name="category_folder_tax">Steuern</string>
+    <string name="category_folder_note">Notizen</string>
+    <string name="category_folder_other">Sonstiges</string>
+
+    <!-- Smart Organization -->
+    <string name="smart_suggestion_title">BeamDocs hat dieses Dokument vorbereitet</string>
+    <string name="smart_recognized">Erkannt</string>
+    <string name="smart_suggested_name">Namensvorschlag</string>
+    <string name="smart_proposed_folder">Vorgeschlagener Ordner</string>
+    <string name="smart_apply">Anwenden</string>
+    <string name="smart_edit">Bearbeiten</string>
+    <string name="smart_ignore">Ignorieren</string>
+    <string name="smart_edit_title">Vorschlag bearbeiten</string>
+    <string name="smart_category">Kategorie</string>
+    <string name="smart_folder">Ordner</string>
+    <string name="smart_free_hint">Sieht aus wie: %s. Intelligente Organisation ist in PRO verf&#252;gbar.</string>
+    <string name="smart_preferred_folder_value">%s (h&#228;ufig verwendet)</string>
+    <string name="smart_analyzing_title">BeamDocs analysiert dieses Dokument</string>
+    <string name="smart_analyzing_body">OCR l&#228;uft. Vorschl&#228;ge erscheinen hier, sobald der Text bereit ist.</string>
+    <string name="smart_failed_title">Vorschl&#228;ge konnten nicht vorbereitet werden</string>
+    <string name="smart_failed_body">Die Texterkennung ist f&#252;r diesen Scan fehlgeschlagen. Du kannst OCR erneut versuchen oder manuell fortfahren.</string>
+    <string name="no_folder">Kein Ordner</string>
 
     <!-- Smart Suggestions -->
     <string name="suggested_name">Namensvorschlag</string>

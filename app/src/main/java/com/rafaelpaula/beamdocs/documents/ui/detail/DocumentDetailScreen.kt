@@ -2,8 +2,11 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -30,7 +33,10 @@ import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import kotlinx.coroutines.delay
+import java.util.Locale
 
 // ─────────────────────────────────────────────
 // Route – owns ViewModel, handles side effects
@@ -38,15 +44,27 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 @Composable
 fun DocumentDetailRoute(
     documentId: Long,
+    isReviewMode: Boolean,
     onNavigateBack: () -> Unit,
+    onNavigateToDocuments: () -> Unit,
     viewModel: DocumentDetailViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(documentId) {
         viewModel.loadDocument(documentId)
+    }
+
+    LaunchedEffect(isReviewMode, uiState) {
+        val doc = (uiState as? DocumentDetailUiState.Success)?.document ?: return@LaunchedEffect
+        if (isReviewMode && doc.ocrStatus != OcrStatus.DONE && doc.ocrStatus != OcrStatus.FAILED) {
+            delay(1500)
+            viewModel.loadDocument(documentId)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -63,12 +81,21 @@ fun DocumentDetailRoute(
 
                 is DocumentDetailEvent.ShowError ->
                     snackbarHostState.showSnackbar(event.message)
+
+                is DocumentDetailEvent.SmartSuggestionApplied ->
+                    if (isReviewMode) onNavigateToDocuments()
+
+                is DocumentDetailEvent.PostScanReviewSaved ->
+                    onNavigateToDocuments()
             }
         }
     }
 
     DocumentDetailScreen(
         uiState = uiState,
+        isPro = isPro,
+        isReviewMode = isReviewMode,
+        folders = folders,
         snackbarHostState = snackbarHostState,
         onAction = viewModel::onAction
     )
@@ -111,6 +138,9 @@ private fun DocumentDetailUiModel.toDomainForShare() = DocumentItem(
 @Composable
 fun DocumentDetailScreen(
     uiState: DocumentDetailUiState,
+    isPro: Boolean,
+    isReviewMode: Boolean,
+    folders: List<FolderItem>,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onAction: (DocumentDetailAction) -> Unit
 ) {
@@ -159,12 +189,18 @@ fun DocumentDetailScreen(
                 is DocumentDetailUiState.Error -> ErrorContent(message = state.message)
                 is DocumentDetailUiState.Success -> DetailContent(
                     document = state.document,
+                    isPro = isPro,
+                    isReviewMode = isReviewMode,
+                    folders = folders,
                     onOpenPdf = { onAction(DocumentDetailAction.OpenPdfClick) },
                     onShare = { onAction(DocumentDetailAction.ShareClick) },
                     onRename = { showRenameDialog = true },
                     onDelete = { showDeleteDialog = true },
                     onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) },
-                    onApplySuggestion = { onAction(DocumentDetailAction.ApplySuggestedName(it)) }
+                    onApplySmartSuggestion = { name, category, folderName ->
+                        onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
+                    },
+                    onIgnoreSmartSuggestion = { onAction(DocumentDetailAction.IgnoreSmartSuggestion) }
                 )
             }
         }
@@ -212,13 +248,21 @@ fun DocumentDetailScreen(
 @Composable
 private fun DetailContent(
     document: DocumentDetailUiModel,
+    isPro: Boolean,
+    isReviewMode: Boolean,
+    folders: List<FolderItem>,
     onOpenPdf: () -> Unit,
     onShare: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onRetryOcr: () -> Unit,
-    onApplySuggestion: (String) -> Unit
+    onApplySmartSuggestion: (String, String?, String?) -> Unit,
+    onIgnoreSmartSuggestion: () -> Unit
 ) {
+    var showSmartEditDialog by remember { mutableStateOf(false) }
+    val proposedFolderName = document.preferredFolderName
+        ?: document.category?.let { categoryFolderName(it) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -229,15 +273,11 @@ private fun DetailContent(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(document.displayName, style = MaterialTheme.typography.titleLarge)
             Text(
-                text = document.formattedDate,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount),
+                text = "${document.formattedDate} · ${pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            MetadataChips(document)
         }
 
         // Thumbnail
@@ -274,70 +314,42 @@ private fun DetailContent(
         )
 
         // Smart Suggestion Section
-        if (!document.suggestedName.isNullOrBlank() && document.suggestedName != document.displayName) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+        if (isPro && !document.suggestedName.isNullOrBlank() && document.suggestedName != document.displayName) {
+            SmartSuggestionCard(
+                document = document,
+                proposedFolderName = proposedFolderName,
+                onApply = {
+                    onApplySmartSuggestion(document.suggestedName, document.category, proposedFolderName)
+                },
+                onEdit = { showSmartEditDialog = true },
+                onIgnore = onIgnoreSmartSuggestion
+            )
+        } else if (!isPro && document.categoryLabel != null && document.ocrStatus == OcrStatus.DONE) {
+            SmartHintCard(categoryLabel = stringResource(document.categoryLabel))
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                onClick = onOpenPdf,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.suggested_name),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = document.suggestedName,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    TextButton(
-                        onClick = { onApplySuggestion(document.suggestedName) },
-                        contentPadding = PaddingValues(horizontal = 12.dp)
-                    ) {
-                        Text(stringResource(R.string.apply_suggestion))
-                    }
-                }
+                Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.open_pdf), maxLines = 1)
             }
-        }
-
-        // Primary: Open PDF
-        Button(
-            onClick = onOpenPdf,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(Icons.Default.OpenInNew, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.open_pdf))
-        }
-
-        // Secondary: Share
-        OutlinedButton(
-            onClick = onShare,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(Icons.Default.Share, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.share_pdf))
+            OutlinedButton(
+                onClick = onShare,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.share), maxLines = 1)
+            }
         }
 
         // Secondary actions: Rename + Delete – visually separated
@@ -374,6 +386,367 @@ private fun DetailContent(
             }
         }
     }
+
+    if (showSmartEditDialog && !document.suggestedName.isNullOrBlank()) {
+        SmartSuggestionEditDialog(
+            document = document,
+            folders = folders,
+            proposedFolderName = proposedFolderName,
+            onApply = { name, category, folderName ->
+                onApplySmartSuggestion(name, category, folderName)
+                showSmartEditDialog = false
+            },
+            onDismiss = { showSmartEditDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun MetadataChips(document: DocumentDetailUiModel) {
+    val chips = buildList {
+        document.categoryLabel?.let { add(stringResource(it)) }
+        document.folderName?.let { add(it) }
+    }
+
+    if (chips.isNotEmpty()) {
+        Spacer(Modifier.height(4.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(chips) { label ->
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                ) {
+                    Text(
+                        text = label,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmartSuggestionCard(
+    document: DocumentDetailUiModel,
+    proposedFolderName: String?,
+    onApply: () -> Unit,
+    onEdit: () -> Unit,
+    onIgnore: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.smart_suggestion_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            SmartSuggestionLine(
+                label = stringResource(R.string.smart_recognized),
+                value = document.categoryLabel?.let { stringResource(it) } ?: stringResource(R.string.category_other)
+            )
+            SmartSuggestionLine(
+                label = stringResource(R.string.smart_suggested_name),
+                value = document.suggestedName.orEmpty()
+            )
+            SmartSuggestionLine(
+                label = stringResource(R.string.smart_proposed_folder),
+                value = when {
+                    proposedFolderName == null -> stringResource(R.string.no_folder)
+                    document.preferredFolderName != null -> stringResource(
+                        R.string.smart_preferred_folder_value,
+                        proposedFolderName
+                    )
+                    else -> proposedFolderName
+                }
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onApply,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                ) {
+                    Text(stringResource(R.string.smart_apply), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onEdit,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                ) {
+                    Text(stringResource(R.string.smart_edit), maxLines = 1)
+                }
+                TextButton(
+                    onClick = onIgnore,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                ) {
+                    Text(stringResource(R.string.smart_ignore), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmartSuggestionLoadingCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.smart_analyzing_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(R.string.smart_analyzing_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmartSuggestionFailedCard(
+    onRetry: () -> Unit,
+    onIgnore: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.06f)
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.18f))
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Error,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.smart_failed_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            Text(
+                text = stringResource(R.string.smart_failed_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onRetry,
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(stringResource(R.string.ocr_retry))
+                }
+                TextButton(onClick = onIgnore) {
+                    Text(stringResource(R.string.smart_ignore))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmartSuggestionLine(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun SmartHintCard(categoryLabel: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.AutoAwesome,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = stringResource(R.string.smart_free_hint, categoryLabel),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun categoryFolderName(category: String): String = stringResource(
+    when (category) {
+        "invoice" -> R.string.category_folder_invoice
+        "receipt" -> R.string.category_folder_receipt
+        "contract" -> R.string.category_folder_contract
+        "tax" -> R.string.category_folder_tax
+        "note" -> R.string.category_folder_note
+        else -> R.string.category_folder_other
+    }
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SmartSuggestionEditDialog(
+    document: DocumentDetailUiModel,
+    folders: List<FolderItem>,
+    proposedFolderName: String?,
+    onApply: (String, String?, String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by remember(document.id, document.suggestedName) {
+        mutableStateOf(document.suggestedName ?: document.displayName)
+    }
+    var category by remember(document.id, document.category) { mutableStateOf(document.category) }
+    var folderName by remember(document.id, proposedFolderName) { mutableStateOf(proposedFolderName) }
+
+    val categoryOptions = listOf(
+        "invoice" to stringResource(R.string.category_invoice),
+        "receipt" to stringResource(R.string.category_receipt),
+        "contract" to stringResource(R.string.category_contract),
+        "tax" to stringResource(R.string.category_tax),
+        "note" to stringResource(R.string.category_note),
+        "other" to stringResource(R.string.category_other)
+    )
+    val folderOptions = listOf(null to stringResource(R.string.no_folder)) +
+        listOfNotNull(proposedFolderName?.let { it to it }) +
+        folders.map { it.name to it.name }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.smart_edit_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.rename_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(
+                    text = stringResource(R.string.smart_category),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(categoryOptions) { (key, label) ->
+                        FilterChip(
+                            selected = category == key,
+                            onClick = { category = key },
+                            label = { Text(label, maxLines = 1) }
+                        )
+                    }
+                }
+
+                Text(
+                    text = stringResource(R.string.smart_folder),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(folderOptions.distinctBy { it.first?.lowercase(Locale.US) ?: "" }) { (key, label) ->
+                        FilterChip(
+                            selected = folderName == key,
+                            onClick = { folderName = key },
+                            label = { Text(label, maxLines = 1) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onApply(name, category, folderName) },
+                enabled = name.isNotBlank()
+            ) {
+                Text(stringResource(R.string.smart_apply))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
 }
 
 @Composable
@@ -382,6 +755,8 @@ private fun OcrStatusSection(
     extractedText: String?,
     onRetryOcr: () -> Unit
 ) {
+    var isExpanded by remember { mutableStateOf(false) }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -427,11 +802,23 @@ private fun OcrStatusSection(
             
             if (status == OcrStatus.DONE && !extractedText.isNullOrBlank()) {
                 Spacer(Modifier.height(8.dp))
+                TextButton(
+                    onClick = { isExpanded = !isExpanded },
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        text = if (isExpanded) {
+                            stringResource(R.string.ocr_text_hide)
+                        } else {
+                            stringResource(R.string.ocr_text_show)
+                        }
+                    )
+                }
                 Text(
                     text = extractedText,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
+                    maxLines = if (isExpanded) Int.MAX_VALUE else 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()

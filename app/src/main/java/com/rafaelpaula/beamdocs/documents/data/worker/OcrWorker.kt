@@ -40,7 +40,7 @@ class OcrWorker @AssistedInject constructor(
                 
                 // Run Intelligent Classification
                 val category = classifier.classify(normalizedText)
-                val suggestedName = classifier.suggestName(category, normalizedText)
+                val suggestedName = classifier.suggestName(category, text)
                 
                 repository.updateOcrStatus(documentId, normalizedText, OcrStatus.DONE)
                 repository.updateSmartMetadata(documentId, category, suggestedName)

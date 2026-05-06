@@ -21,6 +21,8 @@
     <string name="document_deleted">Document deleted</string>
 
     <!-- Document Detail -->
+    <string name="post_scan_review_title">Review scan</string>
+    <string name="post_scan_save">Save document</string>
     <string name="open_pdf">Open PDF</string>
     <string name="share_pdf">Share PDF</string>
     <string name="action_share">Share</string>
@@ -71,6 +73,9 @@
     <string name="cd_delete_document">Delete document</string>
     <string name="cd_back_button">Go back</string>
     <string name="cd_share_document">Share document</string>
+    <string name="cd_clear_selection">Clear selection</string>
+    <string name="cd_move_to_folder">Move to folder or create folder</string>
+    <string name="cd_delete_selected">Delete selected documents</string>
 
     <!-- FileProvider authority (not translated) -->
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
@@ -97,13 +102,23 @@
 
     <!-- Paywall -->
     <string name="paywall_title">Scan multiple pages\nin one PDF</string>
+    <string name="paywall_subtitle">Organize scans faster, privately, on this device.</string>
     <string name="paywall_benefit_multi">Combine receipts into one PDF</string>
+    <string name="paywall_benefit_smart">Smart names, categories and folder suggestions</string>
     <string name="paywall_benefit_fast">Send clean documents in seconds</string>
     <string name="paywall_benefit_private">Stay private — everything stays on your device</string>
     <string name="paywall_cta">Unlock PRO – Scan without limits</string>
     <string name="paywall_footer">One-time purchase • No subscription</string>
     <string name="paywall_free_limit">FREE: 1 page limit</string>
     <string name="paywall_pro_unlimited">PRO: Unlimited pages</string>
+    <string name="paywall_free_feature_single_page">1 page per scan</string>
+    <string name="paywall_free_feature_basic_folders">Up to 3 folders</string>
+    <string name="paywall_free_feature_manual_review">Manual name and folder</string>
+    <string name="paywall_free_feature_local_private">Local PDF storage</string>
+    <string name="paywall_pro_feature_multi_page">Multi-page PDFs</string>
+    <string name="paywall_pro_feature_smart">Smart Organization</string>
+    <string name="paywall_pro_feature_unlimited_folders">Unlimited folders</string>
+    <string name="paywall_pro_feature_search_sort">Search and advanced sorting</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_message">Got more pages? Scan them in one PDF.</string>
@@ -120,6 +135,13 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Your digital desk is empty</string>
     <string name="empty_desk_message">Start scanning your documents, receipts or contracts to keep them organized.</string>
+    <string name="empty_value_local">Local</string>
+    <string name="empty_value_pdf">PDF</string>
+    <string name="empty_value_ocr">OCR</string>
+    <string name="home_folder_hint_title">Organize in folders</string>
+    <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
+    <string name="filtered_empty_message">No documents found in this view.</string>
+    <string name="selection_count">%d selected</string>
 
     <!-- Language -->
     <string name="language">Language</string>
@@ -146,6 +168,8 @@
     <string name="ocr_status_running">OCR running</string>
     <string name="ocr_retry">Retry OCR</string>
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
+    <string name="ocr_text_show">Show OCR text</string>
+    <string name="ocr_text_hide">Hide OCR text</string>
     <string name="documents_moved_to">documents moved to</string>
     <string name="action_show">Show</string>
     <string name="unsorted">Unsorted</string>
@@ -157,6 +181,7 @@
     <string name="documents_kept_explanation">The documents will not be deleted. They remain available under \"All Documents\".</string>
     <string name="delete_folder_action">Delete folder</string>
     <string name="folder_renamed">Folder renamed</string>
+    <string name="free_folder_limit_reached">Free includes up to %d folders. Upgrade to PRO for unlimited folders.</string>
     <string name="rename_folder_title">Rename folder</string>
     <string name="folder_name_label">Folder name</string>
     <string name="error_folder_name_too_long">Name too long (max. 32 characters)</string>
@@ -176,6 +201,31 @@
     <string name="category_tax">Tax</string>
     <string name="category_note">Note</string>
     <string name="category_other">Other</string>
+    <string name="category_folder_invoice">Invoices</string>
+    <string name="category_folder_receipt">Receipts</string>
+    <string name="category_folder_contract">Contracts</string>
+    <string name="category_folder_tax">Taxes</string>
+    <string name="category_folder_note">Notes</string>
+    <string name="category_folder_other">Other</string>
+
+    <!-- Smart Organization -->
+    <string name="smart_suggestion_title">BeamDocs prepared this document</string>
+    <string name="smart_recognized">Recognized</string>
+    <string name="smart_suggested_name">Suggested name</string>
+    <string name="smart_proposed_folder">Proposed folder</string>
+    <string name="smart_apply">Apply</string>
+    <string name="smart_edit">Edit</string>
+    <string name="smart_ignore">Ignore</string>
+    <string name="smart_edit_title">Edit suggestion</string>
+    <string name="smart_category">Category</string>
+    <string name="smart_folder">Folder</string>
+    <string name="smart_free_hint">Looks like: %s. Smart organization is available in PRO.</string>
+    <string name="smart_preferred_folder_value">%s (often used)</string>
+    <string name="smart_analyzing_title">BeamDocs is analyzing this document</string>
+    <string name="smart_analyzing_body">OCR is running. Suggestions will appear here when the text is ready.</string>
+    <string name="smart_failed_title">Could not prepare suggestions</string>
+    <string name="smart_failed_body">Text recognition failed for this scan. You can retry OCR or continue manually.</string>
+    <string name="no_folder">No folder</string>
 
     <!-- Smart Suggestions -->
     <string name="suggested_name">Suggested Name</string>
