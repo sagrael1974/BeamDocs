@@ -95,25 +95,7 @@ class ScanViewModel @Inject constructor(
             }
 
             val defaultName = pdfFileManager.generateFileName(isProUnlocked).removeSuffix(".pdf")
-
-            if (isProUnlocked) {
-                // PRO: Request rename before saving
-                _uiState.value = ScanUiState.RenameRequest(
-                    defaultName = defaultName,
-                    pdfUri = scanSuccess.pdfUri,
-                    pageCount = scanSuccess.pageCount
-                )
-            } else {
-                // FREE: Save immediately
-                saveDocument(defaultName, scanSuccess.pdfUri, scanSuccess.pageCount)
-            }
-        }
-    }
-
-    /** Called when user confirms the name in PRO rename dialog, or directly for FREE users. */
-    fun confirmSave(name: String, uri: android.net.Uri, pageCount: Int) {
-        viewModelScope.launch {
-            saveDocument(name, uri, pageCount)
+            saveDocument(defaultName, scanSuccess.pdfUri, scanSuccess.pageCount)
         }
     }
 

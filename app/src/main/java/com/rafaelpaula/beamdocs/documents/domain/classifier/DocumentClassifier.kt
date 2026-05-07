@@ -61,8 +61,8 @@ class DocumentClassifier @Inject constructor() {
 
         return parts
             .distinctBy { it.lowercase(Locale.US) }
-            .joinToString("_")
-            .ifBlank { "Document_$date" }
+            .joinToString(" ")
+            .ifBlank { "Document $date" }
             .take(MAX_SUGGESTED_NAME_LENGTH)
             .trim('_', '-', ' ')
     }
@@ -182,8 +182,8 @@ class DocumentClassifier @Inject constructor() {
 
     private fun sanitizeNamePart(value: String): String? {
         return value
-            .replace(Regex("[^\\p{L}\\p{N}._-]+"), "_")
-            .replace(Regex("_+"), "_")
+            .replace(Regex("[^\\p{L}\\p{N}._-]+"), " ")
+            .replace(Regex("\\s+"), " ")
             .trim('_', '.', '-', ' ')
             .takeIf { it.length >= 2 }
     }

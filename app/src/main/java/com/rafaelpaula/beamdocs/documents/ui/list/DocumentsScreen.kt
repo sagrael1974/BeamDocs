@@ -213,12 +213,6 @@ fun DocumentsRoute(
                         context.startActivity(android.content.Intent.createChooser(intent, null))
                     }
                 }
-                is DocumentsAction.ConfirmRename -> {
-                    scanViewModel.confirmSave(action.name, action.uri, action.pageCount)
-                }
-                is DocumentsAction.CancelScan -> {
-                    scanViewModel.resetState()
-                }
                 is DocumentsAction.SearchQueryChanged -> {
                     viewModel.setSearchQuery(action.query)
                 }
@@ -442,16 +436,6 @@ fun DocumentsScreen(
 
             if (scanState is ScanUiState.Saving) SavingOverlay()
 
-            if (scanState is ScanUiState.RenameRequest) {
-                RenameDialog(
-                    defaultName = scanState.defaultName,
-                    onConfirm = { name ->
-                        onAction(DocumentsAction.ConfirmRename(name, scanState.pdfUri, scanState.pageCount))
-                    },
-                    onDismiss = { onAction(DocumentsAction.CancelScan) }
-                )
-            }
-            
             if (showMoveDialog) {
                 MoveToFolderDialog(
                     folders = folders,
@@ -1255,18 +1239,6 @@ private fun SortOption(order: SortOrder, current: SortOrder, onSelected: (SortOr
         Spacer(Modifier.width(8.dp))
         Text(label)
     }
-}
-
-@Composable
-private fun RenameDialog(defaultName: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf(defaultName) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.rename_dialog_title)) },
-        text = { OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text(stringResource(R.string.rename_hint)) }, singleLine = true) },
-        confirmButton = { TextButton(onClick = { if (text.isNotBlank()) onConfirm(text) }) { Text(stringResource(R.string.confirm)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

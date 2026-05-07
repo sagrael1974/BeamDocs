@@ -235,6 +235,13 @@
     <!-- Smart Suggestions -->
     <string name="suggested_name">Namensvorschlag</string>
     <string name="apply_suggestion">Anwenden</string>
+    <string name="documents_title">Dokumente</string>
+    <string name="scan_button">SCANNEN</string>
+    <string name="no_documents_title">Noch keine Dokumente</string>
+    <string name="no_documents_message">Tippe auf die Schaltfläche unten, um dein erstes Dokument zu scannen.</string>
+    <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
+    <string name="free_folder_limit_reached">Free enthält bis zu %d Ordner. Upgrade auf PRO für unbegrenzte Ordner.</string>
+    <string name="privacy_local_only">Nur lokale Verarbeitung</string>
 
     <!-- PDF Signatures -->
     <string name="sign_document_action">Dokument signieren</string>

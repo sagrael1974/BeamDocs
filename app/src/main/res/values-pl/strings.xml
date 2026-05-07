@@ -245,6 +245,10 @@
     <!-- Smart Suggestions -->
     <string name="suggested_name">Sugerowana nazwa</string>
     <string name="apply_suggestion">Zastosuj</string>
+    <string name="share">Udostępnij</string>
+    <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
+    <string name="free_folder_limit_reached">Free obejmuje do %d folderów. Przejdź na PRO, aby mieć nielimitowane foldery.</string>
+    <string name="privacy_local_only">Tylko lokalne przetwarzanie</string>
 
     <!-- PDF Signatures -->
     <string name="sign_document_action">Podpisz dokument</string>

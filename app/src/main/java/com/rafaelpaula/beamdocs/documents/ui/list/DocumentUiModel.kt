@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -32,7 +33,7 @@ private val dateFormatter = SimpleDateFormat("d. MMM yyyy", Locale.getDefault())
 fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     id = id,
     fileName = fileName,
-    displayName = fileName.removeSuffix(".pdf"),
+    displayName = DisplayNameFormatter.fromPdfFileName(fileName),
     formattedDate = dateFormatter.format(Date(createdAt)),
     pageCount = pageCount,
     thumbnailUri = thumbnailUri,
