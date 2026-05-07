@@ -24,7 +24,8 @@ data class DocumentDetailUiModel(
     val category: String? = null,
     val categoryLabel: Int? = null,
     val suggestedName: String? = null,
-    val preferredFolderName: String? = null
+    val preferredFolderName: String? = null,
+    val isSignedCopy: Boolean = false
 )
 
 private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
@@ -47,7 +48,10 @@ fun DocumentItem.toDetailUiModel(
     category = category,
     categoryLabel = getCategoryLabel(category),
     suggestedName = suggestedName,
-    preferredFolderName = preferredFolderName
+    preferredFolderName = preferredFolderName,
+    isSignedCopy = fileName.contains(" - signed", ignoreCase = true)
+        || fileName.contains(" - podpisane", ignoreCase = true)
+        || fileName.contains(" - signiert", ignoreCase = true)
 )
 
 private fun getCategoryLabel(key: String?): Int? {

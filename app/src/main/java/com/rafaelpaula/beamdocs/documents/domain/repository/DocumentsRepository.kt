@@ -13,6 +13,13 @@ interface DocumentsRepository {
         thumbnailUri: String?,
         pageCount: Int
     ): Long
+    suspend fun saveSignedCopy(
+        sourceDocumentId: Long,
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int
+    ): Long
     suspend fun renameDocument(id: Long, newName: String)
     suspend fun deleteDocument(id: Long)
     suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus)

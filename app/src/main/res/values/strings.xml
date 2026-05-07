@@ -95,10 +95,12 @@
     <string name="rate_app">Rate App</string>
     <string name="rate_app_desc">Leave a review on Google Play</string>
     <string name="cd_back">Navigate back</string>
+    <string name="account">Account</string>
     <string name="premium_status">Premium Status</string>
     <string name="premium_free">Free Version</string>
     <string name="premium_pro">Pro Version (Unlimited Scanning)</string>
     <string name="upgrade_to_pro">Upgrade to PRO</string>
+    <string name="upgrade_to_pro_desc">Unlock multi-page scanning and Smart Organization</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Scan multiple pages\nin one PDF</string>
@@ -133,11 +135,11 @@
     <string name="sort_page_count">Page Count</string>
 
     <!-- Empty State -->
-    <string name="empty_desk_title">Your digital desk is empty</string>
-    <string name="empty_desk_message">Start scanning your documents, receipts or contracts to keep them organized.</string>
-    <string name="empty_value_local">Local</string>
-    <string name="empty_value_pdf">PDF</string>
-    <string name="empty_value_ocr">OCR</string>
+    <string name="empty_desk_title">Your digital desk is empty.</string>
+    <string name="empty_desk_message">Scan receipts, contracts, and important documents into your private, searchable archive.</string>
+    <string name="empty_value_local">Stored locally</string>
+    <string name="empty_value_pdf">Searchable PDF</string>
+    <string name="empty_value_ocr">No cloud</string>
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
@@ -171,6 +173,10 @@
     <string name="ocr_text_show">Show OCR text</string>
     <string name="ocr_text_hide">Hide OCR text</string>
     <string name="documents_moved_to">documents moved to</string>
+    <plurals name="folder_document_count">
+        <item quantity="one">%d document</item>
+        <item quantity="other">%d documents</item>
+    </plurals>
     <string name="action_show">Show</string>
     <string name="unsorted">Unsorted</string>
     <string name="folder_deleted">Folder deleted</string>
@@ -188,9 +194,20 @@
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacy &amp; Transparency</string>
-    <string name="privacy_firebase_info">Firebase Analytics &amp; Crashlytics are used to improve the app. No document contents or OCR text ever leave your device. All processing is 100% local.</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_summary_desc">How BeamDocs stores and processes your documents</string>
+    <string name="privacy_beamdocs_title">Your documents stay with you</string>
+    <string name="privacy_beamdocs_body_short">BeamDocs is built for local document handling. Scans, OCR text, and organization data stay on your device unless you choose to share a PDF with another app.</string>
+    <string name="privacy_beamdocs_body">BeamDocs stores scans and recognized OCR text locally on your device.\n\nThe app does not require an account, does not run a document cloud, and has no internet access.\n\nWe do not use activity-tracking analytics. Optional diagnostic reports can be enabled manually to help us fix crashes and bugs.\n\nIf you open or share a PDF in another app, such as email or cloud storage, that action happens outside BeamDocs and is always your choice.</string>
+    <string name="privacy_firebase_info">Optional crash reports help us improve app stability. No document contents or OCR text are included, and local document processing stays on your device.</string>
     <string name="privacy_analytics_opt_in">Share diagnostic data</string>
     <string name="privacy_analytics_opt_in_desc">Helps us identify crashes and bugs. Documents and OCR texts are never sent.</string>
+    <string name="privacy_local_storage">Local storage</string>
+    <string name="privacy_local_storage_desc">Scans, thumbnails, OCR text, folders, and Smart Organization choices are stored in BeamDocs app storage on this device.</string>
+    <string name="privacy_no_cloud">No document cloud</string>
+    <string name="privacy_no_cloud_desc">BeamDocs does not require an account and does not upload your document files for processing or organization.</string>
+    <string name="privacy_share_to_apps">Sharing to other apps</string>
+    <string name="privacy_share_to_apps_desc">When you open or share a PDF with email, cloud storage, or another app, that action happens outside BeamDocs and is always your choice.</string>
     <string name="privacy_local_only">Local Processing Only</string>
     <string name="privacy_local_only_desc">Your documents never touch the cloud.</string>
 
@@ -230,4 +247,22 @@
     <!-- Smart Suggestions -->
     <string name="suggested_name">Suggested Name</string>
     <string name="apply_suggestion">Apply</string>
+
+    <!-- PDF Signatures -->
+    <string name="sign_document_action">Sign document</string>
+    <string name="sign_document_title">Sign document</string>
+    <string name="add_signature_prompt">Add your signature to sign this PDF locally.</string>
+    <string name="signature_ready">Signature ready. Drag it to adjust the position.</string>
+    <string name="signature_saved_locally">Saved signature loaded. Drag it to adjust the position.</string>
+    <string name="signature_field_found">Signature field found. You can still adjust it.</string>
+    <string name="scan_signature">Scan</string>
+    <string name="pick_signature">Photo</string>
+    <string name="change_signature_scan">Rescan</string>
+    <string name="change_signature_photo">Change</string>
+    <string name="signature_size">Signature size</string>
+    <string name="save_signed_copy">Save signed copy</string>
+    <string name="signature_error_save">Could not save signature.</string>
+    <string name="signature_error_pdf">Could not create signed PDF.</string>
+    <string name="signature_error_document">Document unavailable.</string>
+    <string name="paywall_pro_feature_signatures">Local PDF signatures</string>
 </resources>

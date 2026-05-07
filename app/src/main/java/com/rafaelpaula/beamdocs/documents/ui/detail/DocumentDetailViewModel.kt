@@ -93,6 +93,15 @@ class DocumentDetailViewModel @Inject constructor(
                 _events.trySend(DocumentDetailEvent.OpenDocument(doc))
             }
 
+            is DocumentDetailAction.SignClick -> {
+                val doc = currentDoc() ?: return
+                if (isPro.value) {
+                    _events.trySend(DocumentDetailEvent.NavigateToSignDocument(doc.id))
+                } else {
+                    _events.trySend(DocumentDetailEvent.NavigateToPaywall("pdf_signature"))
+                }
+            }
+
             is DocumentDetailAction.RenameConfirm ->
                 renameDocument(action.newName)
 

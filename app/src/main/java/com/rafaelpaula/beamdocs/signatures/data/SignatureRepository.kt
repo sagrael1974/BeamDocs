@@ -1,0 +1,243 @@
+package com.rafaelpaula.beamdocs.signatures.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Rect
+import android.graphics.pdf.PdfRenderer
+import android.media.ExifInterface
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import java.io.File
+import java.io.FileOutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class SignatureRepository @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
+    private val signaturesDir: File
+        get() = File(context.filesDir, "signatures").also { it.mkdirs() }
+
+    private val defaultSignatureFile: File
+        get() = File(signaturesDir, "default_signature.png")
+
+    suspend fun getDefaultSignature(): SignatureItem? = withContext(Dispatchers.IO) {
+        defaultSignatureFile
+            .takeIf { it.exists() }
+            ?.let { SignatureItem(filePath = it.absolutePath, createdAt = it.lastModified()) }
+    }
+
+    suspend fun saveSignatureFromImage(uri: Uri): SignatureItem? = withContext(Dispatchers.IO) {
+        runCatching {
+            val source = decodeSignatureBitmap(uri) ?: return@withContext null
+            saveProcessed(source)
+        }.onFailure { Timber.e(it, "Failed to save signature from image") }.getOrNull()
+    }
+
+    suspend fun saveSignatureFromPdf(uri: Uri): SignatureItem? = withContext(Dispatchers.IO) {
+        runCatching {
+            val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return@withContext null
+            pfd.use {
+                PdfRenderer(it).use { renderer ->
+                    if (renderer.pageCount == 0) return@withContext null
+                    renderer.openPage(0).use { page ->
+                        val width = 1200
+                        val height = (width.toFloat() / page.width * page.height).toInt().coerceAtLeast(1)
+                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                        bitmap.eraseColor(Color.WHITE)
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        saveProcessed(bitmap)
+                    }
+                }
+            }
+        }.onFailure { Timber.e(it, "Failed to save signature from PDF") }.getOrNull()
+    }
+
+    suspend fun deleteDefaultSignature() = withContext(Dispatchers.IO) {
+        defaultSignatureFile.takeIf { it.exists() }?.delete()
+    }
+
+    private fun saveProcessed(source: Bitmap): SignatureItem {
+        val processed = cleanSignature(source)
+        FileOutputStream(defaultSignatureFile).use { out ->
+            processed.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        source.recycle()
+        if (processed !== source) processed.recycle()
+        return SignatureItem(
+            filePath = defaultSignatureFile.absolutePath,
+            createdAt = defaultSignatureFile.lastModified()
+        )
+    }
+
+    private fun decodeSignatureBitmap(uri: Uri): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, bounds)
+        }
+
+        val sampleSize = calculateSampleSize(bounds.outWidth, bounds.outHeight, maxSize = 1800)
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+
+        val bitmap = context.contentResolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, options)
+        } ?: return null
+
+        val orientation = context.contentResolver.openInputStream(uri)?.use { input ->
+            ExifInterface(input).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        } ?: ExifInterface.ORIENTATION_NORMAL
+
+        return rotateForExif(bitmap, orientation)
+    }
+
+    private fun calculateSampleSize(width: Int, height: Int, maxSize: Int): Int {
+        var sampleSize = 1
+        var sampledWidth = width
+        var sampledHeight = height
+        while (sampledWidth > maxSize || sampledHeight > maxSize) {
+            sampleSize *= 2
+            sampledWidth /= 2
+            sampledHeight /= 2
+        }
+        return sampleSize.coerceAtLeast(1)
+    }
+
+    private fun rotateForExif(bitmap: Bitmap, orientation: Int): Bitmap {
+        val degrees = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> 0f
+        }
+        if (degrees == 0f) return bitmap
+
+        val matrix = Matrix().apply { postRotate(degrees) }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true).also {
+            bitmap.recycle()
+        }
+    }
+
+    private fun cleanSignature(source: Bitmap): Bitmap {
+        val backgroundBrightness = estimateBackgroundBrightness(source)
+        val trimmed = trimLightMargins(source, backgroundBrightness)
+        val trimmedBackground = estimateBackgroundBrightness(trimmed)
+        val inkThreshold = (trimmedBackground - 76).coerceIn(80, 175)
+        val output = Bitmap.createBitmap(trimmed.width, trimmed.height, Bitmap.Config.ARGB_8888)
+        for (y in 0 until trimmed.height) {
+            for (x in 0 until trimmed.width) {
+                val color = trimmed.getPixel(x, y)
+                val red = Color.red(color)
+                val green = Color.green(color)
+                val blue = Color.blue(color)
+                val brightness = (red + green + blue) / 3
+                val inkStrength = (inkThreshold - brightness).coerceAtLeast(0)
+                val alpha = when {
+                    brightness >= inkThreshold -> 0
+                    inkStrength < 22 -> (inkStrength * 5).coerceIn(0, 110)
+                    inkStrength < 58 -> (110 + (inkStrength - 22) * 4).coerceIn(110, 255)
+                    else -> 255
+                }
+                output.setPixel(x, y, signatureInkColor(color, alpha))
+            }
+        }
+        if (trimmed !== source) trimmed.recycle()
+        return output
+    }
+
+    private fun signatureInkColor(sourceColor: Int, alpha: Int): Int {
+        if (alpha == 0) return Color.TRANSPARENT
+
+        val hsv = FloatArray(3)
+        Color.colorToHSV(sourceColor, hsv)
+        val isColoredInk = hsv[1] > 0.16f
+
+        return if (isColoredInk) {
+            hsv[1] = hsv[1].coerceAtLeast(0.55f)
+            hsv[2] = hsv[2].coerceIn(0.42f, 0.72f)
+            Color.HSVToColor(alpha, hsv)
+        } else {
+            Color.argb(alpha, 20, 20, 20)
+        }
+    }
+
+    private fun trimLightMargins(source: Bitmap, backgroundBrightness: Int): Bitmap {
+        var left = source.width
+        var top = source.height
+        var right = -1
+        var bottom = -1
+        val inkThreshold = (backgroundBrightness - 76).coerceIn(80, 175)
+
+        for (y in 0 until source.height) {
+            for (x in 0 until source.width) {
+                val color = source.getPixel(x, y)
+                val brightness = (Color.red(color) + Color.green(color) + Color.blue(color)) / 3
+                if (brightness < inkThreshold) {
+                    left = minOf(left, x)
+                    top = minOf(top, y)
+                    right = maxOf(right, x)
+                    bottom = maxOf(bottom, y)
+                }
+            }
+        }
+
+        if (right < left || bottom < top) return source
+
+        val padding = 28
+        val crop = Rect(
+            (left - padding).coerceAtLeast(0),
+            (top - padding).coerceAtLeast(0),
+            (right + padding).coerceAtMost(source.width - 1),
+            (bottom + padding).coerceAtMost(source.height - 1)
+        )
+        return Bitmap.createBitmap(source, crop.left, crop.top, crop.width().coerceAtLeast(1), crop.height().coerceAtLeast(1))
+    }
+
+    private fun estimateBackgroundBrightness(bitmap: Bitmap): Int {
+        val samples = mutableListOf<Int>()
+        val stepX = (bitmap.width / 80).coerceAtLeast(1)
+        val stepY = (bitmap.height / 80).coerceAtLeast(1)
+
+        for (y in 0 until bitmap.height step stepY) {
+            for (x in 0 until bitmap.width step stepX) {
+                val color = bitmap.getPixel(x, y)
+                samples += (Color.red(color) + Color.green(color) + Color.blue(color)) / 3
+            }
+        }
+
+        if (samples.isEmpty()) return 245
+        samples.sort()
+        val index = (samples.lastIndex * 0.92f).toInt().coerceIn(0, samples.lastIndex)
+        return samples[index].coerceIn(160, 255)
+    }
+
+    private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {
+        return try {
+            block(this)
+        } finally {
+            close()
+        }
+    }
+
+    private inline fun <T> PdfRenderer.Page.use(block: (PdfRenderer.Page) -> T): T {
+        return try {
+            block(this)
+        } finally {
+            close()
+        }
+    }
+}

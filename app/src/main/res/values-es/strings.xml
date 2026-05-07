@@ -159,7 +159,7 @@
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacidad y Transparencia</string>
-    <string name="privacy_firebase_info">Firebase Analytics y Crashlytics se utilizan para mejorar la aplicación. Ningún contenido de documento o texto OCR sale de tu dispositivo. Todo el procesamiento es 100% local.</string>
+    <string name="privacy_firebase_info">Los informes de fallos opcionales nos ayudan a mejorar la estabilidad de la app. No incluyen contenido de documentos ni texto OCR, y el procesamiento local permanece en tu dispositivo.</string>
     <string name="privacy_analytics_opt_in">Compartir datos de diagnóstico</string>
     <string name="privacy_analytics_opt_in_desc">Ayúdanos a identificar fallos y errores. Los documentos y textos OCR nunca se envían.</string>
     <string name="privacy_local_only">Solo procesamiento local</string>

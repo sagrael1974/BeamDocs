@@ -17,10 +17,13 @@ class ErrorTracker @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val crashlytics = FirebaseCrashlytics.getInstance()
+    @Volatile
+    private var diagnosticsEnabled = false
 
     init {
         settingsRepository.analyticsEnabledFlow
             .onEach { enabled ->
+                diagnosticsEnabled = enabled
                 crashlytics.setCrashlyticsCollectionEnabled(enabled)
             }
             .launchIn(scope)
@@ -29,12 +32,14 @@ class ErrorTracker @Inject constructor(
     /** Log a non-fatal exception with optional context keys. */
     fun logNonFatal(throwable: Throwable, context: String? = null) {
         Timber.e(throwable, "NonFatal: $context")
+        if (!diagnosticsEnabled) return
         context?.let { crashlytics.setCustomKey("context", it) }
         crashlytics.recordException(throwable)
     }
 
     /** Set a custom key for additional crash context. */
     fun setKey(key: String, value: String) {
+        if (!diagnosticsEnabled) return
         crashlytics.setCustomKey(key, value)
     }
 }

@@ -165,6 +165,7 @@ fun PaywallScreen(
                     features = listOf(
                         stringResource(R.string.paywall_pro_feature_multi_page),
                         stringResource(R.string.paywall_pro_feature_smart),
+                        stringResource(R.string.paywall_pro_feature_signatures),
                         stringResource(R.string.paywall_pro_feature_unlimited_folders),
                         stringResource(R.string.paywall_pro_feature_search_sort)
                     ),

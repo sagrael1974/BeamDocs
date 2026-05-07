@@ -158,7 +158,7 @@
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Confidentialité et Transparence</string>
-    <string name="privacy_firebase_info">Firebase Analytics et Crashlytics sont utilisés pour améliorer l\'application. Aucun contenu de document ou texte OCR ne quitte votre appareil. Tout le traitement est 100% local.</string>
+    <string name="privacy_firebase_info">Les rapports de plantage facultatifs nous aident à améliorer la stabilité de l\'application. Ils n\'incluent pas le contenu des documents ni le texte OCR, et le traitement local reste sur votre appareil.</string>
     <string name="privacy_analytics_opt_in">Partager les données de diagnostic</string>
     <string name="privacy_analytics_opt_in_desc">Aidez-nous à identifier les crashs et les bugs. Les documents et textes OCR ne sont jamais envoyés.</string>
     <string name="privacy_local_only">Traitement local uniquement</string>

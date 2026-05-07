@@ -5,15 +5,22 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.BrightnessMedium
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.StarRate
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
 import androidx.core.os.LocaleListCompat
@@ -34,6 +41,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 @Composable
 fun SettingsRoute(
     onNavigateBack: () -> Unit,
+    onNavigateToPrivacy: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -52,8 +60,16 @@ fun SettingsRoute(
         onAnalyticsChanged = viewModel::setAnalyticsEnabled,
         onProStatusChanged = viewModel::setProStatus,
         onUpgradeClick = { onNavigateToPaywall("settings") },
+        onPrivacyClick = onNavigateToPrivacy,
         onNavigateBack = onNavigateBack
     )
+}
+
+@Composable
+fun SettingsPrivacyRoute(
+    onNavigateBack: () -> Unit
+) {
+    SettingsPrivacyScreen(onNavigateBack = onNavigateBack)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +84,7 @@ fun SettingsScreen(
     onAnalyticsChanged: (Boolean) -> Unit,
     onProStatusChanged: (Boolean) -> Unit,
     onUpgradeClick: () -> Unit,
+    onPrivacyClick: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -95,23 +112,6 @@ fun SettingsScreen(
         ) {
             item {
                 SettingsCategoryHeader(stringResource(R.string.appearance))
-            }
-            if (!isPro) {
-                item {
-                    Surface(
-                        onClick = onUpgradeClick,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        SettingsItem(
-                            icon = Icons.Default.StarRate,
-                            title = stringResource(R.string.upgrade_to_pro),
-                            subtitle = stringResource(R.string.paywall_benefit_multi),
-                            onClick = null // Handled by Surface
-                        )
-                    }
-                }
             }
             item {
                 SettingsItem(
@@ -145,7 +145,29 @@ fun SettingsScreen(
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
 
-            // About Section
+            item {
+                SettingsCategoryHeader(stringResource(R.string.account))
+            }
+            item {
+                SettingsItem(
+                    icon = Icons.Default.AccountCircle,
+                    title = stringResource(R.string.premium_status),
+                    subtitle = if (isPro) stringResource(R.string.premium_pro) else stringResource(R.string.premium_free),
+                    onClick = null
+                )
+            }
+            if (!isPro) {
+                item {
+                    SettingsItem(
+                        icon = Icons.Default.StarRate,
+                        title = stringResource(R.string.upgrade_to_pro),
+                        subtitle = stringResource(R.string.upgrade_to_pro_desc),
+                        onClick = onUpgradeClick
+                    )
+                }
+            }
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+
             item {
                 SettingsCategoryHeader(stringResource(R.string.about))
             }
@@ -168,46 +190,11 @@ fun SettingsScreen(
                     icon = Icons.Default.Policy,
                     title = stringResource(R.string.privacy_policy),
                     subtitle = stringResource(R.string.privacy_policy_desc),
+                    trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
                     onClick = {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sagrael1974.github.io/beamdocs-privacy/"))
                         context.startActivity(intent)
                     }
-                )
-            }
-            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-
-            // Privacy & Transparency Section
-            item {
-                SettingsCategoryHeader(stringResource(R.string.privacy_transparency))
-            }
-            item {
-                SettingsSwitchItem(
-                    title = stringResource(R.string.privacy_analytics_opt_in),
-                    subtitle = stringResource(R.string.privacy_analytics_opt_in_desc),
-                    checked = analyticsEnabled,
-                    onCheckedChange = onAnalyticsChanged
-                )
-            }
-            item {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.privacy_firebase_info),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-            }
-            item {
-                SettingsItem(
-                    icon = Icons.Default.StarRate,
-                    title = stringResource(R.string.premium_status),
-                    subtitle = if (isPro) stringResource(R.string.premium_pro) else stringResource(R.string.premium_free),
-                    onClick = null // Now handled by Easter Egg
                 )
             }
             item {
@@ -215,6 +202,7 @@ fun SettingsScreen(
                     icon = Icons.Default.StarRate,
                     title = stringResource(R.string.rate_app),
                     subtitle = stringResource(R.string.rate_app_desc),
+                    trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
                     onClick = {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
                         try {
@@ -224,6 +212,28 @@ fun SettingsScreen(
                             context.startActivity(webIntent)
                         }
                     }
+                )
+            }
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+
+            item {
+                SettingsCategoryHeader(stringResource(R.string.privacy_transparency))
+            }
+            item {
+                SettingsItem(
+                    icon = Icons.Default.Security,
+                    title = stringResource(R.string.privacy),
+                    subtitle = stringResource(R.string.privacy_summary_desc),
+                    onClick = onPrivacyClick
+                )
+            }
+            item {
+                SettingsSwitchItem(
+                    icon = Icons.Default.BugReport,
+                    title = stringResource(R.string.privacy_analytics_opt_in),
+                    subtitle = stringResource(R.string.privacy_analytics_opt_in_desc),
+                    checked = analyticsEnabled,
+                    onCheckedChange = onAnalyticsChanged
                 )
             }
         }
@@ -255,6 +265,95 @@ fun SettingsScreen(
                     showLanguageDialog = false
                 },
                 onDismiss = { showLanguageDialog = false }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsPrivacyScreen(
+    onNavigateBack: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.privacy)) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.privacy_beamdocs_title),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Text(
+                        text = stringResource(R.string.privacy_beamdocs_body_short),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            item {
+                PrivacySection(
+                    icon = Icons.Default.Storage,
+                    title = stringResource(R.string.privacy_local_storage),
+                    body = stringResource(R.string.privacy_local_storage_desc)
+                )
+            }
+            item {
+                PrivacySection(
+                    icon = Icons.Default.Lock,
+                    title = stringResource(R.string.privacy_no_cloud),
+                    body = stringResource(R.string.privacy_no_cloud_desc)
+                )
+            }
+            item {
+                PrivacySection(
+                    icon = Icons.Default.Share,
+                    title = stringResource(R.string.privacy_share_to_apps),
+                    body = stringResource(R.string.privacy_share_to_apps_desc)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrivacySection(
+    icon: ImageVector,
+    title: String,
+    body: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -331,6 +430,7 @@ private fun SettingsItem(
     icon: ImageVector,
     title: String,
     subtitle: String? = null,
+    trailingIcon: ImageVector? = null,
     onClick: (() -> Unit)? = null
 ) {
     Row(
@@ -356,11 +456,20 @@ private fun SettingsItem(
                 )
             }
         }
+        if (trailingIcon != null || onClick != null) {
+            Spacer(Modifier.width(16.dp))
+            Icon(
+                imageVector = trailingIcon ?: Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
 @Composable
 private fun SettingsSwitchItem(
+    icon: ImageVector,
     title: String,
     subtitle: String? = null,
     checked: Boolean,
@@ -373,6 +482,12 @@ private fun SettingsSwitchItem(
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (subtitle != null) {

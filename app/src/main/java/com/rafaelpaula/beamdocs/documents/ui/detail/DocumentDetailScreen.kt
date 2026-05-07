@@ -46,6 +46,8 @@ fun DocumentDetailRoute(
     documentId: Long,
     isReviewMode: Boolean,
     onNavigateBack: () -> Unit,
+    onNavigateToPaywall: (String) -> Unit,
+    onNavigateToSignDocument: (Long) -> Unit,
     onNavigateToDocuments: () -> Unit,
     viewModel: DocumentDetailViewModel = hiltViewModel()
 ) {
@@ -78,6 +80,12 @@ fun DocumentDetailRoute(
 
                 is DocumentDetailEvent.OpenDocument ->
                     handleOpen(context, event.uiModel)
+
+                is DocumentDetailEvent.NavigateToSignDocument ->
+                    onNavigateToSignDocument(event.documentId)
+
+                is DocumentDetailEvent.NavigateToPaywall ->
+                    onNavigateToPaywall(event.source)
 
                 is DocumentDetailEvent.ShowError ->
                     snackbarHostState.showSnackbar(event.message)
@@ -194,6 +202,7 @@ fun DocumentDetailScreen(
                     folders = folders,
                     onOpenPdf = { onAction(DocumentDetailAction.OpenPdfClick) },
                     onShare = { onAction(DocumentDetailAction.ShareClick) },
+                    onSign = { onAction(DocumentDetailAction.SignClick) },
                     onRename = { showRenameDialog = true },
                     onDelete = { showDeleteDialog = true },
                     onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) },
@@ -253,6 +262,7 @@ private fun DetailContent(
     folders: List<FolderItem>,
     onOpenPdf: () -> Unit,
     onShare: () -> Unit,
+    onSign: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onRetryOcr: () -> Unit,
@@ -284,7 +294,7 @@ private fun DetailContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(260.dp)
+                .height(340.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
@@ -309,7 +319,6 @@ private fun DetailContent(
         // OCR Status Section
         OcrStatusSection(
             status = document.ocrStatus,
-            extractedText = document.extractedText,
             onRetryOcr = onRetryOcr
         )
 
@@ -349,6 +358,18 @@ private fun DetailContent(
                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.share), maxLines = 1)
+            }
+        }
+
+        if (!document.isSignedCopy) {
+            Button(
+                onClick = onSign,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Draw, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.sign_document_action), maxLines = 1)
             }
         }
 
@@ -752,11 +773,8 @@ private fun SmartSuggestionEditDialog(
 @Composable
 private fun OcrStatusSection(
     status: OcrStatus,
-    extractedText: String?,
     onRetryOcr: () -> Unit
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
-
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -798,33 +816,6 @@ private fun OcrStatusSection(
                         Text(stringResource(R.string.ocr_retry), fontSize = 12.sp)
                     }
                 }
-            }
-            
-            if (status == OcrStatus.DONE && !extractedText.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
-                TextButton(
-                    onClick = { isExpanded = !isExpanded },
-                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
-                ) {
-                    Text(
-                        text = if (isExpanded) {
-                            stringResource(R.string.ocr_text_hide)
-                        } else {
-                            stringResource(R.string.ocr_text_show)
-                        }
-                    )
-                }
-                Text(
-                    text = extractedText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = if (isExpanded) Int.MAX_VALUE else 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
-                        .padding(8.dp)
-                )
             }
         }
     }

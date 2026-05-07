@@ -17,6 +17,7 @@ class FeatureManager @Inject constructor(
             Feature.RENAME_BEFORE_SAVE -> isPro
             Feature.ADVANCED_SORT -> isPro
             Feature.SMART_FILENAME -> isPro
+            Feature.PDF_SIGNATURES -> isPro
         }
     }
 
@@ -24,6 +25,7 @@ class FeatureManager @Inject constructor(
         MULTI_PAGE,
         RENAME_BEFORE_SAVE,
         ADVANCED_SORT,
-        SMART_FILENAME
+        SMART_FILENAME,
+        PDF_SIGNATURES
     }
 }

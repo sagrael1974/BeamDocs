@@ -50,4 +50,29 @@ class FileNamingUtilsTest {
         val result = FileNamingUtils.getUniqueName(name) { it in existingNames }
         assertEquals("README (1)", result)
     }
+
+    @Test
+    fun `sanitizePdfFileName removes path separators`() {
+        val result = FileNamingUtils.sanitizePdfFileName("../folder\\invoice.pdf")
+        assertEquals("folder invoice.pdf", result)
+    }
+
+    @Test
+    fun `sanitizePdfFileName removes control characters and dot traversal`() {
+        val result = FileNamingUtils.sanitizePdfFileName("..\u0000..\nsecret.pdf")
+        assertEquals("secret.pdf", result)
+    }
+
+    @Test
+    fun `sanitizePdfFileName falls back when name is blank after sanitizing`() {
+        val result = FileNamingUtils.sanitizePdfFileName("../..")
+        assertEquals("Document.pdf", result)
+    }
+
+    @Test
+    fun `sanitizePdfFileName limits very long names`() {
+        val result = FileNamingUtils.sanitizePdfFileName("a".repeat(200) + ".pdf")
+        assertEquals(120, result.length)
+        assertEquals(".pdf", result.takeLast(4))
+    }
 }

@@ -70,7 +70,7 @@ class SettingsRepository @Inject constructor(
     private val ANALYTICS_ENABLED_KEY = androidx.datastore.preferences.core.booleanPreferencesKey("analytics_enabled")
 
     val analyticsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[ANALYTICS_ENABLED_KEY] ?: true
+        preferences[ANALYTICS_ENABLED_KEY] ?: false
     }
 
     suspend fun setAnalyticsEnabled(enabled: Boolean) {

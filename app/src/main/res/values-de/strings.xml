@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">BeamDocs</string>
     <string name="app_subtitle">PRIVATER PDF-SCANNER</string>
+    <string name="scan_first_document">Erstes Dokument scannen</string>
     <string name="recent_documents">Letzte Dokumente</string>
     <string name="all_documents">Alle</string>
     <string name="view_all">Alle anzeigen</string>
@@ -82,10 +83,12 @@
     <string name="rate_app">App bewerten</string>
     <string name="rate_app_desc">Hinterlasse eine Bewertung bei Google Play</string>
     <string name="cd_back">Zurück navigieren</string>
+    <string name="account">Konto</string>
     <string name="premium_status">Premium Status</string>
     <string name="premium_free">Kostenlose Version</string>
     <string name="premium_pro">Pro Version (Unbegrenztes Scannen)</string>
     <string name="upgrade_to_pro">Upgrade auf PRO</string>
+    <string name="upgrade_to_pro_desc">Mehrseitiges Scannen und Smart Organization freischalten</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Mehrere Seiten scannen\nin einem PDF</string>
@@ -120,11 +123,11 @@
     <string name="sort_page_count">Seitenanzahl</string>
 
     <!-- Empty State -->
-    <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer</string>
-    <string name="empty_desk_message">Scanne Dokumente, Quittungen oder Verträge, um sie zu organisieren.</string>
-    <string name="empty_value_local">Lokal</string>
-    <string name="empty_value_pdf">PDF</string>
-    <string name="empty_value_ocr">OCR</string>
+    <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer.</string>
+    <string name="empty_desk_message">Scanne Rechnungen, Verträge und wichtige Unterlagen in dein privates, durchsuchbares Archiv.</string>
+    <string name="empty_value_local">Lokal gespeichert</string>
+    <string name="empty_value_pdf">PDF mit Textsuche</string>
+    <string name="empty_value_ocr">Keine Cloud</string>
     <string name="home_folder_hint_title">In Ordnern organisieren</string>
     <string name="home_next_step_hint">Halte ein Dokument gedrückt und tippe dann auf das Ordner-Symbol.</string>
     <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden.</string>
@@ -158,6 +161,10 @@
     <string name="ocr_text_show">OCR-Text anzeigen</string>
     <string name="ocr_text_hide">OCR-Text ausblenden</string>
     <string name="documents_moved_to">Dokumente verschoben nach</string>
+    <plurals name="folder_document_count">
+        <item quantity="one">%d Dokument</item>
+        <item quantity="other">%d Dokumente</item>
+    </plurals>
     <string name="action_show">Anzeigen</string>
     <string name="unsorted">Unsortiert</string>
     <string name="document_saved">PDF gespeichert</string>
@@ -176,9 +183,20 @@
 
     <!-- Privacy & Transparenz -->
     <string name="privacy_transparency">Datenschutz &amp; Transparenz</string>
-    <string name="privacy_firebase_info">Firebase Analytics &amp; Crashlytics helfen uns, die App zu verbessern. Weder Dokumentinhalte noch OCR-Texte verlassen jemals das Gerät. Alles bleibt 100% lokal.</string>
+    <string name="privacy">Datenschutz</string>
+    <string name="privacy_summary_desc">Wie BeamDocs deine Dokumente speichert und verarbeitet</string>
+    <string name="privacy_beamdocs_title">Deine Dokumente bleiben bei dir</string>
+    <string name="privacy_beamdocs_body_short">BeamDocs ist für lokale Dokumentenarbeit gebaut. Scans, OCR-Text und Organisationsdaten bleiben auf deinem Gerät, außer du teilst ein PDF bewusst mit einer anderen App.</string>
+    <string name="privacy_beamdocs_body">BeamDocs speichert Scans und erkannten OCR-Text lokal auf deinem Gerät.\n\nDie App benötigt kein Konto, betreibt keine Dokumenten-Cloud und hat keinen Internetzugriff.\n\nWir verwenden keine Analytik zur Aktivitätsverfolgung. Optionale Diagnoseberichte kannst du manuell aktivieren, um uns beim Beheben von Abstürzen und Fehlern zu helfen.\n\nWenn du ein PDF in einer anderen App öffnest oder teilst, zum Beispiel per E-Mail oder Cloud-Speicher, geschieht das außerhalb von BeamDocs und immer durch deine Entscheidung.</string>
+    <string name="privacy_firebase_info">Optionale Absturzberichte helfen uns, die Stabilität der App zu verbessern. Dokumentinhalte und OCR-Texte sind nicht enthalten, und die lokale Dokumentverarbeitung bleibt auf deinem Gerät.</string>
     <string name="privacy_analytics_opt_in">Diagnosedaten teilen</string>
     <string name="privacy_analytics_opt_in_desc">Hilft uns, Abstürze und Fehler zu erkennen. Dokumente und OCR-Texte werden nie gesendet.</string>
+    <string name="privacy_local_storage">Lokale Speicherung</string>
+    <string name="privacy_local_storage_desc">Scans, Vorschaubilder, OCR-Text, Ordner und Smart-Organization-Auswahlen werden im BeamDocs-App-Speicher auf diesem Gerät gespeichert.</string>
+    <string name="privacy_no_cloud">Keine Dokumenten-Cloud</string>
+    <string name="privacy_no_cloud_desc">BeamDocs benötigt kein Konto und lädt deine Dokumentdateien nicht zur Verarbeitung oder Organisation hoch.</string>
+    <string name="privacy_share_to_apps">Teilen mit anderen Apps</string>
+    <string name="privacy_share_to_apps_desc">Wenn du ein PDF per E-Mail, Cloud-Speicher oder einer anderen App öffnest oder teilst, geschieht das außerhalb von BeamDocs und immer durch deine Entscheidung.</string>
     <string name="privacy_local_only_desc">Deine Dokumente berühren niemals die Cloud.</string>
 
     <!-- Categories -->
@@ -217,4 +235,22 @@
     <!-- Smart Suggestions -->
     <string name="suggested_name">Namensvorschlag</string>
     <string name="apply_suggestion">Anwenden</string>
+
+    <!-- PDF Signatures -->
+    <string name="sign_document_action">Dokument signieren</string>
+    <string name="sign_document_title">Dokument signieren</string>
+    <string name="add_signature_prompt">Füge deine Unterschrift hinzu, um dieses PDF lokal zu signieren.</string>
+    <string name="signature_ready">Unterschrift bereit. Ziehe sie, um die Position anzupassen.</string>
+    <string name="signature_saved_locally">Gespeicherte Unterschrift geladen. Ziehe sie, um die Position anzupassen.</string>
+    <string name="signature_field_found">Unterschriftsfeld gefunden. Du kannst es noch anpassen.</string>
+    <string name="scan_signature">Scannen</string>
+    <string name="pick_signature">Foto</string>
+    <string name="change_signature_scan">Neu scannen</string>
+    <string name="change_signature_photo">Ändern</string>
+    <string name="signature_size">Größe der Unterschrift</string>
+    <string name="save_signed_copy">Signierte Kopie speichern</string>
+    <string name="signature_error_save">Unterschrift konnte nicht gespeichert werden.</string>
+    <string name="signature_error_pdf">Signiertes PDF konnte nicht erstellt werden.</string>
+    <string name="signature_error_document">Dokument nicht verfügbar.</string>
+    <string name="paywall_pro_feature_signatures">Lokale PDF-Signaturen</string>
 </resources>

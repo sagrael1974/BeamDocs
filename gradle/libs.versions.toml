@@ -64,7 +64,6 @@ mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition"
 
 # Firebase
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
-firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
 
 # Coil

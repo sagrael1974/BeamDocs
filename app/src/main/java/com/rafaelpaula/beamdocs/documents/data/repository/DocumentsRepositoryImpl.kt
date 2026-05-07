@@ -39,6 +39,28 @@ class DocumentsRepositoryImpl @Inject constructor(
         return dao.insert(entity)
     }
 
+    override suspend fun saveSignedCopy(
+        sourceDocumentId: Long,
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int
+    ): Long {
+        val source = dao.getById(sourceDocumentId)
+        val entity = DocumentEntity(
+            fileName = fileName,
+            fileUri = fileUri,
+            thumbnailUri = thumbnailUri,
+            createdAt = System.currentTimeMillis(),
+            pageCount = pageCount,
+            extractedText = source?.extractedText,
+            ocrStatus = source?.ocrStatus ?: OcrStatus.NONE,
+            folderId = source?.folderId,
+            category = source?.category
+        )
+        return dao.insert(entity)
+    }
+
     override suspend fun renameDocument(id: Long, newName: String) {
         val entity = dao.getById(id) ?: return
         val renamedFile = pdfFileManager.renameFile(entity.fileUri, newName)
