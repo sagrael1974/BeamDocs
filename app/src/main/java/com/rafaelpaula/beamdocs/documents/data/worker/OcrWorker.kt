@@ -37,6 +37,11 @@ class OcrWorker @AssistedInject constructor(
             if (text != null) {
                 // Radical normalization: all whitespace/newlines -> single space, then trim
                 val normalizedText = text.replace(Regex("[\\s\\n\\r]+"), " ").trim()
+                if (normalizedText.isBlank()) {
+                    repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
+                    Timber.d("OCR completed without readable text for document: $documentId")
+                    return Result.success()
+                }
                 
                 // Run Intelligent Classification
                 val category = classifier.classify(normalizedText)
@@ -48,9 +53,9 @@ class OcrWorker @AssistedInject constructor(
                 Timber.d("OcrWorker: OCR & Classification completed for ID $documentId. Category: $category")
                 return Result.success()
             } else {
-                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
-                Timber.e("OCR failed (no text extracted) for document: $documentId")
-                return Result.failure()
+                repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
+                Timber.d("OCR completed without readable text for document: $documentId")
+                return Result.success()
             }
         } catch (e: Exception) {
             Timber.e(e, "OCR Worker crashed for document: $documentId")

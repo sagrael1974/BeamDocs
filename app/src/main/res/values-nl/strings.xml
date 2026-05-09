@@ -29,6 +29,7 @@
     <string name="all_documents">Alle</string>
     <string name="search_documents_pro">Documenten zoeken</string>
     <string name="folders">Mappen</string>
+    <string name="home_views_title">Weergaven</string>
     <string name="documents_header">Documenten</string>
     <string name="view_all">Alles weergeven</string>
     <string name="modified_at">Gewijzigd op %s</string>
@@ -56,8 +57,15 @@
     <string name="ocr_status_pending_body">BeamDocs haalt tekst op de achtergrond op, zodat je dit document later makkelijker vindt.</string>
     <string name="ocr_status_processing_body">Tekstherkenning draait lokaal op dit apparaat.</string>
     <string name="ocr_status_done_body">Herkende tekst is beschikbaar voor organisatie en zoeken.</string>
+    <string name="ocr_status_no_text_body">BeamDocs heeft geen leesbare tekst gevonden. Je kunt OCR opnieuw proberen, opnieuw scannen als de pagina wazig is of dit document handmatig organiseren.</string>
     <string name="ocr_status_failed_body">Tekstherkenning kon deze scan niet lezen. Probeer OCR opnieuw of ga handmatig verder.</string>
     <string name="ocr_retry">OCR opnieuw proberen</string>
+    <string name="ocr_rescan">Document opnieuw scannen</string>
+    <string name="ocr_continue_manually">Handmatig doorgaan</string>
+    <string name="ocr_recovery_no_text_title">Geen leesbare tekst gevonden</string>
+    <string name="ocr_recovery_no_text_body">Je kunt de scan nog steeds opslaan en organiseren. Probeer OCR opnieuw als de pagina duidelijk is, of scan opnieuw als die wazig of verkeerd bijgesneden is.</string>
+    <string name="ocr_recovery_failed_title">Tekstherkenning vraagt aandacht</string>
+    <string name="ocr_recovery_failed_body">OCR is niet voltooid voor dit document. Je kunt het nu opnieuw proberen of naam en map handmatig instellen.</string>
     <string name="confirm">Bevestigen</string>
     <string name="retry">Opnieuw proberen</string>
     <string name="back">Terug</string>
@@ -159,6 +167,9 @@
     <string name="delete_folder_action">Map verwijderen</string>
     <string name="folder_renamed">Map hernoemd</string>
     <string name="rename_folder_title">Map hernoemen</string>
+    <string name="new_folder_title">Nieuwe map</string>
+    <string name="new_folder_option">Nieuwe map...</string>
+    <string name="create_and_move">Maken en verplaatsen</string>
     <string name="folder_name_label">Mapnaam</string>
     <string name="error_folder_name_too_long">Naam te lang (max. 32 tekens)</string>
     <string name="error_folder_already_exists">Er bestaat al een map met deze naam.</string>
@@ -201,6 +212,13 @@
     <string name="selection_count">%d geselecteerd</string>
     <string name="ocr_text_show">OCR-tekst tonen</string>
     <string name="ocr_text_hide">OCR-tekst verbergen</string>
+    <string name="ocr_text_title">Herkende tekst</string>
+    <string name="ocr_text_available_body">OCR-tekst is beschikbaar. Die blijft ingeklapt tot je details wilt controleren of kopiëren.</string>
+    <string name="ocr_text_empty_body">Er is nog geen herkende tekst beschikbaar voor dit document.</string>
+    <string name="detail_section_preview">Voorbeeld</string>
+    <string name="detail_section_info">Info</string>
+    <string name="detail_section_text">Tekst</string>
+    <string name="move_to_folder">Naar map verplaatsen</string>
     <string name="free_folder_limit_reached">Free bevat maximaal %d mappen. Upgrade naar PRO voor onbeperkte mappen.</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_summary_desc">Hoe BeamDocs je documenten opslaat en verwerkt</string>

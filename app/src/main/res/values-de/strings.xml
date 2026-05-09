@@ -12,6 +12,7 @@
     <string name="search_placeholder">Dokumente suchen…</string>
     <string name="search_documents_pro">Dokumente durchsuchen</string>
     <string name="folders">Ordner</string>
+    <string name="home_views_title">Ansichten</string>
     <string name="documents_header">Dokumente</string>
 
     <!-- Error Codes used in UI -->
@@ -160,11 +161,25 @@
     <string name="ocr_status_pending_body">BeamDocs erkennt den Text im Hintergrund, damit du das Dokument später leichter findest.</string>
     <string name="ocr_status_processing_body">Die Texterkennung läuft lokal auf diesem Gerät.</string>
     <string name="ocr_status_done_body">Erkannter Text ist für Organisation und Suche verfügbar.</string>
+    <string name="ocr_status_no_text_body">BeamDocs hat keinen lesbaren Text gefunden. Du kannst OCR erneut versuchen, bei unscharfer Seite neu scannen oder das Dokument manuell organisieren.</string>
     <string name="ocr_status_failed_body">Die Texterkennung konnte diesen Scan nicht lesen. Versuche OCR erneut oder fahre manuell fort.</string>
     <string name="ocr_retry">OCR erneut versuchen</string>
+    <string name="ocr_rescan">Dokument neu scannen</string>
+    <string name="ocr_continue_manually">Manuell fortfahren</string>
+    <string name="ocr_recovery_no_text_title">Kein lesbarer Text gefunden</string>
+    <string name="ocr_recovery_no_text_body">Du kannst den Scan trotzdem speichern und organisieren. Versuche OCR erneut, wenn die Seite klar aussieht, oder scanne neu, wenn sie unscharf oder falsch zugeschnitten ist.</string>
+    <string name="ocr_recovery_failed_title">Texterkennung braucht Aufmerksamkeit</string>
+    <string name="ocr_recovery_failed_body">OCR wurde für dieses Dokument nicht abgeschlossen. Du kannst es erneut versuchen oder Name und Ordner manuell festlegen.</string>
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
     <string name="ocr_text_show">OCR-Text anzeigen</string>
     <string name="ocr_text_hide">OCR-Text ausblenden</string>
+    <string name="ocr_text_title">Erkannter Text</string>
+    <string name="ocr_text_available_body">OCR-Text ist verfügbar. Er bleibt eingeklappt, bis du Details prüfen oder kopieren möchtest.</string>
+    <string name="ocr_text_empty_body">Für dieses Dokument ist noch kein erkannter Text verfügbar.</string>
+    <string name="detail_section_preview">Vorschau</string>
+    <string name="detail_section_info">Informationen</string>
+    <string name="detail_section_text">Text</string>
+    <string name="move_to_folder">In Ordner verschieben</string>
     <string name="documents_moved_to">Dokumente verschoben nach</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d Dokument</item>
@@ -183,6 +198,9 @@
     <string name="delete_folder_action">Ordner löschen</string>
     <string name="folder_renamed">Ordner umbenannt</string>
     <string name="rename_folder_title">Ordner umbenennen</string>
+    <string name="new_folder_title">Neuer Ordner</string>
+    <string name="new_folder_option">Neuer Ordner...</string>
+    <string name="create_and_move">Erstellen und verschieben</string>
     <string name="folder_name_label">Ordnername</string>
     <string name="error_folder_name_too_long">Name zu lang (max. 32 Zeichen)</string>
     <string name="error_folder_already_exists">Ein Ordner mit diesem Namen existiert bereits.</string>

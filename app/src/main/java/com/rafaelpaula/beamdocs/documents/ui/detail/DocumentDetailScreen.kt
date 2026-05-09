@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -65,7 +67,7 @@ fun DocumentDetailRoute(
 
     LaunchedEffect(isReviewMode, uiState) {
         val doc = (uiState as? DocumentDetailUiState.Success)?.document ?: return@LaunchedEffect
-        if (isReviewMode && doc.ocrStatus != OcrStatus.DONE && doc.ocrStatus != OcrStatus.FAILED) {
+        if (isReviewMode && !doc.ocrStatus.isFinished()) {
             delay(1500)
             viewModel.loadDocument(documentId)
         }
@@ -156,6 +158,7 @@ fun DocumentDetailScreen(
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
+    var showMoveDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -240,6 +243,7 @@ fun DocumentDetailScreen(
                     onShare = { onAction(DocumentDetailAction.ShareClick) },
                     onSign = { onAction(DocumentDetailAction.SignClick) },
                     onRename = { showRenameDialog = true },
+                    onMove = { showMoveDialog = true },
                     onDelete = { showDeleteDialog = true },
                     onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) },
                     onApplySmartSuggestion = { name, category, folderName ->
@@ -284,6 +288,19 @@ fun DocumentDetailScreen(
             onDismiss = { showRenameDialog = false }
         )
     }
+
+    if (showMoveDialog) {
+        val doc = (uiState as? DocumentDetailUiState.Success)?.document
+        MoveToFolderDialog(
+            folders = folders,
+            selectedFolderId = doc?.folderId,
+            onMove = { folderId ->
+                onAction(DocumentDetailAction.MoveToFolder(folderId))
+                showMoveDialog = false
+            },
+            onDismiss = { showMoveDialog = false }
+        )
+    }
 }
 
 // ─────────────────────────────────────────────
@@ -300,12 +317,14 @@ private fun DetailContent(
     onShare: () -> Unit,
     onSign: () -> Unit,
     onRename: () -> Unit,
+    onMove: () -> Unit,
     onDelete: () -> Unit,
     onRetryOcr: () -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
     onIgnoreSmartSuggestion: () -> Unit
 ) {
     var showSmartEditDialog by remember { mutableStateOf(false) }
+    var showOcrText by remember(document.id) { mutableStateOf(false) }
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
 
@@ -318,20 +337,25 @@ private fun DetailContent(
     ) {
         // Metadata – all pre-formatted, no logic here
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(document.displayName, style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = document.displayName,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 text = "${document.formattedDate} · ${pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            MetadataChips(document)
         }
 
-        // Thumbnail
+        SectionLabel(stringResource(R.string.detail_section_preview))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(340.dp)
+                .height(360.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
@@ -353,13 +377,26 @@ private fun DetailContent(
             }
         }
 
-        // OCR Status Section
+        PrimaryDocumentAction(
+            document = document,
+            onOpenPdf = onOpenPdf,
+            onSign = onSign
+        )
+
+        SectionLabel(stringResource(R.string.detail_section_info))
+        DocumentInfoSection(document)
+
+        SectionLabel(stringResource(R.string.detail_section_text))
         OcrStatusSection(
             status = document.ocrStatus,
             onRetryOcr = onRetryOcr
         )
+        OcrTextSection(
+            extractedText = document.extractedText,
+            expanded = showOcrText,
+            onToggleExpanded = { showOcrText = !showOcrText }
+        )
 
-        // Smart Suggestion Section
         if (isPro && !document.suggestedName.isNullOrBlank() && document.suggestedName != document.displayName) {
             SmartSuggestionCard(
                 document = document,
@@ -374,81 +411,14 @@ private fun DetailContent(
             SmartHintCard(categoryLabel = stringResource(document.categoryLabel))
         }
 
-        if (document.requiresSignature && !document.isSignedCopy) {
-            Button(
-                onClick = onSign,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.Draw, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.sign_document_action), maxLines = 1)
-            }
-        } else {
-            Button(
-                onClick = onOpenPdf,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.open_pdf), maxLines = 1)
-            }
-        }
+        SecondaryDocumentActions(
+            onShare = onShare,
+            onRename = onRename,
+            onMove = onMove
+        )
 
-        if (document.isSignedCopy) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.signed_status),
-                    modifier = Modifier.padding(14.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
+        DeleteDocumentAction(onDelete = onDelete)
 
-        // Secondary actions: Rename + Delete – visually separated
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            OutlinedButton(
-                onClick = onShare,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.share), maxLines = 1)
-            }
-            OutlinedButton(
-                onClick = onRename,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp, MaterialTheme.colorScheme.outline
-                )
-            ) {
-                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.rename))
-            }
-        }
-
-        TextButton(
-            onClick = onDelete,
-            modifier = Modifier.align(Alignment.End),
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-        ) {
-            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.delete))
-        }
     }
 
     if (showSmartEditDialog && !document.suggestedName.isNullOrBlank()) {
@@ -466,31 +436,317 @@ private fun DetailContent(
 }
 
 @Composable
-private fun MetadataChips(document: DocumentDetailUiModel) {
-    val chips = buildList {
-        document.categoryLabel?.let { add(stringResource(it)) }
-        document.folderName?.let { add(it) }
-        if (document.requiresSignature && !document.isSignedCopy) add(stringResource(R.string.pending_signature_status))
-        if (document.isSignedCopy) add(stringResource(R.string.signed_status))
-    }
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = FontWeight.SemiBold
+    )
+}
 
-    if (chips.isNotEmpty()) {
-        Spacer(Modifier.height(4.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(chips) { label ->
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                ) {
-                    Text(
-                        text = label,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+@Composable
+private fun PrimaryDocumentAction(
+    document: DocumentDetailUiModel,
+    onOpenPdf: () -> Unit,
+    onSign: () -> Unit
+) {
+    val shouldSign = document.requiresSignature && !document.isSignedCopy
+    Button(
+        onClick = if (shouldSign) onSign else onOpenPdf,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        contentPadding = PaddingValues(vertical = 14.dp)
+    ) {
+        Icon(
+            imageVector = if (shouldSign) Icons.Default.Draw else Icons.Default.OpenInNew,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(if (shouldSign) R.string.sign_document_action else R.string.open_pdf),
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun DocumentInfoSection(document: DocumentDetailUiModel) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            InfoRow(
+                label = stringResource(R.string.smart_category),
+                value = document.categoryLabel?.let { stringResource(it) } ?: stringResource(R.string.category_other)
+            )
+            InfoRow(
+                label = stringResource(R.string.smart_folder),
+                value = document.folderName ?: stringResource(R.string.no_folder)
+            )
+
+            if (document.requiresSignature && !document.isSignedCopy) {
+                StatusNotice(
+                    text = stringResource(R.string.pending_signature_status),
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            } else if (document.isSignedCopy) {
+                StatusNotice(
+                    text = stringResource(R.string.signed_status),
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(0.42f),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            modifier = Modifier.weight(0.58f),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun StatusNotice(text: String, color: Color) {
+    Surface(
+        color = color.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun SecondaryDocumentActions(
+    onShare: () -> Unit,
+    onRename: () -> Unit,
+    onMove: () -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = onShare,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.share), maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = onRename,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.rename), maxLines = 1)
+            }
+        }
+        OutlinedButton(
+            onClick = onMove,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(Icons.Default.DriveFileMove, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.move_to_folder), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun MoveToFolderDialog(
+    folders: List<FolderItem>,
+    selectedFolderId: Long?,
+    onMove: (Long?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.move_to_folder)) },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                item {
+                    FolderChoiceRow(
+                        label = stringResource(R.string.no_folder),
+                        selected = selectedFolderId == null,
+                        icon = Icons.Default.FolderOpen,
+                        onClick = { onMove(null) }
                     )
                 }
+                items(folders) { folder ->
+                    FolderChoiceRow(
+                        label = folder.name,
+                        selected = selectedFolderId == folder.id,
+                        icon = Icons.Default.Folder,
+                        onClick = { onMove(folder.id) }
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun FolderChoiceRow(
+    label: String,
+    selected: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    ListItem(
+        headlineContent = {
+            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        leadingContent = {
+            Icon(icon, contentDescription = null)
+        },
+        trailingContent = {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        },
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+    )
+}
+
+@Composable
+private fun DeleteDocumentAction(onDelete: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.CenterEnd
+    ) {
+        TextButton(
+            onClick = onDelete,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        ) {
+            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.delete))
+        }
+    }
+}
+
+@Composable
+private fun OcrTextSection(
+    extractedText: String?,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit
+) {
+    val hasText = !extractedText.isNullOrBlank()
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f)
+        ),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.TextSnippet,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(R.string.ocr_text_title),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                if (hasText) {
+                    TextButton(
+                        onClick = onToggleExpanded,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (expanded) R.string.ocr_text_hide else R.string.ocr_text_show
+                            ),
+                            fontSize = 12.sp
+                        )
+                        Spacer(Modifier.width(2.dp))
+                        Icon(
+                            imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            if (hasText && expanded) {
+                Text(
+                    text = extractedText.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text(
+                    text = stringResource(
+                        if (hasText) R.string.ocr_text_available_body else R.string.ocr_text_empty_body
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -837,6 +1093,7 @@ private fun OcrStatusSection(
                     OcrStatus.PENDING -> Triple(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
                     OcrStatus.PROCESSING -> Triple(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
                     OcrStatus.DONE -> Triple(Icons.Default.CheckCircle, Color(0xFF4CAF50), R.string.ocr_status_done)
+                    OcrStatus.NO_TEXT -> Triple(Icons.Default.ErrorOutline, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text)
                     OcrStatus.FAILED -> Triple(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
                 }
                 
@@ -853,7 +1110,7 @@ private fun OcrStatusSection(
                     color = color
                 )
                 
-                if (status == OcrStatus.FAILED) {
+                if (status.needsRecovery) {
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = onRetryOcr, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -877,8 +1134,14 @@ private fun ocrStatusBodyRes(status: OcrStatus): Int = when (status) {
     OcrStatus.PENDING -> R.string.ocr_status_pending_body
     OcrStatus.PROCESSING -> R.string.ocr_status_processing_body
     OcrStatus.DONE -> R.string.ocr_status_done_body
+    OcrStatus.NO_TEXT -> R.string.ocr_status_no_text_body
     OcrStatus.FAILED -> R.string.ocr_status_failed_body
 }
+
+private fun OcrStatus.isFinished(): Boolean = this == OcrStatus.DONE || needsRecovery
+
+private val OcrStatus.needsRecovery: Boolean
+    get() = this == OcrStatus.NO_TEXT || this == OcrStatus.FAILED
 
 @Composable
 private fun FileNotFoundContent(onDeleteOrphan: () -> Unit, onBack: () -> Unit) {

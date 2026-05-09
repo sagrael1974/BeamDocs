@@ -29,6 +29,7 @@
     <string name="all_documents">Todos</string>
     <string name="search_documents_pro">Buscar documentos</string>
     <string name="folders">Carpetas</string>
+    <string name="home_views_title">Vistas</string>
     <string name="documents_header">Documentos</string>
     <string name="view_all">Ver todo</string>
     <string name="modified_at">Modificado el %s</string>
@@ -56,8 +57,15 @@
     <string name="ocr_status_pending_body">BeamDocs extraerá el texto en segundo plano para que el documento sea más fácil de encontrar.</string>
     <string name="ocr_status_processing_body">El reconocimiento de texto se está ejecutando localmente en este dispositivo.</string>
     <string name="ocr_status_done_body">El texto reconocido está disponible para organizar y buscar.</string>
+    <string name="ocr_status_no_text_body">BeamDocs no encontró texto legible. Puedes reintentar OCR, escanear de nuevo si la página está borrosa o seguir organizando el documento manualmente.</string>
     <string name="ocr_status_failed_body">El reconocimiento de texto no pudo leer este escaneo. Vuelve a intentar OCR o continúa manualmente.</string>
     <string name="ocr_retry">Reintentar OCR</string>
+    <string name="ocr_rescan">Escanear de nuevo</string>
+    <string name="ocr_continue_manually">Continuar manualmente</string>
+    <string name="ocr_recovery_no_text_title">No se encontró texto legible</string>
+    <string name="ocr_recovery_no_text_body">Aún puedes guardar y organizar el escaneo. Reintenta OCR si la página se ve clara o escanea de nuevo si está borrosa o mal recortada.</string>
+    <string name="ocr_recovery_failed_title">El reconocimiento de texto necesita atención</string>
+    <string name="ocr_recovery_failed_body">OCR no terminó para este documento. Puedes reintentarlo ahora o mantener el nombre y la carpeta manualmente.</string>
     <string name="back">Atrás</string>
     <string name="confirm">Confirmar</string>
     <string name="retry">Reintentar</string>
@@ -159,6 +167,9 @@
     <string name="delete_folder_action">Eliminar carpeta</string>
     <string name="folder_renamed">Carpeta renombrada</string>
     <string name="rename_folder_title">Renombrar carpeta</string>
+    <string name="new_folder_title">Nueva carpeta</string>
+    <string name="new_folder_option">Nueva carpeta...</string>
+    <string name="create_and_move">Crear y mover</string>
     <string name="folder_name_label">Nombre de la carpeta</string>
     <string name="error_folder_name_too_long">Nombre demasiado largo (máx. 32 caracteres)</string>
     <string name="error_folder_already_exists">Ya existe una carpeta con este nombre.</string>
@@ -201,6 +212,13 @@
     <string name="selection_count">%d seleccionados</string>
     <string name="ocr_text_show">Mostrar texto OCR</string>
     <string name="ocr_text_hide">Ocultar texto OCR</string>
+    <string name="ocr_text_title">Texto reconocido</string>
+    <string name="ocr_text_available_body">El texto OCR está disponible. Permanece contraído hasta que quieras revisar o copiar detalles.</string>
+    <string name="ocr_text_empty_body">Todavía no hay texto reconocido para este documento.</string>
+    <string name="detail_section_preview">Vista previa</string>
+    <string name="detail_section_info">Información</string>
+    <string name="detail_section_text">Texto</string>
+    <string name="move_to_folder">Mover a carpeta</string>
     <string name="free_folder_limit_reached">Free incluye hasta %d carpetas. Actualiza a PRO para carpetas ilimitadas.</string>
     <string name="privacy">Privacidad</string>
     <string name="privacy_summary_desc">Cómo BeamDocs almacena y procesa tus documentos</string>

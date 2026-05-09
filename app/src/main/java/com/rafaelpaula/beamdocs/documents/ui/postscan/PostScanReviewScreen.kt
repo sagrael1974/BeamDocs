@@ -1,5 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +49,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +86,8 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
+import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
+import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -91,9 +98,13 @@ fun PostScanReviewRoute(
     onNavigateToDocuments: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
-    viewModel: DocumentDetailViewModel = hiltViewModel()
+    onNavigateToPostScanReview: (Long) -> Unit,
+    viewModel: DocumentDetailViewModel = hiltViewModel(),
+    scanViewModel: ScanViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val scanCount by viewModel.scanCount.collectAsStateWithLifecycle()
@@ -104,11 +115,49 @@ fun PostScanReviewRoute(
         viewModel.loadDocument(documentId)
     }
 
+    val scanLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        scanViewModel.handleScanResult(result.resultCode, result.data)
+    }
+
     LaunchedEffect(uiState) {
         val doc = (uiState as? DocumentDetailUiState.Success)?.document ?: return@LaunchedEffect
-        if (doc.ocrStatus != OcrStatus.DONE && doc.ocrStatus != OcrStatus.FAILED) {
+        if (!doc.ocrStatus.isFinished()) {
             delay(1500)
             viewModel.loadDocument(documentId)
+        }
+    }
+
+    LaunchedEffect(scanState) {
+        when (val state = scanState) {
+            is ScanUiState.Success -> {
+                scanViewModel.resetState()
+                onNavigateToPostScanReview(state.documentId)
+            }
+            is ScanUiState.Error -> {
+                val errorMessage = when (state.message) {
+                    "ERROR_NO_STORAGE" -> context.getString(R.string.error_no_storage)
+                    "ERROR_FREE_PAGE_LIMIT" -> context.getString(R.string.error_free_page_limit_reached)
+                    "ERROR_SCANNER_UNAVAILABLE" -> context.getString(R.string.error_scanner_unavailable)
+                    "ERROR_SAVE_FAILED" -> context.getString(R.string.error_save_failed)
+                    else -> context.getString(R.string.error_scan_failed)
+                }
+                val result = snackbarHostState.showSnackbar(
+                    message = errorMessage,
+                    actionLabel = if (state.message == "ERROR_FREE_PAGE_LIMIT") {
+                        context.getString(R.string.upsell_snackbar_action)
+                    } else {
+                        null
+                    }
+                )
+                if (result == SnackbarResult.ActionPerformed && state.message == "ERROR_FREE_PAGE_LIMIT") {
+                    onNavigateToPaywall("scan_page_limit")
+                }
+                scanViewModel.resetState()
+            }
+            ScanUiState.Cancelled -> scanViewModel.resetState()
+            else -> Unit
         }
     }
 
@@ -172,6 +221,10 @@ fun PostScanReviewRoute(
         snackbarHostState = snackbarHostState,
         onBack = { viewModel.onAction(DocumentDetailAction.BackClick) },
         onRetryOcr = { viewModel.onAction(DocumentDetailAction.RetryOcr) },
+        onRescan = {
+            val requiresSignature = doc?.requiresSignature ?: false
+            scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature)
+        },
         onSave = { name, folderId, requiresSignature, signNow ->
             viewModel.onAction(DocumentDetailAction.SavePostScanReview(name, folderId, requiresSignature, signNow))
         },
@@ -182,6 +235,10 @@ fun PostScanReviewRoute(
             viewModel.onAction(DocumentDetailAction.IgnoreSmartSuggestion)
         }
     )
+
+    if (scanState is ScanUiState.Scanning || scanState is ScanUiState.Saving) {
+        LoadingContent()
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -195,6 +252,7 @@ private fun PostScanReviewScreen(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onRetryOcr: () -> Unit,
+    onRescan: () -> Unit,
     onSave: (String, Long?, Boolean, Boolean) -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
     onIgnoreSmartSuggestion: () -> Unit
@@ -234,6 +292,7 @@ private fun PostScanReviewScreen(
                     scanPageLimit = scanPageLimit,
                     folders = folders,
                     onRetryOcr = onRetryOcr,
+                    onRescan = onRescan,
                     onSave = onSave,
                     onApplySmartSuggestion = onApplySmartSuggestion,
                     onIgnoreSmartSuggestion = onIgnoreSmartSuggestion
@@ -251,6 +310,7 @@ private fun PostScanReviewContent(
     scanPageLimit: Int,
     folders: List<FolderItem>,
     onRetryOcr: () -> Unit,
+    onRescan: () -> Unit,
     onSave: (String, Long?, Boolean, Boolean) -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
     onIgnoreSmartSuggestion: () -> Unit
@@ -335,10 +395,15 @@ private fun PostScanReviewContent(
 
         if (isPro) {
             when {
-                document.ocrStatus != OcrStatus.DONE && document.ocrStatus != OcrStatus.FAILED ->
+                !document.ocrStatus.isFinished() ->
                     SmartSuggestionLoadingCard()
-                document.ocrStatus == OcrStatus.FAILED ->
-                    SmartSuggestionFailedCard(onRetry = onRetryOcr, onIgnore = onIgnoreSmartSuggestion)
+                document.ocrStatus.needsRecovery ->
+                    OcrRecoveryCard(
+                        status = document.ocrStatus,
+                        onRetry = onRetryOcr,
+                        onRescan = onRescan,
+                        onContinue = onIgnoreSmartSuggestion
+                    )
                 !document.suggestedName.isNullOrBlank() && document.suggestedName != document.displayName ->
                     SmartSuggestionCard(
                         document = document,
@@ -351,6 +416,8 @@ private fun PostScanReviewContent(
             }
         } else if (document.categoryLabel != null && document.ocrStatus == OcrStatus.DONE) {
             SmartFreeHint(categoryLabel = stringResource(document.categoryLabel))
+        } else if (document.ocrStatus.needsRecovery) {
+            OcrRecoveryCard(status = document.ocrStatus, onRetry = onRetryOcr, onRescan = onRescan)
         }
 
         if (requiresSignature) {
@@ -499,6 +566,7 @@ private fun OcrStatusPill(status: OcrStatus) {
         OcrStatus.PENDING -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending, R.string.ocr_status_pending_body)
         OcrStatus.PROCESSING -> OcrStatusPillData(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing, R.string.ocr_status_processing_body)
         OcrStatus.DONE -> OcrStatusPillData(Icons.Default.CheckCircle, Color(0xFF4CAF50), R.string.ocr_status_done, R.string.ocr_status_done_body)
+        OcrStatus.NO_TEXT -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text, R.string.ocr_status_no_text_body)
         OcrStatus.FAILED -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed, R.string.ocr_status_failed_body)
     }
 
@@ -636,46 +704,77 @@ private fun SmartSuggestionLoadingCard() {
 }
 
 @Composable
-private fun SmartSuggestionFailedCard(
+private fun OcrRecoveryCard(
+    status: OcrStatus,
     onRetry: () -> Unit,
-    onIgnore: () -> Unit
+    onRescan: () -> Unit,
+    onContinue: (() -> Unit)? = null
 ) {
+    val color = if (status == OcrStatus.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
+    val titleRes = if (status == OcrStatus.FAILED) R.string.ocr_recovery_failed_title else R.string.ocr_recovery_no_text_title
+    val bodyRes = if (status == OcrStatus.FAILED) R.string.ocr_recovery_failed_body else R.string.ocr_recovery_no_text_body
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.06f)
+            containerColor = color.copy(alpha = 0.06f)
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.18f))
+        border = BorderStroke(1.dp, color.copy(alpha = 0.18f))
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = stringResource(R.string.smart_failed_title),
+                text = stringResource(titleRes),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.error
+                color = color
             )
             Text(
-                text = stringResource(R.string.smart_failed_body),
+                text = stringResource(bodyRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onRetry, shape = RoundedCornerShape(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onRetry,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.ocr_retry))
                 }
-                TextButton(onClick = onIgnore) {
-                    Text(stringResource(R.string.smart_ignore))
+                if (status == OcrStatus.NO_TEXT) {
+                    OutlinedButton(
+                        onClick = onRescan,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.ocr_rescan))
+                    }
+                }
+                if (onContinue != null) {
+                    TextButton(
+                        onClick = onContinue,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.ocr_continue_manually))
+                    }
                 }
             }
         }
     }
 }
+
+private fun OcrStatus.isFinished(): Boolean = this == OcrStatus.DONE || needsRecovery
+
+private val OcrStatus.needsRecovery: Boolean
+    get() = this == OcrStatus.NO_TEXT || this == OcrStatus.FAILED
 
 @Composable
 private fun SmartFreeHint(categoryLabel: String) {

@@ -71,6 +71,7 @@ fun DocumentsRoute(
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
+    val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptic = LocalHapticFeedback.current
@@ -222,6 +223,7 @@ fun DocumentsRoute(
         searchQuery = searchQuery,
         selectedIds = selectedIds,
         currentFilter = currentFilter,
+        categoryFilter = categoryFilter,
         folders = folders,
         snackbarHostState = snackbarHostState,
         onAction = { action ->
@@ -338,6 +340,7 @@ fun DocumentsScreen(
     searchQuery: String,
     selectedIds: Set<Long>,
     currentFilter: FolderFilter,
+    categoryFilter: String?,
     folders: List<FolderItem>,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onAction: (DocumentsAction) -> Unit
@@ -470,6 +473,7 @@ fun DocumentsScreen(
                             )
 
                             DocumentsListHeader(
+                                sortOrder = sortOrder,
                                 onSortClick = {
                                     if (isPro) {
                                         showSortDialog = true
@@ -484,6 +488,7 @@ fun DocumentsScreen(
                                 isPro = isPro,
                                 selectedIds = selectedIds,
                                 searchQuery = searchQuery,
+                                hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null,
                                 showProOcrHint = state.showProOcrHint,
                                 onAction = onAction,
                                 onRequestDelete = { onAction(DocumentsAction.DeleteClick(it)) },
@@ -562,6 +567,7 @@ fun DocumentsScreen(
 
 @Composable
 private fun DocumentsListHeader(
+    sortOrder: SortOrder,
     onSortClick: () -> Unit
 ) {
     Row(
@@ -577,21 +583,45 @@ private fun DocumentsListHeader(
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
-        IconButton(
-            onClick = onSortClick,
-            modifier = Modifier
-                .size(40.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(10.dp)
-                )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.FilterList,
-                contentDescription = stringResource(R.string.sort_title),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+            AssistChip(
+                onClick = onSortClick,
+                label = {
+                    Text(
+                        text = stringResource(sortOrder.labelRes()),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 132.dp)
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.FilterList,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                shape = RoundedCornerShape(10.dp)
             )
+            IconButton(
+                onClick = onSortClick,
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.FilterList,
+                    contentDescription = stringResource(R.string.sort_title),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }
@@ -602,6 +632,7 @@ private fun DocumentsList(
     isPro: Boolean,
     selectedIds: Set<Long>,
     searchQuery: String,
+    hasActiveViewFilter: Boolean,
     showProOcrHint: Boolean,
     onAction: (DocumentsAction) -> Unit,
     onRequestDelete: (Long) -> Unit,
@@ -617,8 +648,14 @@ private fun DocumentsList(
             item {
                 FilteredEmptyState(
                     query = searchQuery,
+                    hasActiveViewFilter = hasActiveViewFilter,
                     showProOcrHint = showProOcrHint,
-                    onClearSearch = { onAction(DocumentsAction.SearchQueryChanged("")) }
+                    onClearSearch = { onAction(DocumentsAction.SearchQueryChanged("")) },
+                    onResetFilters = {
+                        onAction(DocumentsAction.SearchQueryChanged(""))
+                        onAction(DocumentsAction.SetFilter(FolderFilter.All))
+                        onAction(DocumentsAction.SetCategoryFilter(null))
+                    }
                 )
             }
         }
@@ -889,10 +926,9 @@ private fun DocumentCardStatusRow(
     isPro: Boolean
 ) {
     val chips = buildList {
-        document.folderName?.let { add(StatusChipData(it, StatusChipTone.Neutral)) }
-        if (isPro) {
-            document.categoryLabel?.let { add(StatusChipData(stringResource(it), StatusChipTone.Neutral)) }
-        }
+        val organizationLabel = document.folderName
+            ?: document.categoryLabel?.takeIf { isPro }?.let { stringResource(it) }
+        organizationLabel?.let { add(StatusChipData(it, StatusChipTone.Neutral)) }
         if (document.requiresSignature && !document.isSignedCopy) {
             add(StatusChipData(stringResource(R.string.pending_signature_status), StatusChipTone.Attention))
         } else if (document.isSignedCopy) {
@@ -901,6 +937,7 @@ private fun DocumentCardStatusRow(
         when (document.ocrStatus) {
             OcrStatus.PENDING -> add(StatusChipData(stringResource(R.string.ocr_status_pending), StatusChipTone.Primary))
             OcrStatus.PROCESSING -> add(StatusChipData(stringResource(R.string.ocr_status_running), StatusChipTone.Primary))
+            OcrStatus.NO_TEXT -> add(StatusChipData(stringResource(R.string.ocr_status_no_text), StatusChipTone.Attention))
             OcrStatus.FAILED -> add(StatusChipData(stringResource(R.string.ocr_status_failed_short), StatusChipTone.Error))
             else -> Unit
         }
@@ -1205,7 +1242,7 @@ private fun FolderChipsRow(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = stringResource(R.string.folders),
+            text = stringResource(R.string.home_views_title),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 16.dp)
@@ -1327,8 +1364,10 @@ private fun FolderFilterChip(
 @Composable
 private fun FilteredEmptyState(
     query: String,
+    hasActiveViewFilter: Boolean,
     showProOcrHint: Boolean,
-    onClearSearch: () -> Unit
+    onClearSearch: () -> Unit,
+    onResetFilters: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -1362,6 +1401,11 @@ private fun FilteredEmptyState(
             Spacer(Modifier.height(16.dp))
             TextButton(onClick = onClearSearch) {
                 Text(stringResource(R.string.clear_search))
+            }
+        } else if (hasActiveViewFilter) {
+            Spacer(Modifier.height(16.dp))
+            TextButton(onClick = onResetFilters) {
+                Text(stringResource(R.string.view_all))
             }
         }
 
@@ -1440,4 +1484,12 @@ private fun CategoryFilterChip(
         enabled = enabled,
         shape = RoundedCornerShape(12.dp)
     )
+}
+
+private fun SortOrder.labelRes(): Int = when (this) {
+    SortOrder.DATE_DESC -> R.string.sort_date_desc
+    SortOrder.DATE_ASC -> R.string.sort_date_asc
+    SortOrder.NAME_ASC -> R.string.sort_name_asc
+    SortOrder.NAME_DESC -> R.string.sort_name_desc
+    SortOrder.PAGE_COUNT_DESC -> R.string.sort_page_count
 }

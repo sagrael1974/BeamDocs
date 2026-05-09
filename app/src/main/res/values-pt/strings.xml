@@ -11,8 +11,15 @@
     <string name="ocr_status_pending_body">O BeamDocs vai extrair o texto em segundo plano para facilitar a localização do documento.</string>
     <string name="ocr_status_processing_body">O reconhecimento de texto está sendo executado localmente neste dispositivo.</string>
     <string name="ocr_status_done_body">O texto reconhecido está disponível para organização e pesquisa.</string>
+    <string name="ocr_status_no_text_body">O BeamDocs não encontrou texto legível. Você pode tentar o OCR novamente, escanear de novo se a página estiver borrada ou organizar o documento manualmente.</string>
     <string name="ocr_status_failed_body">O reconhecimento de texto não conseguiu ler este scan. Tente o OCR novamente ou continue manualmente.</string>
     <string name="ocr_retry">Repetir OCR</string>
+    <string name="ocr_rescan">Escanear documento novamente</string>
+    <string name="ocr_continue_manually">Continuar manualmente</string>
+    <string name="ocr_recovery_no_text_title">Nenhum texto legível encontrado</string>
+    <string name="ocr_recovery_no_text_body">Você ainda pode salvar e organizar o scan. Tente o OCR novamente se a página parecer nítida ou escaneie de novo se estiver borrada ou mal recortada.</string>
+    <string name="ocr_recovery_failed_title">O reconhecimento de texto precisa de atenção</string>
+    <string name="ocr_recovery_failed_body">O OCR não terminou para este documento. Você pode tentar novamente agora ou manter nome e pasta manualmente.</string>
     <string name="documents_title">Documentos</string>
     <string name="scan_button">ESCANEAR</string>
     <string name="scan_first_document">Escaneie seu primeiro documento</string>
@@ -38,6 +45,7 @@
     <string name="all_documents">Todos</string>
     <string name="search_documents_pro">Pesquisar documentos</string>
     <string name="folders">Pastas</string>
+    <string name="home_views_title">Visualiza&#231;&#245;es</string>
     <string name="documents_header">Documentos</string>
     <string name="view_all">Ver tudo</string>
     <string name="modified_at">Modificado em %s</string>
@@ -159,6 +167,9 @@
     <string name="delete_folder_action">Excluir pasta</string>
     <string name="folder_renamed">Pasta renomeada</string>
     <string name="rename_folder_title">Renomear pasta</string>
+    <string name="new_folder_title">Nova pasta</string>
+    <string name="new_folder_option">Nova pasta...</string>
+    <string name="create_and_move">Criar e mover</string>
     <string name="folder_name_label">Nome da pasta</string>
     <string name="error_folder_name_too_long">Nome muito longo (mÃ¡x. 32 caracteres)</string>
     <string name="error_folder_already_exists">Já existe uma pasta com este nome.</string>
@@ -201,6 +212,13 @@
     <string name="selection_count">%d selecionados</string>
     <string name="ocr_text_show">Mostrar texto OCR</string>
     <string name="ocr_text_hide">Ocultar texto OCR</string>
+    <string name="ocr_text_title">Texto reconhecido</string>
+    <string name="ocr_text_available_body">O texto OCR está disponível. Ele fica recolhido até você querer revisar ou copiar detalhes.</string>
+    <string name="ocr_text_empty_body">Ainda não há texto reconhecido para este documento.</string>
+    <string name="detail_section_preview">Pré-visualização</string>
+    <string name="detail_section_info">Informações</string>
+    <string name="detail_section_text">Texto</string>
+    <string name="move_to_folder">Mover para pasta</string>
     <string name="free_folder_limit_reached">Free inclui atÃ© %d pastas. Atualize para PRO para pastas ilimitadas.</string>
     <string name="privacy">Privacidade</string>
     <string name="privacy_summary_desc">Como o BeamDocs armazena e processa seus documentos</string>

@@ -131,6 +131,12 @@ fun NavGraph() {
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
+                },
+                onNavigateToPostScanReview = { documentId ->
+                    navController.navigate(Routes.postScanReview(documentId)) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
                 }
             )
         }

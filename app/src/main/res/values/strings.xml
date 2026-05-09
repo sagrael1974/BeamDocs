@@ -14,6 +14,7 @@
     <string name="search_placeholder">Search documents…</string>
     <string name="search_documents_pro">Search documents</string>
     <string name="folders">Folders</string>
+    <string name="home_views_title">Views</string>
     <string name="documents_header">Documents</string>
 
     <!-- Document Messages -->
@@ -176,11 +177,25 @@
     <string name="ocr_status_pending_body">BeamDocs will extract text in the background so this document becomes easier to find.</string>
     <string name="ocr_status_processing_body">Text recognition is running locally on this device.</string>
     <string name="ocr_status_done_body">Recognized text is available for organization and search.</string>
+    <string name="ocr_status_no_text_body">BeamDocs did not find readable text. You can retry OCR, rescan if the page is blurry, or keep organizing this document manually.</string>
     <string name="ocr_status_failed_body">Text recognition could not read this scan. Try OCR again or continue manually.</string>
     <string name="ocr_retry">Retry OCR</string>
+    <string name="ocr_rescan">Rescan document</string>
+    <string name="ocr_continue_manually">Continue manually</string>
+    <string name="ocr_recovery_no_text_title">No readable text found</string>
+    <string name="ocr_recovery_no_text_body">The scan can still be saved and organized. Retry OCR if the page looks clear, or rescan if it is blurry or cropped.</string>
+    <string name="ocr_recovery_failed_title">Text recognition needs attention</string>
+    <string name="ocr_recovery_failed_body">OCR did not finish for this document. You can retry it now or keep the name and folder manually.</string>
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
     <string name="ocr_text_show">Show OCR text</string>
     <string name="ocr_text_hide">Hide OCR text</string>
+    <string name="ocr_text_title">Recognized text</string>
+    <string name="ocr_text_available_body">OCR text is available. Keep it collapsed until you need to inspect or copy details.</string>
+    <string name="ocr_text_empty_body">No recognized text is available for this document yet.</string>
+    <string name="detail_section_preview">Preview</string>
+    <string name="detail_section_info">Info</string>
+    <string name="detail_section_text">Text</string>
+    <string name="move_to_folder">Move to folder</string>
     <string name="documents_moved_to">documents moved to</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d document</item>
@@ -199,6 +214,9 @@
     <string name="folder_renamed">Folder renamed</string>
     <string name="free_folder_limit_reached">Free includes up to %d folders. Upgrade to PRO for unlimited folders.</string>
     <string name="rename_folder_title">Rename folder</string>
+    <string name="new_folder_title">New folder</string>
+    <string name="new_folder_option">New folder...</string>
+    <string name="create_and_move">Create and move</string>
     <string name="folder_name_label">Folder name</string>
     <string name="error_folder_name_too_long">Name too long (max. 32 characters)</string>
     <string name="error_folder_already_exists">A folder with this name already exists.</string>

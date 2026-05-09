@@ -135,6 +135,9 @@ class DocumentDetailViewModel @Inject constructor(
             is DocumentDetailAction.SavePostScanReview ->
                 savePostScanReview(action.name, action.folderId, action.requiresSignature, action.signNow)
 
+            is DocumentDetailAction.MoveToFolder ->
+                moveToFolder(action.folderId)
+
             is DocumentDetailAction.IgnoreSmartSuggestion ->
                 ignoreSmartSuggestion()
         }
@@ -232,6 +235,20 @@ class DocumentDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "post_scan_review_save_failed")
                 _events.send(DocumentDetailEvent.ShowError("Nie udało się zapisać zmian."))
+            }
+        }
+    }
+
+    private fun moveToFolder(folderId: Long?) {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                repository.moveDocumentsToFolder(listOf(doc.id), folderId)
+                foldersRepository.recordFolderPreference(doc.category, folderId)
+                loadDocument(doc.id)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "detail_move_to_folder_failed")
+                _events.send(DocumentDetailEvent.ShowError("Nie udało się przenieść dokumentu."))
             }
         }
     }
