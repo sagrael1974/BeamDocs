@@ -35,6 +35,9 @@ interface DocumentsDao {
     @Query("UPDATE documents SET folderId = :folderId WHERE id IN (:documentIds)")
     suspend fun updateDocumentsFolder(documentIds: List<Long>, folderId: Long?)
 
+    @Query("UPDATE documents SET requiresSignature = :requiresSignature WHERE id = :id")
+    suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean)
+
     @Query("SELECT * FROM documents WHERE folderId = :folderId ORDER BY createdAt DESC")
     fun getByFolderId(folderId: Long): Flow<List<DocumentEntity>>
 

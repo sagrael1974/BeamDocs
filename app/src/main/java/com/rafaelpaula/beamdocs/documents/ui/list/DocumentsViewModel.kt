@@ -1,7 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
@@ -100,12 +102,13 @@ class DocumentsViewModel @Inject constructor(
         val filter = filters.folderFilter
         val catFilter = filters.categoryFilter
         val folderList = filters.folders
-        val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = if (query.isNotBlank()) {
-            repository.searchDocuments(query, pro)
-        } else {
-            when (filter) {
+            val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = if (query.isNotBlank()) {
+                repository.searchDocuments(query, pro)
+            } else {
+                when (filter) {
                 is FolderFilter.All -> repository.getDocuments()
                 is FolderFilter.Unfiled -> repository.getDocumentsByFolder(null)
+                is FolderFilter.PendingSignature -> repository.getDocuments()
                 is FolderFilter.Folder -> repository.getDocumentsByFolder(filter.id)
             }
         }
@@ -116,15 +119,20 @@ class DocumentsViewModel @Inject constructor(
                 SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
                 SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
                 SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
-                SortOrder.SIZE_DESC -> docs.sortedByDescending { it.pageCount }
                 SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
+            }
+
+            val filteredBySignature = if (filter is FolderFilter.PendingSignature) {
+                sortedDocs.filter { it.requiresSignature && it.signatureSourceDocumentId == null }
+            } else {
+                sortedDocs
             }
 
             val effectiveCategoryFilter = if (pro) catFilter else null
             val filteredByCat = if (effectiveCategoryFilter != null) {
-                sortedDocs.filter { it.category == effectiveCategoryFilter }
+                filteredBySignature.filter { it.category == effectiveCategoryFilter }
             } else {
-                sortedDocs
+                filteredBySignature
             }
 
             val mapped = filteredByCat.map { doc ->
@@ -141,7 +149,7 @@ class DocumentsViewModel @Inject constructor(
     }.catch { e ->
         Timber.e(e, "Error observing documents")
         errorTracker.logNonFatal(e, "documents_load_failed")
-        emit(DocumentsUiState.Error("Nie udało się załadować dokumentów."))
+        emit(DocumentsUiState.Error(R.string.error_load_failed))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -200,9 +208,7 @@ class DocumentsViewModel @Inject constructor(
                     val category = repository.getDocument(id)?.category
                     foldersRepository.recordFolderPreference(category, folderId)
                 }
-                val folderName = if (folderId == null) "Hauptverzeichnis" else {
-                    foldersRepository.getFolderById(folderId)?.name ?: ""
-                }
+                val folderName = foldersRepository.getFolderById(folderId ?: -1L)?.name
                 _events.emit(DocumentsEvent.DocumentsMoved(ids.size, folderName, folderId))
                 clearSelection()
             } catch (e: Exception) {
@@ -231,12 +237,12 @@ class DocumentsViewModel @Inject constructor(
                 _events.emit(DocumentsEvent.DocumentsMoved(ids.size, name, newId))
                 clearSelection()
             } catch (e: FolderException.FolderAlreadyExists) {
-                _events.emit(DocumentsEvent.Error("Ordner existiert bereits."))
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
             } catch (e: FolderException.FolderNameTooLong) {
-                _events.emit(DocumentsEvent.Error("Name zu lang (max. 32 Zeichen)."))
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "create_move_failed")
-                _events.emit(DocumentsEvent.Error("Fehler beim Erstellen des Ordners."))
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
             }
         }
     }
@@ -303,19 +309,17 @@ class DocumentsViewModel @Inject constructor(
                 foldersRepository.renameFolder(folderId, newName)
                 _events.emit(DocumentsEvent.FolderRenamed)
             } catch (e: FolderException.FolderAlreadyExists) {
-                _events.emit(DocumentsEvent.Error("Ordner existiert bereits."))
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
             } catch (e: FolderException.FolderNameTooLong) {
-                _events.emit(DocumentsEvent.Error("Name zu lang (max. 32 Zeichen)."))
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "rename_folder_failed")
-                _events.emit(DocumentsEvent.Error("Fehler beim Umbenennen."))
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_rename_failed))
             }
         }
     }
 }
 
-data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
-data class Quint<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
 private data class FilterInputs(
     val folderFilter: FolderFilter,
     val categoryFilter: String?,
@@ -330,12 +334,14 @@ private data class UiInputs(
 
 sealed class DocumentsEvent {
     object DocumentDeleted : DocumentsEvent()
-    data class DocumentsMoved(val count: Int, val folderName: String, val folderId: Long?) : DocumentsEvent()
+    /** [folderName] is null when documents are moved to unfiled (no folder). UI maps null to [R.string.unfiled_documents]. */
+    data class DocumentsMoved(val count: Int, val folderName: String?, val folderId: Long?) : DocumentsEvent()
     data class FolderDeleted(val documentCount: Int) : DocumentsEvent()
     data class ShowFolderOptions(val folder: FolderItem, val count: Int) : DocumentsEvent()
     object FolderRenamed : DocumentsEvent()
     data class FolderLimitReached(val limit: Int) : DocumentsEvent()
-    data class Error(val message: String) : DocumentsEvent()
+    /** [messageRes] is a string resource ID – no hardcoded strings in ViewModel. */
+    data class Error(@StringRes val messageRes: Int) : DocumentsEvent()
 }
 
 
@@ -345,6 +351,5 @@ enum class SortOrder {
     DATE_ASC,
     NAME_ASC,
     NAME_DESC,
-    SIZE_DESC,
     PAGE_COUNT_DESC
 }

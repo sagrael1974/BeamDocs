@@ -1,7 +1,10 @@
 package com.rafaelpaula.beamdocs.scanner.ui
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.ViewModel
@@ -13,8 +16,10 @@ import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +28,10 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.rafaelpaula.beamdocs.documents.data.worker.OcrWorker
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -37,10 +46,12 @@ class ScanViewModel @Inject constructor(
     private val purchaseManager: PurchaseManager,
     private val workManager: WorkManager,
     private val analytics: AnalyticsTracker,
-    private val errorTracker: ErrorTracker
+    private val errorTracker: ErrorTracker,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private var isProUnlocked = false
+    private var scanQuota = ScanPageQuota(usedPages = 0)
 
     init {
         viewModelScope.launch {
@@ -48,7 +59,15 @@ class ScanViewModel @Inject constructor(
                 isProUnlocked = it
             }
         }
+        viewModelScope.launch {
+            settingsRepository.scanPageQuotaFlow.collect {
+                scanQuota = it
+            }
+        }
     }
+
+    val scanPageQuota: StateFlow<ScanPageQuota> = settingsRepository.scanPageQuotaFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScanPageQuota(usedPages = 0))
 
     private val _uiState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
     val uiState: StateFlow<ScanUiState> = _uiState.asStateFlow()
@@ -57,13 +76,19 @@ class ScanViewModel @Inject constructor(
 
     /** Start the ML Kit scanner flow. */
     fun startScan(activity: Activity, launcher: ActivityResultLauncher<IntentSenderRequest>) {
+        if (!isProUnlocked && scanQuota.remainingPages <= 0) {
+            analytics.trackPdfSaveFailed(currentFlowId, "free_monthly_page_limit_exceeded")
+            _uiState.value = ScanUiState.Error("ERROR_FREE_PAGE_LIMIT")
+            return
+        }
         currentFlowId = UUID.randomUUID().toString()
         analytics.trackScanStarted(currentFlowId)
         _uiState.value = ScanUiState.Scanning
-        scannerClient.startScan(activity, launcher, isProUnlocked) { e ->
+        val pageLimit = if (isProUnlocked) 30 else scanQuota.remainingPages.coerceAtLeast(1)
+        scannerClient.startScan(activity, launcher, pageLimit) { e ->
             analytics.trackPdfSaveFailed(currentFlowId, "intent_failed")
             errorTracker.logNonFatal(e, "scan_start_failed")
-            _uiState.value = ScanUiState.Error("ERROR_SCAN_FAILED")
+            _uiState.value = ScanUiState.Error("ERROR_SCANNER_UNAVAILABLE")
         }
     }
 
@@ -87,19 +112,39 @@ class ScanViewModel @Inject constructor(
             val scanSuccess = result.getOrNull() ?: return@launch
             analytics.trackScanCompleted(currentFlowId)
 
-            // Soft Limit Check
-            if (!isProUnlocked && scanSuccess.pageCount > 1) {
-                analytics.trackPdfSaveFailed(currentFlowId, "free_limit_exceeded")
-                _uiState.value = ScanUiState.Error("ERROR_PRO_LIMIT")
+            if (!isProUnlocked && scanSuccess.pageCount > scanQuota.remainingPages) {
+                analytics.trackPdfSaveFailed(currentFlowId, "free_monthly_page_limit_exceeded")
+                _uiState.value = ScanUiState.Error("ERROR_FREE_PAGE_LIMIT")
                 return@launch
             }
 
             val defaultName = pdfFileManager.generateFileName(isProUnlocked).removeSuffix(".pdf")
-            saveDocument(defaultName, scanSuccess.pdfUri, scanSuccess.pageCount)
+            saveDocument(defaultName, scanSuccess.pdfUri, scanSuccess.pageCount, SOURCE_TYPE_SCAN)
         }
     }
 
-    private suspend fun saveDocument(name: String, uri: android.net.Uri, pageCount: Int) {
+    fun importPdf(uri: Uri) {
+        currentFlowId = UUID.randomUUID().toString()
+        viewModelScope.launch {
+            val displayName = resolveDisplayName(uri)
+                ?: pdfFileManager.generateFileName(isProUnlocked)
+            saveDocument(
+                name = displayName.removeSuffix(".pdf"),
+                uri = uri,
+                pageCount = null,
+                sourceType = SOURCE_TYPE_IMPORT,
+                successState = { id -> ScanUiState.ImportSuccess(id) }
+            )
+        }
+    }
+
+    private suspend fun saveDocument(
+        name: String,
+        uri: Uri,
+        pageCount: Int?,
+        sourceType: String,
+        successState: (Long) -> ScanUiState = { id -> ScanUiState.Success(id) }
+    ) {
         _uiState.value = ScanUiState.Saving
         analytics.trackPdfSaveStarted(currentFlowId)
 
@@ -119,13 +164,15 @@ class ScanViewModel @Inject constructor(
         }
 
         val thumbnailPath = pdfFileManager.generateThumbnail(savedPath)
+        val resolvedPageCount = pageCount ?: pdfFileManager.getPageCount(savedPath)
 
         val docId = try {
             repository.saveDocument(
                 fileName = fileName,
                 fileUri = savedPath,
                 thumbnailUri = thumbnailPath,
-                pageCount = pageCount
+                pageCount = resolvedPageCount,
+                sourceType = sourceType
             )
         } catch (e: Exception) {
             Timber.e(e, "Failed to save document to database")
@@ -134,16 +181,33 @@ class ScanViewModel @Inject constructor(
             return
         }
 
-        analytics.trackPdfSaved(currentFlowId, pageCount)
+        analytics.trackPdfSaved(currentFlowId, resolvedPageCount)
         
-        // Increment scan count for upsell logic
-        settingsRepository.incrementScanCount()
+        if (sourceType == SOURCE_TYPE_SCAN) {
+            settingsRepository.incrementScanCount()
+            if (!isProUnlocked) {
+                settingsRepository.addScannedPages(resolvedPageCount)
+            }
+        }
         
         Timber.d("ScanViewModel: Document saved successfully with ID: $docId. Emitting Success state.")
-        _uiState.value = ScanUiState.Success(documentId = docId)
+        _uiState.value = successState(docId)
         
         // Enqueue background OCR
         enqueueOcrWork(docId)
+    }
+
+    private fun resolveDisplayName(uri: Uri): String? {
+        return try {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (cursor.moveToFirst() && index >= 0) cursor.getString(index) else null
+                }
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to resolve imported PDF display name")
+            null
+        }
     }
 
     private fun enqueueOcrWork(docId: Long) {

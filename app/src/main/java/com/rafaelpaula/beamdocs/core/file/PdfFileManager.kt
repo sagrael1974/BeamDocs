@@ -104,6 +104,20 @@ class PdfFileManager(private val context: Context) {
         }
     }
 
+    fun getPageCount(pdfPath: String): Int {
+        return try {
+            val pfd = ParcelFileDescriptor.open(File(pdfPath), ParcelFileDescriptor.MODE_READ_ONLY)
+            val renderer = PdfRenderer(pfd)
+            val count = renderer.pageCount
+            renderer.close()
+            pfd.close()
+            count
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to read page count for: $pdfPath")
+            1
+        }
+    }
+
     /** Rename a PDF file, returns the new path or null on failure. */
     fun renameFile(currentPath: String, newName: String): String? {
         return try {

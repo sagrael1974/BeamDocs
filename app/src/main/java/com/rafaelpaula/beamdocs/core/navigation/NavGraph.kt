@@ -18,17 +18,6 @@ import com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute
 fun NavGraph() {
     val navController = rememberNavController()
 
-    // Debug navigation stack
-    androidx.compose.runtime.DisposableEffect(navController) {
-        val listener = androidx.navigation.NavController.OnDestinationChangedListener { controller, _, _ ->
-            android.util.Log.d("NAV_STACK", "Stack: ${controller.currentBackStack.value.map { it.destination.route }}")
-        }
-        navController.addOnDestinationChangedListener(listener)
-        onDispose {
-            navController.removeOnDestinationChangedListener(listener)
-        }
-    }
-
     NavHost(
         navController = navController,
         startDestination = Routes.DOCUMENTS
@@ -128,6 +117,12 @@ fun NavGraph() {
                 },
                 onNavigateToPaywall = { source ->
                     navController.navigate(Routes.paywall(source)) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToSignDocument = { documentId ->
+                    navController.navigate(Routes.signDocument(documentId)) {
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.HourglassEmpty
@@ -45,6 +46,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -59,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -71,6 +74,8 @@ import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
@@ -85,12 +90,14 @@ fun PostScanReviewRoute(
     onNavigateBack: () -> Unit,
     onNavigateToDocuments: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
+    onNavigateToSignDocument: (Long) -> Unit,
     viewModel: DocumentDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val scanCount by viewModel.scanCount.collectAsStateWithLifecycle()
+    val scanPageQuota by viewModel.scanPageQuota.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(documentId) {
@@ -117,6 +124,8 @@ fun PostScanReviewRoute(
                         onNavigateToDocuments()
                     }
                 }
+                is DocumentDetailEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
+                is DocumentDetailEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
                 is DocumentDetailEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
                 else -> Unit
             }
@@ -126,12 +135,14 @@ fun PostScanReviewRoute(
     PostScanReviewScreen(
         uiState = uiState,
         isPro = isPro,
+        remainingScanPages = scanPageQuota.remainingPages,
+        scanPageLimit = scanPageQuota.limitPages,
         folders = folders,
         snackbarHostState = snackbarHostState,
         onBack = { viewModel.onAction(DocumentDetailAction.BackClick) },
         onRetryOcr = { viewModel.onAction(DocumentDetailAction.RetryOcr) },
-        onSave = { name, folderId ->
-            viewModel.onAction(DocumentDetailAction.SavePostScanReview(name, folderId))
+        onSave = { name, folderId, requiresSignature, signNow ->
+            viewModel.onAction(DocumentDetailAction.SavePostScanReview(name, folderId, requiresSignature, signNow))
         },
         onApplySmartSuggestion = { name, category, folderName ->
             viewModel.onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
@@ -147,11 +158,13 @@ fun PostScanReviewRoute(
 private fun PostScanReviewScreen(
     uiState: DocumentDetailUiState,
     isPro: Boolean,
+    remainingScanPages: Int,
+    scanPageLimit: Int,
     folders: List<FolderItem>,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onRetryOcr: () -> Unit,
-    onSave: (String, Long?) -> Unit,
+    onSave: (String, Long?, Boolean, Boolean) -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
     onIgnoreSmartSuggestion: () -> Unit
 ) {
@@ -186,6 +199,8 @@ private fun PostScanReviewScreen(
                 is DocumentDetailUiState.Success -> PostScanReviewContent(
                     document = state.document,
                     isPro = isPro,
+                    remainingScanPages = remainingScanPages,
+                    scanPageLimit = scanPageLimit,
                     folders = folders,
                     onRetryOcr = onRetryOcr,
                     onSave = onSave,
@@ -201,14 +216,17 @@ private fun PostScanReviewScreen(
 private fun PostScanReviewContent(
     document: DocumentDetailUiModel,
     isPro: Boolean,
+    remainingScanPages: Int,
+    scanPageLimit: Int,
     folders: List<FolderItem>,
     onRetryOcr: () -> Unit,
-    onSave: (String, Long?) -> Unit,
+    onSave: (String, Long?, Boolean, Boolean) -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
     onIgnoreSmartSuggestion: () -> Unit
 ) {
     var name by remember(document.id, document.displayName) { mutableStateOf(document.displayName) }
     var selectedFolderId by remember(document.id, document.folderId) { mutableStateOf(document.folderId) }
+    var requiresSignature by remember(document.id, document.requiresSignature) { mutableStateOf(document.requiresSignature) }
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
 
@@ -234,6 +252,15 @@ private fun PostScanReviewContent(
             )
         }
 
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
@@ -250,6 +277,29 @@ private fun PostScanReviewContent(
             folders = folders,
             selectedFolderId = selectedFolderId,
             onSelected = { selectedFolderId = it }
+        )
+            }
+        }
+
+        if (document.sourceType == SOURCE_TYPE_SCAN && !isPro) {
+            Text(
+                text = stringResource(R.string.scan_pages_remaining, remainingScanPages, scanPageLimit),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        if (document.sourceType == SOURCE_TYPE_IMPORT) {
+            Text(
+                text = stringResource(R.string.import_original_unchanged),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        SignatureRequiredRow(
+            checked = requiresSignature,
+            onCheckedChange = { requiresSignature = it }
         )
 
         if (isPro) {
@@ -272,15 +322,72 @@ private fun PostScanReviewContent(
             SmartFreeHint(categoryLabel = stringResource(document.categoryLabel))
         }
 
-        Button(
-            onClick = { onSave(name, selectedFolderId) },
-            enabled = name.isNotBlank(),
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
+        if (requiresSignature) {
+            Button(
+                onClick = { onSave(name, selectedFolderId, true, true) },
+                enabled = name.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Draw, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.sign_now))
+            }
+
+            OutlinedButton(
+                onClick = { onSave(name, selectedFolderId, true, false) },
+                enabled = name.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(stringResource(R.string.save_sign_later))
+            }
+        } else {
+            Button(
+                onClick = { onSave(name, selectedFolderId, false, false) },
+                enabled = name.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Save, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.post_scan_save))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignatureRequiredRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onCheckedChange(!checked) }
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Save, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.post_scan_save))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.requires_signature),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.requires_signature_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
 }
@@ -356,12 +463,12 @@ private fun FolderSelector(
 
 @Composable
 private fun OcrStatusPill(status: OcrStatus) {
-    val (icon, color, labelRes) = when (status) {
-        OcrStatus.NONE -> Triple(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
-        OcrStatus.PENDING -> Triple(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
-        OcrStatus.PROCESSING -> Triple(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
-        OcrStatus.DONE -> Triple(Icons.Default.CheckCircle, Color(0xFF4CAF50), R.string.ocr_status_done)
-        OcrStatus.FAILED -> Triple(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
+    val (icon, color, labelRes, _) = when (status) {
+        OcrStatus.NONE -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.outline, R.string.ocr_status_none, R.string.ocr_status_none_body)
+        OcrStatus.PENDING -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending, R.string.ocr_status_pending_body)
+        OcrStatus.PROCESSING -> OcrStatusPillData(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing, R.string.ocr_status_processing_body)
+        OcrStatus.DONE -> OcrStatusPillData(Icons.Default.CheckCircle, Color(0xFF4CAF50), R.string.ocr_status_done, R.string.ocr_status_done_body)
+        OcrStatus.FAILED -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed, R.string.ocr_status_failed_body)
     }
 
     Card(
@@ -388,6 +495,13 @@ private fun OcrStatusPill(status: OcrStatus) {
         }
     }
 }
+
+private data class OcrStatusPillData(
+    val icon: ImageVector,
+    val color: Color,
+    val labelRes: Int,
+    val bodyRes: Int
+)
 
 @Composable
 private fun SmartSuggestionCard(

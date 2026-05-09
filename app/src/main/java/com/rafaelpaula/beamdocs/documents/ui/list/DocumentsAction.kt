@@ -5,7 +5,9 @@ package com.rafaelpaula.beamdocs.documents.ui.list
  * Screen emits actions → Route handles them.
  */
 sealed class DocumentsAction {
+    data object AddClick : DocumentsAction()
     data object ScanClick : DocumentsAction()
+    data object ImportPdfClick : DocumentsAction()
     data class DocumentClick(val id: Long) : DocumentsAction()
     data class DeleteClick(val id: Long) : DocumentsAction()
     data object SettingsClick : DocumentsAction()

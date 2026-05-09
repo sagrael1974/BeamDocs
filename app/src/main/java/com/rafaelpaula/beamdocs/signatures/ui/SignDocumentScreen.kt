@@ -126,7 +126,7 @@ fun SignDocumentRoute(
             scannerClient.startScan(
                 activity = activity,
                 launcher = scanLauncher,
-                isPro = false,
+                pageLimit = 1,
                 onFailure = { }
             )
         },

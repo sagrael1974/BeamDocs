@@ -20,7 +20,9 @@ sealed class DocumentDetailAction {
     ) : DocumentDetailAction()
     data class SavePostScanReview(
         val name: String,
-        val folderId: Long?
+        val folderId: Long?,
+        val requiresSignature: Boolean,
+        val signNow: Boolean
     ) : DocumentDetailAction()
     data object IgnoreSmartSuggestion : DocumentDetailAction()
 }

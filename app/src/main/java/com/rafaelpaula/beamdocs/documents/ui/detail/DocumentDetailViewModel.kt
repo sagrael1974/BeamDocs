@@ -52,6 +52,9 @@ class DocumentDetailViewModel @Inject constructor(
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
+    val scanPageQuota = settingsRepository.scanPageQuotaFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota(0))
+
     private var flowId: String = ""
 
     fun loadDocument(id: Long) {
@@ -121,7 +124,7 @@ class DocumentDetailViewModel @Inject constructor(
                 applySmartSuggestion(action.name, action.category, action.folderName)
 
             is DocumentDetailAction.SavePostScanReview ->
-                savePostScanReview(action.name, action.folderId)
+                savePostScanReview(action.name, action.folderId, action.requiresSignature, action.signNow)
 
             is DocumentDetailAction.IgnoreSmartSuggestion ->
                 ignoreSmartSuggestion()
@@ -186,7 +189,7 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
-    private fun savePostScanReview(name: String, folderId: Long?) {
+    private fun savePostScanReview(name: String, folderId: Long?, requiresSignature: Boolean, signNow: Boolean) {
         val doc = currentDoc() ?: return
         viewModelScope.launch {
             try {
@@ -195,8 +198,17 @@ class DocumentDetailViewModel @Inject constructor(
                     repository.renameDocument(doc.id, trimmedName)
                 }
                 repository.moveDocumentsToFolder(listOf(doc.id), folderId)
+                repository.updateRequiresSignature(doc.id, requiresSignature)
                 foldersRepository.recordFolderPreference(doc.category, folderId)
-                _events.send(DocumentDetailEvent.PostScanReviewSaved)
+                if (signNow) {
+                    if (isPro.value) {
+                        _events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
+                    } else {
+                        _events.send(DocumentDetailEvent.NavigateToPaywall("pdf_signature"))
+                    }
+                } else {
+                    _events.send(DocumentDetailEvent.PostScanReviewSaved)
+                }
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "post_scan_review_save_failed")
                 _events.send(DocumentDetailEvent.ShowError("Nie udało się zapisać zmian."))

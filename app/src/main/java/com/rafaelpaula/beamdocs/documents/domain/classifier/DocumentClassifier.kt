@@ -52,8 +52,10 @@ class DocumentClassifier @Inject constructor() {
 
     fun suggestName(categoryKey: String, ocrText: String): String {
         val date = extractDate(ocrText) ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        // English category prefix – localization of labels happens in the UI layer, not here.
+        val categoryPrefix = englishCategoryPrefix(categoryKey)
         val parts = listOfNotNull(
-            categoryLabel(categoryKey, ocrText),
+            categoryPrefix,
             extractCompany(ocrText),
             extractReference(categoryKey, ocrText),
             date
@@ -65,6 +67,20 @@ class DocumentClassifier @Inject constructor() {
             .ifBlank { "Document $date" }
             .take(MAX_SUGGESTED_NAME_LENGTH)
             .trim('_', '-', ' ')
+    }
+
+    /**
+     * Returns a stable English prefix for a category key.
+     * Localized display of categories is handled by [com.rafaelpaula.beamdocs.documents.ui.mapper.CategoryLabelMapper]
+     * in the UI layer.
+     */
+    private fun englishCategoryPrefix(categoryKey: String): String = when (categoryKey) {
+        KEY_INVOICE  -> "Invoice"
+        KEY_CONTRACT -> "Contract"
+        KEY_RECEIPT  -> "Receipt"
+        KEY_TAX      -> "Tax"
+        KEY_NOTE     -> "Note"
+        else         -> "Document"
     }
 
     private fun extractDate(text: String): String? {
@@ -112,54 +128,7 @@ class DocumentClassifier @Inject constructor() {
             .firstOrNull { it.length >= 2 && !it.equals("vat", ignoreCase = true) }
     }
 
-    private fun categoryLabel(categoryKey: String, text: String): String {
-        val lower = normalizeForMatching(text)
-        val appLanguage = Locale.getDefault().language
-        return when (categoryKey) {
-            KEY_INVOICE -> when {
-                appLanguage == "pl" && lower.contains("vat") -> "Faktura VAT"
-                appLanguage == "pl" -> "Faktura"
-                appLanguage == "de" -> "Rechnung"
-                lower.contains("faktura") && lower.contains("vat") -> "Faktura VAT"
-                lower.contains("faktura") -> "Faktura"
-                lower.contains("rechnung") -> "Rechnung"
-                else -> "Invoice"
-            }
-            KEY_CONTRACT -> when {
-                appLanguage == "pl" -> "Umowa"
-                appLanguage == "de" -> "Vertrag"
-                lower.contains("umowa") -> "Umowa"
-                lower.contains("vertrag") -> "Vertrag"
-                else -> "Contract"
-            }
-            KEY_RECEIPT -> when {
-                appLanguage == "pl" -> "Rachunek"
-                appLanguage == "de" -> "Beleg"
-                lower.contains("paragon") -> "Paragon"
-                lower.contains("beleg") || lower.contains("quittung") -> "Beleg"
-                else -> "Receipt"
-            }
-            KEY_TAX -> when {
-                appLanguage == "pl" -> "Podatki"
-                appLanguage == "de" -> "Steuern"
-                lower.contains("steuer") || lower.contains("finanzamt") -> "Steuer"
-                lower.contains("podat") || lower.contains("urzad") -> "Podatek"
-                else -> "Tax"
-            }
-            KEY_NOTE -> when (appLanguage) {
-                "pl" -> "Notatka"
-                "de" -> "Notiz"
-                else -> "Note"
-            }
-            else -> when (appLanguage) {
-                "pl" -> "Dokument"
-                "de" -> "Dokument"
-                else -> "Document"
-            }
-        }
-    }
-
-    private fun companyScore(line: String): Int {
+private fun companyScore(line: String): Int {
         val lower = normalizeForMatching(line)
         var score = 0
         if (line.any { it.isLetter() }) score += 4

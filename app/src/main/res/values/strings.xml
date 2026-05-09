@@ -18,6 +18,7 @@
 
     <!-- Document Messages -->
     <string name="document_saved">PDF saved</string>
+    <string name="document_imported">PDF imported</string>
     <string name="document_deleted">Document deleted</string>
 
     <!-- Document Detail -->
@@ -66,10 +67,13 @@
     <string name="error_rename_failed">Could not rename the document.</string>
     <string name="error_delete_failed">Could not delete the document.</string>
     <string name="error_pro_limit_reached">Multi-page scanning is a PRO feature. Upgrade to scan more pages.</string>
+    <string name="error_free_page_limit_reached">You used all 20 free scan pages for this month.</string>
+    <string name="error_scanner_unavailable">Document scanning is not available on this device.</string>
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Document thumbnail</string>
     <string name="cd_scan_fab">Scan document</string>
+    <string name="cd_add_document">Add document</string>
     <string name="cd_delete_document">Delete document</string>
     <string name="cd_back_button">Go back</string>
     <string name="cd_share_document">Share document</string>
@@ -111,9 +115,9 @@
     <string name="paywall_benefit_private">Stay private — everything stays on your device</string>
     <string name="paywall_cta">Unlock PRO – Scan without limits</string>
     <string name="paywall_footer">One-time purchase • No subscription</string>
-    <string name="paywall_free_limit">FREE: 1 page limit</string>
+    <string name="paywall_free_limit">FREE: 20 scan pages per month</string>
     <string name="paywall_pro_unlimited">PRO: Unlimited pages</string>
-    <string name="paywall_free_feature_single_page">1 page per scan</string>
+    <string name="paywall_free_feature_single_page">20 scan pages per month</string>
     <string name="paywall_free_feature_basic_folders">Up to 3 folders</string>
     <string name="paywall_free_feature_manual_review">Manual name and folder</string>
     <string name="paywall_free_feature_local_private">Local PDF storage</string>
@@ -168,6 +172,11 @@
     <string name="ocr_status_failed">OCR failed</string>
     <string name="ocr_status_failed_short">OCR failed</string>
     <string name="ocr_status_running">OCR running</string>
+    <string name="ocr_status_none_body">Text has not been extracted yet. You can still organize and save this document.</string>
+    <string name="ocr_status_pending_body">BeamDocs will extract text in the background so this document becomes easier to find.</string>
+    <string name="ocr_status_processing_body">Text recognition is running locally on this device.</string>
+    <string name="ocr_status_done_body">Recognized text is available for organization and search.</string>
+    <string name="ocr_status_failed_body">Text recognition could not read this scan. Try OCR again or continue manually.</string>
     <string name="ocr_retry">Retry OCR</string>
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
     <string name="ocr_text_show">Show OCR text</string>
@@ -179,6 +188,7 @@
     </plurals>
     <string name="action_show">Show</string>
     <string name="unsorted">Unsorted</string>
+    <string name="pending_signature_filter">To sign</string>
     <string name="folder_deleted">Folder deleted</string>
     <string name="documents_kept">documents kept</string>
     <string name="delete_folder_title">Delete folder?</string>
@@ -191,6 +201,10 @@
     <string name="rename_folder_title">Rename folder</string>
     <string name="folder_name_label">Folder name</string>
     <string name="error_folder_name_too_long">Name too long (max. 32 characters)</string>
+    <string name="error_folder_already_exists">A folder with this name already exists.</string>
+    <string name="error_folder_create_failed">Could not create the folder.</string>
+    <string name="error_folder_rename_failed">Could not rename the folder.</string>
+    <string name="unfiled_documents">Unfiled</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacy &amp; Transparency</string>
@@ -265,4 +279,18 @@
     <string name="signature_error_pdf">Could not create signed PDF.</string>
     <string name="signature_error_document">Document unavailable.</string>
     <string name="paywall_pro_feature_signatures">Local PDF signatures</string>
+    <string name="add_document_title">Add document</string>
+    <string name="scan_paper_document">Scan paper document</string>
+    <string name="scan_paper_document_hint">Capture paper and save it as a local PDF.</string>
+    <string name="import_pdf">Import PDF</string>
+    <string name="import_pdf_hint">Choose an existing PDF and keep a local copy.</string>
+    <string name="scan_pages_remaining">%1$d of %2$d free scan pages left this month</string>
+    <string name="scanner_loading">Preparing scanner…</string>
+    <string name="import_original_unchanged">The original file stays unchanged. BeamDocs saves a local copy.</string>
+    <string name="requires_signature">This document requires a signature</string>
+    <string name="requires_signature_hint">Mark it as a task and sign it now or later.</string>
+    <string name="sign_now">Sign now</string>
+    <string name="save_sign_later">Save and sign later</string>
+    <string name="pending_signature_status">To sign</string>
+    <string name="signed_status">Signed</string>
 </resources>

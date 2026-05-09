@@ -15,5 +15,11 @@ data class DocumentItem(
     val ocrStatus: OcrStatus = OcrStatus.NONE,
     val folderId: Long? = null,
     val category: String? = null,
-    val suggestedName: String? = null
+    val suggestedName: String? = null,
+    val requiresSignature: Boolean = false,
+    val signatureSourceDocumentId: Long? = null,
+    val sourceType: String = SOURCE_TYPE_SCAN
 )
+
+const val SOURCE_TYPE_SCAN = "scan"
+const val SOURCE_TYPE_IMPORT = "import"

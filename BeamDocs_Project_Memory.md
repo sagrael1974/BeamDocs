@@ -35,16 +35,20 @@ It should behave as a maintenance panel.
 ## Free vs Pro
 
 Free should include:
-- 1 page per scan
+- 20 scanned pages per month
 - up to 3 folders
 - manual document name
 - manual folder assignment
+- PDF import as a normal local document
+- marking a document as requiring a signature
 - local PDF storage
 - basic OCR/status visibility
 
 Pro should include:
+- unlimited scanned pages
 - multi-page PDFs
 - unlimited folders
+- local PDF signatures, including imported PDFs
 - Smart Organization
 - smart names
 - smart categories
@@ -65,6 +69,9 @@ The list is the main home surface.
 Current expectations:
 - search bar at top
 - folder chips below search
+- main add/FAB opens a source choice rather than starting scanner immediately
+- source choices are paper scan and PDF import
+- documents requiring signature are visible in the list and filterable as a task
 - "Documents" header plus filter/sort icon stays fixed while the document cards scroll
 - only document cards scroll
 - folder chips need enough spacing below the "Folders/Ordner" title
@@ -87,6 +94,8 @@ It should stay lightweight:
 - OCR status
 - rename field
 - folder assignment
+- optional "requires signature" toggle
+- "sign now" / "save and sign later" only when signature is required
 - save button
 - Pro Smart Organization card
 
@@ -217,6 +226,18 @@ Recent work included:
 - changed Smart Name generation/display to use spaces instead of underscores
 - added `DisplayNameFormatter` for user-friendly visible document names
 - completed missing translations across all locale files
+- removed NavGraph debug logging
+- removed hardcoded German and Polish strings from ViewModels, replacing them with typed `@StringRes` events mapped in the UI
+- removed domain-layer dependency on `Locale.getDefault()`, introducing `CategoryLabelMapper` in the UI layer for localized category display
+- cleaned up duplicate sort orders and dead code (`Quad`/`Quint`) in `DocumentsViewModel`
+- refactored `DocumentsScreen.kt` by extracting large components (`SelectionTopAppBar`, `SortDialog`, `FolderOptionsBottomSheet`, `RenameFolderDialog`, `MoveToFolderDialog`, `DeleteFolderConfirmDialog`, `DeleteConfirmDialog`) into a new `components` subpackage
+- changed the main add workflow to `Add document -> Scan paper document / Import PDF`
+- added PDF import from the Android file picker into BeamDocs local storage
+- changed Free scanning from 1 page per scan to 20 scanned pages per month
+- added monthly scanned-page quota tracking and visible remaining-page copy
+- added document metadata for `requiresSignature`, `signatureSourceDocumentId`, and `sourceType`
+- added "requires signature" review flow with `Sign now` and `Save and sign later`
+- added list/detail "To sign" status behavior so signature actions are task-specific instead of shown as primary actions on every PDF
 
 Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
@@ -274,5 +295,4 @@ Future work ideas:
 - refine paywall spacing on smaller phones
 - consider a migration/cleanup for empty duplicate folders created before the language-folder fix
 - consider moving Smart card composables into reusable shared UI to avoid duplication between detail and post-scan review
-- improve hardcoded German strings still present in some list dialogs
 - consider better UX for empty folders and folder deletion

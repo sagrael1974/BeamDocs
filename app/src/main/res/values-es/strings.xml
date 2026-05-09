@@ -52,6 +52,11 @@
     <string name="ocr_status_failed">OCR fallido</string>
     <string name="ocr_status_failed_short">OCR fallido</string>
     <string name="ocr_status_running">OCR en curso</string>
+    <string name="ocr_status_none_body">El texto aún no se ha extraído. Puedes organizar y guardar este documento de todos modos.</string>
+    <string name="ocr_status_pending_body">BeamDocs extraerá el texto en segundo plano para que el documento sea más fácil de encontrar.</string>
+    <string name="ocr_status_processing_body">El reconocimiento de texto se está ejecutando localmente en este dispositivo.</string>
+    <string name="ocr_status_done_body">El texto reconocido está disponible para organizar y buscar.</string>
+    <string name="ocr_status_failed_body">El reconocimiento de texto no pudo leer este escaneo. Vuelve a intentar OCR o continúa manualmente.</string>
     <string name="ocr_retry">Reintentar OCR</string>
     <string name="back">Atrás</string>
     <string name="confirm">Confirmar</string>
@@ -156,6 +161,10 @@
     <string name="rename_folder_title">Renombrar carpeta</string>
     <string name="folder_name_label">Nombre de la carpeta</string>
     <string name="error_folder_name_too_long">Nombre demasiado largo (máx. 32 caracteres)</string>
+    <string name="error_folder_already_exists">Ya existe una carpeta con este nombre.</string>
+    <string name="error_folder_create_failed">No se pudo crear la carpeta.</string>
+    <string name="error_folder_rename_failed">No se pudo cambiar el nombre de la carpeta.</string>
+    <string name="unfiled_documents">Sin clasificar</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacidad y Transparencia</string>
@@ -255,4 +264,23 @@
         <item quantity="one">%d documento</item>
         <item quantity="other">%d documentos</item>
     </plurals>
+    <string name="document_imported">PDF importado</string>
+    <string name="error_free_page_limit_reached">Has usado las 20 páginas de escaneo gratis de este mes.</string>
+    <string name="error_scanner_unavailable">El escaneo de documentos no está disponible en este dispositivo.</string>
+    <string name="cd_add_document">Añadir documento</string>
+    <string name="add_document_title">Añadir documento</string>
+    <string name="scan_paper_document">Escanear documento en papel</string>
+    <string name="scan_paper_document_hint">Captura papel y guárdalo como PDF local.</string>
+    <string name="import_pdf">Importar PDF</string>
+    <string name="import_pdf_hint">Elige un PDF existente y guarda una copia local.</string>
+    <string name="scan_pages_remaining">Quedan %1$d de %2$d páginas gratis este mes</string>
+    <string name="scanner_loading">Preparando escáner…</string>
+    <string name="import_original_unchanged">El archivo original no cambia. BeamDocs guarda una copia local.</string>
+    <string name="requires_signature">Este documento requiere firma</string>
+    <string name="requires_signature_hint">Márcalo como tarea y fírmalo ahora o más tarde.</string>
+    <string name="sign_now">Firmar ahora</string>
+    <string name="save_sign_later">Guardar y firmar más tarde</string>
+    <string name="pending_signature_filter">Por firmar</string>
+    <string name="pending_signature_status">Por firmar</string>
+    <string name="signed_status">Firmado</string>
 </resources>

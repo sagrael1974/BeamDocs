@@ -7,7 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -274,6 +276,7 @@ private fun DetailContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -335,31 +338,7 @@ private fun DetailContent(
             SmartHintCard(categoryLabel = stringResource(document.categoryLabel))
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Button(
-                onClick = onOpenPdf,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.open_pdf), maxLines = 1)
-            }
-            OutlinedButton(
-                onClick = onShare,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.share), maxLines = 1)
-            }
-        }
-
-        if (!document.isSignedCopy) {
+        if (document.requiresSignature && !document.isSignedCopy) {
             Button(
                 onClick = onSign,
                 modifier = Modifier.fillMaxWidth(),
@@ -369,6 +348,32 @@ private fun DetailContent(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.sign_document_action), maxLines = 1)
             }
+        } else {
+            Button(
+                onClick = onOpenPdf,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.open_pdf), maxLines = 1)
+            }
+        }
+
+        if (document.isSignedCopy) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.signed_status),
+                    modifier = Modifier.padding(14.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         // Secondary actions: Rename + Delete – visually separated
@@ -376,6 +381,15 @@ private fun DetailContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            OutlinedButton(
+                onClick = onShare,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.share), maxLines = 1)
+            }
             OutlinedButton(
                 onClick = onRename,
                 modifier = Modifier.weight(1f),
@@ -388,21 +402,16 @@ private fun DetailContent(
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.rename))
             }
-            OutlinedButton(
-                onClick = onDelete,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp, MaterialTheme.colorScheme.error
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                )
-            ) {
-                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.delete))
-            }
+        }
+
+        TextButton(
+            onClick = onDelete,
+            modifier = Modifier.align(Alignment.End),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        ) {
+            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.delete))
         }
     }
 
@@ -425,6 +434,8 @@ private fun MetadataChips(document: DocumentDetailUiModel) {
     val chips = buildList {
         document.categoryLabel?.let { add(stringResource(it)) }
         document.folderName?.let { add(it) }
+        if (document.requiresSignature && !document.isSignedCopy) add(stringResource(R.string.pending_signature_status))
+        if (document.isSignedCopy) add(stringResource(R.string.signed_status))
     }
 
     if (chips.isNotEmpty()) {
@@ -815,8 +826,22 @@ private fun OcrStatusSection(
                     }
                 }
             }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(ocrStatusBodyRes(status)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
+}
+
+private fun ocrStatusBodyRes(status: OcrStatus): Int = when (status) {
+    OcrStatus.NONE -> R.string.ocr_status_none_body
+    OcrStatus.PENDING -> R.string.ocr_status_pending_body
+    OcrStatus.PROCESSING -> R.string.ocr_status_processing_body
+    OcrStatus.DONE -> R.string.ocr_status_done_body
+    OcrStatus.FAILED -> R.string.ocr_status_failed_body
 }
 
 @Composable

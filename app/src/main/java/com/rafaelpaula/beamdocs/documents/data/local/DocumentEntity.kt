@@ -16,5 +16,8 @@ data class DocumentEntity(
     val ocrStatus: OcrStatus = OcrStatus.NONE,
     val folderId: Long? = null,
     val category: String? = null,
-    val suggestedName: String? = null
+    val suggestedName: String? = null,
+    val requiresSignature: Boolean = false,
+    val signatureSourceDocumentId: Long? = null,
+    val sourceType: String = "scan"
 )

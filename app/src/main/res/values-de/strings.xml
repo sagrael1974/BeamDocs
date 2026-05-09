@@ -156,6 +156,11 @@
     <string name="ocr_status_failed">OCR fehlgeschlagen</string>
     <string name="ocr_status_failed_short">OCR fehlgeschlagen</string>
     <string name="ocr_status_running">OCR läuft</string>
+    <string name="ocr_status_none_body">Text wurde noch nicht erkannt. Du kannst das Dokument trotzdem organisieren und speichern.</string>
+    <string name="ocr_status_pending_body">BeamDocs erkennt den Text im Hintergrund, damit du das Dokument später leichter findest.</string>
+    <string name="ocr_status_processing_body">Die Texterkennung läuft lokal auf diesem Gerät.</string>
+    <string name="ocr_status_done_body">Erkannter Text ist für Organisation und Suche verfügbar.</string>
+    <string name="ocr_status_failed_body">Die Texterkennung konnte diesen Scan nicht lesen. Versuche OCR erneut oder fahre manuell fort.</string>
     <string name="ocr_retry">OCR erneut versuchen</string>
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
     <string name="ocr_text_show">OCR-Text anzeigen</string>
@@ -180,6 +185,10 @@
     <string name="rename_folder_title">Ordner umbenennen</string>
     <string name="folder_name_label">Ordnername</string>
     <string name="error_folder_name_too_long">Name zu lang (max. 32 Zeichen)</string>
+    <string name="error_folder_already_exists">Ein Ordner mit diesem Namen existiert bereits.</string>
+    <string name="error_folder_create_failed">Ordner konnte nicht erstellt werden.</string>
+    <string name="error_folder_rename_failed">Ordner konnte nicht umbenannt werden.</string>
+    <string name="unfiled_documents">Unsortiert</string>
 
     <!-- Privacy & Transparenz -->
     <string name="privacy_transparency">Datenschutz &amp; Transparenz</string>
@@ -260,4 +269,23 @@
     <string name="signature_error_pdf">Signiertes PDF konnte nicht erstellt werden.</string>
     <string name="signature_error_document">Dokument nicht verfügbar.</string>
     <string name="paywall_pro_feature_signatures">Lokale PDF-Signaturen</string>
+    <string name="document_imported">PDF importiert</string>
+    <string name="error_free_page_limit_reached">Du hast alle 20 kostenlosen Scan-Seiten für diesen Monat genutzt.</string>
+    <string name="error_scanner_unavailable">Dokumentenscannen ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="cd_add_document">Dokument hinzufügen</string>
+    <string name="add_document_title">Dokument hinzufügen</string>
+    <string name="scan_paper_document">Papierdokument scannen</string>
+    <string name="scan_paper_document_hint">Papier erfassen und als lokale PDF speichern.</string>
+    <string name="import_pdf">PDF importieren</string>
+    <string name="import_pdf_hint">Bestehende PDF auswählen und lokal kopieren.</string>
+    <string name="scan_pages_remaining">%1$d von %2$d kostenlosen Scan-Seiten in diesem Monat übrig</string>
+    <string name="scanner_loading">Scanner wird vorbereitet…</string>
+    <string name="import_original_unchanged">Die Originaldatei bleibt unverändert. BeamDocs speichert eine lokale Kopie.</string>
+    <string name="requires_signature">Dieses Dokument erfordert eine Unterschrift</string>
+    <string name="requires_signature_hint">Als Aufgabe markieren und jetzt oder später unterschreiben.</string>
+    <string name="sign_now">Jetzt unterschreiben</string>
+    <string name="save_sign_later">Speichern und später unterschreiben</string>
+    <string name="pending_signature_filter">Zu unterschreiben</string>
+    <string name="pending_signature_status">Zu unterschreiben</string>
+    <string name="signed_status">Unterschrieben</string>
 </resources>

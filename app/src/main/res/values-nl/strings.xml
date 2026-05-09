@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BeamDocs</string>
-    <string name="app_subtitle">PRIVÉ PDF-SCANNER</string>
+    <string name="app_subtitle">PRIVÃ‰ PDF-SCANNER</string>
 
     <!-- Documents Screen -->
     <string name="documents_title">Documenten</string>
@@ -9,8 +9,8 @@
     <string name="scan_first_document">Scan uw eerste document</string>
     <string name="no_documents_title">Nog geen documenten</string>
     <string name="no_documents_message">Tik op de knop hieronder om uw eerste document te scannen.</string>
-    <string name="loading">Laden…</string>
-    <string name="saving">Opslaan…</string>
+    <string name="loading">Ladenâ€¦</string>
+    <string name="saving">Opslaanâ€¦</string>
 
     <!-- Document Messages -->
     <string name="document_saved">PDF opgeslagen</string>
@@ -52,6 +52,11 @@
     <string name="ocr_status_failed">OCR mislukt</string>
     <string name="ocr_status_failed_short">OCR mislukt</string>
     <string name="ocr_status_running">OCR loopt</string>
+    <string name="ocr_status_none_body">Tekst is nog niet uitgelezen. Je kunt dit document toch organiseren en opslaan.</string>
+    <string name="ocr_status_pending_body">BeamDocs haalt tekst op de achtergrond op, zodat je dit document later makkelijker vindt.</string>
+    <string name="ocr_status_processing_body">Tekstherkenning draait lokaal op dit apparaat.</string>
+    <string name="ocr_status_done_body">Herkende tekst is beschikbaar voor organisatie en zoeken.</string>
+    <string name="ocr_status_failed_body">Tekstherkenning kon deze scan niet lezen. Probeer OCR opnieuw of ga handmatig verder.</string>
     <string name="ocr_retry">OCR opnieuw proberen</string>
     <string name="confirm">Bevestigen</string>
     <string name="retry">Opnieuw proberen</string>
@@ -96,17 +101,17 @@
     <string name="upgrade_to_pro">Upgrade naar PRO</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Scan meerdere pagina\'s\nin één PDF</string>
-    <string name="paywall_benefit_multi">Combineer uw bonnen in één PDF</string>
+    <string name="paywall_title">Scan meerdere pagina\'s\nin Ã©Ã©n PDF</string>
+    <string name="paywall_benefit_multi">Combineer uw bonnen in Ã©Ã©n PDF</string>
     <string name="paywall_benefit_fast">Verstuur schone documenten in seconden</string>
-    <string name="paywall_benefit_private">Blijf privé — alles blijft op uw apparaat</string>
-    <string name="paywall_cta">Ontgrendel PRO – Scan zonder limieten</string>
-    <string name="paywall_footer">Eenmalige aankoop • Geen abonnement</string>
+    <string name="paywall_benefit_private">Blijf privÃ© â€” alles blijft op uw apparaat</string>
+    <string name="paywall_cta">Ontgrendel PRO â€“ Scan zonder limieten</string>
+    <string name="paywall_footer">Eenmalige aankoop â€¢ Geen abonnement</string>
     <string name="paywall_free_limit">GRATIS: Limiet van 1 pagina</string>
     <string name="paywall_pro_unlimited">PRO: Onbeperkt aantal pagina\'s</string>
 
     <!-- Upsell -->
-    <string name="upsell_snackbar_message">Meerdere pagina\'s? Scan ze in één PDF.</string>
+    <string name="upsell_snackbar_message">Meerdere pagina\'s? Scan ze in Ã©Ã©n PDF.</string>
     <string name="upsell_snackbar_action">PRO</string>
 
     <!-- Sorting -->
@@ -128,20 +133,20 @@
     <string name="language_en">English</string>
     <string name="language_de">Deutsch</string>
     <string name="language_pl">Polski</string>
-    <string name="language_fr">Français</string>
-    <string name="language_es">Español</string>
+    <string name="language_fr">FranÃ§ais</string>
+    <string name="language_es">EspaÃ±ol</string>
     <string name="language_it">Italiano</string>
-    <string name="language_pt">Português</string>
+    <string name="language_pt">PortuguÃªs</string>
     <string name="language_nl">Nederlands</string>
     <string name="language_desc">Gebruikt standaard de taal van uw apparaat</string>
 
     <!-- OCR Status -->
     <string name="ocr_status_none">Niet verwerkt</string>
-    <string name="ocr_status_pending">In de wachtrij…</string>
-    <string name="ocr_status_processing">Tekst extraheren…</string>
+    <string name="ocr_status_pending">In de wachtrijâ€¦</string>
+    <string name="ocr_status_processing">Tekst extraherenâ€¦</string>
     <string name="ocr_status_done">Tekst herkend</string>
     <string name="ocr_status_no_text">Geen leesbare tekst gevonden</string>
-    <string name="ocr_search_hint">Zoeken… sommige documenten worden nog verwerkt.</string>
+    <string name="ocr_search_hint">Zoekenâ€¦ sommige documenten worden nog verwerkt.</string>
     <string name="documents_moved_to">documenten verplaatst naar</string>
     <string name="action_show">Weergeven</string>
     <string name="unsorted">Ongeordend</string>
@@ -156,6 +161,10 @@
     <string name="rename_folder_title">Map hernoemen</string>
     <string name="folder_name_label">Mapnaam</string>
     <string name="error_folder_name_too_long">Naam te lang (max. 32 tekens)</string>
+    <string name="error_folder_already_exists">Er bestaat al een map met deze naam.</string>
+    <string name="error_folder_create_failed">Map kon niet worden aangemaakt.</string>
+    <string name="error_folder_rename_failed">Map kon niet worden hernoemd.</string>
+    <string name="unfiled_documents">Niet ingedeeld</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacy &amp; Transparantie</string>
@@ -172,14 +181,14 @@
     <string name="cd_delete_selected">Geselecteerde documenten verwijderen</string>
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
     <string name="account">Account</string>
-    <string name="upgrade_to_pro_desc">Ontgrendel scans met meerdere pagina’s en Smart Organization</string>
-    <string name="paywall_subtitle">Organiseer scans sneller, privé, op dit apparaat.</string>
-    <string name="paywall_benefit_smart">Slimme namen, categorieën en mapsuggesties</string>
+    <string name="upgrade_to_pro_desc">Ontgrendel scans met meerdere paginaâ€™s en Smart Organization</string>
+    <string name="paywall_subtitle">Organiseer scans sneller, privÃ©, op dit apparaat.</string>
+    <string name="paywall_benefit_smart">Slimme namen, categorieÃ«n en mapsuggesties</string>
     <string name="paywall_free_feature_single_page">1 pagina per scan</string>
     <string name="paywall_free_feature_basic_folders">Tot 3 mappen</string>
     <string name="paywall_free_feature_manual_review">Handmatige naam en map</string>
     <string name="paywall_free_feature_local_private">Lokale PDF-opslag</string>
-    <string name="paywall_pro_feature_multi_page">PDF’s met meerdere pagina’s</string>
+    <string name="paywall_pro_feature_multi_page">PDFâ€™s met meerdere paginaâ€™s</string>
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Onbeperkte mappen</string>
     <string name="paywall_pro_feature_search_sort">Zoeken en geavanceerd sorteren</string>
@@ -255,4 +264,22 @@
         <item quantity="one">%d document</item>
         <item quantity="other">%d documenten</item>
     </plurals>
-</resources>
+    <string name="document_imported">PDF geïmporteerd</string>
+    <string name="error_free_page_limit_reached">Je hebt alle 20 gratis scanpagina’s van deze maand gebruikt.</string>
+    <string name="error_scanner_unavailable">Documenten scannen is niet beschikbaar op dit apparaat.</string>
+    <string name="cd_add_document">Document toevoegen</string>
+    <string name="add_document_title">Document toevoegen</string>
+    <string name="scan_paper_document">Papieren document scannen</string>
+    <string name="scan_paper_document_hint">Leg papier vast en sla het lokaal op als PDF.</string>
+    <string name="import_pdf">PDF importeren</string>
+    <string name="import_pdf_hint">Kies een bestaande PDF en bewaar een lokale kopie.</string>
+    <string name="scan_pages_remaining">%1$d van %2$d gratis scanpagina’s over deze maand</string>
+    <string name="scanner_loading">Scanner voorbereiden…</string>
+    <string name="import_original_unchanged">Het originele bestand blijft ongewijzigd. BeamDocs bewaart een lokale kopie.</string>
+    <string name="requires_signature">Dit document vereist een handtekening</string>
+    <string name="requires_signature_hint">Markeer het als taak en onderteken nu of later.</string>
+    <string name="sign_now">Nu ondertekenen</string>
+    <string name="save_sign_later">Opslaan en later ondertekenen</string>
+    <string name="pending_signature_filter">Te ondertekenen</string>
+    <string name="pending_signature_status">Te ondertekenen</string>
+    <string name="signed_status">Ondertekend</string></resources>

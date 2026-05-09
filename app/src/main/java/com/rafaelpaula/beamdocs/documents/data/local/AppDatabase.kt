@@ -8,7 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [DocumentEntity::class, FolderEntity::class, FolderPreferenceEntity::class],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -78,6 +78,14 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_folder_preferences_category_folderId` ON `folder_preferences` (`category`, `folderId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_folder_preferences_category` ON `folder_preferences` (`category`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_folder_preferences_folderId` ON `folder_preferences` (`folderId`)")
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE documents ADD COLUMN requiresSignature INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE documents ADD COLUMN signatureSourceDocumentId INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE documents ADD COLUMN sourceType TEXT NOT NULL DEFAULT 'scan'")
             }
         }
     }

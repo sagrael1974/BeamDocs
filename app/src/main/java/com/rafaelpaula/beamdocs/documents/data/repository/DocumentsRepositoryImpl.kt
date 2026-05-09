@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -27,14 +28,18 @@ class DocumentsRepositoryImpl @Inject constructor(
         fileName: String,
         fileUri: String,
         thumbnailUri: String?,
-        pageCount: Int
+        pageCount: Int,
+        requiresSignature: Boolean,
+        sourceType: String
     ): Long {
         val entity = DocumentEntity(
             fileName = fileName,
             fileUri = fileUri,
             thumbnailUri = thumbnailUri,
             createdAt = System.currentTimeMillis(),
-            pageCount = pageCount
+            pageCount = pageCount,
+            requiresSignature = requiresSignature,
+            sourceType = sourceType
         )
         return dao.insert(entity)
     }
@@ -56,7 +61,10 @@ class DocumentsRepositoryImpl @Inject constructor(
             extractedText = source?.extractedText,
             ocrStatus = source?.ocrStatus ?: OcrStatus.NONE,
             folderId = source?.folderId,
-            category = source?.category
+            category = source?.category,
+            requiresSignature = false,
+            signatureSourceDocumentId = sourceDocumentId,
+            sourceType = source?.sourceType ?: SOURCE_TYPE_SCAN
         )
         return dao.insert(entity)
     }
@@ -108,6 +116,10 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
         dao.updateDocumentsFolder(ids, folderId)
+    }
+
+    override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean) {
+        dao.updateRequiresSignature(id, requiresSignature)
     }
 
     override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> {
