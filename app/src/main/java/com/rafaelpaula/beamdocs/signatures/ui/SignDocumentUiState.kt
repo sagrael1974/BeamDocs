@@ -24,4 +24,5 @@ sealed class SignDocumentEvent {
     data object NavigateBack : SignDocumentEvent()
     data class NavigateToSignedDocument(val documentId: Long) : SignDocumentEvent()
     data class ShowError(val message: String) : SignDocumentEvent()
+    data class ShowSuccess(val message: String) : SignDocumentEvent()
 }

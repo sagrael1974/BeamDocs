@@ -4,6 +4,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.common.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.signatures.data.PdfSigningRepository
@@ -23,7 +25,8 @@ class SignDocumentViewModel @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val signatureRepository: SignatureRepository,
     private val pdfSigningRepository: PdfSigningRepository,
-    private val pdfFileManager: PdfFileManager
+    private val pdfFileManager: PdfFileManager,
+    private val stringResourceProvider: StringResourceProvider
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SignDocumentUiState())
     val uiState: StateFlow<SignDocumentUiState> = _uiState.asStateFlow()
@@ -36,7 +39,10 @@ class SignDocumentViewModel @Inject constructor(
             _uiState.value = SignDocumentUiState(isLoading = true)
             val document = documentsRepository.getDocument(documentId)
             if (document == null) {
-                _uiState.value = SignDocumentUiState(isLoading = false, errorMessage = "Document unavailable")
+                _uiState.value = SignDocumentUiState(
+                    isLoading = false,
+                    errorMessage = stringResourceProvider.getString(R.string.signature_error_document)
+                )
                 return@launch
             }
 
@@ -68,7 +74,7 @@ class SignDocumentViewModel @Inject constructor(
         viewModelScope.launch {
             val saved = signatureRepository.saveSignatureFromImage(uri)
             if (saved == null) {
-                _events.send(SignDocumentEvent.ShowError("Could not save signature."))
+                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
                 return@launch
             }
             _uiState.value = _uiState.value.copy(
@@ -82,7 +88,7 @@ class SignDocumentViewModel @Inject constructor(
         viewModelScope.launch {
             val saved = signatureRepository.saveSignatureFromPdf(uri)
             if (saved == null) {
-                _events.send(SignDocumentEvent.ShowError("Could not save signature."))
+                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
                 return@launch
             }
             _uiState.value = _uiState.value.copy(
@@ -105,7 +111,7 @@ class SignDocumentViewModel @Inject constructor(
             val result = pdfSigningRepository.createSignedCopy(document, signaturePath, state.placement)
             if (result == null) {
                 _uiState.value = _uiState.value.copy(isSaving = false)
-                _events.send(SignDocumentEvent.ShowError("Could not create signed PDF."))
+                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_pdf)))
                 return@launch
             }
             val thumbnail = pdfFileManager.generateThumbnail(result.filePath)
@@ -116,6 +122,11 @@ class SignDocumentViewModel @Inject constructor(
                 thumbnailUri = thumbnail,
                 pageCount = result.pageCount
             )
+
+            // Cleanup: original no longer needs signature
+            documentsRepository.updateRequiresSignature(document.id, false)
+
+            _events.send(SignDocumentEvent.ShowSuccess(stringResourceProvider.getString(R.string.signature_signed_copy_success)))
             _events.send(SignDocumentEvent.NavigateToSignedDocument(newId))
         }
     }

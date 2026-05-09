@@ -27,6 +27,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.core.common.StringResourceProvider
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import javax.inject.Inject
 import timber.log.Timber
 
@@ -37,7 +40,8 @@ class DocumentsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val purchaseManager: PurchaseManager,
     private val analytics: AnalyticsTracker,
-    private val errorTracker: ErrorTracker
+    private val errorTracker: ErrorTracker,
+    private val stringResourceProvider: StringResourceProvider
 ) : ViewModel() {
 
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
@@ -70,6 +74,7 @@ class DocumentsViewModel @Inject constructor(
         _searchQuery.value = query
     }
 
+    private val _pendingDeleteIds = kotlinx.coroutines.flow.MutableStateFlow<Set<Long>>(emptySet())
     private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
     val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
 
@@ -90,36 +95,34 @@ class DocumentsViewModel @Inject constructor(
         FilterInputs(filter, category, folderList)
     }
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
     val uiState: StateFlow<DocumentsUiState> = combine(
-        searchQuery,
+        searchQuery.debounce(300),
         isPro,
         sortOrder,
-        filterInputs
-    ) { query: String, pro: Boolean, order: SortOrder, filters: FilterInputs ->
-        UiInputs(query, pro, order, filters)
-    }.flatMapLatest { (query, pro, order, filters) ->
+        filterInputs,
+        _pendingDeleteIds
+    ) { query: String, pro: Boolean, order: SortOrder, filters: FilterInputs, pendingDeleteIds: Set<Long> ->
+        UiInputs(query, pro, order, filters, pendingDeleteIds)
+    }.flatMapLatest { (query, pro, order, filters, pendingDeleteIds) ->
         val filter = filters.folderFilter
         val catFilter = filters.categoryFilter
         val folderList = filters.folders
-            val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = if (query.isNotBlank()) {
-                repository.searchDocuments(query, pro)
-            } else {
-                when (filter) {
-                is FolderFilter.All -> repository.getDocuments()
-                is FolderFilter.Unfiled -> repository.getDocumentsByFolder(null)
-                is FolderFilter.PendingSignature -> repository.getDocuments()
-                is FolderFilter.Folder -> repository.getDocumentsByFolder(filter.id)
-            }
+        val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = when (filter) {
+            is FolderFilter.All -> repository.getDocuments()
+            is FolderFilter.Unfiled -> repository.getDocumentsByFolder(null)
+            is FolderFilter.PendingSignature -> repository.getDocuments()
+            is FolderFilter.Folder -> repository.getDocumentsByFolder(filter.id)
         }
         
         flow.map { docs: List<DocumentItem> ->
+            val nonDeletedDocs = docs.filterNot { it.id in pendingDeleteIds }
             val sortedDocs = when (order) {
-                SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
-                SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
-                SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
-                SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
-                SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
+                SortOrder.DATE_DESC -> nonDeletedDocs.sortedByDescending { it.createdAt }
+                SortOrder.DATE_ASC -> nonDeletedDocs.sortedBy { it.createdAt }
+                SortOrder.NAME_ASC -> nonDeletedDocs.sortedBy { it.fileName }
+                SortOrder.NAME_DESC -> nonDeletedDocs.sortedByDescending { it.fileName }
+                SortOrder.PAGE_COUNT_DESC -> nonDeletedDocs.sortedByDescending { it.pageCount }
             }
 
             val filteredBySignature = if (filter is FolderFilter.PendingSignature) {
@@ -140,10 +143,26 @@ class DocumentsViewModel @Inject constructor(
                 doc.toUiModel().copy(folderName = name)
             }
 
-            if (mapped.isEmpty() && filter is FolderFilter.All && query.isEmpty() && folderList.isEmpty()) {
+            val finalDocs = if (query.isNotBlank()) {
+                mapped.filter { uiModel ->
+                    val translatedCategory = uiModel.categoryLabel?.let { stringResourceProvider.getString(it) }
+                    DocumentSearchMatcher.matchesSearchQuery(uiModel, query, pro, translatedCategory)
+                }
+            } else {
+                mapped
+            }
+
+            val showProHint = if (!pro && query.isNotBlank() && finalDocs.isEmpty()) {
+                mapped.any { it.extractedText?.isNotBlank() == true }
+            } else false
+
+            if (finalDocs.isEmpty() && filter is FolderFilter.All && query.isEmpty() && folderList.isEmpty()) {
                 DocumentsUiState.Empty
             } else {
-                DocumentsUiState.Success(mapped)
+                DocumentsUiState.Success(
+                    documents = finalDocs,
+                    showProOcrHint = showProHint
+                )
             }
         }
     }.catch { e ->
@@ -164,16 +183,51 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.MoveToFolder -> moveSelectedToFolder(action.folderId)
             is DocumentsAction.CreateAndMoveToFolder -> createAndMoveToFolder(action.name)
             is DocumentsAction.DeleteSelected -> deleteSelected()
+            is DocumentsAction.UndoDelete -> undoDelete(action.ids)
+            is DocumentsAction.ConfirmDelete -> confirmDelete(action.ids)
             is DocumentsAction.SetFilter -> setFilter(action.filter)
             is DocumentsAction.RequestDeleteFolder -> requestDeleteFolder(action.folder)
             is DocumentsAction.ConfirmDeleteFolder -> confirmDeleteFolder(action.folderId)
             is DocumentsAction.RenameFolder -> renameFolder(action.folderId, action.newName)
             is DocumentsAction.SetCategoryFilter -> setCategoryFilter(action.category)
+
+            is DocumentsAction.SignNow -> signDocument(action.id)
+            is DocumentsAction.ToggleSignature -> toggleSignature(action.id, action.enabled)
+            is DocumentsAction.MarkRequiresSignature -> toggleSignature(action.id, true)
+            is DocumentsAction.RemoveRequiresSignature -> toggleSignature(action.id, false)
+
             else -> Unit // Handled by Route
         }
     }
 
-    private val _events = kotlinx.coroutines.flow.MutableSharedFlow<DocumentsEvent>()
+    private fun signDocument(id: Long) {
+        viewModelScope.launch {
+            try {
+                if (!isPro.value) {
+                    _events.emit(DocumentsEvent.NavigateToPaywall("pdf_signature"))
+                    return@launch
+                }
+                // Ensure it's marked as requiring signature before navigating
+                // to make sure post-sign cleanup works correctly on the original
+                repository.updateRequiresSignature(id, true)
+                _events.emit(DocumentsEvent.NavigateToSignDocument(id))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "sign_document_action_failed")
+            }
+        }
+    }
+
+    private fun toggleSignature(id: Long, enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.updateRequiresSignature(id, enabled)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "toggle_signature_failed")
+            }
+        }
+    }
+
+    private val _events = kotlinx.coroutines.flow.MutableSharedFlow<DocumentsEvent>(extraBufferCapacity = 10)
     val events = _events.asSharedFlow()
 
     private fun toggleSelection(id: Long) {
@@ -251,24 +305,43 @@ class DocumentsViewModel @Inject constructor(
         val ids = _selectedIds.value.toList()
         if (ids.isEmpty()) return
 
+        val validIds = ids.filterNot { it in _pendingDeleteIds.value }
+        if (validIds.isEmpty()) {
+            clearSelection()
+            return
+        }
+
         viewModelScope.launch {
-            try {
-                ids.forEach { repository.deleteDocument(it) }
-                _events.emit(DocumentsEvent.DocumentDeleted) // Reuse or add BatchDeleted
-                clearSelection()
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "delete_selected_failed")
-            }
+            _pendingDeleteIds.value += validIds
+            _events.emit(DocumentsEvent.DocumentsPendingDeletion(validIds))
+            clearSelection()
         }
     }
 
     private fun deleteDocument(id: Long) {
+        if (id in _pendingDeleteIds.value) return
+
+        viewModelScope.launch {
+            _pendingDeleteIds.value += id
+            _events.emit(DocumentsEvent.DocumentsPendingDeletion(listOf(id)))
+        }
+    }
+
+    private fun undoDelete(ids: List<Long>) {
+        _pendingDeleteIds.value -= ids.toSet()
+    }
+
+    private fun confirmDelete(ids: List<Long>) {
         viewModelScope.launch {
             try {
-                repository.deleteDocument(id)
-                _events.emit(DocumentsEvent.DocumentDeleted)
+                ids.forEach { id ->
+                    if (id in _pendingDeleteIds.value) {
+                        repository.deleteDocument(id)
+                        _pendingDeleteIds.value -= id
+                    }
+                }
             } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "delete_document_failed")
+                errorTracker.logNonFatal(e, "confirm_delete_document_failed")
             }
         }
     }
@@ -329,11 +402,13 @@ private data class UiInputs(
     val query: String,
     val isPro: Boolean,
     val sortOrder: SortOrder,
-    val filters: FilterInputs
+    val filters: FilterInputs,
+    val pendingDeleteIds: Set<Long>
 )
 
 sealed class DocumentsEvent {
     object DocumentDeleted : DocumentsEvent()
+    data class DocumentsPendingDeletion(val ids: List<Long>) : DocumentsEvent()
     /** [folderName] is null when documents are moved to unfiled (no folder). UI maps null to [R.string.unfiled_documents]. */
     data class DocumentsMoved(val count: Int, val folderName: String?, val folderId: Long?) : DocumentsEvent()
     data class FolderDeleted(val documentCount: Int) : DocumentsEvent()
@@ -342,6 +417,9 @@ sealed class DocumentsEvent {
     data class FolderLimitReached(val limit: Int) : DocumentsEvent()
     /** [messageRes] is a string resource ID – no hardcoded strings in ViewModel. */
     data class Error(@StringRes val messageRes: Int) : DocumentsEvent()
+
+    data class NavigateToSignDocument(val documentId: Long) : DocumentsEvent()
+    data class NavigateToPaywall(val source: String) : DocumentsEvent()
 }
 
 

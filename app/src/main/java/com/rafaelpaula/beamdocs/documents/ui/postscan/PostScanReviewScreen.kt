@@ -112,17 +112,15 @@ fun PostScanReviewRoute(
         }
     }
 
+    var showSaveSheet by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
                 is DocumentDetailEvent.NavigateBack -> onNavigateBack()
                 is DocumentDetailEvent.PostScanReviewSaved,
                 is DocumentDetailEvent.SmartSuggestionApplied -> {
-                    if (!isPro && scanCount == 3) {
-                        onNavigateToPaywall("third_scan_completed")
-                    } else {
-                        onNavigateToDocuments()
-                    }
+                    showSaveSheet = true
                 }
                 is DocumentDetailEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentDetailEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
@@ -130,6 +128,39 @@ fun PostScanReviewRoute(
                 else -> Unit
             }
         }
+    }
+
+    val doc = (uiState as? DocumentDetailUiState.Success)?.document
+
+    if (showSaveSheet && doc != null) {
+        PostSaveActionSheet(
+            documentId = doc.id,
+            requiresSignature = doc.requiresSignature,
+            onOpen = { viewModel.onAction(DocumentDetailAction.OpenPdfClick) },
+            onSignNow = { id ->
+                if (!doc.requiresSignature) {
+                    viewModel.onAction(DocumentDetailAction.MarkRequiresSignature)
+                }
+                viewModel.onAction(DocumentDetailAction.SignClick)
+            },
+            onMarkAsToSign = { viewModel.onAction(DocumentDetailAction.MarkRequiresSignature) },
+            onRemoveSignatureStatus = { viewModel.onAction(DocumentDetailAction.RemoveRequiresSignature) },
+            onDone = {
+                if (!isPro && scanCount == 3) {
+                    onNavigateToPaywall("third_scan_completed")
+                } else {
+                    onNavigateToDocuments()
+                }
+            },
+            onDismiss = {
+                // Same as onDone if dismissed via drag or back
+                if (!isPro && scanCount == 3) {
+                    onNavigateToPaywall("third_scan_completed")
+                } else {
+                    onNavigateToDocuments()
+                }
+            }
+        )
     }
 
     PostScanReviewScreen(

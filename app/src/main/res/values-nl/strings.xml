@@ -282,4 +282,23 @@
     <string name="save_sign_later">Opslaan en later ondertekenen</string>
     <string name="pending_signature_filter">Te ondertekenen</string>
     <string name="pending_signature_status">Te ondertekenen</string>
-    <string name="signed_status">Ondertekend</string></resources>
+    <string name="signed_status">Ondertekend</string>
+    <plurals name="documents_deleted">
+        <item quantity="one">Document verwijderd</item>
+        <item quantity="other">%d documenten verwijderd</item>
+    </plurals>
+    <string name="undo">Ongedaan maken</string>
+    <string name="action_sign_now">Nu ondertekenen</string>
+    <string name="action_mark_to_sign">Markeren voor ondertekening</string>
+    <string name="action_remove_to_sign">Status “te ondertekenen” verwijderen</string>
+    <string name="post_save_title">Document opgeslagen</string>
+    <string name="post_save_open">Document openen</string>
+    <string name="post_save_sign">Nu ondertekenen</string>
+    <string name="post_save_mark_to_sign">Later ondertekenen</string>
+    <string name="post_save_done">Gereed</string>
+    <string name="scan_to_sign_hint">Scanner opent in ondertekenmodus</string>
+    <string name="search_empty_for_query">Geen resultaten voor: %1$s</string>
+    <string name="clear_search">Zoekopdracht wissen</string>
+    <string name="ocr_search_pro_hint">Zoeken in OCR-tekst is beschikbaar in Pro.</string>
+    <string name="signature_signed_copy_success">Document ondertekend en als kopie opgeslagen.</string>
+</resources>

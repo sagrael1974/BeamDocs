@@ -283,4 +283,22 @@
     <string name="pending_signature_filter">Por firmar</string>
     <string name="pending_signature_status">Por firmar</string>
     <string name="signed_status">Firmado</string>
+    <plurals name="documents_deleted">
+        <item quantity="one">Documento eliminado</item>
+        <item quantity="other">%d documentos eliminados</item>
+    </plurals>
+    <string name="undo">Deshacer</string>
+    <string name="action_sign_now">Firmar ahora</string>
+    <string name="action_mark_to_sign">Marcar para firmar</string>
+    <string name="action_remove_to_sign">Quitar estado “por firmar”</string>
+    <string name="post_save_title">Documento guardado</string>
+    <string name="post_save_open">Abrir documento</string>
+    <string name="post_save_sign">Firmar ahora</string>
+    <string name="post_save_mark_to_sign">Firmar más tarde</string>
+    <string name="post_save_done">Listo</string>
+    <string name="scan_to_sign_hint">El escáner se abre en modo firma</string>
+    <string name="search_empty_for_query">Sin resultados para: %1$s</string>
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="ocr_search_pro_hint">La búsqueda en texto OCR está disponible en Pro.</string>
+    <string name="signature_signed_copy_success">Documento firmado y guardado como copia.</string>
 </resources>

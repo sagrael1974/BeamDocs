@@ -288,4 +288,23 @@
     <string name="pending_signature_filter">Zu unterschreiben</string>
     <string name="pending_signature_status">Zu unterschreiben</string>
     <string name="signed_status">Unterschrieben</string>
+
+    <plurals name="documents_deleted">
+        <item quantity="one">Dokument gelöscht</item>
+        <item quantity="other">%d Dokumente gelöscht</item>
+    </plurals>
+    <string name="undo">Rückgängig</string>
+    <string name="action_sign_now">Jetzt unterschreiben</string>
+    <string name="action_mark_to_sign">Zum Unterschreiben markieren</string>
+    <string name="action_remove_to_sign">Status „zu unterschreiben“ entfernen</string>
+    <string name="post_save_title">Dokument gespeichert</string>
+    <string name="post_save_open">Dokument öffnen</string>
+    <string name="post_save_sign">Jetzt unterschreiben</string>
+    <string name="post_save_mark_to_sign">Später unterschreiben</string>
+    <string name="post_save_done">Fertig</string>
+    <string name="scan_to_sign_hint">Scanner startet im Unterschriftsmodus</string>
+    <string name="search_empty_for_query">Keine Ergebnisse für: %1$s</string>
+    <string name="clear_search">Suche löschen</string>
+    <string name="ocr_search_pro_hint">Suche im OCR-Text ist in Pro verfügbar.</string>
+    <string name="signature_signed_copy_success">Dokument unterschrieben und als Kopie gespeichert.</string>
 </resources>

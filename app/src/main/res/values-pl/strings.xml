@@ -295,4 +295,25 @@
     <string name="pending_signature_filter">Do podpisu</string>
     <string name="pending_signature_status">Do podpisu</string>
     <string name="signed_status">Podpisany</string>
+
+    <plurals name="documents_deleted">
+        <item quantity="one">Usunięto dokument</item>
+        <item quantity="few">Usunięto %d dokumenty</item>
+        <item quantity="many">Usunięto %d dokumentów</item>
+        <item quantity="other">Usunięto %d dokumentów</item>
+    </plurals>
+    <string name="undo">Cofnij</string>
+    <string name="action_sign_now">Podpisz teraz</string>
+    <string name="action_mark_to_sign">Oznacz do podpisu</string>
+    <string name="action_remove_to_sign">Usuń status „do podpisu”</string>
+    <string name="post_save_title">Dokument zapisany</string>
+    <string name="post_save_open">Otwórz dokument</string>
+    <string name="post_save_sign">Podpisz teraz</string>
+    <string name="post_save_mark_to_sign">Oznacz do podpisu później</string>
+    <string name="post_save_done">Gotowe</string>
+    <string name="scan_to_sign_hint">Skaner otworzy się w trybie podpisu</string>
+    <string name="search_empty_for_query">Brak wyników dla: %1$s</string>
+    <string name="clear_search">Wyczyść wyszukiwanie</string>
+    <string name="ocr_search_pro_hint">Wyszukiwanie w treści OCR jest dostępne w Pro.</string>
+    <string name="signature_signed_copy_success">Dokument podpisany i zapisany jako kopia.</string>
 </resources>

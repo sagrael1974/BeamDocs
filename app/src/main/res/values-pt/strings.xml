@@ -282,4 +282,23 @@
     <string name="save_sign_later">Salvar e assinar mais tarde</string>
     <string name="pending_signature_filter">Para assinar</string>
     <string name="pending_signature_status">Para assinar</string>
-    <string name="signed_status">Assinado</string></resources>
+    <string name="signed_status">Assinado</string>
+    <plurals name="documents_deleted">
+        <item quantity="one">Documento eliminado</item>
+        <item quantity="other">%d documentos eliminados</item>
+    </plurals>
+    <string name="undo">Anular</string>
+    <string name="action_sign_now">Assinar agora</string>
+    <string name="action_mark_to_sign">Marcar para assinar</string>
+    <string name="action_remove_to_sign">Remover estado “para assinar”</string>
+    <string name="post_save_title">Documento guardado</string>
+    <string name="post_save_open">Abrir documento</string>
+    <string name="post_save_sign">Assinar agora</string>
+    <string name="post_save_mark_to_sign">Assinar mais tarde</string>
+    <string name="post_save_done">Concluído</string>
+    <string name="scan_to_sign_hint">O scanner abre no modo de assinatura</string>
+    <string name="search_empty_for_query">Sem resultados para: %1$s</string>
+    <string name="clear_search">Limpar pesquisa</string>
+    <string name="ocr_search_pro_hint">A pesquisa no texto OCR está disponível no Pro.</string>
+    <string name="signature_signed_copy_success">Documento assinado e guardado como cópia.</string>
+</resources>

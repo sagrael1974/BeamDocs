@@ -25,6 +25,7 @@ interface DocumentsRepository {
     suspend fun renameDocument(id: Long, newName: String)
     suspend fun deleteDocument(id: Long)
     suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus)
+    @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
     fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>>
     suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?)
     suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean)

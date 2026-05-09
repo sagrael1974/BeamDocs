@@ -123,6 +123,15 @@ class DocumentDetailViewModel @Inject constructor(
             is DocumentDetailAction.ApplySmartSuggestion ->
                 applySmartSuggestion(action.name, action.category, action.folderName)
 
+            is DocumentDetailAction.ToggleSignature ->
+                toggleSignature(action.enabled)
+
+            is DocumentDetailAction.MarkRequiresSignature ->
+                toggleSignature(true)
+
+            is DocumentDetailAction.RemoveRequiresSignature ->
+                toggleSignature(false)
+
             is DocumentDetailAction.SavePostScanReview ->
                 savePostScanReview(action.name, action.folderId, action.requiresSignature, action.signNow)
 
@@ -137,6 +146,17 @@ class DocumentDetailViewModel @Inject constructor(
         analytics.trackShareFailed(flowId, errorType)
         errorTracker.logNonFatal(Exception("Share failed: $errorType"), "share_failed")
         _events.trySend(DocumentDetailEvent.ShowError("Nie znaleziono aplikacji do udostępnienia pliku."))
+    }
+
+    private fun toggleSignature(enabled: Boolean) {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                repository.updateRequiresSignature(doc.id, enabled)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "toggle_signature_failed")
+            }
+        }
     }
 
     private fun renameDocument(newName: String) {

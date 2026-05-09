@@ -45,6 +45,11 @@ fun NavGraph() {
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
+                },
+                onNavigateToSignDocument = { id ->
+                    navController.navigate(Routes.signDocument(id)) {
+                        launchSingleTop = true
+                    }
                 }
             )
         }

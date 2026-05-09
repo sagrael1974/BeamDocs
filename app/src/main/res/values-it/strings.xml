@@ -282,4 +282,23 @@
     <string name="save_sign_later">Salva e firma più tardi</string>
     <string name="pending_signature_filter">Da firmare</string>
     <string name="pending_signature_status">Da firmare</string>
-    <string name="signed_status">Firmato</string></resources>
+    <string name="signed_status">Firmato</string>
+    <plurals name="documents_deleted">
+        <item quantity="one">Documento eliminato</item>
+        <item quantity="other">%d documenti eliminati</item>
+    </plurals>
+    <string name="undo">Annulla</string>
+    <string name="action_sign_now">Firma ora</string>
+    <string name="action_mark_to_sign">Segna da firmare</string>
+    <string name="action_remove_to_sign">Rimuovi stato “da firmare”</string>
+    <string name="post_save_title">Documento salvato</string>
+    <string name="post_save_open">Apri documento</string>
+    <string name="post_save_sign">Firma ora</string>
+    <string name="post_save_mark_to_sign">Firma più tardi</string>
+    <string name="post_save_done">Fine</string>
+    <string name="scan_to_sign_hint">Lo scanner si apre in modalità firma</string>
+    <string name="search_empty_for_query">Nessun risultato per: %1$s</string>
+    <string name="clear_search">Cancella ricerca</string>
+    <string name="ocr_search_pro_hint">La ricerca nel testo OCR è disponibile in Pro.</string>
+    <string name="signature_signed_copy_success">Documento firmato e salvato come copia.</string>
+</resources>

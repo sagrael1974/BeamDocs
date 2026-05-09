@@ -293,4 +293,27 @@
     <string name="save_sign_later">Save and sign later</string>
     <string name="pending_signature_status">To sign</string>
     <string name="signed_status">Signed</string>
+
+    <plurals name="documents_deleted">
+        <item quantity="one">Document deleted</item>
+        <item quantity="other">%d documents deleted</item>
+    </plurals>
+    <string name="undo">Undo</string>
+
+    <!-- Signature Actions -->
+    <string name="action_sign_now">Sign now</string>
+    <string name="action_mark_to_sign">Mark as to sign</string>
+    <string name="action_remove_to_sign">Remove “to sign” status</string>
+
+    <!-- Post-Save Sheet -->
+    <string name="post_save_title">Document saved</string>
+    <string name="post_save_open">Open document</string>
+    <string name="post_save_sign">Sign now</string>
+    <string name="post_save_mark_to_sign">Mark to sign later</string>
+    <string name="post_save_done">Done</string>
+    <string name="scan_to_sign_hint">Scanner opens with signature mode</string>
+    <string name="search_empty_for_query">No results for: %1$s</string>
+    <string name="clear_search">Clear search</string>
+    <string name="ocr_search_pro_hint">Searching OCR text is available in Pro.</string>
+    <string name="signature_signed_copy_success">Document signed and saved as a copy.</string>
 </resources>

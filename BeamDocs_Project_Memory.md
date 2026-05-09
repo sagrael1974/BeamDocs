@@ -107,8 +107,8 @@ It should not contain heavy maintenance actions:
 
 Recent scan-flow decision:
 - do not show a separate rename popup immediately after scanning
-- scans should save technically as `Document.pdf`/unique suffix, then navigate directly to `PostScanReviewScreen`
-- the user edits the document name/folder in the post-scan review screen only
+- the user edits the document name/folder in the post-scan review screen
+- after saving, a `PostSaveActionSheet` appears to offer "Open" or "Sign now" as the next step, instead of navigating away immediately
 
 ### Document Detail
 
@@ -267,10 +267,19 @@ Recent work included:
 - modernized Settings theme and language selection with bottom sheets
 - added theme preview cards and a scrollable language selector sheet
 - visually refreshed Settings rows with larger touch targets and icon surfaces
+- implemented comprehensive document signature workflow
+- added red signature status badge to document thumbnails in the list
+- added context-aware signature actions ("Sign now", "Mark to sign") to document list and detail menus
+- created `PostSaveActionSheet` to provide immediate next actions (Open / Sign now) after scanning or applying smart suggestions
+- added "Scan to Sign" entry point in the main FAB, allowing documents to be born with "To Sign" status
+- implemented post-signature cleanup: original document signature status is automatically reset after a signed copy is saved
+- updated `ScanViewModel` to support `requiresSignature` parameter throughout the scanning flow
+- updated `PostScanReviewScreen` to handle `SmartSuggestionApplied` and `PostScanReviewSaved` by showing the new action sheet instead of immediate navigation
 
 Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostSaveActionSheet.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailUiModel.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt`

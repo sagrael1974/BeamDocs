@@ -113,6 +113,7 @@ fun SignDocumentRoute(
                 SignDocumentEvent.NavigateBack -> onNavigateBack()
                 is SignDocumentEvent.NavigateToSignedDocument -> onNavigateToSignedDocument(event.documentId)
                 is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
+                is SignDocumentEvent.ShowSuccess -> snackbarHostState.showSnackbar(event.message)
             }
         }
     }

@@ -59,6 +59,7 @@ fun DocumentsRoute(
     onNavigateToPostScanReview: (Long) -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
+    onNavigateToSignDocument: (Long) -> Unit,
     viewModel: DocumentsViewModel = hiltViewModel(),
     scanViewModel: ScanViewModel = hiltViewModel()
 ) {
@@ -131,8 +132,26 @@ fun DocumentsRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
+                is DocumentsEvent.DocumentsPendingDeletion -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val message = context.resources.getQuantityString(
+                        R.plurals.documents_deleted,
+                        event.ids.size,
+                        event.ids.size
+                    )
+                    val result = snackbarHostState.showSnackbar(
+                        message = message,
+                        actionLabel = context.getString(R.string.undo),
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onAction(DocumentsAction.UndoDelete(event.ids))
+                    } else if (result == SnackbarResult.Dismissed) {
+                        viewModel.onAction(DocumentsAction.ConfirmDelete(event.ids))
+                    }
+                }
                 is DocumentsEvent.DocumentDeleted -> {
-                    snackbarHostState.showSnackbar(context.getString(R.string.document_deleted))
+                    // Kept for older events; the undo flow handles current deletions.
                 }
                 is DocumentsEvent.DocumentsMoved -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -180,6 +199,12 @@ fun DocumentsRoute(
                         onNavigateToPaywall("folder_limit")
                     }
                 }
+                is DocumentsEvent.NavigateToSignDocument -> {
+                    onNavigateToSignDocument(event.documentId)
+                }
+                is DocumentsEvent.NavigateToPaywall -> {
+                    onNavigateToPaywall(event.source)
+                }
                 else -> Unit
             }
         }
@@ -213,7 +238,15 @@ fun DocumentsRoute(
                 }
                 is DocumentsAction.ScanClick -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    scanViewModel.startScan(context as Activity, scanLauncher)
+                    scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature = false)
+                }
+                is DocumentsAction.ScanToSignClick -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (isPro) {
+                        scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature = true)
+                    } else {
+                        onNavigateToPaywall("pdf_signature")
+                    }
                 }
                 is DocumentsAction.ImportPdfClick -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -309,8 +342,8 @@ fun DocumentsScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onAction: (DocumentsAction) -> Unit
 ) {
-    var deleteTargetId by remember { mutableStateOf<Long?>(null) }
-    var confirmDeleteSelected by remember { mutableStateOf(false) }
+
+
     var showSortDialog by remember { mutableStateOf(false) }
     var showMoveDialog by remember { mutableStateOf(false) }
     var showAddSheet by remember { mutableStateOf(false) }
@@ -324,7 +357,7 @@ fun DocumentsScreen(
                     selectedCount = selectedIds.size,
                     onClearSelection = { onAction(DocumentsAction.ClearSelection) },
                     onMoveClick = { showMoveDialog = true },
-                    onDeleteClick = { confirmDeleteSelected = true }
+                    onDeleteClick = { onAction(DocumentsAction.DeleteSelected) }
                 )
             } else {
                 TopAppBar(
@@ -450,8 +483,10 @@ fun DocumentsScreen(
                                 documents = state.documents,
                                 isPro = isPro,
                                 selectedIds = selectedIds,
+                                searchQuery = searchQuery,
+                                showProOcrHint = state.showProOcrHint,
                                 onAction = onAction,
-                                onRequestDelete = { deleteTargetId = it },
+                                onRequestDelete = { onAction(DocumentsAction.DeleteClick(it)) },
                                 showNextStepHint = folders.isEmpty() &&
                                     state.documents.isNotEmpty() &&
                                     searchQuery.isEmpty() &&
@@ -480,6 +515,10 @@ fun DocumentsScreen(
                         showAddSheet = false
                         onAction(DocumentsAction.ScanClick)
                     },
+                    onScanToSign = {
+                        showAddSheet = false
+                        onAction(DocumentsAction.ScanToSignClick)
+                    },
                     onImportPdf = {
                         showAddSheet = false
                         onAction(DocumentsAction.ImportPdfClick)
@@ -505,25 +544,9 @@ fun DocumentsScreen(
         }
     }
 
-    deleteTargetId?.let { id ->
-        DeleteConfirmDialog(
-            onConfirm = {
-                onAction(DocumentsAction.DeleteClick(id))
-                deleteTargetId = null
-            },
-            onDismiss = { deleteTargetId = null }
-        )
-    }
 
-    if (confirmDeleteSelected) {
-        DeleteConfirmDialog(
-            onConfirm = {
-                onAction(DocumentsAction.DeleteSelected)
-                confirmDeleteSelected = false
-            },
-            onDismiss = { confirmDeleteSelected = false }
-        )
-    }
+
+
 
     if (showSortDialog) {
         SortDialog(
@@ -578,6 +601,8 @@ private fun DocumentsList(
     documents: List<DocumentUiModel>,
     isPro: Boolean,
     selectedIds: Set<Long>,
+    searchQuery: String,
+    showProOcrHint: Boolean,
     onAction: (DocumentsAction) -> Unit,
     onRequestDelete: (Long) -> Unit,
     showNextStepHint: Boolean,
@@ -590,7 +615,11 @@ private fun DocumentsList(
     ) {
         if (documents.isEmpty()) {
             item {
-                FilteredEmptyState()
+                FilteredEmptyState(
+                    query = searchQuery,
+                    showProOcrHint = showProOcrHint,
+                    onClearSearch = { onAction(DocumentsAction.SearchQueryChanged("")) }
+                )
             }
         }
 
@@ -611,6 +640,7 @@ private fun DocumentsList(
                 onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
                 onDeleteClick = { onRequestDelete(doc.id) },
                 onShareClick = { onAction(DocumentsAction.ShareClick(doc)) },
+                onAction = onAction,
                 modifier = Modifier.padding(horizontal = 16.dp).animateItem()
             )
         }
@@ -707,6 +737,7 @@ private fun DocumentCard(
     onLongClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onShareClick: () -> Unit,
+    onAction: (DocumentsAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -760,6 +791,21 @@ private fun DocumentCard(
                         )
                     }
                 }
+                if (document.requiresSignature && !document.isSignedCopy && !isSelected) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = CircleShape,
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Draw,
+                            contentDescription = null,
+                            modifier = Modifier.padding(3.dp),
+                            tint = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
             }
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -792,6 +838,33 @@ private fun DocumentCard(
                         )
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                        if (!document.isSignedCopy) {
+                            if (document.requiresSignature) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_sign_now)) },
+                                    onClick = { showMenu = false; onAction(DocumentsAction.SignNow(document.id)) },
+                                    leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_remove_to_sign)) },
+                                    onClick = { showMenu = false; onAction(DocumentsAction.RemoveRequiresSignature(document.id)) },
+                                    leadingIcon = { Icon(Icons.Default.EditOff, contentDescription = null) }
+                                )
+                            } else {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_sign_now)) },
+                                    onClick = { showMenu = false; onAction(DocumentsAction.SignNow(document.id)) },
+                                    leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_mark_to_sign)) },
+                                    onClick = { showMenu = false; onAction(DocumentsAction.MarkRequiresSignature(document.id)) },
+                                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                                )
+                            }
+                            Divider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp)
+                        }
+
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_share)) },
                             onClick = { showMenu = false; onShareClick() },
@@ -928,6 +1001,7 @@ private fun AddDocumentSheet(
     remainingScanPages: Int,
     scanPageLimit: Int,
     onScan: () -> Unit,
+    onScanToSign: () -> Unit,
     onImportPdf: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -955,6 +1029,12 @@ private fun AddDocumentSheet(
                 title = stringResource(R.string.scan_paper_document),
                 subtitle = stringResource(R.string.scan_paper_document_hint),
                 onClick = onScan
+            )
+            AddDocumentActionRow(
+                icon = Icons.Default.Draw,
+                title = stringResource(R.string.action_sign_now),
+                subtitle = stringResource(R.string.scan_to_sign_hint),
+                onClick = onScanToSign
             )
             AddDocumentActionRow(
                 icon = Icons.Default.Description,
@@ -1245,7 +1325,11 @@ private fun FolderFilterChip(
 
 
 @Composable
-private fun FilteredEmptyState() {
+private fun FilteredEmptyState(
+    query: String,
+    showProOcrHint: Boolean,
+    onClearSearch: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1260,12 +1344,52 @@ private fun FilteredEmptyState() {
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
         )
         Spacer(Modifier.height(16.dp))
+
+        val emptyText = if (query.isNotBlank()) {
+            stringResource(R.string.search_empty_for_query, query)
+        } else {
+            stringResource(R.string.filtered_empty_message)
+        }
+
         Text(
-            text = stringResource(R.string.filtered_empty_message),
+            text = emptyText,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             textAlign = TextAlign.Center
         )
+
+        if (query.isNotBlank()) {
+            Spacer(Modifier.height(16.dp))
+            TextButton(onClick = onClearSearch) {
+                Text(stringResource(R.string.clear_search))
+            }
+        }
+
+        if (showProOcrHint) {
+            Spacer(Modifier.height(16.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.ocr_search_pro_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
     }
 }
 

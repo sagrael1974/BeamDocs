@@ -99,6 +99,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         )
     }
 
+    @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
     override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> {
         val tokens = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         

@@ -76,4 +76,10 @@ abstract class RepositoryModule {
     abstract fun bindFoldersRepository(
         impl: FoldersRepositoryImpl
     ): FoldersRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindStringResourceProvider(
+        impl: com.rafaelpaula.beamdocs.core.common.StringResourceProviderImpl
+    ): com.rafaelpaula.beamdocs.core.common.StringResourceProvider
 }

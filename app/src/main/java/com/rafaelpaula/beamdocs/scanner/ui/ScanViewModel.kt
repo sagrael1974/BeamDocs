@@ -73,15 +73,21 @@ class ScanViewModel @Inject constructor(
     val uiState: StateFlow<ScanUiState> = _uiState.asStateFlow()
 
     private var currentFlowId: String = ""
+    private var scanRequiresSignature: Boolean = false
 
     /** Start the ML Kit scanner flow. */
-    fun startScan(activity: Activity, launcher: ActivityResultLauncher<IntentSenderRequest>) {
+    fun startScan(
+        activity: Activity,
+        launcher: ActivityResultLauncher<IntentSenderRequest>,
+        requiresSignature: Boolean = false
+    ) {
         if (!isProUnlocked && scanQuota.remainingPages <= 0) {
             analytics.trackPdfSaveFailed(currentFlowId, "free_monthly_page_limit_exceeded")
             _uiState.value = ScanUiState.Error("ERROR_FREE_PAGE_LIMIT")
             return
         }
         currentFlowId = UUID.randomUUID().toString()
+        scanRequiresSignature = requiresSignature
         analytics.trackScanStarted(currentFlowId)
         _uiState.value = ScanUiState.Scanning
         val pageLimit = if (isProUnlocked) 30 else scanQuota.remainingPages.coerceAtLeast(1)
@@ -119,12 +125,19 @@ class ScanViewModel @Inject constructor(
             }
 
             val defaultName = pdfFileManager.generateFileName(isProUnlocked).removeSuffix(".pdf")
-            saveDocument(defaultName, scanSuccess.pdfUri, scanSuccess.pageCount, SOURCE_TYPE_SCAN)
+            saveDocument(
+                name = defaultName,
+                uri = scanSuccess.pdfUri,
+                pageCount = scanSuccess.pageCount,
+                sourceType = SOURCE_TYPE_SCAN,
+                requiresSignature = scanRequiresSignature
+            )
         }
     }
 
     fun importPdf(uri: Uri) {
         currentFlowId = UUID.randomUUID().toString()
+        scanRequiresSignature = false
         viewModelScope.launch {
             val displayName = resolveDisplayName(uri)
                 ?: pdfFileManager.generateFileName(isProUnlocked)
@@ -133,6 +146,7 @@ class ScanViewModel @Inject constructor(
                 uri = uri,
                 pageCount = null,
                 sourceType = SOURCE_TYPE_IMPORT,
+                requiresSignature = false,
                 successState = { id -> ScanUiState.ImportSuccess(id) }
             )
         }
@@ -143,6 +157,7 @@ class ScanViewModel @Inject constructor(
         uri: Uri,
         pageCount: Int?,
         sourceType: String,
+        requiresSignature: Boolean,
         successState: (Long) -> ScanUiState = { id -> ScanUiState.Success(id) }
     ) {
         _uiState.value = ScanUiState.Saving
@@ -172,6 +187,7 @@ class ScanViewModel @Inject constructor(
                 fileUri = savedPath,
                 thumbnailUri = thumbnailPath,
                 pageCount = resolvedPageCount,
+                requiresSignature = requiresSignature,
                 sourceType = sourceType
             )
         } catch (e: Exception) {

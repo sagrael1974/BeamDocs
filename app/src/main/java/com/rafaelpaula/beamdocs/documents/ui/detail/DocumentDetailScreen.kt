@@ -176,6 +176,42 @@ fun DocumentDetailScreen(
                         )
                     }
                 },
+                actions = {
+                    val doc = (uiState as? DocumentDetailUiState.Success)?.document
+                    if (doc != null && !doc.isSignedCopy) {
+                        var showMenu by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton(onClick = { showMenu = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = null)
+                            }
+                            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                                if (doc.requiresSignature) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_sign_now)) },
+                                        onClick = { showMenu = false; onAction(DocumentDetailAction.SignClick) },
+                                        leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_remove_to_sign)) },
+                                        onClick = { showMenu = false; onAction(DocumentDetailAction.RemoveRequiresSignature) },
+                                        leadingIcon = { Icon(Icons.Default.EditOff, contentDescription = null) }
+                                    )
+                                } else {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.sign_document_action)) },
+                                        onClick = { showMenu = false; onAction(DocumentDetailAction.SignClick) },
+                                        leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_mark_to_sign)) },
+                                        onClick = { showMenu = false; onAction(DocumentDetailAction.MarkRequiresSignature) },
+                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
