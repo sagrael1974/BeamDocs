@@ -269,8 +269,8 @@
     <string name="error_scanner_unavailable">La numérisation de documents n’est pas disponible sur cet appareil.</string>
     <string name="cd_add_document">Ajouter un document</string>
     <string name="add_document_title">Ajouter un document</string>
-    <string name="scan_paper_document">Scanner un document papier</string>
-    <string name="scan_paper_document_hint">Capturez le papier et enregistrez-le en PDF local.</string>
+    <string name="scan_paper_document">Scanner un document</string>
+    <string name="scan_paper_document_hint">Capturez un document et enregistrez-le en PDF local.</string>
     <string name="import_pdf">Importer un PDF</string>
     <string name="import_pdf_hint">Choisissez un PDF existant et gardez une copie locale.</string>
     <string name="scan_pages_remaining">%1$d pages gratuites restantes sur %2$d ce mois-ci</string>

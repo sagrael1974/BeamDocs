@@ -269,8 +269,8 @@
     <string name="error_scanner_unavailable">A digitalização de documentos não está disponível neste dispositivo.</string>
     <string name="cd_add_document">Adicionar documento</string>
     <string name="add_document_title">Adicionar documento</string>
-    <string name="scan_paper_document">Digitalizar documento em papel</string>
-    <string name="scan_paper_document_hint">Capture papel e salve como PDF local.</string>
+    <string name="scan_paper_document">Digitalizar documento</string>
+    <string name="scan_paper_document_hint">Capture um documento e salve como PDF local.</string>
     <string name="import_pdf">Importar PDF</string>
     <string name="import_pdf_hint">Escolha um PDF existente e mantenha uma cópia local.</string>
     <string name="scan_pages_remaining">Restam %1$d de %2$d páginas grátis este mês</string>

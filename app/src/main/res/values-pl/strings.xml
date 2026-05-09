@@ -281,8 +281,8 @@
     <string name="error_scanner_unavailable">Skanowanie dokumentów nie jest dostępne na tym urządzeniu.</string>
     <string name="cd_add_document">Dodaj dokument</string>
     <string name="add_document_title">Dodaj dokument</string>
-    <string name="scan_paper_document">Skanuj dokument papierowy</string>
-    <string name="scan_paper_document_hint">Zeskanuj papier i zapisz go jako lokalny PDF.</string>
+    <string name="scan_paper_document">Skanuj dokument</string>
+    <string name="scan_paper_document_hint">Zeskanuj dokument i zapisz go jako lokalny PDF.</string>
     <string name="import_pdf">Importuj PDF</string>
     <string name="import_pdf_hint">Wybierz istniejący PDF i zachowaj lokalną kopię.</string>
     <string name="scan_pages_remaining">Pozostało %1$d z %2$d darmowych stron skanowania w tym miesiącu</string>

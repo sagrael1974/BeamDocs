@@ -269,8 +269,8 @@
     <string name="error_scanner_unavailable">El escaneo de documentos no está disponible en este dispositivo.</string>
     <string name="cd_add_document">Añadir documento</string>
     <string name="add_document_title">Añadir documento</string>
-    <string name="scan_paper_document">Escanear documento en papel</string>
-    <string name="scan_paper_document_hint">Captura papel y guárdalo como PDF local.</string>
+    <string name="scan_paper_document">Escanear documento</string>
+    <string name="scan_paper_document_hint">Captura un documento y guárdalo como PDF local.</string>
     <string name="import_pdf">Importar PDF</string>
     <string name="import_pdf_hint">Elige un PDF existente y guarda una copia local.</string>
     <string name="scan_pages_remaining">Quedan %1$d de %2$d páginas gratis este mes</string>

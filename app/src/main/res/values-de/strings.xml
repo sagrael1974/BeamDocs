@@ -274,8 +274,8 @@
     <string name="error_scanner_unavailable">Dokumentenscannen ist auf diesem Gerät nicht verfügbar.</string>
     <string name="cd_add_document">Dokument hinzufügen</string>
     <string name="add_document_title">Dokument hinzufügen</string>
-    <string name="scan_paper_document">Papierdokument scannen</string>
-    <string name="scan_paper_document_hint">Papier erfassen und als lokale PDF speichern.</string>
+    <string name="scan_paper_document">Dokument scannen</string>
+    <string name="scan_paper_document_hint">Dokument erfassen und als lokale PDF speichern.</string>
     <string name="import_pdf">PDF importieren</string>
     <string name="import_pdf_hint">Bestehende PDF auswählen und lokal kopieren.</string>
     <string name="scan_pages_remaining">%1$d von %2$d kostenlosen Scan-Seiten in diesem Monat übrig</string>

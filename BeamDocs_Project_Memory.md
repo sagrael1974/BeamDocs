@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-07
+Last updated: 2026-05-09
 
 ## What BeamDocs Is
 
@@ -128,6 +128,24 @@ Recent detail UX decisions:
 - top app bar should not repeat the document name; keep the back button and show the actual name in the content heading
 - PDF preview should be relatively large
 - do not show `Sign document` on already signed copies
+- action hierarchy should stay context-first: sign required documents show `Sign document` as the primary action; other documents show `Open PDF` as primary
+- secondary actions such as share and rename should be visually quieter
+- delete should stay visually separated as a destructive action with confirmation
+
+### Settings
+
+Settings should feel like a quiet productivity settings surface, not a legacy preference list.
+
+Current expectations:
+- theme selection uses a Material 3 bottom sheet with preview cards for System / Light / Dark
+- language selection uses a scrollable bottom sheet, not a long AlertDialog
+- settings rows use clear touch targets, icon surfaces, and stronger text hierarchy
+- language changes must continue using stable language tags and Android app locales
+- do not tie app behavior to localized labels
+
+Recent settings UX decisions:
+- long lists such as language selection should be sheet-based and scrollable on smaller phones
+- German UI is an important manual QA target because labels are longer
 
 ### PDF Signatures
 
@@ -238,6 +256,17 @@ Recent work included:
 - added document metadata for `requiresSignature`, `signatureSourceDocumentId`, and `sourceType`
 - added "requires signature" review flow with `Sign now` and `Save and sign later`
 - added list/detail "To sign" status behavior so signature actions are task-specific instead of shown as primary actions on every PDF
+- completed first core-flow design upgrade from the UI modernization audit
+- changed document list sort from AlertDialog to a Material 3 bottom sheet
+- changed main list FAB to an extended primary action and kept add-source choices in a sheet
+- simplified document cards so title, metadata and status chips have clearer hierarchy
+- moved list-card delete and multi-select delete behind confirmation instead of immediate deletion
+- made document detail action hierarchy context-aware: sign-needed documents prioritize signing; other documents prioritize opening the PDF
+- added more explanatory OCR status body copy for the detail screen across locale files
+- simplified scan action labels from "Scan paper document" / "Skanuj dokument papierowy" / "Papierdokument scannen" to "Scan document" / "Skanuj dokument" / "Dokument scannen"
+- modernized Settings theme and language selection with bottom sheets
+- added theme preview cards and a scrollable language selector sheet
+- visually refreshed Settings rows with larger touch targets and icon surfaces
 
 Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
@@ -257,6 +286,7 @@ Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/signatures/data/PdfSigningRepository.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentViewModel.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsScreen.kt`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values-pl/strings.xml`
 - `app/src/main/res/values-de/strings.xml`
@@ -268,10 +298,10 @@ Important files:
 
 ## GitHub Sync Notes
 
-As of 2026-05-07:
+As of 2026-05-09:
 - branch: `codex/smart-organization-home-polish`
-- pushed commit: `7b53fef Add local PDF signature flow`
-- later local changes after that push include translation completion, underscore display/name changes, scan rename-popup removal, and detail top-bar cleanup
+- latest pushed commit before the current local Settings/string changes: `91a1b5c Polish core document flow and website`
+- local changes after that push include simplified scan labels and Settings redesign
 - `gh` CLI was not available in the local terminal, so no PR was created from Codex
 - local QA artifacts such as `qa-home.png`, `qa-settings.xml`, etc. are test screenshots/UI dumps and should not be committed unless explicitly requested
 - `.idea/misc.xml` was left uncommitted and should be treated as unrelated local IDE state unless the user asks otherwise
@@ -290,9 +320,12 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
 
 ## Open Product Notes
 
-Future work ideas:
-- visually verify post-scan review on device/emulator
-- refine paywall spacing on smaller phones
-- consider a migration/cleanup for empty duplicate folders created before the language-folder fix
-- consider moving Smart card composables into reusable shared UI to avoid duplication between detail and post-scan review
-- consider better UX for empty folders and folder deletion
+Modernization audit follow-up queue:
+- OCR recovery flow: make failed/empty OCR states more actionable with clear next steps such as retry OCR, rescan, or continue manually
+- Search and organization: expand search toward OCR text, categories and suggestions; consider tags or richer retrieval later
+- Signature flow modernization: consider draw signature, saved/draw/scan/photo source choices, initials/date/text annotations, and better signature edit controls
+- Paywall polish: visually verify spacing and hierarchy on smaller phones after the Free/Pro comparison expansion
+- Adaptive layouts: consider list/detail split layouts for tablets and foldables
+- Material 3 system polish: consider dynamic color, stronger surface-container roles and motion after the current core screens settle
+- Folder cleanup: consider migration/cleanup for empty duplicate folders created before the language-folder fix
+- Smart UI reuse: consider moving Smart card composables into reusable shared UI to avoid duplication between detail and post-scan review

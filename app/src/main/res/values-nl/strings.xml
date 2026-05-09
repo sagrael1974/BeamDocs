@@ -269,8 +269,8 @@
     <string name="error_scanner_unavailable">Documenten scannen is niet beschikbaar op dit apparaat.</string>
     <string name="cd_add_document">Document toevoegen</string>
     <string name="add_document_title">Document toevoegen</string>
-    <string name="scan_paper_document">Papieren document scannen</string>
-    <string name="scan_paper_document_hint">Leg papier vast en sla het lokaal op als PDF.</string>
+    <string name="scan_paper_document">Document scannen</string>
+    <string name="scan_paper_document_hint">Leg een document vast en sla het lokaal op als PDF.</string>
     <string name="import_pdf">PDF importeren</string>
     <string name="import_pdf_hint">Kies een bestaande PDF en bewaar een lokale kopie.</string>
     <string name="scan_pages_remaining">%1$d van %2$d gratis scanpagina’s over deze maand</string>
