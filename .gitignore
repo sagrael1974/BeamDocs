@@ -27,3 +27,10 @@ beamdocs-keystore
  
 # Kotlin logs
 .kotlin/
+
+# Local QA / scratch artifacts (screenshots, view dumps, ad-hoc helper scripts,
+# research notes). Keep these out of the repo so `git status` stays focused on
+# real product changes. Use `git add -f <path>` if a file ever needs to land.
+/qa-*
+/*.py
+/deep-research-report.md
