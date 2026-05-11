@@ -82,6 +82,10 @@
     <string name="error_load_failed">Nie udało się załadować dokumentów.</string>
     <string name="error_rename_failed">Nie udało się zmienić nazwy dokumentu.</string>
     <string name="error_delete_failed">Nie udało się usunąć dokumentu.</string>
+    <string name="error_share_no_app">Nie znaleziono aplikacji do udostępnienia pliku.</string>
+    <string name="error_apply_suggestion_failed">Nie udało się zastosować sugestii.</string>
+    <string name="error_save_changes_failed">Nie udało się zapisać zmian.</string>
+    <string name="error_move_failed">Nie udało się przenieść dokumentu.</string>
     <string name="error_pro_limit_reached">Skanowanie wielostronicowe to funkcja PRO. Przejdź na PRO, aby skanować więcej stron.</string>
 
     <!-- Content Descriptions (Accessibility) -->
@@ -93,6 +97,8 @@
     <string name="cd_clear_selection">Wyczyść zaznaczenie</string>
     <string name="cd_move_to_folder">Przenieś do folderu lub utwórz folder</string>
     <string name="cd_delete_selected">Usuń zaznaczone dokumenty</string>
+    <string name="cd_paywall_close">Zamknij ekran subskrypcji</string>
+    <string name="cd_search_clear">Wyczyść wyszukiwanie</string>
 
     <!-- Settings -->
     <string name="settings">Ustawienia</string>

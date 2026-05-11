@@ -68,6 +68,10 @@
     <string name="error_load_failed">Could not load documents.</string>
     <string name="error_rename_failed">Could not rename the document.</string>
     <string name="error_delete_failed">Could not delete the document.</string>
+    <string name="error_share_no_app">Could not find an app to share the file.</string>
+    <string name="error_apply_suggestion_failed">Could not apply the suggestion.</string>
+    <string name="error_save_changes_failed">Could not save changes.</string>
+    <string name="error_move_failed">Could not move the document.</string>
     <string name="error_pro_limit_reached">Multi-page scanning is a PRO feature. Upgrade to scan more pages.</string>
     <string name="error_free_page_limit_reached">You used all 20 free scan pages for this month.</string>
     <string name="error_scanner_unavailable">Document scanning is not available on this device.</string>
@@ -82,6 +86,8 @@
     <string name="cd_clear_selection">Clear selection</string>
     <string name="cd_move_to_folder">Move to folder or create folder</string>
     <string name="cd_delete_selected">Delete selected documents</string>
+    <string name="cd_paywall_close">Close paywall</string>
+    <string name="cd_search_clear">Clear search</string>
 
     <!-- FileProvider authority (not translated) -->
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>

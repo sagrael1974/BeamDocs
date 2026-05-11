@@ -59,6 +59,10 @@
     <string name="error_load_failed">Dokumente konnten nicht geladen werden.</string>
     <string name="error_rename_failed">Das Dokument konnte nicht umbenannt werden.</string>
     <string name="error_delete_failed">Das Dokument konnte nicht gelöscht werden.</string>
+    <string name="error_share_no_app">Keine App zum Teilen der Datei gefunden.</string>
+    <string name="error_apply_suggestion_failed">Vorschlag konnte nicht angewendet werden.</string>
+    <string name="error_save_changes_failed">Änderungen konnten nicht gespeichert werden.</string>
+    <string name="error_move_failed">Das Dokument konnte nicht verschoben werden.</string>
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Dokumenten-Vorschau</string>
@@ -69,6 +73,8 @@
     <string name="cd_clear_selection">Auswahl aufheben</string>
     <string name="cd_move_to_folder">In Ordner verschieben oder Ordner erstellen</string>
     <string name="cd_delete_selected">Ausgewählte Dokumente löschen</string>
+    <string name="cd_paywall_close">Paywall schließen</string>
+    <string name="cd_search_clear">Suche leeren</string>
 
     <!-- Settings -->
     <string name="settings">Einstellungen</string>

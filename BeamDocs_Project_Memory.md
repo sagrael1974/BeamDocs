@@ -293,12 +293,15 @@ Recent work included:
 - added `QuickFilter` model and `QuickFilterTest` for filter behavior coverage
 - improved filtered empty-state reset flow to clear both views and quick filters
 - switched multi-select move flow from dialog to Material 3 bottom sheet in `MoveToFolderDialog`
+- NOTE: the bottom sticky bulk action bar (Move / Share / Delete / Mark to sign) from the masterplan is still pending — current multi-select actions remain in `SelectionTopAppBar`; only the move target picker uses a bottom sheet
 - updated PostScanReview 2.0 with source-aware title (`Review PDF` for imports) and automatic smart prefill with inline undo
 - finished Detail 2.0 polish by adding OCR copy action and a stronger signed/to-sign status badge near metadata
 - improved signature source panel with explicit "Use saved signature" action and state handling
 - added contextual paywall hint chip in `PaywallScreen` based on `PaywallSource`
 - completed new locale keys across EN, PL, DE, ES, FR, IT, NL, PT for quick filters, post-scan PDF title, smart prefill, OCR copy, saved signature CTA, and paywall context copy
 - added regression-oriented tests for `FeatureManager` policy behavior and `ScanError` mapping
+- removed remaining hardcoded Polish strings from `DocumentDetailViewModel` by converting `DocumentDetailEvent.ShowError` to carry `@StringRes` ids; new error strings `error_share_no_app`, `error_apply_suggestion_failed`, `error_save_changes_failed`, `error_move_failed` added for all locales
+- added accessibility string resources `cd_paywall_close` and `cd_search_clear` and replaced the hardcoded `"Close"` content description in `PaywallScreen`
 
 Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`

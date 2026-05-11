@@ -160,7 +160,6 @@ fun DocumentsScreen(
                         EmptyContent(onScanClick = { showAddSheet = true })
                     is DocumentsUiState.Success ->
                         Column(modifier = Modifier.fillMaxSize()) {
-                            // Integrated Search Bar
                             OutlinedTextField(
                                 value = searchQuery,
                                 onValueChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
@@ -168,7 +167,30 @@ fun DocumentsScreen(
                                     .fillMaxWidth()
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                                 placeholder = { Text(stringResource(R.string.search_documents_pro)) },
-                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Search,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                trailingIcon = {
+                                    AnimatedVisibility(
+                                        visible = searchQuery.isNotEmpty(),
+                                        enter = fadeIn() + scaleIn(),
+                                        exit = fadeOut() + scaleOut()
+                                    ) {
+                                        IconButton(
+                                            onClick = { onAction(DocumentsAction.SearchQueryChanged("")) }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = stringResource(R.string.cd_search_clear),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                },
                                 shape = RoundedCornerShape(16.dp),
                                 colors = TextFieldDefaults.colors(
                                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,

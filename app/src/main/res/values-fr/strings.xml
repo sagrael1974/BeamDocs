@@ -77,6 +77,10 @@
     <string name="error_load_failed">Impossible de charger les documents.</string>
     <string name="error_rename_failed">Impossible de renommer le document.</string>
     <string name="error_delete_failed">Impossible de supprimer le document.</string>
+    <string name="error_share_no_app">Aucune application trouvée pour partager le fichier.</string>
+    <string name="error_apply_suggestion_failed">Impossible d\'appliquer la suggestion.</string>
+    <string name="error_save_changes_failed">Impossible d\'enregistrer les modifications.</string>
+    <string name="error_move_failed">Impossible de déplacer le document.</string>
     <string name="error_pro_limit_reached">Le scan multipage est une fonction PRO. Passez Ã  PRO pour scanner plus de pages.</string>
 
     <!-- Content Descriptions (Accessibility) -->
@@ -191,6 +195,8 @@
     <string name="cd_clear_selection">Effacer la sÃ©lection</string>
     <string name="cd_move_to_folder">DÃ©placer vers le dossier</string>
     <string name="cd_delete_selected">Supprimer les documents sÃ©lectionnÃ©s</string>
+    <string name="cd_paywall_close">Fermer l\'Ã©cran d\'abonnement</string>
+    <string name="cd_search_clear">Effacer la recherche</string>
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
     <string name="account">Compte</string>
     <string name="upgrade_to_pro_desc">DÃ©bloquez les scans multipages et Smart Organization</string>

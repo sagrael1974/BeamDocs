@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -151,7 +152,7 @@ class DocumentDetailViewModel @Inject constructor(
     fun onShareFailed(errorType: String) {
         analytics.trackShareFailed(flowId, errorType)
         errorTracker.logNonFatal(Exception("Share failed: $errorType"), "share_failed")
-        _events.trySend(DocumentDetailEvent.ShowError("Nie znaleziono aplikacji do udostępnienia pliku."))
+        _events.trySend(DocumentDetailEvent.ShowError(R.string.error_share_no_app))
     }
 
     private fun toggleSignature(enabled: Boolean) {
@@ -173,7 +174,7 @@ class DocumentDetailViewModel @Inject constructor(
                 loadDocument(doc.id)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "rename_document_failed")
-                _events.send(DocumentDetailEvent.ShowError("Nie udało się zmienić nazwy."))
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_rename_failed))
             }
         }
     }
@@ -198,7 +199,7 @@ class DocumentDetailViewModel @Inject constructor(
                 _events.send(DocumentDetailEvent.SmartSuggestionApplied)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "apply_smart_suggestion_failed")
-                _events.send(DocumentDetailEvent.ShowError("Nie udało się zastosować sugestii."))
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_apply_suggestion_failed))
             }
         }
     }
@@ -237,7 +238,7 @@ class DocumentDetailViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "post_scan_review_save_failed")
-                _events.send(DocumentDetailEvent.ShowError("Nie udało się zapisać zmian."))
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
             }
         }
     }
@@ -251,7 +252,7 @@ class DocumentDetailViewModel @Inject constructor(
                 loadDocument(doc.id)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "detail_move_to_folder_failed")
-                _events.send(DocumentDetailEvent.ShowError("Nie udało się przenieść dokumentu."))
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_move_failed))
             }
         }
     }
@@ -305,7 +306,7 @@ class DocumentDetailViewModel @Inject constructor(
                 _events.send(DocumentDetailEvent.NavigateBack)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "delete_document_failed")
-                _events.send(DocumentDetailEvent.ShowError("Nie udało się usunąć dokumentu."))
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_delete_failed))
             }
         }
     }

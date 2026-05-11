@@ -94,7 +94,7 @@ fun DocumentDetailRoute(
                     onNavigateToPaywall(event.source)
 
                 is DocumentDetailEvent.ShowError ->
-                    snackbarHostState.showSnackbar(event.message)
+                    snackbarHostState.showSnackbar(context.getString(event.messageRes))
 
                 is DocumentDetailEvent.SmartSuggestionApplied ->
                     if (isReviewMode) onNavigateToDocuments()

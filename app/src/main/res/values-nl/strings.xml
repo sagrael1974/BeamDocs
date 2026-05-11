@@ -79,6 +79,10 @@
     <string name="error_load_failed">Kan documenten niet laden.</string>
     <string name="error_rename_failed">Kan het document niet hernoemen.</string>
     <string name="error_delete_failed">Kan het document niet verwijderen.</string>
+    <string name="error_share_no_app">Geen app gevonden om het bestand te delen.</string>
+    <string name="error_apply_suggestion_failed">Kan de suggestie niet toepassen.</string>
+    <string name="error_save_changes_failed">Kan de wijzigingen niet opslaan.</string>
+    <string name="error_move_failed">Kan het document niet verplaatsen.</string>
     <string name="error_pro_limit_reached">Scannen van meerdere pagina\'s is een PRO-functie. Upgrade naar PRO om meer pagina\'s te scannen.</string>
 
     <!-- Content Descriptions (Accessibility) -->
@@ -191,6 +195,8 @@
     <string name="cd_clear_selection">Selectie wissen</string>
     <string name="cd_move_to_folder">Naar map verplaatsen</string>
     <string name="cd_delete_selected">Geselecteerde documenten verwijderen</string>
+    <string name="cd_paywall_close">Abonnementsscherm sluiten</string>
+    <string name="cd_search_clear">Zoekopdracht wissen</string>
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
     <string name="account">Account</string>
     <string name="upgrade_to_pro_desc">Ontgrendel scans met meerdere paginaâ€™s en Smart Organization</string>

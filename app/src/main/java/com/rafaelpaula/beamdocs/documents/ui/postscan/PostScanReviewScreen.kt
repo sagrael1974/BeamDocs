@@ -169,7 +169,7 @@ fun PostScanReviewRoute(
                 }
                 is DocumentDetailEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentDetailEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
-                is DocumentDetailEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
+                is DocumentDetailEvent.ShowError -> snackbarHostState.showSnackbar(context.getString(event.messageRes))
                 else -> Unit
             }
         }
