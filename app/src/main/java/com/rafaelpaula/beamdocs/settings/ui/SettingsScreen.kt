@@ -43,6 +43,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.paywall.PaywallSource
 
 @Composable
 fun SettingsRoute(
@@ -65,7 +66,7 @@ fun SettingsRoute(
         onLanguageChanged = viewModel::setLanguage,
         onAnalyticsChanged = viewModel::setAnalyticsEnabled,
         onProStatusChanged = viewModel::setProStatus,
-        onUpgradeClick = { onNavigateToPaywall("settings") },
+        onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
         onPrivacyClick = onNavigateToPrivacy,
         onNavigateBack = onNavigateBack
     )

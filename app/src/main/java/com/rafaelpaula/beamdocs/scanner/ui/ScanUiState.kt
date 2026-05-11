@@ -7,5 +7,5 @@ sealed class ScanUiState {
     data class Success(val documentId: Long) : ScanUiState()
     data class ImportSuccess(val documentId: Long) : ScanUiState()
     data object Cancelled : ScanUiState()
-    data class Error(val message: String) : ScanUiState()
+    data class Error(val error: ScanError) : ScanUiState()
 }

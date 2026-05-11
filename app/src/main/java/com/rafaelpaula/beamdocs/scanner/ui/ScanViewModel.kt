@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.file.NotEnoughSpaceException
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
+import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
@@ -44,6 +45,7 @@ class ScanViewModel @Inject constructor(
     private val repository: DocumentsRepository,
     private val settingsRepository: SettingsRepository,
     private val purchaseManager: PurchaseManager,
+    private val featureManager: FeatureManager,
     private val workManager: WorkManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
@@ -83,18 +85,21 @@ class ScanViewModel @Inject constructor(
     ) {
         if (!isProUnlocked && scanQuota.remainingPages <= 0) {
             analytics.trackPdfSaveFailed(currentFlowId, "free_monthly_page_limit_exceeded")
-            _uiState.value = ScanUiState.Error("ERROR_FREE_PAGE_LIMIT")
+            _uiState.value = ScanUiState.Error(ScanError.FreePageLimitReached)
             return
         }
         currentFlowId = UUID.randomUUID().toString()
         scanRequiresSignature = requiresSignature
         analytics.trackScanStarted(currentFlowId)
         _uiState.value = ScanUiState.Scanning
-        val pageLimit = if (isProUnlocked) 30 else scanQuota.remainingPages.coerceAtLeast(1)
+        val pageLimit = featureManager.getScanPageLimitPerSession(
+            remainingPages = scanQuota.remainingPages,
+            isPro = isProUnlocked
+        )
         scannerClient.startScan(activity, launcher, pageLimit) { e ->
             analytics.trackPdfSaveFailed(currentFlowId, "intent_failed")
             errorTracker.logNonFatal(e, "scan_start_failed")
-            _uiState.value = ScanUiState.Error("ERROR_SCANNER_UNAVAILABLE")
+            _uiState.value = ScanUiState.Error(ScanError.ScannerUnavailable)
         }
     }
 
@@ -110,7 +115,7 @@ class ScanViewModel @Inject constructor(
                 } else {
                     analytics.trackPdfSaveFailed(currentFlowId, throwable.javaClass.simpleName)
                     errorTracker.logNonFatal(throwable, "scan_failed")
-                    _uiState.value = ScanUiState.Error("ERROR_SCAN_FAILED")
+                    _uiState.value = ScanUiState.Error(ScanError.ScanFailed)
                 }
                 return@launch
             }
@@ -120,7 +125,7 @@ class ScanViewModel @Inject constructor(
 
             if (!isProUnlocked && scanSuccess.pageCount > scanQuota.remainingPages) {
                 analytics.trackPdfSaveFailed(currentFlowId, "free_monthly_page_limit_exceeded")
-                _uiState.value = ScanUiState.Error("ERROR_FREE_PAGE_LIMIT")
+                _uiState.value = ScanUiState.Error(ScanError.FreePageLimitReached)
                 return@launch
             }
 
@@ -168,13 +173,13 @@ class ScanViewModel @Inject constructor(
             pdfFileManager.savePdf(uri, fileName)
         } catch (e: NotEnoughSpaceException) {
             analytics.trackPdfSaveFailed(currentFlowId, "no_storage")
-            _uiState.value = ScanUiState.Error("ERROR_NO_STORAGE")
+            _uiState.value = ScanUiState.Error(ScanError.NoStorage)
             return
         }
 
         if (savedPath == null) {
             analytics.trackPdfSaveFailed(currentFlowId, "save_io_error")
-            _uiState.value = ScanUiState.Error("ERROR_SAVE_FAILED")
+            _uiState.value = ScanUiState.Error(ScanError.SaveFailed)
             return
         }
 
@@ -193,7 +198,7 @@ class ScanViewModel @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Failed to save document to database")
             errorTracker.logNonFatal(e, "db_save_failed")
-            _uiState.value = ScanUiState.Error("ERROR_SAVE_FAILED")
+            _uiState.value = ScanUiState.Error(ScanError.SaveFailed)
             return
         }
 

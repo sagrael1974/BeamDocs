@@ -29,4 +29,3 @@ sealed class FolderException(message: String) : Exception(message) {
 }
 
 const val MAX_FOLDER_NAME_LENGTH = 32
-const val FREE_FOLDER_LIMIT = 3

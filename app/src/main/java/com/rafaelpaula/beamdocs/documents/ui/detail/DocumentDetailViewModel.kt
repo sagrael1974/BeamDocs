@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.data.worker.OcrWorker
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import java.io.File
 import javax.inject.Inject
 
@@ -31,6 +33,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val repository: DocumentsRepository,
     private val foldersRepository: FoldersRepository,
     private val workManager: WorkManager,
+    private val featureManager: FeatureManager,
     settingsRepository: SettingsRepository,
     purchaseManager: PurchaseManager,
     private val analytics: AnalyticsTracker,
@@ -98,10 +101,10 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.SignClick -> {
                 val doc = currentDoc() ?: return
-                if (isPro.value) {
+                if (canUsePdfSignatures()) {
                     _events.trySend(DocumentDetailEvent.NavigateToSignDocument(doc.id))
                 } else {
-                    _events.trySend(DocumentDetailEvent.NavigateToPaywall("pdf_signature"))
+                    _events.trySend(DocumentDetailEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
                 }
             }
 
@@ -224,10 +227,10 @@ class DocumentDetailViewModel @Inject constructor(
                 repository.updateRequiresSignature(doc.id, requiresSignature)
                 foldersRepository.recordFolderPreference(doc.category, folderId)
                 if (signNow) {
-                    if (isPro.value) {
+                    if (canUsePdfSignatures()) {
                         _events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
                     } else {
-                        _events.send(DocumentDetailEvent.NavigateToPaywall("pdf_signature"))
+                        _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
                     }
                 } else {
                     _events.send(DocumentDetailEvent.PostScanReviewSaved)
@@ -328,4 +331,8 @@ class DocumentDetailViewModel @Inject constructor(
 
     private fun currentDoc(): DocumentDetailUiModel? =
         (_uiState.value as? DocumentDetailUiState.Success)?.document
+
+    private fun canUsePdfSignatures(): Boolean {
+        return featureManager.isFeatureEnabled(FeatureManager.Feature.PDF_SIGNATURES, isPro.value)
+    }
 }

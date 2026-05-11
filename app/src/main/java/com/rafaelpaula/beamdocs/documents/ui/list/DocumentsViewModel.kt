@@ -7,13 +7,14 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
-import com.rafaelpaula.beamdocs.documents.domain.model.FREE_FOLDER_LIMIT
+import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -39,6 +40,7 @@ class DocumentsViewModel @Inject constructor(
     private val foldersRepository: FoldersRepository,
     private val settingsRepository: SettingsRepository,
     private val purchaseManager: PurchaseManager,
+    private val featureManager: FeatureManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
     private val stringResourceProvider: StringResourceProvider
@@ -62,9 +64,17 @@ class DocumentsViewModel @Inject constructor(
     val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
 
     fun setSortOrder(order: SortOrder) {
-        if (isPro.value) {
+        if (canUseAdvancedSort()) {
             _sortOrder.value = order
         }
+    }
+
+    fun canUseAdvancedSort(): Boolean {
+        return featureManager.isFeatureEnabled(FeatureManager.Feature.ADVANCED_SORT, isPro.value)
+    }
+
+    fun canUsePdfSignatures(): Boolean {
+        return featureManager.isFeatureEnabled(FeatureManager.Feature.PDF_SIGNATURES, isPro.value)
     }
 
     private val _searchQuery = MutableStateFlow("")
@@ -203,8 +213,8 @@ class DocumentsViewModel @Inject constructor(
     private fun signDocument(id: Long) {
         viewModelScope.launch {
             try {
-                if (!isPro.value) {
-                    _events.emit(DocumentsEvent.NavigateToPaywall("pdf_signature"))
+                if (!canUsePdfSignatures()) {
+                    _events.emit(DocumentsEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
                     return@launch
                 }
                 // Ensure it's marked as requiring signature before navigating
@@ -277,8 +287,12 @@ class DocumentsViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                if (!isPro.value && folders.value.size >= FREE_FOLDER_LIMIT) {
-                    _events.emit(DocumentsEvent.FolderLimitReached(FREE_FOLDER_LIMIT))
+                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
+                    _events.emit(
+                        DocumentsEvent.FolderLimitReached(
+                            featureManager.getCustomFolderLimit(isPro.value)
+                        )
+                    )
                     return@launch
                 }
 

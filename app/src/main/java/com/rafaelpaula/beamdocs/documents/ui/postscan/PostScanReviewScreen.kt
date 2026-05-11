@@ -86,8 +86,12 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
+import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
+import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
+import com.rafaelpaula.beamdocs.scanner.ui.toMessageRes
+import com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -136,23 +140,14 @@ fun PostScanReviewRoute(
                 onNavigateToPostScanReview(state.documentId)
             }
             is ScanUiState.Error -> {
-                val errorMessage = when (state.message) {
-                    "ERROR_NO_STORAGE" -> context.getString(R.string.error_no_storage)
-                    "ERROR_FREE_PAGE_LIMIT" -> context.getString(R.string.error_free_page_limit_reached)
-                    "ERROR_SCANNER_UNAVAILABLE" -> context.getString(R.string.error_scanner_unavailable)
-                    "ERROR_SAVE_FAILED" -> context.getString(R.string.error_save_failed)
-                    else -> context.getString(R.string.error_scan_failed)
-                }
+                val errorMessage = context.getString(state.error.toMessageRes())
                 val result = snackbarHostState.showSnackbar(
                     message = errorMessage,
-                    actionLabel = if (state.message == "ERROR_FREE_PAGE_LIMIT") {
-                        context.getString(R.string.upsell_snackbar_action)
-                    } else {
-                        null
-                    }
+                    actionLabel = state.error.toActionRes()?.let(context::getString)
                 )
-                if (result == SnackbarResult.ActionPerformed && state.message == "ERROR_FREE_PAGE_LIMIT") {
-                    onNavigateToPaywall("scan_page_limit")
+                val paywallSource = state.error.toPaywallSource()
+                if (result == SnackbarResult.ActionPerformed && paywallSource != null) {
+                    onNavigateToPaywall(paywallSource)
                 }
                 scanViewModel.resetState()
             }
@@ -196,7 +191,7 @@ fun PostScanReviewRoute(
             onRemoveSignatureStatus = { viewModel.onAction(DocumentDetailAction.RemoveRequiresSignature) },
             onDone = {
                 if (!isPro && scanCount == 3) {
-                    onNavigateToPaywall("third_scan_completed")
+                    onNavigateToPaywall(PaywallSource.THIRD_SCAN_COMPLETED)
                 } else {
                     onNavigateToDocuments()
                 }
@@ -204,7 +199,7 @@ fun PostScanReviewRoute(
             onDismiss = {
                 // Same as onDone if dismissed via drag or back
                 if (!isPro && scanCount == 3) {
-                    onNavigateToPaywall("third_scan_completed")
+                    onNavigateToPaywall(PaywallSource.THIRD_SCAN_COMPLETED)
                 } else {
                     onNavigateToDocuments()
                 }
