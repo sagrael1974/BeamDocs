@@ -5,17 +5,19 @@ package com.rafaelpaula.beamdocs.documents.ui.list
  * Screen emits actions → Route handles them.
  */
 sealed class DocumentsAction {
+    data object AddClick : DocumentsAction()
     data object ScanClick : DocumentsAction()
+    data object ScanToSignClick : DocumentsAction()
+    data object ImportPdfClick : DocumentsAction()
     data class DocumentClick(val id: Long) : DocumentsAction()
     data class DeleteClick(val id: Long) : DocumentsAction()
     data object SettingsClick : DocumentsAction()
     data object RetryClick : DocumentsAction()
     data class ShareClick(val document: DocumentUiModel) : DocumentsAction()
-    data class ConfirmRename(val name: String, val uri: android.net.Uri, val pageCount: Int) : DocumentsAction()
-    data object CancelScan : DocumentsAction()
     data object SortClick : DocumentsAction()
     data class ChangeSortOrder(val order: SortOrder) : DocumentsAction()
     data class SearchQueryChanged(val query: String) : DocumentsAction()
+    data class SetQuickFilter(val filter: QuickFilter?) : DocumentsAction()
     
     // Selection & Folders
     data class ToggleSelection(val id: Long) : DocumentsAction()
@@ -30,4 +32,12 @@ sealed class DocumentsAction {
     data class RequestDeleteFolder(val folder: com.rafaelpaula.beamdocs.documents.domain.model.FolderItem) : DocumentsAction()
     data class ConfirmDeleteFolder(val folderId: Long) : DocumentsAction()
     data class RenameFolder(val folderId: Long, val newName: String) : DocumentsAction()
+    data class UndoDelete(val ids: List<Long>) : DocumentsAction()
+    data class ConfirmDelete(val ids: List<Long>) : DocumentsAction()
+
+    // Signature
+    data class SignNow(val id: Long) : DocumentsAction()
+    data class ToggleSignature(val id: Long, val enabled: Boolean) : DocumentsAction()
+    data class MarkRequiresSignature(val id: Long) : DocumentsAction()
+    data class RemoveRequiresSignature(val id: Long) : DocumentsAction()
 }

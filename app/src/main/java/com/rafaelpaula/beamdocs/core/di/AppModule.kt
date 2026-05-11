@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
+import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -33,15 +34,19 @@ object DatabaseModule {
             AppDatabase.MIGRATION_1_2,
             AppDatabase.MIGRATION_2_3,
             AppDatabase.MIGRATION_3_4,
-            AppDatabase.MIGRATION_4_5
-        ).fallbackToDestructiveMigration()
-            .build()
+            AppDatabase.MIGRATION_4_5,
+            AppDatabase.MIGRATION_5_6,
+            AppDatabase.MIGRATION_6_7
+        ).build()
 
     @Provides
     fun provideDocumentsDao(db: AppDatabase): DocumentsDao = db.documentsDao()
 
     @Provides
     fun provideFolderDao(db: AppDatabase): FolderDao = db.folderDao()
+
+    @Provides
+    fun provideFolderPreferenceDao(db: AppDatabase): FolderPreferenceDao = db.folderPreferenceDao()
 
     @Provides
     @Singleton
@@ -70,4 +75,10 @@ abstract class RepositoryModule {
     abstract fun bindFoldersRepository(
         impl: FoldersRepositoryImpl
     ): FoldersRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindStringResourceProvider(
+        impl: com.rafaelpaula.beamdocs.core.common.StringResourceProviderImpl
+    ): com.rafaelpaula.beamdocs.core.common.StringResourceProvider
 }

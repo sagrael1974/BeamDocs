@@ -13,7 +13,10 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     ocrStatus = ocrStatus,
     folderId = folderId,
     category = category,
-    suggestedName = suggestedName
+    suggestedName = suggestedName,
+    requiresSignature = requiresSignature,
+    signatureSourceDocumentId = signatureSourceDocumentId,
+    sourceType = sourceType
 )
 
 fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
@@ -27,5 +30,8 @@ fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     ocrStatus = ocrStatus,
     folderId = folderId,
     category = category,
-    suggestedName = suggestedName
+    suggestedName = suggestedName,
+    requiresSignature = requiresSignature,
+    signatureSourceDocumentId = signatureSourceDocumentId,
+    sourceType = sourceType
 )

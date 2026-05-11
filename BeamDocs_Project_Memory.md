@@ -1,0 +1,583 @@
+# BeamDocs - project memory
+
+Last updated: 2026-05-11
+
+## What BeamDocs Is
+
+BeamDocs is a private, local-first Android PDF scanner for everyday documents:
+invoices, receipts, contracts, tax documents, notes and other paperwork.
+
+Core promise:
+- fast scan-to-PDF flow
+- private by default
+- OCR and organization happen locally
+- Free version stays useful
+- Pro version adds speed, scale and Smart Organization
+
+## Product Direction
+
+BeamDocs should feel like a practical document desk, not a marketing app.
+The main experience is the document list and scan flow.
+
+Important UX principle:
+- The user scans first, then quickly decides what to do with the scan.
+- Long-term document management happens later in detail.
+
+Current intended flow:
+
+```text
+Scan -> PostScanReviewScreen -> Save / Apply Smart Suggestion -> Documents list
+```
+
+The document detail screen is not the main post-scan decision screen anymore.
+It should behave as a maintenance panel.
+
+## Free vs Pro
+
+Free should include:
+- 20 scanned pages per month
+- up to 3 folders
+- manual document name
+- manual folder assignment
+- PDF import as a normal local document
+- marking a document as requiring a signature
+- local PDF storage
+- basic OCR/status visibility
+
+Pro should include:
+- unlimited scanned pages
+- multi-page PDFs
+- unlimited folders
+- local PDF signatures, including imported PDFs
+- Smart Organization
+- smart names
+- smart categories
+- smart folder suggestions
+- preferred folder memory
+- search and advanced sorting
+- local PDF signatures
+
+Paywall should clearly explain more than just "1 page vs unlimited pages".
+It currently compares Free and Pro with multiple feature bullets.
+
+## Current Important Screens
+
+### Documents List
+
+The list is the main home surface.
+
+Current expectations:
+- search bar at top
+- folder chips below search
+- main add/FAB opens a source choice rather than starting scanner immediately
+- source choices are paper scan and PDF import
+- documents requiring signature are visible in the list and filterable as a task
+- "Documents" header plus filter/sort icon stays fixed while the document cards scroll
+- only document cards scroll
+- folder chips need enough spacing below the "Folders/Ordner" title
+- document cards show name, date/time, page count, folder and OCR state
+
+Known recent UX decision:
+- default generated document names should not include date/time
+- date/time is already shown as metadata below the title
+- default visible name is now `Document`
+- file uniqueness is handled by suffixes like `Document (1).pdf`
+- visible document names should be human-friendly: underscores in stored file names should be shown as spaces in UI
+- new Smart Names should use spaces between parts, not underscores
+
+### PostScanReviewScreen
+
+This is the screen after a successful scan.
+
+It should stay lightweight:
+- document preview
+- OCR status
+- rename field
+- folder assignment
+- optional "requires signature" toggle
+- "sign now" / "save and sign later" only when signature is required
+- save button
+- Pro Smart Organization card
+
+It should not contain heavy maintenance actions:
+- no delete as a primary action
+- no open PDF as primary action
+- no share as primary action
+- no full OCR text as main block
+
+Recent scan-flow decision:
+- do not show a separate rename popup immediately after scanning
+- the user edits the document name/folder in the post-scan review screen
+- after saving, a `PostSaveActionSheet` appears to offer "Open" or "Sign now" as the next step, instead of navigating away immediately
+
+### Document Detail
+
+Detail is now a maintenance panel.
+
+It should include:
+- document name
+- preview
+- date/page count
+- category
+- folder
+- compact OCR status only; do not show the full OCR text block here by default
+- actions: open, share, rename, delete
+- Smart card only as a second chance if a suggestion still exists
+
+Recent detail UX decisions:
+- top app bar should not repeat the document name; keep the back button and show the actual name in the content heading
+- PDF preview should be relatively large
+- do not show `Sign document` on already signed copies
+- action hierarchy should stay context-first: sign required documents show `Sign document` as the primary action; other documents show `Open PDF` as primary
+- secondary actions such as share and rename should be visually quieter
+- delete should stay visually separated as a destructive action with confirmation
+
+### Settings
+
+Settings should feel like a quiet productivity settings surface, not a legacy preference list.
+
+Current expectations:
+- theme selection uses a Material 3 bottom sheet with preview cards for System / Light / Dark
+- language selection uses a scrollable bottom sheet, not a long AlertDialog
+- settings rows use clear touch targets, icon surfaces, and stronger text hierarchy
+- language changes must continue using stable language tags and Android app locales
+- do not tie app behavior to localized labels
+
+Recent settings UX decisions:
+- long lists such as language selection should be sheet-based and scrollable on smaller phones
+- German UI is an important manual QA target because labels are longer
+
+### PDF Signatures
+
+PDF signatures are a Pro-only feature.
+
+Intended behavior:
+- Free users can see the entry point but should be sent to the paywall
+- Pro users can add one default signature locally, then reuse it across documents
+- no finger drawing on screen
+- signature input sources: ML Kit document scanner or gallery image
+- signature image is saved locally in app private storage as a processed PNG
+- preprocessing should remove paper/background while preserving ink color, including blue ink
+- the UI should clearly say when a saved local signature is loaded, so users know they do not need to scan/select it every time
+- users can rescan/change the saved signature
+- while positioning the signature, show temporary corner guides around the signature bounds; these guides must never be written into the saved PDF
+- users can drag and resize the signature, then save a signed copy
+- bottom actions in signing flow should be `Cancel` / `Save signed copy`
+- saving should create a new signed copy, never overwrite the original
+- signed copies are recognized in UI by filename suffixes such as `- signed`, `- podpisane`, `- signiert`
+- signed copies should not show the `Sign document` action again
+
+OCR field detection:
+- when signing, BeamDocs should try to find likely signature fields with OCR keywords such as `signature`, `signed by`, `podpis`, `data i podpis`, `unterschrift`
+- OCR suggestion is a convenience only; manual drag/resize must always remain available
+
+Important current technical limitation:
+- the MVP signs by rendering pages to bitmaps and writing a new PDF, so output is effectively flattened
+- this is acceptable for scanned documents, but PdfBox-Android may be worth revisiting later if preserving original PDF text/layers becomes important
+
+## Smart Organization
+
+Smart Organization should classify documents into stable category keys, not localized labels.
+
+Known category keys:
+- invoice
+- receipt
+- contract
+- tax
+- note
+- other
+
+Important rule:
+- folder preferences must be based on stable category + folder ID, not translated folder names.
+- changing app language must not create duplicate category folders.
+
+Example bug already fixed:
+- User scanned receipts in Polish and assigned them to `Rachunki`.
+- After switching app language to German, Smart suggested/created `Rechnungen`.
+- Fix: record manual post-scan folder choices as category preferences immediately, and match known folder aliases across languages before creating a new folder.
+
+Folder aliases currently considered:
+- invoice: Invoices, Rechnungen, Faktury, Rachunki
+- receipt: Receipts, Belege, Rachunki, Paragony
+- contract: Contracts, Verträge, Umowy
+- tax: Taxes, Steuern, Podatki
+- note: Notes, Notizen, Notatki
+- other: Other, Sonstiges, Inne
+
+## Localization
+
+The app currently has strings for:
+- English default
+- Polish
+- German
+- Spanish
+- French
+- Italian
+- Dutch
+- Portuguese
+
+Important:
+- The user may test in German, but project discussion with Codex should continue in Polish unless explicitly changed.
+- Avoid tying data model behavior to translated UI strings.
+- Keep all locale files key-complete against `app/src/main/res/values/strings.xml`.
+- Android string resources are sensitive to plain apostrophes in some locales; prefer typographic apostrophes like `’` in translated strings when possible.
+
+## Recent Technical Changes
+
+Recent work included:
+- added `PostScanReviewScreen`
+- changed scan success navigation to post-scan review
+- removed the old Pro rename-before-save popup after scanning
+- changed normal document tap to normal detail
+- removed date/time from generated default document name
+- made detail more maintenance-oriented
+- removed full OCR text from detail and kept compact OCR status
+- fixed duplicated folder issue after language changes
+- made documents header/filter fixed while list scrolls
+- increased spacing between folder title and chips
+- expanded paywall Free vs Pro comparison
+- added Pro-only local PDF signatures flow
+- added local signature repository and PDF signing screen
+- added signature preprocessing with background removal, EXIF orientation handling, image downsampling and ink color preservation
+- added temporary signature corner guides in the signing UI
+- added signed-copy detection to hide repeated signing actions
+- changed Smart Name generation/display to use spaces instead of underscores
+- added `DisplayNameFormatter` for user-friendly visible document names
+- completed missing translations across all locale files
+- removed NavGraph debug logging
+- removed hardcoded German and Polish strings from ViewModels, replacing them with typed `@StringRes` events mapped in the UI
+- removed domain-layer dependency on `Locale.getDefault()`, introducing `CategoryLabelMapper` in the UI layer for localized category display
+- cleaned up duplicate sort orders and dead code (`Quad`/`Quint`) in `DocumentsViewModel`
+- refactored `DocumentsScreen.kt` by extracting large components (`SelectionTopAppBar`, `SortDialog`, `FolderOptionsBottomSheet`, `RenameFolderDialog`, `MoveToFolderDialog`, `DeleteFolderConfirmDialog`, `DeleteConfirmDialog`) into a new `components` subpackage
+- changed the main add workflow to `Add document -> Scan paper document / Import PDF`
+- added PDF import from the Android file picker into BeamDocs local storage
+- changed Free scanning from 1 page per scan to 20 scanned pages per month
+- added monthly scanned-page quota tracking and visible remaining-page copy
+- added document metadata for `requiresSignature`, `signatureSourceDocumentId`, and `sourceType`
+- added "requires signature" review flow with `Sign now` and `Save and sign later`
+- added list/detail "To sign" status behavior so signature actions are task-specific instead of shown as primary actions on every PDF
+- completed first core-flow design upgrade from the UI modernization audit
+- changed document list sort from AlertDialog to a Material 3 bottom sheet
+- changed main list FAB to an extended primary action and kept add-source choices in a sheet
+- simplified document cards so title, metadata and status chips have clearer hierarchy
+- moved list-card delete and multi-select delete behind confirmation instead of immediate deletion
+- made document detail action hierarchy context-aware: sign-needed documents prioritize signing; other documents prioritize opening the PDF
+- added more explanatory OCR status body copy for the detail screen across locale files
+- simplified scan action labels from "Scan paper document" / "Skanuj dokument papierowy" / "Papierdokument scannen" to "Scan document" / "Skanuj dokument" / "Dokument scannen"
+- modernized Settings theme and language selection with bottom sheets
+- added theme preview cards and a scrollable language selector sheet
+- visually refreshed Settings rows with larger touch targets and icon surfaces
+- implemented comprehensive document signature workflow
+- added red signature status badge to document thumbnails in the list
+- added context-aware signature actions ("Sign now", "Mark to sign") to document list and detail menus
+- created `PostSaveActionSheet` to provide immediate next actions (Open / Sign now) after scanning or applying smart suggestions
+- added "Scan to Sign" entry point in the main FAB, allowing documents to be born with "To Sign" status
+- implemented post-signature cleanup: original document signature status is automatically reset after a signed copy is saved
+- updated `ScanViewModel` to support `requiresSignature` parameter throughout the scanning flow
+- updated `PostScanReviewScreen` to handle `SmartSuggestionApplied` and `PostScanReviewSaved` by showing the new action sheet instead of immediate navigation
+- added `DocumentSearchMatcher` for normalized, diacritic-tolerant document search across display name, suggested name, folder, localized category and Pro OCR text
+- added `DocumentSearchMatcherTest` and fixed Polish `ł/Ł` normalization so searches like `lodz` can match `Łódź`
+- added a Pro OCR search hint when Free users search and only OCR text would have made the result discoverable
+- added `StringResourceProvider` and Hilt binding for localized strings outside Compose-only call sites
+- removed newly introduced hardcoded UI/ViewModel strings from the search and signature flows
+- completed new signature/search/post-save strings across English, Polish, German, Spanish, French, Italian, Dutch and Portuguese
+- fixed Free bypass from the document-list `Sign now` action by routing non-Pro users to the paywall
+- changed the post-scan "requires signature" toggle so it only updates local review state until the user saves
+- verified XML string files parse correctly and all locale files are key-complete against default `values/strings.xml`
+- replaced stringly-typed scan errors with typed `ScanError` and shared UI mapping helpers (`toMessageRes`, `toActionRes`, `toPaywallSource`)
+- removed `fallbackToDestructiveMigration()` from Room setup in `AppModule` to avoid silent destructive resets
+- split route wiring from list UI by extracting `DocumentsRoute.kt` from `DocumentsScreen.kt`
+- centralized Free/Pro policy usage in `FeatureManager` across list/detail/scan flows
+- added centralized paywall source keys in `PaywallSource.kt` and removed repeated hardcoded source strings
+- implemented Home quick filters (`To sign`, `Unfiled`, `Recent`, `This month`, `Receipts`, `Invoices`) with stable-key filtering in `DocumentsViewModel`
+- added `QuickFilter` model and `QuickFilterTest` for filter behavior coverage
+- improved filtered empty-state reset flow to clear both views and quick filters
+- switched multi-select move flow from dialog to Material 3 bottom sheet in `MoveToFolderDialog`
+- NOTE: the bottom sticky bulk action bar (Move / Share / Delete / Mark to sign) from the masterplan is still pending — current multi-select actions remain in `SelectionTopAppBar`; only the move target picker uses a bottom sheet
+- updated PostScanReview 2.0 with source-aware title (`Review PDF` for imports) and automatic smart prefill with inline undo
+- finished Detail 2.0 polish by adding OCR copy action and a stronger signed/to-sign status badge near metadata
+- improved signature source panel with explicit "Use saved signature" action and state handling
+- added contextual paywall hint chip in `PaywallScreen` based on `PaywallSource`
+- completed new locale keys across EN, PL, DE, ES, FR, IT, NL, PT for quick filters, post-scan PDF title, smart prefill, OCR copy, saved signature CTA, and paywall context copy
+- added regression-oriented tests for `FeatureManager` policy behavior and `ScanError` mapping
+- removed remaining hardcoded Polish strings from `DocumentDetailViewModel` by converting `DocumentDetailEvent.ShowError` to carry `@StringRes` ids; new error strings `error_share_no_app`, `error_apply_suggestion_failed`, `error_save_changes_failed`, `error_move_failed` added for all locales
+- added accessibility string resources `cd_paywall_close` and `cd_search_clear` and replaced the hardcoded `"Close"` content description in `PaywallScreen`
+
+Important files:
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentSearchMatcher.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostSaveActionSheet.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailUiModel.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/domain/classifier/DocumentClassifier.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/core/file/DisplayNameFormatter.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui/PaywallScreen.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/core/navigation/Routes.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/core/common/Constants.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/core/common/StringResourceProvider.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/core/common/StringResourceProviderImpl.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/scanner/ui/ScanViewModel.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/scanner/ui/ScanUiState.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/signatures/data/SignatureRepository.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/signatures/data/PdfSigningRepository.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentViewModel.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsScreen.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-pl/strings.xml`
+- `app/src/main/res/values-de/strings.xml`
+- `app/src/main/res/values-es/strings.xml`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values-it/strings.xml`
+- `app/src/main/res/values-nl/strings.xml`
+- `app/src/main/res/values-pt/strings.xml`
+
+## GitHub Sync Notes
+
+As of 2026-05-11:
+- branch: `codex/smart-organization-home-polish`
+- latest pushed commit: `25ddd6c Stabilize feature gating and scanner error handling across core flows`
+- remote branch `origin/codex/smart-organization-home-polish` is synced with local `HEAD` as of that commit
+- `gh` CLI was still not available in the local terminal, so no PR was created from Codex
+- local QA artifacts such as `qa-home.png`, `qa-settings.xml`, etc. are test screenshots/UI dumps and should not be committed unless explicitly requested
+- `.idea/misc.xml` was left uncommitted and should be treated as unrelated local IDE state unless the user asks otherwise
+- untracked helper scripts such as `replace_*.py` and `update_strings.py` are local scratch files unless the user explicitly asks to keep them
+
+Recent verification:
+- `.\gradlew.bat --no-daemon --max-workers=1 :app:compileDebugKotlin --console=plain --stacktrace` passed
+- `DocumentSearchMatcherTest` report showed 7 tests, 0 failures, 100% success
+- full `:app:testDebugUnitTest` timed out in the local environment, but the previously failing search matcher test passed when run in isolation
+- `git diff --check` passed after whitespace cleanup
+- all string XML files parsed successfully and locale key-completeness check passed
+- `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed after Home/Review/Detail/Signature/Paywall plan implementation
+- `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed after adding `QuickFilterTest`, `FeatureManagerTest`, and `ScanErrorTest`
+
+## Verification Commands
+
+Use these after meaningful code changes:
+
+```powershell
+$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME; .\gradlew.bat :app:compileDebugKotlin --console=plain
+```
+
+```powershell
+$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME; .\gradlew.bat :app:testDebugUnitTest --console=plain
+```
+
+## Open Product Notes
+
+## Deep Research Roadmap - Current Working Queue
+
+Added 2026-05-10 after reading `C:\Users\rafae\Downloads\deep-research-report (1).md`.
+
+Strategic positioning:
+- BeamDocs should not become a smaller Adobe Scan or a broad PDF suite.
+- Position it as a private Android document desk: scan, organize, find and sign PDFs locally.
+- Core promise should emphasize: no account, no forced cloud, local OCR/organization, local signing, calm productivity UX.
+- Pro should sell time savings and trust, not just unlocked feature count.
+
+Immediate stabilization:
+1. Unblock Android verification.
+   - `:app:compileDebugKotlin` has recently timed out without compiler errors.
+   - Before committing further product work, retry compile and inspect any Gradle/environment issue if it continues.
+   - Keep stopping leftover Gradle/Java processes after timeouts.
+2. Keep local scratch state out of product commits unless explicitly requested.
+   - Treat `.idea/misc.xml`, `qa-*.png/xml`, `replace_*.py`, `update_strings.py`, and downloaded research files as local scratch unless the user asks to keep them.
+
+Current completed/in-progress from this roadmap:
+- OCR recovery v1 is implemented: `NO_TEXT`, retry OCR, rescan/continue manually in post-scan, better OCR states.
+- Document Detail 2.0 pass started: clearer sections, collapsed OCR text, move-to-folder from detail, localized folder move strings.
+- Folder dialog localization cleanup started: list move-to-folder dialog no longer uses hardcoded German strings.
+
+Recommended next execution order:
+
+1. Home information architecture quick win
+   - Rename the home chip section from `Folders/Ordner/Foldery` to a concept closer to `Views/Ansichten/Widoki`.
+   - Reason: `All`, `Unfiled`, and `To sign` are system views/status filters, not folders.
+   - Make current sort state visible, e.g. a `Newest` chip/label near the sort control.
+   - Reduce duplicated/competing status/category/folder chips on document cards.
+   - Improve empty states: no documents, no search results, filtered-out results, and reset-filter affordance.
+
+2. Search quick filters
+   - Add fast filters on the home/list surface:
+     - To sign
+     - Unfiled
+     - Recent
+     - This month
+     - Receipts
+     - Invoices
+     - later: Contracts, Taxes
+   - Keep filter logic based on stable keys/statuses, never localized labels.
+   - Free should support basic title/search usability; Pro can keep OCR full-text/search snippets as stronger value.
+
+3. PostScanReviewScreen 2.0
+   - Reduce decision density after scanning.
+   - For imported PDFs, use copy like `Review PDF`, not `Review scan`.
+   - Smart suggestions should prefill name/folder fields when confidence is good.
+   - Replace the heavy `Apply / Ignore` pattern where possible with a small line such as `Automatically suggested - Undo`.
+   - If the user entered via `Scan to Sign`, prefill or de-emphasize the signature toggle.
+   - Smart names should stay short and human: entity + type + date, not raw OCR-like fragments.
+
+4. Paywall rewrite
+   - Reframe Pro around time savings and local trust:
+     - unlimited pages and multi-page PDFs
+     - Smart Name / Category / Folder
+     - OCR search
+     - local PDF signing
+     - saved local signature
+     - one-time purchase / no subscription if this remains the pricing model
+   - Add contextual paywalls:
+     - Signature intent: `Ready to sign? Unlock local PDF signing.`
+     - Smart/OCR intent: `Less typing. Faster finding.`
+     - Scan limit: `Keep scanning without monthly limits.`
+
+5. Finish Document Detail 2.0
+   - Convert signed status into a badge/banner, never a CTA-looking button.
+   - For signed copies, primary CTA should clearly open the signed PDF.
+   - Add Smart micro-actions where useful:
+     - Apply name
+     - Move to suggested folder
+     - Confirm category
+   - Add copy action for OCR text if practical.
+   - Keep delete visually separated and protected.
+
+6. Folder architecture v2
+   - Separate these concepts in both UI and model behavior:
+     - System views: All, To sign, Unfiled
+     - Folders: user-defined storage/organization buckets
+     - Categories/tags: invoice, receipt, contract, tax, note, other
+   - Short term:
+     - home shows only a small set of recent folders plus `All folders`
+     - unify folder picker between list, detail and post-scan
+   - Long term:
+     - add a real folder browser
+     - consider safe cleanup for empty legacy duplicate folders created before the language-folder fix
+
+7. Signature flow polish
+   - Improve signature source picker:
+     - saved signature
+     - scan
+     - gallery/photo
+   - Make `Saved local signature loaded` very visible.
+   - Add signature management in Settings.
+   - Improve drag/resize handles and placement affordances.
+   - Consider optional date text/stamp.
+   - After signing, clarify the relationship between original and signed copy.
+   - Longer term: group original/signed versions to avoid list clutter.
+
+8. Settings trust layer
+   - Add a `Security & Data` style section.
+   - Include:
+     - manage saved signature
+     - local export
+     - restore/import backup
+     - storage usage
+     - purchase restore / premium info
+     - clearer diagnostics/privacy explanation
+   - Later: app lock / biometrics.
+
+9. Scan quality pipeline
+   - Biggest long-term competitiveness lever.
+   - Investigate:
+     - better perspective/crop/contrast pipeline
+     - blur/glare warning
+     - retake a single page
+     - better default document filter
+     - OCR quality tests in poor lighting
+     - limits of ML Kit scanner vs app-side postprocessing
+
+10. Free vs Pro tuning
+   - Do not simply give everything away; make the first value moment more generous.
+   - Options to evaluate:
+     - starter boost such as 50 pages for first 30 days
+     - title search in Free, OCR full-text/snippets in Pro
+     - raise folder limit from 3 to 5, or keep 3 custom folders plus unlimited system views
+     - one free signing sample or an interactive signing preview
+     - Smart Organization preview in Free, full automation in Pro
+
+11. Store / ASO / launch narrative
+   - Use the core claim: private PDF scanner for everyday documents.
+   - Short description direction:
+     - Scan, organize, find and sign PDFs locally on Android. No account. No forced cloud.
+   - Screenshot headline order:
+     - Scan documents in seconds
+     - Everything stays on your device
+     - Organize receipts and contracts locally
+     - Find documents with OCR
+     - Sign PDFs without another app
+     - Pro saves time without a subscription
+   - Keywords direction:
+     - private PDF scanner
+     - local document scanner
+     - no cloud scanner
+     - sign PDF locally
+     - Microsoft Lens alternative
+     - receipt scanner private
+     - document organizer local
+
+Modernization audit status:
+- completed: first core-flow hierarchy pass on home/list, list cards and add-source flow
+- completed: sort moved from dialog to Material 3 bottom sheet
+- completed: Settings theme/language selection modernized with bottom sheets and preview cards
+- completed: delete from list and multi-select now has confirmation/undo-style protection instead of immediate destructive removal
+- completed: document detail action hierarchy is more context-aware: sign-needed documents prioritize signing, normal documents prioritize opening
+- completed: post-scan review is the main scan decision screen and now ends with a lightweight `PostSaveActionSheet`
+- completed: To Sign status is visible in list/detail and Scan to Sign can create documents already marked for signature
+- completed: search now covers names, folders, localized category labels and Pro OCR text through stable matching rather than localized model behavior
+- completed: new UI/search/signature text is localized across all supported app languages
+
+Modernization audit follow-up queue to be "clean" with `UI-Audit und Modernisierungsstrategie`:
+
+1. OCR recovery flow
+   - Make failed/empty OCR states more actionable with clear next steps: retry OCR, rescan, continue manually.
+   - Replace generic OCR failure copy with user-facing reasons where possible: text too blurry, no document-like content, language uncertain, crop/bounds likely wrong.
+   - Add recovery actions in post-scan review and detail, with localized strings.
+   - Keep basic Free visibility, but reserve richer OCR search/automation for Pro where product rules require it.
+
+2. Document Detail 2.0
+   - Turn detail into a clearer maintenance panel with a stronger "next best action".
+   - Consider segmented sections: Preview, Text, Info.
+   - Keep full OCR text out of the default view; show it in a Text tab or expandable section.
+   - Move share/rename/move into quieter secondary actions or overflow.
+   - Keep delete visually separated and protected with confirmation and/or undo.
+   - Convert heavy Smart cards into quick micro-actions where practical: apply name, apply folder, confirm type.
+
+3. Search and organization
+   - Continue expanding search ergonomics: OCR text, categories, suggestions and recent queries.
+   - Consider tags, saved filters or richer retrieval after the core search experience is stable.
+   - Consider quick filters for To sign, Unfiled, recent/monthly documents and common categories.
+   - Keep all organization logic based on stable IDs/keys, never localized labels.
+
+4. Signature flow modernization
+   - Add a richer signature source choice: saved signature, draw, scan, photo.
+   - Consider initials, date and simple text annotations.
+   - Improve placement controls: clearer resize/drag handles, optional rotate, better edit affordances.
+   - Keep saved local signature reuse prominent so users know they do not need to scan/select every time.
+   - Preserve the rule that guides/handles are temporary UI only and never written into the PDF.
+
+5. Material 3 system polish and accessibility
+   - Review color roles and surface-container usage across home, detail, post-scan, paywall and signing.
+   - Consider dynamic color as an option after the current visual system settles.
+   - Check text contrast for secondary labels and disabled states.
+   - Verify touch targets are at least 48dp for icon buttons, chips and sheet rows.
+   - Add subtle, purposeful motion for bottom sheets, status transitions and OCR processing without making the app feel playful.
+
+6. Paywall polish
+   - Visually verify spacing and hierarchy on smaller phones after the expanded Free/Pro comparison.
+   - Manually test German labels because they are longer.
+   - Make sure signature, OCR search, advanced sorting and unlimited folders are all clearly explained as Pro value.
+
+7. Adaptive layouts
+   - Consider list/detail split layouts for tablets and foldables.
+   - Keep phone flow focused on list -> review/detail, but avoid simply stretching phone UI on large screens.
+
+8. Folder cleanup
+   - Consider migration/cleanup for empty duplicate folders created before the language-folder fix.
+   - Be careful not to delete user-created folders with similar names unless empty and clearly legacy duplicates.
+
+9. Smart UI reuse
+   - Consider moving Smart card/micro-action composables into reusable shared UI.
+   - Avoid duplication between detail and post-scan review as Smart Organization grows.

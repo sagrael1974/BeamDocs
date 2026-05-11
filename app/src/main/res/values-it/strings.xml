@@ -9,8 +9,8 @@
     <string name="scan_first_document">Scansiona il tuo primo documento</string>
     <string name="no_documents_title">Nessun documento</string>
     <string name="no_documents_message">Tocca il pulsante qui sotto per scansionare il tuo primo documento.</string>
-    <string name="loading">Caricamento…</string>
-    <string name="saving">Salvataggio…</string>
+    <string name="loading">Caricamentoâ€¦</string>
+    <string name="saving">Salvataggioâ€¦</string>
 
     <!-- Document Messages -->
     <string name="document_saved">PDF salvato</string>
@@ -29,6 +29,7 @@
     <string name="all_documents">Tutti</string>
     <string name="search_documents_pro">Cerca documenti</string>
     <string name="folders">Cartelle</string>
+    <string name="home_views_title">Viste</string>
     <string name="documents_header">Documenti</string>
     <string name="view_all">Vedi tutti</string>
     <string name="modified_at">Modificato il %s</string>
@@ -40,11 +41,11 @@
     <!-- Rename Dialog -->
     <string name="rename_dialog_title">Rinomina documento</string>
     <string name="rename_hint">Nome del documento</string>
-    <string name="rename_empty_error">Il nome non può essere vuoto.</string>
+    <string name="rename_empty_error">Il nome non puÃ² essere vuoto.</string>
 
     <!-- Delete Dialog -->
     <string name="delete_confirm_title">Elimina documento</string>
-    <string name="delete_confirm_message">Sei sicuro di voler eliminare questo documento? L\'azione non può essere annullata.</string>
+    <string name="delete_confirm_message">Sei sicuro di voler eliminare questo documento? L\'azione non puÃ² essere annullata.</string>
     <string name="delete_entry">Elimina voce</string>
 
     <!-- Actions -->
@@ -52,7 +53,19 @@
     <string name="ocr_status_failed">OCR fallito</string>
     <string name="ocr_status_failed_short">OCR fallito</string>
     <string name="ocr_status_running">OCR in corso</string>
+    <string name="ocr_status_none_body">Il testo non è ancora stato estratto. Puoi comunque organizzare e salvare questo documento.</string>
+    <string name="ocr_status_pending_body">BeamDocs estrarrà il testo in background per rendere il documento più facile da trovare.</string>
+    <string name="ocr_status_processing_body">Il riconoscimento del testo è in esecuzione localmente su questo dispositivo.</string>
+    <string name="ocr_status_done_body">Il testo riconosciuto è disponibile per organizzazione e ricerca.</string>
+    <string name="ocr_status_no_text_body">BeamDocs non ha trovato testo leggibile. Puoi riprovare l’OCR, scansionare di nuovo se la pagina è sfocata o organizzare il documento manualmente.</string>
+    <string name="ocr_status_failed_body">Il riconoscimento del testo non ha potuto leggere questa scansione. Riprova l’OCR o continua manualmente.</string>
     <string name="ocr_retry">Riprova OCR</string>
+    <string name="ocr_rescan">Scansiona di nuovo</string>
+    <string name="ocr_continue_manually">Continua manualmente</string>
+    <string name="ocr_recovery_no_text_title">Nessun testo leggibile trovato</string>
+    <string name="ocr_recovery_no_text_body">Puoi comunque salvare e organizzare la scansione. Riprova l’OCR se la pagina è chiara oppure scansiona di nuovo se è sfocata o ritagliata male.</string>
+    <string name="ocr_recovery_failed_title">Il riconoscimento del testo richiede attenzione</string>
+    <string name="ocr_recovery_failed_body">L’OCR non è terminato per questo documento. Puoi riprovare ora o impostare nome e cartella manualmente.</string>
     <string name="back">Indietro</string>
     <string name="confirm">Conferma</string>
     <string name="retry">Riprova</string>
@@ -61,12 +74,16 @@
     <string name="error_scan_failed">Impossibile completare la scansione. Riprova.</string>
     <string name="error_save_failed">Impossibile salvare il documento PDF.</string>
     <string name="error_share_failed">Nessuna app trovata per condividere il file.</string>
-    <string name="error_file_missing">Il file del documento non è disponibile.</string>
+    <string name="error_file_missing">Il file del documento non Ã¨ disponibile.</string>
     <string name="error_no_storage">Spazio di archiviazione insufficiente sul dispositivo.</string>
     <string name="error_load_failed">Impossibile caricare i documenti.</string>
     <string name="error_rename_failed">Impossibile rinominare il documento.</string>
     <string name="error_delete_failed">Impossibile eliminare il documento.</string>
-    <string name="error_pro_limit_reached">La scansione multipagina è una funzione PRO. Passa a PRO per scansionare più pagine.</string>
+    <string name="error_share_no_app">Nessuna app trovata per condividere il file.</string>
+    <string name="error_apply_suggestion_failed">Impossibile applicare il suggerimento.</string>
+    <string name="error_save_changes_failed">Impossibile salvare le modifiche.</string>
+    <string name="error_move_failed">Impossibile spostare il documento.</string>
+    <string name="error_pro_limit_reached">La scansione multipagina Ã¨ una funzione PRO. Passa a PRO per scansionare piÃ¹ pagine.</string>
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Miniatura del documento</string>
@@ -96,17 +113,17 @@
     <string name="upgrade_to_pro">Passa a PRO</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Scansiona più pagine\nin un unico PDF</string>
+    <string name="paywall_title">Scansiona piÃ¹ pagine\nin un unico PDF</string>
     <string name="paywall_benefit_multi">Unisci le tue ricevute in un unico PDF</string>
     <string name="paywall_benefit_fast">Invia documenti puliti in pochi secondi</string>
-    <string name="paywall_benefit_private">Resta privato — tutto rimane sul tuo dispositivo</string>
-    <string name="paywall_cta">Sblocca PRO – Scansiona senza limiti</string>
-    <string name="paywall_footer">Acquisto una tantum • Nessun abbonamento</string>
+    <string name="paywall_benefit_private">Resta privato â€” tutto rimane sul tuo dispositivo</string>
+    <string name="paywall_cta">Sblocca PRO â€“ Scansiona senza limiti</string>
+    <string name="paywall_footer">Acquisto una tantum â€¢ Nessun abbonamento</string>
     <string name="paywall_free_limit">GRATIS: Limite di 1 pagina</string>
     <string name="paywall_pro_unlimited">PRO: Pagine illimitate</string>
 
     <!-- Upsell -->
-    <string name="upsell_snackbar_message">Più pagine? Scansionale in un unico PDF.</string>
+    <string name="upsell_snackbar_message">PiÃ¹ pagine? Scansionale in un unico PDF.</string>
     <string name="upsell_snackbar_action">PRO</string>
 
     <!-- Sorting -->
@@ -118,7 +135,7 @@
     <string name="sort_page_count">Numero di pagine</string>
 
     <!-- Empty State -->
-    <string name="empty_desk_title">La tua scrivania digitale è vuota</string>
+    <string name="empty_desk_title">La tua scrivania digitale Ã¨ vuota</string>
     <string name="empty_desk_message">Inizia a scansionare i tuoi documenti, ricevute o contratti per tenerli organizzati.</string>
 
     <!-- Language -->
@@ -128,20 +145,20 @@
     <string name="language_en">English</string>
     <string name="language_de">Deutsch</string>
     <string name="language_pl">Polski</string>
-    <string name="language_fr">Français</string>
-    <string name="language_es">Español</string>
+    <string name="language_fr">FranÃ§ais</string>
+    <string name="language_es">EspaÃ±ol</string>
     <string name="language_it">Italiano</string>
-    <string name="language_pt">Português</string>
+    <string name="language_pt">PortuguÃªs</string>
     <string name="language_nl">Nederlands</string>
     <string name="language_desc">Usa la lingua del tuo dispositivo per impostazione predefinita</string>
 
     <!-- OCR Status -->
     <string name="ocr_status_none">Non elaborato</string>
-    <string name="ocr_status_pending">In coda…</string>
-    <string name="ocr_status_processing">Estrazione testo…</string>
+    <string name="ocr_status_pending">In codaâ€¦</string>
+    <string name="ocr_status_processing">Estrazione testoâ€¦</string>
     <string name="ocr_status_done">Testo riconosciuto</string>
     <string name="ocr_status_no_text">Nessun testo leggibile trovato</string>
-    <string name="ocr_search_hint">Ricerca in corso… alcuni documenti sono ancora in fase di elaborazione.</string>
+    <string name="ocr_search_hint">Ricerca in corsoâ€¦ alcuni documenti sono ancora in fase di elaborazione.</string>
     <string name="documents_moved_to">documenti spostati in</string>
     <string name="action_show">Mostra</string>
     <string name="unsorted">Non classificato</string>
@@ -149,19 +166,170 @@
     <string name="documents_kept">documenti conservati</string>
     <string name="delete_folder_title">Eliminare la cartella?</string>
     <string name="delete_folder_confirm_prefix">La cartella</string>
-    <string name="delete_folder_confirm_suffix">verrà eliminata.</string>
+    <string name="delete_folder_confirm_suffix">verrÃ  eliminata.</string>
     <string name="documents_kept_explanation">I documenti non verranno eliminati. Rimarranno disponibili in \"Tutti i documenti\".</string>
     <string name="delete_folder_action">Elimina cartella</string>
     <string name="folder_renamed">Cartella rinominata</string>
     <string name="rename_folder_title">Rinomina cartella</string>
+    <string name="new_folder_title">Nuova cartella</string>
+    <string name="new_folder_option">Nuova cartella...</string>
+    <string name="create_and_move">Crea e sposta</string>
     <string name="folder_name_label">Nome della cartella</string>
     <string name="error_folder_name_too_long">Nome troppo lungo (max. 32 caratteri)</string>
+    <string name="error_folder_already_exists">Esiste già una cartella con questo nome.</string>
+    <string name="error_folder_create_failed">Impossibile creare la cartella.</string>
+    <string name="error_folder_rename_failed">Impossibile rinominare la cartella.</string>
+    <string name="unfiled_documents">Non archiviato</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacy e Trasparenza</string>
-    <string name="privacy_firebase_info">Firebase Analytics e Crashlytics sono utilizzati per migliorare l\'app. Nessun contenuto del documento o testo OCR lascia mai il tuo dispositivo. Tutto l\'elaborazione è al 100% locale.</string>
+    <string name="privacy_firebase_info">I report sugli arresti anomali opzionali ci aiutano a migliorare la stabilitÃ  dell\'app. Non includono contenuti dei documenti o testo OCR, e l\'elaborazione locale resta sul tuo dispositivo.</string>
     <string name="privacy_analytics_opt_in">Condividi dati diagnostici</string>
     <string name="privacy_analytics_opt_in_desc">Aiutaci a identificare crash e bug. I documenti e i testi OCR non vengono mai inviati.</string>
     <string name="privacy_local_only">Solo elaborazione locale</string>
     <string name="privacy_local_only_desc">I tuoi documenti non toccano mai il cloud.</string>
+    <string name="search_placeholder">Cerca documenti...</string>
+    <string name="post_scan_review_title">Rivedi scansione</string>
+    <string name="post_scan_review_pdf_title">Rivedi PDF</string>
+    <string name="post_scan_save">Salva documento</string>
+    <string name="cd_clear_selection">Cancella selezione</string>
+    <string name="cd_move_to_folder">Sposta nella cartella</string>
+    <string name="cd_delete_selected">Elimina documenti selezionati</string>
+    <string name="cd_paywall_close">Chiudi schermata abbonamento</string>
+    <string name="cd_search_clear">Cancella ricerca</string>
+    <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
+    <string name="account">Account</string>
+    <string name="upgrade_to_pro_desc">Sblocca scansioni multipagina e Smart Organization</string>
+    <string name="paywall_subtitle">Organizza le scansioni piÃ¹ rapidamente, in privato, su questo dispositivo.</string>
+    <string name="paywall_benefit_smart">Nomi intelligenti, categorie e suggerimenti di cartelle</string>
+    <string name="paywall_free_feature_single_page">1 pagina per scansione</string>
+    <string name="paywall_free_feature_basic_folders">Fino a 3 cartelle</string>
+    <string name="paywall_free_feature_manual_review">Nome e cartella manuali</string>
+    <string name="paywall_free_feature_local_private">Archiviazione PDF locale</string>
+    <string name="paywall_pro_feature_multi_page">PDF multipagina</string>
+    <string name="paywall_pro_feature_smart">Smart Organization</string>
+    <string name="paywall_pro_feature_unlimited_folders">Cartelle illimitate</string>
+    <string name="paywall_pro_feature_search_sort">Ricerca e ordinamento avanzato</string>
+    <string name="paywall_context_for_feature">Arrivi da: %1$s</string>
+    <string name="empty_value_local">Salvato localmente</string>
+    <string name="empty_value_pdf">PDF con testo ricercabile</string>
+    <string name="empty_value_ocr">Nessun cloud</string>
+    <string name="home_folder_hint_title">Organizza in cartelle</string>
+    <string name="home_next_step_hint">Tieni premuto un documento, poi tocca lâ€™icona della cartella.</string>
+    <string name="filtered_empty_message">Nessun documento trovato in questa vista.</string>
+    <string name="selection_count">%d selezionati</string>
+    <string name="ocr_text_show">Mostra testo OCR</string>
+    <string name="ocr_text_hide">Nascondi testo OCR</string>
+    <string name="ocr_text_copy">Copia testo</string>
+    <string name="ocr_text_title">Testo riconosciuto</string>
+    <string name="ocr_text_available_body">Il testo OCR è disponibile. Rimane chiuso finché non vuoi controllare o copiare i dettagli.</string>
+    <string name="ocr_text_empty_body">Non è ancora disponibile testo riconosciuto per questo documento.</string>
+    <string name="detail_section_preview">Anteprima</string>
+    <string name="detail_section_info">Info</string>
+    <string name="detail_section_text">Testo</string>
+    <string name="move_to_folder">Sposta nella cartella</string>
+    <string name="free_folder_limit_reached">Free include fino a %d cartelle. Passa a PRO per cartelle illimitate.</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_summary_desc">Come BeamDocs salva ed elabora i tuoi documenti</string>
+    <string name="privacy_beamdocs_title">I tuoi documenti restano con te</string>
+    <string name="privacy_beamdocs_body_short">BeamDocs Ã¨ creato per gestire documenti localmente. Scansioni, testo OCR e dati di organizzazione restano sul dispositivo, salvo quando scegli di condividere un PDF con unâ€™altra app.</string>
+    <string name="privacy_beamdocs_body">BeamDocs salva scansioni e testo OCR riconosciuto localmente sul tuo dispositivo.\n\nLâ€™app non richiede un account, non gestisce un cloud per documenti e non ha accesso a internet.\n\nNon usiamo analytics per tracciare attivitÃ . I report diagnostici opzionali possono essere attivati manualmente per aiutarci a correggere crash e bug.\n\nSe apri o condividi un PDF in unâ€™altra app, come email o cloud storage, lâ€™azione avviene fuori da BeamDocs ed Ã¨ sempre una tua scelta.</string>
+    <string name="privacy_local_storage">Archiviazione locale</string>
+    <string name="privacy_local_storage_desc">Scansioni, miniature, testo OCR, cartelle e scelte Smart Organization sono salvate nello spazio app BeamDocs su questo dispositivo.</string>
+    <string name="privacy_no_cloud">Nessun cloud documenti</string>
+    <string name="privacy_no_cloud_desc">BeamDocs non richiede un account e non carica i file dei documenti per elaborarli o organizzarli.</string>
+    <string name="privacy_share_to_apps">Condivisione con altre app</string>
+    <string name="privacy_share_to_apps_desc">Quando apri o condividi un PDF con email, cloud storage o unâ€™altra app, lâ€™azione avviene fuori da BeamDocs ed Ã¨ sempre una tua scelta.</string>
+    <string name="category_invoice">Fattura</string>
+    <string name="category_contract">Contratto</string>
+    <string name="category_receipt">Ricevuta</string>
+    <string name="category_tax">Tasse</string>
+    <string name="category_note">Nota</string>
+    <string name="category_other">Altro</string>
+    <string name="category_folder_invoice">Fatture</string>
+    <string name="category_folder_receipt">Ricevute</string>
+    <string name="category_folder_contract">Contratti</string>
+    <string name="category_folder_tax">Tasse</string>
+    <string name="category_folder_note">Note</string>
+    <string name="category_folder_other">Altro</string>
+    <string name="smart_suggestion_title">BeamDocs ha preparato questo documento</string>
+    <string name="smart_recognized">Riconosciuto</string>
+    <string name="smart_suggested_name">Nome suggerito</string>
+    <string name="smart_proposed_folder">Cartella proposta</string>
+    <string name="smart_apply">Applica</string>
+    <string name="smart_edit">Modifica</string>
+    <string name="smart_ignore">Ignora</string>
+    <string name="smart_edit_title">Modifica suggerimento</string>
+    <string name="smart_category">Categoria</string>
+    <string name="smart_folder">Cartella</string>
+    <string name="smart_free_hint">Sembra: %s. Lâ€™organizzazione intelligente Ã¨ disponibile in PRO.</string>
+    <string name="smart_preferred_folder_value">%s (usata spesso)</string>
+    <string name="smart_analyzing_title">BeamDocs sta analizzando questo documento</string>
+    <string name="smart_analyzing_body">OCR Ã¨ in corso. I suggerimenti appariranno qui quando il testo sarÃ  pronto.</string>
+    <string name="smart_failed_title">Impossibile preparare i suggerimenti</string>
+    <string name="smart_failed_body">Il riconoscimento del testo non Ã¨ riuscito. Puoi riprovare OCR o continuare manualmente.</string>
+    <string name="smart_prefill_applied">Suggerimento applicato automaticamente. Puoi annullare.</string>
+    <string name="smart_prefill_undo">Annulla</string>
+    <string name="no_folder">Nessuna cartella</string>
+    <string name="suggested_name">Nome suggerito</string>
+    <string name="apply_suggestion">Applica</string>
+    <string name="sign_document_action">Firma documento</string>
+    <string name="sign_document_title">Firma documento</string>
+    <string name="add_signature_prompt">Aggiungi la tua firma per firmare questo PDF localmente.</string>
+    <string name="signature_ready">Firma pronta. Trascinala per regolare la posizione.</string>
+    <string name="signature_saved_locally">Firma salvata caricata. Trascinala per regolare la posizione.</string>
+    <string name="signature_field_found">Campo firma trovato. Puoi ancora regolarlo.</string>
+    <string name="scan_signature">Scansiona</string>
+    <string name="pick_signature">Foto</string>
+    <string name="change_signature_scan">Scansiona di nuovo</string>
+    <string name="change_signature_photo">Cambia</string>
+    <string name="use_saved_signature">Usa salvata</string>
+    <string name="signature_size">Dimensione firma</string>
+    <string name="save_signed_copy">Salva copia firmata</string>
+    <string name="signature_error_save">Impossibile salvare la firma.</string>
+    <string name="signature_error_pdf">Impossibile creare il PDF firmato.</string>
+    <string name="signature_error_document">Documento non disponibile.</string>
+    <string name="paywall_pro_feature_signatures">Firme PDF locali</string>
+    <plurals name="folder_document_count">
+        <item quantity="one">%d documento</item>
+        <item quantity="other">%d documenti</item>
+    </plurals>
+    <string name="document_imported">PDF importato</string>
+    <string name="error_free_page_limit_reached">Hai usato tutte le 20 pagine di scansione gratuite di questo mese.</string>
+    <string name="error_scanner_unavailable">La scansione documenti non è disponibile su questo dispositivo.</string>
+    <string name="cd_add_document">Aggiungi documento</string>
+    <string name="add_document_title">Aggiungi documento</string>
+    <string name="scan_paper_document">Scansiona documento</string>
+    <string name="scan_paper_document_hint">Acquisisci un documento e salvalo come PDF locale.</string>
+    <string name="import_pdf">Importa PDF</string>
+    <string name="import_pdf_hint">Scegli un PDF esistente e conserva una copia locale.</string>
+    <string name="scan_pages_remaining">%1$d di %2$d pagine gratuite rimaste questo mese</string>
+    <string name="scanner_loading">Preparazione scanner…</string>
+    <string name="import_original_unchanged">Il file originale resta invariato. BeamDocs salva una copia locale.</string>
+    <string name="requires_signature">Questo documento richiede una firma</string>
+    <string name="requires_signature_hint">Segnalo come attività e firmalo ora o più tardi.</string>
+    <string name="sign_now">Firma ora</string>
+    <string name="save_sign_later">Salva e firma più tardi</string>
+    <string name="pending_signature_filter">Da firmare</string>
+    <string name="quick_filter_this_month">Questo mese</string>
+    <string name="pending_signature_status">Da firmare</string>
+    <string name="signed_status">Firmato</string>
+    <plurals name="documents_deleted">
+        <item quantity="one">Documento eliminato</item>
+        <item quantity="other">%d documenti eliminati</item>
+    </plurals>
+    <string name="undo">Annulla</string>
+    <string name="action_sign_now">Firma ora</string>
+    <string name="action_mark_to_sign">Segna da firmare</string>
+    <string name="action_remove_to_sign">Rimuovi stato “da firmare”</string>
+    <string name="post_save_title">Documento salvato</string>
+    <string name="post_save_open">Apri documento</string>
+    <string name="post_save_sign">Firma ora</string>
+    <string name="post_save_mark_to_sign">Firma più tardi</string>
+    <string name="post_save_done">Fine</string>
+    <string name="scan_to_sign_hint">Lo scanner si apre in modalità firma</string>
+    <string name="search_empty_for_query">Nessun risultato per: %1$s</string>
+    <string name="clear_search">Cancella ricerca</string>
+    <string name="ocr_search_pro_hint">La ricerca nel testo OCR è disponibile in Pro.</string>
+    <string name="signature_signed_copy_success">Documento firmato e salvato come copia.</string>
 </resources>

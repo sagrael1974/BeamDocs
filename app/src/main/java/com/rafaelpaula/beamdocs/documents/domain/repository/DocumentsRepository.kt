@@ -11,13 +11,24 @@ interface DocumentsRepository {
         fileName: String,
         fileUri: String,
         thumbnailUri: String?,
+        pageCount: Int,
+        requiresSignature: Boolean = false,
+        sourceType: String = "scan"
+    ): Long
+    suspend fun saveSignedCopy(
+        sourceDocumentId: Long,
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
         pageCount: Int
     ): Long
     suspend fun renameDocument(id: Long, newName: String)
     suspend fun deleteDocument(id: Long)
     suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus)
+    @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
     fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>>
     suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?)
+    suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean)
     fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>>
     suspend fun getDocumentCountByFolder(folderId: Long): Int
     suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)

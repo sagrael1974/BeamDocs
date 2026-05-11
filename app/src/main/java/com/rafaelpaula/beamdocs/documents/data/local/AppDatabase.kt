@@ -7,14 +7,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DocumentEntity::class, FolderEntity::class],
-    version = 5,
+    entities = [DocumentEntity::class, FolderEntity::class, FolderPreferenceEntity::class],
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun documentsDao(): DocumentsDao
     abstract fun folderDao(): FolderDao
+    abstract fun folderPreferenceDao(): FolderPreferenceDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -60,6 +61,31 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE documents ADD COLUMN category TEXT DEFAULT NULL")
                 db.execSQL("ALTER TABLE documents ADD COLUMN suggestedName TEXT DEFAULT NULL")
+            }
+        }
+
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `folder_preferences` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `folderId` INTEGER NOT NULL,
+                        `count` INTEGER NOT NULL,
+                        `lastUsedAt` INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_folder_preferences_category_folderId` ON `folder_preferences` (`category`, `folderId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_folder_preferences_category` ON `folder_preferences` (`category`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_folder_preferences_folderId` ON `folder_preferences` (`folderId`)")
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE documents ADD COLUMN requiresSignature INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE documents ADD COLUMN signatureSourceDocumentId INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE documents ADD COLUMN sourceType TEXT NOT NULL DEFAULT 'scan'")
             }
         }
     }

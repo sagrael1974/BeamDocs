@@ -6,7 +6,6 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.core.common.Constants.DOCUMENTS_DIR
-import com.rafaelpaula.beamdocs.core.common.Constants.PDF_EXTENSION
 import com.rafaelpaula.beamdocs.core.common.Constants.THUMBNAIL_EXTENSION
 import com.rafaelpaula.beamdocs.core.common.Constants.THUMBNAILS_DIR
 import timber.log.Timber
@@ -35,7 +34,8 @@ class PdfFileManager(private val context: Context) {
      * Returns the destination file URI string or null on failure.
      */
     fun savePdf(sourceUri: Uri, fileName: String): String? {
-        val uniqueName = FileNamingUtils.getUniqueName(fileName) { name ->
+        val safeFileName = FileNamingUtils.sanitizePdfFileName(fileName)
+        val uniqueName = FileNamingUtils.getUniqueName(safeFileName) { name ->
             File(documentsDir, name).exists()
         }
         val destFile = File(documentsDir, uniqueName)
@@ -104,11 +104,25 @@ class PdfFileManager(private val context: Context) {
         }
     }
 
+    fun getPageCount(pdfPath: String): Int {
+        return try {
+            val pfd = ParcelFileDescriptor.open(File(pdfPath), ParcelFileDescriptor.MODE_READ_ONLY)
+            val renderer = PdfRenderer(pfd)
+            val count = renderer.pageCount
+            renderer.close()
+            pfd.close()
+            count
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to read page count for: $pdfPath")
+            1
+        }
+    }
+
     /** Rename a PDF file, returns the new path or null on failure. */
     fun renameFile(currentPath: String, newName: String): String? {
         return try {
             val currentFile = File(currentPath)
-            val newFileName = if (newName.endsWith(PDF_EXTENSION)) newName else "$newName$PDF_EXTENSION"
+            val newFileName = FileNamingUtils.sanitizePdfFileName(newName)
 
             // If the name is already correct, do nothing
             if (currentFile.name == newFileName) return currentPath

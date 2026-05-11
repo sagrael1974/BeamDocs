@@ -2,8 +2,8 @@ package com.rafaelpaula.beamdocs.core.common
 
 object Constants {
     /** Default file name patterns for different tiers. */
-    const val PRO_FILE_NAME_PATTERN = "'Document_'dd_MMM_HH-mm-ss"
-    const val FREE_FILE_NAME_PATTERN = "'Scan_'dd_MMM_HH-mm-ss"
+    const val PRO_FILE_NAME_PATTERN = "'Document'"
+    const val FREE_FILE_NAME_PATTERN = "'Document'"
     const val PDF_EXTENSION = ".pdf"
     const val THUMBNAIL_EXTENSION = ".jpg"
     const val DOCUMENTS_DIR = "Documents"

@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
+import com.rafaelpaula.beamdocs.documents.ui.mapper.CategoryLabelMapper
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -13,6 +15,7 @@ data class DocumentUiModel(
     val id: Long,
     val fileName: String,
     val displayName: String,      // fileName without .pdf – used in UI
+    val createdAtMillis: Long = 0L,
     val formattedDate: String,
     val pageCount: Int,
     val thumbnailUri: String?,
@@ -20,10 +23,14 @@ data class DocumentUiModel(
     val formattedSize: String,
     val ocrStatus: OcrStatus,
     val extractedText: String?,
+    val folderId: Long? = null,
     val folderName: String? = null,
     val category: String? = null,
     val categoryLabel: Int? = null, // String resource ID
-    val suggestedName: String? = null
+    val suggestedName: String? = null,
+    val requiresSignature: Boolean = false,
+    val isSignedCopy: Boolean = false,
+    val sourceType: String = "scan"
 )
 
 private val dateFormatter = SimpleDateFormat("d. MMM yyyy", Locale.getDefault())
@@ -31,7 +38,8 @@ private val dateFormatter = SimpleDateFormat("d. MMM yyyy", Locale.getDefault())
 fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     id = id,
     fileName = fileName,
-    displayName = fileName.removeSuffix(".pdf"),
+    displayName = DisplayNameFormatter.fromPdfFileName(fileName),
+    createdAtMillis = createdAt,
     formattedDate = dateFormatter.format(Date(createdAt)),
     pageCount = pageCount,
     thumbnailUri = thumbnailUri,
@@ -42,7 +50,10 @@ fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     folderId = folderId,
     category = category,
     categoryLabel = getCategoryLabel(category),
-    suggestedName = suggestedName
+    suggestedName = suggestedName,
+    requiresSignature = requiresSignature,
+    isSignedCopy = signatureSourceDocumentId != null,
+    sourceType = sourceType
 )
 
 private fun getCategoryLabel(key: String?): Int? {

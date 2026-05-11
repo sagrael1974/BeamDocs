@@ -6,9 +6,11 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.io.File
 import javax.inject.Inject
 
 class DocumentsRepositoryImpl @Inject constructor(
@@ -26,14 +28,43 @@ class DocumentsRepositoryImpl @Inject constructor(
         fileName: String,
         fileUri: String,
         thumbnailUri: String?,
-        pageCount: Int
+        pageCount: Int,
+        requiresSignature: Boolean,
+        sourceType: String
     ): Long {
         val entity = DocumentEntity(
             fileName = fileName,
             fileUri = fileUri,
             thumbnailUri = thumbnailUri,
             createdAt = System.currentTimeMillis(),
-            pageCount = pageCount
+            pageCount = pageCount,
+            requiresSignature = requiresSignature,
+            sourceType = sourceType
+        )
+        return dao.insert(entity)
+    }
+
+    override suspend fun saveSignedCopy(
+        sourceDocumentId: Long,
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int
+    ): Long {
+        val source = dao.getById(sourceDocumentId)
+        val entity = DocumentEntity(
+            fileName = fileName,
+            fileUri = fileUri,
+            thumbnailUri = thumbnailUri,
+            createdAt = System.currentTimeMillis(),
+            pageCount = pageCount,
+            extractedText = source?.extractedText,
+            ocrStatus = source?.ocrStatus ?: OcrStatus.NONE,
+            folderId = source?.folderId,
+            category = source?.category,
+            requiresSignature = false,
+            signatureSourceDocumentId = sourceDocumentId,
+            sourceType = source?.sourceType ?: SOURCE_TYPE_SCAN
         )
         return dao.insert(entity)
     }
@@ -41,9 +72,11 @@ class DocumentsRepositoryImpl @Inject constructor(
     override suspend fun renameDocument(id: Long, newName: String) {
         val entity = dao.getById(id) ?: return
         val renamedFile = pdfFileManager.renameFile(entity.fileUri, newName)
+        val storedFileName = renamedFile?.let { File(it).name }
+            ?: if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
         dao.update(
             entity.copy(
-                fileName = newName,
+                fileName = storedFileName,
                 fileUri = renamedFile ?: entity.fileUri
             )
         )
@@ -66,6 +99,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         )
     }
 
+    @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
     override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> {
         val tokens = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         
@@ -83,6 +117,10 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
         dao.updateDocumentsFolder(ids, folderId)
+    }
+
+    override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean) {
+        dao.updateRequiresSignature(id, requiresSignature)
     }
 
     override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> {

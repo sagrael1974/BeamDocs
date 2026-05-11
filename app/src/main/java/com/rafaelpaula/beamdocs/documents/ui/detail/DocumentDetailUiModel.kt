@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -19,24 +20,44 @@ data class DocumentDetailUiModel(
     val fileUri: String,
     val ocrStatus: OcrStatus,
     val extractedText: String?,
+    val folderId: Long? = null,
+    val folderName: String? = null,
+    val category: String? = null,
     val categoryLabel: Int? = null,
-    val suggestedName: String? = null
+    val suggestedName: String? = null,
+    val preferredFolderName: String? = null,
+    val isSignedCopy: Boolean = false,
+    val requiresSignature: Boolean = false,
+    val sourceType: String = "scan"
 )
 
 private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
 
-fun DocumentItem.toDetailUiModel(): DocumentDetailUiModel = DocumentDetailUiModel(
+fun DocumentItem.toDetailUiModel(
+    preferredFolderName: String? = null,
+    folderName: String? = null
+): DocumentDetailUiModel = DocumentDetailUiModel(
     id = id,
     fileName = fileName,
-    displayName = fileName.removeSuffix(".pdf"),
+    displayName = DisplayNameFormatter.fromPdfFileName(fileName),
     formattedDate = dateFormatter.format(Date(createdAt)),
     pageCount = pageCount,
     thumbnailUri = thumbnailUri,
     fileUri = fileUri,
     ocrStatus = ocrStatus,
     extractedText = extractedText,
+    folderId = folderId,
+    folderName = folderName,
+    category = category,
     categoryLabel = getCategoryLabel(category),
-    suggestedName = suggestedName
+    suggestedName = suggestedName,
+    preferredFolderName = preferredFolderName,
+    isSignedCopy = signatureSourceDocumentId != null
+        || fileName.contains(" - signed", ignoreCase = true)
+        || fileName.contains(" - podpisane", ignoreCase = true)
+        || fileName.contains(" - signiert", ignoreCase = true),
+    requiresSignature = requiresSignature,
+    sourceType = sourceType
 )
 
 private fun getCategoryLabel(key: String?): Int? {

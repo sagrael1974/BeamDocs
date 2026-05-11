@@ -55,7 +55,7 @@ class DocumentsRepositoryImplTest {
 
         verify(pdfFileManager).renameFile(oldPath, newName)
         verify(dao).update(argThat {
-            this.fileName == newName && this.fileUri == newPath
+            this.fileName == "New Name.pdf" && this.fileUri == newPath
         })
     }
 

@@ -5,6 +5,8 @@ import androidx.room.withTransaction
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderEntity
+import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
+import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceEntity
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
@@ -17,6 +19,7 @@ import javax.inject.Singleton
 @Singleton
 class FoldersRepositoryImpl @Inject constructor(
     private val folderDao: FolderDao,
+    private val folderPreferenceDao: FolderPreferenceDao,
     private val documentsDao: DocumentsDao,
     private val database: AppDatabase
 ) : FoldersRepository {
@@ -48,6 +51,7 @@ class FoldersRepositoryImpl @Inject constructor(
         // Full deletion (if we ever need it, but currently we use deleteFolderKeepingDocuments)
         database.withTransaction {
             documentsDao.updateDocumentsFolderByFolderId(id, null)
+            folderPreferenceDao.deletePreferencesForFolder(id)
             folderDao.deleteFolder(id)
         }
     }
@@ -55,6 +59,7 @@ class FoldersRepositoryImpl @Inject constructor(
     override suspend fun deleteFolderKeepingDocuments(id: Long) {
         database.withTransaction {
             documentsDao.updateDocumentsFolderByFolderId(id, null)
+            folderPreferenceDao.deletePreferencesForFolder(id)
             folderDao.deleteFolder(id)
         }
     }
@@ -81,9 +86,44 @@ class FoldersRepositoryImpl @Inject constructor(
     override suspend fun getFolderById(id: Long): FolderItem? =
         folderDao.getFolderById(id)?.toDomain()
 
+    override suspend fun recordFolderPreference(category: String?, folderId: Long?) {
+        val normalizedCategory = category?.trim()?.takeIf { it.isNotBlank() } ?: return
+        val targetFolderId = folderId ?: return
+        val now = System.currentTimeMillis()
+        val current = folderPreferenceDao.getPreference(normalizedCategory, targetFolderId)
+
+        folderPreferenceDao.upsertPreference(
+            current?.copy(
+                count = current.count + 1,
+                lastUsedAt = now
+            ) ?: FolderPreferenceEntity(
+                category = normalizedCategory,
+                folderId = targetFolderId,
+                count = 1,
+                lastUsedAt = now
+            )
+        )
+    }
+
+    override suspend fun getPreferredFolderForCategory(category: String): FolderItem? {
+        val minLastUsedAt = System.currentTimeMillis() - PREFERENCE_MAX_AGE_MS
+        val preference = folderPreferenceDao.getBestPreference(
+            category = category,
+            minCount = PREFERENCE_MIN_COUNT,
+            minLastUsedAt = minLastUsedAt
+        ) ?: return null
+
+        return folderDao.getFolderById(preference.folderId)?.toDomain()
+    }
+
     private fun FolderEntity.toDomain() = FolderItem(
         id = id,
         name = name,
         createdAt = createdAt
     )
+
+    private companion object {
+        const val PREFERENCE_MIN_COUNT = 1
+        const val PREFERENCE_MAX_AGE_MS = 365L * 24L * 60L * 60L * 1000L
+    }
 }

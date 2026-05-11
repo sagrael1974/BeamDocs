@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import androidx.annotation.StringRes
+
 sealed class DocumentDetailUiState {
     data object Loading : DocumentDetailUiState()
     data class Success(val document: DocumentDetailUiModel) : DocumentDetailUiState()
@@ -11,5 +13,9 @@ sealed class DocumentDetailEvent {
     data object NavigateBack : DocumentDetailEvent()
     data class ShareDocument(val uiModel: DocumentDetailUiModel) : DocumentDetailEvent()
     data class OpenDocument(val uiModel: DocumentDetailUiModel) : DocumentDetailEvent()
-    data class ShowError(val message: String) : DocumentDetailEvent()
+    data class NavigateToSignDocument(val documentId: Long) : DocumentDetailEvent()
+    data class NavigateToPaywall(val source: String) : DocumentDetailEvent()
+    data class ShowError(@StringRes val messageRes: Int) : DocumentDetailEvent()
+    data object SmartSuggestionApplied : DocumentDetailEvent()
+    data object PostScanReviewSaved : DocumentDetailEvent()
 }

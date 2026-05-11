@@ -12,6 +12,12 @@ import java.util.Locale
  * No Android dependencies to allow fast unit testing.
  */
 object FileNamingUtils {
+    private const val MAX_PDF_FILE_NAME_LENGTH = 120
+    private const val DEFAULT_DOCUMENT_NAME = "Document"
+
+    private val unsafeFileNameChars = Regex("[\\\\/\\p{Cntrl}]+")
+    private val repeatedDots = Regex("\\.{2,}")
+    private val whitespace = Regex("\\s+")
 
     /**
      * Generates a timestamp-based filename.
@@ -20,6 +26,27 @@ object FileNamingUtils {
         val pattern = if (isPro) PRO_FILE_NAME_PATTERN else FREE_FILE_NAME_PATTERN
         val formatter = SimpleDateFormat(pattern, Locale.getDefault())
         return formatter.format(date) + PDF_EXTENSION
+    }
+
+    /**
+     * Keeps user-visible PDF names as local file names only.
+     */
+    fun sanitizePdfFileName(fileName: String): String {
+        val withoutExtension = fileName
+            .trim()
+            .removePdfExtension()
+            .replace(unsafeFileNameChars, " ")
+            .replace(repeatedDots, ".")
+            .replace(whitespace, " ")
+            .trim(' ', '.')
+
+        val safeBaseName = withoutExtension
+            .ifBlank { DEFAULT_DOCUMENT_NAME }
+            .take(MAX_PDF_FILE_NAME_LENGTH - PDF_EXTENSION.length)
+            .trim(' ', '.')
+            .ifBlank { DEFAULT_DOCUMENT_NAME }
+
+        return safeBaseName + PDF_EXTENSION
     }
 
     /**
@@ -52,5 +79,13 @@ object FileNamingUtils {
         } while (exists(newName))
 
         return newName
+    }
+
+    private fun String.removePdfExtension(): String {
+        return if (endsWith(PDF_EXTENSION, ignoreCase = true)) {
+            dropLast(PDF_EXTENSION.length)
+        } else {
+            this
+        }
     }
 }

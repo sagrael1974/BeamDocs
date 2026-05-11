@@ -4,9 +4,14 @@ object Routes {
     const val DOCUMENTS = "documents"
     const val SCAN = "scan"
     const val SETTINGS = "settings"
-    const val DOCUMENT_DETAIL = "documentDetail/{id}"
+    const val SETTINGS_PRIVACY = "settings/privacy"
+    const val DOCUMENT_DETAIL = "documentDetail/{id}?review={review}"
+    const val POST_SCAN_REVIEW = "postScanReview/{id}"
+    const val SIGN_DOCUMENT = "signDocument/{id}"
     const val PAYWALL = "paywall?source={source}"
 
-    fun documentDetail(id: Long) = "documentDetail/$id"
+    fun documentDetail(id: Long, review: Boolean = false) = "documentDetail/$id?review=$review"
+    fun postScanReview(id: Long) = "postScanReview/$id"
+    fun signDocument(id: Long) = "signDocument/$id"
     fun paywall(source: String) = "paywall?source=$source"
 }

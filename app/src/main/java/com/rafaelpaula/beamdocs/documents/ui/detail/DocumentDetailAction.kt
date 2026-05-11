@@ -7,9 +7,26 @@ sealed class DocumentDetailAction {
     data object BackClick : DocumentDetailAction()
     data object OpenPdfClick : DocumentDetailAction()
     data object ShareClick : DocumentDetailAction()
+    data object SignClick : DocumentDetailAction()
     data class RenameConfirm(val newName: String) : DocumentDetailAction()
     data object DeleteClick : DocumentDetailAction()
     data object DeleteOrphanClick : DocumentDetailAction()
     data object RetryOcr : DocumentDetailAction()
     data class ApplySuggestedName(val name: String) : DocumentDetailAction()
+    data class ApplySmartSuggestion(
+        val name: String,
+        val category: String?,
+        val folderName: String?
+    ) : DocumentDetailAction()
+    data class SavePostScanReview(
+        val name: String,
+        val folderId: Long?,
+        val requiresSignature: Boolean,
+        val signNow: Boolean
+    ) : DocumentDetailAction()
+    data class MoveToFolder(val folderId: Long?) : DocumentDetailAction()
+    data class ToggleSignature(val enabled: Boolean) : DocumentDetailAction()
+    data object MarkRequiresSignature : DocumentDetailAction()
+    data object RemoveRequiresSignature : DocumentDetailAction()
+    data object IgnoreSmartSuggestion : DocumentDetailAction()
 }

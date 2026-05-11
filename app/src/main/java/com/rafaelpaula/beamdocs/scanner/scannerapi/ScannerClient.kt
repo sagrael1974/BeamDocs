@@ -24,17 +24,17 @@ class ScannerClient @Inject constructor() {
 
     /**
      * Launch the ML Kit document scanner flow.
-     * [isPro] determines the page limit (1 for free, 30 for pro).
+     * [pageLimit] determines how many pages the scanner should allow in this run.
      */
     fun startScan(
         activity: Activity,
         launcher: ActivityResultLauncher<IntentSenderRequest>,
-        isPro: Boolean,
+        pageLimit: Int,
         onFailure: (Throwable) -> Unit
     ) {
         val options = GmsDocumentScannerOptions.Builder()
             .setGalleryImportAllowed(false)
-            .setPageLimit(if (isPro) 30 else 1)
+            .setPageLimit(pageLimit.coerceAtLeast(1))
             .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_PDF)
             .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
             .build()

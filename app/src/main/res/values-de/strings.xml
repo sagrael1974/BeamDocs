@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">BeamDocs</string>
     <string name="app_subtitle">PRIVATER PDF-SCANNER</string>
+    <string name="scan_first_document">Erstes Dokument scannen</string>
     <string name="recent_documents">Letzte Dokumente</string>
     <string name="all_documents">Alle</string>
     <string name="view_all">Alle anzeigen</string>
@@ -11,6 +12,7 @@
     <string name="search_placeholder">Dokumente suchen…</string>
     <string name="search_documents_pro">Dokumente durchsuchen</string>
     <string name="folders">Ordner</string>
+    <string name="home_views_title">Ansichten</string>
     <string name="documents_header">Dokumente</string>
 
     <!-- Error Codes used in UI -->
@@ -20,6 +22,9 @@
     <string name="error_save_failed">PDF konnte nicht gespeichert werden.</string>
 
     <!-- Document Detail -->
+    <string name="post_scan_review_title">Scan prüfen</string>
+    <string name="post_scan_review_pdf_title">PDF prüfen</string>
+    <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
     <string name="share_pdf">PDF teilen</string>
     <string name="action_share">Teilen</string>
@@ -54,6 +59,10 @@
     <string name="error_load_failed">Dokumente konnten nicht geladen werden.</string>
     <string name="error_rename_failed">Das Dokument konnte nicht umbenannt werden.</string>
     <string name="error_delete_failed">Das Dokument konnte nicht gelöscht werden.</string>
+    <string name="error_share_no_app">Keine App zum Teilen der Datei gefunden.</string>
+    <string name="error_apply_suggestion_failed">Vorschlag konnte nicht angewendet werden.</string>
+    <string name="error_save_changes_failed">Änderungen konnten nicht gespeichert werden.</string>
+    <string name="error_move_failed">Das Dokument konnte nicht verschoben werden.</string>
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Dokumenten-Vorschau</string>
@@ -61,6 +70,11 @@
     <string name="cd_delete_document">Dokument löschen</string>
     <string name="cd_back_button">Zurückgehen</string>
     <string name="cd_share_document">Dokument teilen</string>
+    <string name="cd_clear_selection">Auswahl aufheben</string>
+    <string name="cd_move_to_folder">In Ordner verschieben oder Ordner erstellen</string>
+    <string name="cd_delete_selected">Ausgewählte Dokumente löschen</string>
+    <string name="cd_paywall_close">Paywall schließen</string>
+    <string name="cd_search_clear">Suche leeren</string>
 
     <!-- Settings -->
     <string name="settings">Einstellungen</string>
@@ -77,20 +91,33 @@
     <string name="rate_app">App bewerten</string>
     <string name="rate_app_desc">Hinterlasse eine Bewertung bei Google Play</string>
     <string name="cd_back">Zurück navigieren</string>
+    <string name="account">Konto</string>
     <string name="premium_status">Premium Status</string>
     <string name="premium_free">Kostenlose Version</string>
     <string name="premium_pro">Pro Version (Unbegrenztes Scannen)</string>
     <string name="upgrade_to_pro">Upgrade auf PRO</string>
+    <string name="upgrade_to_pro_desc">Mehrseitiges Scannen und Smart Organization freischalten</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Mehrere Seiten scannen\nin einem PDF</string>
+    <string name="paywall_subtitle">Scans schneller organisieren, privat auf diesem Gerät.</string>
     <string name="paywall_benefit_multi">Belege in einem PDF kombinieren</string>
+    <string name="paywall_benefit_smart">Smarte Namen, Kategorien und Ordnervorschläge</string>
     <string name="paywall_benefit_fast">Saubere Dokumente in Sekunden senden</string>
     <string name="paywall_benefit_private">Privat bleiben – alles bleibt auf deinem Gerät</string>
     <string name="paywall_cta">PRO freischalten – Ohne Limits scannen</string>
     <string name="paywall_footer">Einmaliger Kauf • Kein Abo</string>
     <string name="paywall_free_limit">FREE: 1 Seite Limit</string>
     <string name="paywall_pro_unlimited">PRO: Unbegrenzte Seiten</string>
+    <string name="paywall_free_feature_single_page">1 Seite pro Scan</string>
+    <string name="paywall_free_feature_basic_folders">Bis zu 3 Ordner</string>
+    <string name="paywall_free_feature_manual_review">Name und Ordner manuell</string>
+    <string name="paywall_free_feature_local_private">Lokale PDF-Ablage</string>
+    <string name="paywall_pro_feature_multi_page">Mehrseitige PDFs</string>
+    <string name="paywall_pro_feature_smart">Smart Organization</string>
+    <string name="paywall_pro_feature_unlimited_folders">Unbegrenzte Ordner</string>
+    <string name="paywall_pro_feature_search_sort">Suche und erweiterte Sortierung</string>
+    <string name="paywall_context_for_feature">Aufgerufen von: %1$s</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_message">Mehrere Seiten? Scanne sie in einem PDF.</string>
@@ -105,8 +132,15 @@
     <string name="sort_page_count">Seitenanzahl</string>
 
     <!-- Empty State -->
-    <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer</string>
-    <string name="empty_desk_message">Scanne Dokumente, Quittungen oder Verträge, um sie zu organisieren.</string>
+    <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer.</string>
+    <string name="empty_desk_message">Scanne Rechnungen, Verträge und wichtige Unterlagen in dein privates, durchsuchbares Archiv.</string>
+    <string name="empty_value_local">Lokal gespeichert</string>
+    <string name="empty_value_pdf">PDF mit Textsuche</string>
+    <string name="empty_value_ocr">Keine Cloud</string>
+    <string name="home_folder_hint_title">In Ordnern organisieren</string>
+    <string name="home_next_step_hint">Halte ein Dokument gedrückt und tippe dann auf das Ordner-Symbol.</string>
+    <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden.</string>
+    <string name="selection_count">%d ausgewählt</string>
 
     <!-- Language -->
     <string name="language">Sprache</string>
@@ -131,9 +165,35 @@
     <string name="ocr_status_failed">OCR fehlgeschlagen</string>
     <string name="ocr_status_failed_short">OCR fehlgeschlagen</string>
     <string name="ocr_status_running">OCR läuft</string>
+    <string name="ocr_status_none_body">Text wurde noch nicht erkannt. Du kannst das Dokument trotzdem organisieren und speichern.</string>
+    <string name="ocr_status_pending_body">BeamDocs erkennt den Text im Hintergrund, damit du das Dokument später leichter findest.</string>
+    <string name="ocr_status_processing_body">Die Texterkennung läuft lokal auf diesem Gerät.</string>
+    <string name="ocr_status_done_body">Erkannter Text ist für Organisation und Suche verfügbar.</string>
+    <string name="ocr_status_no_text_body">BeamDocs hat keinen lesbaren Text gefunden. Du kannst OCR erneut versuchen, bei unscharfer Seite neu scannen oder das Dokument manuell organisieren.</string>
+    <string name="ocr_status_failed_body">Die Texterkennung konnte diesen Scan nicht lesen. Versuche OCR erneut oder fahre manuell fort.</string>
     <string name="ocr_retry">OCR erneut versuchen</string>
+    <string name="ocr_rescan">Dokument neu scannen</string>
+    <string name="ocr_continue_manually">Manuell fortfahren</string>
+    <string name="ocr_recovery_no_text_title">Kein lesbarer Text gefunden</string>
+    <string name="ocr_recovery_no_text_body">Du kannst den Scan trotzdem speichern und organisieren. Versuche OCR erneut, wenn die Seite klar aussieht, oder scanne neu, wenn sie unscharf oder falsch zugeschnitten ist.</string>
+    <string name="ocr_recovery_failed_title">Texterkennung braucht Aufmerksamkeit</string>
+    <string name="ocr_recovery_failed_body">OCR wurde für dieses Dokument nicht abgeschlossen. Du kannst es erneut versuchen oder Name und Ordner manuell festlegen.</string>
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
+    <string name="ocr_text_show">OCR-Text anzeigen</string>
+    <string name="ocr_text_hide">OCR-Text ausblenden</string>
+    <string name="ocr_text_copy">Text kopieren</string>
+    <string name="ocr_text_title">Erkannter Text</string>
+    <string name="ocr_text_available_body">OCR-Text ist verfügbar. Er bleibt eingeklappt, bis du Details prüfen oder kopieren möchtest.</string>
+    <string name="ocr_text_empty_body">Für dieses Dokument ist noch kein erkannter Text verfügbar.</string>
+    <string name="detail_section_preview">Vorschau</string>
+    <string name="detail_section_info">Informationen</string>
+    <string name="detail_section_text">Text</string>
+    <string name="move_to_folder">In Ordner verschieben</string>
     <string name="documents_moved_to">Dokumente verschoben nach</string>
+    <plurals name="folder_document_count">
+        <item quantity="one">%d Dokument</item>
+        <item quantity="other">%d Dokumente</item>
+    </plurals>
     <string name="action_show">Anzeigen</string>
     <string name="unsorted">Unsortiert</string>
     <string name="document_saved">PDF gespeichert</string>
@@ -147,14 +207,32 @@
     <string name="delete_folder_action">Ordner löschen</string>
     <string name="folder_renamed">Ordner umbenannt</string>
     <string name="rename_folder_title">Ordner umbenennen</string>
+    <string name="new_folder_title">Neuer Ordner</string>
+    <string name="new_folder_option">Neuer Ordner...</string>
+    <string name="create_and_move">Erstellen und verschieben</string>
     <string name="folder_name_label">Ordnername</string>
     <string name="error_folder_name_too_long">Name zu lang (max. 32 Zeichen)</string>
+    <string name="error_folder_already_exists">Ein Ordner mit diesem Namen existiert bereits.</string>
+    <string name="error_folder_create_failed">Ordner konnte nicht erstellt werden.</string>
+    <string name="error_folder_rename_failed">Ordner konnte nicht umbenannt werden.</string>
+    <string name="unfiled_documents">Unsortiert</string>
 
     <!-- Privacy & Transparenz -->
     <string name="privacy_transparency">Datenschutz &amp; Transparenz</string>
-    <string name="privacy_firebase_info">Firebase Analytics &amp; Crashlytics helfen uns, die App zu verbessern. Weder Dokumentinhalte noch OCR-Texte verlassen jemals das Gerät. Alles bleibt 100% lokal.</string>
+    <string name="privacy">Datenschutz</string>
+    <string name="privacy_summary_desc">Wie BeamDocs deine Dokumente speichert und verarbeitet</string>
+    <string name="privacy_beamdocs_title">Deine Dokumente bleiben bei dir</string>
+    <string name="privacy_beamdocs_body_short">BeamDocs ist für lokale Dokumentenarbeit gebaut. Scans, OCR-Text und Organisationsdaten bleiben auf deinem Gerät, außer du teilst ein PDF bewusst mit einer anderen App.</string>
+    <string name="privacy_beamdocs_body">BeamDocs speichert Scans und erkannten OCR-Text lokal auf deinem Gerät.\n\nDie App benötigt kein Konto, betreibt keine Dokumenten-Cloud und hat keinen Internetzugriff.\n\nWir verwenden keine Analytik zur Aktivitätsverfolgung. Optionale Diagnoseberichte kannst du manuell aktivieren, um uns beim Beheben von Abstürzen und Fehlern zu helfen.\n\nWenn du ein PDF in einer anderen App öffnest oder teilst, zum Beispiel per E-Mail oder Cloud-Speicher, geschieht das außerhalb von BeamDocs und immer durch deine Entscheidung.</string>
+    <string name="privacy_firebase_info">Optionale Absturzberichte helfen uns, die Stabilität der App zu verbessern. Dokumentinhalte und OCR-Texte sind nicht enthalten, und die lokale Dokumentverarbeitung bleibt auf deinem Gerät.</string>
     <string name="privacy_analytics_opt_in">Diagnosedaten teilen</string>
     <string name="privacy_analytics_opt_in_desc">Hilft uns, Abstürze und Fehler zu erkennen. Dokumente und OCR-Texte werden nie gesendet.</string>
+    <string name="privacy_local_storage">Lokale Speicherung</string>
+    <string name="privacy_local_storage_desc">Scans, Vorschaubilder, OCR-Text, Ordner und Smart-Organization-Auswahlen werden im BeamDocs-App-Speicher auf diesem Gerät gespeichert.</string>
+    <string name="privacy_no_cloud">Keine Dokumenten-Cloud</string>
+    <string name="privacy_no_cloud_desc">BeamDocs benötigt kein Konto und lädt deine Dokumentdateien nicht zur Verarbeitung oder Organisation hoch.</string>
+    <string name="privacy_share_to_apps">Teilen mit anderen Apps</string>
+    <string name="privacy_share_to_apps_desc">Wenn du ein PDF per E-Mail, Cloud-Speicher oder einer anderen App öffnest oder teilst, geschieht das außerhalb von BeamDocs und immer durch deine Entscheidung.</string>
     <string name="privacy_local_only_desc">Deine Dokumente berühren niemals die Cloud.</string>
 
     <!-- Categories -->
@@ -164,8 +242,100 @@
     <string name="category_tax">Steuern</string>
     <string name="category_note">Notiz</string>
     <string name="category_other">Sonstiges</string>
+    <string name="category_folder_invoice">Rechnungen</string>
+    <string name="category_folder_receipt">Belege</string>
+    <string name="category_folder_contract">Vertr&#228;ge</string>
+    <string name="category_folder_tax">Steuern</string>
+    <string name="category_folder_note">Notizen</string>
+    <string name="category_folder_other">Sonstiges</string>
+
+    <!-- Smart Organization -->
+    <string name="smart_suggestion_title">BeamDocs hat dieses Dokument vorbereitet</string>
+    <string name="smart_recognized">Erkannt</string>
+    <string name="smart_suggested_name">Namensvorschlag</string>
+    <string name="smart_proposed_folder">Vorgeschlagener Ordner</string>
+    <string name="smart_apply">Anwenden</string>
+    <string name="smart_edit">Bearbeiten</string>
+    <string name="smart_ignore">Ignorieren</string>
+    <string name="smart_edit_title">Vorschlag bearbeiten</string>
+    <string name="smart_category">Kategorie</string>
+    <string name="smart_folder">Ordner</string>
+    <string name="smart_free_hint">Sieht aus wie: %s. Intelligente Organisation ist in PRO verf&#252;gbar.</string>
+    <string name="smart_preferred_folder_value">%s (h&#228;ufig verwendet)</string>
+    <string name="smart_analyzing_title">BeamDocs analysiert dieses Dokument</string>
+    <string name="smart_analyzing_body">OCR l&#228;uft. Vorschl&#228;ge erscheinen hier, sobald der Text bereit ist.</string>
+    <string name="smart_failed_title">Vorschl&#228;ge konnten nicht vorbereitet werden</string>
+    <string name="smart_failed_body">Die Texterkennung ist f&#252;r diesen Scan fehlgeschlagen. Du kannst OCR erneut versuchen oder manuell fortfahren.</string>
+    <string name="smart_prefill_applied">Vorschlag wurde automatisch angewendet. Du kannst ruckgangig machen.</string>
+    <string name="smart_prefill_undo">Ruckgangig</string>
+    <string name="no_folder">Kein Ordner</string>
 
     <!-- Smart Suggestions -->
     <string name="suggested_name">Namensvorschlag</string>
     <string name="apply_suggestion">Anwenden</string>
+    <string name="documents_title">Dokumente</string>
+    <string name="scan_button">SCANNEN</string>
+    <string name="no_documents_title">Noch keine Dokumente</string>
+    <string name="no_documents_message">Tippe auf die Schaltfläche unten, um dein erstes Dokument zu scannen.</string>
+    <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
+    <string name="free_folder_limit_reached">Free enthält bis zu %d Ordner. Upgrade auf PRO für unbegrenzte Ordner.</string>
+    <string name="privacy_local_only">Nur lokale Verarbeitung</string>
+
+    <!-- PDF Signatures -->
+    <string name="sign_document_action">Dokument signieren</string>
+    <string name="sign_document_title">Dokument signieren</string>
+    <string name="add_signature_prompt">Füge deine Unterschrift hinzu, um dieses PDF lokal zu signieren.</string>
+    <string name="signature_ready">Unterschrift bereit. Ziehe sie, um die Position anzupassen.</string>
+    <string name="signature_saved_locally">Gespeicherte Unterschrift geladen. Ziehe sie, um die Position anzupassen.</string>
+    <string name="signature_field_found">Unterschriftsfeld gefunden. Du kannst es noch anpassen.</string>
+    <string name="scan_signature">Scannen</string>
+    <string name="pick_signature">Foto</string>
+    <string name="change_signature_scan">Neu scannen</string>
+    <string name="change_signature_photo">Ändern</string>
+    <string name="use_saved_signature">Gespeicherte nutzen</string>
+    <string name="signature_size">Größe der Unterschrift</string>
+    <string name="save_signed_copy">Signierte Kopie speichern</string>
+    <string name="signature_error_save">Unterschrift konnte nicht gespeichert werden.</string>
+    <string name="signature_error_pdf">Signiertes PDF konnte nicht erstellt werden.</string>
+    <string name="signature_error_document">Dokument nicht verfügbar.</string>
+    <string name="paywall_pro_feature_signatures">Lokale PDF-Signaturen</string>
+    <string name="document_imported">PDF importiert</string>
+    <string name="error_free_page_limit_reached">Du hast alle 20 kostenlosen Scan-Seiten für diesen Monat genutzt.</string>
+    <string name="error_scanner_unavailable">Dokumentenscannen ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="cd_add_document">Dokument hinzufügen</string>
+    <string name="add_document_title">Dokument hinzufügen</string>
+    <string name="scan_paper_document">Dokument scannen</string>
+    <string name="scan_paper_document_hint">Dokument erfassen und als lokale PDF speichern.</string>
+    <string name="import_pdf">PDF importieren</string>
+    <string name="import_pdf_hint">Bestehende PDF auswählen und lokal kopieren.</string>
+    <string name="scan_pages_remaining">%1$d von %2$d kostenlosen Scan-Seiten in diesem Monat übrig</string>
+    <string name="scanner_loading">Scanner wird vorbereitet…</string>
+    <string name="import_original_unchanged">Die Originaldatei bleibt unverändert. BeamDocs speichert eine lokale Kopie.</string>
+    <string name="requires_signature">Dieses Dokument erfordert eine Unterschrift</string>
+    <string name="requires_signature_hint">Als Aufgabe markieren und jetzt oder später unterschreiben.</string>
+    <string name="sign_now">Jetzt unterschreiben</string>
+    <string name="save_sign_later">Speichern und später unterschreiben</string>
+    <string name="pending_signature_filter">Zu unterschreiben</string>
+    <string name="quick_filter_this_month">Diesen Monat</string>
+    <string name="pending_signature_status">Zu unterschreiben</string>
+    <string name="signed_status">Unterschrieben</string>
+
+    <plurals name="documents_deleted">
+        <item quantity="one">Dokument gelöscht</item>
+        <item quantity="other">%d Dokumente gelöscht</item>
+    </plurals>
+    <string name="undo">Rückgängig</string>
+    <string name="action_sign_now">Jetzt unterschreiben</string>
+    <string name="action_mark_to_sign">Zum Unterschreiben markieren</string>
+    <string name="action_remove_to_sign">Status „zu unterschreiben“ entfernen</string>
+    <string name="post_save_title">Dokument gespeichert</string>
+    <string name="post_save_open">Dokument öffnen</string>
+    <string name="post_save_sign">Jetzt unterschreiben</string>
+    <string name="post_save_mark_to_sign">Später unterschreiben</string>
+    <string name="post_save_done">Fertig</string>
+    <string name="scan_to_sign_hint">Scanner startet im Unterschriftsmodus</string>
+    <string name="search_empty_for_query">Keine Ergebnisse für: %1$s</string>
+    <string name="clear_search">Suche löschen</string>
+    <string name="ocr_search_pro_hint">Suche im OCR-Text ist in Pro verfügbar.</string>
+    <string name="signature_signed_copy_success">Dokument unterschrieben und als Kopie gespeichert.</string>
 </resources>
