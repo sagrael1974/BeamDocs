@@ -318,6 +318,16 @@
         <item quantity="one">Documento eliminado</item>
         <item quantity="other">%d documentos eliminados</item>
     </plurals>
+    <plurals name="documents_marked_to_sign">
+        <item quantity="one">Marcado para firmar</item>
+        <item quantity="other">%d documentos marcados para firmar</item>
+    </plurals>
+    <string name="bulk_action_move">Mover</string>
+    <string name="bulk_action_share">Compartir</string>
+    <string name="bulk_action_mark_to_sign">Firmar</string>
+    <string name="bulk_action_delete">Eliminar</string>
+    <string name="cd_bulk_share">Compartir documentos seleccionados</string>
+    <string name="cd_bulk_mark_to_sign">Marcar seleccionados para firmar</string>
     <string name="undo">Deshacer</string>
     <string name="action_sign_now">Firmar ahora</string>
     <string name="action_mark_to_sign">Marcar para firmar</string>

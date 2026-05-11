@@ -25,6 +25,8 @@ sealed class DocumentsAction {
     data class MoveToFolder(val folderId: Long?) : DocumentsAction()
     data class CreateAndMoveToFolder(val name: String) : DocumentsAction()
     data object DeleteSelected : DocumentsAction()
+    data object ShareSelected : DocumentsAction()
+    data object MarkSelectedToSign : DocumentsAction()
     data class SetFilter(val filter: com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter) : DocumentsAction()
     data class SetCategoryFilter(val category: String?) : DocumentsAction()
     

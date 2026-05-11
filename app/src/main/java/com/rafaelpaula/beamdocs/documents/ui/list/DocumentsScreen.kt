@@ -75,9 +75,7 @@ fun DocumentsScreen(
             if (isSelectionMode) {
                 SelectionTopAppBar(
                     selectedCount = selectedIds.size,
-                    onClearSelection = { onAction(DocumentsAction.ClearSelection) },
-                    onMoveClick = { showMoveDialog = true },
-                    onDeleteClick = { onAction(DocumentsAction.DeleteSelected) }
+                    onClearSelection = { onAction(DocumentsAction.ClearSelection) }
                 )
             } else {
                 TopAppBar(
@@ -143,6 +141,20 @@ fun DocumentsScreen(
                         )
                     },
                     text = { Text(stringResource(R.string.scan_paper_document)) }
+                )
+            }
+        },
+        bottomBar = {
+            AnimatedVisibility(
+                visible = isSelectionMode,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            ) {
+                BulkActionBar(
+                    onMoveClick = { showMoveDialog = true },
+                    onShareClick = { onAction(DocumentsAction.ShareSelected) },
+                    onMarkToSignClick = { onAction(DocumentsAction.MarkSelectedToSign) },
+                    onDeleteClick = { onAction(DocumentsAction.DeleteSelected) }
                 )
             }
         },

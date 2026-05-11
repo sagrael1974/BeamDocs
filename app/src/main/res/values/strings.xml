@@ -329,7 +329,19 @@
         <item quantity="one">Document deleted</item>
         <item quantity="other">%d documents deleted</item>
     </plurals>
+    <plurals name="documents_marked_to_sign">
+        <item quantity="one">Marked for signature</item>
+        <item quantity="other">%d documents marked for signature</item>
+    </plurals>
     <string name="undo">Undo</string>
+
+    <!-- Bulk action bar -->
+    <string name="bulk_action_move">Move</string>
+    <string name="bulk_action_share">Share</string>
+    <string name="bulk_action_mark_to_sign">To sign</string>
+    <string name="bulk_action_delete">Delete</string>
+    <string name="cd_bulk_share">Share selected documents</string>
+    <string name="cd_bulk_mark_to_sign">Mark selected for signature</string>
 
     <!-- Signature Actions -->
     <string name="action_sign_now">Sign now</string>

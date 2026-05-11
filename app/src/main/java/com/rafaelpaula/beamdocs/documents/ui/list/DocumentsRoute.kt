@@ -169,6 +169,25 @@ fun DocumentsRoute(
                 }
                 is DocumentsEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentsEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
+                is DocumentsEvent.ShareSelectedDocuments -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val intent = ShareManager(context).buildBulkShareIntent(event.documents)
+                    if (intent != null) {
+                        context.startActivity(Intent.createChooser(intent, null))
+                        viewModel.onAction(DocumentsAction.ClearSelection)
+                    } else {
+                        snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                    }
+                }
+                is DocumentsEvent.DocumentsMarkedToSign -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val message = context.resources.getQuantityString(
+                        R.plurals.documents_marked_to_sign,
+                        event.count,
+                        event.count
+                    )
+                    snackbarHostState.showSnackbar(message)
+                }
                 else -> Unit
             }
         }

@@ -327,6 +327,18 @@
     <string name="pending_signature_status">Do podpisu</string>
     <string name="signed_status">Podpisany</string>
 
+    <plurals name="documents_marked_to_sign">
+        <item quantity="one">Oznaczono do podpisu</item>
+        <item quantity="few">Oznaczono %d dokumenty do podpisu</item>
+        <item quantity="many">Oznaczono %d dokumentów do podpisu</item>
+        <item quantity="other">Oznaczono %d dokumentów do podpisu</item>
+    </plurals>
+    <string name="bulk_action_move">Przenieś</string>
+    <string name="bulk_action_share">Udostępnij</string>
+    <string name="bulk_action_mark_to_sign">Do podpisu</string>
+    <string name="bulk_action_delete">Usuń</string>
+    <string name="cd_bulk_share">Udostępnij wybrane dokumenty</string>
+    <string name="cd_bulk_mark_to_sign">Oznacz wybrane do podpisu</string>
     <plurals name="documents_deleted">
         <item quantity="one">Usunięto dokument</item>
         <item quantity="few">Usunięto %d dokumenty</item>

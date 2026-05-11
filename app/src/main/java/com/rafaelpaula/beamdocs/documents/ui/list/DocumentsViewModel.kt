@@ -209,6 +209,8 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.MoveToFolder -> moveSelectedToFolder(action.folderId)
             is DocumentsAction.CreateAndMoveToFolder -> createAndMoveToFolder(action.name)
             is DocumentsAction.DeleteSelected -> deleteSelected()
+            is DocumentsAction.ShareSelected -> shareSelected()
+            is DocumentsAction.MarkSelectedToSign -> markSelectedToSign()
             is DocumentsAction.UndoDelete -> undoDelete(action.ids)
             is DocumentsAction.ConfirmDelete -> confirmDelete(action.ids)
             is DocumentsAction.SetFilter -> setFilter(action.filter)
@@ -336,6 +338,48 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
+    private fun shareSelected() {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                val documents = ids.mapNotNull { repository.getDocument(it) }
+                if (documents.isEmpty()) {
+                    _events.emit(DocumentsEvent.Error(R.string.error_share_no_app))
+                    return@launch
+                }
+                _events.emit(DocumentsEvent.ShareSelectedDocuments(documents))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "share_selected_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_share_no_app))
+            }
+        }
+    }
+
+    private fun markSelectedToSign() {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return
+
+        if (!canUsePdfSignatures()) {
+            viewModelScope.launch {
+                _events.emit(DocumentsEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                ids.forEach { id -> repository.updateRequiresSignature(id, true) }
+                _events.emit(DocumentsEvent.DocumentsMarkedToSign(ids.size))
+                clearSelection()
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "mark_selected_to_sign_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
     private fun deleteSelected() {
         val ids = _selectedIds.value.toList()
         if (ids.isEmpty()) return
@@ -456,6 +500,10 @@ sealed class DocumentsEvent {
 
     data class NavigateToSignDocument(val documentId: Long) : DocumentsEvent()
     data class NavigateToPaywall(val source: String) : DocumentsEvent()
+
+    /** Route handles building the actual share intent via ShareManager. */
+    data class ShareSelectedDocuments(val documents: List<DocumentItem>) : DocumentsEvent()
+    data class DocumentsMarkedToSign(val count: Int) : DocumentsEvent()
 }
 
 

@@ -293,7 +293,8 @@ Recent work included:
 - added `QuickFilter` model and `QuickFilterTest` for filter behavior coverage
 - improved filtered empty-state reset flow to clear both views and quick filters
 - switched multi-select move flow from dialog to Material 3 bottom sheet in `MoveToFolderDialog`
-- NOTE: the bottom sticky bulk action bar (Move / Share / Delete / Mark to sign) from the masterplan is still pending — current multi-select actions remain in `SelectionTopAppBar`; only the move target picker uses a bottom sheet
+- implemented the bottom sticky bulk action bar (`BulkActionBar`) with Move / Share / Mark-to-sign / Delete, slimmed `SelectionTopAppBar` down to count + clear, and added `ShareManager.buildBulkShareIntent` for `ACTION_SEND_MULTIPLE` flows
+- Mark-to-sign in bulk mode goes through `FeatureManager.canUsePdfSignatures()` and routes free users to the PDF_SIGNATURE paywall instead of silently failing
 - updated PostScanReview 2.0 with source-aware title (`Review PDF` for imports) and automatic smart prefill with inline undo
 - finished Detail 2.0 polish by adding OCR copy action and a stronger signed/to-sign status badge near metadata
 - improved signature source panel with explicit "Use saved signature" action and state handling

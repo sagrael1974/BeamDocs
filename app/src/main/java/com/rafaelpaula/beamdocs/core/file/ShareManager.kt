@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import timber.log.Timber
 import java.io.File
+import java.util.ArrayList
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -40,6 +41,38 @@ class ShareManager @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Failed to build share intent for: ${document.fileUri}")
             null
+        }
+    }
+
+    /**
+     * Build a share Intent for multiple [documents] using ACTION_SEND_MULTIPLE.
+     * Missing files are skipped silently; returns null when no files can be shared.
+     */
+    fun buildBulkShareIntent(documents: List<DocumentItem>): Intent? {
+        if (documents.isEmpty()) return null
+        val uris: ArrayList<Uri> = ArrayList()
+        documents.forEach { document ->
+            try {
+                val file = File(document.fileUri)
+                if (!file.exists()) {
+                    Timber.w("Bulk share – file missing: ${document.fileUri}")
+                    return@forEach
+                }
+                val contentUri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.provider",
+                    file
+                )
+                uris.add(contentUri)
+            } catch (e: Exception) {
+                Timber.e(e, "Bulk share – failed for: ${document.fileUri}")
+            }
+        }
+        if (uris.isEmpty()) return null
+        return Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "application/pdf"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }
 

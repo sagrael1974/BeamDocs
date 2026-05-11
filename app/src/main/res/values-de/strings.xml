@@ -324,6 +324,16 @@
         <item quantity="one">Dokument gelöscht</item>
         <item quantity="other">%d Dokumente gelöscht</item>
     </plurals>
+    <plurals name="documents_marked_to_sign">
+        <item quantity="one">Zur Signatur markiert</item>
+        <item quantity="other">%d Dokumente zur Signatur markiert</item>
+    </plurals>
+    <string name="bulk_action_move">Verschieben</string>
+    <string name="bulk_action_share">Teilen</string>
+    <string name="bulk_action_mark_to_sign">Zu signieren</string>
+    <string name="bulk_action_delete">Löschen</string>
+    <string name="cd_bulk_share">Ausgewählte Dokumente teilen</string>
+    <string name="cd_bulk_mark_to_sign">Ausgewählte zur Signatur markieren</string>
     <string name="undo">Rückgängig</string>
     <string name="action_sign_now">Jetzt unterschreiben</string>
     <string name="action_mark_to_sign">Zum Unterschreiben markieren</string>

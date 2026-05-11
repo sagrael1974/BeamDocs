@@ -318,6 +318,16 @@
         <item quantity="one">Documento eliminato</item>
         <item quantity="other">%d documenti eliminati</item>
     </plurals>
+    <plurals name="documents_marked_to_sign">
+        <item quantity="one">Contrassegnato per la firma</item>
+        <item quantity="other">%d documenti contrassegnati per la firma</item>
+    </plurals>
+    <string name="bulk_action_move">Sposta</string>
+    <string name="bulk_action_share">Condividi</string>
+    <string name="bulk_action_mark_to_sign">Da firmare</string>
+    <string name="bulk_action_delete">Elimina</string>
+    <string name="cd_bulk_share">Condividi i documenti selezionati</string>
+    <string name="cd_bulk_mark_to_sign">Contrassegna i selezionati per la firma</string>
     <string name="undo">Annulla</string>
     <string name="action_sign_now">Firma ora</string>
     <string name="action_mark_to_sign">Segna da firmare</string>
