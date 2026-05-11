@@ -23,9 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -323,6 +325,7 @@ private fun DetailContent(
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
     onIgnoreSmartSuggestion: () -> Unit
 ) {
+    val clipboardManager = LocalClipboardManager.current
     var showSmartEditDialog by remember { mutableStateOf(false) }
     var showOcrText by remember(document.id) { mutableStateOf(false) }
     val proposedFolderName = document.preferredFolderName
@@ -349,6 +352,44 @@ private fun DetailContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        if (document.isSignedCopy || document.requiresSignature) {
+            val statusColor = if (document.isSignedCopy) {
+                MaterialTheme.colorScheme.secondary
+            } else {
+                MaterialTheme.colorScheme.tertiary
+            }
+            val statusTextRes = if (document.isSignedCopy) {
+                R.string.signed_status
+            } else {
+                R.string.pending_signature_status
+            }
+            Surface(
+                color = statusColor.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (document.isSignedCopy) Icons.Default.Verified else Icons.Default.Draw,
+                        contentDescription = null,
+                        tint = statusColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(statusTextRes),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = statusColor,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
 
         SectionLabel(stringResource(R.string.detail_section_preview))
@@ -394,7 +435,10 @@ private fun DetailContent(
         OcrTextSection(
             extractedText = document.extractedText,
             expanded = showOcrText,
-            onToggleExpanded = { showOcrText = !showOcrText }
+            onToggleExpanded = { showOcrText = !showOcrText },
+            onCopyText = { text ->
+                clipboardManager.setText(AnnotatedString(text))
+            }
         )
 
         if (isPro && !document.suggestedName.isNullOrBlank() && document.suggestedName != document.displayName) {
@@ -679,7 +723,8 @@ private fun DeleteDocumentAction(onDelete: () -> Unit) {
 private fun OcrTextSection(
     extractedText: String?,
     expanded: Boolean,
-    onToggleExpanded: () -> Unit
+    onToggleExpanded: () -> Unit,
+    onCopyText: (String) -> Unit
 ) {
     val hasText = !extractedText.isNullOrBlank()
 
@@ -713,22 +758,39 @@ private fun OcrTextSection(
                     fontWeight = FontWeight.Bold
                 )
                 if (hasText) {
-                    TextButton(
-                        onClick = onToggleExpanded,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                    ) {
-                        Text(
-                            text = stringResource(
-                                if (expanded) R.string.ocr_text_hide else R.string.ocr_text_show
-                            ),
-                            fontSize = 12.sp
-                        )
-                        Spacer(Modifier.width(2.dp))
-                        Icon(
-                            imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(
+                            onClick = { extractedText?.let(onCopyText) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.ocr_text_copy),
+                                fontSize = 12.sp
+                            )
+                        }
+                        TextButton(
+                            onClick = onToggleExpanded,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (expanded) R.string.ocr_text_hide else R.string.ocr_text_show
+                                ),
+                                fontSize = 12.sp
+                            )
+                            Spacer(Modifier.width(2.dp))
+                            Icon(
+                                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }

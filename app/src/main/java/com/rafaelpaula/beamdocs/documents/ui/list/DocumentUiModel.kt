@@ -15,6 +15,7 @@ data class DocumentUiModel(
     val id: Long,
     val fileName: String,
     val displayName: String,      // fileName without .pdf – used in UI
+    val createdAtMillis: Long = 0L,
     val formattedDate: String,
     val pageCount: Int,
     val thumbnailUri: String?,
@@ -38,6 +39,7 @@ fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     id = id,
     fileName = fileName,
     displayName = DisplayNameFormatter.fromPdfFileName(fileName),
+    createdAtMillis = createdAt,
     formattedDate = dateFormatter.format(Date(createdAt)),
     pageCount = pageCount,
     thumbnailUri = thumbnailUri,

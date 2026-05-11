@@ -17,6 +17,7 @@ sealed class DocumentsAction {
     data object SortClick : DocumentsAction()
     data class ChangeSortOrder(val order: SortOrder) : DocumentsAction()
     data class SearchQueryChanged(val query: String) : DocumentsAction()
+    data class SetQuickFilter(val filter: QuickFilter?) : DocumentsAction()
     
     // Selection & Folders
     data class ToggleSelection(val id: Long) : DocumentsAction()

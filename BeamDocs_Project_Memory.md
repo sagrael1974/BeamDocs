@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-09
+Last updated: 2026-05-11
 
 ## What BeamDocs Is
 
@@ -284,6 +284,21 @@ Recent work included:
 - fixed Free bypass from the document-list `Sign now` action by routing non-Pro users to the paywall
 - changed the post-scan "requires signature" toggle so it only updates local review state until the user saves
 - verified XML string files parse correctly and all locale files are key-complete against default `values/strings.xml`
+- replaced stringly-typed scan errors with typed `ScanError` and shared UI mapping helpers (`toMessageRes`, `toActionRes`, `toPaywallSource`)
+- removed `fallbackToDestructiveMigration()` from Room setup in `AppModule` to avoid silent destructive resets
+- split route wiring from list UI by extracting `DocumentsRoute.kt` from `DocumentsScreen.kt`
+- centralized Free/Pro policy usage in `FeatureManager` across list/detail/scan flows
+- added centralized paywall source keys in `PaywallSource.kt` and removed repeated hardcoded source strings
+- implemented Home quick filters (`To sign`, `Unfiled`, `Recent`, `This month`, `Receipts`, `Invoices`) with stable-key filtering in `DocumentsViewModel`
+- added `QuickFilter` model and `QuickFilterTest` for filter behavior coverage
+- improved filtered empty-state reset flow to clear both views and quick filters
+- switched multi-select move flow from dialog to Material 3 bottom sheet in `MoveToFolderDialog`
+- updated PostScanReview 2.0 with source-aware title (`Review PDF` for imports) and automatic smart prefill with inline undo
+- finished Detail 2.0 polish by adding OCR copy action and a stronger signed/to-sign status badge near metadata
+- improved signature source panel with explicit "Use saved signature" action and state handling
+- added contextual paywall hint chip in `PaywallScreen` based on `PaywallSource`
+- completed new locale keys across EN, PL, DE, ES, FR, IT, NL, PT for quick filters, post-scan PDF title, smart prefill, OCR copy, saved signature CTA, and paywall context copy
+- added regression-oriented tests for `FeatureManager` policy behavior and `ScanError` mapping
 
 Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
@@ -319,11 +334,11 @@ Important files:
 
 ## GitHub Sync Notes
 
-As of 2026-05-09:
+As of 2026-05-11:
 - branch: `codex/smart-organization-home-polish`
-- latest pushed commit: `77816d9 Polish signature and search flows`
+- latest pushed commit: `25ddd6c Stabilize feature gating and scanner error handling across core flows`
 - remote branch `origin/codex/smart-organization-home-polish` is synced with local `HEAD` as of that commit
-- `gh` CLI was not available in the local terminal, so no PR was created from Codex
+- `gh` CLI was still not available in the local terminal, so no PR was created from Codex
 - local QA artifacts such as `qa-home.png`, `qa-settings.xml`, etc. are test screenshots/UI dumps and should not be committed unless explicitly requested
 - `.idea/misc.xml` was left uncommitted and should be treated as unrelated local IDE state unless the user asks otherwise
 - untracked helper scripts such as `replace_*.py` and `update_strings.py` are local scratch files unless the user explicitly asks to keep them
@@ -334,6 +349,8 @@ Recent verification:
 - full `:app:testDebugUnitTest` timed out in the local environment, but the previously failing search matcher test passed when run in isolation
 - `git diff --check` passed after whitespace cleanup
 - all string XML files parsed successfully and locale key-completeness check passed
+- `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed after Home/Review/Detail/Signature/Paywall plan implementation
+- `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed after adding `QuickFilterTest`, `FeatureManagerTest`, and `ScanErrorTest`
 
 ## Verification Commands
 

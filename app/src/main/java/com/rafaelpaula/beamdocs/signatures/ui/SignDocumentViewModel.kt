@@ -64,6 +64,7 @@ class SignDocumentViewModel @Inject constructor(
                 pagePreview = pagePreview,
                 signaturePreview = signaturePreview,
                 signaturePath = signature?.filePath,
+                hasSavedSignature = signature != null,
                 placement = placement,
                 foundSignatureField = suggestion != null
             )
@@ -79,7 +80,8 @@ class SignDocumentViewModel @Inject constructor(
             }
             _uiState.value = _uiState.value.copy(
                 signaturePath = saved.filePath,
-                signaturePreview = BitmapFactory.decodeFile(saved.filePath)
+                signaturePreview = BitmapFactory.decodeFile(saved.filePath),
+                hasSavedSignature = true
             )
         }
     }
@@ -93,7 +95,23 @@ class SignDocumentViewModel @Inject constructor(
             }
             _uiState.value = _uiState.value.copy(
                 signaturePath = saved.filePath,
-                signaturePreview = BitmapFactory.decodeFile(saved.filePath)
+                signaturePreview = BitmapFactory.decodeFile(saved.filePath),
+                hasSavedSignature = true
+            )
+        }
+    }
+
+    fun useSavedSignature() {
+        viewModelScope.launch {
+            val savedSignature = signatureRepository.getDefaultSignature()
+            if (savedSignature == null) {
+                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
+                return@launch
+            }
+            _uiState.value = _uiState.value.copy(
+                signaturePath = savedSignature.filePath,
+                signaturePreview = BitmapFactory.decodeFile(savedSignature.filePath),
+                hasSavedSignature = true
             )
         }
     }

@@ -122,6 +122,7 @@ fun SignDocumentRoute(
         state = state,
         snackbarHostState = snackbarHostState,
         onBack = viewModel::back,
+        onUseSavedSignature = viewModel::useSavedSignature,
         onScanSignature = {
             val activity = context as? Activity ?: return@SignDocumentScreen
             scannerClient.startScan(
@@ -144,6 +145,7 @@ private fun SignDocumentScreen(
     state: SignDocumentUiState,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
+    onUseSavedSignature: () -> Unit,
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit,
     onPlacementChange: (SignaturePlacement) -> Unit,
@@ -189,6 +191,7 @@ private fun SignDocumentScreen(
             else -> SignContent(
                 state = state,
                 modifier = Modifier.padding(padding),
+                onUseSavedSignature = onUseSavedSignature,
                 onScanSignature = onScanSignature,
                 onPickSignature = onPickSignature,
                 onPlacementChange = onPlacementChange,
@@ -203,6 +206,7 @@ private fun SignDocumentScreen(
 private fun SignContent(
     state: SignDocumentUiState,
     modifier: Modifier,
+    onUseSavedSignature: () -> Unit,
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit,
     onPlacementChange: (SignaturePlacement) -> Unit,
@@ -217,7 +221,9 @@ private fun SignContent(
     ) {
         SignatureSourcePanel(
             hasSignature = state.signaturePreview != null,
+            hasSavedSignature = state.hasSavedSignature,
             foundField = state.foundSignatureField,
+            onUseSavedSignature = onUseSavedSignature,
             onScanSignature = onScanSignature,
             onPickSignature = onPickSignature
         )
@@ -286,7 +292,9 @@ private fun SignContent(
 @Composable
 private fun SignatureSourcePanel(
     hasSignature: Boolean,
+    hasSavedSignature: Boolean,
     foundField: Boolean,
+    onUseSavedSignature: () -> Unit,
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit
 ) {
@@ -321,6 +329,20 @@ private fun SignatureSourcePanel(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (hasSavedSignature) {
+                    OutlinedButton(
+                        onClick = onUseSavedSignature,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.use_saved_signature),
+                            maxLines = 1
+                        )
+                    }
+                }
                 Button(
                     onClick = onScanSignature,
                     modifier = Modifier.weight(1f),

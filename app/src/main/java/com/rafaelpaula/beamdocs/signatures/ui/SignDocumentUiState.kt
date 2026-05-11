@@ -11,6 +11,7 @@ data class SignDocumentUiState(
     val pagePreview: Bitmap? = null,
     val signaturePreview: Bitmap? = null,
     val signaturePath: String? = null,
+    val hasSavedSignature: Boolean = false,
     val placement: SignaturePlacement = SignaturePlacement(
         xPercent = 0.32f,
         yPercent = 0.72f,

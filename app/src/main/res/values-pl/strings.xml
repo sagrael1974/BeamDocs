@@ -19,6 +19,7 @@
 
     <!-- Document Detail -->
     <string name="post_scan_review_title">Sprawdź skan</string>
+    <string name="post_scan_review_pdf_title">Sprawdź PDF</string>
     <string name="post_scan_save">Zapisz dokument</string>
     <string name="open_pdf">Otwórz PDF</string>
     <string name="share_pdf">Udostępnij PDF</string>
@@ -134,6 +135,7 @@
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Nielimitowane foldery</string>
     <string name="paywall_pro_feature_search_sort">Wyszukiwanie i zaawansowane sortowanie</string>
+    <string name="paywall_context_for_feature">Przejscie z: %1$s</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_message">Więcej stron? Zeskanuj je w jednym PDF.</string>
@@ -183,6 +185,7 @@
     <string name="ocr_search_hint">Szukanie… niektóre dokumenty są wciąż przetwarzane.</string>
     <string name="ocr_text_show">Pokaż tekst OCR</string>
     <string name="ocr_text_hide">Ukryj tekst OCR</string>
+    <string name="ocr_text_copy">Kopiuj tekst</string>
     <string name="ocr_text_title">Rozpoznany tekst</string>
     <string name="ocr_text_available_body">Tekst OCR jest dostępny. Pozostaje zwinięty, dopóki nie chcesz sprawdzić lub skopiować szczegółów.</string>
     <string name="ocr_text_empty_body">Dla tego dokumentu nie ma jeszcze rozpoznanego tekstu.</string>
@@ -267,6 +270,8 @@
     <string name="smart_analyzing_body">OCR jest w toku. Sugestie pojawi&#261; si&#281; tutaj, gdy tekst b&#281;dzie gotowy.</string>
     <string name="smart_failed_title">Nie uda&#322;o si&#281; przygotowa&#263; sugestii</string>
     <string name="smart_failed_body">Rozpoznawanie tekstu nie powiod&#322;o si&#281;. Mo&#380;esz spr&#243;bowa&#263; ponownie albo kontynuowa&#263; r&#281;cznie.</string>
+    <string name="smart_prefill_applied">Sugestia zastosowana automatycznie. Mozesz cofnac.</string>
+    <string name="smart_prefill_undo">Cofnij</string>
     <string name="no_folder">Brak folderu</string>
 
     <!-- Smart Suggestions -->
@@ -288,6 +293,7 @@
     <string name="pick_signature">Zdjęcie</string>
     <string name="change_signature_scan">Skanuj ponownie</string>
     <string name="change_signature_photo">Zmień</string>
+    <string name="use_saved_signature">Uzyj zapisanej</string>
     <string name="signature_size">Rozmiar podpisu</string>
     <string name="save_signed_copy">Zapisz podpisaną kopię</string>
     <string name="signature_error_save">Nie udało się zapisać podpisu.</string>
@@ -311,6 +317,7 @@
     <string name="sign_now">Podpisz teraz</string>
     <string name="save_sign_later">Zapisz i podpisz później</string>
     <string name="pending_signature_filter">Do podpisu</string>
+    <string name="quick_filter_this_month">W tym miesiącu</string>
     <string name="pending_signature_status">Do podpisu</string>
     <string name="signed_status">Podpisany</string>
 

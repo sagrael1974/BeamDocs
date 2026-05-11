@@ -52,6 +52,7 @@ fun DocumentsRoute(
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
     val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
+    val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptic = LocalHapticFeedback.current
@@ -184,6 +185,7 @@ fun DocumentsRoute(
         selectedIds = selectedIds,
         currentFilter = currentFilter,
         categoryFilter = categoryFilter,
+        quickFilter = quickFilter,
         folders = folders,
         snackbarHostState = snackbarHostState,
         onAction = { action ->

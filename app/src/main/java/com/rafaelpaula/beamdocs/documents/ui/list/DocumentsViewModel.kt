@@ -93,6 +93,8 @@ class DocumentsViewModel @Inject constructor(
 
     private val _categoryFilter = MutableStateFlow<String?>(null)
     val categoryFilter: StateFlow<String?> = _categoryFilter.asStateFlow()
+    private val _quickFilter = MutableStateFlow<QuickFilter?>(null)
+    val quickFilter: StateFlow<QuickFilter?> = _quickFilter.asStateFlow()
 
     val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -100,9 +102,10 @@ class DocumentsViewModel @Inject constructor(
     private val filterInputs = combine(
         currentFilter,
         categoryFilter,
-        folders
-    ) { filter: FolderFilter, category: String?, folderList: List<FolderItem> ->
-        FilterInputs(filter, category, folderList)
+        folders,
+        quickFilter
+    ) { filter: FolderFilter, category: String?, folderList: List<FolderItem>, activeQuickFilter: QuickFilter? ->
+        FilterInputs(filter, category, folderList, activeQuickFilter)
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
@@ -118,6 +121,7 @@ class DocumentsViewModel @Inject constructor(
         val filter = filters.folderFilter
         val catFilter = filters.categoryFilter
         val folderList = filters.folders
+        val activeQuickFilter = filters.quickFilter
         val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = when (filter) {
             is FolderFilter.All -> repository.getDocuments()
             is FolderFilter.Unfiled -> repository.getDocumentsByFolder(null)
@@ -153,20 +157,32 @@ class DocumentsViewModel @Inject constructor(
                 doc.toUiModel().copy(folderName = name)
             }
 
+            val quickFilteredDocs = applyQuickFilter(
+                documents = mapped,
+                filter = activeQuickFilter,
+                nowMillis = System.currentTimeMillis()
+            )
+
             val finalDocs = if (query.isNotBlank()) {
-                mapped.filter { uiModel ->
+                quickFilteredDocs.filter { uiModel ->
                     val translatedCategory = uiModel.categoryLabel?.let { stringResourceProvider.getString(it) }
                     DocumentSearchMatcher.matchesSearchQuery(uiModel, query, pro, translatedCategory)
                 }
             } else {
-                mapped
+                quickFilteredDocs
             }
 
             val showProHint = if (!pro && query.isNotBlank() && finalDocs.isEmpty()) {
-                mapped.any { it.extractedText?.isNotBlank() == true }
+                quickFilteredDocs.any { it.extractedText?.isNotBlank() == true }
             } else false
 
-            if (finalDocs.isEmpty() && filter is FolderFilter.All && query.isEmpty() && folderList.isEmpty()) {
+            if (
+                finalDocs.isEmpty() &&
+                filter is FolderFilter.All &&
+                query.isEmpty() &&
+                folderList.isEmpty() &&
+                activeQuickFilter == null
+            ) {
                 DocumentsUiState.Empty
             } else {
                 DocumentsUiState.Success(
@@ -200,6 +216,7 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.ConfirmDeleteFolder -> confirmDeleteFolder(action.folderId)
             is DocumentsAction.RenameFolder -> renameFolder(action.folderId, action.newName)
             is DocumentsAction.SetCategoryFilter -> setCategoryFilter(action.category)
+            is DocumentsAction.SetQuickFilter -> setQuickFilter(action.filter)
 
             is DocumentsAction.SignNow -> signDocument(action.id)
             is DocumentsAction.ToggleSignature -> toggleSignature(action.id, action.enabled)
@@ -259,6 +276,10 @@ class DocumentsViewModel @Inject constructor(
 
     private fun setCategoryFilter(category: String?) {
         _categoryFilter.value = category
+    }
+
+    private fun setQuickFilter(filter: QuickFilter?) {
+        _quickFilter.value = filter
     }
 
     private fun moveSelectedToFolder(folderId: Long?) {
@@ -410,7 +431,8 @@ class DocumentsViewModel @Inject constructor(
 private data class FilterInputs(
     val folderFilter: FolderFilter,
     val categoryFilter: String?,
-    val folders: List<FolderItem>
+    val folders: List<FolderItem>,
+    val quickFilter: QuickFilter?
 )
 private data class UiInputs(
     val query: String,

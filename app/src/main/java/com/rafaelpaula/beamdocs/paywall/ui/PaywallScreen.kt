@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -29,6 +30,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -84,6 +86,7 @@ fun PaywallRoute(
     }
 
     PaywallScreen(
+        source = source,
         onUnlockClick = viewModel::unlockPro,
         onCloseClick = {
             viewModel.trackDismissed(source)
@@ -94,6 +97,7 @@ fun PaywallRoute(
 
 @Composable
 fun PaywallScreen(
+    source: String,
     onUnlockClick: () -> Unit,
     onCloseClick: () -> Unit
 ) {
@@ -139,6 +143,24 @@ fun PaywallScreen(
                 color = Color.White.copy(alpha = 0.6f),
                 textAlign = TextAlign.Center
             )
+
+            val contextFeatureRes = mapSourceToFeatureLabelRes(source)
+            if (contextFeatureRes != null) {
+                Spacer(Modifier.height(12.dp))
+                AssistChip(
+                    onClick = {},
+                    enabled = false,
+                    label = {
+                        Text(
+                            text = stringResource(
+                                R.string.paywall_context_for_feature,
+                                stringResource(contextFeatureRes)
+                            ),
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                )
+            }
 
             Spacer(Modifier.height(48.dp))
 
@@ -226,6 +248,19 @@ fun PaywallScreen(
             
             Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+@StringRes
+private fun mapSourceToFeatureLabelRes(source: String): Int? {
+    return when (source) {
+        PaywallSource.PDF_SIGNATURE -> R.string.paywall_pro_feature_signatures
+        PaywallSource.ADVANCED_SORTING -> R.string.paywall_pro_feature_search_sort
+        PaywallSource.SCAN_PAGE_LIMIT -> R.string.paywall_free_feature_single_page
+        PaywallSource.FOLDER_LIMIT -> R.string.paywall_pro_feature_unlimited_folders
+        PaywallSource.THIRD_SCAN_COMPLETED -> R.string.paywall_benefit_fast
+        PaywallSource.SETTINGS -> R.string.upgrade_to_pro
+        else -> null
     }
 }
 

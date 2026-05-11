@@ -50,6 +50,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -255,7 +256,13 @@ private fun PostScanReviewScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.post_scan_review_title)) },
+                title = {
+                    val titleRes = when ((uiState as? DocumentDetailUiState.Success)?.document?.sourceType) {
+                        SOURCE_TYPE_IMPORT -> R.string.post_scan_review_pdf_title
+                        else -> R.string.post_scan_review_title
+                    }
+                    Text(stringResource(titleRes))
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -313,8 +320,23 @@ private fun PostScanReviewContent(
     var name by remember(document.id, document.displayName) { mutableStateOf(document.displayName) }
     var selectedFolderId by remember(document.id, document.folderId) { mutableStateOf(document.folderId) }
     var requiresSignature by remember(document.id, document.requiresSignature) { mutableStateOf(document.requiresSignature) }
+    var hasAutoPrefilledSuggestion by remember(document.id) { mutableStateOf(false) }
+    var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
+    val suggestedName = document.suggestedName
+        ?.takeIf { it.isNotBlank() && it != document.displayName }
+
+    LaunchedEffect(document.id, document.ocrStatus, suggestedName, folders) {
+        val canAutoPrefill = isPro && document.ocrStatus == OcrStatus.DONE && suggestedName != null
+        if (!canAutoPrefill || hasAutoPrefilledSuggestion) return@LaunchedEffect
+        name = suggestedName
+        if (selectedFolderId == null && !proposedFolderName.isNullOrBlank()) {
+            selectedFolderId = folders.firstOrNull { it.name.equals(proposedFolderName, ignoreCase = true) }?.id
+        }
+        hasAutoPrefilledSuggestion = true
+        canUndoAutoPrefill = true
+    }
 
     Column(
         modifier = Modifier
@@ -364,6 +386,35 @@ private fun PostScanReviewContent(
             selectedFolderId = selectedFolderId,
             onSelected = { selectedFolderId = it }
         )
+            }
+        }
+
+        if (canUndoAutoPrefill && suggestedName != null && name == suggestedName) {
+            Surface(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.smart_prefill_applied),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    TextButton(
+                        onClick = {
+                            name = document.displayName
+                            canUndoAutoPrefill = false
+                        }
+                    ) {
+                        Text(stringResource(R.string.smart_prefill_undo))
+                    }
+                }
             }
         }
 

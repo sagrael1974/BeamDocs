@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -15,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoveToFolderDialog(
     folders: List<FolderItem>,
@@ -24,48 +26,59 @@ fun MoveToFolderDialog(
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
-
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.move_to_folder)) },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            text = stringResource(R.string.new_folder_option),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    leadingContent = { Icon(Icons.Default.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                    modifier = Modifier.clickable { showCreateDialog = true }
-                )
-                
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp)
-                
-                LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
-                    item {
-                        ListItem(
-                            headlineContent = { Text(stringResource(R.string.no_folder)) },
-                            leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
-                            modifier = Modifier.clickable { onMove(null) }
-                        )
-                    }
-                    items(folders) { folder ->
-                        ListItem(
-                            headlineContent = { Text(folder.name) },
-                            leadingContent = { Icon(Icons.Default.Folder, contentDescription = null) },
-                            modifier = Modifier.clickable { onMove(folder.id) }
-                        )
-                    }
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.move_to_folder),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+            ListItem(
+                headlineContent = {
+                    Text(
+                        text = stringResource(R.string.new_folder_option),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                },
+                leadingContent = {
+                    Icon(
+                        Icons.Default.CreateNewFolder,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                modifier = Modifier.clickable { showCreateDialog = true }
+            )
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp)
+            LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
+                item {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.no_folder)) },
+                        leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
+                        modifier = Modifier.clickable { onMove(null) }
+                    )
+                }
+                items(folders) { folder ->
+                    ListItem(
+                        headlineContent = { Text(folder.name) },
+                        leadingContent = { Icon(Icons.Default.Folder, contentDescription = null) },
+                        modifier = Modifier.clickable { onMove(folder.id) }
+                    )
+                }
+                item {
+                    Spacer(Modifier.height(12.dp))
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
-    )
+    }
 
     if (showCreateDialog) {
         AlertDialog(

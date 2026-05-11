@@ -23,6 +23,7 @@
 
     <!-- Document Detail -->
     <string name="post_scan_review_title">Scan prüfen</string>
+    <string name="post_scan_review_pdf_title">PDF prüfen</string>
     <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
     <string name="share_pdf">PDF teilen</string>
@@ -110,6 +111,7 @@
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Unbegrenzte Ordner</string>
     <string name="paywall_pro_feature_search_sort">Suche und erweiterte Sortierung</string>
+    <string name="paywall_context_for_feature">Aufgerufen von: %1$s</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_message">Mehrere Seiten? Scanne sie in einem PDF.</string>
@@ -173,6 +175,7 @@
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
     <string name="ocr_text_show">OCR-Text anzeigen</string>
     <string name="ocr_text_hide">OCR-Text ausblenden</string>
+    <string name="ocr_text_copy">Text kopieren</string>
     <string name="ocr_text_title">Erkannter Text</string>
     <string name="ocr_text_available_body">OCR-Text ist verfügbar. Er bleibt eingeklappt, bis du Details prüfen oder kopieren möchtest.</string>
     <string name="ocr_text_empty_body">Für dieses Dokument ist noch kein erkannter Text verfügbar.</string>
@@ -257,6 +260,8 @@
     <string name="smart_analyzing_body">OCR l&#228;uft. Vorschl&#228;ge erscheinen hier, sobald der Text bereit ist.</string>
     <string name="smart_failed_title">Vorschl&#228;ge konnten nicht vorbereitet werden</string>
     <string name="smart_failed_body">Die Texterkennung ist f&#252;r diesen Scan fehlgeschlagen. Du kannst OCR erneut versuchen oder manuell fortfahren.</string>
+    <string name="smart_prefill_applied">Vorschlag wurde automatisch angewendet. Du kannst ruckgangig machen.</string>
+    <string name="smart_prefill_undo">Ruckgangig</string>
     <string name="no_folder">Kein Ordner</string>
 
     <!-- Smart Suggestions -->
@@ -281,6 +286,7 @@
     <string name="pick_signature">Foto</string>
     <string name="change_signature_scan">Neu scannen</string>
     <string name="change_signature_photo">Ändern</string>
+    <string name="use_saved_signature">Gespeicherte nutzen</string>
     <string name="signature_size">Größe der Unterschrift</string>
     <string name="save_signed_copy">Signierte Kopie speichern</string>
     <string name="signature_error_save">Unterschrift konnte nicht gespeichert werden.</string>
@@ -304,6 +310,7 @@
     <string name="sign_now">Jetzt unterschreiben</string>
     <string name="save_sign_later">Speichern und später unterschreiben</string>
     <string name="pending_signature_filter">Zu unterschreiben</string>
+    <string name="quick_filter_this_month">Diesen Monat</string>
     <string name="pending_signature_status">Zu unterschreiben</string>
     <string name="signed_status">Unterschrieben</string>
 

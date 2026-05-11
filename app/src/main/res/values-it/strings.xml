@@ -186,6 +186,7 @@
     <string name="privacy_local_only_desc">I tuoi documenti non toccano mai il cloud.</string>
     <string name="search_placeholder">Cerca documenti...</string>
     <string name="post_scan_review_title">Rivedi scansione</string>
+    <string name="post_scan_review_pdf_title">Rivedi PDF</string>
     <string name="post_scan_save">Salva documento</string>
     <string name="cd_clear_selection">Cancella selezione</string>
     <string name="cd_move_to_folder">Sposta nella cartella</string>
@@ -203,6 +204,7 @@
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Cartelle illimitate</string>
     <string name="paywall_pro_feature_search_sort">Ricerca e ordinamento avanzato</string>
+    <string name="paywall_context_for_feature">Arrivi da: %1$s</string>
     <string name="empty_value_local">Salvato localmente</string>
     <string name="empty_value_pdf">PDF con testo ricercabile</string>
     <string name="empty_value_ocr">Nessun cloud</string>
@@ -212,6 +214,7 @@
     <string name="selection_count">%d selezionati</string>
     <string name="ocr_text_show">Mostra testo OCR</string>
     <string name="ocr_text_hide">Nascondi testo OCR</string>
+    <string name="ocr_text_copy">Copia testo</string>
     <string name="ocr_text_title">Testo riconosciuto</string>
     <string name="ocr_text_available_body">Il testo OCR è disponibile. Rimane chiuso finché non vuoi controllare o copiare i dettagli.</string>
     <string name="ocr_text_empty_body">Non è ancora disponibile testo riconosciuto per questo documento.</string>
@@ -259,6 +262,8 @@
     <string name="smart_analyzing_body">OCR Ã¨ in corso. I suggerimenti appariranno qui quando il testo sarÃ  pronto.</string>
     <string name="smart_failed_title">Impossibile preparare i suggerimenti</string>
     <string name="smart_failed_body">Il riconoscimento del testo non Ã¨ riuscito. Puoi riprovare OCR o continuare manualmente.</string>
+    <string name="smart_prefill_applied">Suggerimento applicato automaticamente. Puoi annullare.</string>
+    <string name="smart_prefill_undo">Annulla</string>
     <string name="no_folder">Nessuna cartella</string>
     <string name="suggested_name">Nome suggerito</string>
     <string name="apply_suggestion">Applica</string>
@@ -272,6 +277,7 @@
     <string name="pick_signature">Foto</string>
     <string name="change_signature_scan">Scansiona di nuovo</string>
     <string name="change_signature_photo">Cambia</string>
+    <string name="use_saved_signature">Usa salvata</string>
     <string name="signature_size">Dimensione firma</string>
     <string name="save_signed_copy">Salva copia firmata</string>
     <string name="signature_error_save">Impossibile salvare la firma.</string>
@@ -299,6 +305,7 @@
     <string name="sign_now">Firma ora</string>
     <string name="save_sign_later">Salva e firma più tardi</string>
     <string name="pending_signature_filter">Da firmare</string>
+    <string name="quick_filter_this_month">Questo mese</string>
     <string name="pending_signature_status">Da firmare</string>
     <string name="signed_status">Firmato</string>
     <plurals name="documents_deleted">

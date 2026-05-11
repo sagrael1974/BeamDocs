@@ -186,6 +186,7 @@
     <string name="privacy_local_only_desc">Seus documentos nunca tocam a nuvem.</string>
     <string name="search_placeholder">Pesquisar documentos...</string>
     <string name="post_scan_review_title">Revisar digitalizaÃ§Ã£o</string>
+    <string name="post_scan_review_pdf_title">Revisar PDF</string>
     <string name="post_scan_save">Salvar documento</string>
     <string name="cd_clear_selection">Limpar seleÃ§Ã£o</string>
     <string name="cd_move_to_folder">Mover para pasta</string>
@@ -203,6 +204,7 @@
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Pastas ilimitadas</string>
     <string name="paywall_pro_feature_search_sort">Pesquisa e ordenaÃ§Ã£o avanÃ§ada</string>
+    <string name="paywall_context_for_feature">Voce veio de: %1$s</string>
     <string name="empty_value_local">Armazenado localmente</string>
     <string name="empty_value_pdf">PDF pesquisÃ¡vel</string>
     <string name="empty_value_ocr">Sem nuvem</string>
@@ -212,6 +214,7 @@
     <string name="selection_count">%d selecionados</string>
     <string name="ocr_text_show">Mostrar texto OCR</string>
     <string name="ocr_text_hide">Ocultar texto OCR</string>
+    <string name="ocr_text_copy">Copiar texto</string>
     <string name="ocr_text_title">Texto reconhecido</string>
     <string name="ocr_text_available_body">O texto OCR está disponível. Ele fica recolhido até você querer revisar ou copiar detalhes.</string>
     <string name="ocr_text_empty_body">Ainda não há texto reconhecido para este documento.</string>
@@ -259,6 +262,8 @@
     <string name="smart_analyzing_body">OCR em andamento. As sugestÃµes aparecerÃ£o aqui quando o texto estiver pronto.</string>
     <string name="smart_failed_title">NÃ£o foi possÃ­vel preparar sugestÃµes</string>
     <string name="smart_failed_body">O reconhecimento de texto falhou. VocÃª pode tentar OCR novamente ou continuar manualmente.</string>
+    <string name="smart_prefill_applied">Sugestao aplicada automaticamente. Voce pode desfazer.</string>
+    <string name="smart_prefill_undo">Desfazer</string>
     <string name="no_folder">Sem pasta</string>
     <string name="suggested_name">Nome sugerido</string>
     <string name="apply_suggestion">Aplicar</string>
@@ -272,6 +277,7 @@
     <string name="pick_signature">Foto</string>
     <string name="change_signature_scan">Digitalizar novamente</string>
     <string name="change_signature_photo">Alterar</string>
+    <string name="use_saved_signature">Usar salva</string>
     <string name="signature_size">Tamanho da assinatura</string>
     <string name="save_signed_copy">Salvar cÃ³pia assinada</string>
     <string name="signature_error_save">NÃ£o foi possÃ­vel salvar a assinatura.</string>
@@ -299,6 +305,7 @@
     <string name="sign_now">Assinar agora</string>
     <string name="save_sign_later">Salvar e assinar mais tarde</string>
     <string name="pending_signature_filter">Para assinar</string>
+    <string name="quick_filter_this_month">Este mês</string>
     <string name="pending_signature_status">Para assinar</string>
     <string name="signed_status">Assinado</string>
     <plurals name="documents_deleted">

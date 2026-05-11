@@ -57,6 +57,7 @@ fun DocumentsScreen(
     selectedIds: Set<Long>,
     currentFilter: FolderFilter,
     categoryFilter: String?,
+    quickFilter: QuickFilter?,
     folders: List<FolderItem>,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onAction: (DocumentsAction) -> Unit
@@ -187,6 +188,14 @@ fun DocumentsScreen(
                                 isSelectionMode = isSelectionMode,
                                 onAction = onAction
                             )
+                            QuickFiltersRow(
+                                activeQuickFilter = quickFilter,
+                                isSelectionMode = isSelectionMode,
+                                onFilterSelected = { selectedFilter ->
+                                    val nextFilter = if (quickFilter == selectedFilter) null else selectedFilter
+                                    onAction(DocumentsAction.SetQuickFilter(nextFilter))
+                                }
+                            )
 
                             DocumentsListHeader(
                                 sortOrder = sortOrder,
@@ -204,7 +213,7 @@ fun DocumentsScreen(
                                 isPro = isPro,
                                 selectedIds = selectedIds,
                                 searchQuery = searchQuery,
-                                hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null,
+                                hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
                                 showProOcrHint = state.showProOcrHint,
                                 onAction = onAction,
                                 onRequestDelete = { onAction(DocumentsAction.DeleteClick(it)) },
@@ -371,6 +380,7 @@ private fun DocumentsList(
                         onAction(DocumentsAction.SearchQueryChanged(""))
                         onAction(DocumentsAction.SetFilter(FolderFilter.All))
                         onAction(DocumentsAction.SetCategoryFilter(null))
+                        onAction(DocumentsAction.SetQuickFilter(null))
                     }
                 )
             }
@@ -1070,6 +1080,43 @@ private fun FolderFilterChip(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 120.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickFiltersRow(
+    activeQuickFilter: QuickFilter?,
+    isSelectionMode: Boolean,
+    onFilterSelected: (QuickFilter) -> Unit
+) {
+    val quickFilters = listOf(
+        QuickFilter.ToSign to R.string.pending_signature_filter,
+        QuickFilter.Unfiled to R.string.unfiled_documents,
+        QuickFilter.Recent to R.string.recent_documents,
+        QuickFilter.ThisMonth to R.string.quick_filter_this_month,
+        QuickFilter.Receipts to R.string.category_folder_receipt,
+        QuickFilter.Invoices to R.string.category_folder_invoice
+    )
+    LazyRow(
+        modifier = Modifier.padding(bottom = 8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(quickFilters) { (filter, labelRes) ->
+            FilterChip(
+                selected = activeQuickFilter == filter,
+                onClick = { onFilterSelected(filter) },
+                enabled = !isSelectionMode,
+                label = {
+                    Text(
+                        text = stringResource(labelRes),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                shape = RoundedCornerShape(12.dp)
             )
         }
     }

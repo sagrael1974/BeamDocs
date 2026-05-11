@@ -186,6 +186,7 @@
     <string name="privacy_local_only_desc">Uw documenten raken nooit de cloud aan.</string>
     <string name="search_placeholder">Documenten zoeken...</string>
     <string name="post_scan_review_title">Scan controleren</string>
+    <string name="post_scan_review_pdf_title">PDF controleren</string>
     <string name="post_scan_save">Document opslaan</string>
     <string name="cd_clear_selection">Selectie wissen</string>
     <string name="cd_move_to_folder">Naar map verplaatsen</string>
@@ -203,6 +204,7 @@
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Onbeperkte mappen</string>
     <string name="paywall_pro_feature_search_sort">Zoeken en geavanceerd sorteren</string>
+    <string name="paywall_context_for_feature">Je kwam via: %1$s</string>
     <string name="empty_value_local">Lokaal opgeslagen</string>
     <string name="empty_value_pdf">Doorzoekbare PDF</string>
     <string name="empty_value_ocr">Geen cloud</string>
@@ -212,6 +214,7 @@
     <string name="selection_count">%d geselecteerd</string>
     <string name="ocr_text_show">OCR-tekst tonen</string>
     <string name="ocr_text_hide">OCR-tekst verbergen</string>
+    <string name="ocr_text_copy">Tekst kopieren</string>
     <string name="ocr_text_title">Herkende tekst</string>
     <string name="ocr_text_available_body">OCR-tekst is beschikbaar. Die blijft ingeklapt tot je details wilt controleren of kopiëren.</string>
     <string name="ocr_text_empty_body">Er is nog geen herkende tekst beschikbaar voor dit document.</string>
@@ -259,6 +262,8 @@
     <string name="smart_analyzing_body">OCR wordt uitgevoerd. Suggesties verschijnen hier zodra de tekst klaar is.</string>
     <string name="smart_failed_title">Suggesties konden niet worden voorbereid</string>
     <string name="smart_failed_body">Tekstherkenning is mislukt. Je kunt OCR opnieuw proberen of handmatig doorgaan.</string>
+    <string name="smart_prefill_applied">Suggestie automatisch toegepast. Je kunt ongedaan maken.</string>
+    <string name="smart_prefill_undo">Ongedaan maken</string>
     <string name="no_folder">Geen map</string>
     <string name="suggested_name">Voorgestelde naam</string>
     <string name="apply_suggestion">Toepassen</string>
@@ -272,6 +277,7 @@
     <string name="pick_signature">Foto</string>
     <string name="change_signature_scan">Opnieuw scannen</string>
     <string name="change_signature_photo">Wijzigen</string>
+    <string name="use_saved_signature">Gebruik opgeslagen</string>
     <string name="signature_size">Grootte handtekening</string>
     <string name="save_signed_copy">Ondertekende kopie opslaan</string>
     <string name="signature_error_save">Handtekening kon niet worden opgeslagen.</string>
@@ -299,6 +305,7 @@
     <string name="sign_now">Nu ondertekenen</string>
     <string name="save_sign_later">Opslaan en later ondertekenen</string>
     <string name="pending_signature_filter">Te ondertekenen</string>
+    <string name="quick_filter_this_month">Deze maand</string>
     <string name="pending_signature_status">Te ondertekenen</string>
     <string name="signed_status">Ondertekend</string>
     <plurals name="documents_deleted">
