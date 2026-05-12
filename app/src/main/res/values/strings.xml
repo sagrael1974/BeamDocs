@@ -13,6 +13,7 @@
     <string name="saving">Saving…</string>
     <string name="search_placeholder">Search documents…</string>
     <string name="search_documents_pro">Search documents</string>
+    <string name="search_documents_text_hint">Search documents, text...</string>
     <string name="folders">Folders</string>
     <string name="home_views_title">Views</string>
     <string name="all_folders">All folders</string>
@@ -151,6 +152,15 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Your digital desk is empty.</string>
     <string name="empty_desk_message">Scan receipts, contracts, and important documents into your private, searchable archive.</string>
+    <string name="empty_hero_title_line1">All your</string>
+    <string name="empty_hero_title_line2_prefix">documents </string>
+    <string name="empty_hero_title_highlight">in one place</string>
+    <string name="empty_feature_private_title">Private</string>
+    <string name="empty_feature_private_body">Your documents stay on your device.</string>
+    <string name="empty_feature_search_title">Search</string>
+    <string name="empty_feature_search_body">Find text in seconds.</string>
+    <string name="empty_feature_fast_title">Fast</string>
+    <string name="empty_feature_fast_body">Scan and save quickly.</string>
     <string name="empty_value_local">Stored locally</string>
     <string name="empty_value_pdf">Searchable PDF</string>
     <string name="empty_value_ocr">No cloud</string>
@@ -214,6 +224,10 @@
     <plurals name="folder_document_count">
         <item quantity="one">%d document</item>
         <item quantity="other">%d documents</item>
+    </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
     </plurals>
     <string name="action_show">Show</string>
     <string name="unsorted">Unsorted</string>
@@ -351,15 +365,21 @@
     <!-- Signature Actions -->
     <string name="action_sign_now">Sign now</string>
     <string name="action_mark_to_sign">Mark as to sign</string>
+    <string name="action_mark_to_sign_short">Mark</string>
     <string name="action_remove_to_sign">Remove “to sign” status</string>
+    <string name="action_remove_to_sign_short">Remove</string>
 
-    <!-- Post-Save Sheet -->
-    <string name="post_save_title">Document saved</string>
-    <string name="post_save_open">Open document</string>
-    <string name="post_save_sign">Sign now</string>
-    <string name="post_save_mark_to_sign">Mark to sign later</string>
-    <string name="post_save_done">Done</string>
-    <string name="scan_to_sign_hint">Scanner opens with signature mode</string>
+    <!-- Post-Scan Review -->
+    <string name="review_document_name_label">Document name</string>
+    <string name="review_folder_label">Folder</string>
+    <string name="review_folder_picker_title">Select folder</string>
+    <string name="smart_auto_prefill_title">Automatically suggested</string>
+    <string name="smart_auto_prefill_body">Name and folder were detected automatically.</string>
+    <string name="smart_auto_prefill_name_body">Name was detected automatically.</string>
+    <string name="smart_suggestion_inline">Suggestion: %1$s</string>
+    <string name="smart_create_folder">Create folder</string>
+    <string name="signature_optional_title">Could need a signature?</string>
+    <string name="signature_marked_title">Marked to sign</string>
     <string name="search_empty_for_query">No results for: %1$s</string>
     <string name="clear_search">Clear search</string>
     <string name="ocr_search_pro_hint">Searching OCR text is available in Pro.</string>

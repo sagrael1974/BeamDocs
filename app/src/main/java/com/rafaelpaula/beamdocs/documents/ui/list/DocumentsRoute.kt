@@ -228,14 +228,6 @@ fun DocumentsRoute(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature = false)
                 }
-                is DocumentsAction.ScanToSignClick -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    if (viewModel.canUsePdfSignatures()) {
-                        scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature = true)
-                    } else {
-                        onNavigateToPaywall(PaywallSource.PDF_SIGNATURE)
-                    }
-                }
                 is DocumentsAction.ImportPdfClick -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     importPdfLauncher.launch("application/pdf")

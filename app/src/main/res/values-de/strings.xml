@@ -11,6 +11,7 @@
     <string name="saving">Wird gespeichert…</string>
     <string name="search_placeholder">Dokumente suchen…</string>
     <string name="search_documents_pro">Dokumente durchsuchen</string>
+    <string name="search_documents_text_hint">Dokumente, Text suchen...</string>
     <string name="folders">Ordner</string>
     <string name="home_views_title">Ansichten</string>
     <string name="all_folders">Alle Ordner</string>
@@ -135,6 +136,15 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer.</string>
     <string name="empty_desk_message">Scanne Rechnungen, Verträge und wichtige Unterlagen in dein privates, durchsuchbares Archiv.</string>
+    <string name="empty_hero_title_line1">Alle deine</string>
+    <string name="empty_hero_title_line2_prefix">Dokumente </string>
+    <string name="empty_hero_title_highlight">an einem Ort</string>
+    <string name="empty_feature_private_title">Privat</string>
+    <string name="empty_feature_private_body">Deine Dokumente bleiben auf dem Gerät.</string>
+    <string name="empty_feature_search_title">Suchen</string>
+    <string name="empty_feature_search_body">Finde Text in Sekunden.</string>
+    <string name="empty_feature_fast_title">Schnell</string>
+    <string name="empty_feature_fast_body">Scanne und speichere schnell.</string>
     <string name="empty_value_local">Lokal gespeichert</string>
     <string name="empty_value_pdf">PDF mit Textsuche</string>
     <string name="empty_value_ocr">Keine Cloud</string>
@@ -198,6 +208,10 @@
     <plurals name="folder_document_count">
         <item quantity="one">%d Dokument</item>
         <item quantity="other">%d Dokumente</item>
+    </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%d Ordner</item>
+        <item quantity="other">%d Ordner</item>
     </plurals>
     <string name="action_show">Anzeigen</string>
     <string name="unsorted">Unsortiert</string>
@@ -342,13 +356,19 @@
     <string name="undo">Rückgängig</string>
     <string name="action_sign_now">Jetzt unterschreiben</string>
     <string name="action_mark_to_sign">Zum Unterschreiben markieren</string>
+    <string name="action_mark_to_sign_short">Markieren</string>
     <string name="action_remove_to_sign">Status „zu unterschreiben“ entfernen</string>
-    <string name="post_save_title">Dokument gespeichert</string>
-    <string name="post_save_open">Dokument öffnen</string>
-    <string name="post_save_sign">Jetzt unterschreiben</string>
-    <string name="post_save_mark_to_sign">Später unterschreiben</string>
-    <string name="post_save_done">Fertig</string>
-    <string name="scan_to_sign_hint">Scanner startet im Unterschriftsmodus</string>
+    <string name="action_remove_to_sign_short">Entfernen</string>
+    <string name="review_document_name_label">Dokumentname</string>
+    <string name="review_folder_label">Ordner</string>
+    <string name="review_folder_picker_title">Ordner auswählen</string>
+    <string name="smart_auto_prefill_title">Automatisch vorgeschlagen</string>
+    <string name="smart_auto_prefill_body">Name und Ordner wurden automatisch erkannt.</string>
+    <string name="smart_auto_prefill_name_body">Name wurde automatisch erkannt.</string>
+    <string name="smart_suggestion_inline">Vorschlag: %1$s</string>
+    <string name="smart_create_folder">Ordner erstellen</string>
+    <string name="signature_optional_title">Könnte Unterschrift benötigen?</string>
+    <string name="signature_marked_title">Zur Unterschrift markiert</string>
     <string name="search_empty_for_query">Keine Ergebnisse für: %1$s</string>
     <string name="clear_search">Suche löschen</string>
     <string name="ocr_search_pro_hint">Suche im OCR-Text ist in Pro verfügbar.</string>

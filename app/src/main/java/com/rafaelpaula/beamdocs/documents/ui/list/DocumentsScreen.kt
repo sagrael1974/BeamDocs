@@ -2,7 +2,9 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.BorderStroke
@@ -12,8 +14,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -29,6 +33,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +47,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.components.*
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
+
 
 // ─────────────────────────────────────────────
 // Screen – pure stateless Composable
@@ -73,6 +79,12 @@ fun DocumentsScreen(
     var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
     
     val isSelectionMode = selectedIds.isNotEmpty()
+    val showHomeDashboard = uiState is DocumentsUiState.Success &&
+        !isSearchMode &&
+        !isSelectionMode &&
+        currentFilter is FolderFilter.All &&
+        categoryFilter == null &&
+        quickFilter == null
 
     LaunchedEffect(selectedIds.size) {
         showBulkActionSheet = selectedIds.isNotEmpty()
@@ -80,7 +92,9 @@ fun DocumentsScreen(
 
     Scaffold(
         topBar = {
-            if (isSelectionMode) {
+            if (showHomeDashboard || uiState is DocumentsUiState.Empty) {
+                // Dashboard and first-start states render their own brand/header.
+            } else if (isSelectionMode) {
                 SelectionTopAppBar(
                     selectedCount = selectedIds.size,
                     onClearSelection = { onAction(DocumentsAction.ClearSelection) }
@@ -146,28 +160,27 @@ fun DocumentsScreen(
         },
         floatingActionButton = {
             if (uiState !is DocumentsUiState.Empty && !isSelectionMode) {
-                ExtendedFloatingActionButton(
+                FloatingActionButton(
                     onClick = { showAddSheet = true },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = RoundedCornerShape(18.dp),
+                    shape = CircleShape,
                     elevation = FloatingActionButtonDefaults.elevation(
                         defaultElevation = 3.dp,
                         pressedElevation = 5.dp,
                         focusedElevation = 3.dp,
                         hoveredElevation = 4.dp
-                    ),
-                    icon = {
+                    )
+                ) {
                         Icon(
-                            imageVector = Icons.Default.DocumentScanner,
+                            imageVector = Icons.Default.CameraAlt,
                             contentDescription = stringResource(R.string.cd_add_document),
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(28.dp)
                         )
-                    },
-                    text = { Text(stringResource(R.string.scan_paper_document)) }
-                )
+                }
             }
         },
+        containerColor = if (uiState is DocumentsUiState.Empty) Color(0xFF050B10) else MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Box(
@@ -179,51 +192,81 @@ fun DocumentsScreen(
                 when (state) {
                     is DocumentsUiState.Loading -> LoadingContent()
                     is DocumentsUiState.Empty ->
-                        EmptyContent(onScanClick = { showAddSheet = true })
+                        EmptyContent(
+                            isPro = isPro,
+                            onSearchClick = { isSearchMode = true },
+                            onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
+                            onScanClick = { onAction(DocumentsAction.ScanClick) },
+                            onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
+                        )
                     is DocumentsUiState.Success ->
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            if (!isSearchMode) {
-                                DocumentsHeaderToolbar(
-                                    sortOrder = sortOrder,
-                                    currentFilter = currentFilter,
-                                    activeQuickFilter = quickFilter,
-                                    selectedDocumentCount = state.documents.size,
-                                    counts = state.homeViewCounts,
-                                    folders = folders,
+                        if (showHomeDashboard) {
+                            HomeDashboardContent(
+                                documents = state.documents,
+                                folders = folders,
+                                isPro = isPro,
+                                onSearchClick = { isSearchMode = true },
+                                onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
+                                onDocumentClick = { onAction(DocumentsAction.DocumentClick(it.id)) },
+                                onDocumentLongClick = { onAction(DocumentsAction.ToggleSelection(it.id)) },
+                                onDocumentMenuAction = onAction,
+                                onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
+                                onFolderClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name))) },
+                                onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
+                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                                onSortClick = {
+                                    if (isPro) {
+                                        showSortDialog = true
+                                    } else {
+                                        onAction(DocumentsAction.SortClick)
+                                    }
+                                }
+                            )
+                        } else {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                if (!isSearchMode) {
+                                    DocumentsHeaderToolbar(
+                                        sortOrder = sortOrder,
+                                        currentFilter = currentFilter,
+                                        activeQuickFilter = quickFilter,
+                                        selectedDocumentCount = state.documents.size,
+                                        counts = state.homeViewCounts,
+                                        folders = folders,
+                                        isPro = isPro,
+                                        onSortClick = {
+                                            if (isPro) {
+                                                showSortDialog = true
+                                            } else {
+                                                onAction(DocumentsAction.SortClick)
+                                            }
+                                        },
+                                        onFilterSelected = { onAction(DocumentsAction.SetFilter(it)) },
+                                        onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
+                                        onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                                        onRequestFolderOptions = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
+                                        isSelectionMode = isSelectionMode
+                                    )
+                                }
+
+                                DocumentsList(
+                                    documents = state.documents,
                                     isPro = isPro,
-                                    onSortClick = {
-                                        if (isPro) {
-                                            showSortDialog = true
-                                        } else {
-                                            onAction(DocumentsAction.SortClick)
-                                        }
-                                    },
-                                    onFilterSelected = { onAction(DocumentsAction.SetFilter(it)) },
-                                    onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
-                                    onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
-                                    onRequestFolderOptions = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
-                                    isSelectionMode = isSelectionMode
+                                    selectedIds = selectedIds,
+                                    searchQuery = searchQuery,
+                                    currentFilter = currentFilter,
+                                    quickFilter = quickFilter,
+                                    hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
+                                    showProOcrHint = state.showProOcrHint,
+                                    onAction = onAction,
+                                    onRequestDelete = { onAction(DocumentsAction.DeleteClick(it)) },
+                                    showNextStepHint = folders.isEmpty() &&
+                                        state.documents.isNotEmpty() &&
+                                        searchQuery.isEmpty() &&
+                                        currentFilter is FolderFilter.All &&
+                                        !isSelectionMode,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
-                            
-                            DocumentsList(
-                                documents = state.documents,
-                                isPro = isPro,
-                                selectedIds = selectedIds,
-                                searchQuery = searchQuery,
-                                currentFilter = currentFilter,
-                                quickFilter = quickFilter,
-                                hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
-                                showProOcrHint = state.showProOcrHint,
-                                onAction = onAction,
-                                onRequestDelete = { onAction(DocumentsAction.DeleteClick(it)) },
-                                showNextStepHint = folders.isEmpty() &&
-                                    state.documents.isNotEmpty() &&
-                                    searchQuery.isEmpty() &&
-                                    currentFilter is FolderFilter.All &&
-                                    !isSelectionMode,
-                                modifier = Modifier.weight(1f)
-                            )
                         }
                     is DocumentsUiState.Error ->
                         ErrorContent(
@@ -244,10 +287,6 @@ fun DocumentsScreen(
                     onScan = {
                         showAddSheet = false
                         onAction(DocumentsAction.ScanClick)
-                    },
-                    onScanToSign = {
-                        showAddSheet = false
-                        onAction(DocumentsAction.ScanToSignClick)
                     },
                     onImportPdf = {
                         showAddSheet = false
@@ -489,6 +528,549 @@ private fun DocumentsHeaderToolbar(
             }
         )
     }
+}
+
+@Composable
+private fun HomeDashboardContent(
+    documents: List<DocumentUiModel>,
+    folders: List<FolderItem>,
+    isPro: Boolean,
+    onSearchClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onDocumentClick: (DocumentUiModel) -> Unit,
+    onDocumentLongClick: (DocumentUiModel) -> Unit,
+    onDocumentMenuAction: (DocumentsAction) -> Unit,
+    onUnfiledClick: () -> Unit,
+    onFolderClick: (FolderItem) -> Unit,
+    onFolderOptionsClick: (FolderItem) -> Unit,
+    onCreateFolder: (String) -> Unit,
+    onSortClick: () -> Unit
+) {
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    val unfiledCount = documents.count { it.folderId == null }
+    val folderDocumentCounts = remember(documents) {
+        documents.mapNotNull { it.folderId }.groupingBy { it }.eachCount()
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 92.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            HomeBrandRow(
+                isPro = isPro,
+                onSearchClick = onSearchClick,
+                onSettingsClick = onSettingsClick
+            )
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.documents_header),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = "${pluralStringResource(R.plurals.folder_count, folders.size, folders.size)} • ${
+                        pluralStringResource(R.plurals.folder_document_count, documents.size, documents.size)
+                    }",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        item {
+            HomeSearchCard(
+                onSearchClick = onSearchClick,
+                onSortClick = onSortClick
+            )
+        }
+        item {
+            HomeSectionHeader(
+                title = stringResource(R.string.recent_documents),
+                action = stringResource(R.string.view_all)
+            )
+        }
+        item {
+            RecentDocumentsPanel(
+                documents = documents.take(3),
+                onDocumentClick = onDocumentClick,
+                onDocumentLongClick = onDocumentLongClick,
+                onAction = onDocumentMenuAction
+            )
+        }
+        item {
+            Text(
+                text = stringResource(R.string.folders),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        item {
+            HomeFolderRow(
+                name = stringResource(R.string.unfiled_documents),
+                count = unfiledCount,
+                color = MaterialTheme.colorScheme.primary,
+                onClick = onUnfiledClick,
+                onOptionsClick = null
+            )
+        }
+        items(folders, key = { it.id }) { folder ->
+            HomeFolderRow(
+                name = folder.name,
+                count = folderDocumentCounts[folder.id] ?: 0,
+                color = folderAccentColor(folder.id),
+                onClick = { onFolderClick(folder) },
+                onOptionsClick = { onFolderOptionsClick(folder) },
+                modifier = Modifier.animateItem()
+            )
+        }
+        item {
+            NewFolderButton(onClick = { showCreateFolderDialog = true })
+        }
+    }
+
+    if (showCreateFolderDialog) {
+        CreateFolderDialog(
+            onDismiss = { showCreateFolderDialog = false },
+            onConfirm = { folderName ->
+                onCreateFolder(folderName)
+                showCreateFolderDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun HomeBrandRow(
+    isPro: Boolean,
+    onSearchClick: () -> Unit,
+    onSettingsClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        if (isPro) {
+            Spacer(Modifier.width(10.dp))
+            ProBadge()
+        }
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onSearchClick) {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = stringResource(R.string.search_documents_pro),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        IconButton(onClick = onSettingsClick) {
+            Icon(
+                imageVector = Icons.Default.Settings,
+                contentDescription = stringResource(R.string.settings),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProBadge() {
+    Text(
+        text = "PRO",
+        modifier = Modifier
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(7.dp)
+            )
+            .background(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(7.dp)
+            )
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+private fun HomeSearchCard(
+    onSearchClick: () -> Unit,
+    onSortClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(22.dp)
+            )
+            .clickable(onClick = onSearchClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = stringResource(R.string.search_documents_text_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onSortClick) {
+            Icon(
+                imageVector = Icons.Default.FilterList,
+                contentDescription = stringResource(R.string.sort_title),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeSectionHeader(
+    title: String,
+    action: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = action,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            imageVector = Icons.Default.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+@Composable
+private fun RecentDocumentsPanel(
+    documents: List<DocumentUiModel>,
+    onDocumentClick: (DocumentUiModel) -> Unit,
+    onDocumentLongClick: (DocumentUiModel) -> Unit,
+    onAction: (DocumentsAction) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+    ) {
+        Column {
+            documents.forEachIndexed { index, document ->
+                HomeDocumentRow(
+                    document = document,
+                    onClick = { onDocumentClick(document) },
+                    onLongClick = { onDocumentLongClick(document) },
+                    onAction = onAction
+                )
+                if (index != documents.lastIndex) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun HomeDocumentRow(
+    document: DocumentUiModel,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onAction: (DocumentsAction) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(contentAlignment = Alignment.TopEnd) {
+            ThumbnailBox(thumbnailUri = document.thumbnailUri, size = 60.dp)
+            if (document.requiresSignature && !document.isSignedCopy) {
+                Surface(
+                    modifier = Modifier.padding(3.dp).size(18.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = CircleShape,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Draw,
+                        contentDescription = null,
+                        modifier = Modifier.padding(2.dp),
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PdfBadge()
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = document.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = "${document.formattedDate} • ${pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Folder,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = document.folderName ?: stringResource(R.string.unfiled_documents),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        HomeDocumentMenu(document = document, onAction = onAction)
+    }
+}
+
+@Composable
+private fun HomeDocumentMenu(
+    document: DocumentUiModel,
+    onAction: (DocumentsAction) -> Unit
+) {
+    var showMenu by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { showMenu = true }) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+            if (!document.isSignedCopy) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_sign_now)) },
+                    onClick = {
+                        showMenu = false
+                        onAction(DocumentsAction.SignNow(document.id))
+                    },
+                    leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (document.requiresSignature) R.string.action_remove_to_sign
+                                else R.string.action_mark_to_sign
+                            )
+                        )
+                    },
+                    onClick = {
+                        showMenu = false
+                        onAction(
+                            if (document.requiresSignature) {
+                                DocumentsAction.RemoveRequiresSignature(document.id)
+                            } else {
+                                DocumentsAction.MarkRequiresSignature(document.id)
+                            }
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (document.requiresSignature) Icons.Default.EditOff else Icons.Default.Edit,
+                            contentDescription = null
+                        )
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp)
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_share)) },
+                onClick = {
+                    showMenu = false
+                    onAction(DocumentsAction.ShareClick(document))
+                },
+                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete)) },
+                onClick = {
+                    showMenu = false
+                    onAction(DocumentsAction.DeleteClick(document.id))
+                },
+                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PdfBadge() {
+    Text(
+        text = "PDF",
+        modifier = Modifier
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                shape = RoundedCornerShape(5.dp)
+            )
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+private fun HomeFolderRow(
+    name: String,
+    count: Int,
+    color: Color,
+    onClick: () -> Unit,
+    onOptionsClick: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 58.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f))
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(16.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Folder,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(26.dp)
+        )
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = pluralStringResource(R.plurals.folder_document_count, count, count),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(8.dp))
+        if (onOptionsClick != null) {
+            IconButton(onClick = onOptionsClick) {
+                Icon(
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            Spacer(Modifier.size(40.dp))
+        }
+    }
+}
+
+@Composable
+private fun NewFolderButton(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .widthIn(min = 210.dp)
+            .height(50.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(16.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Add,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = stringResource(R.string.new_folder_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun folderAccentColor(folderId: Long): Color {
+    val accents = listOf(
+        MaterialTheme.colorScheme.primary,
+        MaterialTheme.colorScheme.secondary,
+        MaterialTheme.colorScheme.tertiary
+    )
+    return accents[(folderId % accents.size).toInt()]
 }
 
 @Composable
@@ -908,7 +1490,6 @@ private fun AddDocumentSheet(
     remainingScanPages: Int,
     scanPageLimit: Int,
     onScan: () -> Unit,
-    onScanToSign: () -> Unit,
     onImportPdf: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -936,12 +1517,6 @@ private fun AddDocumentSheet(
                 title = stringResource(R.string.scan_paper_document),
                 subtitle = stringResource(R.string.scan_paper_document_hint),
                 onClick = onScan
-            )
-            AddDocumentActionRow(
-                icon = Icons.Default.Draw,
-                title = stringResource(R.string.action_sign_now),
-                subtitle = stringResource(R.string.scan_to_sign_hint),
-                onClick = onScanToSign
             )
             AddDocumentActionRow(
                 icon = Icons.Default.Description,
@@ -1009,49 +1584,257 @@ private fun ScannerLoadingOverlay() {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EmptyContent(onScanClick: () -> Unit) {
+private fun EmptyContent(
+    isPro: Boolean,
+    onSearchClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onScanClick: () -> Unit,
+    onImportClick: () -> Unit
+) {
+    val background = Color(0xFF050B10)
+    val surface = Color(0xFF0C141B)
+    val border = Color(0xFF1F2A34)
+    val primary = Color(0xFF2ED8C3)
+    val textPrimary = Color(0xFFF4F7FA)
+    val textSecondary = Color(0xFF9AA3AD)
+
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier
+            .fillMaxSize()
+            .background(background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(Icons.Default.ImageSearch, contentDescription = null, modifier = Modifier.size(100.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
-        Spacer(Modifier.height(24.dp))
-        Text(text = stringResource(R.string.empty_desk_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text(text = stringResource(R.string.empty_desk_message), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(18.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            EmptyValueChip(text = stringResource(R.string.empty_value_local))
-            EmptyValueChip(text = stringResource(R.string.empty_value_pdf))
-            EmptyValueChip(text = stringResource(R.string.empty_value_ocr))
+        HomeStartTopBar(
+            isPro = isPro,
+            primary = primary,
+            textPrimary = textPrimary,
+            textSecondary = textSecondary,
+            onSearchClick = onSearchClick,
+            onSettingsClick = onSettingsClick
+        )
+        Spacer(Modifier.height(34.dp))
+        FirstStartHeroIllustration(primary = primary, surface = surface, border = border)
+        Spacer(Modifier.height(26.dp))
+        Text(
+            text = stringResource(R.string.empty_hero_title_line1),
+            color = textPrimary,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 28.sp,
+            textAlign = TextAlign.Center
+        )
+        Row(horizontalArrangement = Arrangement.Center) {
+            Text(
+                text = stringResource(R.string.empty_hero_title_line2_prefix),
+                color = textPrimary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 28.sp
+            )
+            Text(
+                text = stringResource(R.string.empty_hero_title_highlight),
+                color = primary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 28.sp
+            )
         }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.empty_desk_message),
+            color = textSecondary,
+            style = MaterialTheme.typography.bodySmall,
+            lineHeight = 17.sp,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(28.dp))
+        FirstStartFeatureRow(primary = primary, textPrimary = textPrimary, textSecondary = textSecondary)
         Spacer(Modifier.height(32.dp))
-        Button(onClick = onScanClick) {
-            Icon(Icons.Default.CameraAlt, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.scan_first_document))
+        FirstStartPrimaryButton(
+            primary = primary,
+            title = stringResource(R.string.scan_paper_document),
+            subtitle = stringResource(R.string.scan_first_document),
+            onClick = onScanClick
+        )
+        Spacer(Modifier.height(12.dp))
+        FirstStartSecondaryButton(
+            surface = surface,
+            border = border,
+            textPrimary = textPrimary,
+            textSecondary = textSecondary,
+            title = stringResource(R.string.import_pdf),
+            onClick = onImportClick
+        )
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun HomeStartTopBar(
+    isPro: Boolean,
+    primary: Color,
+    textPrimary: Color,
+    textSecondary: Color,
+    onSearchClick: () -> Unit,
+    onSettingsClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.app_name),
+            color = primary,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.ExtraBold
+        )
+        if (isPro) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "PRO",
+                modifier = Modifier
+                    .border(1.dp, primary.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                    .background(primary.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                color = primary,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onSearchClick) {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = stringResource(R.string.search_documents_pro),
+                tint = textSecondary
+            )
+        }
+        IconButton(onClick = onSettingsClick) {
+            Icon(
+                imageVector = Icons.Default.Settings,
+                contentDescription = stringResource(R.string.settings),
+                tint = textSecondary
+            )
         }
     }
 }
 
 @Composable
-private fun EmptyValueChip(text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-        contentColor = MaterialTheme.colorScheme.primary,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-        shape = RoundedCornerShape(8.dp)
+private fun FirstStartHeroIllustration(
+    primary: Color,
+    surface: Color,
+    border: Color
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(190.dp),
+        contentAlignment = Alignment.Center
     ) {
+        Image(
+            painter = painterResource(R.drawable.onboarding_scanner),
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxWidth(0.86f)
+                .height(190.dp),
+            contentScale = ContentScale.Fit
+        )
+    }
+}
+
+@Composable
+private fun FirstStartFeatureRow(
+    primary: Color,
+    textPrimary: Color,
+    textSecondary: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        FirstStartFeatureItem(Icons.Default.Security, stringResource(R.string.empty_feature_private_title), stringResource(R.string.empty_feature_private_body), primary, textPrimary, textSecondary)
+        FirstStartFeatureItem(Icons.Default.Search, stringResource(R.string.empty_feature_search_title), stringResource(R.string.empty_feature_search_body), primary, textPrimary, textSecondary)
+        FirstStartFeatureItem(Icons.Default.Bolt, stringResource(R.string.empty_feature_fast_title), stringResource(R.string.empty_feature_fast_body), primary, textPrimary, textSecondary)
+    }
+}
+
+@Composable
+private fun FirstStartFeatureItem(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    primary: Color,
+    textPrimary: Color,
+    textSecondary: Color
+) {
+    Column(
+        modifier = Modifier.width(96.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(icon, contentDescription = null, tint = primary, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.height(8.dp))
+        Text(title, color = textPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(4.dp))
+        Text(body, color = textSecondary, fontSize = 10.sp, lineHeight = 13.sp, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun FirstStartPrimaryButton(
+    primary: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(58.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(primary)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.CameraAlt, contentDescription = null, tint = Color.Black, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text(title, color = Color.Black, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = Color.Black.copy(alpha = 0.66f), style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun FirstStartSecondaryButton(
+    surface: Color,
+    border: Color,
+    textPrimary: Color,
+    textSecondary: Color,
+    title: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(46.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(surface.copy(alpha = 0.4f))
+            .border(1.dp, border, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(Icons.Default.Description, contentDescription = null, tint = textSecondary, modifier = Modifier.size(19.dp))
+        Spacer(Modifier.width(10.dp))
         Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            style = MaterialTheme.typography.labelSmall,
+            text = title,
+            color = textPrimary,
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold
         )
     }

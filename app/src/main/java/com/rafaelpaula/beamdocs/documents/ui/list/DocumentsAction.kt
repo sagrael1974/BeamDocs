@@ -7,7 +7,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 sealed class DocumentsAction {
     data object AddClick : DocumentsAction()
     data object ScanClick : DocumentsAction()
-    data object ScanToSignClick : DocumentsAction()
     data object ImportPdfClick : DocumentsAction()
     data class DocumentClick(val id: Long) : DocumentsAction()
     data class DeleteClick(val id: Long) : DocumentsAction()

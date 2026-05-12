@@ -44,6 +44,7 @@
     <string name="recent_documents">Documentos recentes</string>
     <string name="all_documents">Todos</string>
     <string name="search_documents_pro">Pesquisar documentos</string>
+    <string name="search_documents_text_hint">Pesquisar documentos, texto...</string>
     <string name="folders">Pastas</string>
     <string name="home_views_title">Visualiza&#231;&#245;es</string>
     <string name="all_folders">Todas as pastas</string>
@@ -138,6 +139,16 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Sua mesa digital estÃ¡ vazia</string>
     <string name="empty_desk_message">Comece a escanear seus documentos, recibos ou contratos para mantÃª-los organizados.</string>
+
+    <string name="empty_hero_title_line1">Todos os seus</string>
+    <string name="empty_hero_title_line2_prefix">documentos </string>
+    <string name="empty_hero_title_highlight">em um lugar</string>
+    <string name="empty_feature_private_title">Privado</string>
+    <string name="empty_feature_private_body">Seus documentos ficam no dispositivo.</string>
+    <string name="empty_feature_search_title">Pesquisar</string>
+    <string name="empty_feature_search_body">Encontre texto em segundos.</string>
+    <string name="empty_feature_fast_title">Rápido</string>
+    <string name="empty_feature_fast_body">Digitalize e salve rápido.</string>
 
     <!-- Language -->
     <string name="language">Idioma</string>
@@ -299,6 +310,10 @@
         <item quantity="one">%d documento</item>
         <item quantity="other">%d documentos</item>
     </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%d pasta</item>
+        <item quantity="other">%d pastas</item>
+    </plurals>
     <string name="document_imported">PDF importado</string>
     <string name="error_free_page_limit_reached">Você usou as 20 páginas grátis de digitalização deste mês.</string>
     <string name="error_scanner_unavailable">A digitalização de documentos não está disponível neste dispositivo.</string>
@@ -336,13 +351,19 @@
     <string name="undo">Anular</string>
     <string name="action_sign_now">Assinar agora</string>
     <string name="action_mark_to_sign">Marcar para assinar</string>
+    <string name="action_mark_to_sign_short">Marcar</string>
     <string name="action_remove_to_sign">Remover estado “para assinar”</string>
-    <string name="post_save_title">Documento guardado</string>
-    <string name="post_save_open">Abrir documento</string>
-    <string name="post_save_sign">Assinar agora</string>
-    <string name="post_save_mark_to_sign">Assinar mais tarde</string>
-    <string name="post_save_done">Concluído</string>
-    <string name="scan_to_sign_hint">O scanner abre no modo de assinatura</string>
+    <string name="action_remove_to_sign_short">Remover</string>
+    <string name="review_document_name_label">Nome do documento</string>
+    <string name="review_folder_label">Pasta</string>
+    <string name="review_folder_picker_title">Selecionar pasta</string>
+    <string name="smart_auto_prefill_title">Sugerido automaticamente</string>
+    <string name="smart_auto_prefill_body">O nome e a pasta foram detetados automaticamente.</string>
+    <string name="smart_auto_prefill_name_body">O nome foi detetado automaticamente.</string>
+    <string name="smart_suggestion_inline">Sugestão: %1$s</string>
+    <string name="smart_create_folder">Criar pasta</string>
+    <string name="signature_optional_title">Pode precisar de assinatura?</string>
+    <string name="signature_marked_title">Marcado para assinar</string>
     <string name="search_empty_for_query">Sem resultados para: %1$s</string>
     <string name="clear_search">Limpar pesquisa</string>
     <string name="ocr_search_pro_hint">A pesquisa no texto OCR está disponível no Pro.</string>

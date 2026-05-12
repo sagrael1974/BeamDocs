@@ -28,6 +28,7 @@
     <string name="recent_documents">Documentos recientes</string>
     <string name="all_documents">Todos</string>
     <string name="search_documents_pro">Buscar documentos</string>
+    <string name="search_documents_text_hint">Buscar documentos, texto...</string>
     <string name="folders">Carpetas</string>
     <string name="home_views_title">Vistas</string>
     <string name="all_folders">Todas las carpetas</string>
@@ -138,6 +139,16 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Tu escritorio digital está vacío</string>
     <string name="empty_desk_message">Empieza a escanear tus documentos, recibos o contratos para mantenerlos organizados.</string>
+
+    <string name="empty_hero_title_line1">Todos tus</string>
+    <string name="empty_hero_title_line2_prefix">documentos </string>
+    <string name="empty_hero_title_highlight">en un lugar</string>
+    <string name="empty_feature_private_title">Privado</string>
+    <string name="empty_feature_private_body">Tus documentos se quedan en el dispositivo.</string>
+    <string name="empty_feature_search_title">Busca</string>
+    <string name="empty_feature_search_body">Encuentra texto en segundos.</string>
+    <string name="empty_feature_fast_title">Rápido</string>
+    <string name="empty_feature_fast_body">Escanea y guarda rápido.</string>
 
     <!-- Language -->
     <string name="language">Idioma</string>
@@ -299,6 +310,10 @@
         <item quantity="one">%d documento</item>
         <item quantity="other">%d documentos</item>
     </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%d carpeta</item>
+        <item quantity="other">%d carpetas</item>
+    </plurals>
     <string name="document_imported">PDF importado</string>
     <string name="error_free_page_limit_reached">Has usado las 20 páginas de escaneo gratis de este mes.</string>
     <string name="error_scanner_unavailable">El escaneo de documentos no está disponible en este dispositivo.</string>
@@ -336,13 +351,19 @@
     <string name="undo">Deshacer</string>
     <string name="action_sign_now">Firmar ahora</string>
     <string name="action_mark_to_sign">Marcar para firmar</string>
+    <string name="action_mark_to_sign_short">Marcar</string>
     <string name="action_remove_to_sign">Quitar estado “por firmar”</string>
-    <string name="post_save_title">Documento guardado</string>
-    <string name="post_save_open">Abrir documento</string>
-    <string name="post_save_sign">Firmar ahora</string>
-    <string name="post_save_mark_to_sign">Firmar más tarde</string>
-    <string name="post_save_done">Listo</string>
-    <string name="scan_to_sign_hint">El escáner se abre en modo firma</string>
+    <string name="action_remove_to_sign_short">Quitar</string>
+    <string name="review_document_name_label">Nombre del documento</string>
+    <string name="review_folder_label">Carpeta</string>
+    <string name="review_folder_picker_title">Seleccionar carpeta</string>
+    <string name="smart_auto_prefill_title">Sugerido automáticamente</string>
+    <string name="smart_auto_prefill_body">El nombre y la carpeta se detectaron automáticamente.</string>
+    <string name="smart_auto_prefill_name_body">El nombre se detectó automáticamente.</string>
+    <string name="smart_suggestion_inline">Sugerencia: %1$s</string>
+    <string name="smart_create_folder">Crear carpeta</string>
+    <string name="signature_optional_title">¿Necesita firma?</string>
+    <string name="signature_marked_title">Marcado para firmar</string>
     <string name="search_empty_for_query">Sin resultados para: %1$s</string>
     <string name="clear_search">Borrar búsqueda</string>
     <string name="ocr_search_pro_hint">La búsqueda en texto OCR está disponible en Pro.</string>

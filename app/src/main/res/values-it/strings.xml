@@ -28,6 +28,7 @@
     <string name="recent_documents">Documenti recenti</string>
     <string name="all_documents">Tutti</string>
     <string name="search_documents_pro">Cerca documenti</string>
+    <string name="search_documents_text_hint">Cerca documenti, testo...</string>
     <string name="folders">Cartelle</string>
     <string name="home_views_title">Viste</string>
     <string name="all_folders">Tutte le cartelle</string>
@@ -138,6 +139,16 @@
     <!-- Empty State -->
     <string name="empty_desk_title">La tua scrivania digitale Ã¨ vuota</string>
     <string name="empty_desk_message">Inizia a scansionare i tuoi documenti, ricevute o contratti per tenerli organizzati.</string>
+
+    <string name="empty_hero_title_line1">Tutti i tuoi</string>
+    <string name="empty_hero_title_line2_prefix">documenti </string>
+    <string name="empty_hero_title_highlight">in un posto</string>
+    <string name="empty_feature_private_title">Privato</string>
+    <string name="empty_feature_private_body">I documenti restano sul dispositivo.</string>
+    <string name="empty_feature_search_title">Cerca</string>
+    <string name="empty_feature_search_body">Trova testo in pochi secondi.</string>
+    <string name="empty_feature_fast_title">Veloce</string>
+    <string name="empty_feature_fast_body">Scansiona e salva subito.</string>
 
     <!-- Language -->
     <string name="language">Lingua</string>
@@ -299,6 +310,10 @@
         <item quantity="one">%d documento</item>
         <item quantity="other">%d documenti</item>
     </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%d cartella</item>
+        <item quantity="other">%d cartelle</item>
+    </plurals>
     <string name="document_imported">PDF importato</string>
     <string name="error_free_page_limit_reached">Hai usato tutte le 20 pagine di scansione gratuite di questo mese.</string>
     <string name="error_scanner_unavailable">La scansione documenti non è disponibile su questo dispositivo.</string>
@@ -336,13 +351,19 @@
     <string name="undo">Annulla</string>
     <string name="action_sign_now">Firma ora</string>
     <string name="action_mark_to_sign">Segna da firmare</string>
+    <string name="action_mark_to_sign_short">Segna</string>
     <string name="action_remove_to_sign">Rimuovi stato “da firmare”</string>
-    <string name="post_save_title">Documento salvato</string>
-    <string name="post_save_open">Apri documento</string>
-    <string name="post_save_sign">Firma ora</string>
-    <string name="post_save_mark_to_sign">Firma più tardi</string>
-    <string name="post_save_done">Fine</string>
-    <string name="scan_to_sign_hint">Lo scanner si apre in modalità firma</string>
+    <string name="action_remove_to_sign_short">Rimuovi</string>
+    <string name="review_document_name_label">Nome del documento</string>
+    <string name="review_folder_label">Cartella</string>
+    <string name="review_folder_picker_title">Seleziona cartella</string>
+    <string name="smart_auto_prefill_title">Suggerito automaticamente</string>
+    <string name="smart_auto_prefill_body">Nome e cartella rilevati automaticamente.</string>
+    <string name="smart_auto_prefill_name_body">Nome rilevato automaticamente.</string>
+    <string name="smart_suggestion_inline">Suggerimento: %1$s</string>
+    <string name="smart_create_folder">Crea cartella</string>
+    <string name="signature_optional_title">Richiede una firma?</string>
+    <string name="signature_marked_title">Contrassegnato da firmare</string>
     <string name="search_empty_for_query">Nessun risultato per: %1$s</string>
     <string name="clear_search">Cancella ricerca</string>
     <string name="ocr_search_pro_hint">La ricerca nel testo OCR è disponibile in Pro.</string>

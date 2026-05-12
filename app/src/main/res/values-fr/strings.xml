@@ -28,6 +28,7 @@
     <string name="recent_documents">Documents rÃ©cents</string>
     <string name="all_documents">Tous</string>
     <string name="search_documents_pro">Rechercher documents</string>
+    <string name="search_documents_text_hint">Rechercher documents, texte...</string>
     <string name="folders">Dossiers</string>
     <string name="home_views_title">Vues</string>
     <string name="all_folders">Tous les dossiers</string>
@@ -136,6 +137,16 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Votre bureau numÃ©rique est vide</string>
     <string name="empty_desk_message">Commencez Ã  scanner vos documents, reÃ§us ou contrats pour les organiser.</string>
+
+    <string name="empty_hero_title_line1">Tous vos</string>
+    <string name="empty_hero_title_line2_prefix">documents </string>
+    <string name="empty_hero_title_highlight">au même endroit</string>
+    <string name="empty_feature_private_title">Privé</string>
+    <string name="empty_feature_private_body">Vos documents restent sur l’appareil.</string>
+    <string name="empty_feature_search_title">Rechercher</string>
+    <string name="empty_feature_search_body">Trouvez du texte en quelques secondes.</string>
+    <string name="empty_feature_fast_title">Rapide</string>
+    <string name="empty_feature_fast_body">Scannez et enregistrez vite.</string>
 
     <!-- Language -->
     <string name="language">Langue</string>
@@ -299,6 +310,10 @@
         <item quantity="one">%d document</item>
         <item quantity="other">%d documents</item>
     </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%d dossier</item>
+        <item quantity="other">%d dossiers</item>
+    </plurals>
     <string name="document_imported">PDF importé</string>
     <string name="error_free_page_limit_reached">Vous avez utilisé les 20 pages de scan gratuites ce mois-ci.</string>
     <string name="error_scanner_unavailable">La numérisation de documents n’est pas disponible sur cet appareil.</string>
@@ -336,13 +351,19 @@
     <string name="undo">Annuler</string>
     <string name="action_sign_now">Signer maintenant</string>
     <string name="action_mark_to_sign">Marquer à signer</string>
+    <string name="action_mark_to_sign_short">Marquer</string>
     <string name="action_remove_to_sign">Retirer l’état « à signer »</string>
-    <string name="post_save_title">Document enregistré</string>
-    <string name="post_save_open">Ouvrir le document</string>
-    <string name="post_save_sign">Signer maintenant</string>
-    <string name="post_save_mark_to_sign">Signer plus tard</string>
-    <string name="post_save_done">Terminé</string>
-    <string name="scan_to_sign_hint">Le scanner s’ouvre en mode signature</string>
+    <string name="action_remove_to_sign_short">Retirer</string>
+    <string name="review_document_name_label">Nom du document</string>
+    <string name="review_folder_label">Dossier</string>
+    <string name="review_folder_picker_title">Choisir un dossier</string>
+    <string name="smart_auto_prefill_title">Suggéré automatiquement</string>
+    <string name="smart_auto_prefill_body">Le nom et le dossier ont été détectés automatiquement.</string>
+    <string name="smart_auto_prefill_name_body">Le nom a été détecté automatiquement.</string>
+    <string name="smart_suggestion_inline">Suggestion : %1$s</string>
+    <string name="smart_create_folder">Creer le dossier</string>
+    <string name="signature_optional_title">Pourrait nécessiter une signature ?</string>
+    <string name="signature_marked_title">Marqué à signer</string>
     <string name="search_empty_for_query">Aucun résultat pour : %1$s</string>
     <string name="clear_search">Effacer la recherche</string>
     <string name="ocr_search_pro_hint">La recherche dans le texte OCR est disponible avec Pro.</string>

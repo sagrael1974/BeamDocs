@@ -708,3 +708,187 @@ Files touched in this pass:
 Verification (this pass):
 - `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed after fixing compile issues from new events/icons.
 - `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
+
+Git sync:
+- Committed as `8335800 Refine home organization and folder flows`.
+- Pushed to `origin/feat/bulk-action-bar`.
+- Local `.idea/misc.xml` remains uncommitted IDE state.
+
+## Scan → Review → Save/Sign Calm Flow - 2026-05-12 (late afternoon)
+
+Reduced the post-scan path to a single calm decision screen and removed the
+"Scan to Sign" branch from Home. The flow is now:
+
+```text
+Home → Scan / Import → PostScanReview → Save / Sign
+```
+
+No second "Fertig" sheet after save, no rescan branch from review,
+no oversized OCR/Smart cards.
+
+Home / Add Document Sheet:
+- Removed `Scan to Sign` entry from the FAB add sheet; only `Scan document` and
+  `Import PDF` remain.
+- Removed `DocumentsAction.ScanToSignClick` and its handling in `DocumentsRoute`.
+- `scanViewModel.startScan(..., requiresSignature = false)` is the only home scan path.
+
+PostScanReview UI (rewritten as a calm form):
+- Top app bar keeps source-aware title (`Review scan` for scans, `Review PDF` for imports).
+- Layout (16dp padding, 20dp section spacing):
+  - large preview card (280dp, 18dp radius)
+  - row with compact OCR status pill + date/page count
+  - optional inline `Retry OCR` button when OCR is `NO_TEXT`/`FAILED`
+  - `Document name` labeled section with `OutlinedTextField`
+  - `Folder` labeled section as a single tappable row (icon + folder name / `No folder` + chevron)
+  - calm smart hint surface (`SmartHintSurface`) instead of large Smart card
+  - source-specific helper text (free pages remaining, import note)
+  - compact signature row (`SignatureCompactRow`) with `Mark` / `Remove` text button
+  - bottom save actions
+- Removed heavy cards entirely: `SmartSuggestionCard`, `SmartSuggestionLoadingCard`,
+  `OcrRecoveryCard`. Full OCR text stays only in Document Detail.
+
+Folder selector behavior:
+- Replaced horizontal chip `LazyRow` with a single row + bottom sheet picker
+  (`FolderPickerSheet`) using `ModalBottomSheet` with 24dp top radius.
+- Picker lists `No folder`, all existing folders, and `New folder...` action when
+  `isPro || folders.size < 3`.
+- `New folder` still goes through the same `DocumentDetailAction.CreateFolder`
+  flow with 32-character limit and case-insensitive duplicate guard.
+- Folder created during review is auto-selected via the existing
+  `FolderCreated(folderId)` event.
+
+Smart Suggestion as a hint, not a wall:
+- Pro + OCR done + suggested name → auto-prefill name (and folder when proposed
+  folder matches an existing folder by name).
+- After auto-prefill the small `SmartHintSurface` shows:
+  - title `Automatically suggested`
+  - body `Name and folder were detected automatically.`
+  - action `Undo` (resets just the name back to the displayed default)
+- When no auto-prefill was applied but a suggestion exists, show a compact
+  inline hint:
+  - text `Suggestion: <category folder>` (e.g. `Suggestion: Receipts`)
+  - action `Apply` (only applies locally — sets name + folder in form state,
+    no ViewModel call, so the user can still edit before saving).
+- Free users keep the existing `smart_free_hint` informational copy when a
+  category was detected.
+- `IgnoreSmartSuggestion` is no longer shown as a primary action in review.
+
+Signature row:
+- OFF state: `Could need a signature?` + `Mark` text button.
+- ON state: `Marked to sign` + `Remove` text button.
+- The toggle only updates the local form state; persistence happens on save.
+
+Save actions:
+- `requiresSignature = false` → single primary button `Save document`.
+- `requiresSignature = true` → primary `Sign now` + secondary `Save and sign later`.
+- `DocumentDetailAction.SavePostScanReview(name, folderId, requiresSignature, signNow)`
+  - renames if needed
+  - moves to folder
+  - persists `requiresSignature`
+  - records category folder preference
+  - `signNow = true`: Pro → `NavigateToSignDocument`, Free → `PaywallSource.PDF_SIGNATURE`
+  - `signNow = false`: emits `PostScanReviewSaved` which now routes straight to documents list.
+
+Removed PostSaveActionSheet from review flow:
+- Deleted `PostSaveActionSheet.kt` (was only used by review).
+- Review no longer shows a `Document saved` / `Done` sheet.
+- `PostScanReviewSaved` → `onNavigateToDocuments()` immediately.
+- `SmartSuggestionApplied` no longer triggers a post-save sheet; the event is
+  still emitted by `DocumentDetailViewModel.applySmartSuggestion()` for the
+  Document Detail screen where it is still consumed for snackbar feedback.
+
+Locale changes (key-complete across EN/PL/DE/ES/FR/IT/NL/PT, 306 keys each):
+- Removed: `post_save_title`, `post_save_open`, `post_save_sign`,
+  `post_save_mark_to_sign`, `post_save_done`, `scan_to_sign_hint`.
+- Added: `review_document_name_label`, `review_folder_label`,
+  `review_folder_picker_title`, `smart_auto_prefill_title`,
+  `smart_auto_prefill_body`, `smart_suggestion_inline`,
+  `signature_optional_title`, `signature_marked_title`,
+  `action_mark_to_sign_short`, `action_remove_to_sign_short`.
+
+Files touched:
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt`
+  (rewritten end-to-end as the calm review form)
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostSaveActionSheet.kt`
+  (deleted)
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsAction.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsRoute.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-pl/strings.xml`
+- `app/src/main/res/values-de/strings.xml`
+- `app/src/main/res/values-es/strings.xml`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values-it/strings.xml`
+- `app/src/main/res/values-nl/strings.xml`
+- `app/src/main/res/values-pt/strings.xml`
+
+Verification:
+- `:app:compileDebugKotlin` passed (only pre-existing deprecation warnings on
+  AutoMirrored icons in Detail/Documents screens, unrelated to this pass).
+- `:app:testDebugUnitTest` passed.
+- Locale key parity: 306 keys in `values/` and all 7 locale folders.
+- `git diff --check` clean (only LF/CRLF warnings on `.idea/misc.xml` and the
+  memory file).
+
+Open follow-ups for next iteration:
+- Manual QA in DE: confirm `Dokument speichern`, `Zur Unterschrift markiert`,
+  `Speichern und später unterschreiben` fit on small phones.
+- Decide whether `DocumentDetailScreen` should also collapse its large Smart
+  card and OCR recovery card into similar compact rows, matching the new
+  Review form aesthetic. Detail still shows the heavier cards for now.
+- Smart auto-prefill currently silently maps the proposed folder name to the
+  first matching existing folder; if no match exists we leave folder empty.
+  Consider creating the proposed folder lazily (and recording the preference)
+  on first save to keep the Smart flow learning user choices.
+
+## Home / First-Start Visual Direction - 2026-05-12 (night)
+
+Implemented the new Home visual direction based on the target dark mockups.
+
+First-start / empty state:
+- Replaced the old generic empty state with a dark onboarding-style first-start
+  screen.
+- The first-start screen now has its own BeamDocs top row, search/settings
+  actions, scanner hero artwork, privacy/search/speed value row, primary scan
+  CTA, and secondary PDF import CTA.
+- No bottom navigation is included, even though the visual reference had one.
+- Primary CTA routes directly to `DocumentsAction.ScanClick`.
+- Secondary CTA routes directly to `DocumentsAction.ImportPdfClick`.
+- Added processed onboarding scanner artwork as
+  `app/src/main/res/drawable/onboarding_scanner.png`.
+- The scanner artwork came from the user-provided generated image and was
+  processed/cropped/darkened to sit on the dark first-start background.
+
+Populated Home:
+- Added a new dashboard-style Home for the normal all-documents view:
+  - brand row with BeamDocs/search/settings
+  - document/folder count header
+  - large search/sort command bar
+  - recent documents panel with PDF badge, thumbnail, metadata and menu
+  - folder rows including Unfiled and user folders
+  - New folder action
+  - compact camera FAB
+- Kept the existing list/filter implementation as fallback for search mode,
+  selection mode, and active folder/category/quick filters.
+- Did not add the mockup bottom navigation because Favorites and a Scan tab are
+  not real product concepts yet.
+- Avoided showing a permanent `FREE` badge; `PRO` remains shown only when Pro is
+  unlocked.
+
+Locale changes:
+- Added first-start strings and Home search/folder count strings across
+  EN, PL, DE, ES, FR, IT, NL, PT.
+
+Verification:
+- `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed after adding
+  the first-start artwork and locale resources.
+
+Open follow-ups:
+- Manual visual QA on device for the first-start screen against the supplied
+  reference screenshot.
+- If the scanner artwork still shows a visible light rectangle or too much haze
+  on-device, regenerate/process a cleaner transparent WebP/PNG asset.
+- Consider a tablet pass later: cap Home content width on >=600dp screens or
+  split folders/recent documents into columns.

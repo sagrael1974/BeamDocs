@@ -28,6 +28,7 @@
     <string name="recent_documents">Recente documenten</string>
     <string name="all_documents">Alle</string>
     <string name="search_documents_pro">Documenten zoeken</string>
+    <string name="search_documents_text_hint">Documenten, tekst zoeken...</string>
     <string name="folders">Mappen</string>
     <string name="home_views_title">Weergaven</string>
     <string name="all_folders">Alle mappen</string>
@@ -138,6 +139,16 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Uw digitale bureau is leeg</string>
     <string name="empty_desk_message">Begin met het scannen van uw documenten, bonnen of contracten om ze georganiseerd te houden.</string>
+
+    <string name="empty_hero_title_line1">Al je</string>
+    <string name="empty_hero_title_line2_prefix">documenten </string>
+    <string name="empty_hero_title_highlight">op één plek</string>
+    <string name="empty_feature_private_title">Privé</string>
+    <string name="empty_feature_private_body">Je documenten blijven op het apparaat.</string>
+    <string name="empty_feature_search_title">Zoeken</string>
+    <string name="empty_feature_search_body">Vind tekst in enkele seconden.</string>
+    <string name="empty_feature_fast_title">Snel</string>
+    <string name="empty_feature_fast_body">Scan en bewaar snel.</string>
 
     <!-- Language -->
     <string name="language">Taal</string>
@@ -299,6 +310,10 @@
         <item quantity="one">%d document</item>
         <item quantity="other">%d documenten</item>
     </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%d map</item>
+        <item quantity="other">%d mappen</item>
+    </plurals>
     <string name="document_imported">PDF geïmporteerd</string>
     <string name="error_free_page_limit_reached">Je hebt alle 20 gratis scanpagina’s van deze maand gebruikt.</string>
     <string name="error_scanner_unavailable">Documenten scannen is niet beschikbaar op dit apparaat.</string>
@@ -336,13 +351,19 @@
     <string name="undo">Ongedaan maken</string>
     <string name="action_sign_now">Nu ondertekenen</string>
     <string name="action_mark_to_sign">Markeren voor ondertekening</string>
+    <string name="action_mark_to_sign_short">Markeren</string>
     <string name="action_remove_to_sign">Status “te ondertekenen” verwijderen</string>
-    <string name="post_save_title">Document opgeslagen</string>
-    <string name="post_save_open">Document openen</string>
-    <string name="post_save_sign">Nu ondertekenen</string>
-    <string name="post_save_mark_to_sign">Later ondertekenen</string>
-    <string name="post_save_done">Gereed</string>
-    <string name="scan_to_sign_hint">Scanner opent in ondertekenmodus</string>
+    <string name="action_remove_to_sign_short">Verwijderen</string>
+    <string name="review_document_name_label">Documentnaam</string>
+    <string name="review_folder_label">Map</string>
+    <string name="review_folder_picker_title">Map kiezen</string>
+    <string name="smart_auto_prefill_title">Automatisch voorgesteld</string>
+    <string name="smart_auto_prefill_body">Naam en map zijn automatisch herkend.</string>
+    <string name="smart_auto_prefill_name_body">Naam is automatisch herkend.</string>
+    <string name="smart_suggestion_inline">Suggestie: %1$s</string>
+    <string name="smart_create_folder">Map maken</string>
+    <string name="signature_optional_title">Heeft ondertekening nodig?</string>
+    <string name="signature_marked_title">Gemarkeerd om te ondertekenen</string>
     <string name="search_empty_for_query">Geen resultaten voor: %1$s</string>
     <string name="clear_search">Zoekopdracht wissen</string>
     <string name="ocr_search_pro_hint">Zoeken in OCR-tekst is beschikbaar in Pro.</string>

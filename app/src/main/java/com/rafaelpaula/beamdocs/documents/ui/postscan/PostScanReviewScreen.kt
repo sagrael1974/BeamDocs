@@ -1,51 +1,48 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
-import android.app.Activity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -53,16 +50,17 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,14 +88,11 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
-import com.rafaelpaula.beamdocs.paywall.PaywallSource
-import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
-import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
-import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
-import com.rafaelpaula.beamdocs.scanner.ui.toMessageRes
-import com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource
 import kotlinx.coroutines.delay
-import java.util.Locale
+import kotlinx.coroutines.launch
+
+private const val FREE_FOLDER_LIMIT: Int = 3
+private const val FOLDER_NAME_MAX_LENGTH: Int = 32
 
 @Composable
 fun PostScanReviewRoute(
@@ -106,27 +101,17 @@ fun PostScanReviewRoute(
     onNavigateToDocuments: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
-    onNavigateToPostScanReview: (Long) -> Unit,
-    viewModel: DocumentDetailViewModel = hiltViewModel(),
-    scanViewModel: ScanViewModel = hiltViewModel()
+    viewModel: DocumentDetailViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
-    val scanCount by viewModel.scanCount.collectAsStateWithLifecycle()
     val scanPageQuota by viewModel.scanPageQuota.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(documentId) {
         viewModel.loadDocument(documentId)
-    }
-
-    val scanLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        scanViewModel.handleScanResult(result.resultCode, result.data)
     }
 
     LaunchedEffect(uiState) {
@@ -137,80 +122,23 @@ fun PostScanReviewRoute(
         }
     }
 
-    LaunchedEffect(scanState) {
-        when (val state = scanState) {
-            is ScanUiState.Success -> {
-                scanViewModel.resetState()
-                onNavigateToPostScanReview(state.documentId)
-            }
-            is ScanUiState.Error -> {
-                val errorMessage = context.getString(state.error.toMessageRes())
-                val result = snackbarHostState.showSnackbar(
-                    message = errorMessage,
-                    actionLabel = state.error.toActionRes()?.let(context::getString)
-                )
-                val paywallSource = state.error.toPaywallSource()
-                if (result == SnackbarResult.ActionPerformed && paywallSource != null) {
-                    onNavigateToPaywall(paywallSource)
-                }
-                scanViewModel.resetState()
-            }
-            ScanUiState.Cancelled -> scanViewModel.resetState()
-            else -> Unit
-        }
-    }
-
-    var showSaveSheet by remember { mutableStateOf(false) }
     var createdFolderId by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
                 is DocumentDetailEvent.NavigateBack -> onNavigateBack()
-                is DocumentDetailEvent.PostScanReviewSaved,
-                is DocumentDetailEvent.SmartSuggestionApplied -> {
-                    showSaveSheet = true
-                }
+                is DocumentDetailEvent.PostScanReviewSaved -> onNavigateToDocuments()
                 is DocumentDetailEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentDetailEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
-                is DocumentDetailEvent.ShowError -> snackbarHostState.showSnackbar(context.getString(event.messageRes))
+                is DocumentDetailEvent.ShowError -> {
+                    val result = snackbarHostState.showSnackbar(context.getString(event.messageRes))
+                    if (result == SnackbarResult.Dismissed) Unit
+                }
                 is DocumentDetailEvent.FolderCreated -> createdFolderId = event.folderId
                 else -> Unit
             }
         }
-    }
-
-    val doc = (uiState as? DocumentDetailUiState.Success)?.document
-
-    if (showSaveSheet && doc != null) {
-        PostSaveActionSheet(
-            documentId = doc.id,
-            requiresSignature = doc.requiresSignature,
-            onOpen = { viewModel.onAction(DocumentDetailAction.OpenPdfClick) },
-            onSignNow = { id ->
-                if (!doc.requiresSignature) {
-                    viewModel.onAction(DocumentDetailAction.MarkRequiresSignature)
-                }
-                viewModel.onAction(DocumentDetailAction.SignClick)
-            },
-            onMarkAsToSign = { viewModel.onAction(DocumentDetailAction.MarkRequiresSignature) },
-            onRemoveSignatureStatus = { viewModel.onAction(DocumentDetailAction.RemoveRequiresSignature) },
-            onDone = {
-                if (!isPro && scanCount == 3) {
-                    onNavigateToPaywall(PaywallSource.THIRD_SCAN_COMPLETED)
-                } else {
-                    onNavigateToDocuments()
-                }
-            },
-            onDismiss = {
-                // Same as onDone if dismissed via drag or back
-                if (!isPro && scanCount == 3) {
-                    onNavigateToPaywall(PaywallSource.THIRD_SCAN_COMPLETED)
-                } else {
-                    onNavigateToDocuments()
-                }
-            }
-        )
     }
 
     PostScanReviewScreen(
@@ -222,27 +150,15 @@ fun PostScanReviewRoute(
         snackbarHostState = snackbarHostState,
         onBack = { viewModel.onAction(DocumentDetailAction.BackClick) },
         onRetryOcr = { viewModel.onAction(DocumentDetailAction.RetryOcr) },
-        onRescan = {
-            val requiresSignature = doc?.requiresSignature ?: false
-            scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature)
-        },
         onSave = { name, folderId, requiresSignature, signNow ->
-            viewModel.onAction(DocumentDetailAction.SavePostScanReview(name, folderId, requiresSignature, signNow))
-        },
-        onApplySmartSuggestion = { name, category, folderName ->
-            viewModel.onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
-        },
-        onIgnoreSmartSuggestion = {
-            viewModel.onAction(DocumentDetailAction.IgnoreSmartSuggestion)
+            viewModel.onAction(
+                DocumentDetailAction.SavePostScanReview(name, folderId, requiresSignature, signNow)
+            )
         },
         createdFolderId = createdFolderId,
         onFolderCreatedConsumed = { createdFolderId = null },
         onCreateFolder = { name -> viewModel.onAction(DocumentDetailAction.CreateFolder(name)) }
     )
-
-    if (scanState is ScanUiState.Scanning || scanState is ScanUiState.Saving) {
-        LoadingContent()
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -256,10 +172,7 @@ private fun PostScanReviewScreen(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onRetryOcr: () -> Unit,
-    onRescan: () -> Unit,
     onSave: (String, Long?, Boolean, Boolean) -> Unit,
-    onApplySmartSuggestion: (String, String?, String?) -> Unit,
-    onIgnoreSmartSuggestion: () -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit
@@ -305,10 +218,7 @@ private fun PostScanReviewScreen(
                     scanPageLimit = scanPageLimit,
                     folders = folders,
                     onRetryOcr = onRetryOcr,
-                    onRescan = onRescan,
                     onSave = onSave,
-                    onApplySmartSuggestion = onApplySmartSuggestion,
-                    onIgnoreSmartSuggestion = onIgnoreSmartSuggestion,
                     createdFolderId = createdFolderId,
                     onFolderCreatedConsumed = onFolderCreatedConsumed,
                     onCreateFolder = onCreateFolder
@@ -326,10 +236,7 @@ private fun PostScanReviewContent(
     scanPageLimit: Int,
     folders: List<FolderItem>,
     onRetryOcr: () -> Unit,
-    onRescan: () -> Unit,
     onSave: (String, Long?, Boolean, Boolean) -> Unit,
-    onApplySmartSuggestion: (String, String?, String?) -> Unit,
-    onIgnoreSmartSuggestion: () -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit
@@ -339,7 +246,10 @@ private fun PostScanReviewContent(
     var requiresSignature by remember(document.id, document.requiresSignature) { mutableStateOf(document.requiresSignature) }
     var hasAutoPrefilledSuggestion by remember(document.id) { mutableStateOf(false) }
     var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
-    var showCreateFolderDialog by remember(document.id) { mutableStateOf(false) }
+    var autoPrefilledFolder by remember(document.id) { mutableStateOf(false) }
+    var showFolderPicker by remember { mutableStateOf(false) }
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
     val suggestedName = document.suggestedName
@@ -350,23 +260,37 @@ private fun PostScanReviewContent(
         if (!canAutoPrefill || hasAutoPrefilledSuggestion) return@LaunchedEffect
         name = suggestedName
         if (selectedFolderId == null && !proposedFolderName.isNullOrBlank()) {
-            selectedFolderId = folders.firstOrNull { it.name.equals(proposedFolderName, ignoreCase = true) }?.id
+            val matchedFolderId = folders.firstOrNull { it.name.equals(proposedFolderName, ignoreCase = true) }?.id
+            selectedFolderId = matchedFolderId
+            autoPrefilledFolder = matchedFolderId != null
         }
         hasAutoPrefilledSuggestion = true
         canUndoAutoPrefill = true
     }
+
     LaunchedEffect(createdFolderId) {
         val folderId = createdFolderId ?: return@LaunchedEffect
         selectedFolderId = folderId
+        showFolderPicker = false
         onFolderCreatedConsumed()
     }
+
+    val selectedFolder = folders.firstOrNull { it.id == selectedFolderId }
+    val canCreateFolder = isPro || folders.size < FREE_FOLDER_LIMIT
+    val suggestedFolderName = proposedFolderName?.takeIf { it.isNotBlank() && it.length <= FOLDER_NAME_MAX_LENGTH }
+    val suggestedFolderExists = suggestedFolderName != null &&
+        folders.any { it.name.equals(suggestedFolderName, ignoreCase = true) }
+    val canCreateSuggestedFolder = isPro &&
+        canCreateFolder &&
+        suggestedFolderName != null &&
+        !suggestedFolderExists
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         PreviewBox(document)
 
@@ -383,74 +307,63 @@ private fun PostScanReviewContent(
             )
         }
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
-        ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text(stringResource(R.string.rename_hint)) },
-            singleLine = true,
-            isError = name.isBlank(),
-            supportingText = {
-                if (name.isBlank()) Text(stringResource(R.string.rename_empty_error))
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        FolderSelector(
-            folders = folders,
-            selectedFolderId = selectedFolderId,
-            canCreateFolder = isPro || folders.size < 3,
-            onSelected = { selectedFolderId = it },
-            onCreateFolder = { showCreateFolderDialog = true }
-        )
-            }
+        if (document.ocrStatus.needsRecovery) {
+            InlineOcrRetry(onRetry = onRetryOcr)
         }
-        if (showCreateFolderDialog) {
-            CreateFolderDialog(
-                onDismiss = { showCreateFolderDialog = false },
-                onConfirm = { folderName ->
-                    onCreateFolder(folderName)
-                    showCreateFolderDialog = false
-                }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.review_document_name_label),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                isError = name.isBlank(),
+                supportingText = {
+                    if (name.isBlank()) Text(stringResource(R.string.rename_empty_error))
+                },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
-        if (canUndoAutoPrefill && suggestedName != null && name == suggestedName) {
-            Surface(
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.smart_prefill_applied),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    TextButton(
-                        onClick = {
-                            name = document.displayName
-                            canUndoAutoPrefill = false
-                        }
-                    ) {
-                        Text(stringResource(R.string.smart_prefill_undo))
+        FolderRowSelector(
+            selectedFolderName = selectedFolder?.name,
+            onClick = { showFolderPicker = true }
+        )
+
+        SmartHintRow(
+            isPro = isPro,
+            ocrStatus = document.ocrStatus,
+            suggestedName = suggestedName,
+            proposedFolderName = proposedFolderName,
+            categoryLabelRes = document.categoryLabel,
+            canUndoAutoPrefill = canUndoAutoPrefill,
+            autoPrefilledFolder = autoPrefilledFolder,
+            canCreateSuggestedFolder = canCreateSuggestedFolder,
+            onUndoAutoPrefill = {
+                name = document.displayName
+                selectedFolderId = document.folderId
+                canUndoAutoPrefill = false
+                autoPrefilledFolder = false
+            },
+            onApplyManual = {
+                suggestedName?.let { name = it }
+                if (!proposedFolderName.isNullOrBlank()) {
+                    val matched = folders.firstOrNull { it.name.equals(proposedFolderName, ignoreCase = true) }
+                    if (matched != null) {
+                        selectedFolderId = matched.id
                     }
                 }
+            },
+            onCreateSuggestedFolder = {
+                suggestedFolderName?.let(onCreateFolder)
             }
-        }
+        )
 
         if (document.sourceType == SOURCE_TYPE_SCAN && !isPro) {
             Text(
@@ -459,7 +372,6 @@ private fun PostScanReviewContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
         if (document.sourceType == SOURCE_TYPE_IMPORT) {
             Text(
                 text = stringResource(R.string.import_original_unchanged),
@@ -468,105 +380,48 @@ private fun PostScanReviewContent(
             )
         }
 
-        SignatureRequiredRow(
-            checked = requiresSignature,
-            onCheckedChange = { requiresSignature = it }
+        SignatureCompactRow(
+            requiresSignature = requiresSignature,
+            onMark = { requiresSignature = true },
+            onRemoveMark = { requiresSignature = false }
         )
 
-        if (isPro) {
-            when {
-                !document.ocrStatus.isFinished() ->
-                    SmartSuggestionLoadingCard()
-                document.ocrStatus.needsRecovery ->
-                    OcrRecoveryCard(
-                        status = document.ocrStatus,
-                        onRetry = onRetryOcr,
-                        onRescan = onRescan,
-                        onContinue = onIgnoreSmartSuggestion
-                    )
-                !document.suggestedName.isNullOrBlank() && document.suggestedName != document.displayName ->
-                    SmartSuggestionCard(
-                        document = document,
-                        proposedFolderName = proposedFolderName,
-                        onApply = {
-                            onApplySmartSuggestion(document.suggestedName, document.category, proposedFolderName)
-                        },
-                        onIgnore = onIgnoreSmartSuggestion
-                    )
-            }
-        } else if (document.categoryLabel != null && document.ocrStatus == OcrStatus.DONE) {
-            SmartFreeHint(categoryLabel = stringResource(document.categoryLabel))
-        } else if (document.ocrStatus.needsRecovery) {
-            OcrRecoveryCard(status = document.ocrStatus, onRetry = onRetryOcr, onRescan = onRescan)
-        }
+        Spacer(Modifier.height(4.dp))
 
-        if (requiresSignature) {
-            Button(
-                onClick = { onSave(name, selectedFolderId, true, true) },
-                enabled = name.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.Draw, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.sign_now))
+        SaveActions(
+            requiresSignature = requiresSignature,
+            isNameValid = name.isNotBlank(),
+            onSave = { signNow ->
+                onSave(name.trim(), selectedFolderId, requiresSignature, signNow)
             }
-
-            OutlinedButton(
-                onClick = { onSave(name, selectedFolderId, true, false) },
-                enabled = name.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(stringResource(R.string.save_sign_later))
-            }
-        } else {
-            Button(
-                onClick = { onSave(name, selectedFolderId, false, false) },
-                enabled = name.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.Save, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.post_scan_save))
-            }
-        }
+        )
     }
-}
 
-@Composable
-private fun SignatureRequiredRow(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onCheckedChange(!checked) }
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.requires_signature),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(R.string.requires_signature_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+    if (showFolderPicker) {
+        FolderPickerSheet(
+            folders = folders,
+            selectedFolderId = selectedFolderId,
+            canCreateFolder = canCreateFolder,
+            onPick = { folderId ->
+                selectedFolderId = folderId
+                showFolderPicker = false
+            },
+            onCreateFolderClick = {
+                showFolderPicker = false
+                showCreateFolderDialog = true
+            },
+            onDismiss = { showFolderPicker = false }
+        )
+    }
+
+    if (showCreateFolderDialog) {
+        CreateFolderDialog(
+            onDismiss = { showCreateFolderDialog = false },
+            onConfirm = { folderName ->
+                onCreateFolder(folderName)
+                showCreateFolderDialog = false
             }
-            Spacer(Modifier.width(12.dp))
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
-        }
+        )
     }
 }
 
@@ -575,9 +430,9 @@ private fun PreviewBox(document: DocumentDetailUiModel) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(300.dp)
+            .height(280.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
         contentAlignment = Alignment.Center
     ) {
         if (document.thumbnailUri != null) {
@@ -599,63 +454,447 @@ private fun PreviewBox(document: DocumentDetailUiModel) {
 }
 
 @Composable
-private fun FolderSelector(
+private fun InlineOcrRetry(onRetry: () -> Unit) {
+    TextButton(
+        onClick = onRetry,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Sync,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.ocr_retry),
+            style = MaterialTheme.typography.labelLarge
+        )
+    }
+}
+
+@Composable
+private fun FolderRowSelector(
+    selectedFolderName: String?,
+    onClick: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.review_folder_label),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = if (selectedFolderName != null) Icons.Default.Folder else Icons.Default.FolderOpen,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = selectedFolderName ?: stringResource(R.string.no_folder),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FolderPickerSheet(
     folders: List<FolderItem>,
     selectedFolderId: Long?,
     canCreateFolder: Boolean,
-    onSelected: (Long?) -> Unit,
-    onCreateFolder: () -> Unit
+    onPick: (Long?) -> Unit,
+    onCreateFolderClick: () -> Unit,
+    onDismiss: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Default.Folder,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.width(8.dp))
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .padding(bottom = 24.dp)
+        ) {
             Text(
-                text = stringResource(R.string.smart_folder),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+                text = stringResource(R.string.review_folder_picker_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
-        }
-
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                FilterChip(
-                    selected = selectedFolderId == null,
-                    onClick = { onSelected(null) },
-                    label = { Text(stringResource(R.string.no_folder), maxLines = 1) }
-                )
-            }
-            items(folders) { folder ->
-                FilterChip(
+            FolderPickerRow(
+                icon = Icons.Default.FolderOpen,
+                label = stringResource(R.string.no_folder),
+                selected = selectedFolderId == null,
+                onClick = {
+                    scope.launch { sheetState.hide() }
+                    onPick(null)
+                }
+            )
+            folders.forEach { folder ->
+                FolderPickerRow(
+                    icon = Icons.Default.Folder,
+                    label = folder.name,
                     selected = selectedFolderId == folder.id,
-                    onClick = { onSelected(folder.id) },
-                    label = { Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    onClick = {
+                        scope.launch { sheetState.hide() }
+                        onPick(folder.id)
+                    }
                 )
             }
             if (canCreateFolder) {
-                item {
-                    FilterChip(
-                        selected = false,
-                        onClick = onCreateFolder,
-                        label = { Text(stringResource(R.string.new_folder_option), maxLines = 1) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.CreateNewFolder,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 16.dp)
+                )
+                FolderPickerRow(
+                    icon = Icons.Default.CreateNewFolder,
+                    label = stringResource(R.string.new_folder_option),
+                    selected = false,
+                    onClick = {
+                        scope.launch { sheetState.hide() }
+                        onCreateFolderClick()
+                    },
+                    accentTint = true
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderPickerRow(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    accentTint: Boolean = false
+) {
+    val baseTint = if (accentTint) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        onClick = onClick,
+        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f) else Color.Transparent,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = baseTint
+            )
+            Spacer(Modifier.width(14.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (accentTint) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmartHintRow(
+    isPro: Boolean,
+    ocrStatus: OcrStatus,
+    suggestedName: String?,
+    proposedFolderName: String?,
+    categoryLabelRes: Int?,
+    canUndoAutoPrefill: Boolean,
+    autoPrefilledFolder: Boolean,
+    canCreateSuggestedFolder: Boolean,
+    onUndoAutoPrefill: () -> Unit,
+    onApplyManual: () -> Unit,
+    onCreateSuggestedFolder: () -> Unit
+) {
+    val ocrReady = ocrStatus == OcrStatus.DONE
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when {
+            canUndoAutoPrefill && suggestedName != null -> SmartHintSurface(
+                primaryText = stringResource(R.string.smart_auto_prefill_title),
+                secondaryText = stringResource(
+                    if (autoPrefilledFolder) {
+                        R.string.smart_auto_prefill_body
+                    } else {
+                        R.string.smart_auto_prefill_name_body
+                    }
+                ),
+                actionLabel = stringResource(R.string.undo),
+                onAction = onUndoAutoPrefill
+            )
+            isPro && ocrReady && suggestedName != null -> {
+                val label = proposedFolderName
+                    ?: categoryLabelRes?.let { stringResource(it) }
+                    ?: suggestedName
+                SmartHintSurface(
+                    primaryText = stringResource(R.string.smart_suggestion_inline, label),
+                    secondaryText = null,
+                    actionLabel = stringResource(R.string.smart_apply),
+                    onAction = onApplyManual
+                )
+            }
+            !isPro && ocrReady && categoryLabelRes != null -> {
+                SmartHintSurface(
+                    primaryText = stringResource(R.string.smart_free_hint, stringResource(categoryLabelRes)),
+                    secondaryText = null,
+                    actionLabel = null,
+                    onAction = null
+                )
+            }
+            else -> Unit
+        }
+
+        if (isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null) {
+            SmartHintSurface(
+                primaryText = stringResource(R.string.smart_suggestion_inline, proposedFolderName),
+                secondaryText = null,
+                actionLabel = stringResource(R.string.smart_create_folder),
+                onAction = onCreateSuggestedFolder
+            )
+        }
+    }
+}
+
+@Composable
+private fun SmartHintSurface(
+    primaryText: String,
+    secondaryText: String?,
+    actionLabel: String?,
+    onAction: (() -> Unit)?
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.AutoAwesome,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = primaryText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!secondaryText.isNullOrBlank()) {
+                    Text(
+                        text = secondaryText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
+                }
+            }
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.width(8.dp))
+                TextButton(onClick = onAction) {
+                    Text(actionLabel)
                 }
             }
         }
     }
 }
+
+@Composable
+private fun SignatureCompactRow(
+    requiresSignature: Boolean,
+    onMark: () -> Unit,
+    onRemoveMark: () -> Unit
+) {
+    Surface(
+        color = if (requiresSignature)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        else
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Draw,
+                contentDescription = null,
+                tint = if (requiresSignature) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = if (requiresSignature)
+                    stringResource(R.string.signature_marked_title)
+                else
+                    stringResource(R.string.signature_optional_title),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            if (requiresSignature) {
+                TextButton(onClick = onRemoveMark) {
+                    Text(stringResource(R.string.action_remove_to_sign_short))
+                }
+            } else {
+                TextButton(onClick = onMark) {
+                    Text(stringResource(R.string.action_mark_to_sign_short))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SaveActions(
+    requiresSignature: Boolean,
+    isNameValid: Boolean,
+    onSave: (Boolean) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (requiresSignature) {
+            Button(
+                onClick = { onSave(true) },
+                enabled = isNameValid,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = ButtonDefaults.ContentPadding
+            ) {
+                Icon(Icons.Default.Draw, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.sign_now), fontWeight = FontWeight.SemiBold)
+            }
+            OutlinedButton(
+                onClick = { onSave(false) },
+                enabled = isNameValid,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text(stringResource(R.string.save_sign_later), fontWeight = FontWeight.SemiBold)
+            }
+        } else {
+            Button(
+                onClick = { onSave(false) },
+                enabled = isNameValid,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(Icons.Default.Save, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.post_scan_save), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OcrStatusPill(status: OcrStatus) {
+    val data = when (status) {
+        OcrStatus.NONE -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
+        OcrStatus.PENDING -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
+        OcrStatus.PROCESSING -> OcrStatusPillData(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
+        OcrStatus.DONE -> OcrStatusPillData(Icons.Default.CheckCircle, Color(0xFF4CAF50), R.string.ocr_status_done)
+        OcrStatus.NO_TEXT -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text)
+        OcrStatus.FAILED -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = data.color.copy(alpha = 0.1f),
+        border = BorderStroke(1.dp, data.color.copy(alpha = 0.22f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (status == OcrStatus.PROCESSING) {
+                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(data.icon, contentDescription = null, modifier = Modifier.size(14.dp), tint = data.color)
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(data.labelRes),
+                style = MaterialTheme.typography.labelMedium,
+                color = data.color,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+private data class OcrStatusPillData(
+    val icon: ImageVector,
+    val color: Color,
+    val labelRes: Int
+)
 
 @Composable
 private fun CreateFolderDialog(
@@ -664,20 +903,20 @@ private fun CreateFolderDialog(
 ) {
     var folderName by remember { mutableStateOf("") }
     val trimmedName = folderName.trim()
-    val isError = folderName.length > 32
+    val isError = folderName.length > FOLDER_NAME_MAX_LENGTH
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(R.string.new_folder_title)) },
         text = {
             OutlinedTextField(
                 value = folderName,
-                onValueChange = { if (it.length <= 32) folderName = it },
+                onValueChange = { if (it.length <= FOLDER_NAME_MAX_LENGTH) folderName = it },
                 label = { Text(stringResource(R.string.folder_name_label)) },
                 singleLine = true,
                 isError = isError,
                 supportingText = {
                     Text(
-                        text = "${folderName.length}/32",
+                        text = "${folderName.length}/$FOLDER_NAME_MAX_LENGTH",
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.End
                     )
@@ -699,270 +938,6 @@ private fun CreateFolderDialog(
             }
         }
     )
-}
-
-@Composable
-private fun OcrStatusPill(status: OcrStatus) {
-    val (icon, color, labelRes, _) = when (status) {
-        OcrStatus.NONE -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.outline, R.string.ocr_status_none, R.string.ocr_status_none_body)
-        OcrStatus.PENDING -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending, R.string.ocr_status_pending_body)
-        OcrStatus.PROCESSING -> OcrStatusPillData(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing, R.string.ocr_status_processing_body)
-        OcrStatus.DONE -> OcrStatusPillData(Icons.Default.CheckCircle, Color(0xFF4CAF50), R.string.ocr_status_done, R.string.ocr_status_done_body)
-        OcrStatus.NO_TEXT -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text, R.string.ocr_status_no_text_body)
-        OcrStatus.FAILED -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed, R.string.ocr_status_failed_body)
-    }
-
-    Card(
-        shape = RoundedCornerShape(999.dp),
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.1f)),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.2f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (status == OcrStatus.PROCESSING) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = color)
-            }
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = stringResource(labelRes),
-                style = MaterialTheme.typography.labelMedium,
-                color = color,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
-
-private data class OcrStatusPillData(
-    val icon: ImageVector,
-    val color: Color,
-    val labelRes: Int,
-    val bodyRes: Int
-)
-
-@Composable
-private fun SmartSuggestionCard(
-    document: DocumentDetailUiModel,
-    proposedFolderName: String?,
-    onApply: () -> Unit,
-    onIgnore: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.smart_suggestion_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            SmartSuggestionLine(
-                label = stringResource(R.string.smart_recognized),
-                value = document.categoryLabel?.let { stringResource(it) } ?: stringResource(R.string.category_other)
-            )
-            SmartSuggestionLine(
-                label = stringResource(R.string.smart_suggested_name),
-                value = document.suggestedName.orEmpty()
-            )
-            SmartSuggestionLine(
-                label = stringResource(R.string.smart_proposed_folder),
-                value = proposedFolderName ?: stringResource(R.string.no_folder)
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = onApply,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                ) {
-                    Text(stringResource(R.string.smart_apply), maxLines = 1)
-                }
-                TextButton(
-                    onClick = onIgnore,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.smart_ignore), maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SmartSuggestionLoadingCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(R.string.smart_analyzing_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = stringResource(R.string.smart_analyzing_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun OcrRecoveryCard(
-    status: OcrStatus,
-    onRetry: () -> Unit,
-    onRescan: () -> Unit,
-    onContinue: (() -> Unit)? = null
-) {
-    val color = if (status == OcrStatus.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
-    val titleRes = if (status == OcrStatus.FAILED) R.string.ocr_recovery_failed_title else R.string.ocr_recovery_no_text_title
-    val bodyRes = if (status == OcrStatus.FAILED) R.string.ocr_recovery_failed_body else R.string.ocr_recovery_no_text_body
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = color.copy(alpha = 0.06f)
-        ),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.18f))
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = stringResource(titleRes),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
-            Text(
-                text = stringResource(bodyRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onRetry,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.ocr_retry))
-                }
-                if (status == OcrStatus.NO_TEXT) {
-                    OutlinedButton(
-                        onClick = onRescan,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.ocr_rescan))
-                    }
-                }
-                if (onContinue != null) {
-                    TextButton(
-                        onClick = onContinue,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.ocr_continue_manually))
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun OcrStatus.isFinished(): Boolean = this == OcrStatus.DONE || needsRecovery
-
-private val OcrStatus.needsRecovery: Boolean
-    get() = this == OcrStatus.NO_TEXT || this == OcrStatus.FAILED
-
-@Composable
-private fun SmartFreeHint(categoryLabel: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.AutoAwesome,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = stringResource(R.string.smart_free_hint, categoryLabel),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun SmartSuggestionLine(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
 }
 
 @Composable
@@ -990,3 +965,8 @@ private fun ErrorContent(message: String) {
         Text(message, color = MaterialTheme.colorScheme.error)
     }
 }
+
+private fun OcrStatus.isFinished(): Boolean = this == OcrStatus.DONE || needsRecovery
+
+private val OcrStatus.needsRecovery: Boolean
+    get() = this == OcrStatus.NO_TEXT || this == OcrStatus.FAILED

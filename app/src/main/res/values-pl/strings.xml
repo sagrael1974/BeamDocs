@@ -31,6 +31,7 @@
     <string name="recent_documents">Ostatnie dokumenty</string>
     <string name="all_documents">Wszystkie</string>
     <string name="search_documents_pro">Szukaj dokumentów</string>
+    <string name="search_documents_text_hint">Szukaj dokumentów, tekstu...</string>
     <string name="folders">Foldery</string>
     <string name="home_views_title">Widoki</string>
     <string name="all_folders">Wszystkie foldery</string>
@@ -159,6 +160,15 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Twój cyfrowy pulpit jest pusty.</string>
     <string name="empty_desk_message">Zeskanuj rachunki, umowy i ważne dokumenty do prywatnego, wyszukiwalnego archiwum.</string>
+    <string name="empty_hero_title_line1">Wszystkie Twoje</string>
+    <string name="empty_hero_title_line2_prefix">dokumenty </string>
+    <string name="empty_hero_title_highlight">w jednym miejscu</string>
+    <string name="empty_feature_private_title">Prywatnie</string>
+    <string name="empty_feature_private_body">Twoje dokumenty zostają na urządzeniu.</string>
+    <string name="empty_feature_search_title">Wyszukuj</string>
+    <string name="empty_feature_search_body">Znajdź każdy tekst w kilka sekund.</string>
+    <string name="empty_feature_fast_title">Szybko</string>
+    <string name="empty_feature_fast_body">Skanuj i zapisuj w mgnieniu oka.</string>
     <string name="empty_value_local">Lokalnie na urządzeniu</string>
     <string name="empty_value_pdf">PDF z wyszukiwalnym tekstem</string>
     <string name="empty_value_ocr">Bez chmury</string>
@@ -210,6 +220,12 @@
         <item quantity="few">%d dokumenty</item>
         <item quantity="many">%d dokumentów</item>
         <item quantity="other">%d dokumentu</item>
+    </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%d folder</item>
+        <item quantity="few">%d foldery</item>
+        <item quantity="many">%d folderów</item>
+        <item quantity="other">%d folderu</item>
     </plurals>
     <string name="action_show">Pokaż</string>
     <string name="unsorted">Nieprzypisane</string>
@@ -353,13 +369,19 @@
     <string name="undo">Cofnij</string>
     <string name="action_sign_now">Podpisz teraz</string>
     <string name="action_mark_to_sign">Oznacz do podpisu</string>
+    <string name="action_mark_to_sign_short">Oznacz</string>
     <string name="action_remove_to_sign">Usuń status „do podpisu”</string>
-    <string name="post_save_title">Dokument zapisany</string>
-    <string name="post_save_open">Otwórz dokument</string>
-    <string name="post_save_sign">Podpisz teraz</string>
-    <string name="post_save_mark_to_sign">Oznacz do podpisu później</string>
-    <string name="post_save_done">Gotowe</string>
-    <string name="scan_to_sign_hint">Skaner otworzy się w trybie podpisu</string>
+    <string name="action_remove_to_sign_short">Usuń</string>
+    <string name="review_document_name_label">Nazwa dokumentu</string>
+    <string name="review_folder_label">Folder</string>
+    <string name="review_folder_picker_title">Wybierz folder</string>
+    <string name="smart_auto_prefill_title">Automatycznie zaproponowano</string>
+    <string name="smart_auto_prefill_body">Nazwa i folder zostały rozpoznane automatycznie.</string>
+    <string name="smart_auto_prefill_name_body">Nazwa została rozpoznana automatycznie.</string>
+    <string name="smart_suggestion_inline">Propozycja: %1$s</string>
+    <string name="smart_create_folder">Utworz folder</string>
+    <string name="signature_optional_title">Wymaga podpisu?</string>
+    <string name="signature_marked_title">Oznaczono do podpisu</string>
     <string name="search_empty_for_query">Brak wyników dla: %1$s</string>
     <string name="clear_search">Wyczyść wyszukiwanie</string>
     <string name="ocr_search_pro_hint">Wyszukiwanie w treści OCR jest dostępne w Pro.</string>
