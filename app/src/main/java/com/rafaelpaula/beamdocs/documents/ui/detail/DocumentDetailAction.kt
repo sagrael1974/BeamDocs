@@ -25,6 +25,7 @@ sealed class DocumentDetailAction {
         val signNow: Boolean
     ) : DocumentDetailAction()
     data class MoveToFolder(val folderId: Long?) : DocumentDetailAction()
+    data class CreateFolder(val name: String) : DocumentDetailAction()
     data class ToggleSignature(val enabled: Boolean) : DocumentDetailAction()
     data object MarkRequiresSignature : DocumentDetailAction()
     data object RemoveRequiresSignature : DocumentDetailAction()

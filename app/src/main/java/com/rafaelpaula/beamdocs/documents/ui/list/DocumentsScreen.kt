@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -67,8 +69,14 @@ fun DocumentsScreen(
     var showSortDialog by remember { mutableStateOf(false) }
     var showMoveDialog by remember { mutableStateOf(false) }
     var showAddSheet by remember { mutableStateOf(false) }
+    var showBulkActionSheet by remember { mutableStateOf(false) }
+    var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
     
     val isSelectionMode = selectedIds.isNotEmpty()
+
+    LaunchedEffect(selectedIds.size) {
+        showBulkActionSheet = selectedIds.isNotEmpty()
+    }
 
     Scaffold(
         topBar = {
@@ -76,6 +84,15 @@ fun DocumentsScreen(
                 SelectionTopAppBar(
                     selectedCount = selectedIds.size,
                     onClearSelection = { onAction(DocumentsAction.ClearSelection) }
+                )
+            } else if (isSearchMode) {
+                SearchTopAppBar(
+                    query = searchQuery,
+                    onQueryChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
+                    onClose = {
+                        isSearchMode = false
+                        onAction(DocumentsAction.SearchQueryChanged(""))
+                    }
                 )
             } else {
                 TopAppBar(
@@ -106,6 +123,13 @@ fun DocumentsScreen(
                         }
                     },
                     actions = {
+                        IconButton(onClick = { isSearchMode = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = stringResource(R.string.search_documents_pro),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            )
+                        }
                         IconButton(onClick = { onAction(DocumentsAction.SettingsClick) }) {
                             Icon(
                                 imageVector = Icons.Default.Settings,
@@ -144,20 +168,6 @@ fun DocumentsScreen(
                 )
             }
         },
-        bottomBar = {
-            AnimatedVisibility(
-                visible = isSelectionMode,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
-            ) {
-                BulkActionBar(
-                    onMoveClick = { showMoveDialog = true },
-                    onShareClick = { onAction(DocumentsAction.ShareSelected) },
-                    onMarkToSignClick = { onAction(DocumentsAction.MarkSelectedToSign) },
-                    onDeleteClick = { onAction(DocumentsAction.DeleteSelected) }
-                )
-            }
-        },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Box(
@@ -172,81 +182,37 @@ fun DocumentsScreen(
                         EmptyContent(onScanClick = { showAddSheet = true })
                     is DocumentsUiState.Success ->
                         Column(modifier = Modifier.fillMaxSize()) {
-                            OutlinedTextField(
-                                value = searchQuery,
-                                onValueChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                placeholder = { Text(stringResource(R.string.search_documents_pro)) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Search,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                },
-                                trailingIcon = {
-                                    AnimatedVisibility(
-                                        visible = searchQuery.isNotEmpty(),
-                                        enter = fadeIn() + scaleIn(),
-                                        exit = fadeOut() + scaleOut()
-                                    ) {
-                                        IconButton(
-                                            onClick = { onAction(DocumentsAction.SearchQueryChanged("")) }
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Close,
-                                                contentDescription = stringResource(R.string.cd_search_clear),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                            if (!isSearchMode) {
+                                DocumentsHeaderToolbar(
+                                    sortOrder = sortOrder,
+                                    currentFilter = currentFilter,
+                                    activeQuickFilter = quickFilter,
+                                    selectedDocumentCount = state.documents.size,
+                                    counts = state.homeViewCounts,
+                                    folders = folders,
+                                    isPro = isPro,
+                                    onSortClick = {
+                                        if (isPro) {
+                                            showSortDialog = true
+                                        } else {
+                                            onAction(DocumentsAction.SortClick)
                                         }
-                                    }
-                                },
-                                shape = RoundedCornerShape(16.dp),
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent
-                                ),
-                                singleLine = true,
-                                enabled = !isSelectionMode
-                            )
-
-                            // Folders Section (Dynamic)
-                            FolderChipsRow(
-                                folders = folders,
-                                currentFilter = currentFilter,
-                                onFilterSelected = { onAction(DocumentsAction.SetFilter(it)) },
-                                isSelectionMode = isSelectionMode,
-                                onAction = onAction
-                            )
-                            QuickFiltersRow(
-                                activeQuickFilter = quickFilter,
-                                isSelectionMode = isSelectionMode,
-                                onFilterSelected = { selectedFilter ->
-                                    val nextFilter = if (quickFilter == selectedFilter) null else selectedFilter
-                                    onAction(DocumentsAction.SetQuickFilter(nextFilter))
-                                }
-                            )
-
-                            DocumentsListHeader(
-                                sortOrder = sortOrder,
-                                onSortClick = {
-                                    if (isPro) {
-                                        showSortDialog = true
-                                    } else {
-                                        onAction(DocumentsAction.SortClick)
-                                    }
-                                }
-                            )
+                                    },
+                                    onFilterSelected = { onAction(DocumentsAction.SetFilter(it)) },
+                                    onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
+                                    onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                                    onRequestFolderOptions = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
+                                    isSelectionMode = isSelectionMode
+                                )
+                            }
                             
                             DocumentsList(
                                 documents = state.documents,
                                 isPro = isPro,
                                 selectedIds = selectedIds,
                                 searchQuery = searchQuery,
+                                currentFilter = currentFilter,
+                                quickFilter = quickFilter,
                                 hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
                                 showProOcrHint = state.showProOcrHint,
                                 onAction = onAction,
@@ -305,6 +271,32 @@ fun DocumentsScreen(
                     onDismiss = { showMoveDialog = false }
                 )
             }
+
+            if (showBulkActionSheet && isSelectionMode) {
+                BulkActionSheet(
+                    selectedCount = selectedIds.size,
+                    onMoveClick = {
+                        showBulkActionSheet = false
+                        showMoveDialog = true
+                    },
+                    onShareClick = {
+                        showBulkActionSheet = false
+                        onAction(DocumentsAction.ShareSelected)
+                    },
+                    onMarkToSignClick = {
+                        showBulkActionSheet = false
+                        onAction(DocumentsAction.MarkSelectedToSign)
+                    },
+                    onDeleteClick = {
+                        showBulkActionSheet = false
+                        onAction(DocumentsAction.DeleteSelected)
+                    },
+                    onDismiss = {
+                        showBulkActionSheet = false
+                        onAction(DocumentsAction.ClearSelection)
+                    }
+                )
+            }
         }
     }
 
@@ -324,36 +316,136 @@ fun DocumentsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DocumentsListHeader(
-    sortOrder: SortOrder,
-    onSortClick: () -> Unit
+private fun SearchTopAppBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit
 ) {
-    Row(
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    TopAppBar(
+        title = {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester),
+                placeholder = { Text(stringResource(R.string.search_documents_pro)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                trailingIcon = {
+                    AnimatedVisibility(
+                        visible = query.isNotEmpty(),
+                        enter = fadeIn() + scaleIn(),
+                        exit = fadeOut() + scaleOut()
+                    ) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.cd_search_clear),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
+                ),
+                singleLine = true
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onClose) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background
+        )
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DocumentsHeaderToolbar(
+    sortOrder: SortOrder,
+    currentFilter: FolderFilter,
+    activeQuickFilter: QuickFilter?,
+    selectedDocumentCount: Int,
+    counts: HomeViewCounts,
+    folders: List<FolderItem>,
+    isPro: Boolean,
+    onSortClick: () -> Unit,
+    onFilterSelected: (FolderFilter) -> Unit,
+    onQuickFilterSelected: (QuickFilter?) -> Unit,
+    onCreateFolder: (String) -> Unit,
+    onRequestFolderOptions: (FolderItem) -> Unit,
+    isSelectionMode: Boolean
+) {
+    var showViewSheet by remember { mutableStateOf(false) }
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = stringResource(R.string.documents_header),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = stringResource(R.string.documents_header),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "${pluralStringResource(R.plurals.folder_document_count, selectedDocumentCount, selectedDocumentCount)} / ${
+                    pluralStringResource(
+                        R.plurals.folder_document_count,
+                        counts.all,
+                        counts.all
+                    )
+                }",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            ViewSelectorPill(
+                label = selectedViewLabel(currentFilter, activeQuickFilter, folders),
+                enabled = !isSelectionMode,
+                onClick = { showViewSheet = true },
+                modifier = Modifier.weight(1f)
+            )
             AssistChip(
                 onClick = onSortClick,
                 label = {
                     Text(
                         text = stringResource(sortOrder.labelRes()),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 132.dp)
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 leadingIcon = {
@@ -363,25 +455,39 @@ private fun DocumentsListHeader(
                         modifier = Modifier.size(18.dp)
                     )
                 },
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.heightIn(min = 40.dp)
             )
-            IconButton(
-                onClick = onSortClick,
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        shape = RoundedCornerShape(10.dp)
-                    )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.FilterList,
-                    contentDescription = stringResource(R.string.sort_title),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
         }
+    }
+    if (showViewSheet) {
+        ViewSelectorSheet(
+            folders = folders,
+            currentFilter = currentFilter,
+            activeQuickFilter = activeQuickFilter,
+            counts = counts,
+            isPro = isPro,
+            onFilterSelected = onFilterSelected,
+            onQuickFilterSelected = onQuickFilterSelected,
+            onCreateFolder = {
+                showViewSheet = false
+                showCreateFolderDialog = true
+            },
+            onFolderLongClick = {
+                onRequestFolderOptions(it)
+                showViewSheet = false
+            },
+            onDismiss = { showViewSheet = false }
+        )
+    }
+    if (showCreateFolderDialog) {
+        CreateFolderDialog(
+            onDismiss = { showCreateFolderDialog = false },
+            onConfirm = { folderName ->
+                onCreateFolder(folderName)
+                showCreateFolderDialog = false
+            }
+        )
     }
 }
 
@@ -391,6 +497,8 @@ private fun DocumentsList(
     isPro: Boolean,
     selectedIds: Set<Long>,
     searchQuery: String,
+    currentFilter: FolderFilter,
+    quickFilter: QuickFilter?,
     hasActiveViewFilter: Boolean,
     showProOcrHint: Boolean,
     onAction: (DocumentsAction) -> Unit,
@@ -407,6 +515,8 @@ private fun DocumentsList(
             item {
                 FilteredEmptyState(
                     query = searchQuery,
+                    currentFilter = currentFilter,
+                    quickFilter = quickFilter,
                     hasActiveViewFilter = hasActiveViewFilter,
                     showProOcrHint = showProOcrHint,
                     onClearSearch = { onAction(DocumentsAction.SearchQueryChanged("")) },
@@ -990,69 +1100,278 @@ private fun SavingOverlay() {
 
 
 @Composable
-private fun FolderChipsRow(
-    folders: List<FolderItem>,
+private fun selectedViewLabel(
     currentFilter: FolderFilter,
-    onFilterSelected: (FolderFilter) -> Unit,
-    isSelectionMode: Boolean,
-    onAction: (DocumentsAction) -> Unit
-) {
-    Column(
-        modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.home_views_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-        
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                FolderFilterChip(
-                    label = stringResource(R.string.all_documents),
-                    selected = currentFilter is FolderFilter.All,
-                    onClick = { onFilterSelected(FolderFilter.All) },
-                    onLongClick = null,
-                    enabled = !isSelectionMode
-                )
-            }
-            
-            item {
-                FolderFilterChip(
-                    label = stringResource(R.string.unsorted),
-                    selected = currentFilter is FolderFilter.Unfiled,
-                    onClick = { onFilterSelected(FolderFilter.Unfiled) },
-                    onLongClick = null,
-                    enabled = !isSelectionMode
-                )
-            }
+    activeQuickFilter: QuickFilter?,
+    folders: List<FolderItem>
+): String {
+    return when {
+        activeQuickFilter == QuickFilter.Receipts -> stringResource(R.string.category_folder_receipt)
+        currentFilter is FolderFilter.Unfiled -> stringResource(R.string.unsorted)
+        currentFilter is FolderFilter.PendingSignature -> stringResource(R.string.pending_signature_filter)
+        currentFilter is FolderFilter.Folder -> folders
+            .firstOrNull { it.id == currentFilter.id }
+            ?.name
+            ?: currentFilter.name
+        else -> stringResource(R.string.all_documents)
+    }
+}
 
-            item {
-                FolderFilterChip(
-                    label = stringResource(R.string.pending_signature_filter),
-                    selected = currentFilter is FolderFilter.PendingSignature,
-                    onClick = { onFilterSelected(FolderFilter.PendingSignature) },
-                    onLongClick = null,
-                    enabled = !isSelectionMode
-                )
-            }
-            
-            items(folders) { folder ->
-                FolderFilterChip(
-                    label = folder.name,
-                    selected = (currentFilter as? FolderFilter.Folder)?.id == folder.id,
-                    onClick = { onFilterSelected(FolderFilter.Folder(folder.id, folder.name)) },
-                    onLongClick = { onAction(DocumentsAction.RequestDeleteFolder(folder)) },
-                    enabled = !isSelectionMode
-                )
-            }
+@Composable
+private fun ViewSelectorPill(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Folder,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Default.KeyboardArrowDown,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ViewSelectorSheet(
+    folders: List<FolderItem>,
+    currentFilter: FolderFilter,
+    activeQuickFilter: QuickFilter?,
+    counts: HomeViewCounts,
+    isPro: Boolean,
+    onFilterSelected: (FolderFilter) -> Unit,
+    onQuickFilterSelected: (QuickFilter?) -> Unit,
+    onCreateFolder: () -> Unit,
+    onFolderLongClick: (FolderItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.home_views_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            ViewSelectorRow(
+                label = stringResource(R.string.all_documents),
+                selected = currentFilter is FolderFilter.All && activeQuickFilter == null,
+                count = counts.all,
+                onClick = {
+                    onFilterSelected(FolderFilter.All)
+                    onQuickFilterSelected(null)
+                    onDismiss()
+                }
+            )
+            ViewSelectorRow(
+                label = stringResource(R.string.unsorted),
+                selected = currentFilter is FolderFilter.Unfiled && activeQuickFilter == null,
+                count = counts.unfiled,
+                onClick = {
+                    onFilterSelected(FolderFilter.Unfiled)
+                    onQuickFilterSelected(null)
+                    onDismiss()
+                }
+            )
+            if (counts.toSign > 0 || currentFilter is FolderFilter.PendingSignature) {
+                ViewSelectorRow(
+                    label = stringResource(R.string.pending_signature_filter),
+                    selected = currentFilter is FolderFilter.PendingSignature && activeQuickFilter == null,
+                    count = counts.toSign,
+                    onClick = {
+                        onFilterSelected(FolderFilter.PendingSignature)
+                        onQuickFilterSelected(null)
+                        onDismiss()
+                    }
+                )
+            }
+            if (counts.receipts > 0 || activeQuickFilter == QuickFilter.Receipts) {
+                ViewSelectorRow(
+                    label = stringResource(R.string.category_folder_receipt),
+                    selected = activeQuickFilter == QuickFilter.Receipts,
+                    count = counts.receipts,
+                    onClick = {
+                        onFilterSelected(FolderFilter.All)
+                        onQuickFilterSelected(if (activeQuickFilter == QuickFilter.Receipts) null else QuickFilter.Receipts)
+                        onDismiss()
+                    }
+                )
+            }
+            if (folders.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.folders),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            folders.forEach { folder ->
+                val isSelected = (currentFilter as? FolderFilter.Folder)?.id == folder.id
+                ViewSelectorRow(
+                    label = folder.name,
+                    selected = isSelected,
+                    onClick = {
+                        onFilterSelected(FolderFilter.Folder(folder.id, folder.name))
+                        onQuickFilterSelected(null)
+                        onDismiss()
+                    },
+                    onLongClick = { onFolderLongClick(folder) }
+                )
+            }
+            if (isPro || folders.size < 3) {
+                ViewSelectorRow(
+                    label = stringResource(R.string.new_folder_option),
+                    selected = false,
+                    onClick = onCreateFolder,
+                    icon = Icons.Default.CreateNewFolder
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ViewSelectorRow(
+    label: String,
+    selected: Boolean,
+    count: Int? = null,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    icon: ImageVector = Icons.Default.Folder
+) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = {
+                    if (onLongClick != null) {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        onLongClick()
+                    }
+                }
+            )
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                else Color.Transparent
+            )
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (count != null) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+private fun CreateFolderDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var folderName by remember { mutableStateOf("") }
+    val trimmedName = folderName.trim()
+    val isError = folderName.length > 32
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.new_folder_title)) },
+        text = {
+            OutlinedTextField(
+                value = folderName,
+                onValueChange = { if (it.length <= 32) folderName = it },
+                label = { Text(stringResource(R.string.folder_name_label)) },
+                singleLine = true,
+                isError = isError,
+                supportingText = {
+                    Text(
+                        text = "${folderName.length}/32",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.End
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(trimmedName) },
+                enabled = trimmedName.isNotEmpty() && !isError
+            ) {
+                Text(text = stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.cancel))
+            }
+        }
+    )
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -1120,47 +1439,10 @@ private fun FolderFilterChip(
 }
 
 @Composable
-private fun QuickFiltersRow(
-    activeQuickFilter: QuickFilter?,
-    isSelectionMode: Boolean,
-    onFilterSelected: (QuickFilter) -> Unit
-) {
-    val quickFilters = listOf(
-        QuickFilter.ToSign to R.string.pending_signature_filter,
-        QuickFilter.Unfiled to R.string.unfiled_documents,
-        QuickFilter.Recent to R.string.recent_documents,
-        QuickFilter.ThisMonth to R.string.quick_filter_this_month,
-        QuickFilter.Receipts to R.string.category_folder_receipt,
-        QuickFilter.Invoices to R.string.category_folder_invoice
-    )
-    LazyRow(
-        modifier = Modifier.padding(bottom = 8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(quickFilters) { (filter, labelRes) ->
-            FilterChip(
-                selected = activeQuickFilter == filter,
-                onClick = { onFilterSelected(filter) },
-                enabled = !isSelectionMode,
-                label = {
-                    Text(
-                        text = stringResource(labelRes),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                shape = RoundedCornerShape(12.dp)
-            )
-        }
-    }
-}
-
-
-
-@Composable
 private fun FilteredEmptyState(
     query: String,
+    currentFilter: FolderFilter,
+    quickFilter: QuickFilter?,
     hasActiveViewFilter: Boolean,
     showProOcrHint: Boolean,
     onClearSearch: () -> Unit,
@@ -1181,10 +1463,13 @@ private fun FilteredEmptyState(
         )
         Spacer(Modifier.height(16.dp))
 
-        val emptyText = if (query.isNotBlank()) {
-            stringResource(R.string.search_empty_for_query, query)
-        } else {
-            stringResource(R.string.filtered_empty_message)
+        val emptyText = when {
+            query.isNotBlank() -> stringResource(R.string.search_empty_for_query, query)
+            quickFilter == QuickFilter.Receipts -> stringResource(R.string.empty_receipts_documents)
+            currentFilter is FolderFilter.Unfiled -> stringResource(R.string.empty_unsorted_documents)
+            currentFilter is FolderFilter.PendingSignature -> stringResource(R.string.empty_to_sign_documents)
+            currentFilter is FolderFilter.Folder -> stringResource(R.string.empty_folder_documents)
+            else -> stringResource(R.string.filtered_empty_message)
         }
 
         Text(

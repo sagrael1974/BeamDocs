@@ -30,6 +30,7 @@
     <string name="search_documents_pro">Documenten zoeken</string>
     <string name="folders">Mappen</string>
     <string name="home_views_title">Weergaven</string>
+    <string name="all_folders">Alle mappen</string>
     <string name="documents_header">Documenten</string>
     <string name="view_all">Alles weergeven</string>
     <string name="modified_at">Gewijzigd op %s</string>
@@ -217,6 +218,10 @@
     <string name="home_folder_hint_title">Organiseren in mappen</string>
     <string name="home_next_step_hint">Houd een document ingedrukt en tik daarna op het mappictogram.</string>
     <string name="filtered_empty_message">Geen documenten gevonden in deze weergave.</string>
+    <string name="empty_unsorted_documents">Geen ongesorteerde documenten.</string>
+    <string name="empty_to_sign_documents">Geen documenten om te ondertekenen.</string>
+    <string name="empty_folder_documents">Deze map is leeg.</string>
+    <string name="empty_receipts_documents">Geen bonnen in deze weergave.</string>
     <string name="selection_count">%d geselecteerd</string>
     <string name="ocr_text_show">OCR-tekst tonen</string>
     <string name="ocr_text_hide">OCR-tekst verbergen</string>

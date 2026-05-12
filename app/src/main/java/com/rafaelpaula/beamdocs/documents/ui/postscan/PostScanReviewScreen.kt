@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Error
@@ -40,6 +41,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,6 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -158,6 +161,7 @@ fun PostScanReviewRoute(
     }
 
     var showSaveSheet by remember { mutableStateOf(false) }
+    var createdFolderId by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -170,6 +174,7 @@ fun PostScanReviewRoute(
                 is DocumentDetailEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentDetailEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
                 is DocumentDetailEvent.ShowError -> snackbarHostState.showSnackbar(context.getString(event.messageRes))
+                is DocumentDetailEvent.FolderCreated -> createdFolderId = event.folderId
                 else -> Unit
             }
         }
@@ -229,7 +234,10 @@ fun PostScanReviewRoute(
         },
         onIgnoreSmartSuggestion = {
             viewModel.onAction(DocumentDetailAction.IgnoreSmartSuggestion)
-        }
+        },
+        createdFolderId = createdFolderId,
+        onFolderCreatedConsumed = { createdFolderId = null },
+        onCreateFolder = { name -> viewModel.onAction(DocumentDetailAction.CreateFolder(name)) }
     )
 
     if (scanState is ScanUiState.Scanning || scanState is ScanUiState.Saving) {
@@ -251,7 +259,10 @@ private fun PostScanReviewScreen(
     onRescan: () -> Unit,
     onSave: (String, Long?, Boolean, Boolean) -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
-    onIgnoreSmartSuggestion: () -> Unit
+    onIgnoreSmartSuggestion: () -> Unit,
+    createdFolderId: Long?,
+    onFolderCreatedConsumed: () -> Unit,
+    onCreateFolder: (String) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -297,7 +308,10 @@ private fun PostScanReviewScreen(
                     onRescan = onRescan,
                     onSave = onSave,
                     onApplySmartSuggestion = onApplySmartSuggestion,
-                    onIgnoreSmartSuggestion = onIgnoreSmartSuggestion
+                    onIgnoreSmartSuggestion = onIgnoreSmartSuggestion,
+                    createdFolderId = createdFolderId,
+                    onFolderCreatedConsumed = onFolderCreatedConsumed,
+                    onCreateFolder = onCreateFolder
                 )
             }
         }
@@ -315,13 +329,17 @@ private fun PostScanReviewContent(
     onRescan: () -> Unit,
     onSave: (String, Long?, Boolean, Boolean) -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
-    onIgnoreSmartSuggestion: () -> Unit
+    onIgnoreSmartSuggestion: () -> Unit,
+    createdFolderId: Long?,
+    onFolderCreatedConsumed: () -> Unit,
+    onCreateFolder: (String) -> Unit
 ) {
     var name by remember(document.id, document.displayName) { mutableStateOf(document.displayName) }
     var selectedFolderId by remember(document.id, document.folderId) { mutableStateOf(document.folderId) }
     var requiresSignature by remember(document.id, document.requiresSignature) { mutableStateOf(document.requiresSignature) }
     var hasAutoPrefilledSuggestion by remember(document.id) { mutableStateOf(false) }
     var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
+    var showCreateFolderDialog by remember(document.id) { mutableStateOf(false) }
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
     val suggestedName = document.suggestedName
@@ -336,6 +354,11 @@ private fun PostScanReviewContent(
         }
         hasAutoPrefilledSuggestion = true
         canUndoAutoPrefill = true
+    }
+    LaunchedEffect(createdFolderId) {
+        val folderId = createdFolderId ?: return@LaunchedEffect
+        selectedFolderId = folderId
+        onFolderCreatedConsumed()
     }
 
     Column(
@@ -384,9 +407,20 @@ private fun PostScanReviewContent(
         FolderSelector(
             folders = folders,
             selectedFolderId = selectedFolderId,
-            onSelected = { selectedFolderId = it }
+            canCreateFolder = isPro || folders.size < 3,
+            onSelected = { selectedFolderId = it },
+            onCreateFolder = { showCreateFolderDialog = true }
         )
             }
+        }
+        if (showCreateFolderDialog) {
+            CreateFolderDialog(
+                onDismiss = { showCreateFolderDialog = false },
+                onConfirm = { folderName ->
+                    onCreateFolder(folderName)
+                    showCreateFolderDialog = false
+                }
+            )
         }
 
         if (canUndoAutoPrefill && suggestedName != null && name == suggestedName) {
@@ -568,7 +602,9 @@ private fun PreviewBox(document: DocumentDetailUiModel) {
 private fun FolderSelector(
     folders: List<FolderItem>,
     selectedFolderId: Long?,
-    onSelected: (Long?) -> Unit
+    canCreateFolder: Boolean,
+    onSelected: (Long?) -> Unit,
+    onCreateFolder: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -601,8 +637,68 @@ private fun FolderSelector(
                     label = { Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 )
             }
+            if (canCreateFolder) {
+                item {
+                    FilterChip(
+                        selected = false,
+                        onClick = onCreateFolder,
+                        label = { Text(stringResource(R.string.new_folder_option), maxLines = 1) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.CreateNewFolder,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    )
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun CreateFolderDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var folderName by remember { mutableStateOf("") }
+    val trimmedName = folderName.trim()
+    val isError = folderName.length > 32
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.new_folder_title)) },
+        text = {
+            OutlinedTextField(
+                value = folderName,
+                onValueChange = { if (it.length <= 32) folderName = it },
+                label = { Text(stringResource(R.string.folder_name_label)) },
+                singleLine = true,
+                isError = isError,
+                supportingText = {
+                    Text(
+                        text = "${folderName.length}/32",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.End
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(trimmedName) },
+                enabled = trimmedName.isNotEmpty() && !isError
+            ) {
+                Text(text = stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.cancel))
+            }
+        }
+    )
 }
 
 @Composable

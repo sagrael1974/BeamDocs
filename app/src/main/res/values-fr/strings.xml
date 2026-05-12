@@ -30,6 +30,7 @@
     <string name="search_documents_pro">Rechercher documents</string>
     <string name="folders">Dossiers</string>
     <string name="home_views_title">Vues</string>
+    <string name="all_folders">Tous les dossiers</string>
     <string name="documents_header">Documents</string>
     <string name="view_all">Tout voir</string>
     <string name="modified_at">ModifiÃ© le %s</string>
@@ -217,6 +218,10 @@
     <string name="home_folder_hint_title">Organiser en dossiers</string>
     <string name="home_next_step_hint">Maintenez un document appuyÃ©, puis touchez lâ€™icÃ´ne de dossier.</string>
     <string name="filtered_empty_message">Aucun document trouvÃ© dans cette vue.</string>
+    <string name="empty_unsorted_documents">Aucun document non classé.</string>
+    <string name="empty_to_sign_documents">Aucun document à signer.</string>
+    <string name="empty_folder_documents">Ce dossier est vide.</string>
+    <string name="empty_receipts_documents">Aucun reçu dans cette vue.</string>
     <string name="selection_count">%d sÃ©lectionnÃ©s</string>
     <string name="ocr_text_show">Afficher le texte OCR</string>
     <string name="ocr_text_hide">Masquer le texte OCR</string>

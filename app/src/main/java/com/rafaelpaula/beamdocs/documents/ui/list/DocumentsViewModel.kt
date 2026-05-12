@@ -118,18 +118,11 @@ class DocumentsViewModel @Inject constructor(
     ) { query: String, pro: Boolean, order: SortOrder, filters: FilterInputs, pendingDeleteIds: Set<Long> ->
         UiInputs(query, pro, order, filters, pendingDeleteIds)
     }.flatMapLatest { (query, pro, order, filters, pendingDeleteIds) ->
-        val filter = filters.folderFilter
         val catFilter = filters.categoryFilter
         val folderList = filters.folders
         val activeQuickFilter = filters.quickFilter
-        val flow: kotlinx.coroutines.flow.Flow<List<DocumentItem>> = when (filter) {
-            is FolderFilter.All -> repository.getDocuments()
-            is FolderFilter.Unfiled -> repository.getDocumentsByFolder(null)
-            is FolderFilter.PendingSignature -> repository.getDocuments()
-            is FolderFilter.Folder -> repository.getDocumentsByFolder(filter.id)
-        }
-        
-        flow.map { docs: List<DocumentItem> ->
+        repository.getDocuments().map { docs: List<DocumentItem> ->
+            val filter = filters.folderFilter
             val nonDeletedDocs = docs.filterNot { it.id in pendingDeleteIds }
             val sortedDocs = when (order) {
                 SortOrder.DATE_DESC -> nonDeletedDocs.sortedByDescending { it.createdAt }
@@ -139,26 +132,34 @@ class DocumentsViewModel @Inject constructor(
                 SortOrder.PAGE_COUNT_DESC -> nonDeletedDocs.sortedByDescending { it.pageCount }
             }
 
-            val filteredBySignature = if (filter is FolderFilter.PendingSignature) {
-                sortedDocs.filter { it.requiresSignature && it.signatureSourceDocumentId == null }
-            } else {
-                sortedDocs
-            }
-
-            val effectiveCategoryFilter = if (pro) catFilter else null
-            val filteredByCat = if (effectiveCategoryFilter != null) {
-                filteredBySignature.filter { it.category == effectiveCategoryFilter }
-            } else {
-                filteredBySignature
-            }
-
-            val mapped = filteredByCat.map { doc ->
+            val mapped = sortedDocs.map { doc ->
                 val name = folderList.find { it.id == doc.folderId }?.name
                 doc.toUiModel().copy(folderName = name)
             }
 
+            val homeViewCounts = HomeViewCounts(
+                all = mapped.size,
+                unfiled = mapped.count { it.folderId == null },
+                toSign = mapped.count { it.requiresSignature && !it.isSignedCopy },
+                receipts = mapped.count { it.category == "receipt" }
+            )
+
+            val filteredByView = when (filter) {
+                is FolderFilter.All -> mapped
+                is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
+                is FolderFilter.PendingSignature -> mapped.filter { it.requiresSignature && !it.isSignedCopy }
+                is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
+            }
+
+            val effectiveCategoryFilter = if (pro) catFilter else null
+            val filteredByCat = if (effectiveCategoryFilter != null) {
+                filteredByView.filter { it.category == effectiveCategoryFilter }
+            } else {
+                filteredByView
+            }
+
             val quickFilteredDocs = applyQuickFilter(
-                documents = mapped,
+                documents = filteredByCat,
                 filter = activeQuickFilter,
                 nowMillis = System.currentTimeMillis()
             )
@@ -180,13 +181,14 @@ class DocumentsViewModel @Inject constructor(
                 finalDocs.isEmpty() &&
                 filter is FolderFilter.All &&
                 query.isEmpty() &&
-                folderList.isEmpty() &&
+                mapped.isEmpty() &&
                 activeQuickFilter == null
             ) {
                 DocumentsUiState.Empty
             } else {
                 DocumentsUiState.Success(
                     documents = finalDocs,
+                    homeViewCounts = homeViewCounts,
                     showProOcrHint = showProHint
                 )
             }
@@ -217,6 +219,7 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.RequestDeleteFolder -> requestDeleteFolder(action.folder)
             is DocumentsAction.ConfirmDeleteFolder -> confirmDeleteFolder(action.folderId)
             is DocumentsAction.RenameFolder -> renameFolder(action.folderId, action.newName)
+            is DocumentsAction.CreateFolder -> createFolder(action.name)
             is DocumentsAction.SetCategoryFilter -> setCategoryFilter(action.category)
             is DocumentsAction.SetQuickFilter -> setQuickFilter(action.filter)
 
@@ -470,6 +473,31 @@ class DocumentsViewModel @Inject constructor(
             }
         }
     }
+
+    private fun createFolder(name: String) {
+        viewModelScope.launch {
+            try {
+                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
+                    _events.emit(
+                        DocumentsEvent.FolderLimitReached(
+                            featureManager.getCustomFolderLimit(isPro.value)
+                        )
+                    )
+                    return@launch
+                }
+                val folderId = foldersRepository.createFolder(name)
+                val folder = foldersRepository.getFolderById(folderId) ?: return@launch
+                _events.emit(DocumentsEvent.FolderCreated(folder))
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "create_folder_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
+            }
+        }
+    }
 }
 
 private data class FilterInputs(
@@ -495,6 +523,7 @@ sealed class DocumentsEvent {
     data class ShowFolderOptions(val folder: FolderItem, val count: Int) : DocumentsEvent()
     object FolderRenamed : DocumentsEvent()
     data class FolderLimitReached(val limit: Int) : DocumentsEvent()
+    data class FolderCreated(val folder: FolderItem) : DocumentsEvent()
     /** [messageRes] is a string resource ID – no hardcoded strings in ViewModel. */
     data class Error(@StringRes val messageRes: Int) : DocumentsEvent()
 

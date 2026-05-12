@@ -39,6 +39,9 @@ class FoldersRepositoryImpl @Inject constructor(
         if (normalizedName.length > MAX_FOLDER_NAME_LENGTH) {
             throw FolderException.FolderNameTooLong(MAX_FOLDER_NAME_LENGTH)
         }
+        if (folderDao.countByNameIgnoreCase(normalizedName) > 0) {
+            throw FolderException.FolderAlreadyExists(normalizedName)
+        }
 
         return try {
             folderDao.insertFolder(FolderEntity(name = normalizedName))
@@ -76,6 +79,9 @@ class FoldersRepositoryImpl @Inject constructor(
         }
 
         val folder = folderDao.getFolderById(id) ?: return
+        if (folderDao.countByNameIgnoreCaseExcludingId(normalizedName, id) > 0) {
+            throw FolderException.FolderAlreadyExists(normalizedName)
+        }
         try {
             folderDao.updateFolder(folder.copy(name = normalizedName))
         } catch (e: android.database.sqlite.SQLiteConstraintException) {

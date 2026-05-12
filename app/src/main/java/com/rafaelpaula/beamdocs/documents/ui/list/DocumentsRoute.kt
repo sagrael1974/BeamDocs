@@ -167,6 +167,11 @@ fun DocumentsRoute(
                         onNavigateToPaywall(PaywallSource.FOLDER_LIMIT)
                     }
                 }
+                is DocumentsEvent.FolderCreated -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.Folder(event.folder.id, event.folder.name)))
+                    snackbarHostState.showSnackbar(context.getString(R.string.new_folder_title))
+                }
                 is DocumentsEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentsEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
                 is DocumentsEvent.ShareSelectedDocuments -> {

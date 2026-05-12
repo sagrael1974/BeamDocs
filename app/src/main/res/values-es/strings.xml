@@ -30,6 +30,7 @@
     <string name="search_documents_pro">Buscar documentos</string>
     <string name="folders">Carpetas</string>
     <string name="home_views_title">Vistas</string>
+    <string name="all_folders">Todas las carpetas</string>
     <string name="documents_header">Documentos</string>
     <string name="view_all">Ver todo</string>
     <string name="modified_at">Modificado el %s</string>
@@ -217,6 +218,10 @@
     <string name="home_folder_hint_title">Organizar en carpetas</string>
     <string name="home_next_step_hint">Mantén pulsado un documento y toca el icono de carpeta.</string>
     <string name="filtered_empty_message">No se encontraron documentos en esta vista.</string>
+    <string name="empty_unsorted_documents">No hay documentos sin clasificar.</string>
+    <string name="empty_to_sign_documents">No hay documentos para firmar.</string>
+    <string name="empty_folder_documents">Esta carpeta está vacía.</string>
+    <string name="empty_receipts_documents">No hay recibos en esta vista.</string>
     <string name="selection_count">%d seleccionados</string>
     <string name="ocr_text_show">Mostrar texto OCR</string>
     <string name="ocr_text_hide">Ocultar texto OCR</string>

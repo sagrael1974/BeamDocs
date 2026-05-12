@@ -15,6 +15,7 @@
     <string name="search_documents_pro">Search documents</string>
     <string name="folders">Folders</string>
     <string name="home_views_title">Views</string>
+    <string name="all_folders">All folders</string>
     <string name="documents_header">Documents</string>
 
     <!-- Document Messages -->
@@ -156,6 +157,10 @@
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
+    <string name="empty_unsorted_documents">No unsorted documents.</string>
+    <string name="empty_to_sign_documents">No documents to sign.</string>
+    <string name="empty_folder_documents">This folder is empty.</string>
+    <string name="empty_receipts_documents">No receipts in this view.</string>
     <string name="selection_count">%d selected</string>
 
     <!-- Language -->

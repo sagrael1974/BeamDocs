@@ -370,6 +370,86 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
 
 ## Open Product Notes
 
+## Home / Folder IA Update - 2026-05-12
+
+Today’s home-screen direction moved away from folder-heavy chips and dashboard-like
+tiles toward a calmer document-manager layout.
+
+Implemented today:
+- Home no longer shows every custom folder as a chip on the first screen.
+- Full folder access moved behind an `All folders` / `Alle Ordner` entry.
+- Search is no longer a persistent field under the app bar.
+  - Default home shows only a search icon in the top app bar.
+  - Tapping search opens an expandable search top bar with focus.
+  - Closing search clears the query and returns to the calm home state.
+- Multi-select actions no longer use a heavy fixed bottom bar.
+  - Selection now opens a Material-style bottom sheet with Move / Share / Mark to sign / Delete.
+  - Delete stays visually separated and destructive.
+- A temporary 2x2 `Views/Ansichten` card grid was implemented as an intermediate visual pass,
+  with counts for All / Unfiled / To sign / Receipts.
+  - This improved polish, but the agreed next direction is to replace it with a single view selector.
+
+Agreed next home IA:
+- The document list should be the hero, not a dashboard of filters.
+- Use one view selector instead of four large cards.
+- Show the document count near the selected view/header.
+- Use a bottom sheet on mobile for view/folder selection.
+- Keep quick visible access only for views that require action, such as `To sign`, when relevant.
+- Do not show large tiles with zero counts.
+- Do not spend the first screen on filters.
+- Do not create fake symmetry by showing two folders/views just to fill a grid.
+
+Planned home structure:
+```text
+Top app bar: BeamDocs PRO | Search | Settings
+
+Documents
+1 document
+
+[All documents v] [Date (Newest) v]
+
+Document list
+
+FAB: Scan document
+```
+
+View selector sheet should separate concepts clearly:
+- System views: All documents, Unfiled, To sign
+- Categories/tags: Receipts (and later Invoices/Contracts/Taxes if useful)
+- Real folders: user-created folders by stable `folderId`
+- New folder action, where allowed by Free/Pro policy
+
+Folder architecture findings:
+- Data model is mostly sound:
+  - documents store stable `folderId`
+  - folders have stable IDs and names
+  - deleting a folder detaches documents (`folderId = null`) and clears folder preferences
+  - folder preferences are recorded by stable category + folder ID
+- Smart suggestion flow still passes a proposed folder name, but `ensureFolder()` first checks existing
+  folders by exact name and category aliases across languages before creating one.
+- Manual move/save records category folder preferences, so Smart can learn user choices.
+
+Folder follow-up fixes before/with the selector:
+- Add an explicit case-insensitive duplicate guard in `createFolder()` and `renameFolder()`,
+  independent of SQLite collation, to protect fresh installs and user-entered casing variants.
+- Add `New folder` support to PostScanReview folder selection, not only bulk move.
+- Keep folder behavior based on IDs and category keys, never localized labels.
+
+Design-system baseline to follow:
+- Use an 8dp grid.
+- Screen horizontal padding: 16dp.
+- Section spacing: 24-32dp.
+- Screen title: 24sp / 32sp / semibold.
+- Body: 16sp / 24sp.
+- Secondary: 14sp / 20sp.
+- Caption: 12sp / 16sp.
+- Touch targets: at least 48dp.
+- Cards: 16-18dp radius, 12-16dp internal padding.
+- Buttons: 52dp height, 14dp radius.
+- Inputs: 56dp height, 14dp radius.
+- Sheets: 24dp top radius.
+- Use primary color sparingly: primary action, active selector, meaningful status.
+
 ## Deep Research Roadmap - Current Working Queue
 
 Added 2026-05-10 after reading `C:\Users\rafae\Downloads\deep-research-report (1).md`.
@@ -582,3 +662,49 @@ Modernization audit follow-up queue to be "clean" with `UI-Audit und Modernisier
 9. Smart UI reuse
    - Consider moving Smart card/micro-action composables into reusable shared UI.
    - Avoid duplication between detail and post-scan review as Smart Organization grows.
+
+## Home IA + Folder Flow Update - 2026-05-12 (afternoon)
+
+Follow-up implementation completed after the morning Home IA direction:
+
+- Added explicit case-insensitive duplicate guards in folder persistence:
+  - `FolderDao` now exposes case-insensitive duplicate checks for create and rename flows.
+  - `FoldersRepositoryImpl.createFolder()` and `renameFolder()` now guard duplicates before insert/update, independent of SQLite collation behavior.
+- Added "create folder" capability directly in PostScanReview:
+  - `PostScanReviewScreen` folder selector now includes a `New folder...` entry (when allowed by Free/Pro limit).
+  - Added lightweight create-folder dialog in review flow.
+  - New folder can be created without leaving review and is auto-selected after creation.
+  - `DocumentDetailViewModel` now handles create-folder action with proper folder-limit/paywall and duplicate/length error mapping.
+- Replaced temporary 2x2 home view cards with a calmer selector architecture:
+  - Removed dashboard-like `Views` card grid from Home.
+  - Added document-focused header block with count context (`selected view count / all documents`).
+  - Added pill-style view selector and compact sort chip row.
+  - Tapping the selector opens a mobile-first bottom sheet with sections for system views and real folders.
+  - Folder long-press options (rename/delete entry point) remain secondary and out of the primary selector CTA.
+- Added empty-state copy for selector-based views:
+  - unsorted empty
+  - to-sign empty
+  - folder empty
+  - receipts empty
+- Updated German home label consistency:
+  - `values-de` `all_documents` changed to `Alle Dokumente` so selector and header language stay aligned with QA expectations.
+
+Files touched in this pass:
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/FolderDao.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/FoldersRepositoryImpl.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailAction.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailUiState.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailScreen.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewScreen.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsAction.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsViewModel.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsRoute.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-de/strings.xml`
+- `app/src/main/res/values-pl/strings.xml`
+
+Verification (this pass):
+- `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed after fixing compile issues from new events/icons.
+- `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.

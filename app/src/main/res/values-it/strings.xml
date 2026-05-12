@@ -30,6 +30,7 @@
     <string name="search_documents_pro">Cerca documenti</string>
     <string name="folders">Cartelle</string>
     <string name="home_views_title">Viste</string>
+    <string name="all_folders">Tutte le cartelle</string>
     <string name="documents_header">Documenti</string>
     <string name="view_all">Vedi tutti</string>
     <string name="modified_at">Modificato il %s</string>
@@ -217,6 +218,10 @@
     <string name="home_folder_hint_title">Organizza in cartelle</string>
     <string name="home_next_step_hint">Tieni premuto un documento, poi tocca lâ€™icona della cartella.</string>
     <string name="filtered_empty_message">Nessun documento trovato in questa vista.</string>
+    <string name="empty_unsorted_documents">Nessun documento non ordinato.</string>
+    <string name="empty_to_sign_documents">Nessun documento da firmare.</string>
+    <string name="empty_folder_documents">Questa cartella è vuota.</string>
+    <string name="empty_receipts_documents">Nessuna ricevuta in questa vista.</string>
     <string name="selection_count">%d selezionati</string>
     <string name="ocr_text_show">Mostra testo OCR</string>
     <string name="ocr_text_hide">Nascondi testo OCR</string>

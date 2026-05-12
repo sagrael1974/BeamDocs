@@ -101,6 +101,8 @@ fun DocumentDetailRoute(
 
                 is DocumentDetailEvent.PostScanReviewSaved ->
                     onNavigateToDocuments()
+
+                is DocumentDetailEvent.FolderCreated -> Unit
             }
         }
     }

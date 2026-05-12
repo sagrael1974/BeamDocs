@@ -4,7 +4,7 @@
     <string name="app_subtitle">PRIVATER PDF-SCANNER</string>
     <string name="scan_first_document">Erstes Dokument scannen</string>
     <string name="recent_documents">Letzte Dokumente</string>
-    <string name="all_documents">Alle</string>
+    <string name="all_documents">Alle Dokumente</string>
     <string name="view_all">Alle anzeigen</string>
     <string name="modified_at">Geändert am %s</string>
     <string name="loading">Wird geladen…</string>
@@ -13,6 +13,7 @@
     <string name="search_documents_pro">Dokumente durchsuchen</string>
     <string name="folders">Ordner</string>
     <string name="home_views_title">Ansichten</string>
+    <string name="all_folders">Alle Ordner</string>
     <string name="documents_header">Dokumente</string>
 
     <!-- Error Codes used in UI -->
@@ -140,6 +141,10 @@
     <string name="home_folder_hint_title">In Ordnern organisieren</string>
     <string name="home_next_step_hint">Halte ein Dokument gedrückt und tippe dann auf das Ordner-Symbol.</string>
     <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden.</string>
+    <string name="empty_unsorted_documents">Keine unsortierten Dokumente.</string>
+    <string name="empty_to_sign_documents">Keine Dokumente zu unterschreiben.</string>
+    <string name="empty_folder_documents">Dieser Ordner ist leer.</string>
+    <string name="empty_receipts_documents">Keine Belege in dieser Ansicht.</string>
     <string name="selection_count">%d ausgewählt</string>
 
     <!-- Language -->

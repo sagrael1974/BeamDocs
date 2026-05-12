@@ -46,6 +46,7 @@
     <string name="search_documents_pro">Pesquisar documentos</string>
     <string name="folders">Pastas</string>
     <string name="home_views_title">Visualiza&#231;&#245;es</string>
+    <string name="all_folders">Todas as pastas</string>
     <string name="documents_header">Documentos</string>
     <string name="view_all">Ver tudo</string>
     <string name="modified_at">Modificado em %s</string>
@@ -217,6 +218,10 @@
     <string name="home_folder_hint_title">Organizar em pastas</string>
     <string name="home_next_step_hint">Pressione e segure um documento, depois toque no Ã­cone de pasta.</string>
     <string name="filtered_empty_message">Nenhum documento encontrado nesta visualizaÃ§Ã£o.</string>
+    <string name="empty_unsorted_documents">Nenhum documento não classificado.</string>
+    <string name="empty_to_sign_documents">Nenhum documento para assinar.</string>
+    <string name="empty_folder_documents">Esta pasta está vazia.</string>
+    <string name="empty_receipts_documents">Nenhum recibo nesta visualização.</string>
     <string name="selection_count">%d selecionados</string>
     <string name="ocr_text_show">Mostrar texto OCR</string>
     <string name="ocr_text_hide">Ocultar texto OCR</string>

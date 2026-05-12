@@ -19,4 +19,10 @@ interface FolderDao {
     
     @Query("SELECT * FROM folders WHERE id = :id")
     suspend fun getFolderById(id: Long): FolderEntity?
+
+    @Query("SELECT COUNT(*) FROM folders WHERE LOWER(name) = LOWER(:name)")
+    suspend fun countByNameIgnoreCase(name: String): Int
+
+    @Query("SELECT COUNT(*) FROM folders WHERE LOWER(name) = LOWER(:name) AND id != :excludeId")
+    suspend fun countByNameIgnoreCaseExcludingId(name: String, excludeId: Long): Int
 }

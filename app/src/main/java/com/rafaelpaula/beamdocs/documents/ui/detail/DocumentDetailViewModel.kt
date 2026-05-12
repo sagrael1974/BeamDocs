@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
@@ -141,6 +142,8 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.MoveToFolder ->
                 moveToFolder(action.folderId)
+            is DocumentDetailAction.CreateFolder ->
+                createFolder(action.name)
 
             is DocumentDetailAction.IgnoreSmartSuggestion ->
                 ignoreSmartSuggestion()
@@ -253,6 +256,26 @@ class DocumentDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "detail_move_to_folder_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_move_failed))
+            }
+        }
+    }
+
+    private fun createFolder(name: String) {
+        viewModelScope.launch {
+            try {
+                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
+                    _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.FOLDER_LIMIT))
+                    return@launch
+                }
+                val folderId = foldersRepository.createFolder(name)
+                _events.send(DocumentDetailEvent.FolderCreated(folderId))
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_folder_already_exists))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_folder_name_too_long))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "post_scan_create_folder_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_folder_create_failed))
             }
         }
     }
