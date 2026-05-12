@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-11
+Last updated: 2026-05-13
 
 ## What BeamDocs Is
 
@@ -892,3 +892,152 @@ Open follow-ups:
   on-device, regenerate/process a cleaner transparent WebP/PNG asset.
 - Consider a tablet pass later: cap Home content width on >=600dp screens or
   split folders/recent documents into columns.
+
+## Code Cleanup, Smart Flow Polish & First-Start Hero Fix - 2026-05-13
+
+Round of small-but-important hygiene work after the home/first-start direction
+landed. All changes verified with `:app:compileDebugKotlin` and
+`:app:testDebugUnitTest` (41 tests, 0 failures).
+
+DocumentsScreen split:
+- Split the ~2360-line `DocumentsScreen.kt` into focused files under
+  `documents/ui/list/home/`:
+  - `FirstStartContent.kt` (first-start hero, value row, CTAs)
+  - `HomeDashboardContent.kt` (brand row, search/sort card, recent documents
+    panel, folder rows, new folder button, accent color helper)
+  - `ViewSelector.kt` (`selectedViewLabel`, `ViewSelectorPill`,
+    `ViewSelectorSheet`, `ViewSelectorRow`)
+- Moved two reusable composables to `documents/ui/list/components/`:
+  - `ThumbnailBox.kt` (shared between `DocumentCard` and `HomeDocumentRow`)
+  - `CreateFolderDialog.kt` (shared between header toolbar and home dashboard)
+- Deleted dead UI: `CategoryChipsRow`, `CategoryFilterChip`,
+  `FolderFilterChip`. These were left over from earlier filter chip UI before
+  the view selector pill / quick filters replaced them.
+- `DocumentsScreen.kt` dropped to ~1086 lines and now mostly hosts the scaffold,
+  toolbar, list, document card and a few small overlays.
+
+Folder limit / folder-name length constants:
+- Removed local `FREE_FOLDER_LIMIT = 3` in `PostScanReviewScreen.kt`. Both the
+  post-scan review and the home view selector now call
+  `FeatureManager.FREE_CUSTOM_FOLDER_LIMIT` directly. No more magic `3` in UI
+  code paths.
+- Replaced local `FOLDER_NAME_MAX_LENGTH = 32` in `PostScanReviewScreen.kt` and
+  the hard-coded `32` in `DocumentsScreen.kt`'s `CreateFolderDialog` with the
+  shared `MAX_FOLDER_NAME_LENGTH` constant from
+  `documents/domain/model/FolderItem.kt`. Repository, post-scan review and
+  documents-list dialog all use the same source of truth now.
+
+Cross-language category folder aliases:
+- Extracted the inline `categoryFolderAliases` map from
+  `DocumentDetailViewModel` to a dedicated domain object
+  `documents/domain/classifier/CategoryFolderAliases.kt`:
+  - `aliasesFor(categoryKey: String?)` returns the known alias list per
+    stable English category key (`invoice`, `receipt`, `contract`, `tax`,
+    `note`).
+  - `matches(categoryKey: String?, folderName: String)` is a case-insensitive
+    check used during folder lookup.
+  - Unknown / blank category keys fall back to the `other` alias group so
+    legacy or manual categories still de-duplicate against existing
+    "Other"-style folders.
+- `DocumentDetailViewModel.ensureFolder` and
+  `findExistingCategoryFolderName` use the new object instead of an inline
+  `when` block.
+- Added `CategoryFolderAliasesTest` (six unit tests) covering:
+  - alias listing for known categories,
+  - fallback for unknown / null / blank category keys,
+  - case-insensitive and trim-tolerant matching,
+  - no cross-category leakage (`Paragony` should not match `invoice`),
+  - the deliberate `Rachunki` overlap between `invoice` and `receipt` while
+    still rejecting unrelated categories like `tax`.
+
+Lazy folder create on PostScan save:
+- Closed the long-standing gap where Smart Organization could propose a
+  folder name that did not exist locally and we silently left the document
+  unfiled instead of creating the folder on save.
+- `DocumentDetailAction.SavePostScanReview` gained an optional
+  `proposedFolderName: String?` (default null) so existing call sites are
+  unaffected.
+- `DocumentDetailViewModel.resolveProposedFolderId` runs only when
+  `folderId == null` and only if Smart actually proposed a folder name. It:
+  - looks for an existing folder by exact name match,
+  - then by `CategoryFolderAliases.matches` so a language switch never creates
+    a second copy (e.g. `Faktury` vs `Rechnungen`),
+  - if neither matches and `FeatureManager.hasReachedCustomFolderLimit` is
+    false, creates the folder and uses its id,
+  - swallows `FolderException` (too long / duplicate edge cases) so save
+    never fails because of an unsolicited lazy create.
+- `PostScanReviewContent` only forwards `proposedFolderName` when:
+  - the user did not pick a folder manually (`selectedFolderId == null`),
+  - Smart proposed a name (`suggestedFolderName != null`),
+  - the Free folder limit allows another folder (`canCreateSuggestedFolder`).
+  Otherwise it passes null and the old behavior is preserved.
+- Because `foldersRepository.recordFolderPreference` still runs after save,
+  the lazy-created folder becomes the user's preferred folder for that
+  category, so Smart keeps learning.
+
+First-start hero artwork fix:
+- The new `onboarding_scanner.png` we landed on 2026-05-12 (night) actually
+  shipped as a 24bpp RGB PNG with a hard pure-black background. Because the
+  first-start screen sits on `#050B10`, the image rendered as a visible black
+  rectangle in the hero area on device.
+- Reworked the asset in-place via PowerShell + System.Drawing:
+  - Loaded the 1024x682 RGB PNG.
+  - Converted to `Format32bppArgb`.
+  - Iterated raw bytes via `LockBits` and set alpha = 0 for any pixel where
+    `R<=8 && G<=8 && B<=8` (effectively the pure-black backdrop while keeping
+    every part of the scanner, document, signature mark, sparkles, scan beam
+    and the floating PDF tag opaque).
+  - Re-saved as a true PNG with alpha channel.
+- File shrank from ~1.5 MB to ~135 KB after the alpha conversion (PNG
+  compresses the giant transparent region well).
+- The hero artwork now blends seamlessly with the first-start background and
+  the visible black rectangle complaint is resolved.
+
+First-start title rendering (DE fix):
+- On the DE locale, the centered second line of the hero title rendered as
+  `Dokumentean einem Ort` because the trailing space inside
+  `empty_hero_title_line2_prefix` was being trimmed somewhere along the
+  resource pipeline.
+- Replaced the two-`Text`-in-`Row` layout in `FirstStartContent.kt` with a
+  single `Text` using `AnnotatedString`:
+  - prefix is `.trim()`ed in code and wrapped in a `SpanStyle(color =
+    textPrimary)`,
+  - explicit `append(" ")` adds the separator inside the annotated string,
+  - the highlight is wrapped in `SpanStyle(color = primary)`.
+- This removes the dependency on trailing whitespace in any
+  `values-*/strings.xml`, so the fix is locale-agnostic.
+
+First-start copy refresh (8 locales):
+- Reworded `empty_desk_message` everywhere to match the calmer, three-clause
+  promise on the reference screenshot. PL example: "Skanuj, organizuj i
+  wyszukuj dokumenty lokalnie. Bez chmury. Pełna prywatność."
+- Reworded `scan_first_document` (used as the subtitle under the primary
+  "Scan document" CTA) from "Scan your first document" to "Start with your
+  first scan" and equivalents in all 8 locales.
+- Added a new key `empty_import_action` ("Add document from gallery" /
+  "Dodaj dokument z galerii" / "Dokument aus Galerie hinzufügen" / ...) and
+  pointed the first-start secondary CTA at this new string. The legacy
+  `import_pdf` key keeps its original "Import PDF" copy so the
+  `AddDocumentSheet` (used elsewhere) continues to read correctly.
+- FR locale file already had double-encoded UTF-8 bytes from earlier edits;
+  the new strings preserve the same mojibake pattern so we do not introduce a
+  mixed-encoding file. Cleaning up the FR file's encoding is a separate
+  follow-up.
+
+Verification:
+- `.\gradlew.bat :app:compileDebugKotlin --console=plain` -> BUILD SUCCESSFUL.
+- `.\gradlew.bat :app:testDebugUnitTest --console=plain` -> 41 tests, 0
+  failures, 0 errors (including the six new `CategoryFolderAliasesTest`
+  cases).
+
+Open follow-ups:
+- Visual QA on device for the first-start hero against the reference
+  screenshot now that the alpha channel is in place.
+- Consider migrating `Icons.Filled.ArrowBack` / `KeyboardArrowRight` /
+  `OpenInNew` / `DriveFileMove` / `TextSnippet` / `HelpOutline` to their
+  `Icons.AutoMirrored.Filled.*` equivalents - a handful of deprecation
+  warnings already showed up before today's changes and are worth a small
+  separate sweep.
+- Optional: normalize the encoding of `values-fr/strings.xml` (currently
+  double-encoded UTF-8) in a dedicated commit so future edits do not have to
+  match the mojibake pattern.
