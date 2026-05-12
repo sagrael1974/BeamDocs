@@ -22,7 +22,7 @@
     <string name="ocr_recovery_failed_body">O OCR não terminou para este documento. Você pode tentar novamente agora ou manter nome e pasta manualmente.</string>
     <string name="documents_title">Documentos</string>
     <string name="scan_button">ESCANEAR</string>
-    <string name="scan_first_document">Escaneie seu primeiro documento</string>
+    <string name="scan_first_document">Comece com sua primeira digitalização</string>
     <string name="no_documents_title">Nenhum documento</string>
     <string name="no_documents_message">Toque no botÃ£o abaixo para escanear seu primeiro documento.</string>
     <string name="loading">Carregandoâ€¦</string>
@@ -138,7 +138,8 @@
 
     <!-- Empty State -->
     <string name="empty_desk_title">Sua mesa digital estÃ¡ vazia</string>
-    <string name="empty_desk_message">Comece a escanear seus documentos, recibos ou contratos para mantÃª-los organizados.</string>
+    <string name="empty_desk_message">Digitalize, organize e pesquise documentos localmente. Sem nuvem. Privacidade total.</string>
+    <string name="empty_import_action">Adicionar documento da galeria</string>
 
     <string name="empty_hero_title_line1">Todos os seus</string>
     <string name="empty_hero_title_line2_prefix">documentos </string>

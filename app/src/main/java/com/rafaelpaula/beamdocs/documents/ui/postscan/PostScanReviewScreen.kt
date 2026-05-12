@@ -79,7 +79,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
@@ -90,9 +92,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private const val FREE_FOLDER_LIMIT: Int = 3
-private const val FOLDER_NAME_MAX_LENGTH: Int = 32
 
 @Composable
 fun PostScanReviewRoute(
@@ -150,9 +149,15 @@ fun PostScanReviewRoute(
         snackbarHostState = snackbarHostState,
         onBack = { viewModel.onAction(DocumentDetailAction.BackClick) },
         onRetryOcr = { viewModel.onAction(DocumentDetailAction.RetryOcr) },
-        onSave = { name, folderId, requiresSignature, signNow ->
+        onSave = { name, folderId, requiresSignature, signNow, proposedFolderName ->
             viewModel.onAction(
-                DocumentDetailAction.SavePostScanReview(name, folderId, requiresSignature, signNow)
+                DocumentDetailAction.SavePostScanReview(
+                    name = name,
+                    folderId = folderId,
+                    requiresSignature = requiresSignature,
+                    signNow = signNow,
+                    proposedFolderName = proposedFolderName
+                )
             )
         },
         createdFolderId = createdFolderId,
@@ -172,7 +177,7 @@ private fun PostScanReviewScreen(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onRetryOcr: () -> Unit,
-    onSave: (String, Long?, Boolean, Boolean) -> Unit,
+    onSave: (name: String, folderId: Long?, requiresSignature: Boolean, signNow: Boolean, proposedFolderName: String?) -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit
@@ -236,7 +241,7 @@ private fun PostScanReviewContent(
     scanPageLimit: Int,
     folders: List<FolderItem>,
     onRetryOcr: () -> Unit,
-    onSave: (String, Long?, Boolean, Boolean) -> Unit,
+    onSave: (name: String, folderId: Long?, requiresSignature: Boolean, signNow: Boolean, proposedFolderName: String?) -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit
@@ -276,8 +281,8 @@ private fun PostScanReviewContent(
     }
 
     val selectedFolder = folders.firstOrNull { it.id == selectedFolderId }
-    val canCreateFolder = isPro || folders.size < FREE_FOLDER_LIMIT
-    val suggestedFolderName = proposedFolderName?.takeIf { it.isNotBlank() && it.length <= FOLDER_NAME_MAX_LENGTH }
+    val canCreateFolder = isPro || folders.size < FeatureManager.FREE_CUSTOM_FOLDER_LIMIT
+    val suggestedFolderName = proposedFolderName?.takeIf { it.isNotBlank() && it.length <= MAX_FOLDER_NAME_LENGTH }
     val suggestedFolderExists = suggestedFolderName != null &&
         folders.any { it.name.equals(suggestedFolderName, ignoreCase = true) }
     val canCreateSuggestedFolder = isPro &&
@@ -392,7 +397,10 @@ private fun PostScanReviewContent(
             requiresSignature = requiresSignature,
             isNameValid = name.isNotBlank(),
             onSave = { signNow ->
-                onSave(name.trim(), selectedFolderId, requiresSignature, signNow)
+                val effectiveProposed = suggestedFolderName?.takeIf {
+                    selectedFolderId == null && canCreateSuggestedFolder
+                }
+                onSave(name.trim(), selectedFolderId, requiresSignature, signNow, effectiveProposed)
             }
         )
     }
@@ -903,20 +911,20 @@ private fun CreateFolderDialog(
 ) {
     var folderName by remember { mutableStateOf("") }
     val trimmedName = folderName.trim()
-    val isError = folderName.length > FOLDER_NAME_MAX_LENGTH
+    val isError = folderName.length > MAX_FOLDER_NAME_LENGTH
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(R.string.new_folder_title)) },
         text = {
             OutlinedTextField(
                 value = folderName,
-                onValueChange = { if (it.length <= FOLDER_NAME_MAX_LENGTH) folderName = it },
+                onValueChange = { if (it.length <= MAX_FOLDER_NAME_LENGTH) folderName = it },
                 label = { Text(stringResource(R.string.folder_name_label)) },
                 singleLine = true,
                 isError = isError,
                 supportingText = {
                     Text(
-                        text = "${folderName.length}/$FOLDER_NAME_MAX_LENGTH",
+                        text = "${folderName.length}/$MAX_FOLDER_NAME_LENGTH",
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.End
                     )

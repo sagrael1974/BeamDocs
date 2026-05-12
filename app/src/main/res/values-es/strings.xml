@@ -6,7 +6,7 @@
     <!-- Documents Screen -->
     <string name="documents_title">Documentos</string>
     <string name="scan_button">ESCANEAR</string>
-    <string name="scan_first_document">Escanea tu primer documento</string>
+    <string name="scan_first_document">Comienza con tu primer escaneo</string>
     <string name="no_documents_title">Sin documentos</string>
     <string name="no_documents_message">Toca el botón de abajo para escanear tu primer documento.</string>
     <string name="loading">Cargando…</string>
@@ -138,7 +138,8 @@
 
     <!-- Empty State -->
     <string name="empty_desk_title">Tu escritorio digital está vacío</string>
-    <string name="empty_desk_message">Empieza a escanear tus documentos, recibos o contratos para mantenerlos organizados.</string>
+    <string name="empty_desk_message">Escanea, organiza y busca documentos localmente. Sin nube. Privacidad total.</string>
+    <string name="empty_import_action">Añadir documento desde la galería</string>
 
     <string name="empty_hero_title_line1">Todos tus</string>
     <string name="empty_hero_title_line2_prefix">documentos </string>

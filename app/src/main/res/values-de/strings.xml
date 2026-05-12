@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">BeamDocs</string>
     <string name="app_subtitle">PRIVATER PDF-SCANNER</string>
-    <string name="scan_first_document">Erstes Dokument scannen</string>
+    <string name="scan_first_document">Mit deinem ersten Scan starten</string>
     <string name="recent_documents">Letzte Dokumente</string>
     <string name="all_documents">Alle Dokumente</string>
     <string name="view_all">Alle anzeigen</string>
@@ -135,7 +135,8 @@
 
     <!-- Empty State -->
     <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer.</string>
-    <string name="empty_desk_message">Scanne Rechnungen, Verträge und wichtige Unterlagen in dein privates, durchsuchbares Archiv.</string>
+    <string name="empty_desk_message">Scanne, ordne und durchsuche Dokumente lokal. Keine Cloud. Volle Privatsphäre.</string>
+    <string name="empty_import_action">Dokument aus Galerie hinzufügen</string>
     <string name="empty_hero_title_line1">Alle deine</string>
     <string name="empty_hero_title_line2_prefix">Dokumente </string>
     <string name="empty_hero_title_highlight">an einem Ort</string>

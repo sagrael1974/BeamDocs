@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.data.worker.OcrWorker
+import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliases
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.channels.Channel
@@ -138,7 +139,13 @@ class DocumentDetailViewModel @Inject constructor(
                 toggleSignature(false)
 
             is DocumentDetailAction.SavePostScanReview ->
-                savePostScanReview(action.name, action.folderId, action.requiresSignature, action.signNow)
+                savePostScanReview(
+                    name = action.name,
+                    folderId = action.folderId,
+                    requiresSignature = action.requiresSignature,
+                    signNow = action.signNow,
+                    proposedFolderName = action.proposedFolderName
+                )
 
             is DocumentDetailAction.MoveToFolder ->
                 moveToFolder(action.folderId)
@@ -219,7 +226,13 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
-    private fun savePostScanReview(name: String, folderId: Long?, requiresSignature: Boolean, signNow: Boolean) {
+    private fun savePostScanReview(
+        name: String,
+        folderId: Long?,
+        requiresSignature: Boolean,
+        signNow: Boolean,
+        proposedFolderName: String?
+    ) {
         val doc = currentDoc() ?: return
         viewModelScope.launch {
             try {
@@ -227,9 +240,11 @@ class DocumentDetailViewModel @Inject constructor(
                 if (trimmedName.isNotBlank() && trimmedName != doc.displayName) {
                     repository.renameDocument(doc.id, trimmedName)
                 }
-                repository.moveDocumentsToFolder(listOf(doc.id), folderId)
+                val effectiveFolderId = folderId
+                    ?: resolveProposedFolderId(proposedFolderName, doc.category)
+                repository.moveDocumentsToFolder(listOf(doc.id), effectiveFolderId)
                 repository.updateRequiresSignature(doc.id, requiresSignature)
-                foldersRepository.recordFolderPreference(doc.category, folderId)
+                foldersRepository.recordFolderPreference(doc.category, effectiveFolderId)
                 if (signNow) {
                     if (canUsePdfSignatures()) {
                         _events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
@@ -243,6 +258,30 @@ class DocumentDetailViewModel @Inject constructor(
                 errorTracker.logNonFatal(e, "post_scan_review_save_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
             }
+        }
+    }
+
+    /**
+     * Resolves a Smart-proposed folder name to an existing or newly created folder id.
+     * Silently no-ops (returns null) when:
+     * - no proposal is available,
+     * - the Free folder limit is reached and the user is not Pro,
+     * - or folder creation fails (e.g. duplicate / too long).
+     *
+     * Existing aliases across languages are reused via [CategoryFolderAliases]
+     * so a language switch never creates a duplicate category folder.
+     */
+    private suspend fun resolveProposedFolderId(proposedFolderName: String?, category: String?): Long? {
+        val proposed = proposedFolderName?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        val existingFolders = foldersRepository.getFolders().first()
+        val existing = existingFolders.firstOrNull { it.name.equals(proposed, ignoreCase = true) }
+            ?: existingFolders.firstOrNull { CategoryFolderAliases.matches(category, it.name) }
+        if (existing != null) return existing.id
+        if (featureManager.hasReachedCustomFolderLimit(existingFolders.size, isPro.value)) return null
+        return try {
+            foldersRepository.createFolder(proposed)
+        } catch (e: FolderException) {
+            null
         }
     }
 
@@ -283,34 +322,18 @@ class DocumentDetailViewModel @Inject constructor(
     private suspend fun ensureFolder(category: String?, name: String): Long {
         val folders = foldersRepository.getFolders().first()
         val existing = folders.firstOrNull { it.name.equals(name, ignoreCase = true) }
-            ?: category
-                ?.let { categoryFolderAliases(it) }
-                ?.let { aliases ->
-                    folders.firstOrNull { folder ->
-                        aliases.any { alias -> folder.name.equals(alias, ignoreCase = true) }
-                    }
-                }
+            ?: folders.firstOrNull { folder ->
+                CategoryFolderAliases.matches(category, folder.name)
+            }
 
         return existing?.id ?: foldersRepository.createFolder(name)
     }
 
     private suspend fun findExistingCategoryFolderName(category: String): String? {
-        val aliases = categoryFolderAliases(category)
         return foldersRepository.getFolders()
             .first()
-            .firstOrNull { folder ->
-                aliases.any { alias -> folder.name.equals(alias, ignoreCase = true) }
-            }
+            .firstOrNull { folder -> CategoryFolderAliases.matches(category, folder.name) }
             ?.name
-    }
-
-    private fun categoryFolderAliases(category: String): List<String> = when (category) {
-        "invoice" -> listOf("Invoices", "Rechnungen", "Faktury", "Rachunki")
-        "receipt" -> listOf("Receipts", "Belege", "Rachunki", "Paragony")
-        "contract" -> listOf("Contracts", "Verträge", "Umowy")
-        "tax" -> listOf("Taxes", "Steuern", "Podatki")
-        "note" -> listOf("Notes", "Notizen", "Notatki")
-        else -> listOf("Other", "Sonstiges", "Inne")
     }
 
     private fun deleteDocument() {

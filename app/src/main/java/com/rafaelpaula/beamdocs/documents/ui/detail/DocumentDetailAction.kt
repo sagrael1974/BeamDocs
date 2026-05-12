@@ -22,7 +22,17 @@ sealed class DocumentDetailAction {
         val name: String,
         val folderId: Long?,
         val requiresSignature: Boolean,
-        val signNow: Boolean
+        val signNow: Boolean,
+        /**
+         * When [folderId] is null but the Smart flow proposed a folder name that
+         * does not yet exist locally, this carries that proposed name so the
+         * ViewModel can create the folder lazily (respecting the Free/Pro folder
+         * limit) and record the category preference on save.
+         *
+         * Null when no Smart suggestion applies or when the user explicitly
+         * cleared/changed the folder selection.
+         */
+        val proposedFolderName: String? = null
     ) : DocumentDetailAction()
     data class MoveToFolder(val folderId: Long?) : DocumentDetailAction()
     data class CreateFolder(val name: String) : DocumentDetailAction()

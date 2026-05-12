@@ -6,7 +6,7 @@
     <!-- Documents Screen -->
     <string name="documents_title">Documents</string>
     <string name="scan_button">SCANNER</string>
-    <string name="scan_first_document">Scannez votre premier document</string>
+    <string name="scan_first_document">Commencez par votre premier scan</string>
     <string name="no_documents_title">Aucun document</string>
     <string name="no_documents_message">Appuyez sur le bouton ci-dessous pour scanner votre premier document.</string>
     <string name="loading">Chargementâ€¦</string>
@@ -136,7 +136,8 @@
 
     <!-- Empty State -->
     <string name="empty_desk_title">Votre bureau numÃ©rique est vide</string>
-    <string name="empty_desk_message">Commencez Ã  scanner vos documents, reÃ§us ou contrats pour les organiser.</string>
+    <string name="empty_desk_message">NumÃ©risez, organisez et recherchez vos documents en local. Sans cloud. ConfidentialitÃ© totale.</string>
+    <string name="empty_import_action">Ajouter un document depuis la galerie</string>
 
     <string name="empty_hero_title_line1">Tous vos</string>
     <string name="empty_hero_title_line2_prefix">documents </string>

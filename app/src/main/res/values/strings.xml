@@ -6,7 +6,7 @@
     <!-- Documents Screen -->
     <string name="documents_title">Documents</string>
     <string name="scan_button">SCAN</string>
-    <string name="scan_first_document">Scan your first document</string>
+    <string name="scan_first_document">Start with your first scan</string>
     <string name="no_documents_title">No documents yet</string>
     <string name="no_documents_message">Tap the button below to scan your first document.</string>
     <string name="loading">Loading…</string>
@@ -151,7 +151,8 @@
 
     <!-- Empty State -->
     <string name="empty_desk_title">Your digital desk is empty.</string>
-    <string name="empty_desk_message">Scan receipts, contracts, and important documents into your private, searchable archive.</string>
+    <string name="empty_desk_message">Scan, organize, and search documents locally. No cloud. Full privacy.</string>
+    <string name="empty_import_action">Add document from gallery</string>
     <string name="empty_hero_title_line1">All your</string>
     <string name="empty_hero_title_line2_prefix">documents </string>
     <string name="empty_hero_title_highlight">in one place</string>

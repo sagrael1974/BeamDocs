@@ -6,7 +6,7 @@
     <!-- Documents Screen -->
     <string name="documents_title">Dokumenty</string>
     <string name="scan_button">SKANUJ</string>
-    <string name="scan_first_document">Zeskanuj pierwszy dokument</string>
+    <string name="scan_first_document">Zacznij od pierwszego skanu</string>
     <string name="no_documents_title">Brak dokumentów</string>
     <string name="no_documents_message">Dotknij przycisku poniżej, aby zeskanować swój pierwszy dokument.</string>
     <string name="loading">Ładowanie…</string>
@@ -159,7 +159,8 @@
 
     <!-- Empty State -->
     <string name="empty_desk_title">Twój cyfrowy pulpit jest pusty.</string>
-    <string name="empty_desk_message">Zeskanuj rachunki, umowy i ważne dokumenty do prywatnego, wyszukiwalnego archiwum.</string>
+    <string name="empty_desk_message">Skanuj, organizuj i wyszukuj dokumenty lokalnie. Bez chmury. Pełna prywatność.</string>
+    <string name="empty_import_action">Dodaj dokument z galerii</string>
     <string name="empty_hero_title_line1">Wszystkie Twoje</string>
     <string name="empty_hero_title_line2_prefix">dokumenty </string>
     <string name="empty_hero_title_highlight">w jednym miejscu</string>

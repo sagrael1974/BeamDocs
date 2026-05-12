@@ -6,7 +6,7 @@
     <!-- Documents Screen -->
     <string name="documents_title">Documenten</string>
     <string name="scan_button">SCANNEN</string>
-    <string name="scan_first_document">Scan uw eerste document</string>
+    <string name="scan_first_document">Begin met je eerste scan</string>
     <string name="no_documents_title">Nog geen documenten</string>
     <string name="no_documents_message">Tik op de knop hieronder om uw eerste document te scannen.</string>
     <string name="loading">Ladenâ€¦</string>
@@ -138,7 +138,8 @@
 
     <!-- Empty State -->
     <string name="empty_desk_title">Uw digitale bureau is leeg</string>
-    <string name="empty_desk_message">Begin met het scannen van uw documenten, bonnen of contracten om ze georganiseerd te houden.</string>
+    <string name="empty_desk_message">Scan, organiseer en doorzoek documenten lokaal. Geen cloud. Volledige privacy.</string>
+    <string name="empty_import_action">Document uit galerij toevoegen</string>
 
     <string name="empty_hero_title_line1">Al je</string>
     <string name="empty_hero_title_line2_prefix">documenten </string>
