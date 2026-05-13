@@ -72,10 +72,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
-import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 
@@ -216,7 +217,7 @@ private fun SignContent(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(BeamUi.screenPaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SignatureSourcePanel(

@@ -80,6 +80,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -298,8 +299,8 @@ private fun PostScanReviewContent(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+            .padding(BeamUi.screenPaddingHorizontal),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.sectionSpacing)
     ) {
         PreviewBox(document)
 
@@ -335,7 +336,7 @@ private fun PostScanReviewContent(
                 supportingText = {
                     if (name.isBlank()) Text(stringResource(R.string.rename_empty_error))
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(BeamUi.inputRadius),
                 modifier = Modifier.fillMaxWidth()
             )
         }

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
@@ -278,7 +279,7 @@ private fun PlanCard(
     val accent = if (isPro) Color(0xFF4F7CFF) else Color.White.copy(alpha = 0.55f)
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(BeamUi.cardRadius),
         colors = CardDefaults.cardColors(
             containerColor = if (isPro) Color(0xFF4F7CFF).copy(alpha = 0.14f) else Color.White.copy(alpha = 0.06f)
         ),

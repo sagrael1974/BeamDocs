@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 
 @Composable
@@ -33,7 +34,7 @@ internal fun SignatureCompactRow(
             MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
         else
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(BeamUi.buttonRadius),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(

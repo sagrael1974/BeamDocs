@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 
 @Composable
@@ -33,8 +34,8 @@ internal fun SaveActions(
             Button(
                 onClick = { onSave(true) },
                 enabled = isNameValid,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamUi.buttonRadius),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 Icon(Icons.Default.Draw, contentDescription = null)
@@ -44,8 +45,8 @@ internal fun SaveActions(
             OutlinedButton(
                 onClick = { onSave(false) },
                 enabled = isNameValid,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(14.dp)
+                modifier = Modifier.fillMaxWidth().height(BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamUi.buttonRadius)
             ) {
                 Text(stringResource(R.string.save_sign_later), fontWeight = FontWeight.SemiBold)
             }
@@ -53,8 +54,8 @@ internal fun SaveActions(
             Button(
                 onClick = { onSave(false) },
                 enabled = isNameValid,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(14.dp)
+                modifier = Modifier.fillMaxWidth().height(BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamUi.buttonRadius)
             ) {
                 Icon(Icons.Default.Save, contentDescription = null)
                 Spacer(Modifier.width(8.dp))

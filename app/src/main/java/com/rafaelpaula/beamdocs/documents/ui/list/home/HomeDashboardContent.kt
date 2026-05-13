@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -89,7 +90,12 @@ internal fun HomeDashboardContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 92.dp),
+        contentPadding = PaddingValues(
+            start = BeamUi.screenPaddingHorizontal,
+            end = BeamUi.screenPaddingHorizontal,
+            top = BeamUi.screenPaddingHorizontal,
+            bottom = 92.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -246,16 +252,16 @@ private fun HomeSearchCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .height(BeamUi.inputHeight)
+            .clip(RoundedCornerShape(BeamUi.pillRadius))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
-                shape = RoundedCornerShape(22.dp)
+                shape = RoundedCornerShape(BeamUi.pillRadius)
             )
             .clickable(onClick = onSearchClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = BeamUi.screenPaddingHorizontal),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
