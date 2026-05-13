@@ -95,6 +95,7 @@ import com.rafaelpaula.beamdocs.documents.ui.isFinished
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
+import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 

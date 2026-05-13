@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-13 (evening)
+Last updated: 2026-05-13 (late night)
 
 ## What BeamDocs Is
 
@@ -307,7 +307,14 @@ Recent work included:
 - moved `CreateFolderDialog.kt` from `documents.ui.list.components` to a new shared `documents.ui.components` package to break the `postscan -> list` dependency
 - marked all newly extracted UI components as `internal` to maintain strict package visibility
 - updated `DocumentsScreen.kt` and `HomeDashboardContent.kt` imports to point to the new shared `CreateFolderDialog` location
-- verified all structural changes with `:app:compileDebugKotlin`
+- implemented **Design Consistency Sweep v2** to standardize UI tokens across the app:
+  - screen horizontal padding unified to `BeamUi.screenPaddingHorizontal` (16dp) in `PostScanReview`, `Home`, `Settings`, and `SignDocument` screens
+  - section spacing unified to `BeamUi.sectionSpacing` (24dp) in `PostScanReview` and `DetailContent`
+  - button heights unified to `BeamUi.buttonHeight` (52dp) and radii to `BeamUi.buttonRadius` (14dp)
+  - search bar unified to `BeamUi.inputHeight` (56dp) and `BeamUi.pillRadius` (18dp)
+  - card radii unified to `BeamUi.cardRadius` (18dp) in `PreviewBox`, `Paywall`, and list components
+  - sheet top radii unified to `BeamUi.sheetTopRadius` (24dp) in `FolderPickerSheet`
+- verified all structural and design changes with `:app:compileDebugKotlin`
 
 Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
@@ -440,19 +447,20 @@ Folder follow-up fixes before/with the selector:
 - Add `New folder` support to PostScanReview folder selection, not only bulk move.
 - Keep folder behavior based on IDs and category keys, never localized labels.
 
-Design-system baseline to follow:
+Design-system baseline (codified in `BeamUi.kt`):
 - Use an 8dp grid.
-- Screen horizontal padding: 16dp.
-- Section spacing: 24-32dp.
+- Screen horizontal padding (`screenPaddingHorizontal`): 16dp.
+- Section spacing (`sectionSpacing`): 24dp.
 - Screen title: 24sp / 32sp / semibold.
 - Body: 16sp / 24sp.
 - Secondary: 14sp / 20sp.
 - Caption: 12sp / 16sp.
 - Touch targets: at least 48dp.
-- Cards: 16-18dp radius, 12-16dp internal padding.
-- Buttons: 52dp height, 14dp radius.
-- Inputs: 56dp height, 14dp radius.
-- Sheets: 24dp top radius.
+- Cards (`cardRadius`): 18dp radius, 12-16dp internal padding.
+- Buttons (`buttonHeight`, `buttonRadius`): 52dp height, 14dp radius.
+- Inputs (`inputHeight`, `inputRadius`): 56dp height, 14dp radius.
+- Search/Pill (`pillRadius`): 18dp radius.
+- Sheets (`sheetTopRadius`): 24dp top radius.
 - Use primary color sparingly: primary action, active selector, meaningful status.
 
 ## Deep Research Roadmap - Current Working Queue
@@ -1090,6 +1098,11 @@ Icons sweep → design tokens → FR encoding → `DocumentDetailScreen` split �
   etc.). All extracted components marked `internal`.
 - **Shared CreateFolderDialog:** `CreateFolderDialog.kt` moved from `list/components`
   to shared `documents/ui/components` to break `postscan -> list` dependency.
+- **Smart UI reuse package:** `documents/ui/smart/` now contains shared Smart
+  UI primitives:
+  - `SmartHintSurface` reused by `PostScanReviewScreen` smart hint rows.
+  - `categoryFolderName` reused by PostScanReview and Document Detail so stable
+    category keys map to localized folder labels in one UI-layer place.
 
 ### Partially done
 
@@ -1110,8 +1123,6 @@ Icons sweep → design tokens → FR encoding → `DocumentDetailScreen` split �
   incremental, not a full promise-led rewrite.
 
 ### Not started (in repo)
-- **`PostScanReviewScreen` split** completed (see Done section).
-- **Smart UI reuse package:** `documents/ui/smart/` does not exist yet.
 - **Folder model:** explicit `SystemView` (or equivalent) alongside `Folder`
   without DB migration — not present; today is `FolderFilter` + `QuickFilter`.
 - **Adaptive layouts:** no `WindowSizeClass` usage in `main` source set.

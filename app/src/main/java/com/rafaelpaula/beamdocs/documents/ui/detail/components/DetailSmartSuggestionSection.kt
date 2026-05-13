@@ -178,18 +178,6 @@ internal fun DetailSmartHintCard(categoryLabel: String) {
     }
 }
 
-@Composable
-internal fun detailCategoryFolderName(category: String): String = stringResource(
-    when (category) {
-        "invoice" -> R.string.category_folder_invoice
-        "receipt" -> R.string.category_folder_receipt
-        "contract" -> R.string.category_folder_contract
-        "tax" -> R.string.category_folder_tax
-        "note" -> R.string.category_folder_note
-        else -> R.string.category_folder_other
-    }
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SmartSuggestionEditDialog(

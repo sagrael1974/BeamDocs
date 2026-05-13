@@ -15,12 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
 
 @Composable
 internal fun DetailContent(
@@ -41,7 +41,7 @@ internal fun DetailContent(
     var showSmartEditDialog by remember { mutableStateOf(false) }
     var showOcrText by remember(document.id) { mutableStateOf(false) }
     val proposedFolderName = document.preferredFolderName
-        ?: document.category?.let { detailCategoryFolderName(it) }
+        ?: document.category?.let { categoryFolderName(it) }
 
     Column(
         modifier = Modifier
