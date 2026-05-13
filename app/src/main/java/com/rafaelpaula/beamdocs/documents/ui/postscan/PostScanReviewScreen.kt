@@ -260,6 +260,7 @@ private fun PostScanReviewContent(
     var autoPrefilledFolder by remember(document.id) { mutableStateOf(false) }
     var showFolderPicker by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var showOcrRecovery by remember(document.id, document.ocrStatus) { mutableStateOf(true) }
 
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
@@ -318,8 +319,12 @@ private fun PostScanReviewContent(
             )
         }
 
-        if (document.ocrStatus.needsRecovery) {
-            InlineOcrRetry(onRetry = onRetryOcr)
+        if (document.ocrStatus.needsRecovery && showOcrRecovery) {
+            InlineOcrRecovery(
+                status = document.ocrStatus,
+                onRetry = onRetryOcr,
+                onContinueManually = { showOcrRecovery = false }
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -188,13 +188,13 @@
     <string name="ocr_status_pending_body">BeamDocs erkennt den Text im Hintergrund, damit du das Dokument später leichter findest.</string>
     <string name="ocr_status_processing_body">Die Texterkennung läuft lokal auf diesem Gerät.</string>
     <string name="ocr_status_done_body">Erkannter Text ist für Organisation und Suche verfügbar.</string>
-    <string name="ocr_status_no_text_body">BeamDocs hat keinen lesbaren Text gefunden. Du kannst OCR erneut versuchen, bei unscharfer Seite neu scannen oder das Dokument manuell organisieren.</string>
+    <string name="ocr_status_no_text_body">BeamDocs hat keinen lesbaren Text gefunden. Du kannst OCR erneut versuchen oder das Dokument manuell organisieren.</string>
     <string name="ocr_status_failed_body">Die Texterkennung konnte diesen Scan nicht lesen. Versuche OCR erneut oder fahre manuell fort.</string>
     <string name="ocr_retry">OCR erneut versuchen</string>
     <string name="ocr_rescan">Dokument neu scannen</string>
     <string name="ocr_continue_manually">Manuell fortfahren</string>
     <string name="ocr_recovery_no_text_title">Kein lesbarer Text gefunden</string>
-    <string name="ocr_recovery_no_text_body">Du kannst den Scan trotzdem speichern und organisieren. Versuche OCR erneut, wenn die Seite klar aussieht, oder scanne neu, wenn sie unscharf oder falsch zugeschnitten ist.</string>
+    <string name="ocr_recovery_no_text_body">Du kannst den Scan trotzdem speichern und organisieren. Versuche OCR erneut, wenn das Dokument Text enthalten sollte, oder lege Name und Ordner manuell fest.</string>
     <string name="ocr_recovery_failed_title">Texterkennung braucht Aufmerksamkeit</string>
     <string name="ocr_recovery_failed_body">OCR wurde für dieses Dokument nicht abgeschlossen. Du kannst es erneut versuchen oder Name und Ordner manuell festlegen.</string>
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>

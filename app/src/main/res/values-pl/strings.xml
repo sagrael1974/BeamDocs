@@ -63,13 +63,13 @@
     <string name="ocr_status_pending_body">BeamDocs wyodrębni tekst w tle, żeby dokument łatwiej było później znaleźć.</string>
     <string name="ocr_status_processing_body">Rozpoznawanie tekstu działa lokalnie na tym urządzeniu.</string>
     <string name="ocr_status_done_body">Rozpoznany tekst jest dostępny do organizacji i wyszukiwania.</string>
-    <string name="ocr_status_no_text_body">BeamDocs nie znalazł czytelnego tekstu. Możesz ponowić OCR, zeskanować ponownie, jeśli strona jest rozmazana, albo uporządkować dokument ręcznie.</string>
+    <string name="ocr_status_no_text_body">BeamDocs nie znalazł czytelnego tekstu. Możesz ponowić OCR albo uporządkować dokument ręcznie.</string>
     <string name="ocr_status_failed_body">Nie udało się odczytać tekstu z tego skanu. Spróbuj ponownie uruchomić OCR albo kontynuuj ręcznie.</string>
     <string name="ocr_retry">Ponów OCR</string>
     <string name="ocr_rescan">Zeskanuj ponownie</string>
     <string name="ocr_continue_manually">Kontynuuj ręcznie</string>
     <string name="ocr_recovery_no_text_title">Nie znaleziono czytelnego tekstu</string>
-    <string name="ocr_recovery_no_text_body">Skan nadal możesz zapisać i uporządkować. Ponów OCR, jeśli strona wygląda czytelnie, albo zeskanuj ponownie, jeśli jest rozmazana lub źle wykadrowana.</string>
+    <string name="ocr_recovery_no_text_body">Skan nadal możesz zapisać i uporządkować. Ponów OCR, jeśli dokument powinien zawierać tekst, albo ustaw nazwę i folder ręcznie.</string>
     <string name="ocr_recovery_failed_title">Rozpoznawanie tekstu wymaga uwagi</string>
     <string name="ocr_recovery_failed_body">OCR nie zakończył się dla tego dokumentu. Możesz spróbować ponownie albo ręcznie ustawić nazwę i folder.</string>
     <string name="retry">Spróbuj ponownie</string>

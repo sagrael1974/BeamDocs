@@ -11,13 +11,13 @@
     <string name="ocr_status_pending_body">O BeamDocs vai extrair o texto em segundo plano para facilitar a localização do documento.</string>
     <string name="ocr_status_processing_body">O reconhecimento de texto está sendo executado localmente neste dispositivo.</string>
     <string name="ocr_status_done_body">O texto reconhecido está disponível para organização e pesquisa.</string>
-    <string name="ocr_status_no_text_body">O BeamDocs não encontrou texto legível. Você pode tentar o OCR novamente, escanear de novo se a página estiver borrada ou organizar o documento manualmente.</string>
+    <string name="ocr_status_no_text_body">O BeamDocs não encontrou texto legível. Você pode tentar o OCR novamente ou organizar o documento manualmente.</string>
     <string name="ocr_status_failed_body">O reconhecimento de texto não conseguiu ler este scan. Tente o OCR novamente ou continue manualmente.</string>
     <string name="ocr_retry">Repetir OCR</string>
     <string name="ocr_rescan">Escanear documento novamente</string>
     <string name="ocr_continue_manually">Continuar manualmente</string>
     <string name="ocr_recovery_no_text_title">Nenhum texto legível encontrado</string>
-    <string name="ocr_recovery_no_text_body">Você ainda pode salvar e organizar o scan. Tente o OCR novamente se a página parecer nítida ou escaneie de novo se estiver borrada ou mal recortada.</string>
+    <string name="ocr_recovery_no_text_body">Você ainda pode salvar e organizar o scan. Tente o OCR novamente se o documento deveria conter texto, ou defina nome e pasta manualmente.</string>
     <string name="ocr_recovery_failed_title">O reconhecimento de texto precisa de atenção</string>
     <string name="ocr_recovery_failed_body">O OCR não terminou para este documento. Você pode tentar novamente agora ou manter nome e pasta manualmente.</string>
     <string name="documents_title">Documentos</string>

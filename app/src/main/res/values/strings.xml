@@ -204,13 +204,13 @@
     <string name="ocr_status_pending_body">BeamDocs will extract text in the background so this document becomes easier to find.</string>
     <string name="ocr_status_processing_body">Text recognition is running locally on this device.</string>
     <string name="ocr_status_done_body">Recognized text is available for organization and search.</string>
-    <string name="ocr_status_no_text_body">BeamDocs did not find readable text. You can retry OCR, rescan if the page is blurry, or keep organizing this document manually.</string>
+    <string name="ocr_status_no_text_body">BeamDocs did not find readable text. You can retry OCR or keep organizing this document manually.</string>
     <string name="ocr_status_failed_body">Text recognition could not read this scan. Try OCR again or continue manually.</string>
     <string name="ocr_retry">Retry OCR</string>
     <string name="ocr_rescan">Rescan document</string>
     <string name="ocr_continue_manually">Continue manually</string>
     <string name="ocr_recovery_no_text_title">No readable text found</string>
-    <string name="ocr_recovery_no_text_body">The scan can still be saved and organized. Retry OCR if the page looks clear, or rescan if it is blurry or cropped.</string>
+    <string name="ocr_recovery_no_text_body">The scan can still be saved and organized. Retry OCR if the page should contain selectable text, or continue with a manual name and folder.</string>
     <string name="ocr_recovery_failed_title">Text recognition needs attention</string>
     <string name="ocr_recovery_failed_body">OCR did not finish for this document. You can retry it now or keep the name and folder manually.</string>
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>

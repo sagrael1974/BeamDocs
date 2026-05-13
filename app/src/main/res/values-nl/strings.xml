@@ -59,13 +59,13 @@
     <string name="ocr_status_pending_body">BeamDocs haalt tekst op de achtergrond op, zodat je dit document later makkelijker vindt.</string>
     <string name="ocr_status_processing_body">Tekstherkenning draait lokaal op dit apparaat.</string>
     <string name="ocr_status_done_body">Herkende tekst is beschikbaar voor organisatie en zoeken.</string>
-    <string name="ocr_status_no_text_body">BeamDocs heeft geen leesbare tekst gevonden. Je kunt OCR opnieuw proberen, opnieuw scannen als de pagina wazig is of dit document handmatig organiseren.</string>
+    <string name="ocr_status_no_text_body">BeamDocs heeft geen leesbare tekst gevonden. Je kunt OCR opnieuw proberen of dit document handmatig organiseren.</string>
     <string name="ocr_status_failed_body">Tekstherkenning kon deze scan niet lezen. Probeer OCR opnieuw of ga handmatig verder.</string>
     <string name="ocr_retry">OCR opnieuw proberen</string>
     <string name="ocr_rescan">Document opnieuw scannen</string>
     <string name="ocr_continue_manually">Handmatig doorgaan</string>
     <string name="ocr_recovery_no_text_title">Geen leesbare tekst gevonden</string>
-    <string name="ocr_recovery_no_text_body">Je kunt de scan nog steeds opslaan en organiseren. Probeer OCR opnieuw als de pagina duidelijk is, of scan opnieuw als die wazig of verkeerd bijgesneden is.</string>
+    <string name="ocr_recovery_no_text_body">Je kunt de scan nog steeds opslaan en organiseren. Probeer OCR opnieuw als het document tekst zou moeten bevatten, of stel naam en map handmatig in.</string>
     <string name="ocr_recovery_failed_title">Tekstherkenning vraagt aandacht</string>
     <string name="ocr_recovery_failed_body">OCR is niet voltooid voor dit document. Je kunt het nu opnieuw proberen of naam en map handmatig instellen.</string>
     <string name="confirm">Bevestigen</string>

@@ -59,13 +59,13 @@
     <string name="ocr_status_pending_body">BeamDocs estrarrà il testo in background per rendere il documento più facile da trovare.</string>
     <string name="ocr_status_processing_body">Il riconoscimento del testo è in esecuzione localmente su questo dispositivo.</string>
     <string name="ocr_status_done_body">Il testo riconosciuto è disponibile per organizzazione e ricerca.</string>
-    <string name="ocr_status_no_text_body">BeamDocs non ha trovato testo leggibile. Puoi riprovare l?OCR, scansionare di nuovo se la pagina è sfocata o organizzare il documento manualmente.</string>
+    <string name="ocr_status_no_text_body">BeamDocs non ha trovato testo leggibile. Puoi riprovare l?OCR o organizzare il documento manualmente.</string>
     <string name="ocr_status_failed_body">Il riconoscimento del testo non ha potuto leggere questa scansione. Riprova l?OCR o continua manualmente.</string>
     <string name="ocr_retry">Riprova OCR</string>
     <string name="ocr_rescan">Scansiona di nuovo</string>
     <string name="ocr_continue_manually">Continua manualmente</string>
     <string name="ocr_recovery_no_text_title">Nessun testo leggibile trovato</string>
-    <string name="ocr_recovery_no_text_body">Puoi comunque salvare e organizzare la scansione. Riprova l?OCR se la pagina è chiara oppure scansiona di nuovo se è sfocata o ritagliata male.</string>
+    <string name="ocr_recovery_no_text_body">Puoi comunque salvare e organizzare la scansione. Riprova l?OCR se il documento dovrebbe contenere testo oppure imposta nome e cartella manualmente.</string>
     <string name="ocr_recovery_failed_title">Il riconoscimento del testo richiede attenzione</string>
     <string name="ocr_recovery_failed_body">L?OCR non è terminato per questo documento. Puoi riprovare ora o impostare nome e cartella manualmente.</string>
     <string name="back">Indietro</string>
