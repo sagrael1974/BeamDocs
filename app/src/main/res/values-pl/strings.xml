@@ -101,6 +101,7 @@
     <string name="cd_delete_selected">Usuń zaznaczone dokumenty</string>
     <string name="cd_paywall_close">Zamknij ekran subskrypcji</string>
     <string name="cd_search_clear">Wyczyść wyszukiwanie</string>
+    <string name="cd_signature_preview">Podgląd podpisu</string>
 
     <!-- Settings -->
     <string name="settings">Ustawienia</string>
@@ -336,6 +337,16 @@
     <string name="error_scanner_unavailable">Skanowanie dokumentów nie jest dostępne na tym urządzeniu.</string>
     <string name="cd_add_document">Dodaj dokument</string>
     <string name="add_document_title">Dodaj dokument</string>
+    <string name="settings_my_signature">Mój podpis</string>
+    <string name="settings_my_signature_desc">Dodaj podpis raz i używaj go przy podpisywaniu PDF-ów.</string>
+    <string name="settings_signature_saved_local">Zapisany podpis</string>
+    <string name="premium_status_saved_locally">Zapisany lokalnie na tym urządzeniu</string>
+    <string name="settings_delete_signature">Usuń podpis</string>
+    <string name="settings_replace_signature">Zastąp</string>
+    <string name="settings_add_signature">Dodaj podpis</string>
+    <string name="settings_delete_signature_confirm_title">Usunąć podpis?</string>
+    <string name="settings_delete_signature_confirm_body">Możesz dodać go ponownie później.</string>
+    <string name="signing_trust_original_stays">Oryginał zostanie bez zmian. BeamDocs utworzy podpisaną kopię.</string>
     <string name="scan_paper_document">Skanuj dokument</string>
     <string name="scan_paper_document_hint">Zeskanuj dokument i zapisz go jako lokalny PDF.</string>
     <string name="import_pdf">Importuj PDF</string>

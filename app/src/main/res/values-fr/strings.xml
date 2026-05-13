@@ -210,6 +210,7 @@
     <string name="cd_delete_selected">Supprimer les documents sélectionnés</string>
     <string name="cd_paywall_close">Fermer l\'écran d\'abonnement</string>
     <string name="cd_search_clear">Effacer la recherche</string>
+    <string name="cd_signature_preview">Aperçu de la signature</string>
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
     <string name="account">Compte</string>
     <string name="upgrade_to_pro_desc">Débloquez les scans multipages et Smart Organization</string>
@@ -323,6 +324,16 @@
     <string name="error_scanner_unavailable">La numérisation de documents n’est pas disponible sur cet appareil.</string>
     <string name="cd_add_document">Ajouter un document</string>
     <string name="add_document_title">Ajouter un document</string>
+    <string name="settings_my_signature">Ma signature</string>
+    <string name="settings_my_signature_desc">Ajoutez votre signature une fois et utilisez-la pour signer des PDF.</string>
+    <string name="settings_signature_saved_local">Signature enregistrée</string>
+    <string name="premium_status_saved_locally">Enregistrée localement sur cet appareil</string>
+    <string name="settings_delete_signature">Supprimer la signature</string>
+    <string name="settings_replace_signature">Remplacer</string>
+    <string name="settings_add_signature">Ajouter une signature</string>
+    <string name="settings_delete_signature_confirm_title">Supprimer la signature ?</string>
+    <string name="settings_delete_signature_confirm_body">Vous pourrez l\'ajouter à nouveau plus tard.</string>
+    <string name="signing_trust_original_stays">L\'original reste inchangé. BeamDocs créera une copie signée.</string>
     <string name="scan_paper_document">Scanner un document</string>
     <string name="scan_paper_document_hint">Capturez un document et enregistrez-le en PDF local.</string>
     <string name="import_pdf">Importer un PDF</string>

@@ -26,3 +26,43 @@ When logic changes or tests are affected, also run:
 $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME; .\gradlew.bat :app:testDebugUnitTest --console=plain
 ```
 
+## UI Consistency
+
+When adding or redesigning screens, prefer shared `BeamUi` tokens before adding
+local `dp` values.
+
+Use the existing baseline for:
+- screen padding
+- section spacing
+- button height/radius
+- input height/radius
+- card radius
+- sheet radius
+
+One-off dimensions should be deliberate and local to a specific component need,
+not a new visual pattern by accident.
+
+## Compose File Structure
+
+Avoid letting Compose screens grow into very large files. When a screen gains
+multiple sections, dialogs, sheets, action bars, or repeated UI blocks, extract
+focused composables into a nearby `components` package.
+
+Prefer:
+- route/state wiring in `FeatureRoute.kt`
+- main screen layout in `FeatureScreen.kt`
+- reusable or bulky UI pieces in `components/*`
+- shared cross-feature UI in a higher-level shared `ui/components` package
+
+Keep extracted components small, named by product meaning, and `internal` when
+they are only used inside that feature.
+
+## Planning Larger Product Blocks
+
+For larger product areas such as signatures, paywall narrative, folder model,
+adaptive layouts, or navigation structure, discuss the plan with the user before
+implementing.
+
+Small focused fixes can be implemented directly, but bigger product decisions
+should be reviewed first.
+

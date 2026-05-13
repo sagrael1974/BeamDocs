@@ -210,6 +210,7 @@
     <string name="cd_delete_selected">Elimina documenti selezionati</string>
     <string name="cd_paywall_close">Chiudi schermata abbonamento</string>
     <string name="cd_search_clear">Cancella ricerca</string>
+    <string name="cd_signature_preview">Anteprima firma</string>
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
     <string name="account">Account</string>
     <string name="upgrade_to_pro_desc">Sblocca scansioni multipagina e Smart Organization</string>
@@ -323,6 +324,16 @@
     <string name="error_scanner_unavailable">La scansione documenti non è disponibile su questo dispositivo.</string>
     <string name="cd_add_document">Aggiungi documento</string>
     <string name="add_document_title">Aggiungi documento</string>
+    <string name="settings_my_signature">La mia firma</string>
+    <string name="settings_my_signature_desc">Aggiungi la tua firma una volta e usala per firmare i PDF.</string>
+    <string name="settings_signature_saved_local">Firma salvata</string>
+    <string name="premium_status_saved_locally">Salvata localmente su questo dispositivo</string>
+    <string name="settings_delete_signature">Elimina firma</string>
+    <string name="settings_replace_signature">Sostituisci</string>
+    <string name="settings_add_signature">Aggiungi firma</string>
+    <string name="settings_delete_signature_confirm_title">Eliminare la firma?</string>
+    <string name="settings_delete_signature_confirm_body">Puoi aggiungerla di nuovo in seguito.</string>
+    <string name="signing_trust_original_stays">L\'originale rimane invariato. BeamDocs creerà una copia firmata.</string>
     <string name="scan_paper_document">Scansiona documento</string>
     <string name="scan_paper_document_hint">Acquisisci un documento e salvalo come PDF locale.</string>
     <string name="import_pdf">Importa PDF</string>

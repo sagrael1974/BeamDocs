@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-13 (late night)
+Last updated: 2026-05-14
 
 ## What BeamDocs Is
 
@@ -31,6 +31,24 @@ Scan -> PostScanReviewScreen -> Save / Apply Smart Suggestion -> Documents list
 
 The document detail screen is not the main post-scan decision screen anymore.
 It should behave as a maintenance panel.
+
+## UI Consistency Rules
+
+New screens and redesigned components should use shared `BeamUi` layout tokens
+before introducing local dimensions.
+
+Current baseline:
+- screen horizontal padding: `BeamUi.screenPaddingHorizontal`
+- section spacing: `BeamUi.sectionSpacing`
+- primary button height: `BeamUi.buttonHeight`
+- button radius: `BeamUi.buttonRadius`
+- input height: `BeamUi.inputHeight`
+- input/card radius: `BeamUi.inputRadius` / `BeamUi.cardRadius`
+- bottom sheet top radius: `BeamUi.sheetTopRadius`
+
+Do not add one-off `dp` values for common layout structure unless the screen has
+a clear reason to differ. Exceptions should be deliberate and local to the
+specific component need, not a new visual pattern by accident.
 
 ## Free vs Pro
 
@@ -142,6 +160,8 @@ Current expectations:
 - settings rows use clear touch targets, icon surfaces, and stronger text hierarchy
 - language changes must continue using stable language tags and Android app locales
 - do not tie app behavior to localized labels
+- the "My Signature" / "Mój podpis" section lets Pro users preview, replace and delete the saved local signature
+- Free users can see the signature management section, but add/replace routes to the PDF signatures paywall
 
 Recent settings UX decisions:
 - long lists such as language selection should be sheet-based and scrollable on smaller phones
@@ -157,6 +177,8 @@ Intended behavior:
 - no finger drawing on screen
 - signature input sources: ML Kit document scanner or gallery image
 - signature image is saved locally in app private storage as a processed PNG
+- the saved signature is observable through `SignatureRepository.savedSignatureFlow` so Settings and signing UI stay in sync after save/delete
+- Settings includes a "My Signature" management section with preview, replace and delete confirmation
 - preprocessing should remove paper/background while preserving ink color, including blue ink
 - the UI should clearly say when a saved local signature is loaded, so users know they do not need to scan/select it every time
 - users can rescan/change the saved signature
@@ -164,6 +186,7 @@ Intended behavior:
 - users can drag and resize the signature, then save a signed copy
 - bottom actions in signing flow should be `Cancel` / `Save signed copy`
 - saving should create a new signed copy, never overwrite the original
+- signing UI should explicitly say the original remains unchanged and BeamDocs creates a signed copy
 - signed copies are recognized in UI by filename suffixes such as `- signed`, `- podpisane`, `- signiert`
 - signed copies should not show the `Sign document` action again
 
@@ -325,7 +348,24 @@ Recent work included:
 - normalized remaining mojibake in Portuguese, Italian and Dutch locale files
   (`values-pt`, `values-it`, `values-nl`) after the earlier French encoding fix;
   typographic apostrophes are used in resource text to keep aapt happy
-- verified all structural and design changes with `:app:compileDebugKotlin`
+- implemented OCR recovery v2 in post-scan review with a richer recovery card
+  for `NO_TEXT` / `FAILED`, retry OCR and continue-manually actions, and copy
+  that does not pretend blur/crop detection exists when there is no data
+- added `AGENTS.md` working rules for `BeamUi` consistency, Compose file
+  structure and discussing larger product blocks before implementation
+- added Settings "My Signature" management:
+  - `SignatureRepository.savedSignatureFlow` keeps Settings/signing UI in sync
+  - Pro users can preview, replace and delete the saved local signature
+  - add/replace uses scan or gallery without creating a document
+  - delete has confirmation and save failures show a Settings snackbar
+  - Free users are routed to `PaywallSource.PDF_SIGNATURE` for add/replace
+- added signing trust copy that clearly says the original remains unchanged and
+  BeamDocs creates a signed copy
+- extracted Settings signature UI into `settings.ui.components`
+- completed new signature-management strings across EN, PL, DE, ES, FR, IT, NL
+  and PT, including `cd_signature_preview`
+- verified all structural, OCR recovery and signature-management changes with
+  `:app:compileDebugKotlin`
 
 Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
@@ -350,6 +390,9 @@ Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentScreen.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentViewModel.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsScreen.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsViewModel.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/settings/ui/components/MySignatureSection.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/settings/ui/components/SignatureDialogs.kt`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values-pl/strings.xml`
 - `app/src/main/res/values-de/strings.xml`
@@ -1120,14 +1163,16 @@ Icons sweep → design tokens → FR encoding → `DocumentDetailScreen` split �
 
 ### Partially done
 
-- **Design consistency sweep:** `BeamUi.kt` exists; most screens still use ad-hoc
-  `dp` — migrate incrementally.
-- **OCR recovery “v2”:** Pipeline does not distinguish trustworthy failure
-  reasons at ML Kit level (`OcrManager` is largely success vs empty/null); fine-
-  grained “blur” style copy needs a technical audit before promising it.
-- **Signature polish:** Core signing flow and repositories exist; **no**
-  dedicated “My signature” area in Settings (yet). Original ↔ signed-copy UX
-  polish is ongoing.
+- **Design consistency sweep:** `BeamUi.kt` exists and main flows use the shared
+  baseline more consistently. Keep migrating older/ad-hoc dimensions
+  incrementally when touching screens.
+- **OCR recovery v2:** Post-scan recovery copy/actions are improved. Pipeline
+  still does not distinguish trustworthy failure reasons at ML Kit level
+  (`OcrManager` is largely success vs empty/null), so do not promise blur/crop
+  detection without a technical audit.
+- **Signature polish:** Settings now has a dedicated "My Signature" area with
+  preview/replace/delete and signing copy explains original vs signed copy.
+  Future polish can consider crop/editing after signature capture.
 - **Paywall narrative rewrite:** Still FREE/PRO feature lists + benefits; chip is
   incremental, not a full promise-led rewrite.
 

@@ -210,6 +210,7 @@
     <string name="cd_delete_selected">Geselecteerde documenten verwijderen</string>
     <string name="cd_paywall_close">Abonnementsscherm sluiten</string>
     <string name="cd_search_clear">Zoekopdracht wissen</string>
+    <string name="cd_signature_preview">Voorvertoning handtekening</string>
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
     <string name="account">Account</string>
     <string name="upgrade_to_pro_desc">Ontgrendel scans met meerdere pagina?s en Smart Organization</string>
@@ -323,6 +324,16 @@
     <string name="error_scanner_unavailable">Documenten scannen is niet beschikbaar op dit apparaat.</string>
     <string name="cd_add_document">Document toevoegen</string>
     <string name="add_document_title">Document toevoegen</string>
+    <string name="settings_my_signature">Mijn handtekening</string>
+    <string name="settings_my_signature_desc">Voeg je handtekening eenmalig toe en gebruik deze om PDF\'s te ondertekenen.</string>
+    <string name="settings_signature_saved_local">Handtekening opgeslagen</string>
+    <string name="premium_status_saved_locally">Lokaal opgeslagen op dit apparaat</string>
+    <string name="settings_delete_signature">Handtekening verwijderen</string>
+    <string name="settings_replace_signature">Vervangen</string>
+    <string name="settings_add_signature">Handtekening toevoegen</string>
+    <string name="settings_delete_signature_confirm_title">Handtekening verwijderen?</string>
+    <string name="settings_delete_signature_confirm_body">Je kunt deze later opnieuw toevoegen.</string>
+    <string name="signing_trust_original_stays">Het origineel blijft ongewijzigd. BeamDocs maakt een ondertekende kopie.</string>
     <string name="scan_paper_document">Document scannen</string>
     <string name="scan_paper_document_hint">Leg een document vast en sla het lokaal op als PDF.</string>
     <string name="import_pdf">PDF importeren</string>

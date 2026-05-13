@@ -13,6 +13,10 @@ import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -24,6 +28,16 @@ import javax.inject.Singleton
 class SignatureRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    private val signatureTrigger = MutableStateFlow(0)
+
+    val savedSignatureFlow: Flow<SignatureItem?> = signatureTrigger
+        .map { getDefaultSignature() }
+        .flowOn(Dispatchers.IO)
+
+    private fun refreshSignature() {
+        signatureTrigger.value += 1
+    }
+
     private val signaturesDir: File
         get() = File(context.filesDir, "signatures").also { it.mkdirs() }
 
@@ -40,6 +54,9 @@ class SignatureRepository @Inject constructor(
         runCatching {
             val source = decodeSignatureBitmap(uri) ?: return@withContext null
             saveProcessed(source)
+        }.onSuccess {
+            Timber.d("Signature saved from image")
+            refreshSignature()
         }.onFailure { Timber.e(it, "Failed to save signature from image") }.getOrNull()
     }
 
@@ -59,11 +76,17 @@ class SignatureRepository @Inject constructor(
                     }
                 }
             }
+        }.onSuccess {
+            Timber.d("Signature saved from PDF")
+            refreshSignature()
         }.onFailure { Timber.e(it, "Failed to save signature from PDF") }.getOrNull()
     }
 
     suspend fun deleteDefaultSignature() = withContext(Dispatchers.IO) {
-        defaultSignatureFile.takeIf { it.exists() }?.delete()
+        if (defaultSignatureFile.exists()) {
+            defaultSignatureFile.delete()
+            refreshSignature()
+        }
     }
 
     private fun saveProcessed(source: Bitmap): SignatureItem {

@@ -41,10 +41,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
+import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmationDialog
+import com.rafaelpaula.beamdocs.settings.ui.components.MySignatureSection
+import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 
 @Composable
 fun SettingsRoute(
@@ -57,22 +64,38 @@ fun SettingsRoute(
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val analyticsEnabled by viewModel.analyticsEnabled.collectAsStateWithLifecycle()
+    val savedSignature by viewModel.savedSignature.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is SettingsEvent.ShowError -> snackbarHostState.showSnackbar(context.getString(event.messageRes))
+            }
+        }
+    }
     
     SettingsScreen(
         themeMode = themeMode,
         isPro = isPro,
         currentLanguage = language,
         analyticsEnabled = analyticsEnabled,
+        savedSignature = savedSignature,
+        snackbarHostState = snackbarHostState,
         onThemeChanged = viewModel::setThemeMode,
         onLanguageChanged = viewModel::setLanguage,
         onAnalyticsChanged = viewModel::setAnalyticsEnabled,
         onProStatusChanged = viewModel::setProStatus,
+        onDeleteSignature = viewModel::deleteSignature,
+        onSignatureFromImage = viewModel::saveSignatureFromImage,
+        onSignatureFromPdf = viewModel::saveSignatureFromPdf,
         onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
+        onSignaturePaywallClick = { onNavigateToPaywall(PaywallSource.PDF_SIGNATURE) },
         onPrivacyClick = onNavigateToPrivacy,
         onNavigateBack = onNavigateBack
     )
 }
-
 @Composable
 fun SettingsPrivacyRoute(
     onNavigateBack: () -> Unit
@@ -87,20 +110,44 @@ fun SettingsScreen(
     isPro: Boolean,
     currentLanguage: String,
     analyticsEnabled: Boolean,
+    savedSignature: SignatureItem?,
+    snackbarHostState: SnackbarHostState,
     onThemeChanged: (ThemeMode) -> Unit,
     onLanguageChanged: (String) -> Unit,
     onAnalyticsChanged: (Boolean) -> Unit,
     onProStatusChanged: (Boolean) -> Unit,
     onUpgradeClick: () -> Unit,
+    onSignaturePaywallClick: () -> Unit,
     onPrivacyClick: () -> Unit,
+    onDeleteSignature: () -> Unit,
+    onSignatureFromImage: (Uri) -> Unit,
+    onSignatureFromPdf: (Uri) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     var showThemeSheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
+    var showSignatureSourceSheet by remember { mutableStateOf(false) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
     var versionTapCount by remember { mutableIntStateOf(0) }
 
+    val scannerClient = remember { ScannerClient() }
+    val scanLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        scannerClient.parseResult(result.resultCode, result.data)
+            .onSuccess { onSignatureFromPdf(it.pdfUri) }
+            .onFailure { }
+        showSignatureSourceSheet = false
+    }
+
+    val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) onSignatureFromImage(uri)
+        showSignatureSourceSheet = false
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings)) },
@@ -173,6 +220,31 @@ fun SettingsScreen(
                         onClick = onUpgradeClick
                     )
                 }
+            }
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+
+            item {
+                SettingsCategoryHeader(stringResource(R.string.settings_my_signature))
+            }
+            item {
+                MySignatureSection(
+                    savedSignature = savedSignature,
+                    onAddClick = {
+                        if (isPro) {
+                            showSignatureSourceSheet = true
+                        } else {
+                            onSignaturePaywallClick()
+                        }
+                    },
+                    onReplaceClick = {
+                        if (isPro) {
+                            showSignatureSourceSheet = true
+                        } else {
+                            onSignaturePaywallClick()
+                        }
+                    },
+                    onDeleteClick = { showDeleteConfirmation = true }
+                )
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
 
@@ -275,9 +347,31 @@ fun SettingsScreen(
                 onDismiss = { showLanguageSheet = false }
             )
         }
+
+        if (showSignatureSourceSheet) {
+            SignatureSourceSelectionSheet(
+                onScan = {
+                    val activity = context as? Activity ?: return@SignatureSourceSelectionSheet
+                    scannerClient.startScan(
+                        activity = activity,
+                        launcher = scanLauncher,
+                        pageLimit = 1,
+                        onFailure = { }
+                    )
+                },
+                onPick = { imageLauncher.launch("image/*") },
+                onDismiss = { showSignatureSourceSheet = false }
+            )
+        }
+
+        if (showDeleteConfirmation) {
+            DeleteSignatureConfirmationDialog(
+                onConfirm = onDeleteSignature,
+                onDismiss = { showDeleteConfirmation = false }
+            )
+        }
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsPrivacyScreen(
