@@ -322,6 +322,9 @@ Recent work included:
     shared `nowMillis`
   - filtered empty states now include Recent / This month / Invoices
   - new localized strings added across EN, PL, DE, ES, FR, IT, NL, PT
+- normalized remaining mojibake in Portuguese, Italian and Dutch locale files
+  (`values-pt`, `values-it`, `values-nl`) after the earlier French encoding fix;
+  typographic apostrophes are used in resource text to keep aapt happy
 - verified all structural and design changes with `:app:compileDebugKotlin`
 
 Important files:
