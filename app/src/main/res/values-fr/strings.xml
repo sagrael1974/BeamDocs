@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BeamDocs</string>
-    <string name="app_subtitle">SCANNER PDF PRIVÃ‰</string>
+    <string name="app_subtitle">SCANNER PDF PRIVÉ</string>
 
     <!-- Documents Screen -->
     <string name="documents_title">Documents</string>
@@ -9,12 +9,12 @@
     <string name="scan_first_document">Commencez par votre premier scan</string>
     <string name="no_documents_title">Aucun document</string>
     <string name="no_documents_message">Appuyez sur le bouton ci-dessous pour scanner votre premier document.</string>
-    <string name="loading">Chargementâ€¦</string>
-    <string name="saving">Enregistrementâ€¦</string>
+    <string name="loading">Chargement…</string>
+    <string name="saving">Enregistrement…</string>
 
     <!-- Document Messages -->
-    <string name="document_saved">PDF enregistrÃ©</string>
-    <string name="document_deleted">Document supprimÃ©</string>
+    <string name="document_saved">PDF enregistré</string>
+    <string name="document_deleted">Document supprimé</string>
 
     <!-- Document Detail -->
     <string name="open_pdf">Ouvrir le PDF</string>
@@ -25,7 +25,7 @@
     <string name="delete">Supprimer</string>
     <string name="action_delete">Supprimer</string>
 
-    <string name="recent_documents">Documents rÃ©cents</string>
+    <string name="recent_documents">Documents récents</string>
     <string name="all_documents">Tous</string>
     <string name="search_documents_pro">Rechercher documents</string>
     <string name="search_documents_text_hint">Rechercher documents, texte...</string>
@@ -34,7 +34,7 @@
     <string name="all_folders">Tous les dossiers</string>
     <string name="documents_header">Documents</string>
     <string name="view_all">Tout voir</string>
-    <string name="modified_at">ModifiÃ© le %s</string>
+    <string name="modified_at">Modifié le %s</string>
     <plurals name="page_count">
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
@@ -43,17 +43,17 @@
     <!-- Rename Dialog -->
     <string name="rename_dialog_title">Renommer le document</string>
     <string name="rename_hint">Nom du document</string>
-    <string name="rename_empty_error">Le nom ne peut pas Ãªtre vide.</string>
+    <string name="rename_empty_error">Le nom ne peut pas être vide.</string>
 
     <!-- Delete Dialog -->
     <string name="delete_confirm_title">Supprimer le document</string>
-    <string name="delete_confirm_message">Voulez-vous vraiment supprimer ce document ? Cette action est irrÃ©versible.</string>
-    <string name="delete_entry">Supprimer l\'entrÃ©e</string>
+    <string name="delete_confirm_message">Voulez-vous vraiment supprimer ce document ? Cette action est irréversible.</string>
+    <string name="delete_entry">Supprimer l\'entrée</string>
 
     <!-- Actions -->
     <string name="cancel">Annuler</string>
-    <string name="ocr_status_failed">OCR Ã©chouÃ©</string>
-    <string name="ocr_status_failed_short">OCR Ã©chouÃ©</string>
+    <string name="ocr_status_failed">OCR échoué</string>
+    <string name="ocr_status_failed_short">OCR échoué</string>
     <string name="ocr_status_running">OCR en cours</string>
     <string name="ocr_status_none_body">Le texte n’a pas encore été extrait. Vous pouvez quand même organiser et enregistrer ce document.</string>
     <string name="ocr_status_pending_body">BeamDocs extraira le texte en arrière-plan afin de rendre ce document plus facile à retrouver.</string>
@@ -61,7 +61,7 @@
     <string name="ocr_status_done_body">Le texte reconnu est disponible pour l’organisation et la recherche.</string>
     <string name="ocr_status_no_text_body">BeamDocs n’a trouvé aucun texte lisible. Vous pouvez réessayer l’OCR, rescanner si la page est floue ou organiser ce document manuellement.</string>
     <string name="ocr_status_failed_body">La reconnaissance de texte n’a pas pu lire ce scan. Réessayez l’OCR ou continuez manuellement.</string>
-    <string name="ocr_retry">RÃ©essayer l\'OCR</string>
+    <string name="ocr_retry">Réessayer l\'OCR</string>
     <string name="ocr_rescan">Rescanner le document</string>
     <string name="ocr_continue_manually">Continuer manuellement</string>
     <string name="ocr_recovery_no_text_title">Aucun texte lisible trouvé</string>
@@ -71,9 +71,9 @@
     <string name="back">Retour</string>
 
     <!-- Error Messages -->
-    <string name="error_scan_failed">Impossible de terminer le scan. Veuillez rÃ©essayer.</string>
+    <string name="error_scan_failed">Impossible de terminer le scan. Veuillez réessayer.</string>
     <string name="error_save_failed">Impossible d\'enregistrer le document PDF.</string>
-    <string name="error_share_failed">Aucune application trouvÃ©e pour partager le fichier.</string>
+    <string name="error_share_failed">Aucune application trouvée pour partager le fichier.</string>
     <string name="error_file_missing">Le fichier du document est indisponible.</string>
     <string name="error_no_storage">Espace de stockage insuffisant sur votre appareil.</string>
     <string name="error_load_failed">Impossible de charger les documents.</string>
@@ -83,7 +83,7 @@
     <string name="error_apply_suggestion_failed">Impossible d\'appliquer la suggestion.</string>
     <string name="error_save_changes_failed">Impossible d\'enregistrer les modifications.</string>
     <string name="error_move_failed">Impossible de déplacer le document.</string>
-    <string name="error_pro_limit_reached">Le scan multipage est une fonction PRO. Passez Ã  PRO pour scanner plus de pages.</string>
+    <string name="error_pro_limit_reached">Le scan multipage est une fonction PRO. Passez à PRO pour scanner plus de pages.</string>
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Vignette du document</string>
@@ -93,34 +93,34 @@
     <string name="cd_share_document">Partager le document</string>
 
     <!-- Settings -->
-    <string name="settings">ParamÃ¨tres</string>
+    <string name="settings">Paramètres</string>
     <string name="appearance">Apparence</string>
-    <string name="theme">ThÃ¨me</string>
-    <string name="theme_system">Par dÃ©faut du systÃ¨me</string>
+    <string name="theme">Thème</string>
+    <string name="theme_system">Par défaut du système</string>
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
-    <string name="choose_theme">Choisir le thÃ¨me</string>
-    <string name="about">Ã€ propos</string>
+    <string name="choose_theme">Choisir le thème</string>
+    <string name="about">À propos</string>
     <string name="version">Version</string>
-    <string name="privacy_policy">Politique de confidentialitÃ©</string>
-    <string name="privacy_policy_desc">Lire notre politique de confidentialitÃ©</string>
-    <string name="rate_app">Ã‰valuer l\'application</string>
+    <string name="privacy_policy">Politique de confidentialité</string>
+    <string name="privacy_policy_desc">Lire notre politique de confidentialité</string>
+    <string name="rate_app">Évaluer l\'application</string>
     <string name="rate_app_desc">Laisser un avis sur Google Play</string>
-    <string name="cd_back">Retourner en arriÃ¨re</string>
+    <string name="cd_back">Retourner en arrière</string>
     <string name="premium_status">Statut Premium</string>
     <string name="premium_free">Version gratuite</string>
-    <string name="premium_pro">Version PRO (Scan illimitÃ©)</string>
-    <string name="upgrade_to_pro">Passer Ã  PRO</string>
+    <string name="premium_pro">Version PRO (Scan illimité)</string>
+    <string name="upgrade_to_pro">Passer à PRO</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Scannez plusieurs pages\ndans un seul PDF</string>
-    <string name="paywall_benefit_multi">Regroupez vos reÃ§us en un seul PDF</string>
+    <string name="paywall_benefit_multi">Regroupez vos reçus en un seul PDF</string>
     <string name="paywall_benefit_fast">Envoyez des documents propres en quelques secondes</string>
-    <string name="paywall_benefit_private">Restez privÃ© â€” tout reste sur votre appareil</string>
-    <string name="paywall_cta">DÃ©bloquer PRO â€“ Scannez sans limites</string>
-    <string name="paywall_footer">Achat unique â€¢ Sans abonnement</string>
+    <string name="paywall_benefit_private">Restez privé — tout reste sur votre appareil</string>
+    <string name="paywall_cta">Débloquer PRO – Scannez sans limites</string>
+    <string name="paywall_footer">Achat unique • Sans abonnement</string>
     <string name="paywall_free_limit">GRATUIT : Limite d\'une page</string>
-    <string name="paywall_pro_unlimited">PRO : Pages illimitÃ©es</string>
+    <string name="paywall_pro_unlimited">PRO : Pages illimitées</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_message">Plusieurs pages ? Scannez-les en un seul PDF.</string>
@@ -128,15 +128,15 @@
 
     <!-- Sorting -->
     <string name="sort_title">Trier les documents</string>
-    <string name="sort_date_desc">Date (RÃ©cent)</string>
+    <string name="sort_date_desc">Date (Récent)</string>
     <string name="sort_date_asc">Date (Ancien)</string>
     <string name="sort_name_asc">Nom (A-Z)</string>
     <string name="sort_name_desc">Nom (Z-A)</string>
     <string name="sort_page_count">Nombre de pages</string>
 
     <!-- Empty State -->
-    <string name="empty_desk_title">Votre bureau numÃ©rique est vide</string>
-    <string name="empty_desk_message">NumÃ©risez, organisez et recherchez vos documents en local. Sans cloud. ConfidentialitÃ© totale.</string>
+    <string name="empty_desk_title">Votre bureau numérique est vide</string>
+    <string name="empty_desk_message">Numérisez, organisez et recherchez vos documents en local. Sans cloud. Confidentialité totale.</string>
     <string name="empty_import_action">Ajouter un document depuis la galerie</string>
 
     <string name="empty_hero_title_line1">Tous vos</string>
@@ -152,89 +152,89 @@
     <!-- Language -->
     <string name="language">Langue</string>
     <string name="choose_language">Choisir la langue</string>
-    <string name="language_system">SystÃ¨me (par dÃ©faut)</string>
+    <string name="language_system">Système (par défaut)</string>
     <string name="language_en">English</string>
     <string name="language_de">Deutsch</string>
     <string name="language_pl">Polski</string>
-    <string name="language_fr">FranÃ§ais</string>
-    <string name="language_es">EspaÃ±ol</string>
+    <string name="language_fr">Français</string>
+    <string name="language_es">Español</string>
     <string name="language_it">Italiano</string>
-    <string name="language_pt">PortuguÃªs</string>
+    <string name="language_pt">Português</string>
     <string name="language_nl">Nederlands</string>
-    <string name="language_desc">Utilise la langue de votre appareil par dÃ©faut</string>
+    <string name="language_desc">Utilise la langue de votre appareil par défaut</string>
     <string name="confirm">Confirmer</string>
 
     <!-- OCR Status -->
-    <string name="ocr_status_none">Non traitÃ©</string>
-    <string name="ocr_status_pending">En attenteâ€¦</string>
-    <string name="ocr_status_processing">Extraction du texteâ€¦</string>
+    <string name="ocr_status_none">Non traité</string>
+    <string name="ocr_status_pending">En attente…</string>
+    <string name="ocr_status_processing">Extraction du texte…</string>
     <string name="ocr_status_done">Texte reconnu</string>
-    <string name="ocr_status_no_text">Aucun texte lisible trouvÃ©</string>
-    <string name="ocr_search_hint">Recherche en coursâ€¦ certains documents sont encore en cours de traitement.</string>
-    <string name="documents_moved_to">documents dÃ©placÃ©s vers</string>
+    <string name="ocr_status_no_text">Aucun texte lisible trouvé</string>
+    <string name="ocr_search_hint">Recherche en cours… certains documents sont encore en cours de traitement.</string>
+    <string name="documents_moved_to">documents déplacés vers</string>
     <string name="action_show">Afficher</string>
-    <string name="unsorted">Non classÃ©</string>
-    <string name="folder_deleted">Dossier supprimÃ©</string>
-    <string name="documents_kept">documents conservÃ©s</string>
+    <string name="unsorted">Non classé</string>
+    <string name="folder_deleted">Dossier supprimé</string>
+    <string name="documents_kept">documents conservés</string>
     <string name="delete_folder_title">Supprimer le dossier ?</string>
     <string name="delete_folder_confirm_prefix">Le dossier</string>
-    <string name="delete_folder_confirm_suffix">sera supprimÃ©.</string>
-    <string name="documents_kept_explanation">Les documents ne seront pas supprimÃ©s. Ils restent disponibles dans \"Tous les documents\".</string>
+    <string name="delete_folder_confirm_suffix">sera supprimé.</string>
+    <string name="documents_kept_explanation">Les documents ne seront pas supprimés. Ils restent disponibles dans \"Tous les documents\".</string>
     <string name="delete_folder_action">Supprimer le dossier</string>
-    <string name="folder_renamed">Dossier renommÃ©</string>
+    <string name="folder_renamed">Dossier renommé</string>
     <string name="rename_folder_title">Renommer le dossier</string>
     <string name="new_folder_title">Nouveau dossier</string>
     <string name="new_folder_option">Nouveau dossier...</string>
     <string name="create_and_move">Créer et déplacer</string>
     <string name="folder_name_label">Nom du dossier</string>
-    <string name="error_folder_name_too_long">Nom trop long (max. 32 caractÃ¨res)</string>
+    <string name="error_folder_name_too_long">Nom trop long (max. 32 caractères)</string>
     <string name="error_folder_already_exists">Un dossier avec ce nom existe déjà.</string>
     <string name="error_folder_create_failed">Impossible de créer le dossier.</string>
     <string name="error_folder_rename_failed">Impossible de renommer le dossier.</string>
     <string name="unfiled_documents">Non classé</string>
     
     <!-- Privacy & Transparency -->
-    <string name="privacy_transparency">ConfidentialitÃ© et Transparence</string>
-    <string name="privacy_firebase_info">Les rapports de plantage facultatifs nous aident Ã  amÃ©liorer la stabilitÃ© de l\'application. Ils n\'incluent pas le contenu des documents ni le texte OCR, et le traitement local reste sur votre appareil.</string>
-    <string name="privacy_analytics_opt_in">Partager les donnÃ©es de diagnostic</string>
-    <string name="privacy_analytics_opt_in_desc">Aidez-nous Ã  identifier les crashs et les bugs. Les documents et textes OCR ne sont jamais envoyÃ©s.</string>
+    <string name="privacy_transparency">Confidentialité et Transparence</string>
+    <string name="privacy_firebase_info">Les rapports de plantage facultatifs nous aident à améliorer la stabilité de l\'application. Ils n\'incluent pas le contenu des documents ni le texte OCR, et le traitement local reste sur votre appareil.</string>
+    <string name="privacy_analytics_opt_in">Partager les données de diagnostic</string>
+    <string name="privacy_analytics_opt_in_desc">Aidez-nous à identifier les crashs et les bugs. Les documents et textes OCR ne sont jamais envoyés.</string>
     <string name="privacy_local_only">Traitement local uniquement</string>
     <string name="privacy_local_only_desc">Vos documents ne touchent jamais le cloud.</string>
     <string name="search_placeholder">Rechercher des documents...</string>
-    <string name="post_scan_review_title">VÃ©rifier le scan</string>
+    <string name="post_scan_review_title">Vérifier le scan</string>
     <string name="post_scan_review_pdf_title">Verifier le PDF</string>
     <string name="post_scan_save">Enregistrer le document</string>
-    <string name="retry">RÃ©essayer</string>
-    <string name="cd_clear_selection">Effacer la sÃ©lection</string>
-    <string name="cd_move_to_folder">DÃ©placer vers le dossier</string>
-    <string name="cd_delete_selected">Supprimer les documents sÃ©lectionnÃ©s</string>
-    <string name="cd_paywall_close">Fermer l\'Ã©cran d\'abonnement</string>
+    <string name="retry">Réessayer</string>
+    <string name="cd_clear_selection">Effacer la sélection</string>
+    <string name="cd_move_to_folder">Déplacer vers le dossier</string>
+    <string name="cd_delete_selected">Supprimer les documents sélectionnés</string>
+    <string name="cd_paywall_close">Fermer l\'écran d\'abonnement</string>
     <string name="cd_search_clear">Effacer la recherche</string>
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
     <string name="account">Compte</string>
-    <string name="upgrade_to_pro_desc">DÃ©bloquez les scans multipages et Smart Organization</string>
-    <string name="paywall_subtitle">Organisez vos scans plus vite, en privÃ©, sur cet appareil.</string>
-    <string name="paywall_benefit_smart">Noms intelligents, catÃ©gories et suggestions de dossiers</string>
+    <string name="upgrade_to_pro_desc">Débloquez les scans multipages et Smart Organization</string>
+    <string name="paywall_subtitle">Organisez vos scans plus vite, en privé, sur cet appareil.</string>
+    <string name="paywall_benefit_smart">Noms intelligents, catégories et suggestions de dossiers</string>
     <string name="paywall_free_feature_single_page">1 page par scan</string>
-    <string name="paywall_free_feature_basic_folders">Jusquâ€™Ã  3 dossiers</string>
+    <string name="paywall_free_feature_basic_folders">Jusqu’à 3 dossiers</string>
     <string name="paywall_free_feature_manual_review">Nom et dossier manuels</string>
     <string name="paywall_free_feature_local_private">Stockage PDF local</string>
     <string name="paywall_pro_feature_multi_page">PDF multipages</string>
     <string name="paywall_pro_feature_smart">Smart Organization</string>
-    <string name="paywall_pro_feature_unlimited_folders">Dossiers illimitÃ©s</string>
-    <string name="paywall_pro_feature_search_sort">Recherche et tri avancÃ©</string>
+    <string name="paywall_pro_feature_unlimited_folders">Dossiers illimités</string>
+    <string name="paywall_pro_feature_search_sort">Recherche et tri avancé</string>
     <string name="paywall_context_for_feature">Acces depuis : %1$s</string>
-    <string name="empty_value_local">StockÃ© localement</string>
+    <string name="empty_value_local">Stocké localement</string>
     <string name="empty_value_pdf">PDF avec texte consultable</string>
     <string name="empty_value_ocr">Pas de cloud</string>
     <string name="home_folder_hint_title">Organiser en dossiers</string>
-    <string name="home_next_step_hint">Maintenez un document appuyÃ©, puis touchez lâ€™icÃ´ne de dossier.</string>
-    <string name="filtered_empty_message">Aucun document trouvÃ© dans cette vue.</string>
+    <string name="home_next_step_hint">Maintenez un document appuyé, puis touchez l’icône de dossier.</string>
+    <string name="filtered_empty_message">Aucun document trouvé dans cette vue.</string>
     <string name="empty_unsorted_documents">Aucun document non classé.</string>
     <string name="empty_to_sign_documents">Aucun document à signer.</string>
     <string name="empty_folder_documents">Ce dossier est vide.</string>
     <string name="empty_receipts_documents">Aucun reçu dans cette vue.</string>
-    <string name="selection_count">%d sÃ©lectionnÃ©s</string>
+    <string name="selection_count">%d sélectionnés</string>
     <string name="ocr_text_show">Afficher le texte OCR</string>
     <string name="ocr_text_hide">Masquer le texte OCR</string>
     <string name="ocr_text_copy">Copier le texte</string>
@@ -245,66 +245,66 @@
     <string name="detail_section_info">Infos</string>
     <string name="detail_section_text">Texte</string>
     <string name="move_to_folder">Déplacer vers le dossier</string>
-    <string name="free_folder_limit_reached">Free inclut jusquâ€™Ã  %d dossiers. Passez Ã  PRO pour des dossiers illimitÃ©s.</string>
-    <string name="privacy">ConfidentialitÃ©</string>
+    <string name="free_folder_limit_reached">Free inclut jusqu’à %d dossiers. Passez à PRO pour des dossiers illimités.</string>
+    <string name="privacy">Confidentialité</string>
     <string name="privacy_summary_desc">Comment BeamDocs stocke et traite vos documents</string>
     <string name="privacy_beamdocs_title">Vos documents restent avec vous</string>
-    <string name="privacy_beamdocs_body_short">BeamDocs est conÃ§u pour gÃ©rer les documents localement. Les scans, le texte OCR et les donnÃ©es dâ€™organisation restent sur votre appareil, sauf si vous choisissez de partager un PDF avec une autre app.</string>
-    <string name="privacy_beamdocs_body">BeamDocs stocke les scans et le texte OCR reconnu localement sur votre appareil.\n\nLâ€™app ne nÃ©cessite pas de compte, nâ€™exploite pas de cloud de documents et nâ€™a pas dâ€™accÃ¨s internet.\n\nNous nâ€™utilisons pas dâ€™analytique pour suivre lâ€™activitÃ©. Des rapports de diagnostic facultatifs peuvent Ãªtre activÃ©s manuellement pour nous aider Ã  corriger les plantages et les bugs.\n\nSi vous ouvrez ou partagez un PDF dans une autre app, comme lâ€™e-mail ou le stockage cloud, cette action se produit en dehors de BeamDocs et reste toujours votre choix.</string>
+    <string name="privacy_beamdocs_body_short">BeamDocs est conçu pour gérer les documents localement. Les scans, le texte OCR et les données d’organisation restent sur votre appareil, sauf si vous choisissez de partager un PDF avec une autre app.</string>
+    <string name="privacy_beamdocs_body">BeamDocs stocke les scans et le texte OCR reconnu localement sur votre appareil.\n\nL’app ne nécessite pas de compte, n’exploite pas de cloud de documents et n’a pas d’accès internet.\n\nNous n’utilisons pas d’analytique pour suivre l’activité. Des rapports de diagnostic facultatifs peuvent être activés manuellement pour nous aider à corriger les plantages et les bugs.\n\nSi vous ouvrez ou partagez un PDF dans une autre app, comme l’e-mail ou le stockage cloud, cette action se produit en dehors de BeamDocs et reste toujours votre choix.</string>
     <string name="privacy_local_storage">Stockage local</string>
-    <string name="privacy_local_storage_desc">Les scans, miniatures, texte OCR, dossiers et choix Smart Organization sont stockÃ©s dans lâ€™espace de BeamDocs sur cet appareil.</string>
+    <string name="privacy_local_storage_desc">Les scans, miniatures, texte OCR, dossiers et choix Smart Organization sont stockés dans l’espace de BeamDocs sur cet appareil.</string>
     <string name="privacy_no_cloud">Pas de cloud de documents</string>
-    <string name="privacy_no_cloud_desc">BeamDocs ne nÃ©cessite pas de compte et nâ€™importe pas vos fichiers de documents pour les traiter ou les organiser.</string>
-    <string name="privacy_share_to_apps">Partage avec dâ€™autres apps</string>
+    <string name="privacy_no_cloud_desc">BeamDocs ne nécessite pas de compte et n’importe pas vos fichiers de documents pour les traiter ou les organiser.</string>
+    <string name="privacy_share_to_apps">Partage avec d’autres apps</string>
     <string name="privacy_share_to_apps_desc">Lorsque vous ouvrez ou partagez un PDF par e-mail, stockage cloud ou une autre app, cette action se produit en dehors de BeamDocs et reste toujours votre choix.</string>
     <string name="category_invoice">Facture</string>
     <string name="category_contract">Contrat</string>
-    <string name="category_receipt">ReÃ§u</string>
-    <string name="category_tax">ImpÃ´ts</string>
+    <string name="category_receipt">Reçu</string>
+    <string name="category_tax">Impôts</string>
     <string name="category_note">Note</string>
     <string name="category_other">Autre</string>
     <string name="category_folder_invoice">Factures</string>
-    <string name="category_folder_receipt">ReÃ§us</string>
+    <string name="category_folder_receipt">Reçus</string>
     <string name="category_folder_contract">Contrats</string>
-    <string name="category_folder_tax">ImpÃ´ts</string>
+    <string name="category_folder_tax">Impôts</string>
     <string name="category_folder_note">Notes</string>
     <string name="category_folder_other">Autres</string>
-    <string name="smart_suggestion_title">BeamDocs a prÃ©parÃ© ce document</string>
+    <string name="smart_suggestion_title">BeamDocs a préparé ce document</string>
     <string name="smart_recognized">Reconnu</string>
-    <string name="smart_suggested_name">Nom suggÃ©rÃ©</string>
-    <string name="smart_proposed_folder">Dossier proposÃ©</string>
+    <string name="smart_suggested_name">Nom suggéré</string>
+    <string name="smart_proposed_folder">Dossier proposé</string>
     <string name="smart_apply">Appliquer</string>
     <string name="smart_edit">Modifier</string>
     <string name="smart_ignore">Ignorer</string>
     <string name="smart_edit_title">Modifier la suggestion</string>
-    <string name="smart_category">CatÃ©gorie</string>
+    <string name="smart_category">Catégorie</string>
     <string name="smart_folder">Dossier</string>
-    <string name="smart_free_hint">Ressemble Ã  : %s. Lâ€™organisation intelligente est disponible en PRO.</string>
-    <string name="smart_preferred_folder_value">%s (souvent utilisÃ©)</string>
+    <string name="smart_free_hint">Ressemble à : %s. L’organisation intelligente est disponible en PRO.</string>
+    <string name="smart_preferred_folder_value">%s (souvent utilisé)</string>
     <string name="smart_analyzing_title">BeamDocs analyse ce document</string>
-    <string name="smart_analyzing_body">Lâ€™OCR est en cours. Les suggestions apparaÃ®tront ici lorsque le texte sera prÃªt.</string>
-    <string name="smart_failed_title">Impossible de prÃ©parer les suggestions</string>
-    <string name="smart_failed_body">La reconnaissance de texte a Ã©chouÃ©. Vous pouvez relancer lâ€™OCR ou continuer manuellement.</string>
+    <string name="smart_analyzing_body">L’OCR est en cours. Les suggestions apparaîtront ici lorsque le texte sera prêt.</string>
+    <string name="smart_failed_title">Impossible de préparer les suggestions</string>
+    <string name="smart_failed_body">La reconnaissance de texte a échoué. Vous pouvez relancer l’OCR ou continuer manuellement.</string>
     <string name="smart_prefill_applied">Suggestion appliquee automatiquement. Vous pouvez annuler.</string>
     <string name="smart_prefill_undo">Annuler</string>
     <string name="no_folder">Aucun dossier</string>
-    <string name="suggested_name">Nom suggÃ©rÃ©</string>
+    <string name="suggested_name">Nom suggéré</string>
     <string name="apply_suggestion">Appliquer</string>
     <string name="sign_document_action">Signer le document</string>
     <string name="sign_document_title">Signer le document</string>
     <string name="add_signature_prompt">Ajoutez votre signature pour signer ce PDF localement.</string>
-    <string name="signature_ready">Signature prÃªte. Faites-la glisser pour ajuster la position.</string>
-    <string name="signature_saved_locally">Signature enregistrÃ©e chargÃ©e. Faites-la glisser pour ajuster la position.</string>
-    <string name="signature_field_found">Champ de signature trouvÃ©. Vous pouvez encore lâ€™ajuster.</string>
+    <string name="signature_ready">Signature prête. Faites-la glisser pour ajuster la position.</string>
+    <string name="signature_saved_locally">Signature enregistrée chargée. Faites-la glisser pour ajuster la position.</string>
+    <string name="signature_field_found">Champ de signature trouvé. Vous pouvez encore l’ajuster.</string>
     <string name="scan_signature">Scanner</string>
     <string name="pick_signature">Photo</string>
-    <string name="change_signature_scan">Scanner Ã  nouveau</string>
+    <string name="change_signature_scan">Scanner à nouveau</string>
     <string name="change_signature_photo">Changer</string>
     <string name="use_saved_signature">Utiliser enregistree</string>
     <string name="signature_size">Taille de la signature</string>
-    <string name="save_signed_copy">Enregistrer la copie signÃ©e</string>
-    <string name="signature_error_save">Impossible dâ€™enregistrer la signature.</string>
-    <string name="signature_error_pdf">Impossible de crÃ©er le PDF signÃ©.</string>
+    <string name="save_signed_copy">Enregistrer la copie signée</string>
+    <string name="signature_error_save">Impossible d’enregistrer la signature.</string>
+    <string name="signature_error_pdf">Impossible de créer le PDF signé.</string>
     <string name="signature_error_document">Document indisponible.</string>
     <string name="paywall_pro_feature_signatures">Signatures PDF locales</string>
     <plurals name="folder_document_count">

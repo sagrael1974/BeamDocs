@@ -1041,3 +1041,68 @@ Open follow-ups:
 - Optional: normalize the encoding of `values-fr/strings.xml` (currently
   double-encoded UTF-8) in a dedicated commit so future edits do not have to
   match the mojibake pattern.
+
+## Cleanup / refactor checklist (2026-05-13)
+
+Source: agreed “Plan Porządkowania” + repo audit. Preferred start order:
+Icons sweep → design tokens → FR encoding → `DocumentDetailScreen` split →
+`PostScanReviewScreen` split → Smart UI reuse → remaining backlog.
+
+### Done (or solid v1)
+
+- **Direction-sensitive icons (sweep):** Replaced directional icons with
+  `Icons.AutoMirrored.Filled.*` where deprecations applied: `ArrowBack`
+  (`DocumentsScreen` search top bar; Detail/PostScan/Sign already used it),
+  `OpenInNew`, `DriveFileMove`, `TextSnippet` (`DocumentDetailScreen`),
+  `KeyboardArrowRight` (replacing `ChevronRight` / arrow-forward affordances in
+  `HomeDashboardContent`, `PostScanReviewScreen`, `FolderOptionsBottomSheet`,
+  default trailing chevron in   `SettingsScreen`). `HelpOutline` in detail OCR status uses
+  `Icons.AutoMirrored.Filled.HelpOutline`.
+- **Shared UI tokens:** `core/ui/theme/BeamUi.kt` (icon sizes 16/20/24 dp,
+  padding, radii, button/input heights, sheet top radius) + initial adoption in
+  `ViewSelectorPill` / `ViewSelectorRow` (`ViewSelector.kt`). Full-screen token
+  pass still TODO.
+- **FR locale UTF-8:** `values-fr/strings.xml` — mojibake fixed with `ftfy`,
+  then ASCII `'` in `<string>` / plurals bodies replaced with typographic `’`
+  (U+2019) using `scripts/fix_fr_apostrophes.py` so aapt accepts resources
+  (avoids "Invalid unicode escape"). 315 string keys + plurals parity with
+  `values/strings.xml`; merge + unit tests pass.
+- **Paywall contextual hint:** `PaywallScreen` shows `AssistChip` via
+  `mapSourceToFeatureLabelRes(source)` — not a full narrative rewrite, but
+  contextual copy per `PaywallSource` exists.
+- **Quick filter logic:** `QuickFilter` enum + `applyQuickFilter()` cover
+  ToSign, Unfiled, Recent (7 days), ThisMonth, Receipts, Invoices using stable
+  fields (`createdAtMillis`, `category`, `folderId`, `requiresSignature`,
+  signed-copy flag).
+- **OCR status baseline:** `OcrStatus` includes NONE, PENDING, PROCESSING, DONE,
+  NO_TEXT, FAILED — foundation for recovery copy; no dedicated LOW_CONFIDENCE yet.
+- **Document detail UI split:** `DocumentDetailScreen.kt` host ~284 lines; body in
+  `documents/ui/detail/components/`. Top-level OCR polling helpers
+  `isFinished` / `needsRecovery` in `documents/ui/OcrStatusUiExtensions.kt` (shared
+  with `PostScanReviewScreen`).
+
+### Partially done
+
+- **Design consistency sweep:** `BeamUi.kt` exists; most screens still use ad-hoc
+  `dp` — migrate incrementally.
+- **Quick filters in UI:** `ViewSelectorSheet` exposes All / Unfiled / To sign /
+  Receipts (+ folders); **missing** dedicated rows for Recent, ThisMonth,
+  Invoices. `HomeViewCounts` only has all, unfiled, toSign, receipts — no
+  invoices/recent/month counts. `selectedViewLabel` does not treat e.g. active
+  Invoices like Receipts.
+- **OCR recovery “v2”:** Pipeline does not distinguish trustworthy failure
+  reasons at ML Kit level (`OcrManager` is largely success vs empty/null); fine-
+  grained “blur” style copy needs a technical audit before promising it.
+- **Signature polish:** Core signing flow and repositories exist; **no**
+  dedicated “My signature” area in Settings (yet). Original ↔ signed-copy UX
+  polish is ongoing.
+- **Paywall narrative rewrite:** Still FREE/PRO feature lists + benefits; chip is
+  incremental, not a full promise-led rewrite.
+
+### Not started (in repo)
+- **`PostScanReviewScreen` split** into `ui/postscan/components/` (single large
+  file today; no `components/` subtree).
+- **Smart UI reuse package:** `documents/ui/smart/` does not exist yet.
+- **Folder model:** explicit `SystemView` (or equivalent) alongside `Folder`
+  without DB migration — not present; today is `FolderFilter` + `QuickFilter`.
+- **Adaptive layouts:** no `WindowSizeClass` usage in `main` source set.

@@ -1,0 +1,9 @@
+package com.rafaelpaula.beamdocs.documents.ui
+
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+
+/** Done, or finished with a user-actionable OCR outcome (no text / failed). */
+fun OcrStatus.isFinished(): Boolean = this == OcrStatus.DONE || needsRecovery
+
+val OcrStatus.needsRecovery: Boolean
+    get() = this == OcrStatus.NO_TEXT || this == OcrStatus.FAILED
