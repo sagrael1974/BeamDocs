@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.ui.list.components
+package com.rafaelpaula.beamdocs.documents.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog

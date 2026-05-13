@@ -1,0 +1,71 @@
+package com.rafaelpaula.beamdocs.documents.ui.postscan.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.HourglassEmpty
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+
+@Composable
+internal fun OcrStatusPill(status: OcrStatus) {
+    val data = when (status) {
+        OcrStatus.NONE -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
+        OcrStatus.PENDING -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
+        OcrStatus.PROCESSING -> OcrStatusPillData(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
+        OcrStatus.DONE -> OcrStatusPillData(Icons.Default.CheckCircle, Color(0xFF4CAF50), R.string.ocr_status_done)
+        OcrStatus.NO_TEXT -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text)
+        OcrStatus.FAILED -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = data.color.copy(alpha = 0.1f),
+        border = BorderStroke(1.dp, data.color.copy(alpha = 0.22f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (status == OcrStatus.PROCESSING) {
+                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(data.icon, contentDescription = null, modifier = Modifier.size(14.dp), tint = data.color)
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(data.labelRes),
+                style = MaterialTheme.typography.labelMedium,
+                color = data.color,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+internal data class OcrStatusPillData(
+    val icon: ImageVector,
+    val color: Color,
+    val labelRes: Int
+)

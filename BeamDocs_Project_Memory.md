@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-13
+Last updated: 2026-05-13 (evening)
 
 ## What BeamDocs Is
 
@@ -303,6 +303,11 @@ Recent work included:
 - added regression-oriented tests for `FeatureManager` policy behavior and `ScanError` mapping
 - removed remaining hardcoded Polish strings from `DocumentDetailViewModel` by converting `DocumentDetailEvent.ShowError` to carry `@StringRes` ids; new error strings `error_share_no_app`, `error_apply_suggestion_failed`, `error_save_changes_failed`, `error_move_failed` added for all locales
 - added accessibility string resources `cd_paywall_close` and `cd_search_clear` and replaced the hardcoded `"Close"` content description in `PaywallScreen`
+- refactored `PostScanReviewScreen.kt` by extracting UI components (`PreviewBox`, `SaveActions`, `OcrStatusPill`, `InlineOcrRetry`, `FolderRowSelector`, `FolderPickerSheet`, `SmartHintRow`, `SignatureCompactRow`) into a new `documents.ui.postscan.components` subpackage
+- moved `CreateFolderDialog.kt` from `documents.ui.list.components` to a new shared `documents.ui.components` package to break the `postscan -> list` dependency
+- marked all newly extracted UI components as `internal` to maintain strict package visibility
+- updated `DocumentsScreen.kt` and `HomeDashboardContent.kt` imports to point to the new shared `CreateFolderDialog` location
+- verified all structural changes with `:app:compileDebugKotlin`
 
 Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
@@ -1080,6 +1085,11 @@ Icons sweep → design tokens → FR encoding → `DocumentDetailScreen` split �
   `documents/ui/detail/components/`. Top-level OCR polling helpers
   `isFinished` / `needsRecovery` in `documents/ui/OcrStatusUiExtensions.kt` (shared
   with `PostScanReviewScreen`).
+- **PostScanReviewScreen split:** `PostScanReviewScreen.kt` monolithic file split
+  into `documents/ui/postscan/components/` (PreviewBox, SaveActions, OcrStatusPill,
+  etc.). All extracted components marked `internal`.
+- **Shared CreateFolderDialog:** `CreateFolderDialog.kt` moved from `list/components`
+  to shared `documents/ui/components` to break `postscan -> list` dependency.
 
 ### Partially done
 
@@ -1100,8 +1110,7 @@ Icons sweep → design tokens → FR encoding → `DocumentDetailScreen` split �
   incremental, not a full promise-led rewrite.
 
 ### Not started (in repo)
-- **`PostScanReviewScreen` split** into `ui/postscan/components/` (single large
-  file today; no `components/` subtree).
+- **`PostScanReviewScreen` split** completed (see Done section).
 - **Smart UI reuse package:** `documents/ui/smart/` does not exist yet.
 - **Folder model:** explicit `SystemView` (or equivalent) alongside `Folder`
   without DB migration — not present; today is `FolderFilter` + `QuickFilter`.
