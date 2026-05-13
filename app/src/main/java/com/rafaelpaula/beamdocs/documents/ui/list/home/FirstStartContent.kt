@@ -56,7 +56,6 @@ internal fun FirstStartContent(
     onImportClick: () -> Unit
 ) {
     val background = Color(0xFF050B10)
-    val surface = Color(0xFF0C141B)
     val border = Color(0xFF1F2A34)
     val primary = Color(0xFF2ED8C3)
     val textPrimary = Color(0xFFF4F7FA)
@@ -67,26 +66,25 @@ internal fun FirstStartContent(
             .fillMaxSize()
             .background(background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         HomeStartTopBar(
             isPro = isPro,
             primary = primary,
-            textPrimary = textPrimary,
             textSecondary = textSecondary,
             onSearchClick = onSearchClick,
             onSettingsClick = onSettingsClick
         )
-        Spacer(Modifier.height(34.dp))
+        Spacer(Modifier.height(48.dp))
         FirstStartHeroIllustration()
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
             text = stringResource(R.string.empty_hero_title_line1),
             color = textPrimary,
-            fontSize = 22.sp,
+            fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            lineHeight = 28.sp,
+            lineHeight = 32.sp,
             textAlign = TextAlign.Center
         )
         val line2Prefix = stringResource(R.string.empty_hero_title_line2_prefix).trim()
@@ -102,38 +100,37 @@ internal fun FirstStartContent(
         }
         Text(
             text = line2,
-            fontSize = 22.sp,
+            fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            lineHeight = 28.sp,
+            lineHeight = 32.sp,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.empty_desk_message),
             color = textSecondary,
-            style = MaterialTheme.typography.bodySmall,
-            lineHeight = 17.sp,
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(40.dp))
         FirstStartFeatureRow(primary = primary, textPrimary = textPrimary, textSecondary = textSecondary)
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(48.dp))
         FirstStartPrimaryButton(
             primary = primary,
             title = stringResource(R.string.scan_paper_document),
             subtitle = stringResource(R.string.scan_first_document),
             onClick = onScanClick
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         FirstStartSecondaryButton(
-            surface = surface,
             border = border,
             textPrimary = textPrimary,
             textSecondary = textSecondary,
             title = stringResource(R.string.empty_import_action),
             onClick = onImportClick
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -141,7 +138,6 @@ internal fun FirstStartContent(
 private fun HomeStartTopBar(
     isPro: Boolean,
     primary: Color,
-    textPrimary: Color,
     textSecondary: Color,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit
@@ -153,17 +149,17 @@ private fun HomeStartTopBar(
         Text(
             text = stringResource(R.string.app_name),
             color = primary,
-            style = MaterialTheme.typography.titleMedium,
+            fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold
         )
         if (isPro) {
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = "PRO",
                 modifier = Modifier
                     .border(1.dp, primary.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
                     .background(primary.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
                 color = primary,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold
@@ -174,14 +170,16 @@ private fun HomeStartTopBar(
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = stringResource(R.string.search_documents_pro),
-                tint = textSecondary
+                tint = textSecondary,
+                modifier = Modifier.size(24.dp)
             )
         }
         IconButton(onClick = onSettingsClick) {
             Icon(
                 imageVector = Icons.Default.Settings,
                 contentDescription = stringResource(R.string.settings),
-                tint = textSecondary
+                tint = textSecondary,
+                modifier = Modifier.size(24.dp)
             )
         }
     }
@@ -192,15 +190,15 @@ private fun FirstStartHeroIllustration() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(190.dp),
+            .height(240.dp),
         contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(R.drawable.onboarding_scanner),
             contentDescription = null,
             modifier = Modifier
-                .fillMaxWidth(0.86f)
-                .height(190.dp),
+                .fillMaxWidth()
+                .height(240.dp),
             contentScale = ContentScale.Fit
         )
     }
@@ -214,9 +212,10 @@ private fun FirstStartFeatureRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         FirstStartFeatureItem(
+            modifier = Modifier.weight(1f),
             icon = Icons.Default.Security,
             title = stringResource(R.string.empty_feature_private_title),
             body = stringResource(R.string.empty_feature_private_body),
@@ -225,6 +224,7 @@ private fun FirstStartFeatureRow(
             textSecondary = textSecondary
         )
         FirstStartFeatureItem(
+            modifier = Modifier.weight(1f),
             icon = Icons.Default.Search,
             title = stringResource(R.string.empty_feature_search_title),
             body = stringResource(R.string.empty_feature_search_body),
@@ -233,6 +233,7 @@ private fun FirstStartFeatureRow(
             textSecondary = textSecondary
         )
         FirstStartFeatureItem(
+            modifier = Modifier.weight(1f),
             icon = Icons.Default.Bolt,
             title = stringResource(R.string.empty_feature_fast_title),
             body = stringResource(R.string.empty_feature_fast_body),
@@ -245,6 +246,7 @@ private fun FirstStartFeatureRow(
 
 @Composable
 private fun FirstStartFeatureItem(
+    modifier: Modifier = Modifier,
     icon: ImageVector,
     title: String,
     body: String,
@@ -253,24 +255,31 @@ private fun FirstStartFeatureItem(
     textSecondary: Color
 ) {
     Column(
-        modifier = Modifier.width(96.dp),
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, contentDescription = null, tint = primary, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.height(8.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = primary,
+            modifier = Modifier.size(32.dp)
+        )
+        Spacer(Modifier.height(10.dp))
         Text(
             text = title,
             color = textPrimary,
-            style = MaterialTheme.typography.labelMedium,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             text = body,
             color = textSecondary,
-            fontSize = 10.sp,
-            lineHeight = 13.sp,
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
+            maxLines = 2,
             textAlign = TextAlign.Center
         )
     }
@@ -286,25 +295,38 @@ private fun FirstStartPrimaryButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(58.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .height(60.dp)
+            .clip(RoundedCornerShape(20.dp))
             .background(primary)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Default.CameraAlt, contentDescription = null, tint = Color.Black, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(16.dp))
+        Icon(
+            imageVector = Icons.Default.CameraAlt,
+            contentDescription = null,
+            tint = Color.Black,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(Modifier.width(14.dp))
         Column {
-            Text(title, color = Color.Black, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Color.Black.copy(alpha = 0.66f), style = MaterialTheme.typography.labelSmall)
+            Text(
+                text = title,
+                color = Color.Black,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = subtitle,
+                color = Color.Black.copy(alpha = 0.6f),
+                fontSize = 12.sp
+            )
         }
     }
 }
 
 @Composable
 private fun FirstStartSecondaryButton(
-    surface: Color,
     border: Color,
     textPrimary: Color,
     textSecondary: Color,
@@ -314,22 +336,26 @@ private fun FirstStartSecondaryButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(46.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(surface.copy(alpha = 0.4f))
-            .border(1.dp, border, RoundedCornerShape(12.dp))
+            .height(52.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .border(1.dp, border.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Icon(Icons.Default.Description, contentDescription = null, tint = textSecondary, modifier = Modifier.size(19.dp))
+        Icon(
+            imageVector = Icons.Default.Description,
+            contentDescription = null,
+            tint = textSecondary.copy(alpha = 0.8f),
+            modifier = Modifier.size(18.dp)
+        )
         Spacer(Modifier.width(10.dp))
         Text(
             text = title,
-            color = textPrimary,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold
+            color = textPrimary.copy(alpha = 0.85f),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium
         )
     }
 }
