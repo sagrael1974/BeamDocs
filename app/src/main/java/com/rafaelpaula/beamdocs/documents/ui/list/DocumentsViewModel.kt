@@ -137,11 +137,15 @@ class DocumentsViewModel @Inject constructor(
                 doc.toUiModel().copy(folderName = name)
             }
 
+            val nowMillis = System.currentTimeMillis()
             val homeViewCounts = HomeViewCounts(
                 all = mapped.size,
-                unfiled = mapped.count { it.folderId == null },
-                toSign = mapped.count { it.requiresSignature && !it.isSignedCopy },
-                receipts = mapped.count { it.category == "receipt" }
+                unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
+                toSign = applyQuickFilter(mapped, QuickFilter.ToSign, nowMillis).size,
+                recent = applyQuickFilter(mapped, QuickFilter.Recent, nowMillis).size,
+                thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
+                receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
+                invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
             )
 
             val filteredByView = when (filter) {
@@ -161,7 +165,7 @@ class DocumentsViewModel @Inject constructor(
             val quickFilteredDocs = applyQuickFilter(
                 documents = filteredByCat,
                 filter = activeQuickFilter,
-                nowMillis = System.currentTimeMillis()
+                nowMillis = nowMillis
             )
 
             val finalDocs = if (query.isNotBlank()) {

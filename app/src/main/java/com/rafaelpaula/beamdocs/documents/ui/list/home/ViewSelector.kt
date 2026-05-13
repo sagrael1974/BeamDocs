@@ -16,9 +16,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.LabelOff
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,7 +58,10 @@ internal fun selectedViewLabel(
     folders: List<FolderItem>
 ): String {
     return when {
+        activeQuickFilter == QuickFilter.Recent -> stringResource(R.string.quick_filter_recent)
+        activeQuickFilter == QuickFilter.ThisMonth -> stringResource(R.string.quick_filter_this_month)
         activeQuickFilter == QuickFilter.Receipts -> stringResource(R.string.category_folder_receipt)
+        activeQuickFilter == QuickFilter.Invoices -> stringResource(R.string.quick_filter_invoices)
         currentFilter is FolderFilter.Unfiled -> stringResource(R.string.unsorted)
         currentFilter is FolderFilter.PendingSignature -> stringResource(R.string.pending_signature_filter)
         currentFilter is FolderFilter.Folder -> folders
@@ -136,6 +146,7 @@ internal fun ViewSelectorSheet(
                 label = stringResource(R.string.all_documents),
                 selected = currentFilter is FolderFilter.All && activeQuickFilter == null,
                 count = counts.all,
+                icon = Icons.Default.GridView,
                 onClick = {
                     onFilterSelected(FolderFilter.All)
                     onQuickFilterSelected(null)
@@ -146,6 +157,7 @@ internal fun ViewSelectorSheet(
                 label = stringResource(R.string.unsorted),
                 selected = currentFilter is FolderFilter.Unfiled && activeQuickFilter == null,
                 count = counts.unfiled,
+                icon = Icons.AutoMirrored.Filled.LabelOff,
                 onClick = {
                     onFilterSelected(FolderFilter.Unfiled)
                     onQuickFilterSelected(null)
@@ -157,6 +169,7 @@ internal fun ViewSelectorSheet(
                     label = stringResource(R.string.pending_signature_filter),
                     selected = currentFilter is FolderFilter.PendingSignature && activeQuickFilter == null,
                     count = counts.toSign,
+                    icon = Icons.AutoMirrored.Filled.Assignment,
                     onClick = {
                         onFilterSelected(FolderFilter.PendingSignature)
                         onQuickFilterSelected(null)
@@ -164,18 +177,52 @@ internal fun ViewSelectorSheet(
                     }
                 )
             }
-            if (counts.receipts > 0 || activeQuickFilter == QuickFilter.Receipts) {
-                ViewSelectorRow(
-                    label = stringResource(R.string.category_folder_receipt),
-                    selected = activeQuickFilter == QuickFilter.Receipts,
-                    count = counts.receipts,
-                    onClick = {
-                        onFilterSelected(FolderFilter.All)
-                        onQuickFilterSelected(if (activeQuickFilter == QuickFilter.Receipts) null else QuickFilter.Receipts)
-                        onDismiss()
-                    }
-                )
-            }
+
+            // Quick Filters Section
+            ViewSelectorRow(
+                label = stringResource(R.string.quick_filter_recent),
+                selected = activeQuickFilter == QuickFilter.Recent,
+                count = counts.recent,
+                icon = Icons.Default.History,
+                onClick = {
+                    onFilterSelected(FolderFilter.All)
+                    onQuickFilterSelected(if (activeQuickFilter == QuickFilter.Recent) null else QuickFilter.Recent)
+                    onDismiss()
+                }
+            )
+            ViewSelectorRow(
+                label = stringResource(R.string.quick_filter_this_month),
+                selected = activeQuickFilter == QuickFilter.ThisMonth,
+                count = counts.thisMonth,
+                icon = Icons.Default.CalendarMonth,
+                onClick = {
+                    onFilterSelected(FolderFilter.All)
+                    onQuickFilterSelected(if (activeQuickFilter == QuickFilter.ThisMonth) null else QuickFilter.ThisMonth)
+                    onDismiss()
+                }
+            )
+            ViewSelectorRow(
+                label = stringResource(R.string.category_folder_receipt),
+                selected = activeQuickFilter == QuickFilter.Receipts,
+                count = counts.receipts,
+                icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                onClick = {
+                    onFilterSelected(FolderFilter.All)
+                    onQuickFilterSelected(if (activeQuickFilter == QuickFilter.Receipts) null else QuickFilter.Receipts)
+                    onDismiss()
+                }
+            )
+            ViewSelectorRow(
+                label = stringResource(R.string.quick_filter_invoices),
+                selected = activeQuickFilter == QuickFilter.Invoices,
+                count = counts.invoices,
+                icon = Icons.Default.Description,
+                onClick = {
+                    onFilterSelected(FolderFilter.All)
+                    onQuickFilterSelected(if (activeQuickFilter == QuickFilter.Invoices) null else QuickFilter.Invoices)
+                    onDismiss()
+                }
+            )
             if (folders.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text(

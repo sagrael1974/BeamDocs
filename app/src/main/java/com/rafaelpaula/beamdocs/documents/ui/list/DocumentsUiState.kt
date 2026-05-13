@@ -17,5 +17,8 @@ data class HomeViewCounts(
     val all: Int = 0,
     val unfiled: Int = 0,
     val toSign: Int = 0,
-    val receipts: Int = 0
+    val recent: Int = 0,
+    val thisMonth: Int = 0,
+    val receipts: Int = 0,
+    val invoices: Int = 0
 )

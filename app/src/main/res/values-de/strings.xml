@@ -156,6 +156,9 @@
     <string name="empty_to_sign_documents">Keine Dokumente zu unterschreiben.</string>
     <string name="empty_folder_documents">Dieser Ordner ist leer.</string>
     <string name="empty_receipts_documents">Keine Belege in dieser Ansicht.</string>
+    <string name="empty_recent_documents">Keine letzten Dokumente.</string>
+    <string name="empty_this_month_documents">Keine Dokumente aus diesem Monat.</string>
+    <string name="empty_invoices_documents">Keine Rechnungen gefunden.</string>
     <string name="selection_count">%d ausgewählt</string>
 
     <!-- Language -->
@@ -336,7 +339,9 @@
     <string name="sign_now">Jetzt unterschreiben</string>
     <string name="save_sign_later">Speichern und später unterschreiben</string>
     <string name="pending_signature_filter">Zu unterschreiben</string>
+    <string name="quick_filter_recent">Letzte</string>
     <string name="quick_filter_this_month">Diesen Monat</string>
+    <string name="quick_filter_invoices">Rechnungen</string>
     <string name="pending_signature_status">Zu unterschreiben</string>
     <string name="signed_status">Unterschrieben</string>
 

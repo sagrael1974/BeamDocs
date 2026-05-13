@@ -172,6 +172,9 @@
     <string name="empty_to_sign_documents">No documents to sign.</string>
     <string name="empty_folder_documents">This folder is empty.</string>
     <string name="empty_receipts_documents">No receipts in this view.</string>
+    <string name="empty_recent_documents">No recent documents.</string>
+    <string name="empty_this_month_documents">No documents from this month.</string>
+    <string name="empty_invoices_documents">No invoices found.</string>
     <string name="selection_count">%d selected</string>
 
     <!-- Language -->
@@ -233,7 +236,9 @@
     <string name="action_show">Show</string>
     <string name="unsorted">Unsorted</string>
     <string name="pending_signature_filter">To sign</string>
+    <string name="quick_filter_recent">Recent</string>
     <string name="quick_filter_this_month">This month</string>
+    <string name="quick_filter_invoices">Invoices</string>
     <string name="folder_deleted">Folder deleted</string>
     <string name="documents_kept">documents kept</string>
     <string name="delete_folder_title">Delete folder?</string>

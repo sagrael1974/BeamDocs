@@ -1090,7 +1090,10 @@ private fun FilteredEmptyState(
 
         val emptyText = when {
             query.isNotBlank() -> stringResource(R.string.search_empty_for_query, query)
+            quickFilter == QuickFilter.Recent -> stringResource(R.string.empty_recent_documents)
+            quickFilter == QuickFilter.ThisMonth -> stringResource(R.string.empty_this_month_documents)
             quickFilter == QuickFilter.Receipts -> stringResource(R.string.empty_receipts_documents)
+            quickFilter == QuickFilter.Invoices -> stringResource(R.string.empty_invoices_documents)
             currentFilter is FolderFilter.Unfiled -> stringResource(R.string.empty_unsorted_documents)
             currentFilter is FolderFilter.PendingSignature -> stringResource(R.string.empty_to_sign_documents)
             currentFilter is FolderFilter.Folder -> stringResource(R.string.empty_folder_documents)

@@ -314,6 +314,14 @@ Recent work included:
   - search bar unified to `BeamUi.inputHeight` (56dp) and `BeamUi.pillRadius` (18dp)
   - card radii unified to `BeamUi.cardRadius` (18dp) in `PreviewBox`, `Paywall`, and list components
   - sheet top radii unified to `BeamUi.sheetTopRadius` (24dp) in `FolderPickerSheet`
+- completed Quick Filters UI integration:
+  - `ViewSelectorSheet` now exposes 7 standard views: All, Unsorted, To sign,
+    Recent, This month, Receipts, Invoices
+  - `HomeViewCounts` now includes `recent`, `thisMonth`, and `invoices`
+  - counts use the same `applyQuickFilter` logic as actual filtering with one
+    shared `nowMillis`
+  - filtered empty states now include Recent / This month / Invoices
+  - new localized strings added across EN, PL, DE, ES, FR, IT, NL, PT
 - verified all structural and design changes with `:app:compileDebugKotlin`
 
 Important files:
@@ -1087,6 +1095,9 @@ Icons sweep → design tokens → FR encoding → `DocumentDetailScreen` split �
   ToSign, Unfiled, Recent (7 days), ThisMonth, Receipts, Invoices using stable
   fields (`createdAtMillis`, `category`, `folderId`, `requiresSignature`,
   signed-copy flag).
+- **Quick filters UI:** `ViewSelectorSheet` exposes All / Unfiled / To sign /
+  Recent / This month / Receipts / Invoices with counts from `HomeViewCounts`.
+  `selectedViewLabel` and filtered empty states cover all standard quick views.
 - **OCR status baseline:** `OcrStatus` includes NONE, PENDING, PROCESSING, DONE,
   NO_TEXT, FAILED — foundation for recovery copy; no dedicated LOW_CONFIDENCE yet.
 - **Document detail UI split:** `DocumentDetailScreen.kt` host ~284 lines; body in
@@ -1108,11 +1119,6 @@ Icons sweep → design tokens → FR encoding → `DocumentDetailScreen` split �
 
 - **Design consistency sweep:** `BeamUi.kt` exists; most screens still use ad-hoc
   `dp` — migrate incrementally.
-- **Quick filters in UI:** `ViewSelectorSheet` exposes All / Unfiled / To sign /
-  Receipts (+ folders); **missing** dedicated rows for Recent, ThisMonth,
-  Invoices. `HomeViewCounts` only has all, unfiled, toSign, receipts — no
-  invoices/recent/month counts. `selectedViewLabel` does not treat e.g. active
-  Invoices like Receipts.
 - **OCR recovery “v2”:** Pipeline does not distinguish trustworthy failure
   reasons at ML Kit level (`OcrManager` is largely success vs empty/null); fine-
   grained “blur” style copy needs a technical audit before promising it.

@@ -180,6 +180,9 @@
     <string name="empty_to_sign_documents">Brak dokumentów do podpisu.</string>
     <string name="empty_folder_documents">Ten folder jest pusty.</string>
     <string name="empty_receipts_documents">Brak rachunków w tym widoku.</string>
+    <string name="empty_recent_documents">Brak ostatnich dokumentów.</string>
+    <string name="empty_this_month_documents">Brak dokumentów z tego miesiąca.</string>
+    <string name="empty_invoices_documents">Brak faktur w tym widoku.</string>
     <string name="selection_count">%d zaznaczono</string>
 
     <!-- Language -->
@@ -345,7 +348,9 @@
     <string name="sign_now">Podpisz teraz</string>
     <string name="save_sign_later">Zapisz i podpisz później</string>
     <string name="pending_signature_filter">Do podpisu</string>
+    <string name="quick_filter_recent">Ostatnie</string>
     <string name="quick_filter_this_month">W tym miesiącu</string>
+    <string name="quick_filter_invoices">Faktury</string>
     <string name="pending_signature_status">Do podpisu</string>
     <string name="signed_status">Podpisany</string>
 

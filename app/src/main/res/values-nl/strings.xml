@@ -234,6 +234,9 @@
     <string name="empty_to_sign_documents">Geen documenten om te ondertekenen.</string>
     <string name="empty_folder_documents">Deze map is leeg.</string>
     <string name="empty_receipts_documents">Geen bonnen in deze weergave.</string>
+    <string name="empty_recent_documents">Geen recente documenten.</string>
+    <string name="empty_this_month_documents">Geen documenten van deze maand.</string>
+    <string name="empty_invoices_documents">Geen facturen gevonden.</string>
     <string name="selection_count">%d geselecteerd</string>
     <string name="ocr_text_show">OCR-tekst tonen</string>
     <string name="ocr_text_hide">OCR-tekst verbergen</string>
@@ -332,7 +335,9 @@
     <string name="sign_now">Nu ondertekenen</string>
     <string name="save_sign_later">Opslaan en later ondertekenen</string>
     <string name="pending_signature_filter">Te ondertekenen</string>
+    <string name="quick_filter_recent">Recent</string>
     <string name="quick_filter_this_month">Deze maand</string>
+    <string name="quick_filter_invoices">Facturen</string>
     <string name="pending_signature_status">Te ondertekenen</string>
     <string name="signed_status">Ondertekend</string>
     <plurals name="documents_deleted">

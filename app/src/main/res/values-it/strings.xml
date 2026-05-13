@@ -234,6 +234,9 @@
     <string name="empty_to_sign_documents">Nessun documento da firmare.</string>
     <string name="empty_folder_documents">Questa cartella è vuota.</string>
     <string name="empty_receipts_documents">Nessuna ricevuta in questa vista.</string>
+    <string name="empty_recent_documents">Nessun documento recente.</string>
+    <string name="empty_this_month_documents">Nessun documento di questo mese.</string>
+    <string name="empty_invoices_documents">Nessuna fattura trovata.</string>
     <string name="selection_count">%d selezionati</string>
     <string name="ocr_text_show">Mostra testo OCR</string>
     <string name="ocr_text_hide">Nascondi testo OCR</string>
@@ -332,7 +335,9 @@
     <string name="sign_now">Firma ora</string>
     <string name="save_sign_later">Salva e firma più tardi</string>
     <string name="pending_signature_filter">Da firmare</string>
+    <string name="quick_filter_recent">Recenti</string>
     <string name="quick_filter_this_month">Questo mese</string>
+    <string name="quick_filter_invoices">Fatture</string>
     <string name="pending_signature_status">Da firmare</string>
     <string name="signed_status">Firmato</string>
     <plurals name="documents_deleted">
