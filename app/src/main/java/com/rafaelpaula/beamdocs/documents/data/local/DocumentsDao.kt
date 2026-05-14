@@ -52,4 +52,24 @@ interface DocumentsDao {
 
     @Query("UPDATE documents SET category = :category, suggestedName = :suggestedName WHERE id = :id")
     suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)
+
+    @Query("""
+        UPDATE documents 
+        SET category = :category, 
+            suggestedName = :suggestedName,
+            analysisType = :analysisType,
+            analysisIssuer = :analysisIssuer,
+            analysisDate = :analysisDate,
+            analysisConfidence = :analysisConfidence
+        WHERE id = :id
+    """)
+    suspend fun updateDocumentAnalysis(
+        id: Long, 
+        category: String?, 
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?
+    )
 }

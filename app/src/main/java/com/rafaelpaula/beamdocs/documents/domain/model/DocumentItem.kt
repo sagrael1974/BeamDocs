@@ -18,7 +18,11 @@ data class DocumentItem(
     val suggestedName: String? = null,
     val requiresSignature: Boolean = false,
     val signatureSourceDocumentId: Long? = null,
-    val sourceType: String = SOURCE_TYPE_SCAN
+    val sourceType: String = SOURCE_TYPE_SCAN,
+    val analysisType: String? = null,
+    val analysisIssuer: String? = null,
+    val analysisDate: String? = null,
+    val analysisConfidence: Float? = null
 )
 
 const val SOURCE_TYPE_SCAN = "scan"

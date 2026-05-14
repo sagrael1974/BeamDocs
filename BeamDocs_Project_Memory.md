@@ -1180,3 +1180,199 @@ Icons sweep → design tokens → FR encoding → `DocumentDetailScreen` split �
 - **Folder model:** explicit `SystemView` (or equivalent) alongside `Folder`
   without DB migration — not present; today is `FolderFilter` + `QuickFilter`.
 - **Adaptive layouts:** no `WindowSizeClass` usage in `main` source set.
+
+### Newly noted Home TODOs
+
+- **Expose quick filters from the normal Home dashboard:** `QuickFilter` and
+  `ViewSelectorSheet` exist, but the normal populated `HomeDashboardContent`
+  does not currently show the view selector entry point. Add a single visible
+  view selector on Home so users can reach Recent, This month, Receipts,
+  Invoices, Unfiled and To sign without first entering a fallback list state.
+- **Remove or rethink the search icon beside Settings on Home:** the dashboard
+  already has a large search row below the top bar, so the top-row magnifier is
+  duplicated UI. Prefer keeping Settings in the top row and using the search row
+  as the primary search entry point.
+
+### Planned Document Intelligence direction
+
+BeamDocs should evolve Smart Naming into a local, rule-based Document
+Intelligence pipeline. The key product principle: a suggested document name
+should be the result of document understanding, not the first meaningful OCR
+fragments.
+
+MVP module shape:
+- `DocumentAnalyzer`
+- `DocumentTypeClassifier`
+- `DocumentEntityExtractor`
+- `DocumentNameGenerator`
+- `ConfidenceScorer`
+
+Input:
+- OCR full text
+- page count
+- detected language when available
+- scan/import source
+- creation date
+- optional folder/status/category context
+
+Output:
+- suggested display name
+- stable `DocumentType`
+- confidence score and breakdown
+- extracted entities such as issuer, date, amount, document number and matched
+  keywords
+- short user-facing explanation of why the suggestion was made
+
+Initial stable document types:
+- `INVOICE`
+- `RECEIPT`
+- `CONTRACT`
+- `INSURANCE`
+- `OFFICIAL_LETTER`
+- `MEDICAL`
+- `BANK`
+- `TAX`
+- `CAR`
+- `WORK`
+- `OTHER`
+
+Implementation notes:
+- Keep the first version local and deterministic: keyword classification,
+  regex/entity extraction, scoring and per-type name templates.
+- Use stable enum keys for logic; localize labels only in UI.
+- Prefer human-readable display names with spaces, matching the existing
+  product decision (`AOK Beitragsbescheid 2026-05`, not
+  `AOK_Beitragsbescheid_2026-05`). Filename sanitization can still happen
+  below the display layer.
+- Use per-type templates, for example invoice = issuer + type + date + number,
+  receipt = merchant + type + date + amount, insurance = issuer + insurance type
+  + date.
+- If confidence is low, fall back to a conservative name such as
+  `Document 2026-05-14` and tell the user the suggestion is uncertain.
+- Post-scan UI should show a compact explanation, e.g.
+  `Detected: AOK · insurance · May 2026`, not a technical dump.
+
+Later iterations:
+- multi-pass extraction with strict regex first, fuzzy/context extraction as a
+  fallback, then context enhancement.
+- language-aware templates for PL/DE/EN and other supported locales.
+- structured confidence breakdown internally, mapped to simple UI states such
+  as high/medium/low.
+- OCR bounding-box/position weighting if the OCR pipeline starts preserving
+  layout data.
+- learning from user corrections after the deterministic MVP proves useful.
+
+### Privacy/Data foundation candidates
+
+Current repo status:
+- FileProvider/share sheet basics exist via `ShareManager`: single PDF share,
+  multi-PDF share and external PDF view intents use content URIs with read
+  grants.
+- PdfRenderer preview/thumbnail basics exist via `PdfFileManager`: first-page
+  thumbnail generation, page count reading and thumbnail paths stored on
+  documents. Signature flows also use PdfRenderer previews.
+- WorkManager exists for OCR through `OcrWorker`, with unique OCR work per
+  document and retry on worker crash.
+- SAF-style file picking exists for PDF/signature/image import through
+  `ActivityResultContracts.GetContent`, but there is no full local backup/export
+  system.
+- AndroidX Security, app-level encryption, BiometricPrompt/app lock, local
+  backup ZIP and language identification are not implemented yet.
+
+Recommended next candidates:
+1. **SAF export + local backup ZIP:** export BeamDocs documents, metadata,
+   folders and thumbnails/signature assets to a user-chosen local ZIP file, with
+   a matching restore/import path later. This fits the local-first/no-cloud
+   promise very well.
+2. **AndroidX Security / local encryption plan:** investigate encrypting the
+   saved signature, OCR text, metadata backup and possibly app-private PDFs.
+   Treat this as a product/security design first, because encrypting existing
+   PDFs and Room data needs migration, performance and recovery decisions.
+3. **BiometricPrompt app lock / local safe:** optional privacy feature, likely
+   Pro-friendly, that gates app entry or sensitive areas such as saved signature
+   management. Keep it local and avoid making document access dependent on
+   fragile account/cloud state.
+4. **WorkManager expansion:** use background work for thumbnail/cache rebuilds,
+   OCR retries, backup packaging and future compression/cleanup jobs. OCR
+   already uses WorkManager; this would standardize other long-running tasks.
+5. **FileProvider/share polish:** basics are present, but a later QA pass should
+   verify chooser titles, missing-file errors, multi-share behavior, PDF MIME
+   handling and target-app compatibility.
+6. **Language identification for Document Intelligence:** useful once the new
+   analyzer exists. It can improve templates and keyword weights, but it should
+   not block the rule-based MVP.
+
+Lower priority / later:
+- full encrypted local vault for all PDFs, because it affects storage,
+  performance, backup/restore and support complexity.
+- per-field confidence UI for Smart Naming; keep detailed confidence internal
+  unless users need it.
+
+## Document Intelligence MVP - Phase 1 implemented
+
+Implemented local rule-based Document Intelligence v1:
+- added `documents/domain/intelligence/` with `DocumentAnalyzer`,
+  `DocumentType`, `DocumentEntities`, `DocumentAnalysisResult` and
+  `ConfidenceBreakdown`.
+- added intelligence components: `TextCleaner`, `DocumentTypeClassifier`,
+  `DocumentEntityExtractor`, `DocumentNameGenerator` and `ConfidenceScorer`.
+- `OcrWorker` now uses `DocumentAnalyzer` instead of the old
+  `DocumentClassifier.suggestName()` path.
+- no DB migration: the worker still persists only existing `category` and
+  `suggestedName` fields through `updateSmartMetadata`.
+- new internal document types such as insurance/official letter remain mapped
+  to existing compatible category keys for Phase 1.
+- suggested names use human-readable spaces rather than underscores.
+- added unit tests under `documents/domain/intelligence`.
+
+Integration detail:
+- `OcrWorker` keeps the normalized single-line OCR text for storage, but passes
+  the original OCR text with line breaks into `DocumentAnalyzer` so line
+  weighting and issuer extraction can use document structure.
+
+Verification:
+- targeted Document Intelligence tests passed:
+  `.\gradlew.bat :app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.documents.domain.intelligence.*" --console=plain`
+- `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
+
+## Document Intelligence Phase 2 - persisted analysis implemented
+
+Implemented persisted analysis metadata and post-scan insight UI:
+- Room DB bumped to version 8 with `MIGRATION_7_8`.
+- `documents` now stores `analysisType`, `analysisIssuer`, `analysisDate` and
+  `analysisConfidence`.
+- `DocumentItem`, `DocumentEntity`, mappers, DAO, repository interface and
+  repository implementation carry the new analysis fields.
+- `OcrWorker` now persists full analysis metadata through
+  `updateDocumentAnalysis`, while keeping `category` compatible with existing
+  UI/folder behavior.
+- `analysisType` stores stable `DocumentType.name` values such as `INVOICE` or
+  `INSURANCE`, so UI can display richer labels even when the persisted category
+  remains `other`.
+- Added `documents/ui/intelligence/AnalysisSummaryUi` with confidence thresholds:
+  below 0.4 hidden, 0.4-0.7 possible suggestion, 0.7+ detected.
+- `SmartHintRow` in `PostScanReviewScreen` can now show compact summaries such
+  as issuer + type + date.
+- Added analysis summary/type strings across all supported locale files.
+
+Important fix:
+- `MIGRATION_7_8` must be registered in `DatabaseModule.provideAppDatabase`.
+  It was added to the Room `addMigrations(...)` list after review, so existing
+  v7 installs can migrate to v8.
+
+Verification:
+- `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
+- `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
+
+Phase 2 closure follow-up:
+- Refactored `AnalysisSummaryUi` so confidence threshold/parts logic is covered
+  by a pure `buildSummary(...)` function while Compose-only string lookup stays
+  inside `rememberSummary`.
+- Added `AnalysisSummaryUiTest` for hidden/possible/detected confidence
+  thresholds and missing fields.
+- Added `DocumentMappersTest` to verify `analysisType`, `analysisIssuer`,
+  `analysisDate` and `analysisConfidence` round-trip through domain/entity
+  mapper extensions.
+- Verified again with full unit tests and Kotlin compile:
+  `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
+  `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.

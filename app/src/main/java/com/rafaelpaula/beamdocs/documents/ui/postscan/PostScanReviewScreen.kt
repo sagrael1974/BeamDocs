@@ -297,6 +297,8 @@ private fun PostScanReviewContent(
         suggestedFolderName != null &&
         !suggestedFolderExists
 
+    val analysisSummary = com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi.rememberSummary(document)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -358,6 +360,7 @@ private fun PostScanReviewContent(
             suggestedName = suggestedName,
             proposedFolderName = proposedFolderName,
             categoryLabelRes = document.categoryLabel,
+            analysisSummary = analysisSummary,
             canUndoAutoPrefill = canUndoAutoPrefill,
             autoPrefilledFolder = autoPrefilledFolder,
             canCreateSuggestedFolder = canCreateSuggestedFolder,

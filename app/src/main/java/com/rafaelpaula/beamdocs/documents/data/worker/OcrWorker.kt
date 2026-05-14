@@ -6,8 +6,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.classifier.DocumentClassifier
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalyzer
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import timber.log.Timber
@@ -18,7 +18,7 @@ class OcrWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val repository: DocumentsRepository,
     private val ocrManager: OcrManager,
-    private val classifier: DocumentClassifier
+    private val analyzer: DocumentAnalyzer
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -43,14 +43,21 @@ class OcrWorker @AssistedInject constructor(
                     return Result.success()
                 }
                 
-                // Run Intelligent Classification
-                val category = classifier.classify(normalizedText)
-                val suggestedName = classifier.suggestName(category, text)
+                // Run Intelligent Classification (V2)
+                val analysis = analyzer.analyze(text, document.createdAt)
                 
                 repository.updateOcrStatus(documentId, normalizedText, OcrStatus.DONE)
-                repository.updateSmartMetadata(documentId, category, suggestedName)
+                repository.updateDocumentAnalysis(
+                    id = documentId,
+                    category = analysis.documentType.categoryKey,
+                    suggestedName = analysis.suggestedName,
+                    analysisType = analysis.documentType.name,
+                    analysisIssuer = analysis.entities.issuer,
+                    analysisDate = analysis.entities.date,
+                    analysisConfidence = analysis.confidence.overall
+                )
                 
-                Timber.d("OcrWorker: OCR & Classification completed for ID $documentId. Category: $category")
+                Timber.d("OcrWorker: Intelligence analysis completed for ID $documentId. Category: ${analysis.documentType.categoryKey}, Name: ${analysis.suggestedName}")
                 return Result.success()
             } else {
                 repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)

@@ -138,4 +138,24 @@ class DocumentsRepositoryImpl @Inject constructor(
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) {
         dao.updateSmartMetadata(id, category, suggestedName)
     }
+
+    override suspend fun updateDocumentAnalysis(
+        id: Long,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?
+    ) {
+        dao.updateDocumentAnalysis(
+            id = id,
+            category = category,
+            suggestedName = suggestedName,
+            analysisType = analysisType,
+            analysisIssuer = analysisIssuer,
+            analysisDate = analysisDate,
+            analysisConfidence = analysisConfidence
+        )
+    }
 }

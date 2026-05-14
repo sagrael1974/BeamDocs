@@ -19,5 +19,9 @@ data class DocumentEntity(
     val suggestedName: String? = null,
     val requiresSignature: Boolean = false,
     val signatureSourceDocumentId: Long? = null,
-    val sourceType: String = "scan"
+    val sourceType: String = "scan",
+    val analysisType: String? = null,
+    val analysisIssuer: String? = null,
+    val analysisDate: String? = null,
+    val analysisConfidence: Float? = null
 )

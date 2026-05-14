@@ -385,4 +385,20 @@
     <string name="clear_search">Zoekopdracht wissen</string>
     <string name="ocr_search_pro_hint">Zoeken in OCR-tekst is beschikbaar in Pro.</string>
     <string name="signature_signed_copy_success">Document ondertekend en als kopie opgeslagen.</string>
+
+    <!-- Analysis Summary -->
+    <string name="analysis_detected_prefix">Gedetecteerd</string>
+    <string name="analysis_possible_prefix">Mogelijke suggestie</string>
+    <string name="analysis_type_invoice">factuur</string>
+    <string name="analysis_type_receipt">bon</string>
+    <string name="analysis_type_contract">contract</string>
+    <string name="analysis_type_insurance">verzekering</string>
+    <string name="analysis_type_official_letter">officiële brief</string>
+    <string name="analysis_type_medical">medisch document</string>
+    <string name="analysis_type_bank">bankafschrift</string>
+    <string name="analysis_type_tax">fiscaal document</string>
+    <string name="analysis_type_car">voertuigdocument</string>
+    <string name="analysis_type_work">werkdocument</string>
+    <string name="analysis_type_note">notitie</string>
+    <string name="analysis_type_other">document</string>
 </resources>

@@ -32,4 +32,13 @@ interface DocumentsRepository {
     fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>>
     suspend fun getDocumentCountByFolder(folderId: Long): Int
     suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)
+    suspend fun updateDocumentAnalysis(
+        id: Long,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?
+    )
 }

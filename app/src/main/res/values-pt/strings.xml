@@ -385,4 +385,20 @@
     <string name="clear_search">Limpar pesquisa</string>
     <string name="ocr_search_pro_hint">A pesquisa no texto OCR está disponível no Pro.</string>
     <string name="signature_signed_copy_success">Documento assinado e guardado como cópia.</string>
+
+    <!-- Analysis Summary -->
+    <string name="analysis_detected_prefix">Detetado</string>
+    <string name="analysis_possible_prefix">Sugestão possível</string>
+    <string name="analysis_type_invoice">fatura</string>
+    <string name="analysis_type_receipt">recibo</string>
+    <string name="analysis_type_contract">contrato</string>
+    <string name="analysis_type_insurance">seguro</string>
+    <string name="analysis_type_official_letter">carta oficial</string>
+    <string name="analysis_type_medical">documento médico</string>
+    <string name="analysis_type_bank">documento bancário</string>
+    <string name="analysis_type_tax">documento fiscal</string>
+    <string name="analysis_type_car">documento de veículo</string>
+    <string name="analysis_type_work">documento de trabalho</string>
+    <string name="analysis_type_note">nota</string>
+    <string name="analysis_type_other">documento</string>
 </resources>

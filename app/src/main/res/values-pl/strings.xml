@@ -403,4 +403,20 @@
     <string name="clear_search">Wyczyść wyszukiwanie</string>
     <string name="ocr_search_pro_hint">Wyszukiwanie w treści OCR jest dostępne w Pro.</string>
     <string name="signature_signed_copy_success">Dokument podpisany i zapisany jako kopia.</string>
+
+    <!-- Analysis Summary -->
+    <string name="analysis_detected_prefix">Rozpoznano</string>
+    <string name="analysis_possible_prefix">Możliwa sugestia</string>
+    <string name="analysis_type_invoice">faktura</string>
+    <string name="analysis_type_receipt">paragon</string>
+    <string name="analysis_type_contract">umowa</string>
+    <string name="analysis_type_insurance">ubezpieczenie</string>
+    <string name="analysis_type_official_letter">pismo urzędowe</string>
+    <string name="analysis_type_medical">dokument medyczny</string>
+    <string name="analysis_type_bank">dokument bankowy</string>
+    <string name="analysis_type_tax">dokument podatkowy</string>
+    <string name="analysis_type_car">dokument pojazdu</string>
+    <string name="analysis_type_work">dokument pracowniczy</string>
+    <string name="analysis_type_note">notatka</string>
+    <string name="analysis_type_other">dokument</string>
 </resources>

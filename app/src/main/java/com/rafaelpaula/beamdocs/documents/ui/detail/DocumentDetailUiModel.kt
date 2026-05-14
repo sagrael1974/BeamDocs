@@ -28,7 +28,11 @@ data class DocumentDetailUiModel(
     val preferredFolderName: String? = null,
     val isSignedCopy: Boolean = false,
     val requiresSignature: Boolean = false,
-    val sourceType: String = "scan"
+    val sourceType: String = "scan",
+    val analysisType: String? = null,
+    val analysisIssuer: String? = null,
+    val analysisDate: String? = null,
+    val analysisConfidence: Float? = null
 )
 
 private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
@@ -57,7 +61,11 @@ fun DocumentItem.toDetailUiModel(
         || fileName.contains(" - podpisane", ignoreCase = true)
         || fileName.contains(" - signiert", ignoreCase = true),
     requiresSignature = requiresSignature,
-    sourceType = sourceType
+    sourceType = sourceType,
+    analysisType = analysisType,
+    analysisIssuer = analysisIssuer,
+    analysisDate = analysisDate,
+    analysisConfidence = analysisConfidence
 )
 
 private fun getCategoryLabel(key: String?): Int? {

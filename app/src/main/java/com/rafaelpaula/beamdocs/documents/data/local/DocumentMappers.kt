@@ -16,7 +16,11 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     suggestedName = suggestedName,
     requiresSignature = requiresSignature,
     signatureSourceDocumentId = signatureSourceDocumentId,
-    sourceType = sourceType
+    sourceType = sourceType,
+    analysisType = analysisType,
+    analysisIssuer = analysisIssuer,
+    analysisDate = analysisDate,
+    analysisConfidence = analysisConfidence
 )
 
 fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
@@ -33,5 +37,9 @@ fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     suggestedName = suggestedName,
     requiresSignature = requiresSignature,
     signatureSourceDocumentId = signatureSourceDocumentId,
-    sourceType = sourceType
+    sourceType = sourceType,
+    analysisType = analysisType,
+    analysisIssuer = analysisIssuer,
+    analysisDate = analysisDate,
+    analysisConfidence = analysisConfidence
 )

@@ -8,7 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [DocumentEntity::class, FolderEntity::class, FolderPreferenceEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -86,6 +86,15 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE documents ADD COLUMN requiresSignature INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE documents ADD COLUMN signatureSourceDocumentId INTEGER DEFAULT NULL")
                 db.execSQL("ALTER TABLE documents ADD COLUMN sourceType TEXT NOT NULL DEFAULT 'scan'")
+            }
+        }
+
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE documents ADD COLUMN analysisType TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE documents ADD COLUMN analysisIssuer TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE documents ADD COLUMN analysisDate TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE documents ADD COLUMN analysisConfidence REAL DEFAULT NULL")
             }
         }
     }

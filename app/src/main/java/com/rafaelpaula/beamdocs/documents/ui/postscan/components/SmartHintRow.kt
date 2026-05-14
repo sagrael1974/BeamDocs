@@ -9,6 +9,8 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.smart.SmartHintSurface
 
+import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUiModel
+
 @Composable
 internal fun SmartHintRow(
     isPro: Boolean,
@@ -16,6 +18,7 @@ internal fun SmartHintRow(
     suggestedName: String?,
     proposedFolderName: String?,
     categoryLabelRes: Int?,
+    analysisSummary: AnalysisSummaryUiModel?,
     canUndoAutoPrefill: Boolean,
     autoPrefilledFolder: Boolean,
     canCreateSuggestedFolder: Boolean,
@@ -26,6 +29,15 @@ internal fun SmartHintRow(
     val ocrReady = ocrStatus == OcrStatus.DONE
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        analysisSummary?.let { summary ->
+            SmartHintSurface(
+                primaryText = stringResource(summary.prefixRes) + ": " + summary.parts.joinToString(" · "),
+                secondaryText = null,
+                actionLabel = null,
+                onAction = null
+            )
+        }
+
         when {
             canUndoAutoPrefill && suggestedName != null -> SmartHintSurface(
                 primaryText = stringResource(R.string.smart_auto_prefill_title),
