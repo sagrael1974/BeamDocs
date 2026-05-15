@@ -18,7 +18,7 @@ interface FolderDao {
     suspend fun updateFolder(folder: FolderEntity)
     
     @Query("SELECT * FROM folders WHERE id = :id")
-    suspend fun getFolderById(id: Long): FolderEntity?
+    suspend fun findFolderById(id: Long): FolderEntity?
 
     @Query("SELECT COUNT(*) FROM folders WHERE LOWER(name) = LOWER(:name)")
     suspend fun countByNameIgnoreCase(name: String): Int

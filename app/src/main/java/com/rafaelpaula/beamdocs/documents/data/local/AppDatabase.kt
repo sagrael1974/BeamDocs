@@ -7,8 +7,13 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DocumentEntity::class, FolderEntity::class, FolderPreferenceEntity::class],
-    version = 8,
+    entities = [
+        DocumentEntity::class,
+        FolderEntity::class,
+        FolderPreferenceEntity::class,
+        DocumentCorrectionPreferenceEntity::class
+    ],
+    version = 9,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -16,6 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun documentsDao(): DocumentsDao
     abstract fun folderDao(): FolderDao
     abstract fun folderPreferenceDao(): FolderPreferenceDao
+    abstract fun documentCorrectionPreferenceDao(): DocumentCorrectionPreferenceDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -95,6 +101,27 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE documents ADD COLUMN analysisIssuer TEXT DEFAULT NULL")
                 db.execSQL("ALTER TABLE documents ADD COLUMN analysisDate TEXT DEFAULT NULL")
                 db.execSQL("ALTER TABLE documents ADD COLUMN analysisConfidence REAL DEFAULT NULL")
+            }
+        }
+
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `document_correction_preferences` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `analysisType` TEXT NOT NULL,
+                        `normalizedIssuerKey` TEXT NOT NULL,
+                        `normalizedTitleKey` TEXT NOT NULL,
+                        `folderId` INTEGER NOT NULL,
+                        `count` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `lastUsedAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`folderId`) REFERENCES `folders`(`id`) ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_document_correction_preferences_analysisType_normalizedIssuerKey_normalizedTitleKey_folderId` ON `document_correction_preferences` (`analysisType`, `normalizedIssuerKey`, `normalizedTitleKey`, `folderId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_preferences_analysisType` ON `document_correction_preferences` (`analysisType`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_preferences_folderId` ON `document_correction_preferences` (`folderId`)")
             }
         }
     }

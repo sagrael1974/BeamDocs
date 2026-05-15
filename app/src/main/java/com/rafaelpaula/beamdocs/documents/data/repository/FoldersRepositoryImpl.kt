@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -78,7 +79,7 @@ class FoldersRepositoryImpl @Inject constructor(
             throw FolderException.FolderNameTooLong(MAX_FOLDER_NAME_LENGTH)
         }
 
-        val folder = folderDao.getFolderById(id) ?: return
+        val folder = folderDao.findFolderById(id) ?: return
         if (folderDao.countByNameIgnoreCaseExcludingId(normalizedName, id) > 0) {
             throw FolderException.FolderAlreadyExists(normalizedName)
         }
@@ -90,7 +91,7 @@ class FoldersRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getFolderById(id: Long): FolderItem? =
-        folderDao.getFolderById(id)?.toDomain()
+        folderDao.findFolderById(id)?.toDomain()
 
     override suspend fun recordFolderPreference(category: String?, folderId: Long?) {
         val normalizedCategory = category?.trim()?.takeIf { it.isNotBlank() } ?: return
@@ -119,14 +120,9 @@ class FoldersRepositoryImpl @Inject constructor(
             minLastUsedAt = minLastUsedAt
         ) ?: return null
 
-        return folderDao.getFolderById(preference.folderId)?.toDomain()
+        return folderDao.findFolderById(preference.folderId)?.toDomain()
     }
 
-    private fun FolderEntity.toDomain() = FolderItem(
-        id = id,
-        name = name,
-        createdAt = createdAt
-    )
 
     private companion object {
         const val PREFERENCE_MIN_COUNT = 1

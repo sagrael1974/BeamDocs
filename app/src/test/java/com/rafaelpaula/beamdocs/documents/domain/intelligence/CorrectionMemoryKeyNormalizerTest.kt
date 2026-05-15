@@ -1,0 +1,43 @@
+package com.rafaelpaula.beamdocs.documents.domain.intelligence
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class CorrectionMemoryKeyNormalizerTest {
+
+    @Test
+    fun `normalizeIssuer - trims and uppercases`() {
+        assertEquals("GOOG", CorrectionMemoryKeyNormalizer.normalizeIssuer(" goog "))
+    }
+
+    @Test
+    fun `normalizeIssuer - removes diacritics`() {
+        assertEquals("LODZ", CorrectionMemoryKeyNormalizer.normalizeIssuer("Łódź"))
+    }
+
+    @Test
+    fun `normalizeIssuer - removes common suffixes`() {
+        assertEquals("ORANGE", CorrectionMemoryKeyNormalizer.normalizeIssuer("Orange sp. z o.o."))
+        assertEquals("ORANGE", CorrectionMemoryKeyNormalizer.normalizeIssuer("Orange SP Z O O"))
+        assertEquals("APPLE", CorrectionMemoryKeyNormalizer.normalizeIssuer("Apple S.A."))
+        assertEquals("MBANK", CorrectionMemoryKeyNormalizer.normalizeIssuer("mBank S.A."))
+    }
+
+    @Test
+    fun `normalizeIssuer - handles special aliases`() {
+        assertEquals("BNP PARIBAS", CorrectionMemoryKeyNormalizer.normalizeIssuer("BNP PARIBAS BANK POLSKA S.A."))
+        assertEquals("PANDA MED", CorrectionMemoryKeyNormalizer.normalizeIssuer("Panda Med sp. z o.o."))
+    }
+
+    @Test
+    fun `normalizeIssuer - returns NO_ISSUER_KEY for empty or blank`() {
+        assertEquals(NO_ISSUER_KEY, CorrectionMemoryKeyNormalizer.normalizeIssuer(""))
+        assertEquals(NO_ISSUER_KEY, CorrectionMemoryKeyNormalizer.normalizeIssuer("   "))
+        assertEquals(NO_ISSUER_KEY, CorrectionMemoryKeyNormalizer.normalizeIssuer(null))
+    }
+
+    @Test
+    fun `normalizeIssuer - removes special characters`() {
+        assertEquals("XYZ 123", CorrectionMemoryKeyNormalizer.normalizeIssuer("XYZ-123!"))
+    }
+}

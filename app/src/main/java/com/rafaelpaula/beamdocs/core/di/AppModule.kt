@@ -6,10 +6,13 @@ import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import dagger.Binds
 import dagger.Module
@@ -37,7 +40,8 @@ object DatabaseModule {
             AppDatabase.MIGRATION_4_5,
             AppDatabase.MIGRATION_5_6,
             AppDatabase.MIGRATION_6_7,
-            AppDatabase.MIGRATION_7_8
+            AppDatabase.MIGRATION_7_8,
+            AppDatabase.MIGRATION_8_9
         ).build()
 
     @Provides
@@ -48,6 +52,10 @@ object DatabaseModule {
 
     @Provides
     fun provideFolderPreferenceDao(db: AppDatabase): FolderPreferenceDao = db.folderPreferenceDao()
+
+    @Provides
+    fun provideDocumentCorrectionPreferenceDao(db: AppDatabase): DocumentCorrectionPreferenceDao =
+        db.documentCorrectionPreferenceDao()
 
     @Provides
     @Singleton
@@ -76,6 +84,12 @@ abstract class RepositoryModule {
     abstract fun bindFoldersRepository(
         impl: FoldersRepositoryImpl
     ): FoldersRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCorrectionMemoryRepository(
+        impl: CorrectionMemoryRepositoryImpl
+    ): CorrectionMemoryRepository
 
     @Binds
     @Singleton

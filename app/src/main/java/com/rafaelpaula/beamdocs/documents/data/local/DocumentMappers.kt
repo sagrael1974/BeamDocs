@@ -43,3 +43,17 @@ fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     analysisDate = analysisDate,
     analysisConfidence = analysisConfidence
 )
+
+fun FolderEntity.toDomain(): com.rafaelpaula.beamdocs.documents.domain.model.FolderItem =
+    com.rafaelpaula.beamdocs.documents.domain.model.FolderItem(
+        id = id,
+        name = name,
+        createdAt = createdAt
+    )
+
+fun com.rafaelpaula.beamdocs.documents.domain.model.FolderItem.toEntity(): FolderEntity =
+    FolderEntity(
+        id = id,
+        name = name,
+        createdAt = createdAt
+    )

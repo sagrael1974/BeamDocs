@@ -40,7 +40,8 @@ class DocumentDetailViewModel @Inject constructor(
     settingsRepository: SettingsRepository,
     purchaseManager: PurchaseManager,
     private val analytics: AnalyticsTracker,
-    private val errorTracker: ErrorTracker
+    private val errorTracker: ErrorTracker,
+    private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DocumentDetailUiState>(DocumentDetailUiState.Loading)
@@ -71,9 +72,13 @@ class DocumentDetailViewModel @Inject constructor(
                 _uiState.value = DocumentDetailUiState.FileNotFound
                 return@launch
             }
-            val preferredFolderName = doc.category
-                ?.let { foldersRepository.getPreferredFolderForCategory(it) }
-                ?.name
+            val preferredFolder = correctionMemoryRepository.getPreferredFolderForAnalysis(
+                analysisType = doc.analysisType,
+                issuer = doc.analysisIssuer,
+                confidence = doc.analysisConfidence
+            ) ?: doc.category?.let { foldersRepository.getPreferredFolderForCategory(it) }
+
+            val preferredFolderName = preferredFolder?.name
                 ?: doc.category?.let { findExistingCategoryFolderName(it) }
             val folderName = doc.folderId
                 ?.let { foldersRepository.getFolderById(it) }
@@ -205,6 +210,15 @@ class DocumentDetailViewModel @Inject constructor(
                 repository.updateSmartMetadata(doc.id, category, null)
                 repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
                 foldersRepository.recordFolderPreference(category, targetFolderId)
+
+                // Record correction memory (Explicit user action: Apply)
+                correctionMemoryRepository.recordFolderCorrection(
+                    analysisType = doc.analysisType,
+                    issuer = doc.analysisIssuer,
+                    folderId = targetFolderId,
+                    confidence = doc.analysisConfidence
+                )
+
                 loadDocument(doc.id)
                 _events.send(DocumentDetailEvent.SmartSuggestionApplied)
             } catch (e: Exception) {
@@ -245,6 +259,15 @@ class DocumentDetailViewModel @Inject constructor(
                 repository.moveDocumentsToFolder(listOf(doc.id), effectiveFolderId)
                 repository.updateRequiresSignature(doc.id, requiresSignature)
                 foldersRepository.recordFolderPreference(doc.category, effectiveFolderId)
+
+                // Record correction memory (Explicit user action: Save)
+                correctionMemoryRepository.recordFolderCorrection(
+                    analysisType = doc.analysisType,
+                    issuer = doc.analysisIssuer,
+                    folderId = effectiveFolderId,
+                    confidence = doc.analysisConfidence
+                )
+
                 if (signNow) {
                     if (canUsePdfSignatures()) {
                         _events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
@@ -291,6 +314,15 @@ class DocumentDetailViewModel @Inject constructor(
             try {
                 repository.moveDocumentsToFolder(listOf(doc.id), folderId)
                 foldersRepository.recordFolderPreference(doc.category, folderId)
+
+                // Record correction memory (Explicit user action: Move)
+                correctionMemoryRepository.recordFolderCorrection(
+                    analysisType = doc.analysisType,
+                    issuer = doc.analysisIssuer,
+                    folderId = folderId,
+                    confidence = doc.analysisConfidence
+                )
+
                 loadDocument(doc.id)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "detail_move_to_folder_failed")

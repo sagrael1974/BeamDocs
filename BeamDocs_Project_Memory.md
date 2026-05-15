@@ -2,6 +2,57 @@
 
 Last updated: 2026-05-15
 
+Roadmap note:
+- The practical sequencing plan now lives in `BeamDocs_Roadmap.md`.
+- Use memory for context and decisions; use the roadmap for implementation
+  order after Document Intelligence V3/V4 planning.
+
+Resolved V4 review follow-ups:
+- Added Local Correction Memory repository coverage for normalized writes,
+  repeated corrections relying on DAO upsert, `count >= 2` lookup threshold,
+  ranked DAO lookup usage, skip rules, and defensive folder lookup.
+- Fixed dependency direction: `NO_ISSUER_KEY` / `NO_TITLE_KEY` now live with
+  `CorrectionMemoryKeyNormalizer` in domain, while Room data code depends on the
+  domain constants.
+- PostScanReview Save is treated as explicit user confirmation for Correction
+  Memory, including when an auto-prefilled suggestion is visible. Learning is
+  still gated by analysis type, issuer, folder and confidence skip rules.
+- Latest V4 verification run on 2026-05-15:
+  `.\gradlew.bat --no-daemon :app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryKeyNormalizerTest" --tests "com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImplTest" --console=plain` passed.
+  `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
+  `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
+
+Temporary Phase 3 design audit notes (remove or move to roadmap after design pass):
+- Device QA was run on `7280e13d` using the Test Android Apps workflow.
+- Home empty state currently feels too much like a landing page and not enough
+  like the main document desk. The hero is very large, CTA sits low, and the
+  secondary `Add document from gallery` button can be partially cut off at the
+  bottom of the viewport.
+- Search icon on the empty home screen did not visibly open a search state. If
+  search is not useful with no documents, hide/disable it or show a clear empty
+  search experience.
+- Scanner entry goes straight into the ML Kit scanner. Auto-capture was
+  aggressive during QA and quickly captured several unintended pages. Consider
+  making manual capture the default, adding a pre-scan source/mode choice, or
+  making auto mode easier to understand/control.
+- Scanner discard flow exists and works, but the external ML Kit flow can feel
+  hard to escape once auto-capture starts. Treat scanner-entry behavior as a
+  Phase 3 UX priority.
+- Settings screen direction is good: section hierarchy, icons and bottom sheets
+  are solid. Polish pass should mainly tune spacing, row density and consistency.
+- Theme and language bottom sheets look good overall and should remain sheet
+  based; verify long German labels during the design pass.
+- Paywall is functional but dense. Current headline over-focuses on multi-page
+  PDF. Rework the narrative around the whole Pro bundle: Smart Organization,
+  signatures, unlimited usage, local/privacy value, and future backup/export.
+- Paywall entry context works for signatures (`Local PDF signing` source), but
+  headline/subcopy should adapt more strongly to the entry point.
+- Signature entry for Free users correctly routes to paywall. Keep this behavior
+  and improve the paywall story before adding more signature UI polish.
+- Next recommended Phase 3 order after V4: Home/List redesign, scanner entry
+  behavior, paywall narrative, settings spacing, then post-scan/detail once
+  there are real documents or seeded data to inspect.
+
 ## What BeamDocs Is
 
 BeamDocs is a private, local-first Android PDF scanner for everyday documents:
