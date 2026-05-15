@@ -14,6 +14,8 @@ class DocumentClassifier @Inject constructor() {
         const val KEY_RECEIPT = "receipt"
         const val KEY_TAX = "tax"
         const val KEY_NOTE = "note"
+        const val KEY_MEDICAL = "medical"
+        const val KEY_BANK = "bank"
         const val KEY_OTHER = "other"
 
         private val KEYWORDS_INVOICE = listOf("faktura", "invoice", "rechnung", "vat", "tax id", "nip")
@@ -25,6 +27,15 @@ class DocumentClassifier @Inject constructor() {
         )
         private val KEYWORDS_TAX = listOf("podat", "tax", "steuer", "urzad skarbowy", "finanzamt", "tax office")
         private val KEYWORDS_NOTE = listOf("notatka", "note", "notiz")
+        private val KEYWORDS_MEDICAL = listOf(
+            "karta wizyty", "pacjent", "lekarz", "wywiad", "badanie",
+            "rozpoznanie", "zalecenia", "przychodnia", "poradnia",
+            "klinika", "medical", "arzt", "patient"
+        )
+        private val KEYWORDS_BANK = listOf(
+            "bank", "bnp paribas", "dyspozycja wkladow", "wypadek smierci",
+            "rachunku bankowego", "posiadacz rachunku", "bankowa", "iban"
+        )
 
         private const val MAX_SUGGESTED_NAME_LENGTH = 72
 
@@ -41,6 +52,8 @@ class DocumentClassifier @Inject constructor() {
         val normalizedText = normalizeForMatching(ocrText)
 
         return when {
+            KEYWORDS_MEDICAL.any { normalizedText.contains(it) } -> KEY_MEDICAL
+            KEYWORDS_BANK.any { normalizedText.contains(it) } -> KEY_BANK
             KEYWORDS_INVOICE.any { normalizedText.contains(it) } -> KEY_INVOICE
             KEYWORDS_CONTRACT.any { normalizedText.contains(it) } -> KEY_CONTRACT
             KEYWORDS_RECEIPT.any { normalizedText.contains(it) } -> KEY_RECEIPT
@@ -80,6 +93,8 @@ class DocumentClassifier @Inject constructor() {
         KEY_RECEIPT  -> "Receipt"
         KEY_TAX      -> "Tax"
         KEY_NOTE     -> "Note"
+        KEY_MEDICAL  -> "Medical"
+        KEY_BANK     -> "Bank"
         else         -> "Document"
     }
 

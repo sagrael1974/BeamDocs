@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentTypeClassifier
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import javax.inject.Inject
+import timber.log.Timber
 
 /**
  * Orchestrates the Document Intelligence pipeline.
@@ -24,6 +25,16 @@ class DocumentAnalyzer @Inject constructor(
         
         // 2. Classify document type
         val typeResult = typeClassifier.classify(text)
+        
+        Timber.d(
+            "Document Intelligence: type=%s score=%.2f second=%s/%.2f confidence=%.2f evidence=%s",
+            typeResult.type,
+            typeResult.score,
+            typeResult.secondBestType?.name ?: "none",
+            typeResult.secondBestScore,
+            typeResult.confidence,
+            typeResult.evidenceSummary()
+        )
         
         // 3. Extract entities
         val entities = entityExtractor.extract(text, typeResult.type)

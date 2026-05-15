@@ -1,51 +1,191 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceItem
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceType
 import javax.inject.Inject
 
 class DocumentTypeClassifier @Inject constructor() {
     
     companion object {
-        private val KEYWORDS_INVOICE = listOf("faktura", "invoice", "rechnung", "vat", "tax id", "nip")
-        private val KEYWORDS_CONTRACT = listOf("umowa", "contract", "agreement", "stipulation", "vertrag")
-        private val KEYWORDS_RECEIPT = listOf(
-            "rachunek", "receipt", "paragon", "quittung", "beleg", "total", "suma",
-            "oplata", "oplaty", "total amount", "gesamtbetrag", "do zaplaty"
+        private const val MIN_CLASSIFICATION_SCORE = 3.0f
+
+        private val IGNORED_PHRASES = listOf(
+            "dane posiadacza", "adres zamieszkania", "data urodzenia",
+            "postanowienia", "oswiadczam", "dane pacjenta", "adres pacjenta"
         )
-        private val KEYWORDS_TAX = listOf("podat", "tax", "steuer", "urzad skarbowy", "finanzamt")
-        private val KEYWORDS_INSURANCE = listOf("versicherung", "ubezpieczenie", "polisa", "insurance", "policy")
-        private val KEYWORDS_NOTE = listOf("notatka", "note", "notiz")
+
+        private val WEIGHTED_RULES = listOf(
+            // Invoices
+            WeightedRule(DocumentType.INVOICE, EvidenceType.PHRASE, "faktura vat", 4.0f, "Direct invoice mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "faktura", 2.0f, "Invoice mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "invoice", 2.0f, "English invoice mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "rechnung", 2.0f, "German invoice mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "nip", 3.0f, "Polish tax ID"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "tax id", 3.0f, "Tax ID mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "vat", 2.0f, "VAT mention"),
+
+            // Receipts
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "paragon", 4.0f, "Direct receipt mention"),
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "rachunek", 1.0f, "Generic bill mention"),
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "suma", 1.0f, "Total mention"),
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "total", 1.0f, "Total mention"),
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "do zaplaty", 2.0f, "Payment due mention"),
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "beleg", 1.0f, "German receipt mention"),
+
+            // Medical
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.PHRASE, "karta wizyty", 5.0f, "Visit card mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.ISSUER_MATCH, "panda med", 8.0f, "Specific medical entity"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "pacjent", 2.0f, "Patient mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "lekarz", 3.0f, "Doctor mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "przychodnia", 3.0f, "Clinic mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "szpital", 3.0f, "Hospital mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "badanie", 2.0f, "Examination mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "rozpoznanie", 2.0f, "Diagnosis mention"),
+
+            // Bank
+            WeightedRule(DocumentType.BANK, EvidenceType.PHRASE, "dyspozycja wkladow", 6.0f, "Bank disposition mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.REGEX, "rachunk.*bankow", 4.0f, "Bank account mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "bnp paribas", 8.0f, "Specific bank entity"),
+            WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "bank", 2.0f, "Bank mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "konto", 2.0f, "Account mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "iban", 3.0f, "IBAN mention"),
+
+            // Housing Fees
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.PHRASE, "miesieczny wymiar oplat", 7.0f, "Housing fees statement"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.ISSUER_MATCH, "biuro obslugi nieruchomosci", 6.0f, "Housing service mention"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.PHRASE, "zawiadomienie o wysokosci oplat", 6.0f, "Fee notice mention"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "wspolnota", 5.0f, "Housing community mention"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "fundusz remontowy", 4.0f, "Renovation fund mention"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "czynsz", 3.0f, "Rent mention"),
+
+            // Contracts
+            WeightedRule(DocumentType.CONTRACT, EvidenceType.KEYWORD, "umowa", 4.0f, "Polish contract mention"),
+            WeightedRule(DocumentType.CONTRACT, EvidenceType.KEYWORD, "contract", 4.0f, "English contract mention"),
+            WeightedRule(DocumentType.CONTRACT, EvidenceType.KEYWORD, "vertrag", 4.0f, "German contract mention"),
+
+            // Insurance
+            WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "ubezpieczenie", 4.0f, "Insurance mention"),
+            WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "polisa", 4.0f, "Policy mention"),
+            WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "versicherung", 4.0f, "German insurance mention"),
+
+            // Tax
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "urzad skarbowy", 5.0f, "Tax office mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "steuer", 3.0f, "German tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "podatek", 3.0f, "Polish tax mention"),
+            
+            // Note
+            WeightedRule(DocumentType.NOTE, EvidenceType.KEYWORD, "notatka", 4.0f, "Polish note mention"),
+            WeightedRule(DocumentType.NOTE, EvidenceType.KEYWORD, "note", 2.0f, "English note mention"),
+            
+            // Car
+            WeightedRule(DocumentType.CAR, EvidenceType.KEYWORD, "samochod", 3.0f, "Car mention"),
+            WeightedRule(DocumentType.CAR, EvidenceType.KEYWORD, "auto", 2.0f, "Auto mention"),
+            
+            // Work
+            WeightedRule(DocumentType.WORK, EvidenceType.KEYWORD, "zatrudnienie", 4.0f, "Employment mention"),
+            WeightedRule(DocumentType.WORK, EvidenceType.KEYWORD, "pracodawca", 3.0f, "Employer mention")
+        )
     }
+
+    private data class WeightedRule(
+        val documentType: DocumentType,
+        val evidenceType: EvidenceType,
+        val pattern: String,
+        val weight: Float,
+        val reason: String
+    )
 
     data class ClassificationResult(
         val type: DocumentType,
-        val confidence: Float
-    )
+        val confidence: Float,
+        val score: Float = 0f,
+        val secondBestType: DocumentType? = null,
+        val secondBestScore: Float = 0f,
+        val evidence: List<EvidenceItem> = emptyList()
+    ) {
+        fun evidenceSummary(limit: Int = 8): String =
+            evidence.take(limit).joinToString { item ->
+                val typeName = item.documentType?.name ?: "IGNORED"
+                "$typeName:${item.evidenceType}:${item.text}:${item.weight}"
+            }
+    }
 
     fun classify(text: TextCleaner.CleanedText): ClassificationResult {
         val scores = mutableMapOf<DocumentType, Float>()
+        val evidence = mutableListOf<EvidenceItem>()
         
         val lines = text.lines
         val lineCount = lines.size
         
         lines.forEachIndexed { index, line ->
-            val positionWeight = if (index < lineCount * 0.2) 2.0f else 1.0f
+            val positionWeight = if (index < lineCount * 0.25) 1.5f else 1.0f
             
-            if (KEYWORDS_INVOICE.any { line.contains(it) }) scores[DocumentType.INVOICE] = (scores[DocumentType.INVOICE] ?: 0f) + positionWeight
-            if (KEYWORDS_CONTRACT.any { line.contains(it) }) scores[DocumentType.CONTRACT] = (scores[DocumentType.CONTRACT] ?: 0f) + positionWeight
-            if (KEYWORDS_RECEIPT.any { line.contains(it) }) scores[DocumentType.RECEIPT] = (scores[DocumentType.RECEIPT] ?: 0f) + positionWeight
-            if (KEYWORDS_TAX.any { line.contains(it) }) scores[DocumentType.TAX] = (scores[DocumentType.TAX] ?: 0f) + positionWeight
-            if (KEYWORDS_INSURANCE.any { line.contains(it) }) scores[DocumentType.INSURANCE] = (scores[DocumentType.INSURANCE] ?: 0f) + positionWeight
-            if (KEYWORDS_NOTE.any { line.contains(it) }) scores[DocumentType.NOTE] = (scores[DocumentType.NOTE] ?: 0f) + positionWeight
+            // Check ignored phrases first
+            IGNORED_PHRASES.forEach { phrase ->
+                if (line.contains(phrase)) {
+                    evidence.add(EvidenceItem(
+                        documentType = null,
+                        evidenceType = EvidenceType.IGNORED,
+                        text = phrase,
+                        weight = 0f,
+                        reason = "Noise section"
+                    ))
+                }
+            }
+
+            // Check weighted rules
+            WEIGHTED_RULES.forEach { rule ->
+                val isMatch = when (rule.evidenceType) {
+                    EvidenceType.REGEX -> Regex(rule.pattern).containsMatchIn(line)
+                    else -> line.contains(rule.pattern)
+                }
+
+                if (isMatch) {
+                    val finalWeight = rule.weight * positionWeight
+                    scores[rule.documentType] = (scores[rule.documentType] ?: 0f) + finalWeight
+                    evidence.add(EvidenceItem(
+                        documentType = rule.documentType,
+                        evidenceType = rule.evidenceType,
+                        text = rule.pattern,
+                        weight = finalWeight,
+                        reason = rule.reason
+                    ))
+                }
+            }
         }
         
-        val bestEntry = scores.maxByOrNull { it.value }
+        val sortedEntries = scores.entries.sortedByDescending { it.value }
+        val bestEntry = sortedEntries.getOrNull(0)
+        val secondBestEntry = sortedEntries.getOrNull(1)
         
-        return if (bestEntry != null && bestEntry.value >= 1.0f) {
-            val confidence = (bestEntry.value / 4.0f + 0.2f).coerceAtMost(1.0f)
-            ClassificationResult(bestEntry.key, confidence)
-        } else {
-            ClassificationResult(DocumentType.OTHER, 0.1f)
+        val bestScore = bestEntry?.value ?: 0f
+        val secondBestScore = secondBestEntry?.value ?: 0f
+        
+        // Threshold check
+        if (bestEntry == null || bestScore < MIN_CLASSIFICATION_SCORE) {
+            return ClassificationResult(
+                type = DocumentType.OTHER,
+                confidence = 0.1f,
+                score = bestScore,
+                secondBestType = secondBestEntry?.key,
+                secondBestScore = secondBestScore,
+                evidence = evidence
+            )
         }
+
+        // Confidence calculation
+        val base = (bestScore / 12f).coerceAtMost(1f)
+        val ambiguityPenalty = if (secondBestScore > bestScore - 2.0f) 0.75f else 1.0f
+        val confidence = (base * ambiguityPenalty).coerceIn(0.1f, 1.0f)
+
+        return ClassificationResult(
+            type = bestEntry.key,
+            confidence = confidence,
+            score = bestScore,
+            secondBestType = secondBestEntry?.key,
+            secondBestScore = secondBestScore,
+            evidence = evidence
+        )
     }
 }

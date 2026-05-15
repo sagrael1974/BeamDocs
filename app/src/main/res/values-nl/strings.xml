@@ -266,12 +266,16 @@
     <string name="category_receipt">Bon</string>
     <string name="category_tax">Belasting</string>
     <string name="category_note">Notitie</string>
+    <string name="category_medical">Medisch</string>
+    <string name="category_bank">Bank</string>
     <string name="category_other">Overig</string>
     <string name="category_folder_invoice">Facturen</string>
     <string name="category_folder_receipt">Bonnen</string>
     <string name="category_folder_contract">Contracten</string>
     <string name="category_folder_tax">Belasting</string>
     <string name="category_folder_note">Notities</string>
+    <string name="category_folder_medical">Medisch</string>
+    <string name="category_folder_bank">Bank</string>
     <string name="category_folder_other">Overig</string>
     <string name="smart_suggestion_title">BeamDocs heeft dit document voorbereid</string>
     <string name="smart_recognized">Herkend</string>
@@ -399,6 +403,7 @@
     <string name="analysis_type_tax">fiscaal document</string>
     <string name="analysis_type_car">voertuigdocument</string>
     <string name="analysis_type_work">werkdocument</string>
+    <string name="analysis_type_housing_fees">woonlasten</string>
     <string name="analysis_type_note">notitie</string>
     <string name="analysis_type_other">document</string>
 </resources>

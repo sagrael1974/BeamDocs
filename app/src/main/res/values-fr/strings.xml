@@ -266,12 +266,16 @@
     <string name="category_receipt">Reçu</string>
     <string name="category_tax">Impôts</string>
     <string name="category_note">Note</string>
+    <string name="category_medical">Medical</string>
+    <string name="category_bank">Banque</string>
     <string name="category_other">Autre</string>
     <string name="category_folder_invoice">Factures</string>
     <string name="category_folder_receipt">Reçus</string>
     <string name="category_folder_contract">Contrats</string>
     <string name="category_folder_tax">Impôts</string>
     <string name="category_folder_note">Notes</string>
+    <string name="category_folder_medical">Medical</string>
+    <string name="category_folder_bank">Banque</string>
     <string name="category_folder_other">Autres</string>
     <string name="smart_suggestion_title">BeamDocs a préparé ce document</string>
     <string name="smart_recognized">Reconnu</string>
@@ -399,6 +403,7 @@
     <string name="analysis_type_tax">document fiscal</string>
     <string name="analysis_type_car">document de véhicule</string>
     <string name="analysis_type_work">document de travail</string>
+    <string name="analysis_type_housing_fees">charges de logement</string>
     <string name="analysis_type_note">note</string>
     <string name="analysis_type_other">document</string>
 </resources>

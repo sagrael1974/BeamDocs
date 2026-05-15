@@ -199,6 +199,8 @@ internal fun SmartSuggestionEditDialog(
         "contract" to stringResource(R.string.category_contract),
         "tax" to stringResource(R.string.category_tax),
         "note" to stringResource(R.string.category_note),
+        "medical" to stringResource(R.string.category_medical),
+        "bank" to stringResource(R.string.category_bank),
         "other" to stringResource(R.string.category_other)
     )
     val folderOptions = listOf(null to stringResource(R.string.no_folder)) +

@@ -33,6 +33,6 @@ class TextCleaner @Inject constructor() {
     }
 
     private fun normalizeAscii(value: String): String =
-        Normalizer.normalize(value, Normalizer.Form.NFD)
+        Normalizer.normalize(value.replace("ł", "l").replace("Ł", "l"), Normalizer.Form.NFD)
             .replace(Regex("\\p{Mn}+"), "")
 }

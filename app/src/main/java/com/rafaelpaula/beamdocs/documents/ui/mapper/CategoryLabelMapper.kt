@@ -21,6 +21,8 @@ object CategoryLabelMapper {
         DocumentClassifier.KEY_RECEIPT  -> R.string.category_receipt
         DocumentClassifier.KEY_TAX      -> R.string.category_tax
         DocumentClassifier.KEY_NOTE     -> R.string.category_note
+        DocumentClassifier.KEY_MEDICAL  -> R.string.category_medical
+        DocumentClassifier.KEY_BANK     -> R.string.category_bank
         DocumentClassifier.KEY_OTHER    -> R.string.category_other
         else                            -> null
     }
@@ -35,6 +37,8 @@ object CategoryLabelMapper {
         DocumentClassifier.KEY_RECEIPT  -> R.string.category_folder_receipt
         DocumentClassifier.KEY_TAX      -> R.string.category_folder_tax
         DocumentClassifier.KEY_NOTE     -> R.string.category_folder_note
+        DocumentClassifier.KEY_MEDICAL  -> R.string.category_folder_medical
+        DocumentClassifier.KEY_BANK     -> R.string.category_folder_bank
         DocumentClassifier.KEY_OTHER    -> R.string.category_folder_other
         else                            -> null
     }

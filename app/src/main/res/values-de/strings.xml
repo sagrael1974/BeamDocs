@@ -265,12 +265,16 @@
     <string name="category_receipt">Beleg / Quittung</string>
     <string name="category_tax">Steuern</string>
     <string name="category_note">Notiz</string>
+    <string name="category_medical">Medizinisch</string>
+    <string name="category_bank">Bank</string>
     <string name="category_other">Sonstiges</string>
     <string name="category_folder_invoice">Rechnungen</string>
     <string name="category_folder_receipt">Belege</string>
     <string name="category_folder_contract">Vertr&#228;ge</string>
     <string name="category_folder_tax">Steuern</string>
     <string name="category_folder_note">Notizen</string>
+    <string name="category_folder_medical">Gesundheit</string>
+    <string name="category_folder_bank">Bankunterlagen</string>
     <string name="category_folder_other">Sonstiges</string>
 
     <!-- Smart Organization -->
@@ -404,6 +408,7 @@
     <string name="analysis_type_tax">Steuerbeleg</string>
     <string name="analysis_type_car">Fahrzeugdokument</string>
     <string name="analysis_type_work">Arbeitsdokument</string>
+    <string name="analysis_type_housing_fees">Wohnungskosten</string>
     <string name="analysis_type_note">Notiz</string>
     <string name="analysis_type_other">Dokument</string>
 </resources>

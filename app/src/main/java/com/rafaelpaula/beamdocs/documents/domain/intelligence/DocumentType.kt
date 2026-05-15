@@ -13,13 +13,14 @@ enum class DocumentType(val categoryKey: String) {
     TAX(DocumentClassifier.KEY_TAX),
     NOTE(DocumentClassifier.KEY_NOTE),
     
-    // New types mapped to "other" for Phase 1 (MVP)
+    // Newer intelligence types can map to existing or dedicated stable category keys.
     INSURANCE(DocumentClassifier.KEY_OTHER),
     OFFICIAL_LETTER(DocumentClassifier.KEY_OTHER),
-    MEDICAL(DocumentClassifier.KEY_OTHER),
-    BANK(DocumentClassifier.KEY_OTHER),
+    MEDICAL(DocumentClassifier.KEY_MEDICAL),
+    BANK(DocumentClassifier.KEY_BANK),
     CAR(DocumentClassifier.KEY_OTHER),
     WORK(DocumentClassifier.KEY_OTHER),
+    HOUSING_FEES(DocumentClassifier.KEY_RECEIPT),
     
     OTHER(DocumentClassifier.KEY_OTHER)
 }

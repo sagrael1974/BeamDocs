@@ -277,12 +277,16 @@
     <string name="category_receipt">Rachunek / Paragon</string>
     <string name="category_tax">Podatki</string>
     <string name="category_note">Notatka</string>
+    <string name="category_medical">Medyczne</string>
+    <string name="category_bank">Bankowe</string>
     <string name="category_other">Inne</string>
     <string name="category_folder_invoice">Faktury</string>
     <string name="category_folder_receipt">Rachunki</string>
     <string name="category_folder_contract">Umowy</string>
     <string name="category_folder_tax">Podatki</string>
     <string name="category_folder_note">Notatki</string>
+    <string name="category_folder_medical">Dokumenty medyczne</string>
+    <string name="category_folder_bank">Dokumenty bankowe</string>
     <string name="category_folder_other">Inne</string>
 
     <!-- Smart Organization -->
@@ -417,6 +421,7 @@
     <string name="analysis_type_tax">dokument podatkowy</string>
     <string name="analysis_type_car">dokument pojazdu</string>
     <string name="analysis_type_work">dokument pracowniczy</string>
+    <string name="analysis_type_housing_fees">opłaty mieszkaniowe</string>
     <string name="analysis_type_note">notatka</string>
     <string name="analysis_type_other">dokument</string>
 </resources>

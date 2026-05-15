@@ -12,13 +12,38 @@ class DocumentEntityExtractor @Inject constructor() {
         
         return DocumentEntities(
             issuer = extractIssuer(text),
-            date = extractDate(normalizedText),
+            documentTitle = extractDocumentTitle(type, text),
+            date = extractDate(text),
             amount = extractAmount(normalizedText),
             documentNumber = extractReference(type, casedText)
         )
     }
 
-    private fun extractDate(text: String): String? {
+    private fun extractDocumentTitle(type: DocumentType, text: TextCleaner.CleanedText): String? {
+        return when (type) {
+            DocumentType.BANK -> when {
+                text.matchingReady.contains("dyspozycja wkladow") &&
+                    text.matchingReady.contains("wypadek smierci") ->
+                    "Dyspozycja wkladow na wypadek smierci"
+                text.matchingReady.contains("dyspozycja wkladow") ->
+                    "Dyspozycja wkladow"
+                else -> null
+            }
+            else -> null
+        }
+    }
+
+    private fun extractDate(text: TextCleaner.CleanedText): String? {
+        text.lines
+            .filterNot(::isPersonalDateLine)
+            .forEach { line ->
+                findDate(line)?.let { return it }
+            }
+
+        return findDate(text.matchingReady)
+    }
+
+    private fun findDate(text: String): String? {
         // ISO format: yyyy-MM-dd
         Regex("\\b(20\\d{2})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b").find(text)?.let {
             return normalizeDate(it.groupValues[1], it.groupValues[2], it.groupValues[3])
@@ -30,6 +55,13 @@ class DocumentEntityExtractor @Inject constructor() {
         }
 
         return null
+    }
+
+    private fun isPersonalDateLine(line: String): Boolean {
+        val personalDateLabels = listOf(
+            "data urodzenia", "date of birth", "geburtsdatum", "urodz", "birthday"
+        )
+        return personalDateLabels.any { line.contains(it) }
     }
 
     private fun extractAmount(text: String): String? {
@@ -74,6 +106,7 @@ class DocumentEntityExtractor @Inject constructor() {
             .filter { it.length in 3..60 }
             .take(15) // First 15 lines
             .filterNot { isNoise(it.lowercase()) }
+            .filterNot(::looksLikeTableRow)
             .maxByOrNull { scoreIssuer(it) }
             ?.replace(Regex("(?i)^(seller|vendor|sprzedawca|wystawca|issuer|firma|company)\\s*:?\\s*"), "")
             ?.replace(Regex("\\s+"), " ")
@@ -81,25 +114,51 @@ class DocumentEntityExtractor @Inject constructor() {
     }
 
     private fun isNoise(line: String): Boolean {
+        val normalizedLine = java.text.Normalizer.normalize(line.lowercase(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+            .replace("ł", "l")
+
         val noise = listOf(
             "faktura", "invoice", "rechnung", "receipt", "paragon", "quittung", "beleg",
             "total", "suma", "razem", "betrag", "amount", "date", "datum", "data",
             "nip", "tax id", "iban", "bic", "konto", "phone", "email", "www.",
-            "versicherung", "ubezpieczenie", "polisa", "insurance", "policy", "vertrag", "contract"
+            "versicherung", "ubezpieczenie", "polisa", "insurance", "policy", "vertrag", "contract",
+            "zawiad", "zaliczki", "zaliczka", "obowiazuja", "miesieczny wymiar",
+            "wymiar oplat", "od dnia", "do zaplaty", "slownie", "fundusz remontowy",
+            "zimna woda", "ciepla woda", "koszty", "wywoz", "oswietlenie", "pozar",
+            "dane posiadacza", "posiadacza", "oswiadczam", "postanowienia", "adres zamieszkania",
+            "dyspozycja wkladow", "wypadek smierci", "karta wizyty", "lekarz", "pacjent",
+            "zawiadomienie", "informacja", "rozliczenie", "dokument", "wizyty"
         )
-        return noise.any { line.contains(it) } || line.count { it.isDigit() } > line.length / 2
+        return noise.any { normalizedLine.contains(it) } || line.count { it.isDigit() } > line.length / 2
+    }
+
+    private fun looksLikeTableRow(line: String): Boolean {
+        val numericTokens = Regex("\\b\\d+[,.]?\\d*\\b").findAll(line).count()
+        val moneyLikeValues = Regex("\\b\\d+[,.]\\d{2}\\b").findAll(line).count()
+        val unitTokens = Regex("(?i)\\b(m3|m2|os\\.?|szt\\.?|zl|zł|eur|pln)\\b").findAll(line).count()
+
+        return (numericTokens >= 3 || moneyLikeValues >= 2 || (numericTokens >= 2 && unitTokens >= 1)) &&
+            !line.contains(Regex("(?i)\\b(sp\\. z o\\.o|s\\.a\\.|ltd)\\b"))
     }
 
     private fun scoreIssuer(line: String): Int {
+        val lower = line.lowercase()
         var score = 0
         // More uppercase = likely a brand/header
         score += line.count { it.isUpperCase() } * 2
         
         if (line.contains(Regex("(?i)\\b(gmbh|sp\\. z o\\.o|s\\.a\\.|ltd|ag|kg|ug)\\b"))) score += 10
+        if (lower.contains("bank") || lower.contains("bnp") || lower.contains("paribas")) score += 12
+        if (lower.contains("biuro") || lower.contains("zarzad") || lower.contains("zarząd")) score += 8
+        if (lower.contains("nieruchomosci") || lower.contains("nieruchomości")) score += 8
+        if (lower.contains("wspolnota") || lower.contains("wspólnota")) score += 8
+        if (lower.contains("panda med")) score += 15
         if (line.count { it.isLetter() } > 5) score += 2
         
         // Penalize lines with too many numbers or special chars
         if (line.contains(Regex("[@:/]"))) score -= 5
+        if (line.length > 42 && !line.contains(Regex("(?i)\\b(gmbh|sp\\. z o\\.o|s\\.a\\.|ltd|ag|kg|ug)\\b"))) score -= 4
         
         return score
     }

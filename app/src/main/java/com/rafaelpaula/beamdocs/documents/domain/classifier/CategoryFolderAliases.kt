@@ -20,7 +20,23 @@ object CategoryFolderAliases {
         DocumentClassifier.KEY_RECEIPT to listOf("Receipts", "Belege", "Rachunki", "Paragony"),
         DocumentClassifier.KEY_CONTRACT to listOf("Contracts", "Verträge", "Umowy"),
         DocumentClassifier.KEY_TAX to listOf("Taxes", "Steuern", "Podatki"),
-        DocumentClassifier.KEY_NOTE to listOf("Notes", "Notizen", "Notatki")
+        DocumentClassifier.KEY_NOTE to listOf("Notes", "Notizen", "Notatki"),
+        DocumentClassifier.KEY_MEDICAL to listOf(
+            "Medical",
+            "Medical Documents",
+            "Medyczne",
+            "Dokumenty medyczne",
+            "Gesundheit",
+            "Medizinisch"
+        ),
+        DocumentClassifier.KEY_BANK to listOf(
+            "Bank",
+            "Banking",
+            "Bank Documents",
+            "Bankowe",
+            "Dokumenty bankowe",
+            "Bankunterlagen"
+        )
     )
 
     private val OTHER_ALIASES: List<String> = listOf("Other", "Sonstiges", "Inne")

@@ -63,6 +63,8 @@ private fun getCategoryLabel(key: String?): Int? {
         "receipt" -> com.rafaelpaula.beamdocs.R.string.category_receipt
         "tax" -> com.rafaelpaula.beamdocs.R.string.category_tax
         "note" -> com.rafaelpaula.beamdocs.R.string.category_note
+        "medical" -> com.rafaelpaula.beamdocs.R.string.category_medical
+        "bank" -> com.rafaelpaula.beamdocs.R.string.category_bank
         "other" -> com.rafaelpaula.beamdocs.R.string.category_other
         else -> null
     }

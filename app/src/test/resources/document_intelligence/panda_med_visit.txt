@@ -1,0 +1,17 @@
+GRUPA PANDA MED HOLDING
+ul. Medyczna 1, 00-001 Warszawa
+Pracodawca: Panda Med Sp. z o.o.
+
+KARTA WIZYTY LEKARSKIEJ
+Data wizyty: 2026-05-14
+Pacjent: Jan Kowalski
+Data urodzenia: 1980-01-01
+Lekarz: dr Adam Nowak
+Specjalizacja: Internista
+
+Wywiad: Pacjent zgłasza ból gardła i kaszel od 2 dni.
+Badanie: Zaczerwienione gardło, płuca czyste.
+Rozpoznanie: Zapalenie gardła.
+Zalecenia: Odpoczynek, dużo płynów, lek przeciwbólowy.
+Skierowanie: brak.
+Zwolnienie: 3 dni.

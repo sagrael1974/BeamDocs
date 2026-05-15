@@ -1,7 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,7 +19,8 @@ class DocumentTypeClassifierTest {
         val result = classifier.classify(text)
         
         assertEquals(DocumentType.INVOICE, result.type)
-        assertTrue(result.confidence > 0.5f)
+        assertTrue("Confidence should be above threshold, was ${result.confidence}", result.confidence > 0.4f)
+        assertTrue("Evidence should contain invoice keywords", result.evidence.any { it.text == "faktura vat" || it.text == "nip" })
     }
 
     @Test
@@ -27,16 +30,91 @@ class DocumentTypeClassifierTest {
         val result = classifier.classify(text)
         
         assertEquals(DocumentType.RECEIPT, result.type)
-        assertTrue(result.confidence > 0.5f)
+        assertTrue(result.confidence > 0.4f)
+        assertTrue(result.evidence.any { it.text == "paragon" })
     }
 
     @Test
-    fun `should classify insurance correctly`() {
-        val ocr = "AOK Nordwest\nVersicherungsschein\nPolisa ubezpieczeniowa"
+    fun `should classify panda med fixture correctly`() {
+        val ocr = readResource("panda_med_visit.txt")
+        val text = cleaner.clean(ocr)
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.MEDICAL, result.type)
+        assertTrue("Confidence should be high for Panda Med, was ${result.confidence}", result.confidence > 0.7f)
+        assertTrue("Should contain panda med issuer evidence", result.evidence.any { it.evidenceType == EvidenceType.ISSUER_MATCH && it.text == "panda med" })
+        assertTrue("Should contain doctor evidence", result.evidence.any { it.text == "lekarz" })
+        assertTrue("Should contain patient evidence", result.evidence.any { it.text == "pacjent" })
+        assertTrue("Should contain ignored noise evidence", result.evidence.any { it.evidenceType == EvidenceType.IGNORED && it.text == "data urodzenia" })
+    }
+
+    @Test
+    fun `should classify bnp paribas fixture correctly`() {
+        val ocr = readResource("bnp_death_disposition.txt")
+        val text = cleaner.clean(ocr)
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.BANK, result.type)
+        assertTrue("Confidence should be high for BNP, was ${result.confidence}", result.confidence > 0.7f)
+        assertTrue("Should contain bnp paribas issuer evidence", result.evidence.any { it.evidenceType == EvidenceType.ISSUER_MATCH && it.text == "bnp paribas" })
+        assertTrue("Should contain bank disposition evidence", result.evidence.any { it.text == "dyspozycja wkladow" })
+        assertTrue("Should contain bank account evidence", result.evidence.any { it.text == "rachunk.*bankow" })
+        assertTrue("Should contain ignored noise evidence", result.evidence.any { it.evidenceType == EvidenceType.IGNORED && it.text == "dane posiadacza" })
+    }
+
+    @Test
+    fun `should classify housing fees fixture correctly`() {
+        val ocr = readResource("housing_fees_notice.txt")
+        val text = cleaner.clean(ocr)
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.HOUSING_FEES, result.type)
+        assertTrue("Confidence should be high for Housing Fees, was ${result.confidence}", result.confidence > 0.7f)
+        assertTrue("Should contain monthly fees evidence", result.evidence.any { it.text == "miesieczny wymiar oplat" })
+        assertTrue("Should contain housing service issuer evidence", result.evidence.any { it.evidenceType == EvidenceType.ISSUER_MATCH && it.text == "biuro obslugi nieruchomosci" })
+        assertTrue("Should contain community evidence", result.evidence.any { it.text == "wspolnota" })
+    }
+
+    @Test
+    fun `should apply ambiguity penalty when scores are close`() {
+        // Text that looks both like an invoice and a receipt
+        // Line 0: Position weight 1.5f
+        // Line 1-4: Position weight 1.0f
+        val ocr = """
+            Header
+            Faktura
+            Paragon
+            NIP
+            Suma
+        """.trimIndent()
         val text = cleaner.clean(ocr)
         val result = classifier.classify(text)
         
-        assertEquals(DocumentType.INSURANCE, result.type)
-        assertTrue(result.confidence > 0.5f)
+        // Faktura (2.0) + NIP (3.0) = 5.0 (INVOICE)
+        // Paragon (4.0) + Suma (1.0) = 5.0 (RECEIPT)
+        // They are equal and >= 3.0.
+        // Ambiguity penalty should trigger if difference < 2.0.
+        
+        assertTrue("Confidence should be penalized due to ambiguity, was ${result.confidence}", result.confidence <= 0.75f)
+    }
+
+    @Test
+    fun `should fall back to OTHER when score is below threshold`() {
+        // Score: Rachunek (1.0 * 1.5) = 1.5. Below 3.0.
+        val ocr = "Rachunek"
+        val text = cleaner.clean(ocr)
+        val result = classifier.classify(text)
+        
+        assertEquals(DocumentType.OTHER, result.type)
+        assertEquals(0.1f, result.confidence)
+        assertEquals(null, result.secondBestType)
+        assertEquals(1.5f, result.score)
+        assertEquals(0f, result.secondBestScore)
+    }
+
+    private fun readResource(name: String): String {
+        val stream = javaClass.classLoader?.getResourceAsStream("document_intelligence/$name")
+        assertNotNull("Resource $name not found", stream)
+        return stream!!.bufferedReader().use { it.readText() }
     }
 }

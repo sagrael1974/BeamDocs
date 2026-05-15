@@ -62,6 +62,7 @@ object AnalysisSummaryUi {
             DocumentType.TAX -> R.string.analysis_type_tax
             DocumentType.CAR -> R.string.analysis_type_car
             DocumentType.WORK -> R.string.analysis_type_work
+            DocumentType.HOUSING_FEES -> R.string.analysis_type_housing_fees
             DocumentType.NOTE -> R.string.analysis_type_note
             DocumentType.OTHER -> R.string.analysis_type_other
         }

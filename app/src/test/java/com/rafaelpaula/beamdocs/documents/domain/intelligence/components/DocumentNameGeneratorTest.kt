@@ -31,4 +31,72 @@ class DocumentNameGeneratorTest {
         val name = generator.generate(DocumentType.OTHER, entities, confidence, 0L)
         assertEquals("Document 2026-05-14", name)
     }
+
+    @Test
+    fun `should remove trailing polish company suffix before appending type`() {
+        val entities = DocumentEntities(
+            issuer = "GRUPA PANDA MED HOLDING SP",
+            date = "2026-05-14"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.MEDICAL, entities, confidence, 0L)
+
+        assertEquals("GRUPA PANDA MED HOLDING Medical 2026-05-14", name)
+    }
+
+    @Test
+    fun `should remove complete polish company suffix before appending type`() {
+        val entities = DocumentEntities(
+            issuer = "GRUPA PANDA MED HOLDING SP. Z O.O.",
+            date = "2026-05-14"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.MEDICAL, entities, confidence, 0L)
+
+        assertEquals("GRUPA PANDA MED HOLDING Medical 2026-05-14", name)
+    }
+
+    @Test
+    fun `should not append generic reference to medical name`() {
+        val entities = DocumentEntities(
+            issuer = "GRUPA PANDA MED HOLDING SP. Z O.O.",
+            date = "2026-05-14",
+            documentNumber = "umowyz"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.7f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.MEDICAL, entities, confidence, 0L)
+
+        assertEquals("GRUPA PANDA MED HOLDING Medical 2026-05-14", name)
+    }
+
+    @Test
+    fun `should remove noisy polish company suffix with OCR zero`() {
+        val entities = DocumentEntities(
+            issuer = "GRUPA PANDA MED HOLDING SP . z O 0.",
+            date = "2026-06.14"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.MEDICAL, entities, confidence, 0L)
+
+        assertEquals("GRUPA PANDA MED HOLDING Medical 2026-06-14", name)
+    }
+
+    @Test
+    fun `should use bank document title when available`() {
+        val entities = DocumentEntities(
+            issuer = "BNP PARIBAS BANK POLSKA S.A.",
+            documentTitle = "Dyspozycja wkladow na wypadek smierci",
+            date = "2026-05-10"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.BANK, entities, confidence, 0L)
+
+        assertEquals("BNP PARIBAS Dyspozycja wkladow na wypadek smierci 2026-05-10", name)
+    }
+
 }

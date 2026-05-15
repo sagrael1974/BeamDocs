@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-14
+Last updated: 2026-05-15
 
 ## What BeamDocs Is
 
@@ -1376,3 +1376,120 @@ Phase 2 closure follow-up:
 - Verified again with full unit tests and Kotlin compile:
   `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
   `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
+
+Real-world OCR correction after Phase 2:
+- User scanned a Polish monthly housing-fee notice / apartment charges document.
+- Bad behavior observed: the analyzer generated a title from a table row such
+  as "Zimna woda i scieki ..." or from a body sentence such as "Nowe zaliczki
+  obowiazuja ...", and the document could land in `Other`.
+- Fix direction implemented:
+  - added internal `DocumentType.HOUSING_FEES`, mapped to the existing receipt
+    category key for compatibility.
+  - added housing-fee keywords such as monthly fee statement, advances,
+    rent/fees, community, renovation fund, cold/hot water and waste collection.
+  - `DocumentEntityExtractor` now filters table-like rows with many numeric
+    tokens, money values or unit tokens so OCR table rows are not used as issuer
+    or title material.
+  - issuer scoring now prefers property-management/community lines such as
+    "Biuro Obslugi Nieruchomosci" and "Wspolnota".
+  - added localized `analysis_type_housing_fees` strings across all supported
+    locales.
+  - added a regression test based on the scanned housing-fee example.
+- Expected result for this class of document: suggested name should be closer to
+  issuer + housing fees + date, and the post-scan summary should show a localized
+  housing-fees type (PL: "oplaty mieszkaniowe") instead of a table row.
+- Verification:
+  `.\gradlew.bat :app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.documents.domain.intelligence.*" --tests "com.rafaelpaula.beamdocs.documents.ui.intelligence.*" --console=plain` passed.
+  `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
+## New bad case workflow (Document Intelligence)
+
+Jeśli dokument jest błędnie klasyfikowany lub ma złe sugerowane nazwy:
+
+1.  **Fixture**: Skopiuj tekst OCR dokumentu do `app/src/test/resources/document_intelligence/[nazwa].txt`.
+2.  **Test**: Dodaj nowy przypadek do `FixtureCase` w `DocumentAnalyzerTest.kt`.
+3.  **Weryfikacja**: Uruchom testy i sprawdź `evidenceSummary` w logach/wynikach testu.
+4.  **Poprawka**: Dodaj lub zmień `WeightedRule` w `DocumentTypeClassifier.kt`.
+5.  **Regresja**: Upewnij się, że inne testy (Panda Med, BNP) nadal przechodzą.
+
+## Document Intelligence V3/V3.1 - scoring engine and real cases
+
+Implemented a local weighted scoring engine for Document Intelligence, replacing
+simple keyword matching as the main classification mechanism.
+
+Core changes:
+- Added `EvidenceType` and `EvidenceItem`.
+- `DocumentTypeClassifier.ClassificationResult` now includes `score`,
+  `secondBestType`, `secondBestScore` and `evidence`.
+- Classification uses weighted rules plus a minimum score threshold
+  (`MIN_CLASSIFICATION_SCORE = 3.0f`).
+- Ambiguous classifications are penalized when the second-best score is close to
+  the best score.
+- `ClassificationResult.evidenceSummary()` provides compact debug output for
+  logs without dumping the full OCR text.
+- `DocumentAnalyzer` logs type, score, second-best type, confidence and evidence
+  summary with Timber after classification.
+
+Important behavior:
+- The system should stay local-first and deterministic. LLM fallback can be a
+  future optional layer, but it is not part of the current core promise.
+- Classification and folder decisions must keep using stable enum/category keys,
+  not localized UI labels.
+- Evidence is for debugging/tuning. User-facing UI should remain compact and
+  understandable.
+
+Real-world cases added as fixtures:
+- `panda_med_visit.txt`
+- `bnp_death_disposition.txt`
+- `housing_fees_notice.txt`
+
+Expected current recognition:
+- Panda Med visit card:
+  - type: `MEDICAL`
+  - category key: `medical`
+  - issuer should contain `PANDA MED`
+  - suggested name should use issuer + medical type/date and should not append
+    noisy document numbers.
+- BNP Paribas death deposit disposition:
+  - type: `BANK`
+  - category key: `bank`
+  - issuer should normalize to `BNP PARIBAS` for naming.
+  - document title should be detected as
+    `Dyspozycja wkladow na wypadek smierci` when OCR contains the matching
+    phrase.
+  - expected suggested name pattern:
+    `BNP PARIBAS Dyspozycja wkladow na wypadek smierci 2026-05-10`.
+  - folder/category recognition was already correct; the important fix was to
+    include the bank document title instead of generic `Bank`, while keeping the
+    final name short enough to avoid truncating the date.
+- Housing fees notice:
+  - type: `HOUSING_FEES`
+  - expected name should prefer issuer/property-management context and date,
+    not table rows such as water/waste fee line items.
+
+Naming/extraction updates:
+- `DocumentEntities` now has optional `documentTitle`.
+- `DocumentEntityExtractor` can extract bank-specific titles such as the BNP
+  death disposition title.
+- `DocumentNameGenerator` uses `documentTitle` for bank documents when present.
+- `DocumentNameGenerator` strips/sanitizes noisy Polish company suffix variants
+  and normalizes BNP issuer names to `BNP PARIBAS`.
+- `MEDICAL`, `BANK` and `HOUSING_FEES` names avoid appending raw
+  `documentNumber`, because OCR numbers often add noise to user-visible names.
+- `DocumentEntityExtractor.extractDate(...)` skips personal-data date lines such
+  as birth dates when choosing the document date.
+- Noise filtering normalizes text to ASCII before matching, so Polish diacritics
+  and OCR variants do not bypass filters.
+
+Tests:
+- `DocumentAnalyzerTest` is fixture/table based for Panda Med, BNP and housing
+  fees.
+- `DocumentNameGeneratorTest` covers the BNP title naming case.
+- Latest targeted verification on 2026-05-15:
+  `.\gradlew.bat --no-daemon :app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalyzerTest" --console=plain`
+  passed.
+- Latest full Document Intelligence verification on 2026-05-15:
+  `.\gradlew.bat --no-daemon :app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.documents.domain.intelligence.*" --console=plain`
+  passed.
+- Gradle/Kotlin daemon can be flaky on this machine. If the daemon connection
+  fails but Gradle falls back and ends with `BUILD SUCCESSFUL`, treat the test
+  as passed. Use `--no-daemon` for more stable verification.

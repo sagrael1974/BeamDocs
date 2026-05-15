@@ -285,12 +285,16 @@
     <string name="category_receipt">Receipt</string>
     <string name="category_tax">Tax</string>
     <string name="category_note">Note</string>
+    <string name="category_medical">Medical</string>
+    <string name="category_bank">Bank</string>
     <string name="category_other">Other</string>
     <string name="category_folder_invoice">Invoices</string>
     <string name="category_folder_receipt">Receipts</string>
     <string name="category_folder_contract">Contracts</string>
     <string name="category_folder_tax">Taxes</string>
     <string name="category_folder_note">Notes</string>
+    <string name="category_folder_medical">Medical</string>
+    <string name="category_folder_bank">Bank</string>
     <string name="category_folder_other">Other</string>
 
     <!-- Smart Organization -->
@@ -415,6 +419,7 @@
     <string name="analysis_type_tax">tax document</string>
     <string name="analysis_type_car">car document</string>
     <string name="analysis_type_work">work document</string>
+    <string name="analysis_type_housing_fees">housing fees</string>
     <string name="analysis_type_note">note</string>
     <string name="analysis_type_other">document</string>
 </resources>
