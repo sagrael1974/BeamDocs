@@ -13,6 +13,8 @@ project context; use this file as the practical sequencing guide.
   redo.
 - Phase 3 P1 Home/component split is implemented and manually verified on
   branch `feat/bulk-action-bar`.
+- Phase 3 P2 Search, filters and retrieval states are implemented, compile/unit
+  verified and smoke-tested on device.
 - P0b token cleanup remains incremental: clean touched files as P1/P2/P3/P4/P5
   work continues instead of doing a separate large sweep first.
 - Recent commits:
@@ -22,6 +24,7 @@ project context; use this file as the practical sequencing guide.
   - `6d2f889` - `Document roadmap status workflow`
   - `7e0effb` - `Split home list components`
   - `b0cb6c1` - `Fix search empty state rendering`
+  - `cab2b96` - `Complete P2 search filter states`
 
 ## Current Principle
 
@@ -334,9 +337,10 @@ Remaining P1/P2-adjacent follow-up:
 
 ### P2 - Search, Filters & Retrieval States
 
-Status: started. Commit `b0cb6c1` fixed the reported search-empty rendering
-bug and reduced list flicker when clearing search; compile/unit tests passed and
-the user manually verified the fix on device.
+Status: completed. Commit `b0cb6c1` fixed the reported search-empty rendering
+bug and reduced list flicker when clearing search. Commit `cab2b96` completed
+the remaining P2 filter state wiring for Home quick filters and list retrieval
+states. Compile/unit tests passed and the flow was smoke-tested on device.
 
 Scope:
 - Make `HomeSearchRow` the primary search entry.
@@ -362,6 +366,9 @@ Definition of done:
   shows a centered empty state instead of a blank screen.
 - Empty search/filter states include a clear reset action.
 - No behavior depends on translated labels.
+- Home quick filters route through stable `QuickFilter` values and the list
+  header / view selector / empty states now correctly reflect `To sign` and
+  `Unfiled` in addition to date/category filters.
 
 ### P3 - Add Source & Folder Actions Cleanup
 

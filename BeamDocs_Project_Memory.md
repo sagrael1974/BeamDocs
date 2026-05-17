@@ -9,7 +9,8 @@ Roadmap note:
 - Keep the roadmap status-aware. After a phase or subphase is implemented,
   update `BeamDocs_Roadmap.md` so completed work becomes the new baseline, not
   a task to redo. For the current Phase 3 work: P0/P0a is done, P1 is
-  implemented/manual-QA checked, P0b should be handled incrementally in files
+  implemented/manual-QA checked, P2 search/filter/retrieval states are
+  implemented and smoke-tested, P0b should be handled incrementally in files
   touched by later work, and the next planning/update pass should start from
   that state.
 - Flow/UI audit (2026-05-17): conclusions from device screenshots
@@ -1678,5 +1679,12 @@ Current Phase 3 state:
   device. Search with no matches should show a centered empty state instead of a
   blank screen, and clearing the search should avoid the previous visible
   flicker caused by animating every `Success` list update.
-- Next work should continue with P2/P3 carefully rather than redoing P0/P0a or
-  the P1 split.
+- P2 is closed in `cab2b96` (`Complete P2 search filter states`). `To sign` and
+  `Unfiled` Home quick filters now flow through stable `QuickFilter` state into
+  the list header, view selector and filtered empty states; `QuickFilterTest`
+  also covers Receipts and Unfiled behavior. Verified on 2026-05-17 with:
+  `.\gradlew.bat :app:compileDebugKotlin --console=plain`,
+  `.\gradlew.bat :app:testDebugUnitTest --console=plain`, device smoke for
+  Home -> Unfiled, search no-results, clear search and crash log check.
+- Next work should continue with P3 carefully rather than redoing P0/P0a, P1 or
+  P2.
