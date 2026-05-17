@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +39,7 @@ import com.rafaelpaula.beamdocs.R
 internal fun HomeTopBar(
     isPro: Boolean,
     summary: String?,
+    onImportClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
     Row(
@@ -84,6 +86,13 @@ internal fun HomeTopBar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+        IconButton(onClick = onImportClick) {
+            Icon(
+                imageVector = Icons.Default.Description,
+                contentDescription = stringResource(R.string.import_pdf),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         IconButton(onClick = onSettingsClick) {
             Icon(

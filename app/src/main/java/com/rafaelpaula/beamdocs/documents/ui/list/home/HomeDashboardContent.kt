@@ -80,6 +80,7 @@ internal fun HomeDashboardContent(
                 HomeTopBar(
                     isPro = isPro,
                     summary = summary,
+                    onImportClick = onImportClick,
                     onSettingsClick = onSettingsClick
                 )
             }

@@ -15,6 +15,11 @@ project context; use this file as the practical sequencing guide.
   branch `feat/bulk-action-bar`.
 - Phase 3 P2 Search, filters and retrieval states are implemented, compile/unit
   verified and smoke-tested on device.
+- Phase 3 P3/P4 product direction was updated after flow review: the primary
+  Home action should scan immediately, while PostScanReview should be a
+  check-and-decide screen before intentional save.
+- Phase 3 P3 is now started: the Home FAB primary action opens ML Kit directly,
+  while PDF import is exposed as a secondary Home action.
 - P0b token cleanup remains incremental: clean touched files as P1/P2/P3/P4/P5
   work continues instead of doing a separate large sweep first.
 - Recent commits:
@@ -370,23 +375,33 @@ Definition of done:
   header / view selector / empty states now correctly reflect `To sign` and
   `Unfiled` in addition to date/category filters.
 
-### P3 - Add Source & Folder Actions Cleanup
+### P3 - Primary Scan Flow Cleanup
+
+Status: in progress. BeamDocs should behave like a fast scanner app: tap Scan ->
+scanner opens. This supersedes the older idea that the main FAB must open a
+three-option add-source sheet before normal scanning.
+
+Implemented so far:
+- Home FAB now dispatches `ScanClick` directly and uses the scan label.
+- `ScanClick` already starts ML Kit with `requiresSignature = false`.
+- PDF import is available from Home as a secondary icon action and from the
+  empty-state secondary CTA.
+- `compileDebugKotlin` passed after the wiring change.
 
 Scope:
-- Extended FAB label: `Scan` / localized equivalent.
-- FAB opens `AddSourceSheet` titled "Add document".
-- Sheet options:
-  - Scan document
-  - Import PDF
-  - Scan to sign
-- Pass explicit `reviewMode` into navigation (`SCAN`, `SIGN_REQUIRED`, `IMPORT`)
-  so PostScanReview can show the right defaults and actions per intent.
-- Free signature route goes to paywall **before** entering the sign editor or
-  starting a sign-required scan — not after the user has already saved.
-- Pro sign-required scan sets `requiresSignature` and uses
-  `reviewMode = SIGN_REQUIRED`.
-- Fix localization: all three sheet rows fully translated (no English leak on
-  `Scan to sign`).
+- Extended FAB / primary CTA label: `Scan` / localized equivalent.
+- Primary Home scan action opens ML Kit Scanner immediately, with no mandatory
+  bottom sheet before normal scanning.
+- PDF import remains available as a secondary action, not as a blocker in front
+  of the main scan flow.
+- Do not make `Scan to sign` a primary source option. Normal scan stays normal;
+  signing is offered after save from document menu/detail.
+- Keep `AddSourceSheet` only if still useful as a secondary/menu surface; it is
+  not the default path for the primary Scan action.
+- Free signature route goes to paywall before entering the sign editor after
+  save, not by asking every normal scan whether it is a signature workflow.
+- Do not set `requiresSignature` during a normal scan. Signature state belongs
+  to post-save document actions unless the user explicitly chooses to sign.
 - "New folder" becomes a secondary action in `FoldersSection`, not a competing
   primary tile.
 - Folder/document overflow actions should have meaningful accessibility labels.
@@ -395,48 +410,67 @@ Scope:
   within ML Kit constraints.
 
 Definition of done:
-- The primary action is scan/add document.
+- The primary action scans immediately.
+- PDF import is still discoverable without slowing normal scanning.
+- Signature intent is handled after save via document menu/detail, not as a
+  question on every scan.
 - Folder management remains accessible but visually secondary.
-- Source selection is understandable in Polish and German.
-- User intent (normal scan / sign-required / import) is obvious before ML Kit
-  or import starts.
+- Polish/German labels fit and do not leak English.
 
-### P4 - PostScanReview: Save & Organize Screen
+### P4 - PostScanReview: Check, Decide, Save
 
-Product role (not "technical review"):
-- PostScanReview is the **save and organize** screen — the best screen in the
-  app. User mental model: document is ready → name, folder, optional sign →
-  done. OCR runs in the background and must not feel like a blocker.
+Product role:
+- PostScanReview answers: **Is this scan OK, and what do you want to do with it?**
+- User mental model: scan is ready -> preview/share/print/discard if needed ->
+  name/folder -> save only when intended.
+- OCR runs in the background and must not block review or quick actions.
 
 Scope:
-- Rework `PostScanReviewScreen` layout around:
-  - preview
-  - compact OCR/status pill + date/page metadata (not a dominant OCR card on
-    happy path)
-  - name field
-  - folder picker
-  - compact Smart hint (not a wall of Smart/OCR UI)
-  - optional signature row (secondary)
-  - sticky bottom actions
-- Action hierarchy:
-  - default: single primary **Save document**
-  - sign-required mode (`reviewMode = SIGN_REQUIRED`): primary **Sign now**,
-    secondary **Save and sign later** — still save-first, not OCR-first
-  - import mode: source-aware title (`Review PDF`), same save-first hierarchy
+- Rework `PostScanReviewScreen` around:
+  - `PostScanTopBar`
+  - large `DocumentPreviewCard` with tap-to-open full preview
+  - `PostScanQuickActionsRow`: Preview, Share, Print, Discard
+  - `OcrMetadataRow`: compact OCR/status + date/page metadata
+  - `DocumentNameSection`
+  - `FolderSection`
+  - one consolidated `SmartSuggestionCard`
+  - sticky `SaveDocumentBottomBar`
+  - `DiscardScanDialog`
+  - `FullDocumentPreviewScreen`
+- Use **Discard**, not **Delete**, before the user intentionally saves the scan.
+  Confirm with copy similar to: "This scan will not be saved in BeamDocs."
+- Remove the normal "document to sign" section from PostScanReview. Signing is
+  handled after save through document menu/detail.
+- Add full document preview:
+  - top bar with back, Share, Print and overflow if needed
+  - zoomable/full PDF preview where feasible
+  - optional page indicator (`Page 1 of N`)
+- Quick actions sit under the preview. Sticky bottom remains dedicated to the
+  primary save action.
+- Smart suggestions should be one calm card, not multiple log-like messages:
+  recognized type/name/folder suggestion, with actions such as `Use folder` and
+  `Undo name`.
+- Folder row should show proposed folder directly, e.g. `Taxes` + `Suggested`,
+  instead of forcing the user to connect separate messages.
+- Human-readable smart names should prefer:
+  `Document type - place/company - year`, not raw OCR titles.
+- Bottom content padding must account for the sticky CTA so content is never
+  clipped on small/tall devices.
 - Free users: show basic OCR status; gate Smart automation copy without making
   the screen feel like a paywall trap after work is done.
 - Show page count when multi-page (Pro): e.g. `3 strony zeskanowane`.
-- Fix clipped bottom buttons on smaller/tall viewports.
 - Polish Polish strings:
-  - `Utworz` -> `Utwórz`
-  - `Nie udalo sie` -> `Nie udało się`
+  - `Utworz` -> `Utworz` with proper Polish diacritic
+  - `Nie udalo sie` -> `Nie udalo sie` with proper Polish diacritics
   - similar missing diacritics found during the pass.
 
 Definition of done:
-- Primary save/sign actions are visible and not clipped.
+- User can preview, share, print or discard immediately after scanning.
+- Save is intentional; unsaved/pending scan cleanup is correct when discarded.
+- Primary save action is visible and not clipped.
 - User feels control, not "waiting on OCR".
 - Smart suggestions help without dominating the screen.
-- Large imported PDFs and signature-marked documents are usable.
+- Large imported PDFs are usable.
 
 ### P5 - Paywall Outcome Rewrite
 
@@ -528,10 +562,12 @@ Required screenshot QA:
 - Search active.
 - Search empty result (`search_empty_for_query`).
 - Quick filter empty with visible reset CTA.
-- AddSourceSheet open (all options localized).
-- PostScanReview normal (save-first, compact OCR).
+- Home primary Scan opens ML Kit directly; PDF import remains discoverable as a
+  secondary action.
+- PostScanReview normal (preview/check/decide, compact OCR).
 - PostScanReview Free (quota + Smart upsell not dominant).
-- PostScanReview signature with sticky actions.
+- PostScanReview quick actions: Preview, Share, Print, Discard.
+- PostScanReview discard confirmation and cleanup behavior.
 - PostScanReview import (`Review PDF`).
 - Paywall per source (scan limit, signature, folder).
 - Sign flow: first-time no signature, saved signature, signed copy detail.
@@ -558,10 +594,9 @@ Suggested commit strategy from current branch state:
 1. Done: `BeamUi` tokens + P0a critical touch targets (`dc68d43`).
 2. Started: Home component split and shared adaptive components (`64abc4e`).
 3. Done: P1 Home behavior/component split and manual QA (`7e0effb`).
-4. Next: P2 Home search + quick filters polish, with P0b cleanup only in
-   touched files.
-5. Then: `AddSourceSheet` + `reviewMode` + paywall-before-sign + localization.
-6. Then: `PostScanReview` save-and-organize + sticky actions + Polish strings.
+4. Done: P2 Home search + quick filters polish (`b0cb6c1`, `cab2b96`).
+5. Next: P3 primary Scan opens ML Kit directly; PDF import becomes secondary.
+6. Then: P4 PostScanReview check/decide/save, quick actions and discard flow.
 7. Then: Paywall timing fixes + outcome rewrite.
 8. Then: Signature first-time + post-sign success.
 9. Then: Error states map + strings.
@@ -644,9 +679,9 @@ Commercial polish:
 2. Treat P0/P0a as complete; do not redo.
 3. Done: P1 Home component split/behavior, manually verified.
 4. Clean P0b tokens only in files touched by the current work.
-5. Implement P2 Home search + quick filters polish.
-6. Implement P3 AddSourceSheet + reviewMode + paywall-before-sign.
-7. Implement P4 PostScanReview save-and-organize + sticky actions.
+5. Done: P2 Home search + quick filters polish.
+6. Implement P3 primary Scan direct-to-ML-Kit + secondary PDF import.
+7. Implement P4 PostScanReview check/decide/save + quick actions + discard.
 8. Implement P5 Paywall timing + outcome rewrite.
 9. Implement P3b signature first-time + post-sign success.
 10. Implement P3c error states map.

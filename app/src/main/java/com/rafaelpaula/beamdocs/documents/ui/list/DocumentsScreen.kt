@@ -52,8 +52,6 @@ fun DocumentsScreen(
     uiState: DocumentsUiState,
     scanState: ScanUiState,
     isPro: Boolean,
-    remainingScanPages: Int,
-    scanPageLimit: Int,
     sortOrder: SortOrder,
     searchQuery: String,
     selectedIds: Set<Long>,
@@ -68,7 +66,6 @@ fun DocumentsScreen(
 
     var showSortDialog by remember { mutableStateOf(false) }
     var showMoveDialog by remember { mutableStateOf(false) }
-    var showAddSheet by remember { mutableStateOf(false) }
     var showBulkActionSheet by remember { mutableStateOf(false) }
     var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
 
@@ -169,9 +166,9 @@ fun DocumentsScreen(
         floatingActionButton = {
             if (uiState !is DocumentsUiState.Empty) {
                 BeamPrimaryFab(
-                    onClick = { showAddSheet = true },
+                    onClick = { onAction(DocumentsAction.ScanClick) },
                     icon = Icons.Default.CameraAlt,
-                    text = stringResource(R.string.add_document_title),
+                    text = stringResource(R.string.scan_paper_document),
                     expanded = fabExpanded && !isSelectionMode,
                     visible = !isSelectionMode
                 )
@@ -303,28 +300,6 @@ fun DocumentsScreen(
 
             if (scanState is ScanUiState.Saving) SavingOverlay()
             if (scanState is ScanUiState.Scanning) ScannerLoadingOverlay()
-
-            if (showAddSheet) {
-                AddSourceSheet(
-                    isPro = isPro,
-                    remainingScanPages = remainingScanPages,
-                    scanPageLimit = scanPageLimit,
-                    onScan = {
-                        showAddSheet = false
-                        onAction(DocumentsAction.ScanClick)
-                    },
-                    onImportPdf = {
-                        showAddSheet = false
-                        onAction(DocumentsAction.ImportPdfClick)
-                    },
-                    onScanToSign = {
-                        showAddSheet = false
-                        // P3: route this through sign-required reviewMode and paywall-before-sign.
-                        onAction(DocumentsAction.ScanClick)
-                    },
-                    onDismiss = { showAddSheet = false }
-                )
-            }
 
             if (showMoveDialog) {
                 MoveToFolderDialog(

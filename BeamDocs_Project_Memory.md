@@ -18,9 +18,15 @@ Roadmap note:
   captured as **action items in Roadmap Phase 3 (P1–P6, P3b, P3c)** — not
   duplicated here. Key product decisions:
   - Main loop stays: Home → Scan/Import → PostScanReview → list/detail/sign.
-  - PostScanReview = **save and organize** screen (save-first; OCR in background).
+  - Primary Home scan action should open ML Kit Scanner immediately; PDF import
+    is secondary.
+  - PostScanReview = **check, decide, save** screen: preview/share/print/discard
+    first, then name/folder and intentional save. OCR stays in background.
   - Paywall **before** blocked Pro actions when possible (especially signatures).
-  - Add-source sheet keeps three intents: scan, scan-to-sign, import PDF.
+  - Add-source sheet is no longer the default primary scan path; keep it only
+    if useful as a secondary/menu surface.
+  - Scan-to-sign should not be a normal Home primary option. Signing belongs to
+    explicit post-save document actions.
   - Signature onboarding uses scan/gallery, not on-screen drawing.
 - Hardcoded `dp` / touch-target audit (2026-05-17, 141 `.kt` files): P0/P0a is
   complete. `BeamUi` now has the Phase 3 touch-target/layout foundation,
@@ -69,7 +75,8 @@ Important UX principle:
 Current intended flow:
 
 ```text
-Scan -> PostScanReviewScreen -> Save / Apply Smart Suggestion -> Documents list
+Scan -> PostScanReviewScreen -> Preview / Share / Print / Discard / Save
+Save -> Documents list -> Detail / Sign / Share / Organize
 ```
 
 The document detail screen is not the main post-scan decision screen anymore.
@@ -1686,5 +1693,15 @@ Current Phase 3 state:
   `.\gradlew.bat :app:compileDebugKotlin --console=plain`,
   `.\gradlew.bat :app:testDebugUnitTest --console=plain`, device smoke for
   Home -> Unfiled, search no-results, clear search and crash log check.
-- Next work should continue with P3 carefully rather than redoing P0/P0a, P1 or
-  P2.
+- P3/P4 direction changed after flow review: BeamDocs should feel like a fast
+  scanner app. P3 now means primary Scan opens ML Kit directly and PDF import is
+  secondary. P4 means PostScanReview becomes a check/decide/save screen with
+  preview, share, print, discard, name/folder, one Smart suggestion card and a
+  sticky Save document CTA. Normal scans should not ask about signatures;
+  signing belongs after save via document menu/detail.
+- P3 implementation has started: Home FAB now sends `ScanClick` directly to the
+  existing ML Kit launch path, the FAB label is the scan label, and PDF import
+  is exposed as a secondary Home top-bar action while remaining available in the
+  empty state. `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
+- Next work should continue with the remaining P3 QA/polish carefully rather
+  than redoing P0/P0a, P1 or P2.

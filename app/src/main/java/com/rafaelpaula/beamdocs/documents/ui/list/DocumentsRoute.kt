@@ -46,7 +46,6 @@ fun DocumentsRoute(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
-    val scanPageQuota by scanViewModel.scanPageQuota.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -202,8 +201,6 @@ fun DocumentsRoute(
         uiState = uiState,
         scanState = scanState,
         isPro = isPro,
-        remainingScanPages = scanPageQuota.remainingPages,
-        scanPageLimit = scanPageQuota.limitPages,
         sortOrder = sortOrder,
         searchQuery = searchQuery,
         selectedIds = selectedIds,
