@@ -1716,5 +1716,10 @@ Current Phase 3 state:
   `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed and
   `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed; user manual
   device check passed.
-- Next P4 work should focus on full in-app preview / visual QA rather than
-  redoing P0/P0a, P1, P2 or the P3 direct scan path.
+- P4 third slice is implemented: `Podgląd` opens a full-screen in-app BeamDocs
+  preview dialog that renders the first PDF page with `PdfPageRenderer` and
+  keeps Share/Print actions in the top bar. Verification:
+  `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed and
+  `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
+- Next P4 work should focus on device/visual QA and any polish from that pass
+  rather than redoing P0/P0a, P1, P2 or the P3 direct scan path.

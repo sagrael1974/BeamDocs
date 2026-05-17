@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.print.PrintAttributes
 import android.print.PrintManager
 import androidx.core.content.FileProvider
@@ -85,6 +86,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
+import com.rafaelpaula.beamdocs.core.file.PdfPageRenderer
 import com.rafaelpaula.beamdocs.core.file.PdfPrintDocumentAdapter
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -291,6 +293,9 @@ private fun PostScanReviewContent(
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var showOcrRecovery by remember(document.id, document.ocrStatus) { mutableStateOf(true) }
     var showDiscardDialog by remember { mutableStateOf(false) }
+    var showFullPreview by remember { mutableStateOf(false) }
+    var previewBitmap by remember(document.id) { mutableStateOf<Bitmap?>(null) }
+    var isPreviewLoading by remember(document.id) { mutableStateOf(false) }
 
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
@@ -315,6 +320,13 @@ private fun PostScanReviewContent(
         selectedFolderId = folderId
         showFolderPicker = false
         onFolderCreatedConsumed()
+    }
+
+    LaunchedEffect(showFullPreview, document.fileUri) {
+        if (!showFullPreview || previewBitmap != null || isPreviewLoading) return@LaunchedEffect
+        isPreviewLoading = true
+        previewBitmap = PdfPageRenderer.renderFirstPage(document.fileUri)
+        isPreviewLoading = false
     }
 
     val selectedFolder = folders.firstOrNull { it.id == selectedFolderId }
@@ -345,11 +357,11 @@ private fun PostScanReviewContent(
             ) {
             PreviewBox(
                 document = document,
-                onClick = onPreview
+                onClick = { showFullPreview = true }
             )
 
             PostScanQuickActionsRow(
-                onPreview = onPreview,
+                onPreview = { showFullPreview = true },
                 onShare = onShare,
                 onPrint = onPrint,
                 onDiscard = { showDiscardDialog = true }
@@ -506,6 +518,18 @@ private fun PostScanReviewContent(
                 showDiscardDialog = false
                 onDiscard()
             }
+        )
+    }
+
+    if (showFullPreview) {
+        FullDocumentPreviewDialog(
+            title = name.ifBlank { document.displayName },
+            pageCount = document.pageCount,
+            pageBitmap = previewBitmap,
+            isLoading = isPreviewLoading,
+            onDismiss = { showFullPreview = false },
+            onShare = onShare,
+            onPrint = onPrint
         )
     }
 }
