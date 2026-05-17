@@ -57,7 +57,7 @@ internal fun MySignatureSection(
             Button(
                 onClick = onAddClick,
                 modifier = Modifier.height(BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamUi.buttonRadius)
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Default.Gesture, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -74,7 +74,7 @@ internal fun MySignatureSection(
             Surface(
                 modifier = Modifier
                     .size(width = 100.dp, height = 64.dp)
-                    .clip(RoundedCornerShape(BeamUi.cardRadiusSm))
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable { onReplaceClick() },
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                 border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -103,7 +103,7 @@ internal fun MySignatureSection(
                 )
                 OutlinedButton(
                     onClick = onReplaceClick,
-                    shape = RoundedCornerShape(BeamUi.buttonRadius)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(stringResource(R.string.settings_replace_signature))
                 }

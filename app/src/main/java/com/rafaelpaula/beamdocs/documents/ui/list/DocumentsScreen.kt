@@ -43,12 +43,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamPrimaryFab
+import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.*
-import com.rafaelpaula.beamdocs.documents.ui.list.home.FirstStartContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.ViewSelectorPill
 import com.rafaelpaula.beamdocs.documents.ui.list.home.ViewSelectorSheet
@@ -84,7 +85,15 @@ fun DocumentsScreen(
     var showAddSheet by remember { mutableStateOf(false) }
     var showBulkActionSheet by remember { mutableStateOf(false) }
     var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
-    
+
+    // Scroll-aware FAB collapse
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val fabExpanded by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 80
+        }
+    }
+
     val isSelectionMode = selectedIds.isNotEmpty()
     val showHomeDashboard = uiState is DocumentsUiState.Success &&
         !isSearchMode &&
@@ -166,25 +175,14 @@ fun DocumentsScreen(
             }
         },
         floatingActionButton = {
-            if (uiState !is DocumentsUiState.Empty && !isSelectionMode) {
-                FloatingActionButton(
+            if (uiState !is DocumentsUiState.Empty) {
+                BeamPrimaryFab(
                     onClick = { showAddSheet = true },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = CircleShape,
-                    elevation = FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 3.dp,
-                        pressedElevation = 5.dp,
-                        focusedElevation = 3.dp,
-                        hoveredElevation = 4.dp
-                    )
-                ) {
-                        Icon(
-                            imageVector = Icons.Default.CameraAlt,
-                            contentDescription = stringResource(R.string.cd_add_document),
-                            modifier = Modifier.size(28.dp)
-                        )
-                }
+                    icon = Icons.Default.CameraAlt,
+                    text = stringResource(R.string.scan_signature),
+                    expanded = fabExpanded && !isSelectionMode,
+                    visible = !isSelectionMode
+                )
             }
         },
         containerColor = if (uiState is DocumentsUiState.Empty) Color(0xFF050B10) else MaterialTheme.colorScheme.background,
@@ -195,14 +193,33 @@ fun DocumentsScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            Crossfade(targetState = uiState, label = "ui_state_crossfade") { state ->
+            AnimatedContent(
+                targetState = uiState,
+                label = "ui_state_content",
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)) togetherWith
+                        fadeOut(animationSpec = tween(durationMillis = 120))
+                }
+            ) { state ->
                 when (state) {
                     is DocumentsUiState.Loading -> LoadingContent()
                     is DocumentsUiState.Empty ->
-                        FirstStartContent(
+                        HomeDashboardContent(
+                            documents = emptyList(),
+                            folders = folders,
+                            counts = HomeViewCounts(), // Empty state
                             isPro = isPro,
                             onSearchClick = { isSearchMode = true },
                             onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
+                            onDocumentClick = { },
+                            onDocumentLongClick = { },
+                            onDocumentMenuAction = onAction,
+                            onUnfiledClick = { },
+                            onFolderClick = { },
+                            onFolderOptionsClick = { },
+                            onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                            onSortClick = { },
+                            onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                             onScanClick = { onAction(DocumentsAction.ScanClick) },
                             onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
                         )
@@ -211,6 +228,7 @@ fun DocumentsScreen(
                             HomeDashboardContent(
                                 documents = state.documents,
                                 folders = folders,
+                                counts = state.homeViewCounts,
                                 isPro = isPro,
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
@@ -227,7 +245,10 @@ fun DocumentsScreen(
                                     } else {
                                         onAction(DocumentsAction.SortClick)
                                     }
-                                }
+                                },
+                                onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
+                                onScanClick = { onAction(DocumentsAction.ScanClick) },
+                                onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
                             )
                         } else {
                             Column(modifier = Modifier.fillMaxSize()) {
@@ -271,6 +292,7 @@ fun DocumentsScreen(
                                         searchQuery.isEmpty() &&
                                         currentFilter is FolderFilter.All &&
                                         !isSelectionMode,
+                                    listState = listState,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -287,7 +309,7 @@ fun DocumentsScreen(
             if (scanState is ScanUiState.Scanning) ScannerLoadingOverlay()
 
             if (showAddSheet) {
-                AddDocumentSheet(
+                AddSourceSheet(
                     isPro = isPro,
                     remainingScanPages = remainingScanPages,
                     scanPageLimit = scanPageLimit,
@@ -298,6 +320,11 @@ fun DocumentsScreen(
                     onImportPdf = {
                         showAddSheet = false
                         onAction(DocumentsAction.ImportPdfClick)
+                    },
+                    onScanToSign = {
+                        showAddSheet = false
+                        // For now, this can trigger a regular scan or a special scan mode if available
+                        onAction(DocumentsAction.ScanClick)
                     },
                     onDismiss = { showAddSheet = false }
                 )
@@ -550,9 +577,11 @@ private fun DocumentsList(
     onAction: (DocumentsAction) -> Unit,
     onRequestDelete: (Long) -> Unit,
     showNextStepHint: Boolean,
+    listState: androidx.compose.foundation.lazy.LazyListState,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 140.dp, top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -728,7 +757,11 @@ private fun DocumentCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(contentAlignment = Alignment.BottomEnd) {
-                ThumbnailBox(thumbnailUri = document.thumbnailUri, size = 72.dp)
+                BeamThumbnail(
+                    thumbnailUri = document.thumbnailUri,
+                    size = 72.dp,
+                    hasSignature = document.isSignedCopy
+                )
                 if (isSelected) {
                     Surface(
                         modifier = Modifier.padding(4.dp).size(20.dp),
@@ -892,7 +925,6 @@ private fun DocumentStatusChip(chip: StatusChipData) {
             text = chip.label,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -920,85 +952,6 @@ private fun LoadingContent() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AddDocumentSheet(
-    isPro: Boolean,
-    remainingScanPages: Int,
-    scanPageLimit: Int,
-    onScan: () -> Unit,
-    onImportPdf: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.add_document_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            if (!isPro) {
-                Text(
-                    text = stringResource(R.string.scan_pages_remaining, remainingScanPages, scanPageLimit),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            AddDocumentActionRow(
-                icon = Icons.Default.CameraAlt,
-                title = stringResource(R.string.scan_paper_document),
-                subtitle = stringResource(R.string.scan_paper_document_hint),
-                onClick = onScan
-            )
-            AddDocumentActionRow(
-                icon = Icons.Default.Description,
-                title = stringResource(R.string.import_pdf),
-                subtitle = stringResource(R.string.import_pdf_hint),
-                onClick = onImportPdf
-            )
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-}
-
-@Composable
-private fun AddDocumentActionRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.padding(10.dp).size(22.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
 
 @Composable
 private fun ScannerLoadingOverlay() {

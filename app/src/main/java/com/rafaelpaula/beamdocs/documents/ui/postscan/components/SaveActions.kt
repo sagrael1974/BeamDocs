@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,8 +35,8 @@ internal fun SaveActions(
             Button(
                 onClick = { onSave(true) },
                 enabled = isNameValid,
-                modifier = Modifier.fillMaxWidth().height(BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamUi.buttonRadius),
+                modifier = Modifier.fillMaxWidth().heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(12.dp),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 Icon(Icons.Default.Draw, contentDescription = null)
@@ -45,8 +46,8 @@ internal fun SaveActions(
             OutlinedButton(
                 onClick = { onSave(false) },
                 enabled = isNameValid,
-                modifier = Modifier.fillMaxWidth().height(BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamUi.buttonRadius)
+                modifier = Modifier.fillMaxWidth().heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Text(stringResource(R.string.save_sign_later), fontWeight = FontWeight.SemiBold)
             }
@@ -54,8 +55,8 @@ internal fun SaveActions(
             Button(
                 onClick = { onSave(false) },
                 enabled = isNameValid,
-                modifier = Modifier.fillMaxWidth().height(BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamUi.buttonRadius)
+                modifier = Modifier.fillMaxWidth().heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Default.Save, contentDescription = null)
                 Spacer(Modifier.width(8.dp))

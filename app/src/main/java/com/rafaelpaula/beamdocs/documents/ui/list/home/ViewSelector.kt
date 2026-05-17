@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -82,9 +83,9 @@ internal fun ViewSelectorPill(
     Surface(
         modifier = modifier
             .heightIn(min = BeamUi.minTouchTarget)
-            .clip(RoundedCornerShape(BeamUi.pillRadius))
+            .clip(RoundedCornerShape(BeamRadius.pill))
             .clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(BeamUi.pillRadius),
+        shape = RoundedCornerShape(BeamRadius.pill),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
     ) {

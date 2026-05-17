@@ -3,7 +3,9 @@ package com.rafaelpaula.beamdocs.documents.ui.smart
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,7 +41,7 @@ fun SmartHintSurface(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -52,7 +54,7 @@ fun SmartHintSurface(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = primaryText,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
@@ -69,9 +71,13 @@ fun SmartHintSurface(
                 }
             }
             if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.width(8.dp))
-                TextButton(onClick = onAction) {
-                    Text(actionLabel)
+                Spacer(Modifier.width(6.dp))
+                TextButton(
+                    onClick = onAction,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.heightIn(min = 28.dp)
+                ) {
+                    Text(actionLabel, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

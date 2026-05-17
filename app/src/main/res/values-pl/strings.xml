@@ -126,12 +126,12 @@
     <string name="upgrade_to_pro_desc">Odblokuj skany wielostronicowe i Smart Organization</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Skanuj wiele stron\nw jednym PDF</string>
-    <string name="paywall_subtitle">Organizuj skany szybciej, prywatnie, na tym urządzeniu.</string>
-    <string name="paywall_benefit_multi">Łącz paragony w jeden plik PDF</string>
-    <string name="paywall_benefit_smart">Inteligentne nazwy, kategorie i sugestie folderów</string>
-    <string name="paywall_benefit_fast">Wysyłaj dokumenty w kilka sekund</string>
-    <string name="paywall_benefit_private">Zachowaj prywatność – wszystko zostaje na urządzeniu</string>
+    <string name="paywall_title">Znajdź każdy dokument szybciej</string>
+    <string name="paywall_subtitle">Jednorazowy zakup. Pełny dostęp na zawsze.</string>
+    <string name="paywall_benefit_multi">Skanuj i łącz w pliki PDF</string>
+    <string name="paywall_benefit_smart">Smart Foldery z AI</string>
+    <string name="paywall_benefit_fast">Podpisuj dokumenty</string>
+    <string name="paywall_benefit_private">Wyszukiwanie i sortowanie</string>
     <string name="paywall_cta">Odblokuj PRO – Skanuj bez limitów</string>
     <string name="paywall_footer">Jednorazowy zakup • Bez subskrypcji</string>
     <string name="paywall_free_limit">FREE: Limit 1 strony</string>

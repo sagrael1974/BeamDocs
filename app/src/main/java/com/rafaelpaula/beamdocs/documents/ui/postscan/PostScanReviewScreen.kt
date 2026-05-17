@@ -98,6 +98,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
 import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 
 @Composable
 fun PostScanReviewRoute(
@@ -299,14 +300,21 @@ private fun PostScanReviewContent(
 
     val analysisSummary = com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi.rememberSummary(document)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(BeamUi.screenPaddingHorizontal),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.sectionSpacing)
-    ) {
-        PreviewBox(document)
+    BeamAdaptiveContent { metrics ->
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = metrics.screenPaddingHorizontal,
+                        vertical = BeamUi.space16
+                    ),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space24)
+            ) {
+            PreviewBox(document)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -344,7 +352,7 @@ private fun PostScanReviewContent(
                 supportingText = {
                     if (name.isBlank()) Text(stringResource(R.string.rename_empty_error))
                 },
-                shape = RoundedCornerShape(BeamUi.inputRadius),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -405,18 +413,31 @@ private fun PostScanReviewContent(
             onRemoveMark = { requiresSignature = false }
         )
 
-        Spacer(Modifier.height(4.dp))
+        }
 
-        SaveActions(
-            requiresSignature = requiresSignature,
-            isNameValid = name.isNotBlank(),
-            onSave = { signNow ->
-                val effectiveProposed = suggestedFolderName?.takeIf {
-                    selectedFolderId == null && canCreateSuggestedFolder
+            Surface(
+                shadowElevation = 8.dp,
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space16)
+                        .padding(bottom = 16.dp)
+                ) {
+                    SaveActions(
+                        requiresSignature = requiresSignature,
+                        isNameValid = name.isNotBlank(),
+                        onSave = { signNow ->
+                            val effectiveProposed = suggestedFolderName?.takeIf {
+                                selectedFolderId == null && canCreateSuggestedFolder
+                            }
+                            onSave(name.trim(), selectedFolderId, requiresSignature, signNow, effectiveProposed)
+                        }
+                    )
                 }
-                onSave(name.trim(), selectedFolderId, requiresSignature, signNow, effectiveProposed)
             }
-        )
+        }
     }
 
     if (showFolderPicker) {

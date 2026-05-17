@@ -34,7 +34,7 @@ internal fun SignatureCompactRow(
             MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
         else
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        shape = RoundedCornerShape(BeamUi.buttonRadius),
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(

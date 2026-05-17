@@ -43,7 +43,7 @@ internal fun FolderRowSelector(
         )
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(BeamUi.inputRadius),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
             modifier = Modifier.fillMaxWidth()

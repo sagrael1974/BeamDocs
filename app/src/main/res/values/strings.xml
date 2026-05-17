@@ -118,12 +118,12 @@
     <string name="upgrade_to_pro_desc">Unlock multi-page scanning and Smart Organization</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Scan multiple pages\nin one PDF</string>
-    <string name="paywall_subtitle">Organize scans faster, privately, on this device.</string>
-    <string name="paywall_benefit_multi">Combine receipts into one PDF</string>
-    <string name="paywall_benefit_smart">Smart names, categories and folder suggestions</string>
-    <string name="paywall_benefit_fast">Send clean documents in seconds</string>
-    <string name="paywall_benefit_private">Stay private — everything stays on your device</string>
+    <string name="paywall_title">Find every document faster</string>
+    <string name="paywall_subtitle">One-time purchase. Lifetime access.</string>
+    <string name="paywall_benefit_multi">Scan and merge into PDF files</string>
+    <string name="paywall_benefit_smart">Smart Folders with AI</string>
+    <string name="paywall_benefit_fast">Sign documents digitally</string>
+    <string name="paywall_benefit_private">Search, sort, and organize</string>
     <string name="paywall_cta">Unlock PRO – Scan without limits</string>
     <string name="paywall_footer">One-time purchase • No subscription</string>
     <string name="paywall_free_limit">FREE: 20 scan pages per month</string>
@@ -355,6 +355,8 @@
     <string name="scan_paper_document_hint">Capture a document and save it as a local PDF.</string>
     <string name="import_pdf">Import PDF</string>
     <string name="import_pdf_hint">Choose an existing PDF and keep a local copy.</string>
+    <string name="scan_for_signature">Scan to sign</string>
+    <string name="scan_for_signature_hint">Scan a document and open it directly for signing.</string>
     <string name="scan_pages_remaining">%1$d of %2$d free scan pages left this month</string>
     <string name="scanner_loading">Preparing scanner…</string>
     <string name="import_original_unchanged">The original file stays unchanged. BeamDocs saves a local copy.</string>

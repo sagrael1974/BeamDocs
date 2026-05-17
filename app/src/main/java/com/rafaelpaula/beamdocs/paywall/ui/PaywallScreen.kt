@@ -132,8 +132,7 @@ fun PaywallScreen(
             Text(
                 text = stringResource(R.string.paywall_title),
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 42.sp
+                    fontWeight = FontWeight.Bold
                 ),
                 color = Color.White,
                 textAlign = TextAlign.Center
@@ -143,9 +142,10 @@ fun PaywallScreen(
             
             Text(
                 text = stringResource(R.string.paywall_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.6f),
-                textAlign = TextAlign.Center
+                style = MaterialTheme.typography.titleMedium,
+                color = Color(0xFF4F7CFF), // Accent color to highlight "One-time purchase"
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.SemiBold
             )
 
             val contextFeatureRes = mapSourceToFeatureLabelRes(source)
@@ -279,7 +279,7 @@ private fun PlanCard(
     val accent = if (isPro) Color(0xFF4F7CFF) else Color.White.copy(alpha = 0.55f)
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(BeamUi.cardRadius),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isPro) Color(0xFF4F7CFF).copy(alpha = 0.14f) else Color.White.copy(alpha = 0.06f)
         ),
@@ -301,8 +301,7 @@ private fun PlanCard(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.72f),
-                lineHeight = 16.sp
+                color = Color.White.copy(alpha = 0.72f)
             )
 
             Spacer(Modifier.height(2.dp))
@@ -336,8 +335,7 @@ private fun FeatureLine(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.76f),
-            lineHeight = 15.sp
+            color = Color.White.copy(alpha = 0.76f)
         )
     }
 }

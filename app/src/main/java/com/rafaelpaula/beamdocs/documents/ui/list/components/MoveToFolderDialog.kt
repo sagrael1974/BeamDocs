@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,18 +104,24 @@ fun MoveToFolderDialog(
                 }
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         if (newFolderName.isNotBlank()) {
                             onCreateAndMove(newFolderName)
                             showCreateDialog = false
                         }
                     },
-                    enabled = newFolderName.isNotBlank()
+                    enabled = newFolderName.isNotBlank(),
+                    modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                    shape = RoundedCornerShape(12.dp)
                 ) { Text(stringResource(R.string.create_and_move)) }
             },
             dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }) { Text(stringResource(R.string.cancel)) }
+                TextButton(
+                    onClick = { showCreateDialog = false },
+                    modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text(stringResource(R.string.cancel)) }
             }
         )
     }

@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-05-15
+Last updated: 2026-05-17
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -100,66 +100,393 @@ Reason:
   - issuer-based correction memory
 - The app now needs product polish and broader workflow quality.
 
-## Phase 3 - Design V1: Product Polish & Visual Consistency
+## Phase 3 - Premium UI/UX Refactoring
 
-Goal: make BeamDocs feel like a finished, trustworthy productivity app.
+Goal: transform BeamDocs into a professional, fast document hub:
 
-Approach:
-- Do a design audit first.
-- Improve one product area at a time.
-- Prefer existing `BeamUi` tokens.
-- Avoid one-off dimensions unless they are clearly justified.
-- Keep screens practical and document-focused, not marketing-like.
+```text
+Scan quickly -> save smartly -> find later
+```
 
-Priority screens:
+Product direction:
+- Do not add major new features first.
+- Build a stronger document-centered home experience.
+- Make search, quick filters, folders and document status visible and fast.
+- Keep the main action obvious: scanning/adding documents.
+- Treat privacy and Pro as product value, not text-heavy side areas.
 
-1. Home / Documents List
-   - search
-   - folder chips
-   - quick filters
-   - document cards
-   - empty states
-   - source picker / FAB behavior
+Design contract:
+- Use `BeamUi` tokens before adding local dimensions.
+- `BeamUi.minTouchTarget` (48dp) is mandatory for every `.clickable` icon-only
+  control — wrap small icons in a `Box(Modifier.size(minTouchTarget))`, do not
+  make 14–22dp icons directly clickable.
+- Do not introduce a new color palette during the first pass.
+- Avoid layout decisions based on localized UI strings.
+- Keep icon-only actions accessible with meaningful content descriptions.
+- Empty and populated states should feel like variants of the same document hub,
+  not separate products.
 
-2. Post Scan Review
-   - document preview
-   - OCR/smart status
-   - name field
-   - folder selector
-   - signature toggle
-   - save/sign actions
+### P0 - Design System & Tokens
 
-3. Document Detail
-   - preview hierarchy
-   - metadata clarity
-   - primary/secondary actions
-   - smart suggestion placement
-   - destructive delete separation
+Audit reference (2026-05-17): hardcoded `dp` / touch-target sweep across 141
+`.kt` files. Tokens exist in `BeamUi.kt` but are not applied consistently;
+~180–220 real fixes (excluding spacers, `strokeWidth`, decorative icons).
 
-4. Settings
-   - quiet, consistent settings surface
-   - language/theme sheets
-   - signature management section
-   - Free vs Pro behavior clarity
+Existing tokens to use (do not re-invent local values):
 
-5. Signature Flow
-   - saved signature state
-   - drag/resize clarity
-   - signed copy messaging
-   - premium quality feel
+```text
+BeamUi.space4 … space48
+BeamUi.minTouchTarget = 48.dp
+BeamUi.iconSm / iconMd / iconLg
+BeamRadius.xs … sheet, pill
+```
 
-6. Paywall
-   - clearer Free vs Pro story
-   - Smart Organization value
-   - signatures
-   - unlimited usage
-   - future privacy/backup value
+Scope:
+- Extend `BeamUi.kt` with missing UI/layout tokens:
+  - `itemSpacing`
+  - `compactSpacing`
+  - `chipHeight`
+  - `listRowMinHeight`
+  - `fabPadding`
+  - `thumbnailSize`
+  - `statusChipHeight`
+- Keep the existing palette for now; evaluate color polish after the layout
+  hierarchy is fixed.
+- Consider a small shared composable e.g. `BeamIconButton` (min touch target +
+  icon size token) to stop regressions on icon-only actions.
+
+Definition of done:
+- Home refactor can be built mostly from shared tokens.
+- New components do not introduce accidental spacing/radius patterns.
+
+### P0a - Critical Touch Targets (quick win, ~4h)
+
+Problem: clickable elements visually below 44–48dp minimum (Material / WCAG).
+
+| File | Issue | Priority |
+|------|--------|----------|
+| `DetailOcrSection.kt` | Refresh icon 14dp + clickable | Critical |
+| `DetailDangerZone.kt` | Delete icon 18dp, no 48dp wrapper | Critical |
+| `SignDocumentScreen.kt` | clickable ~16dp | Critical |
+| `DocumentActionsSection.kt` | Share/Edit/Move icons 18dp | High |
+| `HomeTopBar.kt` | control 34dp | High |
+| `SettingsScreen.kt` | two icons 42dp | High |
+| `InlineOcrRetry.kt` | retry icons 16/18dp | High |
+| `FolderPickerSheet.kt` | folder row icon 22dp (if clickable) | Medium |
+| `SignatureCompactRow.kt` | icon 22dp (if clickable) | Medium |
+| `SmartHintSurface.kt` | hint icons 18/28dp (if clickable) | Medium |
+
+Pattern:
+
+```kotlin
+// Before: Icon(…, Modifier.size(14.dp).clickable { … })
+// After:
+Box(
+    modifier = Modifier.size(BeamUi.minTouchTarget).clickable { onRetry() },
+    contentAlignment = Alignment.Center
+) {
+    Icon(…, modifier = Modifier.size(BeamUi.iconMd))
+}
+```
+
+Definition of done:
+- All listed critical/high targets use at least `BeamUi.minTouchTarget`.
+- Decorative icons without `.clickable` may stay small.
+- Manual spot-check on device: Refresh, Delete, retry OCR, Settings, Home top
+  bar, sign screen controls.
+
+### P0b - Hardcoded dp → Token Refactor (by file priority)
+
+Top files by violation count (spacing + radius + icon sizes — not spacers-only):
+
+| File | ~hardcoded dp | Notes |
+|------|----------------|--------|
+| `DocumentsScreen.kt` | 73 | Urgent — do during P1 Home split where possible |
+| `SettingsScreen.kt` | 64 | `640.dp` → `maxContentWidthMedium`; `99.dp` → `BeamRadius.pill` |
+| `SignDocumentScreen.kt` | 30 | After P0a |
+| `DetailOcrSection.kt` | 25 | Pair with P0a |
+| `DetailSmartSuggestionSection.kt` | 23 | |
+| `PaywallScreen.kt` | 23 | Pair with P5 |
+| `MySignatureSection.kt` | 16 | |
+| `FolderOptionsBottomSheet.kt` | 16 | |
+| `FolderPickerSheet.kt` | 15 | |
+| `ViewSelector.kt` | 14 | |
+
+Common mappings:
+
+| Hardcoded | Token |
+|-----------|--------|
+| 4–48 spacing | `BeamUi.space*` |
+| 6/8 radius | `BeamRadius.xs` / `sm` |
+| 12/16/20 radius | `BeamRadius.md` / `lg` / `xl` |
+| 16/20/24 icons | `BeamUi.iconSm` / `Md` / `Lg` |
+| 64/72 thumbnails | `BeamUi.thumbnailCompact` / `Medium` |
+
+Explicitly OK (no change required):
+- `Spacer` width/height
+- `strokeWidth`, `BorderStroke(1.dp)`
+- `Icon` without `.clickable` (status/decoration)
+- `999.dp` pill radius (= `BeamRadius.pill`)
+- small `CircularProgressIndicator` loaders
+
+Definition of done:
+- No new hardcoded layout `dp` in touched Phase 3 screens except documented
+  exceptions.
+- Top 4 files refactored; remaining files tracked or cleaned when edited.
+
+Estimated effort (audit): ~7 dev-days total; P0a is the highest ROI first step.
+
+### P1 - Home Implementation & Component Split
+
+Scope:
+- Decompose `documents/ui/list/home/` into focused, product-named components:
+  - `HomeTopBar.kt`: BeamDocs title, static Pro badge, Settings.
+  - `HomeSearchRow.kt`: primary search entry below the header.
+  - `HomeQuickFilters.kt`: visible views with counts.
+  - `RecentDocumentsSection.kt`: 3-5 recent documents and "See all".
+  - `HomeDocumentRow.kt`: thumbnail, title, metadata, folder/status chips.
+  - `FoldersSection.kt`: folder list and secondary "New folder" action.
+  - `HomeFolderRow.kt`: folder row with count and overflow.
+  - `HomeEmptyState.kt`: compact empty state inside the hub layout.
+  - `AddSourceSheet.kt`: source selection opened by the FAB.
+- Keep route/state wiring in `DocumentsRoute.kt`.
+- Keep main composition in `HomeDashboardContent.kt`.
+
+Target Home structure:
+
+```text
+BeamDocs + PRO + Settings
+Search row
+Quick filters
+Recent documents / empty content
+Folders
+Extended FAB: Scan
+```
+
+Definition of done:
+- Home no longer feels like a landing page.
+- Empty and populated Home share the same structural hierarchy.
+- Important actions are scannable and not visually competing.
+
+### P2 - Search, Filters & Retrieval States
+
+Scope:
+- Make `HomeSearchRow` the primary search entry.
+- Remove or rewire the old top-bar search icon so it is not a dead/duplicated
+  action.
+- Search state includes back, focus, clear, results and empty result state.
+- Quick filters are visible on Home with counts:
+  - All
+  - To sign
+  - Unfiled
+  - This month
+  - Receipts
+  - Invoices
+- Use stable models and keys only:
+  - `QuickFilter`
+  - category keys
+  - `folderId`
+  - `requiresSignature`
+- Preserve the Free user Pro OCR-search hint when only OCR text would match.
+
+Definition of done:
+- Search always produces a visible state change.
+- Empty search/filter states include a clear reset action.
+- No behavior depends on translated labels.
+
+### P3 - Add Source & Folder Actions Cleanup
+
+Scope:
+- Extended FAB label: `Scan` / localized equivalent.
+- FAB opens `AddSourceSheet` titled "Add document".
+- Sheet options:
+  - Scan document
+  - Import PDF
+  - Scan to sign
+- Pass explicit `reviewMode` into navigation (`SCAN`, `SIGN_REQUIRED`, `IMPORT`)
+  so PostScanReview can show the right defaults and actions per intent.
+- Free signature route goes to paywall **before** entering the sign editor or
+  starting a sign-required scan — not after the user has already saved.
+- Pro sign-required scan sets `requiresSignature` and uses
+  `reviewMode = SIGN_REQUIRED`.
+- Fix localization: all three sheet rows fully translated (no English leak on
+  `Scan to sign`).
+- "New folder" becomes a secondary action in `FoldersSection`, not a competing
+  primary tile.
+- Folder/document overflow actions should have meaningful accessibility labels.
+- Scanner entry (ML Kit): treat as Phase 3 UX — consider manual capture default,
+  clearer escape from aggressive auto-capture, pre-scan mode hint when feasible
+  within ML Kit constraints.
+
+Definition of done:
+- The primary action is scan/add document.
+- Folder management remains accessible but visually secondary.
+- Source selection is understandable in Polish and German.
+- User intent (normal scan / sign-required / import) is obvious before ML Kit
+  or import starts.
+
+### P4 - PostScanReview: Save & Organize Screen
+
+Product role (not "technical review"):
+- PostScanReview is the **save and organize** screen — the best screen in the
+  app. User mental model: document is ready → name, folder, optional sign →
+  done. OCR runs in the background and must not feel like a blocker.
+
+Scope:
+- Rework `PostScanReviewScreen` layout around:
+  - preview
+  - compact OCR/status pill + date/page metadata (not a dominant OCR card on
+    happy path)
+  - name field
+  - folder picker
+  - compact Smart hint (not a wall of Smart/OCR UI)
+  - optional signature row (secondary)
+  - sticky bottom actions
+- Action hierarchy:
+  - default: single primary **Save document**
+  - sign-required mode (`reviewMode = SIGN_REQUIRED`): primary **Sign now**,
+    secondary **Save and sign later** — still save-first, not OCR-first
+  - import mode: source-aware title (`Review PDF`), same save-first hierarchy
+- Free users: show basic OCR status; gate Smart automation copy without making
+  the screen feel like a paywall trap after work is done.
+- Show page count when multi-page (Pro): e.g. `3 strony zeskanowane`.
+- Fix clipped bottom buttons on smaller/tall viewports.
+- Polish Polish strings:
+  - `Utworz` -> `Utwórz`
+  - `Nie udalo sie` -> `Nie udało się`
+  - similar missing diacritics found during the pass.
+
+Definition of done:
+- Primary save/sign actions are visible and not clipped.
+- User feels control, not "waiting on OCR".
+- Smart suggestions help without dominating the screen.
+- Large imported PDFs and signature-marked documents are usable.
+
+### P5 - Paywall Outcome Rewrite
+
+Paywall timing rule (product):
+- Show paywall **before** the blocked action whenever possible:
+  - page limit — before starting ML Kit (keep post-scan over-limit as edge case
+    only)
+  - folder limit — on create/rename when limit reached
+  - signatures — before sign editor or sign-required flow, never after save +
+    "Sign now"
+  - Smart/OCR premium — before premium automation UI; basic OCR status may stay
+    visible on Free
+
+Scope:
+- Rewrite paywall around outcomes, not a dense feature dump.
+- Primary story:
+  - find documents faster
+  - unlimited scanning
+  - smart names and folders
+  - Pro OCR search
+  - local PDF signatures
+  - private, local-first workflow
+- Make "one-time purchase / no subscription" visible high on the screen when
+  that is the intended business model.
+- Keep entry-context copy for scan limits, signatures and search/OCR.
+- Keep Free vs Pro comparison lower on the screen.
+- Restore/manage purchase may remain a placeholder while `FakePurchaseManager`
+  is still used.
+
+Definition of done:
+- User understands Pro value in a few seconds.
+- Paywall is less text-heavy and more outcome-led.
+
+### P3b - Signature First-Time & Post-Sign Success
+
+Scope:
+- First-time signing: if no saved signature, show a short guided step (scan or
+  gallery — **not** finger drawing) before the full placement editor.
+- Reuse saved signature prominently (`Use saved signature` / Settings sync).
+- After signed copy is saved: success feedback with **Open** and **Share**
+  (snackbar or light sheet) plus copy that the original is unchanged.
+- Consider grouping original vs signed copy on the list (later polish; not
+  blocking P3b).
+
+Definition of done:
+- New Pro user can complete first signature without guessing the editor.
+- Post-sign flow reinforces trust (copy saved, original untouched).
+
+### P3c - Error States Map
+
+Scope:
+- Document and verify UX for:
+  - scan cancelled
+  - scanner unavailable / scan failed
+  - save PDF failed / no storage
+  - import not a PDF / import failed
+  - OCR failed / no text (recovery on PostScanReview and Detail only when
+    needed)
+  - signed copy creation failed
+  - share failed (no target app)
+- Use typed errors + `@StringRes` (existing `ScanError` pattern); add missing
+  cases and QA checklist entries.
+
+Definition of done:
+- Each failure has a clear message and at least one recovery or dismiss path.
+- No silent failures in the main loop.
+
+### P6 - QA Matrix
+
+Device QA reference: `7280e13d` (Test Android Apps workflow, 2026-05-17).
+Screenshot set: `zdjecia aplikacji/`. UI audit: `deep-research-report (2).md`.
+
+Verification order:
+
+```text
+compileDebugKotlin
+testDebugUnitTest
+installDebug
+manual screenshot QA
+fixes
+compileDebugKotlin again
+```
+
+Required screenshot QA:
+- Empty Home PL, light and dark — no search row/chips when zero documents;
+  compact empty hub, CTAs not clipped.
+- Populated Home PL, light.
+- Populated Home DE, light — long labels on chips, settings, sheets.
+- Search active.
+- Search empty result (`search_empty_for_query`).
+- Quick filter empty with visible reset CTA.
+- AddSourceSheet open (all options localized).
+- PostScanReview normal (save-first, compact OCR).
+- PostScanReview Free (quota + Smart upsell not dominant).
+- PostScanReview signature with sticky actions.
+- PostScanReview import (`Review PDF`).
+- Paywall per source (scan limit, signature, folder).
+- Sign flow: first-time no signature, saved signature, signed copy detail.
+- Font scale 150% and 200% for Home, PostScanReview and Paywall.
+
+Touch-target QA (P0a):
+- Tap Refresh on Detail OCR, Delete, InlineOcrRetry, Settings icons, Home top bar,
+  Sign screen controls — all easy to hit on a real device.
+
+Phase 3 QA findings to verify fixed:
+- Home empty state not a landing page; hero/secondary CTA fit on screen.
+- Settings spacing/density polish; theme/language sheets unchanged pattern.
+- Paywall narrative covers full Pro bundle, not only multi-page PDF.
+- Scanner auto-capture behavior acceptable or mitigated.
 
 Definition of done:
 - Main workflows look coherent across small and large phones.
 - German UI labels fit without awkward overflow.
 - Common spacing/radius/typography patterns are consistent.
-- The first 30 seconds of app use feel polished.
+- The first 30 seconds of app use feel polished and tool-like.
+
+Suggested commit strategy:
+1. `BeamUi` tokens + P0a critical touch targets.
+2. Home component split + empty Home without search/chips (+ P0b `DocumentsScreen` tokens as files split).
+3. Home search + quick filters.
+4. `AddSourceSheet` + `reviewMode` + paywall-before-sign + localization.
+5. `PostScanReview` save-and-organize + sticky actions + Polish strings.
+6. Paywall timing fixes + outcome rewrite.
+7. Signature first-time + post-sign success.
+8. Error states map + strings.
+9. QA fixes.
 
 ## Phase 4 - Core Workflow Stabilization
 
@@ -234,15 +561,16 @@ Commercial polish:
 ## Near-Term Recommended Sequence
 
 ```text
-1. Implement V4.0 Local Correction Memory
-2. Commit V4.0
-3. Do short real-device QA
-4. Freeze major Document Intelligence expansion
-5. Start Design V1 audit
-6. Polish Home/List
-7. Polish PostScanReview
-8. Polish Detail/Settings/Signature/Paywall
-9. Stabilize main workflow
-10. Plan local backup/export
+1. Keep major Document Intelligence expansion frozen
+2. P0: BeamUi tokens + P0a critical touch targets (~4h quick win)
+3. Implement P1 Home component split (incl. empty Home hub rules; P0b DocumentsScreen)
+4. Implement P2 Home search + quick filters
+5. Implement P3 AddSourceSheet + reviewMode + paywall-before-sign
+6. Implement P4 PostScanReview save-and-organize + sticky actions
+7. Implement P5 Paywall timing + outcome rewrite
+8. Implement P3b signature first-time + post-sign success
+9. Implement P3c error states map
+10. Run P6 screenshot/font-scale QA and commit QA fixes
+11. Stabilize main workflow (Phase 4)
+12. Plan local backup/export (Phase 5)
 ```
-

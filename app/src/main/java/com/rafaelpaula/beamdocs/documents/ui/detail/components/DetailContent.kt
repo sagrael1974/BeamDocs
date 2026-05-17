@@ -21,6 +21,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
+import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 
 @Composable
 internal fun DetailContent(
@@ -43,13 +44,17 @@ internal fun DetailContent(
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(BeamUi.screenPaddingHorizontal),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.sectionSpacing)
-    ) {
+    BeamAdaptiveContent { metrics ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    horizontal = metrics.screenPaddingHorizontal,
+                    vertical = BeamUi.space16
+                ),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space24)
+        ) {
         DetailHeader(document = document)
 
         PdfPreviewSection(document = document)
@@ -99,6 +104,7 @@ internal fun DetailContent(
         )
 
         DetailDangerZone(onDelete = onDelete)
+        }
     }
 
     if (showSmartEditDialog && !document.suggestedName.isNullOrBlank()) {

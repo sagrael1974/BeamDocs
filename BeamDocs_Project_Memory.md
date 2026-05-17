@@ -1,11 +1,25 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-15
+Last updated: 2026-05-17
 
 Roadmap note:
 - The practical sequencing plan now lives in `BeamDocs_Roadmap.md`.
 - Use memory for context and decisions; use the roadmap for implementation
   order after Document Intelligence V3/V4 planning.
+- Flow/UI audit (2026-05-17): conclusions from device screenshots
+  (`zdjecia aplikacji/`), `deep-research-report (2).md`, and flow review are
+  captured as **action items in Roadmap Phase 3 (P1–P6, P3b, P3c)** — not
+  duplicated here. Key product decisions:
+  - Main loop stays: Home → Scan/Import → PostScanReview → list/detail/sign.
+  - PostScanReview = **save and organize** screen (save-first; OCR in background).
+  - Paywall **before** blocked Pro actions when possible (especially signatures).
+  - Add-source sheet keeps three intents: scan, scan-to-sign, import PDF.
+  - Signature onboarding uses scan/gallery, not on-screen drawing.
+- Hardcoded `dp` / touch-target audit (2026-05-17, 141 `.kt` files): tokens exist
+  in `BeamUi.kt` but are not enforced. **Implementation plan: Roadmap Phase 3
+  P0 / P0a / P0b** — fix ~12 critical clickable targets first (~4h), then token
+  sweeps by file (`DocumentsScreen`, `SettingsScreen`, …). Rule: every
+  icon-only `.clickable` must use `BeamUi.minTouchTarget` (48dp) wrapper.
 
 Resolved V4 review follow-ups:
 - Added Local Correction Memory repository coverage for normalized writes,
@@ -21,37 +35,6 @@ Resolved V4 review follow-ups:
   `.\gradlew.bat --no-daemon :app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryKeyNormalizerTest" --tests "com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImplTest" --console=plain` passed.
   `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
   `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
-
-Temporary Phase 3 design audit notes (remove or move to roadmap after design pass):
-- Device QA was run on `7280e13d` using the Test Android Apps workflow.
-- Home empty state currently feels too much like a landing page and not enough
-  like the main document desk. The hero is very large, CTA sits low, and the
-  secondary `Add document from gallery` button can be partially cut off at the
-  bottom of the viewport.
-- Search icon on the empty home screen did not visibly open a search state. If
-  search is not useful with no documents, hide/disable it or show a clear empty
-  search experience.
-- Scanner entry goes straight into the ML Kit scanner. Auto-capture was
-  aggressive during QA and quickly captured several unintended pages. Consider
-  making manual capture the default, adding a pre-scan source/mode choice, or
-  making auto mode easier to understand/control.
-- Scanner discard flow exists and works, but the external ML Kit flow can feel
-  hard to escape once auto-capture starts. Treat scanner-entry behavior as a
-  Phase 3 UX priority.
-- Settings screen direction is good: section hierarchy, icons and bottom sheets
-  are solid. Polish pass should mainly tune spacing, row density and consistency.
-- Theme and language bottom sheets look good overall and should remain sheet
-  based; verify long German labels during the design pass.
-- Paywall is functional but dense. Current headline over-focuses on multi-page
-  PDF. Rework the narrative around the whole Pro bundle: Smart Organization,
-  signatures, unlimited usage, local/privacy value, and future backup/export.
-- Paywall entry context works for signatures (`Local PDF signing` source), but
-  headline/subcopy should adapt more strongly to the entry point.
-- Signature entry for Free users correctly routes to paywall. Keep this behavior
-  and improve the paywall story before adding more signature UI polish.
-- Next recommended Phase 3 order after V4: Home/List redesign, scanner entry
-  behavior, paywall narrative, settings spacing, then post-scan/detail once
-  there are real documents or seeded data to inspect.
 
 ## What BeamDocs Is
 
@@ -83,23 +66,50 @@ Scan -> PostScanReviewScreen -> Save / Apply Smart Suggestion -> Documents list
 The document detail screen is not the main post-scan decision screen anymore.
 It should behave as a maintenance panel.
 
-## UI Consistency Rules
+## UI Consistency Rules — UI Norm V3 (current)
 
-New screens and redesigned components should use shared `BeamUi` layout tokens
-before introducing local dimensions.
+All screens and components must use the shared token system defined in
+`core/ui/theme/` and `core/ui/components/` instead of local `dp`/`sp` values.
 
-Current baseline:
-- screen horizontal padding: `BeamUi.screenPaddingHorizontal`
-- section spacing: `BeamUi.sectionSpacing`
-- primary button height: `BeamUi.buttonHeight`
-- button radius: `BeamUi.buttonRadius`
-- input height: `BeamUi.inputHeight`
-- input/card radius: `BeamUi.inputRadius` / `BeamUi.cardRadius`
-- bottom sheet top radius: `BeamUi.sheetTopRadius`
+### Design Tokens
+
+- **`BeamRadius`** — `xs`(6) · `sm`(8) · `md`(12) · `lg`(16) · `xl`(20) · `sheet`(24) · `pill`(999)
+- **`BeamElevation`** — `none` · `raised`(2) · `floating`(6) · `modal`(8)
+- **`BeamSurface`** — `background` · `surface` · `surfaceRaised` · `surfaceFloating` · `surfacePressed` · `borderSubtle` (all via `MaterialTheme.colorScheme`, dark-mode safe)
+- **`BeamType`** — `screenTitle` · `sectionTitle` · `cardTitle` · `cardMeta` · `chipLabel` · `buttonLabel` · `caption` (aliases over `MaterialTheme.typography`, scale with Dynamic Type)
+- **`BeamSemanticColors`** — `success` · `warning` · `destructive` · `info` · `premium` · `signature` · `ocrProcessing` · `ocrFailed` (use instead of hardcoded `Color(0xFF...)`)
+- **`BeamMotion`** — `fast(150ms)` · `standard(250ms)` · `emphasized(300ms)` · `slow(380ms)` · `springSnappy()` · `springSubtle()` · `springCritical()` (use for all animations)
+- **`BeamUi`** — spacing `space4`…`space48`, `minTouchTarget(48dp)`, `compactPadding(16)` · `mediumPadding(24)` · `expandedPadding(32)`, `maxContentWidthMedium(720dp)` · `maxContentWidthExpanded(840dp)`, thumbnail sizes, `layoutFor(width)` → `LayoutMetrics`
+- **`DensityMode`** — `Compact` (phone) · `Comfortable` (tablet/foldable)
+
+### Shared Components (`core/ui/components/`)
+
+- **`BeamAdaptiveContent`** — wraps all main screen content; centers and limits width via `LayoutMetrics`; provides `metrics.screenPaddingHorizontal` to children. **Required on every new screen.**
+- **`BeamSearchBar`** — height 56dp, min touch target, standard search icon + trailing action
+- **`BeamFilterChip`** — min 48dp, selected/unselected surface roles
+- **`BeamSectionHeader`** — `onSurface` text, optional trailing action, min 48dp when clickable
+- **`BeamEmptyState`** — standard empty-state with image, title, body, primary and secondary actions
+- **`BeamPrimaryFab`** — animated capsule FAB; `expanded` collapses to icon on scroll; `visible=false` hides during selection mode with spring animation
+- **`BeamThumbnail`** — document thumbnail with OCR/signature status overlays
+
+### Dynamic Type Rules
+
+- Never use hardcoded `fontSize = N.sp` in components. Use `BeamType.*` or `MaterialTheme.typography.*`.
+- Never override `lineHeight` with hardcoded `sp` values. Let the type scale define it.
+- Never use `Color.Black` / `Color.White` for text; use semantic roles (`onPrimary`, `onSurface`, etc.).
+- Never use `Color(0xFF...)` for status colors; use `BeamSemanticColors.*`.
+- All text in list rows, chips and action buttons must have `maxLines` + `overflow = TextOverflow.Ellipsis`.
+
+### Adaptive Layout Rules
+
+- Screen padding comes from `metrics.screenPaddingHorizontal` (via `BeamAdaptiveContent`), not from `BeamUi.space16`.
+- Touch targets: minimum **48dp** for all interactive elements.
+- Cards, sheets, inputs use `BeamRadius.*` — never raw `dp` values for shape.
+- Avoid `copy(alpha = 0.4f)` on text color; use `onSurfaceVariant` or `onSurface.copy(alpha = 0.75f)` max.
 
 Do not add one-off `dp` values for common layout structure unless the screen has
 a clear reason to differ. Exceptions should be deliberate and local to the
-specific component need, not a new visual pattern by accident.
+specific component, not a new visual pattern by accident.
 
 ## Free vs Pro
 
@@ -417,6 +427,24 @@ Recent work included:
   and PT, including `cd_signature_preview`
 - verified all structural, OCR recovery and signature-management changes with
   `:app:compileDebugKotlin`
+- implemented **UI Norm V3** — complete design system overhaul:
+  - `BeamSurface`, `BeamRadius`, `BeamType`, `BeamElevation`, `BeamSemanticColors` tokens in `core/ui/theme/`
+  - `DensityMode` (`Compact` / `Comfortable`) tied to `LayoutMetrics`
+  - `BeamUi.layoutFor(width)` returns adaptive `LayoutMetrics` for spacing, padding, max-width and thumbnail size
+  - new `BeamMotion` token file: `fast`/`standard`/`emphasized`/`slow` tweens + `springSnappy`/`springSubtle`/`springCritical` presets
+  - `BeamThumbnail` with OCR/signature status overlays
+  - shared components: `BeamAdaptiveContent`, `BeamSearchBar`, `BeamFilterChip`, `BeamSectionHeader`, `BeamEmptyState`, `BeamPrimaryFab`
+  - all main screens wrapped in `BeamAdaptiveContent`: `HomeDashboardContent`, `PostScanReviewScreen`, `DetailContent`, `SettingsScreen`, `SettingsPrivacyScreen`, `SignDocumentScreen`
+  - `BeamPrimaryFab` fully animated: spring collapse/expand on scroll, scale+fade on `visible=false` during selection mode
+  - state transition changed from `Crossfade` to `AnimatedContent` with M3 emphasized easing
+  - `animateItem(fadeInSpec, placementSpec)` on folder rows for staggered list animation
+  - press-scale micro-interaction (`0.97f` spring) on `HomeFolderRow`
+  - `AnimatedVisibility` fade+slide for `HomeEmptyState` on first composition
+  - `AnimatedVisibility` expand/shrink for summary subtitle in `HomeTopBar`
+  - Dynamic Type QA audit: removed all hardcoded `fontSize = N.sp`, `lineHeight = N.sp`, `Color(0xFF...)` in `HomeEmptyState`, `DetailOcrSection`, `DocumentsScreen` status chips and `PaywallScreen`; replaced with `BeamType.*`, `MaterialTheme.typography.*` and `BeamSemanticColors.*`
+- latest verification 2026-05-17:
+  - `:app:compileDebugKotlin` → `BUILD SUCCESSFUL`
+  - `:app:testDebugUnitTest` → `BUILD SUCCESSFUL` (all tests pass)
 
 Important files:
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsScreen.kt`
@@ -472,6 +500,8 @@ Recent verification:
 - all string XML files parsed successfully and locale key-completeness check passed
 - `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed after Home/Review/Detail/Signature/Paywall plan implementation
 - `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed after adding `QuickFilterTest`, `FeatureManagerTest`, and `ScanErrorTest`
+- `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed after UI Norm V3 full implementation (2026-05-17)
+- `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed after UI Norm V3 (2026-05-17) — all tests pass
 
 ## Verification Commands
 
@@ -552,21 +582,19 @@ Folder follow-up fixes before/with the selector:
 - Add `New folder` support to PostScanReview folder selection, not only bulk move.
 - Keep folder behavior based on IDs and category keys, never localized labels.
 
-Design-system baseline (codified in `BeamUi.kt`):
-- Use an 8dp grid.
-- Screen horizontal padding (`screenPaddingHorizontal`): 16dp.
-- Section spacing (`sectionSpacing`): 24dp.
-- Screen title: 24sp / 32sp / semibold.
-- Body: 16sp / 24sp.
-- Secondary: 14sp / 20sp.
-- Caption: 12sp / 16sp.
-- Touch targets: at least 48dp.
-- Cards (`cardRadius`): 18dp radius, 12-16dp internal padding.
-- Buttons (`buttonHeight`, `buttonRadius`): 52dp height, 14dp radius.
-- Inputs (`inputHeight`, `inputRadius`): 56dp height, 14dp radius.
-- Search/Pill (`pillRadius`): 18dp radius.
-- Sheets (`sheetTopRadius`): 24dp top radius.
-- Use primary color sparingly: primary action, active selector, meaningful status.
+Design-system baseline — **UI Norm V3** (supersedes old token list, codified in `core/ui/theme/`):
+- Use `BeamAdaptiveContent` on every main screen (centers + limits width on tablets/foldables).
+- Screen padding: `metrics.screenPaddingHorizontal` from `LayoutMetrics` (16dp compact / 24dp medium / 32dp expanded).
+- Section spacing: `metrics.sectionSpacing` (24dp compact, 32dp expanded).
+- Touch targets: at least 48dp (`BeamUi.minTouchTarget`).
+- Cards: `BeamRadius.lg` (16dp) or `BeamRadius.xl` (20dp) for hero cards.
+- Sheets: `BeamRadius.sheet` (24dp).
+- FAB: `BeamPrimaryFab` with spring collapse/expand on scroll and animated hide during selection.
+- Animations: always use `BeamMotion.*` presets — never hardcode `tween(300)` or similar.
+- Surface colors: always `BeamSurface.*` — never `Color(0xFF...)` for surface/background.
+- Status colors: always `BeamSemanticColors.*` — never `Color(0xFF4CAF50)` etc.
+- Text: always `BeamType.*` or `MaterialTheme.typography.*` — never `fontSize = N.sp`.
+- Primary color: use sparingly for primary action, active selector, meaningful status only.
 
 ## Deep Research Roadmap - Current Working Queue
 
@@ -1544,3 +1572,57 @@ Tests:
 - Gradle/Kotlin daemon can be flaky on this machine. If the daemon connection
   fails but Gradle falls back and ends with `BUILD SUCCESSFUL`, treat the test
   as passed. Use `--no-daemon` for more stable verification.
+
+## UI Modernization / Adaptive Layout Notes - 2026-05-17
+
+After a Home redesign/refactor, the app crashed on startup because
+`HomeDashboardContent` used negative Compose padding to make quick filters
+full-width. Compose throws `IllegalArgumentException: Padding must be
+non-negative`. The fix was to give `HomeQuickFilters` an explicit
+`contentPadding` parameter and pass non-negative padding from the dashboard.
+
+Current Home/List direction:
+- The duplicate search icon beside Settings was removed from the Home top bar.
+  The search row is the primary search entry point.
+- The oversized standalone `Documents` heading was removed. The top bar now
+  carries the brand, app icon and summary count.
+- Recent PDFs should render as separate cards with spacing between them, not as
+  one stacked surface separated only by dividers.
+- Document thumbnails in recent cards were enlarged and should stay adaptive.
+- Folder rows should feel like document-desk objects: icon capsule, title,
+  count subtitle, and trailing chevron/menu.
+
+First adaptive/layout foundation added:
+- `BeamUi` now has `WidthClass`, `LayoutMetrics` and `layoutFor(width: Dp)`.
+- Compact width keeps 16dp horizontal padding.
+- Medium width uses 24dp padding and max content width 720dp.
+- Expanded width uses 32dp padding and max content width 840dp.
+- Home dashboard uses `BoxWithConstraints`, centers content, and applies max
+  width instead of stretching content across wide screens.
+- Quick filter chips were moved toward accessibility-safe sizing with a
+  minimum 48dp touch target and stronger selected/unselected contrast.
+- Section headers and important document/folder labels should use
+  `onSurface`; use `onSurfaceVariant` only for genuinely secondary metadata.
+- Avoid text alpha reductions that push contrast below WCAG AA.
+
+Planned UI system work:
+1. Extract reusable shared components under `core/ui/components`, starting with
+   `BeamAdaptiveContent`, `BeamSearchBar`, `BeamFilterChip`,
+   `BeamSectionHeader`, `BeamDocumentCard`, `BeamFolderRow` and
+   `BeamPrimaryFab`.
+2. Rewire Home/Documents to those shared components, then migrate
+   PostScanReview, DocumentDetail, Settings, Paywall and signature screens.
+3. Keep all touch targets at least 48dp. Important places to check: top bar
+   icons, filter chips, trailing search/sort action, document/folder menus,
+   `New folder`, and FAB.
+4. Keep dimensions on the 4dp/8dp grid where possible. Avoid accidental local
+   values like 13dp, 17dp, 21dp unless there is a deliberate component reason.
+5. Test Polish and German UI for clipping, especially chips, section actions,
+   settings rows and bottom sheets.
+
+Latest UI verification for the first adaptive Home pass:
+- `.\gradlew.bat --no-daemon :app:compileDebugKotlin --console=plain` passed.
+- `.\gradlew.bat --no-daemon :app:installDebug --console=plain` passed.
+- Device smoke test on `7280e13d` started successfully with an empty crash
+  buffer.
+- Screenshot artifact: `qa_home_adaptive_tokens.png`.
