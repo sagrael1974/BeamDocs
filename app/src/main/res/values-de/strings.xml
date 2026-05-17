@@ -380,6 +380,14 @@
     <string name="action_mark_to_sign_short">Markieren</string>
     <string name="action_remove_to_sign">Status „zu unterschreiben“ entfernen</string>
     <string name="action_remove_to_sign_short">Entfernen</string>
+    <string name="post_scan_action_preview">Vorschau</string>
+    <string name="post_scan_action_share">Teilen</string>
+    <string name="post_scan_action_print">Drucken</string>
+    <string name="post_scan_action_discard">Verwerfen</string>
+    <string name="post_scan_preview_hint">Tippen, um die Vorschau zu öffnen</string>
+    <string name="post_scan_discard_title">Scan verwerfen?</string>
+    <string name="post_scan_discard_body">Dieser Scan wird nicht in BeamDocs gespeichert.</string>
+    <string name="post_scan_discard_confirm">Scan verwerfen</string>
     <string name="review_document_name_label">Dokumentname</string>
     <string name="review_folder_label">Ordner</string>
     <string name="review_folder_picker_title">Ordner auswählen</string>

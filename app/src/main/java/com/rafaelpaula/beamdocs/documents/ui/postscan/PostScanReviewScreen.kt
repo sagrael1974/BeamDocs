@@ -1,5 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
+import android.content.Context
+import android.content.Intent
+import android.print.PrintAttributes
+import android.print.PrintManager
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,9 +85,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
+import com.rafaelpaula.beamdocs.core.file.PdfPrintDocumentAdapter
+import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
@@ -99,6 +107,7 @@ import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import java.io.File
 
 @Composable
 fun PostScanReviewRoute(
@@ -135,6 +144,10 @@ fun PostScanReviewRoute(
             when (event) {
                 is DocumentDetailEvent.NavigateBack -> onNavigateBack()
                 is DocumentDetailEvent.PostScanReviewSaved -> onNavigateToDocuments()
+                is DocumentDetailEvent.PostScanReviewDiscarded -> onNavigateToDocuments()
+                is DocumentDetailEvent.ShareDocument -> handleShare(context, event.uiModel, viewModel)
+                is DocumentDetailEvent.OpenDocument -> handleOpen(context, event.uiModel)
+                is DocumentDetailEvent.PrintDocument -> handlePrint(context, event.uiModel, snackbarHostState)
                 is DocumentDetailEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentDetailEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
                 is DocumentDetailEvent.ShowError -> {
@@ -156,6 +169,10 @@ fun PostScanReviewRoute(
         snackbarHostState = snackbarHostState,
         onBack = { viewModel.onAction(DocumentDetailAction.BackClick) },
         onRetryOcr = { viewModel.onAction(DocumentDetailAction.RetryOcr) },
+        onPreview = { viewModel.onAction(DocumentDetailAction.OpenPdfClick) },
+        onShare = { viewModel.onAction(DocumentDetailAction.ShareClick) },
+        onPrint = { viewModel.onAction(DocumentDetailAction.PrintClick) },
+        onDiscard = { viewModel.onAction(DocumentDetailAction.DiscardPostScanReview) },
         onSave = { name, folderId, requiresSignature, signNow, proposedFolderName ->
             viewModel.onAction(
                 DocumentDetailAction.SavePostScanReview(
@@ -184,6 +201,10 @@ private fun PostScanReviewScreen(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onRetryOcr: () -> Unit,
+    onPreview: () -> Unit,
+    onShare: () -> Unit,
+    onPrint: () -> Unit,
+    onDiscard: () -> Unit,
     onSave: (name: String, folderId: Long?, requiresSignature: Boolean, signNow: Boolean, proposedFolderName: String?) -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
@@ -230,6 +251,10 @@ private fun PostScanReviewScreen(
                     scanPageLimit = scanPageLimit,
                     folders = folders,
                     onRetryOcr = onRetryOcr,
+                    onPreview = onPreview,
+                    onShare = onShare,
+                    onPrint = onPrint,
+                    onDiscard = onDiscard,
                     onSave = onSave,
                     createdFolderId = createdFolderId,
                     onFolderCreatedConsumed = onFolderCreatedConsumed,
@@ -248,6 +273,10 @@ private fun PostScanReviewContent(
     scanPageLimit: Int,
     folders: List<FolderItem>,
     onRetryOcr: () -> Unit,
+    onPreview: () -> Unit,
+    onShare: () -> Unit,
+    onPrint: () -> Unit,
+    onDiscard: () -> Unit,
     onSave: (name: String, folderId: Long?, requiresSignature: Boolean, signNow: Boolean, proposedFolderName: String?) -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
@@ -255,13 +284,13 @@ private fun PostScanReviewContent(
 ) {
     var name by remember(document.id, document.displayName) { mutableStateOf(document.displayName) }
     var selectedFolderId by remember(document.id, document.folderId) { mutableStateOf(document.folderId) }
-    var requiresSignature by remember(document.id, document.requiresSignature) { mutableStateOf(document.requiresSignature) }
     var hasAutoPrefilledSuggestion by remember(document.id) { mutableStateOf(false) }
     var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
     var autoPrefilledFolder by remember(document.id) { mutableStateOf(false) }
     var showFolderPicker by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var showOcrRecovery by remember(document.id, document.ocrStatus) { mutableStateOf(true) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
 
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
@@ -314,7 +343,17 @@ private fun PostScanReviewContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space24)
             ) {
-            PreviewBox(document)
+            PreviewBox(
+                document = document,
+                onClick = onPreview
+            )
+
+            PostScanQuickActionsRow(
+                onPreview = onPreview,
+                onShare = onShare,
+                onPrint = onPrint,
+                onDiscard = { showDiscardDialog = true }
+            )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -407,12 +446,6 @@ private fun PostScanReviewContent(
             )
         }
 
-        SignatureCompactRow(
-            requiresSignature = requiresSignature,
-            onMark = { requiresSignature = true },
-            onRemoveMark = { requiresSignature = false }
-        )
-
         }
 
             Surface(
@@ -426,13 +459,12 @@ private fun PostScanReviewContent(
                         .padding(bottom = 16.dp)
                 ) {
                     SaveActions(
-                        requiresSignature = requiresSignature,
                         isNameValid = name.isNotBlank(),
-                        onSave = { signNow ->
+                        onSave = {
                             val effectiveProposed = suggestedFolderName?.takeIf {
                                 selectedFolderId == null && canCreateSuggestedFolder
                             }
-                            onSave(name.trim(), selectedFolderId, requiresSignature, signNow, effectiveProposed)
+                            onSave(name.trim(), selectedFolderId, false, false, effectiveProposed)
                         }
                     )
                 }
@@ -466,6 +498,16 @@ private fun PostScanReviewContent(
             }
         )
     }
+
+    if (showDiscardDialog) {
+        DiscardScanDialog(
+            onDismiss = { showDiscardDialog = false },
+            onConfirm = {
+                showDiscardDialog = false
+                onDiscard()
+            }
+        )
+    }
 }
 
 @Composable
@@ -481,3 +523,84 @@ private fun ErrorContent(message: String) {
         Text(message, color = MaterialTheme.colorScheme.error)
     }
 }
+
+@Composable
+private fun DiscardScanDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.post_scan_discard_title)) },
+        text = { Text(stringResource(R.string.post_scan_discard_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = stringResource(R.string.post_scan_discard_confirm),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
+private fun handleShare(
+    context: Context,
+    doc: DocumentDetailUiModel,
+    viewModel: DocumentDetailViewModel
+) {
+    val intent = ShareManager(context).buildShareIntent(doc.toDomainForPostScan())
+    if (intent != null) {
+        context.startActivity(Intent.createChooser(intent, null))
+        viewModel.onShareCompleted()
+    } else {
+        viewModel.onShareFailed("no_app_or_file_missing")
+    }
+}
+
+private fun handleOpen(context: Context, doc: DocumentDetailUiModel) {
+    ShareManager(context).buildViewIntent(doc.toDomainForPostScan())?.let { context.startActivity(it) }
+}
+
+private fun handlePrint(
+    context: Context,
+    doc: DocumentDetailUiModel,
+    snackbarHostState: SnackbarHostState
+) {
+    val file = File(doc.fileUri)
+    if (!file.exists()) {
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+            snackbarHostState.showSnackbar(context.getString(R.string.error_file_missing))
+        }
+        return
+    }
+
+    val contentUri = FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.provider",
+        file
+    )
+    val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+    printManager.print(
+        doc.displayName,
+        PdfPrintDocumentAdapter(context, contentUri, doc.displayName),
+        PrintAttributes.Builder()
+            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+            .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+            .build()
+    )
+}
+
+private fun DocumentDetailUiModel.toDomainForPostScan() = DocumentItem(
+    id = id,
+    fileName = fileName,
+    fileUri = fileUri,
+    thumbnailUri = thumbnailUri,
+    createdAt = 0L,
+    pageCount = pageCount
+)

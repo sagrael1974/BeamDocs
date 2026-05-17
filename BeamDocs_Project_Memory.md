@@ -1704,5 +1704,12 @@ Current Phase 3 state:
   existing ML Kit launch path, the FAB label is the scan label, and PDF import
   is exposed as a secondary Home top-bar action while remaining available in the
   empty state. `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
-- Next work should continue with P4 rather than redoing P0/P0a, P1, P2 or the
-  P3 direct scan path.
+- P4 first slice is implemented: PostScanReview preview is clickable, quick
+  actions are visible under preview (`Preview`, `Share`, `Print`, `Discard`),
+  `Discard` has confirmation and deletes the pending scan, normal review no
+  longer asks about signatures, and `Save document` is the only sticky bottom
+  CTA. Verification: `.\gradlew.bat :app:compileDebugKotlin --console=plain`
+  passed and `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
+- Next P4 work should focus on full in-app preview / visual QA and the
+  consolidated SmartSuggestionCard rather than redoing P0/P0a, P1, P2 or the P3
+  direct scan path.

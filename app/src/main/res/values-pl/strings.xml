@@ -393,6 +393,14 @@
     <string name="action_mark_to_sign_short">Oznacz</string>
     <string name="action_remove_to_sign">Usuń status „do podpisu”</string>
     <string name="action_remove_to_sign_short">Usuń</string>
+    <string name="post_scan_action_preview">PodglÄ…d</string>
+    <string name="post_scan_action_share">UdostÄ™pnij</string>
+    <string name="post_scan_action_print">Drukuj</string>
+    <string name="post_scan_action_discard">OdrzuÄ‡</string>
+    <string name="post_scan_preview_hint">Dotknij, aby otworzyÄ‡ podglÄ…d</string>
+    <string name="post_scan_discard_title">OdrzuciÄ‡ skan?</string>
+    <string name="post_scan_discard_body">Ten skan nie zostanie zapisany w BeamDocs.</string>
+    <string name="post_scan_discard_confirm">OdrzuÄ‡ skan</string>
     <string name="review_document_name_label">Nazwa dokumentu</string>
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Wybierz folder</string>

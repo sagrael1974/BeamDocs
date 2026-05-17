@@ -7,6 +7,7 @@ sealed class DocumentDetailAction {
     data object BackClick : DocumentDetailAction()
     data object OpenPdfClick : DocumentDetailAction()
     data object ShareClick : DocumentDetailAction()
+    data object PrintClick : DocumentDetailAction()
     data object SignClick : DocumentDetailAction()
     data class RenameConfirm(val newName: String) : DocumentDetailAction()
     data object DeleteClick : DocumentDetailAction()
@@ -34,6 +35,7 @@ sealed class DocumentDetailAction {
          */
         val proposedFolderName: String? = null
     ) : DocumentDetailAction()
+    data object DiscardPostScanReview : DocumentDetailAction()
     data class MoveToFolder(val folderId: Long?) : DocumentDetailAction()
     data class CreateFolder(val name: String) : DocumentDetailAction()
     data class ToggleSignature(val enabled: Boolean) : DocumentDetailAction()

@@ -107,6 +107,11 @@ class DocumentDetailViewModel @Inject constructor(
                 _events.trySend(DocumentDetailEvent.OpenDocument(doc))
             }
 
+            is DocumentDetailAction.PrintClick -> {
+                val doc = currentDoc() ?: return
+                _events.trySend(DocumentDetailEvent.PrintDocument(doc))
+            }
+
             is DocumentDetailAction.SignClick -> {
                 val doc = currentDoc() ?: return
                 if (canUsePdfSignatures()) {
@@ -151,6 +156,9 @@ class DocumentDetailViewModel @Inject constructor(
                     signNow = action.signNow,
                     proposedFolderName = action.proposedFolderName
                 )
+
+            is DocumentDetailAction.DiscardPostScanReview ->
+                discardPostScanReview()
 
             is DocumentDetailAction.MoveToFolder ->
                 moveToFolder(action.folderId)
@@ -384,6 +392,19 @@ class DocumentDetailViewModel @Inject constructor(
                 _events.send(DocumentDetailEvent.NavigateBack)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "delete_document_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_delete_failed))
+            }
+        }
+    }
+
+    private fun discardPostScanReview() {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                repository.deleteDocument(doc.id)
+                _events.send(DocumentDetailEvent.PostScanReviewDiscarded)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "discard_post_scan_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_delete_failed))
             }
         }

@@ -90,6 +90,8 @@ fun DocumentDetailRoute(
                 is DocumentDetailEvent.OpenDocument ->
                     handleOpen(context, event.uiModel)
 
+                is DocumentDetailEvent.PrintDocument -> Unit
+
                 is DocumentDetailEvent.NavigateToSignDocument ->
                     onNavigateToSignDocument(event.documentId)
 
@@ -103,6 +105,9 @@ fun DocumentDetailRoute(
                     if (isReviewMode) onNavigateToDocuments()
 
                 is DocumentDetailEvent.PostScanReviewSaved ->
+                    onNavigateToDocuments()
+
+                is DocumentDetailEvent.PostScanReviewDiscarded ->
                     onNavigateToDocuments()
 
                 is DocumentDetailEvent.FolderCreated -> Unit

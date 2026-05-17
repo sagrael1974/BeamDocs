@@ -393,6 +393,14 @@
     <string name="action_remove_to_sign_short">Remove</string>
 
     <!-- Post-Scan Review -->
+    <string name="post_scan_action_preview">Preview</string>
+    <string name="post_scan_action_share">Share</string>
+    <string name="post_scan_action_print">Print</string>
+    <string name="post_scan_action_discard">Discard</string>
+    <string name="post_scan_preview_hint">Tap to open preview</string>
+    <string name="post_scan_discard_title">Discard scan?</string>
+    <string name="post_scan_discard_body">This scan will not be saved in BeamDocs.</string>
+    <string name="post_scan_discard_confirm">Discard scan</string>
     <string name="review_document_name_label">Document name</string>
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Select folder</string>
