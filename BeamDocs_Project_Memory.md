@@ -8,9 +8,10 @@ Roadmap note:
   order after Document Intelligence V3/V4 planning.
 - Keep the roadmap status-aware. After a phase or subphase is implemented,
   update `BeamDocs_Roadmap.md` so completed work becomes the new baseline, not
-  a task to redo. For the current Phase 3 work: P0/P0a is done, P1 is already
-  started, P0b should be handled incrementally in files touched by later work,
-  and the next planning/update pass should start from that state.
+  a task to redo. For the current Phase 3 work: P0/P0a is done, P1 is
+  implemented/manual-QA checked, P0b should be handled incrementally in files
+  touched by later work, and the next planning/update pass should start from
+  that state.
 - Flow/UI audit (2026-05-17): conclusions from device screenshots
   (`zdjecia aplikacji/`), `deep-research-report (2).md`, and flow review are
   captured as **action items in Roadmap Phase 3 (P1–P6, P3b, P3c)** — not
@@ -1656,10 +1657,21 @@ Phase 3 P0/P0a closure:
 
 Current Phase 3 state:
 - P0/P0a is done.
-- Home/P1 work has already started in the branch through shared components such
+- Home/P1 component split is implemented and manually verified on device by the
+  user after commit `7e0effb` (`Split home list components`). Treat it as the
+  current baseline, not as work to redo.
+- Home/P1 now uses shared/focused components such
   as `BeamAdaptiveContent`, `BeamSearchBar`, `BeamFilterChip`,
   `BeamSectionHeader`, `BeamPrimaryFab`, `BeamThumbnail`, `HomeTopBar`,
   `HomeSearchRow`, `HomeQuickFilters`, `RecentDocumentsSection`,
-  `HomeDocumentRow`, `FoldersSection`, `HomeFolderRow` and `HomeEmptyState`.
-- Next work should treat the current committed branch as the baseline, then
-  continue P1/P2 carefully rather than redoing P0/P0a.
+  `HomeDocumentRow`, `FoldersSection`, `HomeFolderRow`, `HomeEmptyState`,
+  `DocumentsHeaderToolbar`, `DocumentsList` and `DocumentCard`.
+- Quick filters on Home are intentional shortcuts to the filtered list view.
+  Home chips stay neutral; the active filter state is shown in the list header /
+  view selector after navigation to the filtered view.
+- Latest P1 split verification:
+  `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
+  `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
+  User manual app check passed.
+- Next work should continue with P2/P3 carefully rather than redoing P0/P0a or
+  the P1 split.

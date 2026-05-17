@@ -11,7 +11,8 @@ project context; use this file as the practical sequencing guide.
 - Document Intelligence V4.0 is complete; major DI expansion is frozen.
 - Phase 3 P0/P0a is complete and should be treated as the baseline, not work to
   redo.
-- Phase 3 P1 Home/component split has started on branch `feat/bulk-action-bar`.
+- Phase 3 P1 Home/component split is implemented and manually verified on
+  branch `feat/bulk-action-bar`.
 - P0b token cleanup remains incremental: clean touched files as P1/P2/P3/P4/P5
   work continues instead of doing a separate large sweep first.
 - Recent commits:
@@ -19,6 +20,7 @@ project context; use this file as the practical sequencing guide.
   - `64abc4e` - `Continue Phase 3 UI refactor`
   - `edc0ccd` - `Update project memory for Phase 3 P0 closure`
   - `6d2f889` - `Document roadmap status workflow`
+  - `7e0effb` - `Split home list components`
 
 ## Current Principle
 
@@ -276,11 +278,10 @@ Definition of done:
 Estimated effort (audit): ~7 dev-days total. P0a is already done; remaining
 effort should be folded into later feature/refactor commits.
 
-### P1 - Home Implementation & Component Split - Started
+### P1 - Home Implementation & Component Split - Implemented
 
-Status: started in `64abc4e`. Shared components and most Home split files
-exist. Next work should verify behavior and finish route/state wiring rather
-than recreate the split.
+Status: implemented across `64abc4e` and `7e0effb`, then manually verified by
+the user on 2026-05-17. Treat this as the current baseline, not work to redo.
 
 Scope:
 - Decompose `documents/ui/list/home/` into focused, product-named components:
@@ -295,6 +296,11 @@ Scope:
   - `AddSourceSheet.kt`: source selection opened by the FAB.
 - Keep route/state wiring in `DocumentsRoute.kt`.
 - Keep main composition in `HomeDashboardContent.kt`.
+- `DocumentsScreen.kt` has been reduced toward screen-shell responsibility:
+  header, list and document card UI now live in focused `components/` files.
+- Quick filters on Home are intentional shortcuts into the filtered list view;
+  Home chips render neutral state, while the active filter is shown in the list
+  header / view selector.
 
 Target Home structure:
 
@@ -307,19 +313,23 @@ Folders
 Extended FAB: Scan
 ```
 
-Definition of done:
+Done:
 - Home no longer feels like a landing page.
 - Empty and populated Home share the same structural hierarchy.
 - Important actions are scannable and not visually competing.
-
-Next P1 checks:
-- Confirm `HomeDashboardContent` is now mainly orchestration/layout.
-- Verify empty Home and populated Home share the same hub structure.
-- Verify `HomeTopBar`, `HomeSearchRow`, `HomeQuickFilters`,
+- `HomeDashboardContent` is now mainly orchestration/layout.
+- `HomeTopBar`, `HomeSearchRow`, `HomeQuickFilters`,
   `RecentDocumentsSection`, `HomeDocumentRow`, `FoldersSection`,
-  `HomeFolderRow`, `HomeEmptyState` and `AddSourceSheet` are all wired from
-  stable state/actions.
-- Spot-check Polish and German labels for clipping before moving deeply into P2.
+  `HomeFolderRow`, `HomeEmptyState` and `AddSourceSheet` are wired from stable
+  state/actions.
+- `DocumentsHeaderToolbar`, `DocumentsList` and `DocumentCard` are extracted
+  into `documents/ui/list/components/`.
+- Compile and unit tests passed after extraction.
+- Manual app check passed after the split.
+
+Remaining P1/P2-adjacent follow-up:
+- Run Polish/German screenshot QA before deeper P2/P3 work if visual polish is
+  changed again.
 
 ### P2 - Search, Filters & Retrieval States
 
@@ -534,9 +544,9 @@ Definition of done:
 Suggested commit strategy from current branch state:
 1. Done: `BeamUi` tokens + P0a critical touch targets (`dc68d43`).
 2. Started: Home component split and shared adaptive components (`64abc4e`).
-3. Next: finish P1 Home behavior/QA fixes, including empty/populated hub
-   consistency and any local P0b cleanup in touched Home files.
-4. Then: P2 Home search + quick filters.
+3. Done: P1 Home behavior/component split and manual QA (`7e0effb`).
+4. Next: P2 Home search + quick filters polish, with P0b cleanup only in
+   touched files.
 5. Then: `AddSourceSheet` + `reviewMode` + paywall-before-sign + localization.
 6. Then: `PostScanReview` save-and-organize + sticky actions + Polish strings.
 7. Then: Paywall timing fixes + outcome rewrite.
@@ -619,9 +629,9 @@ Commercial polish:
 ```text
 1. Keep major Document Intelligence expansion frozen.
 2. Treat P0/P0a as complete; do not redo.
-3. Finish P1 Home component split/behavior and verify empty/populated Home.
+3. Done: P1 Home component split/behavior, manually verified.
 4. Clean P0b tokens only in files touched by the current work.
-5. Implement P2 Home search + quick filters.
+5. Implement P2 Home search + quick filters polish.
 6. Implement P3 AddSourceSheet + reviewMode + paywall-before-sign.
 7. Implement P4 PostScanReview save-and-organize + sticky actions.
 8. Implement P5 Paywall timing + outcome rewrite.
