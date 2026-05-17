@@ -21,6 +21,7 @@ project context; use this file as the practical sequencing guide.
   - `edc0ccd` - `Update project memory for Phase 3 P0 closure`
   - `6d2f889` - `Document roadmap status workflow`
   - `7e0effb` - `Split home list components`
+  - `b0cb6c1` - `Fix search empty state rendering`
 
 ## Current Principle
 
@@ -333,6 +334,10 @@ Remaining P1/P2-adjacent follow-up:
 
 ### P2 - Search, Filters & Retrieval States
 
+Status: started. Commit `b0cb6c1` fixed the reported search-empty rendering
+bug and reduced list flicker when clearing search; compile/unit tests passed and
+the user manually verified the fix on device.
+
 Scope:
 - Make `HomeSearchRow` the primary search entry.
 - Remove or rewire the old top-bar search icon so it is not a dead/duplicated
@@ -353,7 +358,8 @@ Scope:
 - Preserve the Free user Pro OCR-search hint when only OCR text would match.
 
 Definition of done:
-- Search always produces a visible state change.
+- Search always produces a visible state change. Search with no matches now
+  shows a centered empty state instead of a blank screen.
 - Empty search/filter states include a clear reset action.
 - No behavior depends on translated labels.
 
