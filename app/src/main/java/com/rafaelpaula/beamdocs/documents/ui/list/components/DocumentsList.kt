@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -67,31 +68,36 @@ internal fun DocumentsList(
     listState: LazyListState,
     modifier: Modifier = Modifier
 ) {
+    if (documents.isEmpty()) {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            FilteredEmptyState(
+                query = searchQuery,
+                currentFilter = currentFilter,
+                quickFilter = quickFilter,
+                hasActiveViewFilter = hasActiveViewFilter,
+                showProOcrHint = showProOcrHint,
+                onClearSearch = { onAction(DocumentsAction.SearchQueryChanged("")) },
+                onResetFilters = {
+                    onAction(DocumentsAction.SearchQueryChanged(""))
+                    onAction(DocumentsAction.SetFilter(FolderFilter.All))
+                    onAction(DocumentsAction.SetCategoryFilter(null))
+                    onAction(DocumentsAction.SetQuickFilter(null))
+                },
+                modifier = Modifier.padding(horizontal = BeamUi.space32)
+            )
+        }
+        return
+    }
+
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 140.dp, top = BeamUi.space8),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {
-        if (documents.isEmpty()) {
-            item {
-                FilteredEmptyState(
-                    query = searchQuery,
-                    currentFilter = currentFilter,
-                    quickFilter = quickFilter,
-                    hasActiveViewFilter = hasActiveViewFilter,
-                    showProOcrHint = showProOcrHint,
-                    onClearSearch = { onAction(DocumentsAction.SearchQueryChanged("")) },
-                    onResetFilters = {
-                        onAction(DocumentsAction.SearchQueryChanged(""))
-                        onAction(DocumentsAction.SetFilter(FolderFilter.All))
-                        onAction(DocumentsAction.SetCategoryFilter(null))
-                        onAction(DocumentsAction.SetQuickFilter(null))
-                    }
-                )
-            }
-        }
-
         items(documents, key = { it.id }) { doc ->
             val isSelected = selectedIds.contains(doc.id)
             DocumentCard(
@@ -204,12 +210,13 @@ private fun FilteredEmptyState(
     hasActiveViewFilter: Boolean,
     showProOcrHint: Boolean,
     onClearSearch: () -> Unit,
-    onResetFilters: () -> Unit
+    onResetFilters: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 64.dp, horizontal = BeamUi.space32),
+            .padding(vertical = 64.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {

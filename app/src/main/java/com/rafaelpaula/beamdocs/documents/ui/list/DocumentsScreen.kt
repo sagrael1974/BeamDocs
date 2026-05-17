@@ -87,6 +87,12 @@ fun DocumentsScreen(
         currentFilter is FolderFilter.All &&
         categoryFilter == null &&
         quickFilter == null
+    val contentState = when (uiState) {
+        is DocumentsUiState.Loading -> DocumentsContentState.Loading
+        is DocumentsUiState.Empty -> DocumentsContentState.Empty
+        is DocumentsUiState.Success -> DocumentsContentState.Success
+        is DocumentsUiState.Error -> DocumentsContentState.Error
+    }
 
     LaunchedEffect(selectedIds.size) {
         showBulkActionSheet = selectedIds.isNotEmpty()
@@ -180,16 +186,16 @@ fun DocumentsScreen(
                 .padding(padding)
         ) {
             AnimatedContent(
-                targetState = uiState,
+                targetState = contentState,
                 label = "ui_state_content",
                 transitionSpec = {
                     fadeIn(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)) togetherWith
                         fadeOut(animationSpec = tween(durationMillis = 120))
                 }
-            ) { state ->
-                when (state) {
-                    is DocumentsUiState.Loading -> LoadingContent()
-                    is DocumentsUiState.Empty ->
+            ) { targetState ->
+                when (targetState) {
+                    DocumentsContentState.Loading -> LoadingContent()
+                    DocumentsContentState.Empty ->
                         HomeDashboardContent(
                             documents = emptyList(),
                             folders = folders,
@@ -209,7 +215,8 @@ fun DocumentsScreen(
                             onScanClick = { onAction(DocumentsAction.ScanClick) },
                             onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
                         )
-                    is DocumentsUiState.Success ->
+                    DocumentsContentState.Success -> {
+                        val state = uiState as? DocumentsUiState.Success ?: return@AnimatedContent
                         if (showHomeDashboard) {
                             HomeDashboardContent(
                                 documents = state.documents,
@@ -283,11 +290,14 @@ fun DocumentsScreen(
                                 )
                             }
                         }
-                    is DocumentsUiState.Error ->
+                    }
+                    DocumentsContentState.Error -> {
+                        val state = uiState as? DocumentsUiState.Error ?: return@AnimatedContent
                         ErrorContent(
                             message = stringResource(state.messageRes),
                             onRetryClick = { onAction(DocumentsAction.RetryClick) }
                         )
+                    }
                 }
             }
 
@@ -373,6 +383,13 @@ fun DocumentsScreen(
             onDismiss = { showSortDialog = false }
         )
     }
+}
+
+private enum class DocumentsContentState {
+    Loading,
+    Empty,
+    Success,
+    Error
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
