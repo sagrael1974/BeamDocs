@@ -1714,6 +1714,7 @@ Current Phase 3 state:
   calm `Sugestie BeamDocs` / `BeamDocs suggestions` card with recognized type,
   suggested name, proposed folder and the relevant actions. Verification:
   `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed and
-  `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
+  `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed; user manual
+  device check passed.
 - Next P4 work should focus on full in-app preview / visual QA rather than
   redoing P0/P0a, P1, P2 or the P3 direct scan path.

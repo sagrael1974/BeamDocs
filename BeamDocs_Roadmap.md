@@ -427,9 +427,9 @@ Status: in progress. First slice implemented: preview is clickable, quick
 actions are visible under preview, normal review no longer asks about
 signatures, and Discard uses explicit confirmation before deleting the pending
 scan.
-Second slice implemented: Smart suggestions are consolidated into one calm
-`Sugestie BeamDocs` / `BeamDocs suggestions` card with recognized type,
-suggested name, proposed folder and the relevant actions.
+Second slice implemented and manually verified on device: Smart suggestions are
+consolidated into one calm `Sugestie BeamDocs` / `BeamDocs suggestions` card
+with recognized type, suggested name, proposed folder and the relevant actions.
 
 Product role:
 - PostScanReview answers: **Is this scan OK, and what do you want to do with it?**
