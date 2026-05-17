@@ -59,6 +59,8 @@ internal fun selectedViewLabel(
     folders: List<FolderItem>
 ): String {
     return when {
+        activeQuickFilter == QuickFilter.ToSign -> stringResource(R.string.pending_signature_filter)
+        activeQuickFilter == QuickFilter.Unfiled -> stringResource(R.string.unsorted)
         activeQuickFilter == QuickFilter.Recent -> stringResource(R.string.quick_filter_recent)
         activeQuickFilter == QuickFilter.ThisMonth -> stringResource(R.string.quick_filter_this_month)
         activeQuickFilter == QuickFilter.Receipts -> stringResource(R.string.category_folder_receipt)
@@ -156,7 +158,8 @@ internal fun ViewSelectorSheet(
             )
             ViewSelectorRow(
                 label = stringResource(R.string.unsorted),
-                selected = currentFilter is FolderFilter.Unfiled && activeQuickFilter == null,
+                selected = (currentFilter is FolderFilter.Unfiled && activeQuickFilter == null) ||
+                    activeQuickFilter == QuickFilter.Unfiled,
                 count = counts.unfiled,
                 icon = Icons.AutoMirrored.Filled.LabelOff,
                 onClick = {
@@ -168,7 +171,8 @@ internal fun ViewSelectorSheet(
             if (counts.toSign > 0 || currentFilter is FolderFilter.PendingSignature) {
                 ViewSelectorRow(
                     label = stringResource(R.string.pending_signature_filter),
-                    selected = currentFilter is FolderFilter.PendingSignature && activeQuickFilter == null,
+                    selected = (currentFilter is FolderFilter.PendingSignature && activeQuickFilter == null) ||
+                        activeQuickFilter == QuickFilter.ToSign,
                     count = counts.toSign,
                     icon = Icons.AutoMirrored.Filled.Assignment,
                     onClick = {

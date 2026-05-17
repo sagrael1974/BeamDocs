@@ -55,6 +55,38 @@ class QuickFilterTest {
     }
 
     @Test
+    fun `applyQuickFilter should return only receipt documents`() {
+        val documents = listOf(
+            buildDocument(id = 1, category = "receipt"),
+            buildDocument(id = 2, category = "invoice")
+        )
+
+        val actualResult = applyQuickFilter(
+            documents = documents,
+            filter = QuickFilter.Receipts,
+            nowMillis = NOW
+        )
+
+        assertEquals(listOf(1L), actualResult.map { it.id })
+    }
+
+    @Test
+    fun `applyQuickFilter should return only unfiled documents`() {
+        val documents = listOf(
+            buildDocument(id = 1, folderId = null),
+            buildDocument(id = 2, folderId = 10L)
+        )
+
+        val actualResult = applyQuickFilter(
+            documents = documents,
+            filter = QuickFilter.Unfiled,
+            nowMillis = NOW
+        )
+
+        assertEquals(listOf(1L), actualResult.map { it.id })
+    }
+
+    @Test
     fun `applyQuickFilter should return only recent documents`() {
         val documents = listOf(
             buildDocument(id = 1, createdAtMillis = NOW - (2L * 24L * 60L * 60L * 1000L)), // 2 days ago
@@ -74,6 +106,7 @@ class QuickFilterTest {
         id: Long,
         createdAtMillis: Long = NOW,
         category: String? = null,
+        folderId: Long? = null,
         requiresSignature: Boolean = false,
         isSignedCopy: Boolean = false
     ): DocumentUiModel {
@@ -89,7 +122,7 @@ class QuickFilterTest {
             formattedSize = "1 KB",
             ocrStatus = OcrStatus.DONE,
             extractedText = null,
-            folderId = null,
+            folderId = folderId,
             folderName = null,
             category = category,
             categoryLabel = null,
