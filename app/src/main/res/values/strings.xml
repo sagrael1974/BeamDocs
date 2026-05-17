@@ -407,6 +407,7 @@
     <string name="smart_auto_prefill_title">Automatically suggested</string>
     <string name="smart_auto_prefill_body">Name and folder were detected automatically.</string>
     <string name="smart_auto_prefill_name_body">Name was detected automatically.</string>
+    <string name="smart_postscan_title">BeamDocs suggestions</string>
     <string name="smart_suggestion_inline">Suggestion: %1$s</string>
     <string name="smart_create_folder">Create folder</string>
     <string name="signature_optional_title">Could need a signature?</string>

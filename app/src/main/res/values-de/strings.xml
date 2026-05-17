@@ -394,6 +394,7 @@
     <string name="smart_auto_prefill_title">Automatisch vorgeschlagen</string>
     <string name="smart_auto_prefill_body">Name und Ordner wurden automatisch erkannt.</string>
     <string name="smart_auto_prefill_name_body">Name wurde automatisch erkannt.</string>
+    <string name="smart_postscan_title">BeamDocs-Vorschläge</string>
     <string name="smart_suggestion_inline">Vorschlag: %1$s</string>
     <string name="smart_create_folder">Ordner erstellen</string>
     <string name="signature_optional_title">Könnte Unterschrift benötigen?</string>

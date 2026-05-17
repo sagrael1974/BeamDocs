@@ -427,6 +427,9 @@ Status: in progress. First slice implemented: preview is clickable, quick
 actions are visible under preview, normal review no longer asks about
 signatures, and Discard uses explicit confirmation before deleting the pending
 scan.
+Second slice implemented: Smart suggestions are consolidated into one calm
+`Sugestie BeamDocs` / `BeamDocs suggestions` card with recognized type,
+suggested name, proposed folder and the relevant actions.
 
 Product role:
 - PostScanReview answers: **Is this scan OK, and what do you want to do with it?**
@@ -452,6 +455,7 @@ Scope:
   - Discard confirmation deletes the pending document and returns to documents
   - Save document remains the only sticky bottom CTA
   - normal scans save with `requiresSignature = false`
+  - consolidated SmartSuggestionCard replaces stacked log-like smart hints
 - Use **Discard**, not **Delete**, before the user intentionally saves the scan.
   Confirm with copy similar to: "This scan will not be saved in BeamDocs."
 - Remove the normal "document to sign" section from PostScanReview. Signing is

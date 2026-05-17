@@ -1710,6 +1710,10 @@ Current Phase 3 state:
   longer asks about signatures, and `Save document` is the only sticky bottom
   CTA. Verification: `.\gradlew.bat :app:compileDebugKotlin --console=plain`
   passed and `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
-- Next P4 work should focus on full in-app preview / visual QA and the
-  consolidated SmartSuggestionCard rather than redoing P0/P0a, P1, P2 or the P3
-  direct scan path.
+- P4 second slice is implemented: the former stacked Smart hints are now one
+  calm `Sugestie BeamDocs` / `BeamDocs suggestions` card with recognized type,
+  suggested name, proposed folder and the relevant actions. Verification:
+  `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed and
+  `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
+- Next P4 work should focus on full in-app preview / visual QA rather than
+  redoing P0/P0a, P1, P2 or the P3 direct scan path.
