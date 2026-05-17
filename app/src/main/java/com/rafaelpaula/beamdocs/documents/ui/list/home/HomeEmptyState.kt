@@ -20,15 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamEmptyState
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
 internal fun HomeEmptyState(
@@ -42,20 +41,20 @@ internal fun HomeEmptyState(
             Row(
                 modifier = Modifier
                     .fillMaxWidth(0.9f)
-                    .height(64.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .height(BeamUi.thumbnailCompact)
+                    .clip(RoundedCornerShape(BeamRadius.xl))
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(onClick = onScanClick)
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = BeamUi.space20),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Default.CameraAlt,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(BeamUi.iconLg)
                 )
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(BeamUi.space16))
                 Column {
                     Text(
                         text = stringResource(R.string.scan_paper_document),

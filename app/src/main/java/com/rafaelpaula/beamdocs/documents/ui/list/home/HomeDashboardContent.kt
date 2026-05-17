@@ -64,6 +64,7 @@ internal fun HomeDashboardContent(
     } else {
         null
     }
+    val hasDocuments = documents.isNotEmpty()
 
     BeamAdaptiveContent { layout ->
         LazyColumn(
@@ -83,23 +84,25 @@ internal fun HomeDashboardContent(
                     onSettingsClick = onSettingsClick
                 )
             }
-            item {
-                HomeSearchRow(
-                    onSearchClick = onSearchClick,
-                    onSortClick = onSortClick,
-                    horizontalPadding = 0.dp // Padding is handled by LazyColumn contentPadding now
-                )
-            }
-            item {
-                HomeQuickFilters(
-                    counts = counts,
-                    activeFilter = activeQuickFilter,
-                    onFilterSelected = onQuickFilterSelected,
-                    contentPadding = PaddingValues()
-                )
+            if (hasDocuments) {
+                item {
+                    HomeSearchRow(
+                        onSearchClick = onSearchClick,
+                        onSortClick = onSortClick,
+                        horizontalPadding = 0.dp // Padding is handled by LazyColumn contentPadding now
+                    )
+                }
+                item {
+                    HomeQuickFilters(
+                        counts = counts,
+                        activeFilter = activeQuickFilter,
+                        onFilterSelected = onQuickFilterSelected,
+                        contentPadding = PaddingValues()
+                    )
+                }
             }
 
-            if (documents.isEmpty()) {
+            if (!hasDocuments) {
                 item {
                     AnimatedVisibility(
                         visible = listVisible,
