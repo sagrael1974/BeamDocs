@@ -249,8 +249,8 @@
     <string name="folder_name_label">Nazwa folderu</string>
     <string name="error_folder_name_too_long">Nazwa zbyt długa (maks. 32 znaki)</string>
     <string name="error_folder_already_exists">Folder o tej nazwie juz istnieje.</string>
-    <string name="error_folder_create_failed">Nie udalo sie utworzyc folderu.</string>
-    <string name="error_folder_rename_failed">Nie udalo sie zmienic nazwy folderu.</string>
+    <string name="error_folder_create_failed">Nie udało się utworzyć folderu.</string>
+    <string name="error_folder_rename_failed">Nie udało się zmienić nazwy folderu.</string>
     <string name="unfiled_documents">Nieprzypisane</string>
     
     <!-- Privacy & Transparency -->
@@ -393,14 +393,14 @@
     <string name="action_mark_to_sign_short">Oznacz</string>
     <string name="action_remove_to_sign">Usuń status „do podpisu”</string>
     <string name="action_remove_to_sign_short">Usuń</string>
-    <string name="post_scan_action_preview">PodglÄ…d</string>
-    <string name="post_scan_action_share">UdostÄ™pnij</string>
+    <string name="post_scan_action_preview">Podgląd</string>
+    <string name="post_scan_action_share">Udostępnij</string>
     <string name="post_scan_action_print">Drukuj</string>
-    <string name="post_scan_action_discard">OdrzuÄ‡</string>
-    <string name="post_scan_preview_hint">Dotknij, aby otworzyÄ‡ podglÄ…d</string>
-    <string name="post_scan_discard_title">OdrzuciÄ‡ skan?</string>
+    <string name="post_scan_action_discard">Odrzuć</string>
+    <string name="post_scan_preview_hint">Dotknij, aby otworzyć podgląd</string>
+    <string name="post_scan_discard_title">Odrzucić skan?</string>
     <string name="post_scan_discard_body">Ten skan nie zostanie zapisany w BeamDocs.</string>
-    <string name="post_scan_discard_confirm">OdrzuÄ‡ skan</string>
+    <string name="post_scan_discard_confirm">Odrzuć skan</string>
     <string name="review_document_name_label">Nazwa dokumentu</string>
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Wybierz folder</string>
@@ -408,7 +408,7 @@
     <string name="smart_auto_prefill_body">Nazwa i folder zostały rozpoznane automatycznie.</string>
     <string name="smart_auto_prefill_name_body">Nazwa została rozpoznana automatycznie.</string>
     <string name="smart_suggestion_inline">Propozycja: %1$s</string>
-    <string name="smart_create_folder">Utworz folder</string>
+    <string name="smart_create_folder">Utwórz folder</string>
     <string name="signature_optional_title">Wymaga podpisu?</string>
     <string name="signature_marked_title">Oznaczono do podpisu</string>
     <string name="search_empty_for_query">Brak wyników dla: %1$s</string>

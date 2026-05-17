@@ -475,8 +475,8 @@ Scope:
   the screen feel like a paywall trap after work is done.
 - Show page count when multi-page (Pro): e.g. `3 strony zeskanowane`.
 - Polish Polish strings:
-  - `Utworz` -> `Utworz` with proper Polish diacritic
-  - `Nie udalo sie` -> `Nie udalo sie` with proper Polish diacritics
+  - `Utworz` -> `Utwórz`
+  - `Nie udalo sie` -> `Nie udało się`
   - similar missing diacritics found during the pass.
 
 Definition of done:
