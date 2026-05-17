@@ -15,11 +15,13 @@ Roadmap note:
   - Paywall **before** blocked Pro actions when possible (especially signatures).
   - Add-source sheet keeps three intents: scan, scan-to-sign, import PDF.
   - Signature onboarding uses scan/gallery, not on-screen drawing.
-- Hardcoded `dp` / touch-target audit (2026-05-17, 141 `.kt` files): tokens exist
-  in `BeamUi.kt` but are not enforced. **Implementation plan: Roadmap Phase 3
-  P0 / P0a / P0b** — fix ~12 critical clickable targets first (~4h), then token
-  sweeps by file (`DocumentsScreen`, `SettingsScreen`, …). Rule: every
-  icon-only `.clickable` must use `BeamUi.minTouchTarget` (48dp) wrapper.
+- Hardcoded `dp` / touch-target audit (2026-05-17, 141 `.kt` files): P0/P0a is
+  complete. `BeamUi` now has the Phase 3 touch-target/layout foundation,
+  `BeamIconButton` exists for icon-only actions, and critical real touch
+  targets in detail OCR, detail actions, post-scan OCR retry, settings icon
+  surfaces and signature placement/actions use at least 48dp. P0b token sweeps
+  remain incremental by file (`DocumentsScreen`, `SettingsScreen`, paywall,
+  signature, detail smart sections, etc.).
 
 Resolved V4 review follow-ups:
 - Added Local Correction Memory repository coverage for normalized writes,
@@ -1626,3 +1628,33 @@ Latest UI verification for the first adaptive Home pass:
 - Device smoke test on `7280e13d` started successfully with an empty crash
   buffer.
 - Screenshot artifact: `qa_home_adaptive_tokens.png`.
+
+Phase 3 P0/P0a closure:
+- Commit `dc68d43` (`Add Beam UI touch target foundation`) added
+  `BeamIconButton`, expanded `BeamUi` tokens and fixed the planned P0a
+  touch-target foundation in detail OCR/actions, post-scan OCR retry, settings
+  icon surfaces and signature controls.
+- Important review note: the P0/P0a commit alone removed legacy `BeamUi`
+  aliases while some later files still referenced them. The current branch state
+  is clean because the follow-up Phase 3 commit updates those call sites to the
+  newer adaptive/token patterns.
+- Commit `64abc4e` (`Continue Phase 3 UI refactor`) cleaned the Git working
+  tree, added the shared adaptive components and Home split work, committed QA
+  artifacts/screenshots and updated roadmap/memory documents.
+- Current branch after cleanup: `feat/bulk-action-bar`.
+- Latest verification after cleanup:
+  `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
+- Earlier in the same cleanup session:
+  `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed before the
+  final cleanup commit; rerun full unit tests after the next meaningful code
+  change.
+
+Current Phase 3 state:
+- P0/P0a is done.
+- Home/P1 work has already started in the branch through shared components such
+  as `BeamAdaptiveContent`, `BeamSearchBar`, `BeamFilterChip`,
+  `BeamSectionHeader`, `BeamPrimaryFab`, `BeamThumbnail`, `HomeTopBar`,
+  `HomeSearchRow`, `HomeQuickFilters`, `RecentDocumentsSection`,
+  `HomeDocumentRow`, `FoldersSection`, `HomeFolderRow` and `HomeEmptyState`.
+- Next work should treat the current committed branch as the baseline, then
+  continue P1/P2 carefully rather than redoing P0/P0a.
