@@ -6,6 +6,11 @@ Roadmap note:
 - The practical sequencing plan now lives in `BeamDocs_Roadmap.md`.
 - Use memory for context and decisions; use the roadmap for implementation
   order after Document Intelligence V3/V4 planning.
+- Keep the roadmap status-aware. After a phase or subphase is implemented,
+  update `BeamDocs_Roadmap.md` so completed work becomes the new baseline, not
+  a task to redo. For the current Phase 3 work: P0/P0a is done, P1 is already
+  started, P0b should be handled incrementally in files touched by later work,
+  and the next planning/update pass should start from that state.
 - Flow/UI audit (2026-05-17): conclusions from device screenshots
   (`zdjecia aplikacji/`), `deep-research-report (2).md`, and flow review are
   captured as **action items in Roadmap Phase 3 (P1–P6, P3b, P3c)** — not
