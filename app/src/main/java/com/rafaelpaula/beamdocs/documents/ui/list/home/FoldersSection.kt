@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +26,46 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+
+@Composable
+internal fun FoldersSection(
+    folders: List<FolderItem>,
+    unfiledCount: Int,
+    folderDocumentCounts: Map<Long, Int>,
+    onUnfiledClick: () -> Unit,
+    onFolderClick: (FolderItem) -> Unit,
+    onFolderOptionsClick: (FolderItem) -> Unit,
+    onNewFolderClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        BeamSectionHeader(title = stringResource(R.string.folders))
+        HomeFolderRow(
+            name = stringResource(R.string.unfiled_documents),
+            count = unfiledCount,
+            color = MaterialTheme.colorScheme.primary,
+            onClick = onUnfiledClick,
+            onOptionsClick = null
+        )
+        folders.forEach { folder ->
+            HomeFolderRow(
+                name = folder.name,
+                count = folderDocumentCounts[folder.id] ?: 0,
+                color = folderAccentColor(folder.id, MaterialTheme.colorScheme),
+                onClick = { onFolderClick(folder) },
+                onOptionsClick = { onFolderOptionsClick(folder) }
+            )
+        }
+        NewFolderButton(onClick = onNewFolderClick)
+    }
+}
 
 @Composable
 internal fun NewFolderButton(onClick: () -> Unit) {
@@ -32,11 +73,11 @@ internal fun NewFolderButton(onClick: () -> Unit) {
         modifier = Modifier
             .widthIn(min = 210.dp)
             .height(BeamUi.buttonHeight)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(BeamRadius.md))
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(BeamRadius.md)
             )
             .clickable(onClick = onClick)
             .padding(horizontal = BeamUi.space16),
@@ -47,7 +88,7 @@ internal fun NewFolderButton(onClick: () -> Unit) {
             contentDescription = null, // decorative
             tint = MaterialTheme.colorScheme.primary
         )
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(BeamUi.space12))
         Text(
             text = stringResource(R.string.new_folder_title),
             style = MaterialTheme.typography.titleMedium,

@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,11 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
@@ -39,6 +35,7 @@ internal fun HomeDashboardContent(
     folders: List<FolderItem>,
     counts: HomeViewCounts,
     isPro: Boolean,
+    activeQuickFilter: QuickFilter?,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onDocumentClick: (DocumentUiModel) -> Unit,
@@ -96,7 +93,7 @@ internal fun HomeDashboardContent(
             item {
                 HomeQuickFilters(
                     counts = counts,
-                    activeFilter = null,
+                    activeFilter = activeQuickFilter,
                     onFilterSelected = onQuickFilterSelected,
                     contentPadding = PaddingValues()
                 )
@@ -131,34 +128,15 @@ internal fun HomeDashboardContent(
             if (folders.isNotEmpty() || documents.isNotEmpty()) {
                 item {
                     Spacer(Modifier.height(BeamUi.space8))
-                    BeamSectionHeader(
-                        title = stringResource(R.string.folders)
+                    FoldersSection(
+                        folders = folders,
+                        unfiledCount = unfiledCount,
+                        folderDocumentCounts = folderDocumentCounts,
+                        onUnfiledClick = onUnfiledClick,
+                        onFolderClick = onFolderClick,
+                        onFolderOptionsClick = onFolderOptionsClick,
+                        onNewFolderClick = { showCreateFolderDialog = true }
                     )
-                }
-                item {
-                    HomeFolderRow(
-                        name = stringResource(R.string.unfiled_documents),
-                        count = unfiledCount,
-                        color = MaterialTheme.colorScheme.primary,
-                        onClick = onUnfiledClick,
-                        onOptionsClick = null
-                    )
-                }
-                items(folders, key = { it.id }) { folder ->
-                    HomeFolderRow(
-                        name = folder.name,
-                        count = folderDocumentCounts[folder.id] ?: 0,
-                        color = folderAccentColor(folder.id, MaterialTheme.colorScheme),
-                        onClick = { onFolderClick(folder) },
-                        onOptionsClick = { onFolderOptionsClick(folder) },
-                        modifier = Modifier.animateItem(
-                            fadeInSpec = tween(durationMillis = 200),
-                            placementSpec = tween(durationMillis = 250)
-                        )
-                    )
-                }
-                item {
-                    NewFolderButton(onClick = { showCreateFolderDialog = true })
                 }
             }
         }
