@@ -179,7 +179,7 @@ fun DocumentsScreen(
                 BeamPrimaryFab(
                     onClick = { showAddSheet = true },
                     icon = Icons.Default.CameraAlt,
-                    text = stringResource(R.string.scan_signature),
+                    text = stringResource(R.string.add_document_title),
                     expanded = fabExpanded && !isSelectionMode,
                     visible = !isSelectionMode
                 )
@@ -325,7 +325,7 @@ fun DocumentsScreen(
                     },
                     onScanToSign = {
                         showAddSheet = false
-                        // For now, this can trigger a regular scan or a special scan mode if available
+                        // P3: route this through sign-required reviewMode and paywall-before-sign.
                         onAction(DocumentsAction.ScanClick)
                     },
                     onDismiss = { showAddSheet = false }

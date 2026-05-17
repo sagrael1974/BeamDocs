@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -48,8 +48,8 @@ internal fun AddSourceSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space16, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Text(
                 text = stringResource(R.string.add_document_title),
@@ -81,7 +81,7 @@ internal fun AddSourceSheet(
                 subtitle = stringResource(R.string.scan_for_signature_hint),
                 onClick = onScanToSign
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(BeamUi.space12))
         }
     }
 }
@@ -98,21 +98,22 @@ private fun ActionRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(BeamRadius.pill))
             .clickable(onClick = onClick)
-            .padding(14.dp),
+            .heightIn(min = BeamUi.minTouchTarget)
+            .padding(BeamUi.space12),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(BeamRadius.md)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null, // decorative
-                modifier = Modifier.padding(10.dp).size(BeamUi.iconMd),
+                modifier = Modifier.padding(BeamUi.space8).size(BeamUi.iconMd),
                 tint = MaterialTheme.colorScheme.primary
             )
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(BeamUi.space12))
         Column {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
