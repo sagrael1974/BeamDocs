@@ -6,6 +6,20 @@ This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
 project context; use this file as the practical sequencing guide.
 
+## Current Status - 2026-05-17
+
+- Document Intelligence V4.0 is complete; major DI expansion is frozen.
+- Phase 3 P0/P0a is complete and should be treated as the baseline, not work to
+  redo.
+- Phase 3 P1 Home/component split has started on branch `feat/bulk-action-bar`.
+- P0b token cleanup remains incremental: clean touched files as P1/P2/P3/P4/P5
+  work continues instead of doing a separate large sweep first.
+- Recent commits:
+  - `dc68d43` - `Add Beam UI touch target foundation`
+  - `64abc4e` - `Continue Phase 3 UI refactor`
+  - `edc0ccd` - `Update project memory for Phase 3 P0 closure`
+  - `6d2f889` - `Document roadmap status workflow`
+
 ## Current Principle
 
 BeamDocs should become a polished, local-first document desk:
@@ -17,10 +31,13 @@ BeamDocs should become a polished, local-first document desk:
 - make Pro feel useful through speed, scale, signatures, Smart Organization and
   privacy-focused workflows
 
-## Phase 1 - Finish Document Intelligence V4.0
+## Phase 1 - Document Intelligence V4.0 - Done
 
-Goal: complete local folder learning, then pause major Document Intelligence
-expansion.
+Status: implemented and verified. Keep this section as historical implementation
+context, not as active work.
+
+Goal completed: local folder learning was added, then major Document
+Intelligence expansion was paused.
 
 Scope:
 - Add Local Correction Memory for folder suggestions.
@@ -71,7 +88,7 @@ Definition of done:
 - No new UI is required.
 - Changes are committed before moving on.
 
-## Phase 2 - Freeze Document Intelligence
+## Phase 2 - Freeze Document Intelligence - Active
 
 Goal: stop expanding DI after V4.0 and avoid getting trapped in endless edge
 case work.
@@ -126,7 +143,10 @@ Design contract:
 - Empty and populated states should feel like variants of the same document hub,
   not separate products.
 
-### P0 - Design System & Tokens
+### P0 - Design System & Tokens - Completed
+
+Status: completed in `dc68d43` and follow-up cleanup in `64abc4e`. Do not redo
+P0/P0a; use the new tokens/components as the baseline for later Phase 3 work.
 
 Audit reference (2026-05-17): hardcoded `dp` / touch-target sweep across 141
 `.kt` files. Tokens exist in `BeamUi.kt` but are not applied consistently;
@@ -159,7 +179,11 @@ Definition of done:
 - Home refactor can be built mostly from shared tokens.
 - New components do not introduce accidental spacing/radius patterns.
 
-### P0a - Critical Touch Targets (quick win, ~4h)
+### P0a - Critical Touch Targets - Completed
+
+Status: completed. The real interactive targets in detail OCR/actions,
+post-scan OCR retry, settings icon surfaces and signature placement/actions now
+use at least 48dp. Keep the table below as the original audit reference only.
 
 Problem: clickable elements visually below 44–48dp minimum (Material / WCAG).
 
@@ -175,6 +199,18 @@ Problem: clickable elements visually below 44–48dp minimum (Material / WCAG).
 | `FolderPickerSheet.kt` | folder row icon 22dp (if clickable) | Medium |
 | `SignatureCompactRow.kt` | icon 22dp (if clickable) | Medium |
 | `SmartHintSurface.kt` | hint icons 18/28dp (if clickable) | Medium |
+
+Audit correction after implementation:
+- `HomeTopBar.kt` 34dp was the decorative app/logo surface, while Settings uses
+  a normal `IconButton`.
+- `SettingsScreen.kt` row icons were decorative inside 72dp rows; they were
+  still visually aligned to `BeamUi.minTouchTarget` as polish.
+- `DetailDangerZone.kt`, `DocumentActionsSection.kt` and `InlineOcrRetry.kt`
+  were fixed by enforcing minimum height on the actual buttons, not by making
+  decorative icons individually clickable.
+- `SignDocumentScreen.kt` was fixed by wrapping the signature image/corners in a
+  transparent min-48dp drag target while keeping PDF coordinates based on the
+  visual signature size.
 
 Pattern:
 
@@ -195,7 +231,10 @@ Definition of done:
 - Manual spot-check on device: Refresh, Delete, retry OCR, Settings, Home top
   bar, sign screen controls.
 
-### P0b - Hardcoded dp → Token Refactor (by file priority)
+### P0b - Hardcoded dp → Token Refactor (by file priority) - Incremental
+
+Status: open, incremental. P0b should happen while touching each screen in
+P1/P2/P3/P4/P5. Do not block product flow work on a repo-wide dp sweep.
 
 Top files by violation count (spacing + radius + icon sizes — not spacers-only):
 
@@ -234,9 +273,14 @@ Definition of done:
   exceptions.
 - Top 4 files refactored; remaining files tracked or cleaned when edited.
 
-Estimated effort (audit): ~7 dev-days total; P0a is the highest ROI first step.
+Estimated effort (audit): ~7 dev-days total. P0a is already done; remaining
+effort should be folded into later feature/refactor commits.
 
-### P1 - Home Implementation & Component Split
+### P1 - Home Implementation & Component Split - Started
+
+Status: started in `64abc4e`. Shared components and most Home split files
+exist. Next work should verify behavior and finish route/state wiring rather
+than recreate the split.
 
 Scope:
 - Decompose `documents/ui/list/home/` into focused, product-named components:
@@ -267,6 +311,15 @@ Definition of done:
 - Home no longer feels like a landing page.
 - Empty and populated Home share the same structural hierarchy.
 - Important actions are scannable and not visually competing.
+
+Next P1 checks:
+- Confirm `HomeDashboardContent` is now mainly orchestration/layout.
+- Verify empty Home and populated Home share the same hub structure.
+- Verify `HomeTopBar`, `HomeSearchRow`, `HomeQuickFilters`,
+  `RecentDocumentsSection`, `HomeDocumentRow`, `FoldersSection`,
+  `HomeFolderRow`, `HomeEmptyState` and `AddSourceSheet` are all wired from
+  stable state/actions.
+- Spot-check Polish and German labels for clipping before moving deeply into P2.
 
 ### P2 - Search, Filters & Retrieval States
 
@@ -461,9 +514,10 @@ Required screenshot QA:
 - Sign flow: first-time no signature, saved signature, signed copy detail.
 - Font scale 150% and 200% for Home, PostScanReview and Paywall.
 
-Touch-target QA (P0a):
-- Tap Refresh on Detail OCR, Delete, InlineOcrRetry, Settings icons, Home top bar,
-  Sign screen controls — all easy to hit on a real device.
+Touch-target QA (P0a regression check):
+- P0a is complete. During later QA, spot-check Refresh on Detail OCR, Delete,
+  InlineOcrRetry, Settings rows, Home top bar and Sign screen controls so the
+  48dp baseline does not regress.
 
 Phase 3 QA findings to verify fixed:
 - Home empty state not a landing page; hero/secondary CTA fit on screen.
@@ -477,16 +531,18 @@ Definition of done:
 - Common spacing/radius/typography patterns are consistent.
 - The first 30 seconds of app use feel polished and tool-like.
 
-Suggested commit strategy:
-1. `BeamUi` tokens + P0a critical touch targets.
-2. Home component split + empty Home without search/chips (+ P0b `DocumentsScreen` tokens as files split).
-3. Home search + quick filters.
-4. `AddSourceSheet` + `reviewMode` + paywall-before-sign + localization.
-5. `PostScanReview` save-and-organize + sticky actions + Polish strings.
-6. Paywall timing fixes + outcome rewrite.
-7. Signature first-time + post-sign success.
-8. Error states map + strings.
-9. QA fixes.
+Suggested commit strategy from current branch state:
+1. Done: `BeamUi` tokens + P0a critical touch targets (`dc68d43`).
+2. Started: Home component split and shared adaptive components (`64abc4e`).
+3. Next: finish P1 Home behavior/QA fixes, including empty/populated hub
+   consistency and any local P0b cleanup in touched Home files.
+4. Then: P2 Home search + quick filters.
+5. Then: `AddSourceSheet` + `reviewMode` + paywall-before-sign + localization.
+6. Then: `PostScanReview` save-and-organize + sticky actions + Polish strings.
+7. Then: Paywall timing fixes + outcome rewrite.
+8. Then: Signature first-time + post-sign success.
+9. Then: Error states map + strings.
+10. Then: QA fixes.
 
 ## Phase 4 - Core Workflow Stabilization
 
@@ -561,16 +617,17 @@ Commercial polish:
 ## Near-Term Recommended Sequence
 
 ```text
-1. Keep major Document Intelligence expansion frozen
-2. P0: BeamUi tokens + P0a critical touch targets (~4h quick win)
-3. Implement P1 Home component split (incl. empty Home hub rules; P0b DocumentsScreen)
-4. Implement P2 Home search + quick filters
-5. Implement P3 AddSourceSheet + reviewMode + paywall-before-sign
-6. Implement P4 PostScanReview save-and-organize + sticky actions
-7. Implement P5 Paywall timing + outcome rewrite
-8. Implement P3b signature first-time + post-sign success
-9. Implement P3c error states map
-10. Run P6 screenshot/font-scale QA and commit QA fixes
-11. Stabilize main workflow (Phase 4)
-12. Plan local backup/export (Phase 5)
+1. Keep major Document Intelligence expansion frozen.
+2. Treat P0/P0a as complete; do not redo.
+3. Finish P1 Home component split/behavior and verify empty/populated Home.
+4. Clean P0b tokens only in files touched by the current work.
+5. Implement P2 Home search + quick filters.
+6. Implement P3 AddSourceSheet + reviewMode + paywall-before-sign.
+7. Implement P4 PostScanReview save-and-organize + sticky actions.
+8. Implement P5 Paywall timing + outcome rewrite.
+9. Implement P3b signature first-time + post-sign success.
+10. Implement P3c error states map.
+11. Run P6 screenshot/font-scale QA and commit QA fixes.
+12. Stabilize main workflow (Phase 4).
+13. Plan local backup/export (Phase 5).
 ```
