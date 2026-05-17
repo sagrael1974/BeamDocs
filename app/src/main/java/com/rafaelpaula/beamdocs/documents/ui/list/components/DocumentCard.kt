@@ -1,0 +1,325 @@
+package com.rafaelpaula.beamdocs.documents.ui.list.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditOff
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun DocumentCard(
+    document: DocumentUiModel,
+    isPro: Boolean,
+    isSelected: Boolean,
+    isSelectionMode: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onAction: (DocumentsAction) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val backgroundColor = if (isSelected) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+    } else if (isDark) {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+    val borderColor = if (isSelected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+    } else if (isDark) {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+    }
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(BeamRadius.md))
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
+        shape = RoundedCornerShape(BeamRadius.lg),
+        colors = CardDefaults.cardColors(containerColor = backgroundColor),
+        border = BorderStroke(if (isSelected) 1.5.dp else 0.5.dp, borderColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(contentAlignment = Alignment.BottomEnd) {
+                BeamThumbnail(
+                    thumbnailUri = document.thumbnailUri,
+                    size = BeamUi.thumbnailMedium,
+                    hasSignature = document.isSignedCopy
+                )
+                if (isSelected) {
+                    Surface(
+                        modifier = Modifier.padding(BeamUi.space4).size(BeamUi.iconMd),
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = CircleShape,
+                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            modifier = Modifier.padding(2.dp),
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+                if (document.requiresSignature && !document.isSignedCopy && !isSelected) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(BeamUi.space4)
+                            .size(BeamUi.iconMd),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = CircleShape,
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Draw,
+                            contentDescription = null,
+                            modifier = Modifier.padding(3.dp),
+                            tint = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.width(BeamUi.space16))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = document.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    text = "${document.formattedDate} \u2022 ${
+                        pluralStringResource(
+                            R.plurals.page_count,
+                            document.pageCount,
+                            document.pageCount
+                        )
+                    }",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                DocumentCardStatusRow(document = document, isPro = isPro)
+            }
+
+            if (!isSelectionMode) {
+                var showMenu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                        if (!document.isSignedCopy) {
+                            if (document.requiresSignature) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_sign_now)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onAction(DocumentsAction.SignNow(document.id))
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_remove_to_sign)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onAction(DocumentsAction.RemoveRequiresSignature(document.id))
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.EditOff, contentDescription = null) }
+                                )
+                            } else {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_sign_now)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onAction(DocumentsAction.SignNow(document.id))
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_mark_to_sign)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onAction(DocumentsAction.MarkRequiresSignature(document.id))
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                                )
+                            }
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = BeamUi.space4),
+                                thickness = 0.5.dp
+                            )
+                        }
+
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_share)) },
+                            onClick = {
+                                showMenu = false
+                                onShareClick()
+                            },
+                            leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_delete)) },
+                            onClick = {
+                                showMenu = false
+                                onDeleteClick()
+                            },
+                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DocumentCardStatusRow(
+    document: DocumentUiModel,
+    isPro: Boolean
+) {
+    val chips = buildList {
+        val organizationLabel = document.folderName
+            ?: document.categoryLabel?.takeIf { isPro }?.let { stringResource(it) }
+        organizationLabel?.let { add(StatusChipData(it, StatusChipTone.Neutral)) }
+        if (document.requiresSignature && !document.isSignedCopy) {
+            add(StatusChipData(stringResource(R.string.pending_signature_status), StatusChipTone.Attention))
+        } else if (document.isSignedCopy) {
+            add(StatusChipData(stringResource(R.string.signed_status), StatusChipTone.Positive))
+        }
+        when (document.ocrStatus) {
+            OcrStatus.PENDING -> add(StatusChipData(stringResource(R.string.ocr_status_pending), StatusChipTone.Primary))
+            OcrStatus.PROCESSING -> add(StatusChipData(stringResource(R.string.ocr_status_running), StatusChipTone.Primary))
+            OcrStatus.NO_TEXT -> add(StatusChipData(stringResource(R.string.ocr_status_no_text), StatusChipTone.Attention))
+            OcrStatus.FAILED -> add(StatusChipData(stringResource(R.string.ocr_status_failed_short), StatusChipTone.Error))
+            else -> Unit
+        }
+    }
+
+    if (chips.isEmpty()) return
+
+    Spacer(Modifier.height(BeamUi.space8))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        chips.forEach { chip ->
+            DocumentStatusChip(chip)
+        }
+    }
+}
+
+@Composable
+private fun DocumentStatusChip(chip: StatusChipData) {
+    val color = when (chip.tone) {
+        StatusChipTone.Neutral -> MaterialTheme.colorScheme.onSurfaceVariant
+        StatusChipTone.Primary -> MaterialTheme.colorScheme.primary
+        StatusChipTone.Attention -> MaterialTheme.colorScheme.tertiary
+        StatusChipTone.Positive -> MaterialTheme.colorScheme.secondary
+        StatusChipTone.Error -> MaterialTheme.colorScheme.error
+    }
+
+    Surface(
+        color = color.copy(alpha = 0.08f),
+        contentColor = color,
+        shape = RoundedCornerShape(BeamRadius.xs),
+        border = BorderStroke(0.5.dp, color.copy(alpha = 0.12f))
+    ) {
+        Text(
+            text = chip.label,
+            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+private data class StatusChipData(
+    val label: String,
+    val tone: StatusChipTone
+)
+
+private enum class StatusChipTone {
+    Neutral,
+    Primary,
+    Attention,
+    Positive,
+    Error
+}

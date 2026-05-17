@@ -35,7 +35,6 @@ internal fun HomeDashboardContent(
     folders: List<FolderItem>,
     counts: HomeViewCounts,
     isPro: Boolean,
-    activeQuickFilter: QuickFilter?,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onDocumentClick: (DocumentUiModel) -> Unit,
@@ -95,7 +94,7 @@ internal fun HomeDashboardContent(
                 item {
                     HomeQuickFilters(
                         counts = counts,
-                        activeFilter = activeQuickFilter,
+                        activeFilter = null,
                         onFilterSelected = onQuickFilterSelected,
                         contentPadding = PaddingValues()
                     )
