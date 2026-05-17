@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -80,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 
 @Composable
 fun SignDocumentRoute(
@@ -215,12 +217,13 @@ private fun SignContent(
     onCancel: () -> Unit,
     onSave: () -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(BeamUi.screenPaddingHorizontal),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    BeamAdaptiveContent { metrics ->
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space16),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
         SignatureSourcePanel(
             hasSignature = state.signaturePreview != null,
             hasSavedSignature = state.hasSavedSignature,
@@ -282,7 +285,9 @@ private fun SignContent(
             OutlinedButton(
                 onClick = onCancel,
                 enabled = !state.isSaving,
-                modifier = Modifier.weight(0.9f),
+                modifier = Modifier
+                    .weight(0.9f)
+                    .heightIn(min = BeamUi.minTouchTarget),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(stringResource(R.string.cancel))
@@ -290,7 +295,9 @@ private fun SignContent(
             Button(
                 onClick = onSave,
                 enabled = state.signaturePreview != null && !state.isSaving,
-                modifier = Modifier.weight(1.6f),
+                modifier = Modifier
+                    .weight(1.6f)
+                    .heightIn(min = BeamUi.minTouchTarget),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 if (state.isSaving) {
@@ -307,6 +314,7 @@ private fun SignContent(
             }
         }
     }
+    } // close BeamAdaptiveContent
 }
 
 @Composable
@@ -352,7 +360,9 @@ private fun SignatureSourcePanel(
                 if (hasSavedSignature) {
                     OutlinedButton(
                         onClick = onUseSavedSignature,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = BeamUi.minTouchTarget),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -365,7 +375,9 @@ private fun SignatureSourcePanel(
                 }
                 Button(
                     onClick = onScanSignature,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = BeamUi.minTouchTarget),
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = ButtonDefaults.ButtonWithIconContentPadding
                 ) {
@@ -382,7 +394,9 @@ private fun SignatureSourcePanel(
                 }
                 OutlinedButton(
                     onClick = onPickSignature,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = BeamUi.minTouchTarget),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -455,15 +469,10 @@ private fun DocumentPreview(
                 val x = (pageWidthPx * placement.xPercent).toInt()
                 val y = (pageHeightPx * placement.yPercent).toInt()
 
-                Image(
-                    bitmap = signatureBitmap.asImageBitmap(),
-                    contentDescription = null,
+                Box(
                     modifier = Modifier
                         .offset { IntOffset(x, y) }
-                        .size(
-                            with(density) { signatureWidth.toDp() },
-                            with(density) { signatureHeight.toDp() }
-                        )
+                        .sizeIn(minWidth = BeamUi.minTouchTarget, minHeight = BeamUi.minTouchTarget)
                         .pointerInput(pageWidthPx, pageHeightPx, signatureWidth, signatureHeight) {
                             var startPlacement = currentPlacement
                             var dragOffset = Offset.Zero
@@ -486,16 +495,24 @@ private fun DocumentPreview(
                                     )
                                 )
                             }
-                        }
-                )
-                SignatureEditCorners(
-                    modifier = Modifier
-                        .offset { IntOffset(x, y) }
-                        .size(
+                        },
+                    contentAlignment = Alignment.TopStart
+                ) {
+                    Image(
+                        bitmap = signatureBitmap.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.size(
                             with(density) { signatureWidth.toDp() },
                             with(density) { signatureHeight.toDp() }
                         )
-                )
+                    )
+                    SignatureEditCorners(
+                        modifier = Modifier.size(
+                            with(density) { signatureWidth.toDp() },
+                            with(density) { signatureHeight.toDp() }
+                        )
+                    )
+                }
             }
         }
     }

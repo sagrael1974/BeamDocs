@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +44,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSemanticColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
 internal fun DetailOcrStatusSection(
@@ -65,7 +68,7 @@ internal fun DetailOcrStatusSection(
                     OcrStatus.NONE -> Triple(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
                     OcrStatus.PENDING -> Triple(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
                     OcrStatus.PROCESSING -> Triple(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
-                    OcrStatus.DONE -> Triple(Icons.Default.CheckCircle, Color(0xFF4CAF50), R.string.ocr_status_done)
+                    OcrStatus.DONE -> Triple(Icons.Default.CheckCircle, BeamSemanticColors.success, R.string.ocr_status_done)
                     OcrStatus.NO_TEXT -> Triple(Icons.Default.ErrorOutline, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text)
                     OcrStatus.FAILED -> Triple(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
                 }
@@ -85,10 +88,14 @@ internal fun DetailOcrStatusSection(
 
                 if (status.needsRecovery) {
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onRetryOcr, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    TextButton(
+                        onClick = onRetryOcr,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
+                    ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.ocr_retry), fontSize = 12.sp)
+                        Text(stringResource(R.string.ocr_retry), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -153,7 +160,8 @@ internal fun DetailOcrTextSection(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(
                             onClick = { extractedText?.let(onCopyText) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
@@ -163,18 +171,19 @@ internal fun DetailOcrTextSection(
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.ocr_text_copy),
-                                fontSize = 12.sp
+                                style = MaterialTheme.typography.labelSmall
                             )
                         }
                         TextButton(
                             onClick = onToggleExpanded,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
                         ) {
                             Text(
                                 text = stringResource(
                                     if (expanded) R.string.ocr_text_hide else R.string.ocr_text_show
                                 ),
-                                fontSize = 12.sp
+                                style = MaterialTheme.typography.labelSmall
                             )
                             Spacer(Modifier.width(2.dp))
                             Icon(

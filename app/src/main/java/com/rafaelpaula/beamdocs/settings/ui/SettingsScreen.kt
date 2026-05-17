@@ -52,6 +52,7 @@ import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmati
 import com.rafaelpaula.beamdocs.settings.ui.components.MySignatureSection
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 
 @Composable
 fun SettingsRoute(
@@ -159,12 +160,18 @@ fun SettingsScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
+        BeamAdaptiveContent(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(vertical = 8.dp)
-        ) {
+                .padding(padding)
+        ) { metrics ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    horizontal = metrics.screenPaddingHorizontal,
+                    vertical = 8.dp
+                )
+            ) {
             item {
                 SettingsCategoryHeader(stringResource(R.string.appearance))
             }
@@ -316,7 +323,8 @@ fun SettingsScreen(
                     onCheckedChange = onAnalyticsChanged
                 )
             }
-        }
+            }
+        } // close BeamAdaptiveContent
 
         if (showThemeSheet) {
             ThemeSelectionSheet(
@@ -389,14 +397,17 @@ private fun SettingsPrivacyScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
+        BeamAdaptiveContent(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(
-                horizontal = BeamUi.screenPaddingHorizontal,
-                vertical = BeamUi.screenPaddingHorizontal
-            ),
+                .padding(padding)
+        ) { metrics ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    horizontal = metrics.screenPaddingHorizontal,
+                    vertical = BeamUi.space16
+                ),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
@@ -434,6 +445,7 @@ private fun SettingsPrivacyScreen(
                 )
             }
         }
+        } // close BeamAdaptiveContent
     }
 }
 
@@ -694,7 +706,7 @@ private fun SettingsItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            modifier = Modifier.size(42.dp),
+            modifier = Modifier.size(BeamUi.minTouchTarget),
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
         ) {
@@ -746,7 +758,7 @@ private fun SettingsSwitchItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            modifier = Modifier.size(42.dp),
+            modifier = Modifier.size(BeamUi.minTouchTarget),
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
         ) {

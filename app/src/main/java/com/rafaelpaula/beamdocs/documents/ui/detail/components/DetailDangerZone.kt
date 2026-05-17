@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -19,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+
 @Composable
 internal fun DetailDangerZone(onDelete: () -> Unit) {
     Box(
@@ -27,7 +30,8 @@ internal fun DetailDangerZone(onDelete: () -> Unit) {
     ) {
         TextButton(
             onClick = onDelete,
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
         ) {
             Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+
 @Composable
 internal fun DocumentActionsSection(
     onShare: () -> Unit,
@@ -36,8 +40,10 @@ internal fun DocumentActionsSection(
         ) {
             OutlinedButton(
                 onClick = onShare,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = BeamUi.minTouchTarget),
+                shape = RoundedCornerShape(BeamRadius.md)
             ) {
                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
@@ -45,8 +51,10 @@ internal fun DocumentActionsSection(
             }
             OutlinedButton(
                 onClick = onRename,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = BeamUi.minTouchTarget),
+                shape = RoundedCornerShape(BeamRadius.md)
             ) {
                 Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
@@ -55,8 +63,10 @@ internal fun DocumentActionsSection(
         }
         OutlinedButton(
             onClick = onMove,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BeamUi.minTouchTarget),
+            shape = RoundedCornerShape(BeamRadius.md)
         ) {
             Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
