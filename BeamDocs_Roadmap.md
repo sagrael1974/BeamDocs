@@ -18,8 +18,9 @@ project context; use this file as the practical sequencing guide.
 - Phase 3 P3/P4 product direction was updated after flow review: the primary
   Home action should scan immediately, while PostScanReview should be a
   check-and-decide screen before intentional save.
-- Phase 3 P3 is now started: the Home FAB primary action opens ML Kit directly,
-  while PDF import is exposed as a secondary Home action.
+- Phase 3 P3 direct scan flow is implemented and user-verified on device: the
+  Home FAB primary action opens ML Kit directly, while PDF import is exposed as
+  a secondary Home action.
 - P0b token cleanup remains incremental: clean touched files as P1/P2/P3/P4/P5
   work continues instead of doing a separate large sweep first.
 - Recent commits:
@@ -30,6 +31,7 @@ project context; use this file as the practical sequencing guide.
   - `7e0effb` - `Split home list components`
   - `b0cb6c1` - `Fix search empty state rendering`
   - `cab2b96` - `Complete P2 search filter states`
+  - `8e162d2` - `Start P3 direct scan flow`
 
 ## Current Principle
 
@@ -377,7 +379,7 @@ Definition of done:
 
 ### P3 - Primary Scan Flow Cleanup
 
-Status: in progress. BeamDocs should behave like a fast scanner app: tap Scan ->
+Status: implemented and user-verified on device. BeamDocs should behave like a fast scanner app: tap Scan ->
 scanner opens. This supersedes the older idea that the main FAB must open a
 three-option add-source sheet before normal scanning.
 
@@ -387,6 +389,8 @@ Implemented so far:
 - PDF import is available from Home as a secondary icon action and from the
   empty-state secondary CTA.
 - `compileDebugKotlin` passed after the wiring change.
+- User device check confirmed that the primary Scan action opens ML Kit
+  immediately.
 
 Scope:
 - Extended FAB / primary CTA label: `Scan` / localized equivalent.

@@ -1699,9 +1699,10 @@ Current Phase 3 state:
   preview, share, print, discard, name/folder, one Smart suggestion card and a
   sticky Save document CTA. Normal scans should not ask about signatures;
   signing belongs after save via document menu/detail.
-- P3 implementation has started: Home FAB now sends `ScanClick` directly to the
+- P3 direct scan flow is implemented in `8e162d2` (`Start P3 direct scan flow`)
+  and user-verified on device: Home FAB sends `ScanClick` directly to the
   existing ML Kit launch path, the FAB label is the scan label, and PDF import
   is exposed as a secondary Home top-bar action while remaining available in the
   empty state. `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
-- Next work should continue with the remaining P3 QA/polish carefully rather
-  than redoing P0/P0a, P1 or P2.
+- Next work should continue with P4 rather than redoing P0/P0a, P1, P2 or the
+  P3 direct scan path.
