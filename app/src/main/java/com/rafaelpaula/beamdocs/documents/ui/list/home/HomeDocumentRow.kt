@@ -91,7 +91,7 @@ internal fun HomeDocumentRow(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(BeamUi.space4))
             val ocrStatusText = ocrStatusLabelRes(document.ocrStatus)?.let { stringResource(it) }
             Text(
                 text = listOfNotNull(
@@ -104,15 +104,15 @@ internal fun HomeDocumentRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(BeamUi.space4))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Folder,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(BeamUi.iconSm)
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(BeamUi.space8))
                 Text(
                     text = document.folderName ?: stringResource(R.string.unfiled_documents),
                     style = BeamType.caption,
@@ -188,7 +188,7 @@ internal fun HomeDocumentMenu(
                         )
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp, color = BeamSurface.borderSubtle)
+                HorizontalDivider(modifier = Modifier.padding(vertical = BeamUi.space4), thickness = 0.5.dp, color = BeamSurface.borderSubtle)
             }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_share)) },
@@ -220,7 +220,7 @@ internal fun PdfBadge() {
                 color = MaterialTheme.colorScheme.primary,
                 shape = RoundedCornerShape(BeamRadius.xs)
             )
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
         color = MaterialTheme.colorScheme.primary,
         style = BeamType.caption,
         fontWeight = FontWeight.Bold

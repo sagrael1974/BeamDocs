@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
 internal fun HomeTopBar(
@@ -47,17 +49,17 @@ internal fun HomeTopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            modifier = Modifier.size(34.dp),
-            shape = RoundedCornerShape(9.dp),
+            modifier = Modifier.size(BeamUi.space32),
+            shape = RoundedCornerShape(BeamRadius.sm),
             color = MaterialTheme.colorScheme.primary
         ) {
             Image(
                 painter = painterResource(R.drawable.ic_launcher_foreground),
                 contentDescription = null,
-                modifier = Modifier.padding(2.dp)
+                modifier = Modifier.padding(BeamUi.space4)
             )
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(BeamUi.space12))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -69,7 +71,7 @@ internal fun HomeTopBar(
                     overflow = TextOverflow.Ellipsis
                 )
                 if (isPro) {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(BeamUi.space8))
                     ProBadge()
                 }
             }
@@ -112,13 +114,13 @@ internal fun ProBadge() {
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                shape = RoundedCornerShape(7.dp)
+                shape = RoundedCornerShape(BeamRadius.xs)
             )
             .background(
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                shape = RoundedCornerShape(7.dp)
+                shape = RoundedCornerShape(BeamRadius.xs)
             )
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
         color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold

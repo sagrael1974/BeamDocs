@@ -174,7 +174,7 @@ fun DocumentsScreen(
                 )
             }
         },
-        containerColor = if (uiState is DocumentsUiState.Empty) Color(0xFF050B10) else MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Box(
