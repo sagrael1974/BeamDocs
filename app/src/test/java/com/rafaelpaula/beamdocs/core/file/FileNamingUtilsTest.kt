@@ -8,16 +8,22 @@ class FileNamingUtilsTest {
 
     @Test
     fun `generateFileName returns correct prefix for FREE tier`() {
-        val calendar = Calendar.getInstance()
+        val calendar = Calendar.getInstance().apply {
+            set(2026, Calendar.MAY, 18, 7, 18, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
         val fileName = FileNamingUtils.generateFileName(isPro = false, date = calendar.time)
-        assertEquals("Document.pdf", fileName)
+        assertEquals("Scan 2026-05-18 07-18.pdf", fileName)
     }
 
     @Test
     fun `generateFileName returns correct prefix for PRO tier`() {
-        val calendar = Calendar.getInstance()
+        val calendar = Calendar.getInstance().apply {
+            set(2026, Calendar.MAY, 18, 7, 18, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
         val fileName = FileNamingUtils.generateFileName(isPro = true, date = calendar.time)
-        assertEquals("Document.pdf", fileName)
+        assertEquals("Scan 2026-05-18 07-18.pdf", fileName)
     }
 
     @Test
@@ -66,7 +72,7 @@ class FileNamingUtilsTest {
     @Test
     fun `sanitizePdfFileName falls back when name is blank after sanitizing`() {
         val result = FileNamingUtils.sanitizePdfFileName("../..")
-        assertEquals("Document.pdf", result)
+        assertEquals("Scan.pdf", result)
     }
 
     @Test

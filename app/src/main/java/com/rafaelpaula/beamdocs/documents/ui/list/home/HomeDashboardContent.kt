@@ -56,10 +56,8 @@ internal fun HomeDashboardContent(
     val folderDocumentCounts = remember(documents) {
         documents.mapNotNull { it.folderId }.groupingBy { it }.eachCount()
     }
-    val summary = if (folders.isNotEmpty() || documents.isNotEmpty()) {
-        "${pluralStringResource(R.plurals.folder_count, folders.size, folders.size)} - ${
-            pluralStringResource(R.plurals.folder_document_count, documents.size, documents.size)
-        }"
+    val summary = if (documents.isNotEmpty()) {
+        pluralStringResource(R.plurals.folder_document_count, documents.size, documents.size)
     } else {
         null
     }

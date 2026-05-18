@@ -13,7 +13,7 @@ import java.util.Locale
  */
 object FileNamingUtils {
     private const val MAX_PDF_FILE_NAME_LENGTH = 120
-    private const val DEFAULT_DOCUMENT_NAME = "Document"
+    private const val DEFAULT_DOCUMENT_NAME = "Scan"
 
     private val unsafeFileNameChars = Regex("[\\\\/\\p{Cntrl}]+")
     private val repeatedDots = Regex("\\.{2,}")

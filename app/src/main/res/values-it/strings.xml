@@ -139,7 +139,7 @@
     <!-- Empty State -->
     <string name="empty_desk_title">La tua scrivania digitale è vuota</string>
     <string name="empty_desk_message">Scansiona, organizza e cerca documenti in locale. Senza cloud. Privacy totale.</string>
-    <string name="empty_import_action">Aggiungi documento dalla galleria</string>
+    <string name="empty_import_action">Importa PDF</string>
 
     <string name="empty_hero_title_line1">Tutti i tuoi</string>
     <string name="empty_hero_title_line2_prefix">documenti </string>

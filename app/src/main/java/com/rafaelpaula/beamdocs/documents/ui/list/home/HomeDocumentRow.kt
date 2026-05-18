@@ -51,6 +51,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 
@@ -91,10 +92,17 @@ internal fun HomeDocumentRow(
                 )
             }
             Spacer(Modifier.height(4.dp))
+            val ocrStatusText = ocrStatusLabelRes(document.ocrStatus)?.let { stringResource(it) }
             Text(
-                text = "${document.formattedDate} - ${pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)}",
+                text = listOfNotNull(
+                    document.formattedDate,
+                    pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount),
+                    ocrStatusText
+                ).joinToString(" - "),
                 style = BeamType.cardMeta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -116,6 +124,15 @@ internal fun HomeDocumentRow(
         }
         HomeDocumentMenu(document = document, onAction = onAction)
     }
+}
+
+private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
+    OcrStatus.NONE -> null
+    OcrStatus.PENDING -> R.string.ocr_status_pending
+    OcrStatus.PROCESSING -> R.string.ocr_status_running
+    OcrStatus.DONE -> R.string.ocr_status_done
+    OcrStatus.NO_TEXT -> R.string.ocr_status_no_text
+    OcrStatus.FAILED -> R.string.ocr_status_failed_short
 }
 
 @Composable
@@ -209,4 +226,3 @@ internal fun PdfBadge() {
         fontWeight = FontWeight.Bold
     )
 }
-
