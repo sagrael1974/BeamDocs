@@ -1723,3 +1723,61 @@ Current Phase 3 state:
   `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed.
 - Next P4 work should focus on device/visual QA and any polish from that pass
   rather than redoing P0/P0a, P1, P2 or the P3 direct scan path.
+
+## Home Product Polish / P5-P6 - 2026-05-18
+
+Implemented the post-audit Home polish and compact navigation pass:
+
+- P5 Home product semantics is implemented in `351b896`
+  (`Polish Home document semantics`):
+  - empty-state import copy now says PDF instead of gallery across locales.
+  - fallback scan names use stable `Scan yyyy-MM-dd HH-mm` names instead of
+    repeated `Document`.
+  - recent Home rows show OCR status in the metadata line.
+  - `New folder` was weakened from a large row into a section/header action.
+  - Home summary now shows document count instead of mixing custom folder count
+    with the special `Unfiled` row.
+  - Verification: `.\gradlew.bat :app:compileDebugKotlin --console=plain`
+    passed and targeted `FileNamingUtilsTest` passed.
+- P5 visual/light polish is implemented in `64452a3`
+  (`Polish Home light theme visuals`):
+  - light-mode `onSurfaceVariant` contrast was strengthened to `#5F6B78`.
+  - local Home token cleanup normalized small spacing/radius/icon values.
+  - first-run empty Home now uses `MaterialTheme.colorScheme.background`
+    instead of a hardcoded dark background, so it respects Light/System/Dark.
+  - Verification: `.\gradlew.bat :app:compileDebugKotlin --console=plain`
+    passed.
+- Search mode back handling is implemented in `fecd8e3`
+  (`Handle back in document search mode`):
+  - Android back gesture/back press exits search mode and clears the query
+    before leaving the app.
+  - Verification: `.\gradlew.bat :app:compileDebugKotlin --console=plain`
+    passed after restarting the Gradle daemon.
+- P6 compact Home navigation is implemented in `57ced3e`
+  (`Add compact Home navigation`):
+  - Home search is now a 48dp compact entry point.
+  - Search + chip block uses an 8dp internal gap.
+  - Large folder rows were removed from the bottom of Home.
+  - The Home chip row now carries the main navigation shortcuts: `All`,
+    `To sign` when relevant, `Unfiled`, custom folders and `+` for new folder.
+  - Chips are visually compact 36dp pills inside a 48dp touch area, matching
+    the WhatsApp-style rhythm preferred during review.
+  - Verification: `.\gradlew.bat :app:compileDebugKotlin --console=plain`
+    passed.
+- Thumbnail self-healing is also included in `57ced3e`:
+  - when documents are read from the repository, missing thumbnail files are
+    regenerated from the PDF if the PDF still exists.
+  - the refreshed thumbnail path is written back to Room.
+  - This addresses the observed case where card thumbnails disappeared after
+    reopening the app while the full PDF still opened correctly.
+  - Verification: targeted `DocumentsRepositoryImplTest` passed and
+    `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed.
+
+Current Home direction after P6:
+- Home should feel like a compact scanner hub, not a file-manager landing page.
+- Search is a mode/entry point.
+- Folders are compact navigation chips, not large bottom rows.
+- Recent documents are the primary content.
+- The scan FAB remains the dominant action.
+- Future Home work should start from this baseline instead of restoring the old
+  bottom folder section.
