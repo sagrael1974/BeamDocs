@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.BackHandler
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamPrimaryFab
@@ -93,6 +94,11 @@ fun DocumentsScreen(
 
     LaunchedEffect(selectedIds.size) {
         showBulkActionSheet = selectedIds.isNotEmpty()
+    }
+
+    BackHandler(enabled = isSearchMode) {
+        isSearchMode = false
+        onAction(DocumentsAction.SearchQueryChanged(""))
     }
 
     Scaffold(
