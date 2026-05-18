@@ -19,8 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
@@ -33,14 +34,17 @@ fun BeamSearchBar(
     placeholder: String,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    trailingAction: (@Composable () -> Unit)? = null
+    trailingAction: (@Composable () -> Unit)? = null,
+    height: Dp = BeamUi.inputHeight,
+    iconSize: Dp = BeamUi.iconLg,
+    textStyle: TextStyle = BeamType.cardTitle
 ) {
     val clickableModifier = if (onClick != null) Modifier.clickable { onClick() } else Modifier
     
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(BeamUi.inputHeight)
+            .height(height)
             .clip(RoundedCornerShape(BeamRadius.pill))
             .background(BeamSurface.surfaceRaised)
             .then(clickableModifier)
@@ -51,14 +55,14 @@ fun BeamSearchBar(
             imageVector = Icons.Default.Search,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(iconSize)
         )
         Spacer(modifier = Modifier.width(BeamUi.space12))
         
         Text(
             text = query.ifEmpty { placeholder },
             modifier = Modifier.weight(1f),
-            style = BeamType.cardTitle,
+            style = textStyle,
             color = if (query.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

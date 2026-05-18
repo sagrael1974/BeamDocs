@@ -5,10 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,9 +52,6 @@ internal fun HomeDashboardContent(
     var listVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { listVisible = true }
     val unfiledCount = documents.count { it.folderId == null }
-    val folderDocumentCounts = remember(documents) {
-        documents.mapNotNull { it.folderId }.groupingBy { it }.eachCount()
-    }
     val summary = if (documents.isNotEmpty()) {
         pluralStringResource(R.plurals.folder_document_count, documents.size, documents.size)
     } else {
@@ -84,19 +80,24 @@ internal fun HomeDashboardContent(
             }
             if (hasDocuments) {
                 item {
-                    HomeSearchRow(
-                        onSearchClick = onSearchClick,
-                        onSortClick = onSortClick,
-                        horizontalPadding = 0.dp // Padding is handled by LazyColumn contentPadding now
-                    )
-                }
-                item {
-                    HomeQuickFilters(
-                        counts = counts,
-                        activeFilter = null,
-                        onFilterSelected = onQuickFilterSelected,
-                        contentPadding = PaddingValues()
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                        HomeSearchRow(
+                            onSearchClick = onSearchClick,
+                            onSortClick = onSortClick,
+                            horizontalPadding = 0.dp // Padding is handled by LazyColumn contentPadding now
+                        )
+                        HomeQuickFilters(
+                            counts = counts,
+                            activeFilter = null,
+                            onFilterSelected = onQuickFilterSelected,
+                            folders = folders,
+                            unfiledCount = unfiledCount,
+                            onUnfiledClick = onUnfiledClick,
+                            onFolderClick = onFolderClick,
+                            onNewFolderClick = { showCreateFolderDialog = true },
+                            contentPadding = PaddingValues()
+                        )
+                    }
                 }
             }
 
@@ -126,20 +127,6 @@ internal fun HomeDashboardContent(
                 }
             }
 
-            if (folders.isNotEmpty() || documents.isNotEmpty()) {
-                item {
-                    Spacer(Modifier.height(BeamUi.space8))
-                    FoldersSection(
-                        folders = folders,
-                        unfiledCount = unfiledCount,
-                        folderDocumentCounts = folderDocumentCounts,
-                        onUnfiledClick = onUnfiledClick,
-                        onFolderClick = onFolderClick,
-                        onFolderOptionsClick = onFolderOptionsClick,
-                        onNewFolderClick = { showCreateFolderDialog = true }
-                    )
-                }
-            }
         }
     }
 

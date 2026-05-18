@@ -19,10 +19,10 @@ class DocumentsRepositoryImpl @Inject constructor(
 ) : DocumentsRepository {
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
-        dao.getAll().map { list -> list.map { it.toDomain() } }
+        dao.getAll().map { list -> list.map { ensureThumbnail(it).toDomain() } }
 
     override suspend fun getDocument(id: Long): DocumentItem? =
-        dao.getById(id)?.toDomain()
+        dao.getById(id)?.let { ensureThumbnail(it).toDomain() }
 
     override suspend fun saveDocument(
         fileName: String,
@@ -157,5 +157,20 @@ class DocumentsRepositoryImpl @Inject constructor(
             analysisDate = analysisDate,
             analysisConfidence = analysisConfidence
         )
+    }
+
+    private suspend fun ensureThumbnail(entity: DocumentEntity): DocumentEntity {
+        val thumbnailPath = entity.thumbnailUri
+        if (!thumbnailPath.isNullOrBlank() && File(thumbnailPath).exists()) {
+            return entity
+        }
+        if (!File(entity.fileUri).exists()) {
+            return entity
+        }
+
+        val regeneratedThumbnail = pdfFileManager.generateThumbnail(entity.fileUri) ?: return entity
+        val updated = entity.copy(thumbnailUri = regeneratedThumbnail)
+        dao.update(updated)
+        return updated
     }
 }

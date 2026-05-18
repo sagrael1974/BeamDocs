@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSearchBar
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -28,13 +29,16 @@ internal fun HomeSearchRow(
         placeholder = stringResource(R.string.search_documents_text_hint),
         onClick = onSearchClick,
         modifier = modifier.padding(horizontal = horizontalPadding),
+        height = BeamUi.minTouchTarget,
+        iconSize = BeamUi.iconMd,
+        textStyle = BeamType.buttonLabel,
         trailingAction = {
             IconButton(onClick = onSortClick) {
                 Icon(
                     imageVector = Icons.Default.FilterList,
                     contentDescription = stringResource(R.string.sort_title),
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(BeamUi.iconLg)
+                    modifier = Modifier.size(BeamUi.iconMd)
                 )
             }
         }
