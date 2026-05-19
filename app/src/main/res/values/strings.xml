@@ -153,6 +153,9 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Your digital desk is empty.</string>
     <string name="empty_desk_message">Scan, organize, and search documents locally. No cloud. Full privacy.</string>
+    <string name="empty_desk_title_line_one">Scan, organize, and search</string>
+    <string name="empty_desk_title_accent">documents locally.</string>
+    <string name="empty_desk_title_line_two">No cloud. Full privacy.</string>
     <string name="empty_import_action">Import PDF</string>
     <string name="empty_hero_title_line1">All your</string>
     <string name="empty_hero_title_line2_prefix">documents </string>

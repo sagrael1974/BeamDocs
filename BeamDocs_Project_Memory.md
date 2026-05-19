@@ -63,6 +63,18 @@ Core promise:
 - Free version stays useful
 - Pro version adds speed, scale and Smart Organization
 
+OCR engine note:
+- BeamDocs already uses on-device Google ML Kit Text Recognition for raw OCR
+  (`OcrManager` renders PDF pages to bitmaps and calls
+  `TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)`).
+- The custom BeamDocs logic is the local post-OCR intelligence layer:
+  classification, suggested names, folder suggestions, confidence scoring and
+  correction memory.
+- Future OCR work should be framed as an ML Kit quality pass, not replacing a
+  custom OCR engine: improve render resolution/preprocessing, consider
+  language/script options, reuse block/line layout data where helpful, and keep
+  the local-first privacy promise.
+
 ## Product Direction
 
 BeamDocs should feel like a practical document desk, not a marketing app.

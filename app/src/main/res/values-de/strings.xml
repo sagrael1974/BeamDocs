@@ -137,6 +137,9 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer.</string>
     <string name="empty_desk_message">Scanne, ordne und durchsuche Dokumente lokal. Keine Cloud. Volle Privatsphäre.</string>
+    <string name="empty_desk_title_line_one">Scanne, ordne und finde</string>
+    <string name="empty_desk_title_accent">Dokumente lokal.</string>
+    <string name="empty_desk_title_line_two">Keine Cloud. Volle Privatsphäre.</string>
     <string name="empty_import_action">PDF importieren</string>
     <string name="empty_hero_title_line1">Alle deine</string>
     <string name="empty_hero_title_line2_prefix">Dokumente </string>

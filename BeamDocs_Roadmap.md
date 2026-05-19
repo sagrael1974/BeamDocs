@@ -675,6 +675,11 @@ Document Intelligence V4.1:
 - optional debug/evidence UI
 
 Advanced OCR/Layout:
+- ML Kit OCR quality pass: BeamDocs already uses on-device Google ML Kit Text
+  Recognition for raw OCR; future work should improve how PDF pages are
+  rendered/fed into ML Kit, evaluate language/script options, and reuse
+  structured blocks/lines/positions where they improve naming, folders or
+  signature-field hints.
 - use structured OCR blocks/lines/positions more deeply
 - improve issuer/title/date extraction using layout
 - benchmark accuracy on a larger fixture set

@@ -161,6 +161,9 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Twój cyfrowy pulpit jest pusty.</string>
     <string name="empty_desk_message">Skanuj, organizuj i wyszukuj dokumenty lokalnie. Bez chmury. Pełna prywatność.</string>
+    <string name="empty_desk_title_line_one">Skanuj, organizuj i wyszukuj</string>
+    <string name="empty_desk_title_accent">dokumenty lokalnie.</string>
+    <string name="empty_desk_title_line_two">Bez chmury. Pełna prywatność.</string>
     <string name="empty_import_action">Importuj PDF</string>
     <string name="empty_hero_title_line1">Wszystkie Twoje</string>
     <string name="empty_hero_title_line2_prefix">dokumenty </string>

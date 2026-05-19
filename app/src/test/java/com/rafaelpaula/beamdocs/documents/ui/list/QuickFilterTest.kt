@@ -102,6 +102,23 @@ class QuickFilterTest {
         assertEquals(listOf(1L), actualResult.map { it.id })
     }
 
+    @Test
+    fun `applyQuickFilter should hide filed documents from recent`() {
+        val documents = listOf(
+            buildDocument(id = 1, createdAtMillis = NOW, folderId = null),
+            buildDocument(id = 2, createdAtMillis = NOW, folderId = 10L),
+            buildDocument(id = 3, createdAtMillis = NOW - (10L * 24L * 60L * 60L * 1000L), folderId = null)
+        )
+
+        val actualResult = applyQuickFilter(
+            documents = documents,
+            filter = QuickFilter.Recent,
+            nowMillis = NOW
+        )
+
+        assertEquals(listOf(1L), actualResult.map { it.id })
+    }
+
     private fun buildDocument(
         id: Long,
         createdAtMillis: Long = NOW,

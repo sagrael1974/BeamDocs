@@ -139,6 +139,9 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Uw digitale bureau is leeg</string>
     <string name="empty_desk_message">Scan, organiseer en doorzoek documenten lokaal. Geen cloud. Volledige privacy.</string>
+    <string name="empty_desk_title_line_one">Scan, organiseer en zoek</string>
+    <string name="empty_desk_title_accent">documenten lokaal.</string>
+    <string name="empty_desk_title_line_two">Geen cloud. Volledige privacy.</string>
     <string name="empty_import_action">PDF importeren</string>
 
     <string name="empty_hero_title_line1">Al je</string>

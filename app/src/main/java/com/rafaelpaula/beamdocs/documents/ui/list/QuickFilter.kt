@@ -30,7 +30,7 @@ private fun DocumentUiModel.matchesQuickFilter(filter: QuickFilter, nowMillis: L
         QuickFilter.Unfiled -> folderId == null
         QuickFilter.Receipts -> category == "receipt"
         QuickFilter.Invoices -> category == "invoice"
-        QuickFilter.Recent -> isRecent(createdAtMillis, nowMillis)
+        QuickFilter.Recent -> folderId == null && isRecent(createdAtMillis, nowMillis)
         QuickFilter.ThisMonth -> isInCurrentMonth(createdAtMillis, nowMillis)
     }
 }

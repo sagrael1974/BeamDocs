@@ -139,6 +139,9 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Sua mesa digital está vazia</string>
     <string name="empty_desk_message">Digitalize, organize e pesquise documentos localmente. Sem nuvem. Privacidade total.</string>
+    <string name="empty_desk_title_line_one">Digitalize, organize e encontre</string>
+    <string name="empty_desk_title_accent">documentos localmente.</string>
+    <string name="empty_desk_title_line_two">Sem nuvem. Privacidade total.</string>
     <string name="empty_import_action">Importar PDF</string>
 
     <string name="empty_hero_title_line1">Todos os seus</string>

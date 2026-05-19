@@ -139,6 +139,9 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Tu escritorio digital está vacío</string>
     <string name="empty_desk_message">Escanea, organiza y busca documentos localmente. Sin nube. Privacidad total.</string>
+    <string name="empty_desk_title_line_one">Escanea, organiza y busca</string>
+    <string name="empty_desk_title_accent">documentos localmente.</string>
+    <string name="empty_desk_title_line_two">Sin nube. Privacidad total.</string>
     <string name="empty_import_action">Importar PDF</string>
 
     <string name="empty_hero_title_line1">Todos tus</string>

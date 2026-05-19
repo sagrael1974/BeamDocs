@@ -52,6 +52,7 @@ internal fun HomeDashboardContent(
     var listVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { listVisible = true }
     val unfiledCount = documents.count { it.folderId == null }
+    val recentHomeDocuments = documents.filter { it.folderId == null }.take(5)
     val summary = if (documents.isNotEmpty()) {
         pluralStringResource(R.plurals.folder_document_count, documents.size, documents.size)
     } else {
@@ -116,7 +117,7 @@ internal fun HomeDashboardContent(
             } else {
                 item {
                     RecentDocumentsSection(
-                        documents = documents.take(5),
+                        documents = recentHomeDocuments,
                         thumbnailSize = layout.thumbnailSize,
                         cardSpacing = layout.cardSpacing,
                         onViewAllClick = onSearchClick, // Typically view all opens search or list

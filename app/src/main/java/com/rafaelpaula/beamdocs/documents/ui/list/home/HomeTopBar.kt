@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,7 +91,7 @@ internal fun HomeTopBar(
         }
         IconButton(onClick = onImportClick) {
             Icon(
-                imageVector = Icons.Default.Description,
+                imageVector = Icons.Default.AttachFile,
                 contentDescription = stringResource(R.string.import_pdf),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
