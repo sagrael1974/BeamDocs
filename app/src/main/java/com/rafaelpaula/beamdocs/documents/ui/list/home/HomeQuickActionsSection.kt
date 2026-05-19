@@ -41,28 +41,39 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 internal fun HomeQuickActionsSection(
     onImportClick: () -> Unit,
     onNewFolderClick: () -> Unit,
-    onSignClick: () -> Unit
+    onSignClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showTitle: Boolean = true,
+    compactLabels: Boolean = false
 ) {
-    BeamSectionHeader(title = stringResource(R.string.quick_actions_title))
-    Spacer(Modifier.height(BeamUi.space12))
+    if (showTitle) {
+        BeamSectionHeader(title = stringResource(R.string.quick_actions_title))
+        Spacer(Modifier.height(BeamUi.space12))
+    }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
         QuickActionChip(
-            label = stringResource(R.string.empty_import_action),
+            label = stringResource(
+                if (compactLabels) R.string.quick_action_import_compact else R.string.empty_import_action
+            ),
             icon = Icons.Default.UploadFile,
             onClick = onImportClick,
             modifier = Modifier.weight(1f)
         )
         QuickActionChip(
-            label = stringResource(R.string.quick_action_new_folder),
+            label = stringResource(
+                if (compactLabels) R.string.quick_action_folder_compact else R.string.quick_action_new_folder
+            ),
             icon = Icons.Default.CreateNewFolder,
             onClick = onNewFolderClick,
             modifier = Modifier.weight(1f)
         )
         QuickActionChip(
-            label = stringResource(R.string.quick_action_sign),
+            label = stringResource(
+                if (compactLabels) R.string.quick_action_sign_compact else R.string.quick_action_sign
+            ),
             icon = Icons.Default.Draw,
             onClick = onSignClick,
             modifier = Modifier.weight(1f)

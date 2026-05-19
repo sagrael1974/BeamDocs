@@ -252,6 +252,9 @@
     <string name="quick_actions_title">Szybkie akcje</string>
     <string name="quick_action_new_folder">Nowy folder</string>
     <string name="quick_action_sign">Podpisz</string>
+    <string name="quick_action_import_compact">Importuj</string>
+    <string name="quick_action_folder_compact">Folder</string>
+    <string name="quick_action_sign_compact">Podpis</string>
     <string name="create_and_move">Utwórz i przenieś</string>
     <string name="folder_name_label">Nazwa folderu</string>
     <string name="error_folder_name_too_long">Nazwa zbyt długa (maks. 32 znaki)</string>

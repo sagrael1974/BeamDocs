@@ -186,6 +186,7 @@ class DocumentsViewModel @Inject constructor(
                 filter is FolderFilter.All &&
                 query.isEmpty() &&
                 mapped.isEmpty() &&
+                folderList.isEmpty() &&
                 activeQuickFilter == null
             ) {
                 DocumentsUiState.Empty

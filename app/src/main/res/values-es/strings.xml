@@ -193,6 +193,9 @@
     <string name="quick_actions_title">Acciones rápidas</string>
     <string name="quick_action_new_folder">Nueva carpeta</string>
     <string name="quick_action_sign">Firmar</string>
+    <string name="quick_action_import_compact">Importar</string>
+    <string name="quick_action_folder_compact">Carpeta</string>
+    <string name="quick_action_sign_compact">Firmar</string>
     <string name="create_and_move">Crear y mover</string>
     <string name="folder_name_label">Nombre de la carpeta</string>
     <string name="error_folder_name_too_long">Nombre demasiado largo (máx. 32 caracteres)</string>

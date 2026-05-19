@@ -103,6 +103,34 @@ Home quick actions note:
   explicit document picker or saved-signature management/signature entry flow.
 - Avoid hardcoded quick-action colors; use MaterialTheme/BeamSurface roles with
   enough contrast so chips do not look disabled.
+- Latest Home direction: in the populated Home state, quick actions can live in
+  a subtle bottom action dock above the primary Scan button. Keep short labels
+  there (Import/Folder/Sign style), keep Scan visually dominant, and give the
+  scrollable document list enough bottom padding so content is not hidden.
+
+Home polish checkpoint - 2026-05-19:
+- Empty/start Home was redesigned as a responsive scanner-first screen with a
+  larger document illustration, two-tone headline, stronger primary scan CTA,
+  secondary PDF import action and no hardcoded one-off palette in the final
+  implementation.
+- Populated Home now uses a tighter document hub structure: brand/count header,
+  compact search row, folder/filter chips, recent documents and a bottom action
+  dock. Header/search/chips spacing should follow the rhythm discussed in
+  review: more air above search, modest gap before chips and stronger spacing
+  before the recent-documents section.
+- The "View all" action for recent documents is only shown when there are more
+  than three recent documents.
+- Recent document cards should feel lighter and less cramped: subtler PDF
+  badge, larger thumbnail, more card padding, separate folder/OCR chips, and
+  positive OCR status only on Home. Do not show negative OCR states such as "no
+  text found" on the card; reserve that detail for document detail/review.
+- The quick actions were moved out of the document section into a bottom dock
+  above the primary Scan button so they stay reachable while the document list
+  scrolls. The dock uses compact localized labels and the document list has
+  extra bottom padding so cards are not hidden behind it.
+- If the last PDF is deleted, BeamDocs should only return to the first-start
+  empty screen when there are no documents and no folders. If folders still
+  exist, keep the normal Home workspace with chips/actions visible.
 
 ## UI Consistency Rules — UI Norm V3 (current)
 

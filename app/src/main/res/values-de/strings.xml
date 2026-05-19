@@ -240,6 +240,9 @@
     <string name="quick_actions_title">Schnellaktionen</string>
     <string name="quick_action_new_folder">Neuer Ordner</string>
     <string name="quick_action_sign">Signieren</string>
+    <string name="quick_action_import_compact">Import</string>
+    <string name="quick_action_folder_compact">Ordner</string>
+    <string name="quick_action_sign_compact">Signieren</string>
     <string name="create_and_move">Erstellen und verschieben</string>
     <string name="folder_name_label">Ordnername</string>
     <string name="error_folder_name_too_long">Name zu lang (max. 32 Zeichen)</string>

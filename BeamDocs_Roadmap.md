@@ -157,9 +157,19 @@ Design contract:
   not separate products.
 
 Home quick-action follow-up:
+- Populated Home quick actions currently live as a subtle bottom action dock
+  above the main Scan button, with short labels and enough list bottom padding.
 - Signature entry should be productized as "Add signature" and route to
   an explicit document picker or saved-signature management flow. Do not make a
   global Home quick action sign the first/last document implicitly.
+
+Home polish checkpoint - 2026-05-19:
+- Empty/start Home, populated Home spacing, recent-document cards, quick-action
+  contrast and localized compact quick-action labels are now the active visual
+  baseline for this branch.
+- Keep the first-start empty screen only for a truly empty workspace. When the
+  last document is deleted but folders still exist, keep the populated Home
+  shell so the user's workspace context does not disappear.
 
 ### P0 - Design System & Tokens - Completed
 

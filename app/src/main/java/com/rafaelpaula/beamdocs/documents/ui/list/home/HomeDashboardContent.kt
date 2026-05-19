@@ -62,9 +62,10 @@ internal fun HomeDashboardContent(
         null
     }
     val hasDocuments = documents.isNotEmpty()
+    val hasWorkspaceContext = hasDocuments || folders.isNotEmpty()
 
     BeamAdaptiveContent { layout ->
-        if (!hasDocuments) {
+        if (!hasWorkspaceContext) {
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
@@ -100,7 +101,7 @@ internal fun HomeDashboardContent(
                     start = layout.screenPaddingHorizontal,
                     end = layout.screenPaddingHorizontal,
                     top = layout.screenPaddingHorizontal,
-                    bottom = 92.dp
+                    bottom = 188.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
             ) {
@@ -144,18 +145,6 @@ internal fun HomeDashboardContent(
                         onDocumentClick = onDocumentClick,
                         onDocumentLongClick = onDocumentLongClick,
                         onAction = onDocumentMenuAction
-                    )
-                }
-                item {
-                    Spacer(Modifier.height(BeamUi.space4))
-                    HomeQuickActionsSection(
-                        onImportClick = onImportClick,
-                        onNewFolderClick = { showCreateFolderDialog = true },
-                        onSignClick = {
-                            recentHomeDocuments.firstOrNull()?.let { document ->
-                                onDocumentMenuAction(DocumentsAction.SignNow(document.id))
-                            }
-                        }
                     )
                 }
             }
