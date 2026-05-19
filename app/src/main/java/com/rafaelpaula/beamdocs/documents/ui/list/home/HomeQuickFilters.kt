@@ -78,7 +78,7 @@ internal fun HomeQuickFilters(
             add(HomeChipData.FolderChip(folder.name, folder))
         }
         if (onNewFolderClick != null) {
-            add(HomeChipData.ActionChip("+", HomeChipAction.NewFolder))
+            add(HomeChipData.ActionChip(stringResource(R.string.add_folder_chip), HomeChipAction.NewFolder))
         }
     }
 

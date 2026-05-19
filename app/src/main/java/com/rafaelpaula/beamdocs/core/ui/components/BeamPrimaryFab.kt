@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,7 +53,7 @@ fun BeamPrimaryFab(
     // Animacja widoczności całego FAB
     // Animacja radiusu — kapsułka vs. kółko
     val cornerRadius by animateDpAsState(
-        targetValue = if (expanded) BeamRadius.pill else 20.dp,
+        targetValue = BeamRadius.pill,
         animationSpec = BeamMotion.springSnappy(),
         label = "fab_corner"
     )
@@ -74,8 +75,9 @@ fun BeamPrimaryFab(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .height(64.dp)
-            .defaultMinSize(minWidth = 64.dp)
+            .height(BeamUi.inputHeight)
+            .defaultMinSize(minWidth = BeamUi.inputHeight)
+            .widthIn(max = 192.dp)
             .semantics {
                 contentDescription = text
                 role = Role.Button
@@ -83,12 +85,12 @@ fun BeamPrimaryFab(
         shape = RoundedCornerShape(cornerRadius),
         color = containerColor,
         contentColor = contentColor,
-        shadowElevation = 6.dp,
+        shadowElevation = 3.dp,
         tonalElevation = 0.dp
     ) {
         Row(
             modifier = Modifier.padding(
-                horizontal = if (expanded) BeamUi.space20 else BeamUi.space16,
+                horizontal = if (expanded) BeamUi.space24 else BeamUi.space16,
                 vertical = BeamUi.space16
             ),
             verticalAlignment = Alignment.CenterVertically

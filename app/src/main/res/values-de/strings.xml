@@ -137,7 +137,7 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Dein digitaler Schreibtisch ist leer.</string>
     <string name="empty_desk_message">Scanne, ordne und durchsuche Dokumente lokal. Keine Cloud. Volle Privatsphäre.</string>
-    <string name="empty_desk_title_line_one">Scanne, ordne und finde</string>
+    <string name="empty_desk_title_line_one">Scanne und ordne</string>
     <string name="empty_desk_title_accent">Dokumente lokal.</string>
     <string name="empty_desk_title_line_two">Keine Cloud. Volle Privatsphäre.</string>
     <string name="empty_import_action">PDF importieren</string>
@@ -235,7 +235,11 @@
     <string name="folder_renamed">Ordner umbenannt</string>
     <string name="rename_folder_title">Ordner umbenennen</string>
     <string name="new_folder_title">Neuer Ordner</string>
+    <string name="add_folder_chip">+ Ordner</string>
     <string name="new_folder_option">Neuer Ordner...</string>
+    <string name="quick_actions_title">Schnellaktionen</string>
+    <string name="quick_action_new_folder">Neuer Ordner</string>
+    <string name="quick_action_sign">Signieren</string>
     <string name="create_and_move">Erstellen und verschieben</string>
     <string name="folder_name_label">Ordnername</string>
     <string name="error_folder_name_too_long">Name zu lang (max. 32 Zeichen)</string>

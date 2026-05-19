@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,6 +28,7 @@ internal fun RecentDocumentsSection(
     documents: List<DocumentUiModel>,
     thumbnailSize: Dp = BeamUi.thumbnailCompact,
     cardSpacing: Dp = BeamUi.space8,
+    showViewAll: Boolean = documents.size > 3,
     onViewAllClick: () -> Unit,
     onDocumentClick: (DocumentUiModel) -> Unit,
     onDocumentLongClick: (DocumentUiModel) -> Unit,
@@ -35,10 +37,10 @@ internal fun RecentDocumentsSection(
     Column {
         BeamSectionHeader(
             title = stringResource(R.string.recent_documents),
-            actionText = stringResource(R.string.view_all),
-            onActionClick = onViewAllClick
+            actionText = if (showViewAll) stringResource(R.string.view_all) else null,
+            onActionClick = if (showViewAll) onViewAllClick else null
         )
-        Spacer(Modifier.height(BeamUi.space8))
+        Spacer(Modifier.height(BeamUi.space12))
         Column(verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
             documents.forEach { document ->
                 Surface(

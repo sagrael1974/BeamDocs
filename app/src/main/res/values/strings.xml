@@ -153,7 +153,7 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Your digital desk is empty.</string>
     <string name="empty_desk_message">Scan, organize, and search documents locally. No cloud. Full privacy.</string>
-    <string name="empty_desk_title_line_one">Scan, organize, and search</string>
+    <string name="empty_desk_title_line_one">Scan and organize</string>
     <string name="empty_desk_title_accent">documents locally.</string>
     <string name="empty_desk_title_line_two">No cloud. Full privacy.</string>
     <string name="empty_import_action">Import PDF</string>
@@ -254,7 +254,11 @@
     <string name="free_folder_limit_reached">Free includes up to %d folders. Upgrade to PRO for unlimited folders.</string>
     <string name="rename_folder_title">Rename folder</string>
     <string name="new_folder_title">New folder</string>
+    <string name="add_folder_chip">+ Folder</string>
     <string name="new_folder_option">New folder...</string>
+    <string name="quick_actions_title">Quick actions</string>
+    <string name="quick_action_new_folder">New folder</string>
+    <string name="quick_action_sign">Sign</string>
     <string name="create_and_move">Create and move</string>
     <string name="folder_name_label">Folder name</string>
     <string name="error_folder_name_too_long">Name too long (max. 32 characters)</string>

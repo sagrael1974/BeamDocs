@@ -139,7 +139,7 @@
     <!-- Empty State -->
     <string name="empty_desk_title">La tua scrivania digitale è vuota</string>
     <string name="empty_desk_message">Scansiona, organizza e cerca documenti in locale. Senza cloud. Privacy totale.</string>
-    <string name="empty_desk_title_line_one">Scansiona, organizza e cerca</string>
+    <string name="empty_desk_title_line_one">Scansiona e organizza</string>
     <string name="empty_desk_title_accent">documenti in locale.</string>
     <string name="empty_desk_title_line_two">Senza cloud. Privacy totale.</string>
     <string name="empty_import_action">Importa PDF</string>
@@ -188,7 +188,11 @@
     <string name="folder_renamed">Cartella rinominata</string>
     <string name="rename_folder_title">Rinomina cartella</string>
     <string name="new_folder_title">Nuova cartella</string>
+    <string name="add_folder_chip">+ Cartella</string>
     <string name="new_folder_option">Nuova cartella...</string>
+    <string name="quick_actions_title">Azioni rapide</string>
+    <string name="quick_action_new_folder">Nuova cartella</string>
+    <string name="quick_action_sign">Firma</string>
     <string name="create_and_move">Crea e sposta</string>
     <string name="folder_name_label">Nome della cartella</string>
     <string name="error_folder_name_too_long">Nome troppo lungo (max. 32 caratteri)</string>

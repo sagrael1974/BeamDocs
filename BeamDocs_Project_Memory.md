@@ -94,6 +94,16 @@ Save -> Documents list -> Detail / Sign / Share / Organize
 The document detail screen is not the main post-scan decision screen anymore.
 It should behave as a maintenance panel.
 
+Home quick actions note:
+- Populated Home can expose lightweight quick-action chips such as Import PDF,
+  New folder and Add signature, but they must stay visually secondary to the
+  main Scan action.
+- Signature quick action should not silently act on an arbitrary/first
+  document. If kept on Home, label it as "Add signature" and route to an
+  explicit document picker or saved-signature management/signature entry flow.
+- Avoid hardcoded quick-action colors; use MaterialTheme/BeamSurface roles with
+  enough contrast so chips do not look disabled.
+
 ## UI Consistency Rules — UI Norm V3 (current)
 
 All screens and components must use the shared token system defined in

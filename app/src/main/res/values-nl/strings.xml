@@ -139,7 +139,7 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Uw digitale bureau is leeg</string>
     <string name="empty_desk_message">Scan, organiseer en doorzoek documenten lokaal. Geen cloud. Volledige privacy.</string>
-    <string name="empty_desk_title_line_one">Scan, organiseer en zoek</string>
+    <string name="empty_desk_title_line_one">Scan en organiseer</string>
     <string name="empty_desk_title_accent">documenten lokaal.</string>
     <string name="empty_desk_title_line_two">Geen cloud. Volledige privacy.</string>
     <string name="empty_import_action">PDF importeren</string>
@@ -188,7 +188,11 @@
     <string name="folder_renamed">Map hernoemd</string>
     <string name="rename_folder_title">Map hernoemen</string>
     <string name="new_folder_title">Nieuwe map</string>
+    <string name="add_folder_chip">+ Map</string>
     <string name="new_folder_option">Nieuwe map...</string>
+    <string name="quick_actions_title">Snelle acties</string>
+    <string name="quick_action_new_folder">Nieuwe map</string>
+    <string name="quick_action_sign">Ondertekenen</string>
     <string name="create_and_move">Maken en verplaatsen</string>
     <string name="folder_name_label">Mapnaam</string>
     <string name="error_folder_name_too_long">Naam te lang (max. 32 tekens)</string>

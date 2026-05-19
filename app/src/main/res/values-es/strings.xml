@@ -139,7 +139,7 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Tu escritorio digital está vacío</string>
     <string name="empty_desk_message">Escanea, organiza y busca documentos localmente. Sin nube. Privacidad total.</string>
-    <string name="empty_desk_title_line_one">Escanea, organiza y busca</string>
+    <string name="empty_desk_title_line_one">Escanea y organiza</string>
     <string name="empty_desk_title_accent">documentos localmente.</string>
     <string name="empty_desk_title_line_two">Sin nube. Privacidad total.</string>
     <string name="empty_import_action">Importar PDF</string>
@@ -188,7 +188,11 @@
     <string name="folder_renamed">Carpeta renombrada</string>
     <string name="rename_folder_title">Renombrar carpeta</string>
     <string name="new_folder_title">Nueva carpeta</string>
+    <string name="add_folder_chip">+ Carpeta</string>
     <string name="new_folder_option">Nueva carpeta...</string>
+    <string name="quick_actions_title">Acciones rápidas</string>
+    <string name="quick_action_new_folder">Nueva carpeta</string>
+    <string name="quick_action_sign">Firmar</string>
     <string name="create_and_move">Crear y mover</string>
     <string name="folder_name_label">Nombre de la carpeta</string>
     <string name="error_folder_name_too_long">Nombre demasiado largo (máx. 32 caracteres)</string>

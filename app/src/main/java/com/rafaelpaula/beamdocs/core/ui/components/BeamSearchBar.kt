@@ -36,6 +36,7 @@ fun BeamSearchBar(
     onClick: (() -> Unit)? = null,
     trailingAction: (@Composable () -> Unit)? = null,
     height: Dp = BeamUi.inputHeight,
+    cornerRadius: Dp = BeamRadius.pill,
     iconSize: Dp = BeamUi.iconLg,
     textStyle: TextStyle = BeamType.cardTitle
 ) {
@@ -45,7 +46,7 @@ fun BeamSearchBar(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(BeamRadius.pill))
+            .clip(RoundedCornerShape(cornerRadius))
             .background(BeamSurface.surfaceRaised)
             .then(clickableModifier)
             .padding(horizontal = BeamUi.space16),

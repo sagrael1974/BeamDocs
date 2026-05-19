@@ -156,6 +156,11 @@ Design contract:
 - Empty and populated states should feel like variants of the same document hub,
   not separate products.
 
+Home quick-action follow-up:
+- Signature entry should be productized as "Add signature" and route to
+  an explicit document picker or saved-signature management flow. Do not make a
+  global Home quick action sign the first/last document implicitly.
+
 ### P0 - Design System & Tokens - Completed
 
 Status: completed in `dc68d43` and follow-up cleanup in `64abc4e`. Do not redo

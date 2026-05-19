@@ -139,7 +139,7 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Sua mesa digital está vazia</string>
     <string name="empty_desk_message">Digitalize, organize e pesquise documentos localmente. Sem nuvem. Privacidade total.</string>
-    <string name="empty_desk_title_line_one">Digitalize, organize e encontre</string>
+    <string name="empty_desk_title_line_one">Digitalize e organize</string>
     <string name="empty_desk_title_accent">documentos localmente.</string>
     <string name="empty_desk_title_line_two">Sem nuvem. Privacidade total.</string>
     <string name="empty_import_action">Importar PDF</string>
@@ -188,7 +188,11 @@
     <string name="folder_renamed">Pasta renomeada</string>
     <string name="rename_folder_title">Renomear pasta</string>
     <string name="new_folder_title">Nova pasta</string>
+    <string name="add_folder_chip">+ Pasta</string>
     <string name="new_folder_option">Nova pasta...</string>
+    <string name="quick_actions_title">Ações rápidas</string>
+    <string name="quick_action_new_folder">Nova pasta</string>
+    <string name="quick_action_sign">Assinar</string>
     <string name="create_and_move">Criar e mover</string>
     <string name="folder_name_label">Nome da pasta</string>
     <string name="error_folder_name_too_long">Nome muito longo (máx. 32 caracteres)</string>

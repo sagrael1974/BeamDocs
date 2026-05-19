@@ -180,6 +180,9 @@ fun DocumentsScreen(
                     onClick = { onAction(DocumentsAction.ScanClick) },
                     icon = Icons.Default.CameraAlt,
                     text = stringResource(R.string.scan_paper_document),
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(bottom = BeamUi.space16),
                     expanded = fabExpanded && !isSelectionMode,
                     visible = !isSelectionMode
                 )

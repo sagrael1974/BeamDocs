@@ -137,7 +137,7 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Votre bureau numérique est vide</string>
     <string name="empty_desk_message">Numérisez, organisez et recherchez vos documents en local. Sans cloud. Confidentialité totale.</string>
-    <string name="empty_desk_title_line_one">Numérisez, organisez et cherchez</string>
+    <string name="empty_desk_title_line_one">Numérisez et organisez</string>
     <string name="empty_desk_title_accent">vos documents en local.</string>
     <string name="empty_desk_title_line_two">Sans cloud. Confidentialité totale.</string>
     <string name="empty_import_action">Importer un PDF</string>
@@ -187,7 +187,11 @@
     <string name="folder_renamed">Dossier renommé</string>
     <string name="rename_folder_title">Renommer le dossier</string>
     <string name="new_folder_title">Nouveau dossier</string>
+    <string name="add_folder_chip">+ Dossier</string>
     <string name="new_folder_option">Nouveau dossier...</string>
+    <string name="quick_actions_title">Actions rapides</string>
+    <string name="quick_action_new_folder">Nouveau dossier</string>
+    <string name="quick_action_sign">Signer</string>
     <string name="create_and_move">Créer et déplacer</string>
     <string name="folder_name_label">Nom du dossier</string>
     <string name="error_folder_name_too_long">Nom trop long (max. 32 caractères)</string>

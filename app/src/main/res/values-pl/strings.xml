@@ -161,7 +161,7 @@
     <!-- Empty State -->
     <string name="empty_desk_title">Twój cyfrowy pulpit jest pusty.</string>
     <string name="empty_desk_message">Skanuj, organizuj i wyszukuj dokumenty lokalnie. Bez chmury. Pełna prywatność.</string>
-    <string name="empty_desk_title_line_one">Skanuj, organizuj i wyszukuj</string>
+    <string name="empty_desk_title_line_one">Skanuj i organizuj</string>
     <string name="empty_desk_title_accent">dokumenty lokalnie.</string>
     <string name="empty_desk_title_line_two">Bez chmury. Pełna prywatność.</string>
     <string name="empty_import_action">Importuj PDF</string>
@@ -247,7 +247,11 @@
     <string name="folder_renamed">Nazwa folderu zmieniona</string>
     <string name="rename_folder_title">Zmień nazwę folderu</string>
     <string name="new_folder_title">Nowy folder</string>
+    <string name="add_folder_chip">+ Folder</string>
     <string name="new_folder_option">Nowy folder...</string>
+    <string name="quick_actions_title">Szybkie akcje</string>
+    <string name="quick_action_new_folder">Nowy folder</string>
+    <string name="quick_action_sign">Podpisz</string>
     <string name="create_and_move">Utwórz i przenieś</string>
     <string name="folder_name_label">Nazwa folderu</string>
     <string name="error_folder_name_too_long">Nazwa zbyt długa (maks. 32 znaki)</string>

@@ -7,7 +7,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,27 +64,56 @@ internal fun HomeDashboardContent(
     val hasDocuments = documents.isNotEmpty()
 
     BeamAdaptiveContent { layout ->
-        LazyColumn(
-            modifier = Modifier.fillMaxHeight(),
-            contentPadding = PaddingValues(
-                start = layout.screenPaddingHorizontal,
-                end = layout.screenPaddingHorizontal,
-                top = layout.screenPaddingHorizontal,
-                bottom = 92.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(layout.itemSpacing)
-        ) {
-            item {
+        if (!hasDocuments) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(
+                        start = layout.screenPaddingHorizontal,
+                        end = layout.screenPaddingHorizontal,
+                        top = layout.screenPaddingHorizontal,
+                        bottom = BeamUi.space24
+                    ),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+            ) {
                 HomeTopBar(
                     isPro = isPro,
                     summary = summary,
                     onImportClick = onImportClick,
                     onSettingsClick = onSettingsClick
                 )
+                AnimatedVisibility(
+                    visible = listVisible,
+                    modifier = Modifier.weight(1f),
+                    enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 3 }
+                ) {
+                    HomeEmptyState(
+                        onScanClick = onScanClick,
+                        onImportClick = onImportClick
+                    )
+                }
             }
-            if (hasDocuments) {
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxHeight(),
+                contentPadding = PaddingValues(
+                    start = layout.screenPaddingHorizontal,
+                    end = layout.screenPaddingHorizontal,
+                    top = layout.screenPaddingHorizontal,
+                    bottom = 92.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+            ) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                    HomeTopBar(
+                        isPro = isPro,
+                        summary = summary,
+                        onImportClick = onImportClick,
+                        onSettingsClick = onSettingsClick
+                    )
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
                         HomeSearchRow(
                             onSearchClick = onSearchClick,
                             onSortClick = onSortClick,
@@ -100,34 +132,33 @@ internal fun HomeDashboardContent(
                         )
                     }
                 }
-            }
 
-            if (!hasDocuments) {
                 item {
-                    AnimatedVisibility(
-                        visible = listVisible,
-                        enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 3 }
-                    ) {
-                        HomeEmptyState(
-                            onScanClick = onScanClick,
-                            onImportClick = onImportClick
-                        )
-                    }
-                }
-            } else {
-                item {
+                    Spacer(Modifier.height(BeamUi.space8))
                     RecentDocumentsSection(
                         documents = recentHomeDocuments,
                         thumbnailSize = layout.thumbnailSize,
                         cardSpacing = layout.cardSpacing,
+                        showViewAll = recentHomeDocuments.size > 3,
                         onViewAllClick = onSearchClick, // Typically view all opens search or list
                         onDocumentClick = onDocumentClick,
                         onDocumentLongClick = onDocumentLongClick,
                         onAction = onDocumentMenuAction
                     )
                 }
+                item {
+                    Spacer(Modifier.height(BeamUi.space4))
+                    HomeQuickActionsSection(
+                        onImportClick = onImportClick,
+                        onNewFolderClick = { showCreateFolderDialog = true },
+                        onSignClick = {
+                            recentHomeDocuments.firstOrNull()?.let { document ->
+                                onDocumentMenuAction(DocumentsAction.SignNow(document.id))
+                            }
+                        }
+                    )
+                }
             }
-
         }
     }
 

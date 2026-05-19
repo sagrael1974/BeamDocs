@@ -1,19 +1,24 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSearchBar
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -29,17 +34,32 @@ internal fun HomeSearchRow(
         placeholder = stringResource(R.string.search_documents_text_hint),
         onClick = onSearchClick,
         modifier = modifier.padding(horizontal = horizontalPadding),
-        height = BeamUi.minTouchTarget,
+        height = BeamUi.buttonHeight,
+        cornerRadius = BeamRadius.sheet,
         iconSize = BeamUi.iconMd,
-        textStyle = BeamType.buttonLabel,
+        textStyle = MaterialTheme.typography.bodyMedium,
         trailingAction = {
-            IconButton(onClick = onSortClick) {
-                Icon(
-                    imageVector = Icons.Default.FilterList,
-                    contentDescription = stringResource(R.string.sort_title),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
+            Box(
+                modifier = Modifier
+                    .size(BeamUi.minTouchTarget)
+                    .clip(RoundedCornerShape(BeamRadius.pill))
+                    .clickable(onClick = onSortClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(BeamUi.space32)
+                        .clip(RoundedCornerShape(BeamRadius.pill))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FilterList,
+                        contentDescription = stringResource(R.string.sort_title),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(BeamUi.iconMd)
+                    )
+                }
             }
         }
     )

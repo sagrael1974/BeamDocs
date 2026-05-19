@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -67,14 +68,14 @@ internal fun HomeDocumentRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 88.dp) // document card min height
+            .heightIn(min = 76.dp)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
+            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space12),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BeamThumbnail(
             thumbnailUri = document.thumbnailUri,
-            size = thumbnailSize,
+            size = BeamUi.buttonHeight,
             hasSignature = document.isSignedCopy
         )
         Spacer(Modifier.width(BeamUi.space12))
@@ -84,7 +85,8 @@ internal fun HomeDocumentRow(
                 Spacer(Modifier.width(BeamUi.space8))
                 Text(
                     text = document.displayName,
-                    style = BeamType.cardTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -96,8 +98,7 @@ internal fun HomeDocumentRow(
             Text(
                 text = listOfNotNull(
                     document.formattedDate,
-                    pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount),
-                    ocrStatusText
+                    pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)
                 ).joinToString(" - "),
                 style = BeamType.cardMeta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -105,23 +106,20 @@ internal fun HomeDocumentRow(
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(BeamUi.space4))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Folder,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(BeamUi.iconSm)
-                )
-                Spacer(Modifier.width(BeamUi.space8))
-                Text(
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DocumentInfoPill(
                     text = document.folderName ?: stringResource(R.string.unfiled_documents),
-                    style = BeamType.caption,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    leadingIcon = Icons.Default.Folder
                 )
+                ocrStatusText?.let { status ->
+                    DocumentInfoPill(text = status)
+                }
             }
         }
+        Spacer(Modifier.width(BeamUi.space8))
         HomeDocumentMenu(document = document, onAction = onAction)
     }
 }
@@ -131,8 +129,42 @@ private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
     OcrStatus.PENDING -> R.string.ocr_status_pending
     OcrStatus.PROCESSING -> R.string.ocr_status_running
     OcrStatus.DONE -> R.string.ocr_status_done
-    OcrStatus.NO_TEXT -> R.string.ocr_status_no_text
-    OcrStatus.FAILED -> R.string.ocr_status_failed_short
+    OcrStatus.NO_TEXT,
+    OcrStatus.FAILED -> null
+}
+
+@Composable
+private fun DocumentInfoPill(
+    text: String,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.28f),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        border = BorderStroke(0.5.dp, BeamSurface.borderSubtle)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(BeamUi.iconSm)
+                )
+                Spacer(Modifier.width(BeamUi.space4))
+            }
+            Text(
+                text = text,
+                style = BeamType.caption,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 @Composable
@@ -217,11 +249,11 @@ internal fun PdfBadge() {
         modifier = Modifier
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
                 shape = RoundedCornerShape(BeamRadius.xs)
             )
-            .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
-        color = MaterialTheme.colorScheme.primary,
+            .padding(horizontal = BeamUi.space4, vertical = 1.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.86f),
         style = BeamType.caption,
         fontWeight = FontWeight.Bold
     )
