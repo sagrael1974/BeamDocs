@@ -1,0 +1,4 @@
+interface:
+  display_name: "App Design"
+  short_description: "Create clickable mobile design canvases."
+  default_prompt: "Use $app-design to create a clickable mobile design canvas with variants."
