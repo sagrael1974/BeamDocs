@@ -11,6 +11,8 @@ Act as a product-focused app design agent. Create polished, usable designs from 
 
 When the user asks for a design artifact, do not stop at written advice. Build or update a local, clickable preview whenever feasible, open it in the browser when the user asks to see/click it, and verify it visually.
 
+Use `references/design-principles.md` as the general design rulebook for strategy, color, typography, layout, components, mobile, accessibility, iteration, and implementation hygiene.
+
 ## Core Workflow
 
 1. Understand the product before drawing.
@@ -172,6 +174,10 @@ Use this checklist before final delivery:
 - Keep transitions fast and calm, usually 150-250ms.
 - Prefer practical workflows over flashy static screens.
 - If a layout issue appears in a screenshot or verifier result, fix the actual structure: add gap, wrap, stable sizing, min-width, overflow handling, or row/column separation. Do not patch it with arbitrary one-off margins unless that is the real component need.
+- Use semantic component names and tokens: `PrimaryAction`, `DocumentCard`, `surface`, `primary`, not `BlueButton` or magic hex values inside components.
+- Design states from the start: default, hover, active/pressed, focus, disabled, loading, empty, error, selected, and destructive confirmation where relevant.
+- Prefer real content and realistic sample data over lorem ipsum in final design previews.
+- Use comments in design code only when they explain why a layout decision exists.
 
 ## Avoid
 
@@ -181,6 +187,10 @@ Use this checklist before final delivery:
 - UI behavior tied to localized display strings.
 - Overloaded cards and nested cards.
 - Copying competitor identity instead of translating useful patterns into the product's own style.
+- Data slop: meaningless numbers, badges, icons, KPIs, or filler sections added only to look busy.
+- Emoji as product icons.
+- Styling by color name instead of function.
+- Mixing UI languages in one artifact unless the user is explicitly comparing localization.
 
 ## BeamDocs Mode
 
@@ -205,6 +215,15 @@ Expected useful files:
 - `tokens.jsx`, `ui.jsx`, `system.jsx` for design-system/component ideas.
 - `screens-a.jsx`, `screens-b.jsx`, `app.jsx` for BeamDocs concept screens.
 - `BeamDocs Concept.html` and `BeamDocs Concept v2.html` as prior exported concepts.
+
+## Versioning
+
+When iterating design artifacts:
+
+- Preserve prior directions as `v1`, `v2`, `v3` unless the user asks to replace them.
+- Name files descriptively, such as `beamdocs-home-v3.html` or `beamdocs-design-canvas-v2.html`.
+- Include a visible change note on the canvas explaining what changed from the previous version.
+- Keep reusable tokens in one place and avoid scattering magic values across files.
 
 ## Output Expectations
 
