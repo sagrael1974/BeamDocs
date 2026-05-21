@@ -580,7 +580,8 @@ Definition of done:
 ### P6 - QA Matrix
 
 Device QA reference: `7280e13d` (Test Android Apps workflow, 2026-05-17).
-Screenshot set: `zdjecia aplikacji/`. UI audit: `deep-research-report (2).md`.
+Screenshot and UI-audit conclusions are captured in this roadmap and
+`BeamDocs_Project_Memory.md`; raw research dumps are not canonical repo docs.
 
 Verification order:
 

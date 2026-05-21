@@ -3,10 +3,19 @@
 Before making product or code decisions in this repo, read:
 
 - `BeamDocs_Project_Memory.md`
+- `BeamDocs_Roadmap.md`
+- `BeamDocs_App_Flow.md` when navigation or workflow behavior is relevant
 
-That file contains the current project context, product direction, recent decisions,
-important screens, Free vs Pro behavior, Smart Organization rules, localization notes,
-and verification commands.
+These are the canonical planning documents. Do not rely on old summaries,
+research dumps, or historical masterplans unless the user explicitly asks for
+archive context.
+
+`BeamDocs_Project_Memory.md` contains the current project context, product
+direction, recent decisions, important screens, Free vs Pro behavior, Smart
+Organization rules, localization notes, and verification commands.
+
+`BeamDocs_Roadmap.md` contains the current sequencing guide and phase status.
+`BeamDocs_App_Flow.md` contains the current app navigation and workflow map.
 
 ## Working Style
 

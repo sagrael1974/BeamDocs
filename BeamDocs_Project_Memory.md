@@ -13,10 +13,10 @@ Roadmap note:
   implemented and smoke-tested, P0b should be handled incrementally in files
   touched by later work, and the next planning/update pass should start from
   that state.
-- Flow/UI audit (2026-05-17): conclusions from device screenshots
-  (`zdjecia aplikacji/`), `deep-research-report (2).md`, and flow review are
-  captured as **action items in Roadmap Phase 3 (P1–P6, P3b, P3c)** — not
-  duplicated here. Key product decisions:
+- Flow/UI audit (2026-05-17): conclusions from device screenshots, the prior
+  research report, and flow review are captured as **action items in Roadmap
+  Phase 3 (P1-P6, P3b, P3c)** rather than kept as separate archive documents.
+  Key product decisions:
   - Main loop stays: Home → Scan/Import → PostScanReview → list/detail/sign.
   - Primary Home scan action should open ML Kit Scanner immediately; PDF import
     is secondary.
@@ -664,7 +664,9 @@ Design-system baseline — **UI Norm V3** (supersedes old token list, codified i
 
 ## Deep Research Roadmap - Current Working Queue
 
-Added 2026-05-10 after reading `C:\Users\rafae\Downloads\deep-research-report (1).md`.
+Added 2026-05-10 after reviewing the prior deep-research notes. The raw
+research artifact is no longer a canonical repo document; keep the actionable
+conclusions here and in `BeamDocs_Roadmap.md`.
 
 Strategic positioning:
 - BeamDocs should not become a smaller Adobe Scan or a broad PDF suite.
