@@ -144,7 +144,7 @@
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Nielimitowane foldery</string>
     <string name="paywall_pro_feature_search_sort">Wyszukiwanie i zaawansowane sortowanie</string>
-    <string name="paywall_context_for_feature">Przejscie z: %1$s</string>
+    <string name="paywall_context_for_feature">Przejście z: %1$s</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Polecane</string>

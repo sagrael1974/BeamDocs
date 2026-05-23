@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -56,6 +59,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamSemanticColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi.WidthClass
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -101,7 +105,7 @@ fun PaywallRoute(
 ) {
     val isPro by viewModel.isPro.collectAsState()
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(source) {
         viewModel.trackShown(source)
     }
 
@@ -138,6 +142,8 @@ fun PaywallScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
                     .padding(horizontal = metrics.screenPaddingHorizontal)
             ) {
                 PaywallTopBar(onCloseClick = onCloseClick)
@@ -149,7 +155,10 @@ fun PaywallScreen(
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
                 ) {
                     PaywallHero(content = content)
-                    PaywallValueGrid(benefits = content.benefits)
+                    PaywallValueGrid(
+                        benefits = content.benefits,
+                        widthClass = metrics.widthClass
+                    )
                     PaywallTrustBlock()
                     PaywallPlanComparison()
                 }
@@ -260,18 +269,23 @@ private fun PaywallPurchaseNote() {
         Text(
             text = stringResource(R.string.paywall_purchase_note),
             style = BeamType.cardMeta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
         )
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PaywallValueGrid(benefits: List<PaywallBenefit>) {
+private fun PaywallValueGrid(
+    benefits: List<PaywallBenefit>,
+    widthClass: WidthClass
+) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space12),
+        maxItemsInEachRow = if (widthClass == WidthClass.Compact) 1 else 2
     ) {
         benefits.forEach { benefit ->
             PaywallValueCard(
@@ -316,16 +330,12 @@ private fun PaywallValueCard(
                 Text(
                     text = stringResource(benefit.titleRes),
                     style = BeamType.cardTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = stringResource(benefit.bodyRes),
                     style = BeamType.cardMeta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -481,9 +491,7 @@ private fun PaywallFeatureLine(
         Text(
             text = stringResource(textRes),
             style = BeamType.cardMeta,
-            color = contentColor,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            color = contentColor
         )
     }
 }
@@ -525,7 +533,11 @@ private fun PaywallBottomBar(
             Text(
                 text = stringResource(R.string.paywall_footer_v6),
                 style = BeamType.caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
