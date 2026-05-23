@@ -118,11 +118,11 @@
     <string name="upgrade_to_pro_desc">Unlock multi-page scanning and Smart Organization</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Find every document faster</string>
-    <string name="paywall_subtitle">One-time purchase. Lifetime access.</string>
-    <string name="paywall_benefit_multi">Scan and merge into PDF files</string>
-    <string name="paywall_benefit_smart">Smart Folders with AI</string>
-    <string name="paywall_benefit_fast">Sign documents digitally</string>
+    <string name="paywall_title">Do more with your documents</string>
+    <string name="paywall_subtitle">Scan without limits, organize faster, and sign PDFs locally.</string>
+    <string name="paywall_benefit_multi">Scan without monthly limits</string>
+    <string name="paywall_benefit_smart">Smart names, categories, and folders</string>
+    <string name="paywall_benefit_fast">Sign PDFs locally</string>
     <string name="paywall_benefit_private">Search, sort, and organize</string>
     <string name="paywall_cta">Unlock PRO – Scan without limits</string>
     <string name="paywall_footer">One-time purchase • No subscription</string>
@@ -137,6 +137,49 @@
     <string name="paywall_pro_feature_unlimited_folders">Unlimited folders</string>
     <string name="paywall_pro_feature_search_sort">Search and advanced sorting</string>
     <string name="paywall_context_for_feature">You came from: %1$s</string>
+    <string name="paywall_free_title">Free</string>
+    <string name="paywall_pro_title">BeamDocs Pro</string>
+    <string name="paywall_recommended">Recommended</string>
+    <string name="paywall_compare_title">Free stays useful. Pro removes limits.</string>
+    <string name="paywall_purchase_note">One-time purchase. Lifetime access.</string>
+    <string name="paywall_footer_v6">One-time purchase - No subscription</string>
+    <string name="paywall_context_pro">Pro bundle</string>
+    <string name="paywall_context_scan_limit">Scan limit</string>
+    <string name="paywall_context_signature">PDF signatures</string>
+    <string name="paywall_context_folder_limit">Folders</string>
+    <string name="paywall_context_search">Search and sorting</string>
+    <string name="paywall_title_general">Do more with your documents</string>
+    <string name="paywall_body_general">More scans, local PDF signatures, Smart Organization, and faster search. Private by design, on this device.</string>
+    <string name="paywall_title_scan_limit">Scan without the monthly limit</string>
+    <string name="paywall_body_scan_limit">Free includes 20 scanned pages each month. Pro unlocks unlimited scanning and multi-page PDFs.</string>
+    <string name="paywall_title_signature">Sign PDFs locally</string>
+    <string name="paywall_body_signature">Save your signature on this device and create signed copies. The original PDF remains unchanged.</string>
+    <string name="paywall_title_folder_limit">Organize without folder limits</string>
+    <string name="paywall_body_folder_limit">Free includes up to 3 folders. Pro unlocks unlimited folders and faster organization.</string>
+    <string name="paywall_title_search">Find documents faster</string>
+    <string name="paywall_body_search">Search recognized text, sort documents, and get back to the file you need faster.</string>
+    <string name="paywall_cta_unlock_pro">Unlock Pro</string>
+    <string name="paywall_cta_unlock_scans">Unlock unlimited scans</string>
+    <string name="paywall_cta_unlock_signatures">Unlock PDF signatures</string>
+    <string name="paywall_cta_unlock_folders">Unlock Pro folders</string>
+    <string name="paywall_cta_unlock_search">Unlock faster search</string>
+    <string name="paywall_free_feature_pdf_import">PDF import</string>
+    <string name="paywall_free_feature_basic_ocr">Basic OCR status</string>
+    <string name="paywall_pro_feature_unlimited_scans">Unlimited scanning</string>
+    <string name="paywall_value_unlimited_scans">Scan without limits</string>
+    <string name="paywall_value_unlimited_scans_body">Keep scanning when the monthly Free page limit is reached.</string>
+    <string name="paywall_value_pdf_signatures">Sign PDFs locally</string>
+    <string name="paywall_value_pdf_signatures_body">Create signed copies while keeping the original document unchanged.</string>
+    <string name="paywall_value_smart_organization">Organize faster</string>
+    <string name="paywall_value_smart_organization_body">Smart names, categories, and folder suggestions reduce manual sorting.</string>
+    <string name="paywall_value_text_search">Find by text</string>
+    <string name="paywall_value_text_search_body">Use recognized OCR text and advanced sorting to get back to documents faster.</string>
+    <string name="paywall_value_local_private">Private on device</string>
+    <string name="paywall_value_local_private_body">Documents, OCR text, and signatures stay local unless you choose to share a PDF.</string>
+    <string name="paywall_value_multi_page_body">Combine multiple scanned pages into one clean PDF.</string>
+    <string name="paywall_value_unlimited_folders_body">Create as many folders as your document desk needs.</string>
+    <string name="paywall_trust_title">Built for local documents</string>
+    <string name="paywall_trust_body">BeamDocs does not need a document cloud for scanning, OCR, organization, or signatures. Your files stay on this device unless you share them.</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_message">Got more pages? Scan them in one PDF.</string>

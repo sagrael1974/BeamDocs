@@ -75,7 +75,7 @@ internal fun HomeDashboardContent(
                         top = layout.screenPaddingHorizontal,
                         bottom = BeamUi.space24
                     ),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 HomeTopBar(
                     isPro = isPro,

@@ -6,7 +6,7 @@ Before making product or code decisions in this repo, read:
 - `BeamDocs_Roadmap.md`
 - `BeamDocs_App_Flow.md` when navigation or workflow behavior is relevant
 
-These are the canonical planning documents. Do not rely on old summaries,
+These are the canonical repo context documents. Do not rely on old summaries,
 research dumps, or historical masterplans unless the user explicitly asks for
 archive context.
 
@@ -14,7 +14,16 @@ archive context.
 direction, recent decisions, important screens, Free vs Pro behavior, Smart
 Organization rules, localization notes, and verification commands.
 
-`BeamDocs_Roadmap.md` contains the current sequencing guide and phase status.
+`BeamDocs_Roadmap.md` contains the lightweight repo sequencing snapshot and
+phase status. The active operational task board now lives in Notion:
+`BeamDocs Design Roadmap Kanban`
+(`https://www.notion.so/c1c3a7dd01b64f0ca6157eca9be4b737`).
+Use Notion for current task status, priorities, owners, Definition of Done and
+QA notes when Notion is available. Keep the roadmap as a compact, versioned
+baseline for agents and code-adjacent decisions, not as the main kanban.
+After any meaningful code, design, planning, QA, or product decision change,
+update the relevant Notion kanban card before considering the work complete. If
+no card exists, create one or ask Rafael where it should live.
 `BeamDocs_App_Flow.md` contains the current app navigation and workflow map.
 
 ## Working Style

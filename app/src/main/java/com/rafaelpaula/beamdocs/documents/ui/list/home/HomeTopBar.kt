@@ -80,14 +80,17 @@ internal fun HomeTopBar(
                 enter = fadeIn(tween(250)) + expandVertically(tween(250)),
                 exit = fadeOut(tween(150)) + shrinkVertically(tween(150))
             ) {
-                Text(
-                    text = summary.orEmpty(),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Column {
+                    Spacer(Modifier.size(BeamUi.space4))
+                    Text(
+                        text = summary.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
         IconButton(onClick = onImportClick) {

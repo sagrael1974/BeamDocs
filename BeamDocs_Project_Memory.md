@@ -1,18 +1,34 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-17
+Last updated: 2026-05-23
 
 Roadmap note:
-- The practical sequencing plan now lives in `BeamDocs_Roadmap.md`.
-- Use memory for context and decisions; use the roadmap for implementation
-  order after Document Intelligence V3/V4 planning.
-- Keep the roadmap status-aware. After a phase or subphase is implemented,
-  update `BeamDocs_Roadmap.md` so completed work becomes the new baseline, not
-  a task to redo. For the current Phase 3 work: P0/P0a is done, P1 is
-  implemented/manual-QA checked, P2 search/filter/retrieval states are
-  implemented and smoke-tested, P0b should be handled incrementally in files
-  touched by later work, and the next planning/update pass should start from
-  that state.
+- Primary planning now lives in Notion:
+  `BeamDocs Design Roadmap Kanban`
+  (`https://www.notion.so/c1c3a7dd01b64f0ca6157eca9be4b737`), under Rafael's
+  `Beam Docs` page. Use that kanban as the active work board for current
+  status, priorities, owners, design tasks, Definition of Done and QA notes.
+- Keep `BeamDocs_Roadmap.md` as a lightweight repo snapshot / agent contract,
+  not the main task board. It should preserve the current product principles,
+  phase-level sequencing, major decisions, and verification expectations close
+  to the code.
+- Use memory for stable context and decisions; use Notion for operational
+  planning; use the roadmap file for a concise, versioned baseline that future
+  agents can read without needing Notion access.
+- After any meaningful code, design, planning, QA or product decision change,
+  update the relevant Notion kanban card before considering the work complete.
+  Keep status, priority, owner, Definition of Done, implementation notes and QA
+  notes current. If no card exists, create one or ask Rafael where it should
+  live.
+- When a fundamental product/design/architecture decision changes, also update
+  `BeamDocs_Project_Memory.md` and, if it changes sequencing or phase scope,
+  update `BeamDocs_Roadmap.md`.
+- Keep the roadmap status-aware but compact. Completed work should become the
+  new baseline, not a task to redo. For the current Phase 3 work: P0/P0a is
+  done, P1 is implemented/manual-QA checked, P2 search/filter/retrieval states
+  are implemented and smoke-tested, P3 direct scan flow is implemented and
+  verified, P0b should be handled incrementally in files touched by later work,
+  and the next design pass should start from the Notion kanban sequence.
 - Flow/UI audit (2026-05-17): conclusions from device screenshots, the prior
   research report, and flow review are captured as **action items in Roadmap
   Phase 3 (P1-P6, P3b, P3c)** rather than kept as separate archive documents.

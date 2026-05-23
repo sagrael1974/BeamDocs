@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-05-17
+Last updated: 2026-05-23
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -23,6 +23,13 @@ project context; use this file as the practical sequencing guide.
   a secondary Home action.
 - P0b token cleanup remains incremental: clean touched files as P1/P2/P3/P4/P5
   work continues instead of doing a separate large sweep first.
+- Design audit checkpoint from 2026-05-23: do not redesign BeamDocs from
+  scratch. Stabilize the existing v5 design-canvas direction as the target:
+  BeamDocs-native teal palette, compact local document desk, outcome-led Pro
+  value, shared action/status components, and PL/DE/font-scale resilience.
+  Immediate design priorities are Paywall v6, Home recent-documents
+  correctness, PostScanReview action hierarchy, Detail primary-action
+  hierarchy, Signature first-time flow, and Settings trust/privacy ordering.
 - Recent commits:
   - `dc68d43` - `Add Beam UI touch target foundation`
   - `64abc4e` - `Continue Phase 3 UI refactor`
@@ -170,6 +177,27 @@ Home polish checkpoint - 2026-05-19:
 - Keep the first-start empty screen only for a truly empty workspace. When the
   last document is deleted but folders still exist, keep the populated Home
   shell so the user's workspace context does not disappear.
+
+Design audit checkpoint - 2026-05-23:
+- Treat `design/beamdocs-design-canvas-v5-polish.html` and the v4/v5 app-style
+  canvases as the current visual target, not as literal copy. The direction is
+  teal-first, local-first, compact, practical and premium without becoming a
+  marketing landing page.
+- Home is closest to the intended product. Paywall, PostScanReview, Detail,
+  Sign and Settings still need to be brought into the same design generation.
+- Highest-risk mismatch: `PaywallScreen` currently uses hardcoded dark/blue
+  styling and should be brought into the BeamDocs token system before deeper
+  polish.
+- Product correctness issue: Home "Recent documents" must mean recent documents
+  globally. It must not filter to `folderId == null`; unfiled is a filter/chip,
+  not the definition of recent.
+- Shared component need: avoid four equal action columns on compact screens.
+  Add or reuse an adaptive action pattern such as `BeamActionGrid` /
+  `BeamQuickActions` that can become 2x2 or vertical on narrow phones and larger
+  font scales.
+- Shared status need: continue moving OCR/signature/folder/pro status UI toward
+  semantic Beam components instead of local colors, hardcoded alpha values and
+  one-off chips.
 
 ### P0 - Design System & Tokens - Completed
 
@@ -356,6 +384,13 @@ Done:
 Remaining P1/P2-adjacent follow-up:
 - Run Polish/German screenshot QA before deeper P2/P3 work if visual polish is
   changed again.
+- Correct Home recent documents so the section uses the actual recent document
+  list, not only unfiled documents. Keep unfiled count and navigation inside the
+  relevant chip/filter.
+- Review the Home import affordance. The secondary import action should read as
+  PDF import, not a generic attachment.
+- Replace brittle bottom padding values for the bottom action dock with a
+  token/inset-driven approach when touching Home layout again.
 
 ### P2 - Search, Filters & Retrieval States
 
@@ -448,6 +483,11 @@ with recognized type, suggested name, proposed folder and the relevant actions.
 Third slice implemented: Preview opens a full-screen in-app BeamDocs preview
 dialog with first-page PDF rendering plus Share and Print actions in the top
 bar.
+Design audit follow-up from 2026-05-23: the current concept is correct, but the
+action hierarchy still needs a resilience pass. Avoid making Preview, Share,
+Print and Discard look like four equally important actions on compact screens.
+Discard should read as a protected/destructive escape path, not as a normal
+utility action.
 
 Product role:
 - PostScanReview answers: **Is this scan OK, and what do you want to do with it?**
@@ -486,6 +526,12 @@ Scope:
   - optional page indicator (`Page 1 of N`)
 - Quick actions sit under the preview. Sticky bottom remains dedicated to the
   primary save action.
+- Quick actions must be PL/DE/font-scale safe. Prefer an adaptive action grid,
+  wrapped row, or overflow pattern over four fixed equal columns when labels do
+  not fit cleanly.
+- The Smart suggestion card should stay calm and local-first: recognized type,
+  suggested name, proposed folder and a subtle trust note that processing is
+  local. Avoid magical/AI-heavy language unless a real feature requires it.
 - Smart suggestions should be one calm card, not multiple log-like messages:
   recognized type/name/folder suggestion, with actions such as `Use folder` and
   `Undo name`.
@@ -513,6 +559,10 @@ Definition of done:
 
 ### P5 - Paywall Outcome Rewrite
 
+Status: next high-priority design slice after the 2026-05-23 audit. This should
+move ahead of deeper PostScan/Detail polish because it affects trust, Pro
+conversion and product coherence.
+
 Paywall timing rule (product):
 - Show paywall **before** the blocked action whenever possible:
   - page limit — before starting ML Kit (keep post-scan over-limit as edge case
@@ -525,6 +575,12 @@ Paywall timing rule (product):
 
 Scope:
 - Rewrite paywall around outcomes, not a dense feature dump.
+- Bring Paywall into the BeamDocs visual system:
+  - teal-first brand signal
+  - neutral surfaces from `MaterialTheme` / `BeamSurface`
+  - `BeamUi` spacing and `BeamRadius`
+  - no separate blue-gradient brand direction
+  - no `Color.White` / hardcoded dark surface as the default structure
 - Primary story:
   - find documents faster
   - unlimited scanning
@@ -538,16 +594,33 @@ Scope:
 - Keep Free vs Pro comparison lower on the screen.
 - Restore/manage purchase may remain a placeholder while `FakePurchaseManager`
   is still used.
+- Correct Free/Pro copy to match current product rules:
+  - Free: 20 scanned pages per month, up to 3 folders, manual naming/foldering,
+    PDF import, local storage and basic OCR/status visibility.
+  - Pro: unlimited scanned pages, multi-page PDFs, unlimited folders, local PDF
+    signatures, Smart Organization, smart names/categories/folders, preferred
+    folder memory, search and advanced sorting.
+- Do not imply cloud backup/sync or remote AI. Smart Organization is local and
+  deterministic unless a future feature explicitly changes that.
+- Paywall benefit icons must be selected from stable source/context keys, not
+  by searching localized display text.
 
 Definition of done:
 - User understands Pro value in a few seconds.
 - Paywall is less text-heavy and more outcome-led.
+- Paywall looks like BeamDocs, not a separate blue product.
+- Scan limit, signature, folder-limit and search/OCR entry sources have
+  context-aware copy.
+- Polish/German text and font scale 150%/200% do not clip the CTA, comparison
+  rows or restore/footer actions.
 
 ### P3b - Signature First-Time & Post-Sign Success
 
 Scope:
 - First-time signing: if no saved signature, show a short guided step (scan or
   gallery — **not** finger drawing) before the full placement editor.
+- On compact screens, signature source actions should wrap or stack. Do not use
+  three equal one-line buttons if German or large font scale can clip them.
 - Reuse saved signature prominently (`Use saved signature` / Settings sync).
 - After signed copy is saved: success feedback with **Open** and **Share**
   (snackbar or light sheet) plus copy that the original is unchanged.
@@ -610,6 +683,8 @@ Required screenshot QA:
 - PostScanReview discard confirmation and cleanup behavior.
 - PostScanReview import (`Review PDF`).
 - Paywall per source (scan limit, signature, folder).
+- Paywall v6 PL/DE, 360px width, light/dark where supported, and 150% / 200%
+  font scale.
 - Sign flow: first-time no signature, saved signature, signed copy detail.
 - Font scale 150% and 200% for Home, PostScanReview and Paywall.
 
@@ -622,6 +697,12 @@ Phase 3 QA findings to verify fixed:
 - Home empty state not a landing page; hero/secondary CTA fit on screen.
 - Settings spacing/density polish; theme/language sheets unchanged pattern.
 - Paywall narrative covers full Pro bundle, not only multi-page PDF.
+- Paywall uses BeamDocs teal/token system, not the old blue-gradient visual
+  direction.
+- Home recent documents show recent documents globally, including documents
+  already placed in folders.
+- PostScanReview and Detail action rows do not clip Polish/German labels or
+  large font-scale labels.
 - Scanner auto-capture behavior acceptable or mitigated.
 
 Definition of done:
@@ -635,12 +716,16 @@ Suggested commit strategy from current branch state:
 2. Started: Home component split and shared adaptive components (`64abc4e`).
 3. Done: P1 Home behavior/component split and manual QA (`7e0effb`).
 4. Done: P2 Home search + quick filters polish (`b0cb6c1`, `cab2b96`).
-5. Next: P3 primary Scan opens ML Kit directly; PDF import becomes secondary.
-6. Then: P4 PostScanReview check/decide/save, quick actions and discard flow.
-7. Then: Paywall timing fixes + outcome rewrite.
-8. Then: Signature first-time + post-sign success.
-9. Then: Error states map + strings.
-10. Then: QA fixes.
+5. Done: P3 primary Scan opens ML Kit directly; PDF import becomes secondary.
+6. Next after the 2026-05-23 audit: Paywall v6 outcome rewrite + copy
+   corrections.
+7. Then: Home recent/global fix + import affordance/bottom dock cleanup.
+8. Then: P4 PostScanReview action hierarchy and clipping resilience.
+9. Then: Detail primary/secondary action hierarchy.
+10. Then: Signature first-time + post-sign success.
+11. Then: Settings trust/privacy ordering.
+12. Then: Error states map + strings.
+13. Then: QA fixes.
 
 ## Phase 4 - Core Workflow Stabilization
 
@@ -725,12 +810,15 @@ Commercial polish:
 3. Done: P1 Home component split/behavior, manually verified.
 4. Clean P0b tokens only in files touched by the current work.
 5. Done: P2 Home search + quick filters polish.
-6. Implement P3 primary Scan direct-to-ML-Kit + secondary PDF import.
-7. Implement P4 PostScanReview check/decide/save + quick actions + discard.
-8. Implement P5 Paywall timing + outcome rewrite.
-9. Implement P3b signature first-time + post-sign success.
-10. Implement P3c error states map.
-11. Run P6 screenshot/font-scale QA and commit QA fixes.
-12. Stabilize main workflow (Phase 4).
-13. Plan local backup/export (Phase 5).
+6. Done: P3 primary Scan direct-to-ML-Kit + secondary PDF import.
+7. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections.
+8. Fix Home recent documents globally + import affordance/bottom dock cleanup.
+9. Implement P4 PostScanReview hierarchy/clipping polish.
+10. Implement Detail primary/secondary action hierarchy.
+11. Implement P3b signature first-time + post-sign success.
+12. Move Settings trust/privacy/local-first section higher.
+13. Implement P3c error states map.
+14. Run P6 screenshot/font-scale QA and commit QA fixes.
+15. Stabilize main workflow (Phase 4).
+16. Plan local backup/export (Phase 5).
 ```

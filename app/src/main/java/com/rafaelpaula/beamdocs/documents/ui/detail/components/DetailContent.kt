@@ -57,13 +57,25 @@ internal fun DetailContent(
         ) {
         DetailHeader(document = document)
 
-        PdfPreviewSection(document = document)
-
-        DetailPrimaryAction(
+        PdfPreviewSection(
             document = document,
-            onOpenPdf = onOpenPdf,
-            onSign = onSign
+            onOpenPdf = onOpenPdf
         )
+
+        DocumentActionsSection(
+            onOpenPdf = onOpenPdf,
+            onShare = onShare,
+            onRename = onRename,
+            onMove = onMove
+        )
+
+        if (document.requiresSignature && !document.isSignedCopy) {
+            DetailPrimaryAction(
+                document = document,
+                onOpenPdf = onOpenPdf,
+                onSign = onSign
+            )
+        }
 
         DetailSectionLabel(text = stringResource(R.string.detail_section_info))
         DocumentInfoSection(document)
@@ -96,12 +108,6 @@ internal fun DetailContent(
         } else if (!isPro && document.categoryLabel != null && document.ocrStatus == OcrStatus.DONE) {
             DetailSmartHintCard(categoryLabel = stringResource(document.categoryLabel))
         }
-
-        DocumentActionsSection(
-            onShare = onShare,
-            onRename = onRename,
-            onMove = onMove
-        )
 
         DetailDangerZone(onDelete = onDelete)
         }
