@@ -55,7 +55,7 @@ internal fun HomeDashboardContent(
     var listVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { listVisible = true }
     val unfiledCount = documents.count { it.folderId == null }
-    val recentHomeDocuments = documents.filter { it.folderId == null }.take(5)
+    val recentHomeDocuments = documents.take(5)
     val summary = if (documents.isNotEmpty()) {
         pluralStringResource(R.plurals.folder_document_count, documents.size, documents.size)
     } else {
@@ -101,7 +101,7 @@ internal fun HomeDashboardContent(
                     start = layout.screenPaddingHorizontal,
                     end = layout.screenPaddingHorizontal,
                     top = layout.screenPaddingHorizontal,
-                    bottom = 188.dp
+                    bottom = BeamUi.buttonHeight + BeamUi.space48 + BeamUi.space40
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
             ) {
@@ -141,7 +141,7 @@ internal fun HomeDashboardContent(
                         thumbnailSize = layout.thumbnailSize,
                         cardSpacing = layout.cardSpacing,
                         showViewAll = recentHomeDocuments.size > 3,
-                        onViewAllClick = onSearchClick, // Typically view all opens search or list
+                        onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
                         onDocumentClick = onDocumentClick,
                         onDocumentLongClick = onDocumentLongClick,
                         onAction = onDocumentMenuAction
