@@ -47,7 +47,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.*
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
-import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeQuickActionsSection
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 
 
@@ -75,7 +74,6 @@ fun DocumentsScreen(
     var showSortDialog by remember { mutableStateOf(false) }
     var showMoveDialog by remember { mutableStateOf(false) }
     var showBulkActionSheet by remember { mutableStateOf(false) }
-    var showHomeCreateFolderDialog by remember { mutableStateOf(false) }
     var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
 
     // Scroll-aware FAB collapse
@@ -182,9 +180,6 @@ fun DocumentsScreen(
                 if (showHomeDashboard) {
                     HomeBottomActionDock(
                         onScanClick = { onAction(DocumentsAction.ScanClick) },
-                        onImportClick = { onAction(DocumentsAction.ImportPdfClick) },
-                        onNewFolderClick = { showHomeCreateFolderDialog = true },
-                        onSignClick = { onAction(DocumentsAction.SetQuickFilter(QuickFilter.ToSign)) },
                         visible = !isSelectionMode
                     )
                 } else {
@@ -387,15 +382,6 @@ fun DocumentsScreen(
         )
     }
 
-    if (showHomeCreateFolderDialog) {
-        CreateFolderDialog(
-            onDismiss = { showHomeCreateFolderDialog = false },
-            onConfirm = { folderName ->
-                onAction(DocumentsAction.CreateFolder(folderName))
-                showHomeCreateFolderDialog = false
-            }
-        )
-    }
 }
 
 private enum class DocumentsContentState {
@@ -408,44 +394,19 @@ private enum class DocumentsContentState {
 @Composable
 private fun HomeBottomActionDock(
     onScanClick: () -> Unit,
-    onImportClick: () -> Unit,
-    onNewFolderClick: () -> Unit,
-    onSignClick: () -> Unit,
     visible: Boolean
 ) {
     if (!visible) return
 
-    Surface(
+    BeamPrimaryFab(
+        onClick = onScanClick,
+        icon = Icons.Default.CameraAlt,
+        text = stringResource(R.string.scan_paper_document),
         modifier = Modifier
-            .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = BeamUi.space16, vertical = BeamUi.space16),
-        shape = RoundedCornerShape(BeamRadius.sheet),
-        color = BeamSurface.surface.copy(alpha = 0.96f),
-        border = BorderStroke(1.dp, BeamSurface.borderSubtle),
-        tonalElevation = 2.dp,
-        shadowElevation = 6.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(BeamUi.space12),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            HomeQuickActionsSection(
-                onImportClick = onImportClick,
-                onNewFolderClick = onNewFolderClick,
-                onSignClick = onSignClick,
-                showTitle = false,
-                compactLabels = true
-            )
-            Spacer(Modifier.height(BeamUi.space12))
-            BeamPrimaryFab(
-                onClick = onScanClick,
-                icon = Icons.Default.CameraAlt,
-                text = stringResource(R.string.scan_paper_document),
-                expanded = true
-            )
-        }
-    }
+            .padding(bottom = BeamUi.space16),
+        expanded = true
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

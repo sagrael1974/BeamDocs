@@ -44,13 +44,24 @@ project context; use this file as the practical sequencing guide.
     reference. Do not commit the archive; use the v3 files inside it as the
     visual target for the current redesign pass.
   - PostScanReview has been moved toward `v3/scan-review-redesign.jsx` compact
-    direction with v3 palette tokens, compact preview/actions, combined
-    name/folder card and compact Smart suggestion bar.
+    direction with v3 palette tokens, larger fixed-height preview, compact
+    actions, combined name/folder card, compact Smart suggestion bar and a
+    pill-shaped sticky save CTA.
+  - Document Detail has been moved toward `v3/doc-detail-redesign.jsx` with a
+    larger preview, primary Open PDF / Sign overlay, compact secondary actions,
+    inline chips, a combined OCR card, inline Smart suggestion and separated
+    destructive delete row.
+  - Home has been moved toward `v3/home-redesign.jsx`, with Rafael's product
+    correction applied: the bottom dock now contains only the dominant Scan
+    document CTA. Import remains in the top navigation; Folder and Sign stay
+    contextual.
   - Settings has been moved toward `v3/settings-redesign.jsx` grouped-card
     direction with v3 palette tokens, Pro card, grouped sections, local-first
     privacy focus and no analytics row.
   - Theme selector copy was shortened across locales (`Default` / `Domyślny` /
     `Standard` etc.) and the theme cards were centered/padded.
+  - Active Notion kanban task titles/descriptions were translated into Polish
+    while leaving schema/status values stable.
   - `:app:compileDebugKotlin --console=plain` passed after the pass.
 
 ## Current Principle
@@ -177,11 +188,13 @@ Design contract:
   not separate products.
 
 Home quick-action follow-up:
-- Populated Home quick actions currently live as a subtle bottom action dock
-  above the main Scan button, with short labels and enough list bottom padding.
-- Signature entry should be productized as "Add signature" and route to
-  an explicit document picker or saved-signature management flow. Do not make a
-  global Home quick action sign the first/last document implicitly.
+- Populated Home now uses a subtle bottom dock with only the main Scan document
+  CTA. Do not restore Import, Folder or Sign as bottom dock actions unless the
+  product direction changes again.
+- PDF import belongs in the Home top navigation and empty-state secondary CTA.
+  Folder creation belongs in the folder/filter chip flow. Sign belongs in
+  explicit document/detail/signature flows and must never sign an arbitrary
+  first/last document implicitly.
 
 Home polish checkpoint - 2026-05-19:
 - Empty/start Home, populated Home spacing, recent-document cards, quick-action
@@ -496,6 +509,9 @@ with recognized type, suggested name, proposed folder and the relevant actions.
 Third slice implemented: Preview opens a full-screen in-app BeamDocs preview
 dialog with first-page PDF rendering plus Share and Print actions in the top
 bar.
+2026-05-24 v3 visual pass implemented: scan review uses the v3 palette,
+larger fixed-height preview, compact OCR/status treatment and pill-shaped
+sticky save action. Compile passed; final screenshot/font-scale QA remains.
 Design audit follow-up from 2026-05-23: the current concept is correct, but the
 action hierarchy still needs a resilience pass. Avoid making Preview, Share,
 Print and Discard look like four equally important actions on compact screens.
@@ -732,9 +748,10 @@ Suggested commit strategy from current branch state:
 5. Done: P3 primary Scan opens ML Kit directly; PDF import becomes secondary.
 6. Next after the 2026-05-23 audit: Paywall v6 outcome rewrite + copy
    corrections.
-7. Then: Home recent/global fix + import affordance/bottom dock cleanup.
-8. Then: P4 PostScanReview action hierarchy and clipping resilience.
-9. Then: Detail primary/secondary action hierarchy.
+7. Done in the 2026-05-24 v3 pass: Home bottom dock cleanup; the dock now only
+   contains Scan, with Import in top navigation and Folder/Sign contextual.
+8. Continue P4 PostScanReview clipping/font-scale resilience and screenshot QA.
+9. Continue Detail primary/secondary action hierarchy screenshot QA.
 10. Then: Signature first-time + post-sign success.
 11. Then: Settings trust/privacy ordering.
 12. Then: Error states map + strings.
@@ -825,9 +842,10 @@ Commercial polish:
 5. Done: P2 Home search + quick filters polish.
 6. Done: P3 primary Scan direct-to-ML-Kit + secondary PDF import.
 7. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections.
-8. Fix Home recent documents globally + import affordance/bottom dock cleanup.
-9. Implement P4 PostScanReview hierarchy/clipping polish.
-10. Implement Detail primary/secondary action hierarchy.
+8. Done in v3 pass: Home bottom dock cleanup; verify Home recent documents and
+   final screenshots before closing the Home polish card.
+9. Continue P4 PostScanReview hierarchy/clipping polish and screenshot QA.
+10. Continue Detail primary/secondary action hierarchy screenshot QA.
 11. Continue translating `scanner (1).zip` v3 mockups screen-by-screen,
     especially Detail and Signature next.
 12. Implement P3b signature first-time + post-sign success.

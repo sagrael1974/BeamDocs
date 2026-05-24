@@ -29,8 +29,8 @@ internal fun SaveActions(
         Button(
             onClick = onSave,
             enabled = isNameValid,
-            modifier = Modifier.fillMaxWidth().heightIn(min = BeamUi.buttonHeight),
-            shape = RoundedCornerShape(BeamRadius.md)
+            modifier = Modifier.fillMaxWidth().heightIn(min = BeamUi.inputHeight),
+            shape = RoundedCornerShape(BeamRadius.pill)
         ) {
             Icon(Icons.Default.Save, contentDescription = null)
             Spacer(Modifier.width(BeamUi.space8))

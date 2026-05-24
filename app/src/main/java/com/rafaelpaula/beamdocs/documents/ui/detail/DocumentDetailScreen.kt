@@ -48,6 +48,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingCont
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.isFinished
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 import kotlinx.coroutines.delay
 
 @Composable
@@ -167,8 +168,10 @@ fun DocumentDetailScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var showMoveDialog by remember { mutableStateOf(false) }
+    val palette = postScanPalette()
 
     Scaffold(
+        containerColor = palette.bg,
         topBar = {
             TopAppBar(
                 title = {
@@ -224,7 +227,9 @@ fun DocumentDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = palette.bg,
+                    navigationIconContentColor = palette.text,
+                    actionIconContentColor = palette.text
                 )
             )
         },

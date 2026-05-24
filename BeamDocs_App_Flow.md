@@ -75,10 +75,12 @@ graph TD
 Home is the document hub:
 
 - scan quickly
-- import PDF as a secondary action
+- import PDF as a secondary top-navigation action
 - search documents
 - show quick filters and document views
 - show recent documents and folders
+- keep the bottom dock focused on the single primary Scan document CTA
+- keep folder creation and signing contextual, not as competing Home dock actions
 - enter selection mode for bulk actions
 
 Selection mode:
@@ -102,6 +104,8 @@ Free users are limited by monthly scanned pages. Pro users get higher per-sessio
 limits and no monthly page limit.
 
 PDF import uses Android file picker and then follows the same save/review path.
+On Home, import should stay discoverable from the top navigation and empty-state
+secondary CTA rather than competing with the primary bottom Scan action.
 
 ### PostScanReview
 
@@ -116,6 +120,8 @@ PostScanReview is a check-decide-save screen:
 - save intentionally
 
 OCR runs in the background and must not block the user from saving or discarding.
+The 2026-05-24 v3 pass made this screen more preview-led: larger document
+preview, compact status/actions and a single pill-shaped sticky save CTA.
 
 ### Document Detail
 
@@ -127,6 +133,10 @@ Detail is a maintenance panel, not the main post-scan decision screen:
 - offer context-aware primary action
 - keep rename, move and share secondary
 - keep delete visually separated and protected
+
+The 2026-05-24 v3 pass made Detail more visual and action-led: larger preview,
+primary Open PDF / Sign overlay, compact secondary actions, combined OCR card
+and separated destructive delete row.
 
 Primary action rules:
 

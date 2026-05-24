@@ -44,6 +44,10 @@
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
     </plurals>
+    <plurals name="ocr_word_count">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
 
     <!-- Rename Dialog -->
     <string name="rename_dialog_title">Rename document</string>

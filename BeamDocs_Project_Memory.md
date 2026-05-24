@@ -72,15 +72,29 @@ Design mockup reference - 2026-05-24:
   - Light: background `#F6F8FA`, surface `#FFFFFF`, surface variant `#EEF2F4`,
     primary teal `#006D68`, success `#1F8A5B`, danger `#D92D20`.
 - Current implementation progress from this pass:
-  - PostScanReview now follows the v3 compact scan-review direction: 3:2
-    preview, compact action pills, combined name/folder card, compact Smart
-    suggestion bar and v3 palette tokens.
+  - PostScanReview now follows the v3 compact scan-review direction with v3
+    palette tokens, compact action pills, combined name/folder card, compact
+    Smart suggestion bar, pill-shaped sticky save CTA and a larger fixed-height
+    preview so the review screen fills the phone better.
+  - Document Detail now follows the v3 document-detail direction: larger
+    full-width preview, primary Open PDF / Sign action overlay, compact
+    secondary action strip, inline category/folder chips, combined OCR card,
+    inline Smart suggestion and separated delete row.
+  - Home was matched closer to `v3/home-redesign.jsx`, but with Rafael's
+    product correction: the bottom dock contains only the dominant Scan
+    document CTA. Import stays in the top navigation; Folder and Sign remain
+    contextual actions elsewhere instead of competing on Home.
   - Settings now follows the v3 grouped-card direction: Pro card first,
     grouped cards for appearance/signature/privacy/about, analytics removed
     because the current product does not use analytics, and theme labels were
     shortened across locales (`Domyślny`, `Default`, `Standard`, etc.).
   - Shared `BeamQuickActions` is available for adaptive secondary action groups
     and is wired into Detail and Signature source actions.
+  - The active Notion kanban task titles and descriptions were translated into
+    Polish for Rafael while keeping Notion schema/status values stable.
+  - `:app:compileDebugKotlin --console=plain` passed after the scan review,
+    detail and Home v3 layout passes. Device screenshot/font-scale QA is still
+    pending for the final Home dock simplification.
 
 Resolved V4 review follow-ups:
 - Added Local Correction Memory repository coverage for normalized writes,
@@ -141,18 +155,15 @@ The document detail screen is not the main post-scan decision screen anymore.
 It should behave as a maintenance panel.
 
 Home quick actions note:
-- Populated Home can expose lightweight quick-action chips such as Import PDF,
-  New folder and Add signature, but they must stay visually secondary to the
-  main Scan action.
-- Signature quick action should not silently act on an arbitrary/first
-  document. If kept on Home, label it as "Add signature" and route to an
-  explicit document picker or saved-signature management/signature entry flow.
-- Avoid hardcoded quick-action colors; use MaterialTheme/BeamSurface roles with
-  enough contrast so chips do not look disabled.
-- Latest Home direction: in the populated Home state, quick actions can live in
-  a subtle bottom action dock above the primary Scan button. Keep short labels
-  there (Import/Folder/Sign style), keep Scan visually dominant, and give the
-  scrollable document list enough bottom padding so content is not hidden.
+- Latest Home direction from 2026-05-24: do not show Import, Folder or Sign in
+  the bottom dock. The dock should be a quiet bottom surface with only the
+  dominant Scan document CTA.
+- PDF import remains discoverable from the Home top navigation and empty-state
+  secondary action.
+- Folder creation is available from the folder/filter chip flow; Sign stays a
+  contextual document action from detail/menu/signature flows.
+- Keep the scrollable document list padded for the single bottom scan CTA so
+  the last card is never hidden.
 
 Home polish checkpoint - 2026-05-19:
 - Empty/start Home was redesigned as a responsive scanner-first screen with a
@@ -160,20 +171,20 @@ Home polish checkpoint - 2026-05-19:
   secondary PDF import action and no hardcoded one-off palette in the final
   implementation.
 - Populated Home now uses a tighter document hub structure: brand/count header,
-  compact search row, folder/filter chips, recent documents and a bottom action
-  dock. Header/search/chips spacing should follow the rhythm discussed in
-  review: more air above search, modest gap before chips and stronger spacing
-  before the recent-documents section.
+  compact search row, folder/filter chips, recent documents and a single-action
+  bottom scan dock. Header/search/chips spacing should follow the rhythm
+  discussed in review: more air above search, modest gap before chips and
+  stronger spacing before the recent-documents section.
 - The "View all" action for recent documents is only shown when there are more
   than three recent documents.
 - Recent document cards should feel lighter and less cramped: subtler PDF
   badge, larger thumbnail, more card padding, separate folder/OCR chips, and
   positive OCR status only on Home. Do not show negative OCR states such as "no
   text found" on the card; reserve that detail for document detail/review.
-- The quick actions were moved out of the document section into a bottom dock
-  above the primary Scan button so they stay reachable while the document list
-  scrolls. The dock uses compact localized labels and the document list has
-  extra bottom padding so cards are not hidden behind it.
+- The earlier multi-action bottom dock was simplified after Rafael's review:
+  keep only the primary Scan CTA there. Import/Folder/Sign are intentionally
+  handled by top navigation or contextual surfaces so Home does not feel
+  cluttered.
 - If the last PDF is deleted, BeamDocs should only return to the first-start
   empty screen when there are no documents and no folders. If folders still
   exist, keep the normal Home workspace with chips/actions visible.

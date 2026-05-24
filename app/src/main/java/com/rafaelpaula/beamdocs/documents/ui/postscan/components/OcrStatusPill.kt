@@ -30,18 +30,23 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 
 @Composable
 internal fun OcrStatusPill(status: OcrStatus) {
+    val palette = postScanPalette()
     val data = when (status) {
-        OcrStatus.NONE -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
-        OcrStatus.PENDING -> OcrStatusPillData(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
-        OcrStatus.PROCESSING -> OcrStatusPillData(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
-        OcrStatus.DONE -> OcrStatusPillData(Icons.Default.CheckCircle, Color(0xFF4CAF50), R.string.ocr_status_done)
-        OcrStatus.NO_TEXT -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text)
-        OcrStatus.FAILED -> OcrStatusPillData(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
+        OcrStatus.NONE -> OcrStatusPillData(Icons.Default.HourglassEmpty, palette.textMuted, R.string.ocr_status_none)
+        OcrStatus.PENDING -> OcrStatusPillData(Icons.Default.HourglassEmpty, palette.primary, R.string.ocr_status_pending)
+        OcrStatus.PROCESSING -> OcrStatusPillData(Icons.Default.Sync, palette.primary, R.string.ocr_status_processing)
+        OcrStatus.DONE -> OcrStatusPillData(Icons.Default.CheckCircle, palette.success, R.string.ocr_status_done)
+        OcrStatus.NO_TEXT -> OcrStatusPillData(Icons.Default.Error, palette.textMuted, R.string.ocr_status_no_text)
+        OcrStatus.FAILED -> OcrStatusPillData(Icons.Default.Error, palette.danger, R.string.ocr_status_failed)
     }
 
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = data.color.copy(alpha = 0.1f),
+        color = when (status) {
+            OcrStatus.DONE -> palette.successCont
+            OcrStatus.FAILED -> palette.dangerCont
+            else -> data.color.copy(alpha = 0.1f)
+        },
         border = BorderStroke(1.dp, data.color.copy(alpha = 0.22f))
     ) {
         Row(

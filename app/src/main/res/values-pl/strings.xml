@@ -44,6 +44,12 @@
         <item quantity="many">%d stron</item>
         <item quantity="other">%d stron</item>
     </plurals>
+    <plurals name="ocr_word_count">
+        <item quantity="one">%d słowo</item>
+        <item quantity="few">%d słowa</item>
+        <item quantity="many">%d słów</item>
+        <item quantity="other">%d słów</item>
+    </plurals>
 
     <!-- Rename Dialog -->
     <string name="rename_dialog_title">Zmień nazwę dokumentu</string>

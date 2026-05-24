@@ -101,7 +101,7 @@ internal fun HomeDashboardContent(
                     start = layout.screenPaddingHorizontal,
                     end = layout.screenPaddingHorizontal,
                     top = layout.screenPaddingHorizontal,
-                    bottom = BeamUi.buttonHeight + BeamUi.space48 + BeamUi.space40
+                    bottom = BeamUi.buttonHeight + BeamUi.space48
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
             ) {

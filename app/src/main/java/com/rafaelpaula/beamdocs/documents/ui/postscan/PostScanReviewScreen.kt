@@ -215,7 +215,9 @@ private fun PostScanReviewScreen(
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit
 ) {
+    val palette = postScanPalette()
     Scaffold(
+        containerColor = palette.bg,
         topBar = {
             TopAppBar(
                 title = {
@@ -234,7 +236,9 @@ private fun PostScanReviewScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = palette.bg,
+                    titleContentColor = palette.text,
+                    navigationIconContentColor = palette.text
                 )
             )
         },
