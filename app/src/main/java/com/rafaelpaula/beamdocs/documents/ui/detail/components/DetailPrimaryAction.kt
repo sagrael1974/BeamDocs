@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.components
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,8 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 
 @Composable
@@ -28,19 +30,21 @@ internal fun DetailPrimaryAction(
     val shouldSign = document.requiresSignature && !document.isSignedCopy
     Button(
         onClick = if (shouldSign) onSign else onOpenPdf,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        contentPadding = PaddingValues(vertical = 14.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.buttonHeight),
+        shape = RoundedCornerShape(BeamRadius.md),
+        contentPadding = PaddingValues(vertical = BeamUi.space12)
     ) {
         Icon(
             imageVector = if (shouldSign) Icons.Default.Draw else Icons.AutoMirrored.Filled.OpenInNew,
             contentDescription = null,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(BeamUi.iconMd)
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(BeamUi.space8))
         Text(
             text = stringResource(if (shouldSign) R.string.sign_document_action else R.string.open_pdf),
-            maxLines = 1
+            maxLines = 2
         )
     }
 }

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -17,8 +18,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Policy
@@ -33,11 +38,14 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,7 +57,6 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmationDialog
-import com.rafaelpaula.beamdocs.settings.ui.components.MySignatureSection
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
@@ -147,8 +154,11 @@ fun SettingsScreen(
         showSignatureSourceSheet = false
     }
 
+    val palette = settingsPalette()
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = palette.bg,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings)) },
@@ -156,7 +166,8 @@ fun SettingsScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.bg)
             )
         }
     ) { padding ->
@@ -166,163 +177,134 @@ fun SettingsScreen(
                 .padding(padding)
         ) { metrics ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(palette.bg),
                 contentPadding = PaddingValues(
                     horizontal = metrics.screenPaddingHorizontal,
-                    vertical = 8.dp
-                )
+                    vertical = BeamUi.space8
+                ),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-            item {
-                SettingsCategoryHeader(stringResource(R.string.appearance))
-            }
-            item {
-                SettingsItem(
-                    icon = Icons.Default.BrightnessMedium,
-                    title = stringResource(R.string.theme),
-                    subtitle = when (themeMode) {
-                        ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-                        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                        ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                    },
-                    onClick = { showThemeSheet = true }
-                )
-            }
-            item {
-                SettingsItem(
-                    icon = Icons.Default.Translate,
-                    title = stringResource(R.string.language),
-                    subtitle = when (currentLanguage) {
-                        "en" -> stringResource(R.string.language_en)
-                        "de" -> stringResource(R.string.language_de)
-                        "pl" -> stringResource(R.string.language_pl)
-                        "fr" -> stringResource(R.string.language_fr)
-                        "es" -> stringResource(R.string.language_es)
-                        "it" -> stringResource(R.string.language_it)
-                        "pt" -> stringResource(R.string.language_pt)
-                        "nl" -> stringResource(R.string.language_nl)
-                        else -> stringResource(R.string.language_system)
-                    },
-                    onClick = { showLanguageSheet = true }
-                )
-            }
-            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-
-            item {
-                SettingsCategoryHeader(stringResource(R.string.account))
-            }
-            item {
-                SettingsItem(
-                    icon = Icons.Default.AccountCircle,
-                    title = stringResource(R.string.premium_status),
-                    subtitle = if (isPro) stringResource(R.string.premium_pro) else stringResource(R.string.premium_free),
-                    onClick = null
-                )
-            }
-            if (!isPro) {
                 item {
-                    SettingsItem(
-                        icon = Icons.Default.StarRate,
-                        title = stringResource(R.string.upgrade_to_pro),
-                        subtitle = stringResource(R.string.upgrade_to_pro_desc),
-                        onClick = onUpgradeClick
-                    )
+                    SettingsProCard(isPro = isPro, onUpgradeClick = onUpgradeClick)
                 }
-            }
-            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
 
-            item {
-                SettingsCategoryHeader(stringResource(R.string.settings_my_signature))
-            }
-            item {
-                MySignatureSection(
-                    savedSignature = savedSignature,
-                    onAddClick = {
-                        if (isPro) {
-                            showSignatureSourceSheet = true
-                        } else {
-                            onSignaturePaywallClick()
-                        }
-                    },
-                    onReplaceClick = {
-                        if (isPro) {
-                            showSignatureSourceSheet = true
-                        } else {
-                            onSignaturePaywallClick()
-                        }
-                    },
-                    onDeleteClick = { showDeleteConfirmation = true }
-                )
-            }
-            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.appearance)) {
+                        GroupedSettingsRow(
+                            icon = Icons.Default.BrightnessMedium,
+                            title = stringResource(R.string.theme),
+                            subtitle = when (themeMode) {
+                                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+                                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                                ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                            },
+                            onClick = { showThemeSheet = true }
+                        )
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Translate,
+                            title = stringResource(R.string.language),
+                            subtitle = when (currentLanguage) {
+                                "en" -> stringResource(R.string.language_en)
+                                "de" -> stringResource(R.string.language_de)
+                                "pl" -> stringResource(R.string.language_pl)
+                                "fr" -> stringResource(R.string.language_fr)
+                                "es" -> stringResource(R.string.language_es)
+                                "it" -> stringResource(R.string.language_it)
+                                "pt" -> stringResource(R.string.language_pt)
+                                "nl" -> stringResource(R.string.language_nl)
+                                else -> stringResource(R.string.language_system)
+                            },
+                            last = true,
+                            onClick = { showLanguageSheet = true }
+                        )
+                    }
+                }
 
-            item {
-                SettingsCategoryHeader(stringResource(R.string.about))
-            }
-            item {
-                SettingsItem(
-                    icon = Icons.Default.Info,
-                    title = stringResource(R.string.version),
-                    subtitle = "1.0.0",
-                    onClick = {
-                        versionTapCount++
-                        if (versionTapCount >= 5) {
-                            onProStatusChanged(!isPro)
-                            versionTapCount = 0
-                        }
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.settings_my_signature)) {
+                        SignatureSettingsRow(
+                            savedSignature = savedSignature,
+                            onAddClick = {
+                                if (isPro) showSignatureSourceSheet = true else onSignaturePaywallClick()
+                            },
+                            onReplaceClick = {
+                                if (isPro) showSignatureSourceSheet = true else onSignaturePaywallClick()
+                            },
+                            onDeleteClick = { showDeleteConfirmation = true }
+                        )
                     }
-                )
-            }
-            item {
-                SettingsItem(
-                    icon = Icons.Default.Policy,
-                    title = stringResource(R.string.privacy_policy),
-                    subtitle = stringResource(R.string.privacy_policy_desc),
-                    trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sagrael1974.github.io/beamdocs-privacy/"))
-                        context.startActivity(intent)
-                    }
-                )
-            }
-            item {
-                SettingsItem(
-                    icon = Icons.Default.StarRate,
-                    title = stringResource(R.string.rate_app),
-                    subtitle = stringResource(R.string.rate_app_desc),
-                    trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
-                        try {
-                            context.startActivity(intent)
-                        } catch (e: Exception) {
-                            val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}"))
-                            context.startActivity(webIntent)
-                        }
-                    }
-                )
-            }
-            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+                }
 
-            item {
-                SettingsCategoryHeader(stringResource(R.string.privacy_transparency))
-            }
-            item {
-                SettingsItem(
-                    icon = Icons.Default.Security,
-                    title = stringResource(R.string.privacy),
-                    subtitle = stringResource(R.string.privacy_summary_desc),
-                    onClick = onPrivacyClick
-                )
-            }
-            item {
-                SettingsSwitchItem(
-                    icon = Icons.Default.BugReport,
-                    title = stringResource(R.string.privacy_analytics_opt_in),
-                    subtitle = stringResource(R.string.privacy_analytics_opt_in_desc),
-                    checked = analyticsEnabled,
-                    onCheckedChange = onAnalyticsChanged
-                )
-            }
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.privacy_transparency)) {
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Security,
+                            title = stringResource(R.string.privacy),
+                            subtitle = stringResource(R.string.privacy_summary_desc),
+                            last = true,
+                            onClick = onPrivacyClick
+                        )
+                    }
+                }
+
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.about)) {
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Info,
+                            title = stringResource(R.string.version),
+                            subtitle = "1.0.0",
+                            trailing = {
+                                Text(
+                                    text = "build 142",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.textMuted
+                                )
+                            },
+                            onClick = {
+                                versionTapCount++
+                                if (versionTapCount >= 5) {
+                                    onProStatusChanged(!isPro)
+                                    versionTapCount = 0
+                                }
+                            }
+                        )
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Policy,
+                            title = stringResource(R.string.privacy_policy),
+                            subtitle = stringResource(R.string.privacy_policy_desc),
+                            trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sagrael1974.github.io/beamdocs-privacy/"))
+                                context.startActivity(intent)
+                            }
+                        )
+                        GroupedSettingsRow(
+                            icon = Icons.Default.StarRate,
+                            title = stringResource(R.string.rate_app),
+                            subtitle = stringResource(R.string.rate_app_desc),
+                            trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                            last = true,
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
+                                try {
+                                    context.startActivity(intent)
+                                } catch (e: Exception) {
+                                    val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}"))
+                                    context.startActivity(webIntent)
+                                }
+                            }
+                        )
+                    }
+                }
+
+                item {
+                    SettingsTrustFooter()
+                }
+                item {
+                    Spacer(Modifier.height(BeamUi.space12))
+                        }
             }
         } // close BeamAdaptiveContent
 
@@ -380,6 +362,301 @@ fun SettingsScreen(
         }
     }
 }
+
+@Composable
+private fun SettingsProCard(
+    isPro: Boolean,
+    onUpgradeClick: () -> Unit
+) {
+    val palette = settingsPalette()
+    Surface(
+        onClick = onUpgradeClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = palette.proCont,
+        border = BorderStroke(1.dp, palette.pro.copy(alpha = 0.2f))
+    ) {
+        Row(
+            modifier = Modifier.padding(BeamUi.space16),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = palette.pro
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = palette.onPro,
+                        modifier = Modifier.size(BeamUi.iconLg)
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                Text(
+                    text = if (isPro) stringResource(R.string.premium_pro) else stringResource(R.string.premium_free),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.pro,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.upgrade_to_pro),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = palette.text,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.upgrade_to_pro_desc),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.textSub,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(BeamUi.space40),
+                color = palette.pro,
+                modifier = Modifier.heightIn(min = BeamUi.space32)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                ) {
+                    Text(
+                        text = stringResource(R.string.upsell_snackbar_action),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.onPro,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = palette.onPro,
+                        modifier = Modifier.size(BeamUi.iconSm)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSectionCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val palette = settingsPalette()
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = palette.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = BeamUi.space4)
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = palette.surface,
+            border = BorderStroke(1.dp, palette.borderSoft)
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
+private fun GroupedSettingsRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String? = null,
+    trailingIcon: ImageVector? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    last: Boolean = false,
+    danger: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    val palette = settingsPalette()
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 60.dp)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            val isProIcon = icon == Icons.Default.AutoAwesome
+            Surface(
+                modifier = Modifier.size(34.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = when {
+                    danger -> palette.dangerCont
+                    isProIcon -> palette.proCont
+                    else -> palette.surfaceVar
+                }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = when {
+                            danger -> palette.danger
+                            isProIcon -> palette.pro
+                            else -> palette.primary
+                        },
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.text,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            when {
+                trailing != null -> trailing()
+                trailingIcon != null || onClick != null -> Icon(
+                    imageVector = trailingIcon ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = palette.textTertiary,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+            }
+        }
+        if (!last) {
+            HorizontalDivider(color = palette.borderSoft)
+        }
+    }
+}
+
+@Composable
+private fun SignatureSettingsRow(
+    savedSignature: SignatureItem?,
+    onAddClick: () -> Unit,
+    onReplaceClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    if (savedSignature == null) {
+        GroupedSettingsRow(
+            icon = Icons.Default.Draw,
+            title = stringResource(R.string.paywall_pro_feature_signatures),
+            subtitle = stringResource(R.string.settings_my_signature_desc),
+            last = true,
+            trailing = { SettingsSmallAction(label = stringResource(R.string.settings_add_signature), onClick = onAddClick) },
+            onClick = onAddClick
+        )
+    } else {
+        GroupedSettingsRow(
+            icon = Icons.Default.Draw,
+            title = stringResource(R.string.settings_signature_saved_local),
+            subtitle = stringResource(R.string.premium_status_saved_locally),
+            trailing = { SettingsSmallAction(label = stringResource(R.string.settings_replace_signature), onClick = onReplaceClick) },
+            onClick = onReplaceClick
+        )
+        GroupedSettingsRow(
+            icon = Icons.Default.Lock,
+            title = stringResource(R.string.settings_delete_signature),
+            subtitle = stringResource(R.string.settings_delete_signature_confirm_body),
+            danger = true,
+            last = true,
+            onClick = onDeleteClick
+        )
+    }
+}
+
+@Composable
+private fun SettingsSmallAction(
+    label: String,
+    onClick: () -> Unit
+) {
+    val palette = settingsPalette()
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(BeamUi.space40),
+        color = palette.primary,
+        modifier = Modifier.heightIn(min = BeamUi.space32)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                tint = palette.onPrimary,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.onPrimary,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsTrustFooter() {
+    val palette = settingsPalette()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = BeamUi.space12),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Security,
+            contentDescription = null,
+            tint = palette.textTertiary,
+            modifier = Modifier.size(BeamUi.iconSm)
+        )
+        Spacer(Modifier.width(BeamUi.space8))
+        Text(
+            text = stringResource(R.string.privacy_local_only) + " · " + stringResource(R.string.privacy_no_cloud),
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textTertiary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsPrivacyScreen(
@@ -665,13 +942,19 @@ private fun ThemePreviewCard(
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
                 RadioButton(selected = selected, onClick = null)
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 2
+                    maxLines = 2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }

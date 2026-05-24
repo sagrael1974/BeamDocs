@@ -26,6 +26,15 @@ update the relevant Notion kanban card before considering the work complete. If
 no card exists, create one or ask Rafael where it should live.
 `BeamDocs_App_Flow.md` contains the current app navigation and workflow map.
 
+Current design reference:
+- Rafael provided `scanner (1).zip` as the local v3 mockup/design-canvas pack.
+  Do not commit this archive. Use it as a visual reference when present,
+  especially `v3/scan-review-redesign.jsx`, `v3/settings-redesign.jsx`,
+  `v3/doc-detail-redesign.jsx`, and `v3/home-redesign.jsx`.
+- The active redesign direction is to translate those mockups into production
+  Compose screen-by-screen while preserving real app behavior, localization,
+  accessibility and stable model keys.
+
 ## Working Style
 
 - Continue project discussion with the user in Polish unless they explicitly ask for another language.

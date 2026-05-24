@@ -62,20 +62,17 @@ internal fun DetailContent(
             onOpenPdf = onOpenPdf
         )
 
-        DocumentActionsSection(
+        DetailPrimaryAction(
+            document = document,
             onOpenPdf = onOpenPdf,
+            onSign = onSign
+        )
+
+        DocumentActionsSection(
             onShare = onShare,
             onRename = onRename,
             onMove = onMove
         )
-
-        if (document.requiresSignature && !document.isSignedCopy) {
-            DetailPrimaryAction(
-                document = document,
-                onOpenPdf = onOpenPdf,
-                onSign = onSign
-            )
-        }
 
         DetailSectionLabel(text = stringResource(R.string.detail_section_info))
         DocumentInfoSection(document)

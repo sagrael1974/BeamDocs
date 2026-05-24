@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-23
+Last updated: 2026-05-24
 
 Roadmap note:
 - Primary planning now lives in Notion:
@@ -51,6 +51,36 @@ Roadmap note:
   surfaces and signature placement/actions use at least 48dp. P0b token sweeps
   remain incremental by file (`DocumentsScreen`, `SettingsScreen`, paywall,
   signature, detail smart sections, etc.).
+
+Design mockup reference - 2026-05-24:
+- Rafael provided `scanner (1).zip` as the current design reference pack. It is
+  a local design-canvas export and should stay local, not committed to GitHub.
+- Use the v3 mockups inside that archive as the visual target for the ongoing
+  design pass, especially:
+  - `v3/scan-review-redesign.jsx`
+  - `v3/settings-redesign.jsx`
+  - `v3/doc-detail-redesign.jsx`
+  - `v3/home-redesign.jsx`
+- When updating screens, translate the mockup into production Compose while
+  preserving real app behavior, stable IDs/keys, localization and accessibility.
+  Do not copy placeholder/mock behavior if it conflicts with the current app
+  flow.
+- Adopt the provided v3 palette for touched redesigned screens unless the app
+  theme system is being intentionally reconciled:
+  - Dark: background `#0B1117`, surface `#161B22`, surface variant `#21262D`,
+    primary teal `#2DD4BF`, success `#3FBA77`, danger `#F87171`.
+  - Light: background `#F6F8FA`, surface `#FFFFFF`, surface variant `#EEF2F4`,
+    primary teal `#006D68`, success `#1F8A5B`, danger `#D92D20`.
+- Current implementation progress from this pass:
+  - PostScanReview now follows the v3 compact scan-review direction: 3:2
+    preview, compact action pills, combined name/folder card, compact Smart
+    suggestion bar and v3 palette tokens.
+  - Settings now follows the v3 grouped-card direction: Pro card first,
+    grouped cards for appearance/signature/privacy/about, analytics removed
+    because the current product does not use analytics, and theme labels were
+    shortened across locales (`Domyślny`, `Default`, `Standard`, etc.).
+  - Shared `BeamQuickActions` is available for adaptive secondary action groups
+    and is wired into Detail and Signature source actions.
 
 Resolved V4 review follow-ups:
 - Added Local Correction Memory repository coverage for normalized writes,

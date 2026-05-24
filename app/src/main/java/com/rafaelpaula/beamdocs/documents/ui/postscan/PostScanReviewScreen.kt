@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
@@ -109,6 +111,7 @@ import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import java.io.File
 
 @Composable
@@ -340,6 +343,7 @@ private fun PostScanReviewContent(
         !suggestedFolderExists
 
     val analysisSummary = com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi.rememberSummary(document)
+    val palette = postScanPalette()
 
     BeamAdaptiveContent { metrics ->
         Column(
@@ -349,22 +353,16 @@ private fun PostScanReviewContent(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
+                    .background(palette.bg)
                     .padding(
                         horizontal = metrics.screenPaddingHorizontal,
-                        vertical = BeamUi.space16
+                        vertical = BeamUi.space8
                     ),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space24)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
             PreviewBox(
                 document = document,
                 onClick = { showFullPreview = true }
-            )
-
-            PostScanQuickActionsRow(
-                onPreview = { showFullPreview = true },
-                onShare = onShare,
-                onPrint = onPrint,
-                onDiscard = { showDiscardDialog = true }
             )
 
         Row(
@@ -380,6 +378,13 @@ private fun PostScanReviewContent(
             )
         }
 
+            PostScanQuickActionsRow(
+                onPreview = { showFullPreview = true },
+                onShare = onShare,
+                onPrint = onPrint,
+                onDiscard = { showDiscardDialog = true }
+            )
+
         if (document.ocrStatus.needsRecovery && showOcrRecovery) {
             InlineOcrRecovery(
                 status = document.ocrStatus,
@@ -388,27 +393,9 @@ private fun PostScanReviewContent(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.review_document_name_label),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = true,
-                isError = name.isBlank(),
-                supportingText = {
-                    if (name.isBlank()) Text(stringResource(R.string.rename_empty_error))
-                },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        FolderRowSelector(
+        PostScanDetailsCard(
+            name = name,
+            onNameChange = { name = it },
             selectedFolderName = selectedFolder?.name,
             onClick = { showFolderPicker = true }
         )
@@ -462,13 +449,13 @@ private fun PostScanReviewContent(
 
             Surface(
                 shadowElevation = 8.dp,
-                color = MaterialTheme.colorScheme.surface
+                color = palette.surface
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space16)
-                        .padding(bottom = 16.dp)
+                        .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space12)
+                        .padding(bottom = BeamUi.space16)
                 ) {
                     SaveActions(
                         isNameValid = name.isNotBlank(),
@@ -531,6 +518,131 @@ private fun PostScanReviewContent(
             onShare = onShare,
             onPrint = onPrint
         )
+    }
+}
+
+@Composable
+private fun PostScanDetailsCard(
+    name: String,
+    onNameChange: (String) -> Unit,
+    selectedFolderName: String?,
+    onClick: () -> Unit
+) {
+    val palette = postScanPalette()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = palette.surface,
+        shape = RoundedCornerShape(BeamRadius.lg),
+        border = BorderStroke(1.dp, palette.borderSoft)
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(BeamUi.space16),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Description,
+                    contentDescription = null,
+                    tint = palette.textMuted,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                ) {
+                    Text(
+                        text = stringResource(R.string.review_document_name_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textMuted,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    BasicTextField(
+                        value = name,
+                        onValueChange = onNameChange,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = palette.text,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        decorationBox = { innerTextField ->
+                            Box {
+                                if (name.isBlank()) {
+                                    Text(
+                                        text = stringResource(R.string.rename_empty_error),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = palette.danger,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(BeamUi.iconSm)
+                )
+            }
+
+            HorizontalDivider(color = palette.borderSoft)
+
+            Surface(
+                onClick = onClick,
+                color = Color.Transparent
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = BeamUi.minTouchTarget)
+                        .padding(BeamUi.space16),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Folder,
+                        contentDescription = null,
+                        tint = palette.textMuted,
+                        modifier = Modifier.size(BeamUi.iconMd)
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.review_folder_label),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.textMuted,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = selectedFolderName ?: stringResource(R.string.no_folder),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (selectedFolderName == null) palette.textMuted else palette.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = palette.textTertiary,
+                        modifier = Modifier.size(BeamUi.iconSm)
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -82,6 +81,9 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
+import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
+import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 
 @Composable
 fun SignDocumentRoute(
@@ -356,61 +358,47 @@ private fun SignatureSourcePanel(
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (hasSavedSignature) {
-                    OutlinedButton(
-                        onClick = onUseSavedSignature,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = BeamUi.minTouchTarget),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.use_saved_signature),
-                            maxLines = 1
+            BeamQuickActions(
+                actions = buildList {
+                    if (hasSavedSignature) {
+                        add(
+                            BeamQuickAction(
+                                label = stringResource(R.string.use_saved_signature),
+                                icon = Icons.Default.Check,
+                                onClick = onUseSavedSignature,
+                                style = BeamQuickActionStyle.Emphasized
+                            )
                         )
                     }
-                }
-                Button(
-                    onClick = onScanSignature,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = BeamUi.minTouchTarget),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding
-                ) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (hasSignature) {
-                            stringResource(R.string.change_signature_scan)
-                        } else {
-                            stringResource(R.string.scan_signature)
-                        },
-                        maxLines = 1
+                    add(
+                        BeamQuickAction(
+                            label = if (hasSignature) {
+                                stringResource(R.string.change_signature_scan)
+                            } else {
+                                stringResource(R.string.scan_signature)
+                            },
+                            icon = Icons.Default.CameraAlt,
+                            onClick = onScanSignature,
+                            style = if (hasSavedSignature) {
+                                BeamQuickActionStyle.Default
+                            } else {
+                                BeamQuickActionStyle.Emphasized
+                            }
+                        )
+                    )
+                    add(
+                        BeamQuickAction(
+                            label = if (hasSignature) {
+                                stringResource(R.string.change_signature_photo)
+                            } else {
+                                stringResource(R.string.pick_signature)
+                            },
+                            icon = Icons.Default.PhotoLibrary,
+                            onClick = onPickSignature
+                        )
                     )
                 }
-                OutlinedButton(
-                    onClick = onPickSignature,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = BeamUi.minTouchTarget),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (hasSignature) {
-                            stringResource(R.string.change_signature_photo)
-                        } else {
-                            stringResource(R.string.pick_signature)
-                        },
-                        maxLines = 1
-                    )
-                }
-            }
+            )
         }
     }
 }

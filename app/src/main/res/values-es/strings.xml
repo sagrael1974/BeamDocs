@@ -98,7 +98,7 @@
     <string name="settings">Ajustes</string>
     <string name="appearance">Apariencia</string>
     <string name="theme">Tema</string>
-    <string name="theme_system">Predeterminado del sistema</string>
+    <string name="theme_system">Predeterminado</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
     <string name="choose_theme">Elegir tema</string>

@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-05-23
+Last updated: 2026-05-24
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -39,6 +39,19 @@ project context; use this file as the practical sequencing guide.
   - `b0cb6c1` - `Fix search empty state rendering`
   - `cab2b96` - `Complete P2 search filter states`
   - `8e162d2` - `Start P3 direct scan flow`
+- Design implementation checkpoint from 2026-05-24:
+  - Rafael provided `scanner (1).zip` as the current local mockup/design-canvas
+    reference. Do not commit the archive; use the v3 files inside it as the
+    visual target for the current redesign pass.
+  - PostScanReview has been moved toward `v3/scan-review-redesign.jsx` compact
+    direction with v3 palette tokens, compact preview/actions, combined
+    name/folder card and compact Smart suggestion bar.
+  - Settings has been moved toward `v3/settings-redesign.jsx` grouped-card
+    direction with v3 palette tokens, Pro card, grouped sections, local-first
+    privacy focus and no analytics row.
+  - Theme selector copy was shortened across locales (`Default` / `Domyślny` /
+    `Standard` etc.) and the theme cards were centered/padded.
+  - `:app:compileDebugKotlin --console=plain` passed after the pass.
 
 ## Current Principle
 
@@ -815,8 +828,9 @@ Commercial polish:
 8. Fix Home recent documents globally + import affordance/bottom dock cleanup.
 9. Implement P4 PostScanReview hierarchy/clipping polish.
 10. Implement Detail primary/secondary action hierarchy.
-11. Implement P3b signature first-time + post-sign success.
-12. Move Settings trust/privacy/local-first section higher.
+11. Continue translating `scanner (1).zip` v3 mockups screen-by-screen,
+    especially Detail and Signature next.
+12. Implement P3b signature first-time + post-sign success.
 13. Implement P3c error states map.
 14. Run P6 screenshot/font-scale QA and commit QA fixes.
 15. Stabilize main workflow (Phase 4).

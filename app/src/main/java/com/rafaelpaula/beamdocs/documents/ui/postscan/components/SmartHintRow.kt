@@ -1,28 +1,28 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -58,136 +58,103 @@ internal fun SmartHintRow(
 
     if (!shouldShowCard) return
 
+    val palette = postScanPalette()
+    val primaryActionLabel = when {
+        canUndoAutoPrefill -> stringResource(R.string.undo)
+        isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> {
+            stringResource(R.string.smart_create_folder)
+        }
+        isPro && ocrReady && suggestedName != null -> stringResource(R.string.smart_apply)
+        else -> null
+    }
+    val primaryAction = when {
+        canUndoAutoPrefill -> onUndoAutoPrefill
+        isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> onCreateSuggestedFolder
+        isPro && ocrReady && suggestedName != null -> onApplyManual
+        else -> null
+    }
+    val titleValue = folderText ?: recognizedText ?: suggestedName ?: return
+    val detailText = listOfNotNull(
+        suggestedName?.takeUnless { canUndoAutoPrefill },
+        folderText
+    ).distinct().joinToString(" -> ").ifBlank { recognizedText.orEmpty() }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
-        shape = RoundedCornerShape(BeamRadius.lg)
+        color = palette.primaryCont,
+        shape = RoundedCornerShape(BeamRadius.lg),
+        border = androidx.compose.foundation.BorderStroke(1.dp, palette.primary.copy(alpha = 0.2f))
     ) {
-        Column(
-            modifier = Modifier.padding(BeamUi.space16),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-                Spacer(Modifier.width(BeamUi.space8))
+            Surface(
+                color = palette.primary,
+                shape = RoundedCornerShape(BeamRadius.sm),
+                modifier = Modifier.size(BeamUi.space32)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = palette.onPrimary,
+                        modifier = Modifier.size(BeamUi.iconSm)
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
                 Text(
-                    text = stringResource(R.string.smart_postscan_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text = stringResource(R.string.smart_postscan_title) + ": " + titleValue,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = detailText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
-            if (canUndoAutoPrefill) {
-                Text(
-                    text = stringResource(
-                        if (autoPrefilledFolder) {
-                            R.string.smart_auto_prefill_body
-                        } else {
-                            R.string.smart_auto_prefill_name_body
-                        }
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else if (!isPro && ocrReady && categoryLabelRes != null) {
-                Text(
-                    text = stringResource(R.string.smart_free_hint, stringResource(categoryLabelRes)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            recognizedText?.let {
-                SmartSuggestionRow(
-                    label = stringResource(R.string.smart_recognized),
-                    value = it
-                )
-            }
-            suggestedName?.let {
-                SmartSuggestionRow(
-                    label = stringResource(R.string.smart_suggested_name),
-                    value = it
-                )
-            }
-            folderText?.let {
-                SmartSuggestionRow(
-                    label = stringResource(R.string.smart_proposed_folder),
-                    value = it
-                )
-            }
-
-            val showApply = isPro && ocrReady && suggestedName != null && !canUndoAutoPrefill
-            val showCreateFolder = isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null
-            if (canUndoAutoPrefill || showApply || showCreateFolder) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+            if (primaryActionLabel != null && primaryAction != null) {
+                Surface(
+                    onClick = primaryAction,
+                    color = palette.primary,
+                    shape = RoundedCornerShape(BeamRadius.pill),
+                    modifier = Modifier.heightIn(min = BeamUi.space32)
                 ) {
-                    if (canUndoAutoPrefill) {
-                        SmartTextAction(
-                            label = stringResource(R.string.undo),
-                            onClick = onUndoAutoPrefill
+                    Row(
+                        modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = palette.onPrimary,
+                            modifier = Modifier.size(BeamUi.iconSm)
                         )
-                    }
-                    if (showApply) {
-                        SmartTextAction(
-                            label = stringResource(R.string.smart_apply),
-                            onClick = onApplyManual
-                        )
-                    }
-                    if (showCreateFolder) {
-                        SmartTextAction(
-                            label = stringResource(R.string.smart_create_folder),
-                            onClick = onCreateSuggestedFolder
+                        Text(
+                            text = primaryActionLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.onPrimary,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SmartSuggestionRow(
-    label: String,
-    value: String
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun SmartTextAction(
-    label: String,
-    onClick: () -> Unit
-) {
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
-    ) {
-        Text(label)
     }
 }
