@@ -176,6 +176,16 @@ class DocumentDetailViewModel @Inject constructor(
         _events.trySend(DocumentDetailEvent.ShowError(R.string.error_share_no_app))
     }
 
+    fun onOpenFailed(errorType: String) {
+        errorTracker.logNonFatal(Exception("Open PDF failed: $errorType"), "open_pdf_failed")
+        _events.trySend(DocumentDetailEvent.ShowError(R.string.error_open_no_app))
+    }
+
+    fun onPrintFailed(errorType: String) {
+        errorTracker.logNonFatal(Exception("Print PDF failed: $errorType"), "print_pdf_failed")
+        _events.trySend(DocumentDetailEvent.ShowError(R.string.error_print_failed))
+    }
+
     private fun toggleSignature(enabled: Boolean) {
         val doc = currentDoc() ?: return
         viewModelScope.launch {

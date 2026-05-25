@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +34,7 @@ import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
 import com.rafaelpaula.beamdocs.scanner.ui.toMessageRes
 import com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource
+import kotlinx.coroutines.launch
 
 @Composable
 fun DocumentsRoute(
@@ -54,6 +57,7 @@ fun DocumentsRoute(
     val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val routeScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val scanLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
@@ -177,8 +181,14 @@ fun DocumentsRoute(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     val intent = ShareManager(context).buildBulkShareIntent(event.documents)
                     if (intent != null) {
-                        context.startActivity(Intent.createChooser(intent, null))
-                        viewModel.onAction(DocumentsAction.ClearSelection)
+                        try {
+                            context.startActivity(Intent.createChooser(intent, null))
+                            viewModel.onAction(DocumentsAction.ClearSelection)
+                        } catch (e: ActivityNotFoundException) {
+                            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                        } catch (e: Exception) {
+                            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                        }
                     } else {
                         snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
                     }
@@ -246,7 +256,21 @@ fun DocumentsRoute(
                     )
                     val intent = ShareManager(context).buildShareIntent(document)
                     if (intent != null) {
-                        context.startActivity(Intent.createChooser(intent, null))
+                        try {
+                            context.startActivity(Intent.createChooser(intent, null))
+                        } catch (e: ActivityNotFoundException) {
+                            routeScope.launch {
+                                snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                            }
+                        } catch (e: Exception) {
+                            routeScope.launch {
+                                snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                            }
+                        }
+                    } else {
+                        routeScope.launch {
+                            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                        }
                     }
                 }
                 is DocumentsAction.SearchQueryChanged -> {

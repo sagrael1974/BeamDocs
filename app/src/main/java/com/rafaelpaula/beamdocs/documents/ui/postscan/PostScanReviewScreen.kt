@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -165,7 +166,7 @@ fun PostScanReviewRoute(
                 is DocumentDetailEvent.PostScanReviewSaved -> onNavigateToDocuments()
                 is DocumentDetailEvent.PostScanReviewDiscarded -> onNavigateToDocuments()
                 is DocumentDetailEvent.ShareDocument -> handleShare(context, event.uiModel, viewModel)
-                is DocumentDetailEvent.OpenDocument -> handleOpen(context, event.uiModel)
+                is DocumentDetailEvent.OpenDocument -> handleOpen(context, event.uiModel, viewModel)
                 is DocumentDetailEvent.PrintDocument -> handlePrint(context, event.uiModel, snackbarHostState)
                 is DocumentDetailEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentDetailEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
@@ -738,15 +739,36 @@ private fun handleShare(
 ) {
     val intent = ShareManager(context).buildShareIntent(doc.toDomainForPostScan())
     if (intent != null) {
-        context.startActivity(Intent.createChooser(intent, null))
-        viewModel.onShareCompleted()
+        try {
+            context.startActivity(Intent.createChooser(intent, null))
+            viewModel.onShareCompleted()
+        } catch (e: ActivityNotFoundException) {
+            viewModel.onShareFailed("no_share_app")
+        } catch (e: Exception) {
+            viewModel.onShareFailed("start_activity_failed")
+        }
     } else {
         viewModel.onShareFailed("no_app_or_file_missing")
     }
 }
 
-private fun handleOpen(context: Context, doc: DocumentDetailUiModel) {
-    ShareManager(context).buildViewIntent(doc.toDomainForPostScan())?.let { context.startActivity(it) }
+private fun handleOpen(
+    context: Context,
+    doc: DocumentDetailUiModel,
+    viewModel: DocumentDetailViewModel
+) {
+    val intent = ShareManager(context).buildViewIntent(doc.toDomainForPostScan())
+    if (intent == null) {
+        viewModel.onOpenFailed("file_missing_or_uri_failed")
+        return
+    }
+    try {
+        context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        viewModel.onOpenFailed("no_pdf_viewer")
+    } catch (e: Exception) {
+        viewModel.onOpenFailed("start_activity_failed")
+    }
 }
 
 private fun handlePrint(
@@ -762,20 +784,26 @@ private fun handlePrint(
         return
     }
 
-    val contentUri = FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.provider",
-        file
-    )
-    val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-    printManager.print(
-        doc.displayName,
-        PdfPrintDocumentAdapter(context, contentUri, doc.displayName),
-        PrintAttributes.Builder()
-            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-            .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
-            .build()
-    )
+    try {
+        val contentUri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            file
+        )
+        val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+        printManager.print(
+            doc.displayName,
+            PdfPrintDocumentAdapter(context, contentUri, doc.displayName),
+            PrintAttributes.Builder()
+                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                .build()
+        )
+    } catch (e: Exception) {
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+            snackbarHostState.showSnackbar(context.getString(R.string.error_print_failed))
+        }
+    }
 }
 
 private fun DocumentDetailUiModel.toDomainForPostScan() = DocumentItem(

@@ -85,6 +85,8 @@
     <string name="error_rename_failed">No se pudo renombrar el documento.</string>
     <string name="error_delete_failed">No se pudo eliminar el documento.</string>
     <string name="error_share_no_app">No se encontró ninguna app para compartir el archivo.</string>
+    <string name="error_open_no_app">No se encontró ninguna app para abrir este PDF.</string>
+    <string name="error_print_failed">No se pudo iniciar la impresión de este PDF.</string>
     <string name="error_apply_suggestion_failed">No se pudo aplicar la sugerencia.</string>
     <string name="error_save_changes_failed">No se pudieron guardar los cambios.</string>
     <string name="error_move_failed">No se pudo mover el documento.</string>

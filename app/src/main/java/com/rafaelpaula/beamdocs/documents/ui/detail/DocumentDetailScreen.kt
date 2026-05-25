@@ -1,7 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.print.PrintAttributes
+import android.print.PrintManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -37,7 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.content.FileProvider
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.file.PdfPrintDocumentAdapter
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -50,6 +55,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialo
 import com.rafaelpaula.beamdocs.documents.ui.isFinished
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 import kotlinx.coroutines.delay
+import java.io.File
 
 @Composable
 fun DocumentDetailRoute(
@@ -89,9 +95,10 @@ fun DocumentDetailRoute(
                     handleShare(context, event.uiModel, viewModel)
 
                 is DocumentDetailEvent.OpenDocument ->
-                    handleOpen(context, event.uiModel)
+                    handleOpen(context, event.uiModel, viewModel)
 
-                is DocumentDetailEvent.PrintDocument -> Unit
+                is DocumentDetailEvent.PrintDocument ->
+                    handlePrint(context, event.uiModel, viewModel)
 
                 is DocumentDetailEvent.NavigateToSignDocument ->
                     onNavigateToSignDocument(event.documentId)
@@ -134,16 +141,67 @@ private fun handleShare(
     val domainDoc = doc.toDomainForShare()
     val intent = ShareManager(context).buildShareIntent(domainDoc)
     if (intent != null) {
-        context.startActivity(Intent.createChooser(intent, null))
-        viewModel.onShareCompleted()
+        try {
+            context.startActivity(Intent.createChooser(intent, null))
+            viewModel.onShareCompleted()
+        } catch (e: ActivityNotFoundException) {
+            viewModel.onShareFailed("no_share_app")
+        } catch (e: Exception) {
+            viewModel.onShareFailed("start_activity_failed")
+        }
     } else {
         viewModel.onShareFailed("no_app_or_file_missing")
     }
 }
 
-private fun handleOpen(context: Context, doc: DocumentDetailUiModel) {
+private fun handleOpen(
+    context: Context,
+    doc: DocumentDetailUiModel,
+    viewModel: DocumentDetailViewModel
+) {
     val domainDoc = doc.toDomainForShare()
-    ShareManager(context).buildViewIntent(domainDoc)?.let { context.startActivity(it) }
+    val intent = ShareManager(context).buildViewIntent(domainDoc)
+    if (intent == null) {
+        viewModel.onOpenFailed("file_missing_or_uri_failed")
+        return
+    }
+    try {
+        context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        viewModel.onOpenFailed("no_pdf_viewer")
+    } catch (e: Exception) {
+        viewModel.onOpenFailed("start_activity_failed")
+    }
+}
+
+private fun handlePrint(
+    context: Context,
+    doc: DocumentDetailUiModel,
+    viewModel: DocumentDetailViewModel
+) {
+    val file = File(doc.fileUri)
+    if (!file.exists()) {
+        viewModel.onPrintFailed("file_missing")
+        return
+    }
+    try {
+        val contentUri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            file
+        )
+        val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+        printManager.print(
+            doc.displayName,
+            PdfPrintDocumentAdapter(context, contentUri, doc.displayName),
+            PrintAttributes.Builder()
+                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                .build()
+        )
+    } catch (e: Exception) {
+        viewModel.onPrintFailed("print_start_failed")
+    }
 }
 
 private fun DocumentDetailUiModel.toDomainForShare() = DocumentItem(

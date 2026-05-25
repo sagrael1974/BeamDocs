@@ -83,6 +83,8 @@
     <string name="error_rename_failed">Impossible de renommer le document.</string>
     <string name="error_delete_failed">Impossible de supprimer le document.</string>
     <string name="error_share_no_app">Aucune application trouvée pour partager le fichier.</string>
+    <string name="error_open_no_app">Aucune application trouvée pour ouvrir ce PDF.</string>
+    <string name="error_print_failed">Impossible de lancer l\'impression de ce PDF.</string>
     <string name="error_apply_suggestion_failed">Impossible d\'appliquer la suggestion.</string>
     <string name="error_save_changes_failed">Impossible d\'enregistrer les modifications.</string>
     <string name="error_move_failed">Impossible de déplacer le document.</string>

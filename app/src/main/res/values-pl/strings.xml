@@ -96,6 +96,8 @@
     <string name="error_rename_failed">Nie udało się zmienić nazwy dokumentu.</string>
     <string name="error_delete_failed">Nie udało się usunąć dokumentu.</string>
     <string name="error_share_no_app">Nie znaleziono aplikacji do udostępnienia pliku.</string>
+    <string name="error_open_no_app">Nie znaleziono aplikacji do otwarcia tego PDF.</string>
+    <string name="error_print_failed">Nie udało się rozpocząć drukowania tego PDF.</string>
     <string name="error_apply_suggestion_failed">Nie udało się zastosować sugestii.</string>
     <string name="error_save_changes_failed">Nie udało się zapisać zmian.</string>
     <string name="error_move_failed">Nie udało się przenieść dokumentu.</string>

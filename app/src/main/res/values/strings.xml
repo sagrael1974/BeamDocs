@@ -80,6 +80,8 @@
     <string name="error_rename_failed">Could not rename the document.</string>
     <string name="error_delete_failed">Could not delete the document.</string>
     <string name="error_share_no_app">Could not find an app to share the file.</string>
+    <string name="error_open_no_app">No app found to open this PDF.</string>
+    <string name="error_print_failed">Could not start printing this PDF.</string>
     <string name="error_apply_suggestion_failed">Could not apply the suggestion.</string>
     <string name="error_save_changes_failed">Could not save changes.</string>
     <string name="error_move_failed">Could not move the document.</string>

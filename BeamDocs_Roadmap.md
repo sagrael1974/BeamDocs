@@ -806,6 +806,12 @@ Scope:
   unreadable PDF and too-many-pages PDF, reusing localized PDF guard errors
   where appropriate.
 
+2026-05-25 second P3c slice:
+- Detail, post-scan review and document-list share paths no longer fail
+  silently when a file is missing or Android has no target app.
+- Open PDF and print actions now show localized user-facing errors when the
+  external PDF viewer/print handoff cannot be started.
+
 Definition of done:
 - Each failure has a clear message and at least one recovery or dismiss path.
 - No silent failures in the main loop.
