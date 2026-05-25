@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-24
+Last updated: 2026-05-25
 
 Roadmap note:
 - Primary planning now lives in Notion:
@@ -188,6 +188,10 @@ Full app audit decision - 2026-05-24:
     or >30-page PDFs with localized errors, OCR skips PDFs above the page cap,
     and signing caps page count plus render width to reduce memory pressure.
     Remaining P0/P1 hardening: progress/cancel UX and benchmark fixtures.
+  - P3c error-state slice is implemented for document external actions:
+    Detail, PostScanReview and list share/open/print paths now show localized
+    user-facing errors instead of silently ignoring missing files, missing
+    target apps or failed external handoffs.
   - Add memory, page and file-size guards for large PDFs across import, OCR and
     signing. Avoid OOM/battery-drain paths and provide calm recovery states.
 - P1 audit backlog:
@@ -696,16 +700,21 @@ Important files:
 
 ## GitHub Sync Notes
 
-As of 2026-05-11:
-- branch: `codex/smart-organization-home-polish`
-- latest pushed commit: `25ddd6c Stabilize feature gating and scanner error handling across core flows`
-- remote branch `origin/codex/smart-organization-home-polish` is synced with local `HEAD` as of that commit
-- `gh` CLI was still not available in the local terminal, so no PR was created from Codex
+As of 2026-05-25:
+- branch: `feat/bulk-action-bar`
+- latest pushed commit: `925361e Handle document action failures`
+- remote branch `origin/feat/bulk-action-bar` is synced with local `HEAD` as of that commit
+- active PR: https://github.com/sagrael1974/BeamDocs/pull/3
+- PR title: `[codex] Improve scan review reliability and document errors`
+- `gh` CLI is available and authenticated locally
 - local QA artifacts such as `qa-home.png`, `qa-settings.xml`, etc. are test screenshots/UI dumps and should not be committed unless explicitly requested
 - `.idea/misc.xml` was left uncommitted and should be treated as unrelated local IDE state unless the user asks otherwise
 - untracked helper scripts such as `replace_*.py` and `update_strings.py` are local scratch files unless the user explicitly asks to keep them
 
 Recent verification:
+- `.\gradlew.bat :app:compileDebugKotlin --console=plain` passed after OCR/pending/PDF guard/P3c action-failure changes
+- `.\gradlew.bat :app:testDebugUnitTest --console=plain` passed after OCR/pending/PDF guard/P3c action-failure changes
+- `git diff --check` passed after the P3c action-failure slice
 - `.\gradlew.bat --no-daemon --max-workers=1 :app:compileDebugKotlin --console=plain --stacktrace` passed
 - `DocumentSearchMatcherTest` report showed 7 tests, 0 failures, 100% success
 - full `:app:testDebugUnitTest` timed out in the local environment, but the previously failing search matcher test passed when run in isolation
