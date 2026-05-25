@@ -30,4 +30,11 @@ class ScanErrorTest {
         val actualResult = ScanError.SaveFailed.toPaywallSource()
         assertNull(actualResult)
     }
+
+    @Test
+    fun `toMessageRes should map pdf validation errors`() {
+        assertEquals(R.string.error_pdf_unreadable, ScanError.PdfUnreadable.toMessageRes())
+        assertEquals(R.string.error_pdf_too_large, ScanError.PdfTooLarge.toMessageRes())
+        assertEquals(R.string.error_pdf_too_many_pages, ScanError.PdfTooManyPages.toMessageRes())
+    }
 }

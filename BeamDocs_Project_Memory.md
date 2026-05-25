@@ -183,6 +183,11 @@ Full app audit decision - 2026-05-24:
     in `OcrScheduler`, discard/delete cancels unique OCR work before file
     deletion, and Home/list startup removes hidden pending drafts older than
     24 hours.
+  - Large PDF guard first slice is implemented: `PdfFileManager` validates
+    copied PDFs before thumbnail/DB/OCR work, rejects unreadable/empty, >50 MB,
+    or >30-page PDFs with localized errors, OCR skips PDFs above the page cap,
+    and signing caps page count plus render width to reduce memory pressure.
+    Remaining P0/P1 hardening: progress/cancel UX and benchmark fixtures.
   - Add memory, page and file-size guards for large PDFs across import, OCR and
     signing. Avoid OOM/battery-drain paths and provide calm recovery states.
 - P1 audit backlog:

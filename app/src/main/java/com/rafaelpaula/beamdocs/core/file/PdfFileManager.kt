@@ -16,6 +16,19 @@ import android.os.StatFs
 
 class NotEnoughSpaceException : IOException("Not enough space on device")
 
+sealed interface PdfValidationError {
+    data object FileMissing : PdfValidationError
+    data object TooLarge : PdfValidationError
+    data object Empty : PdfValidationError
+    data object TooManyPages : PdfValidationError
+    data object Unreadable : PdfValidationError
+}
+
+sealed interface PdfValidationResult {
+    data class Valid(val pageCount: Int, val sizeBytes: Long) : PdfValidationResult
+    data class Invalid(val error: PdfValidationError) : PdfValidationResult
+}
+
 class PdfFileManager(private val context: Context) {
 
     private val documentsDir: File
@@ -69,6 +82,34 @@ class PdfFileManager(private val context: Context) {
             destFile.takeIf { it.exists() }?.delete() // Cleanup partial file
             if (e.message?.contains("ENOSPC") == true) throw NotEnoughSpaceException()
             null
+        }
+    }
+
+    fun validatePdfFile(
+        pdfPath: String,
+        maxBytes: Long = MAX_PDF_FILE_BYTES,
+        maxPages: Int = MAX_PDF_PAGES
+    ): PdfValidationResult {
+        val pdfFile = File(pdfPath)
+        if (!pdfFile.exists()) return PdfValidationResult.Invalid(PdfValidationError.FileMissing)
+        if (pdfFile.length() > maxBytes) return PdfValidationResult.Invalid(PdfValidationError.TooLarge)
+
+        return try {
+            ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    when {
+                        renderer.pageCount <= 0 -> PdfValidationResult.Invalid(PdfValidationError.Empty)
+                        renderer.pageCount > maxPages -> PdfValidationResult.Invalid(PdfValidationError.TooManyPages)
+                        else -> PdfValidationResult.Valid(
+                            pageCount = renderer.pageCount,
+                            sizeBytes = pdfFile.length()
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "PDF validation failed for: $pdfPath")
+            PdfValidationResult.Invalid(PdfValidationError.Unreadable)
         }
     }
 
@@ -145,5 +186,18 @@ class PdfFileManager(private val context: Context) {
         } catch (e: Exception) {
             Timber.e(e, "Failed to delete file: $path")
         }
+    }
+
+    private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {
+        return try {
+            block(this)
+        } finally {
+            close()
+        }
+    }
+
+    companion object {
+        const val MAX_PDF_PAGES = 30
+        const val MAX_PDF_FILE_BYTES = 50L * 1024L * 1024L
     }
 }

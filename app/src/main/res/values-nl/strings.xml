@@ -75,6 +75,9 @@
     <!-- Error Messages -->
     <string name="error_scan_failed">Kan de scan niet voltooien. Probeer het opnieuw.</string>
     <string name="error_save_failed">Kan het PDF-document niet opslaan.</string>
+    <string name="error_pdf_unreadable">Deze PDF kan niet worden geopend. Probeer een ander bestand.</string>
+    <string name="error_pdf_too_large">Deze PDF is momenteel te groot voor BeamDocs.</string>
+    <string name="error_pdf_too_many_pages">BeamDocs ondersteunt PDF’s tot 30 pagina’s.</string>
     <string name="error_share_failed">Geen app gevonden om het bestand te delen.</string>
     <string name="error_file_missing">Het documentbestand is niet beschikbaar.</string>
     <string name="error_no_storage">Onvoldoende opslagruimte op uw apparaat.</string>

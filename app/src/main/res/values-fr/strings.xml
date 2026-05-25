@@ -73,6 +73,9 @@
     <!-- Error Messages -->
     <string name="error_scan_failed">Impossible de terminer le scan. Veuillez réessayer.</string>
     <string name="error_save_failed">Impossible d\'enregistrer le document PDF.</string>
+    <string name="error_pdf_unreadable">Impossible d’ouvrir ce PDF. Essayez un autre fichier.</string>
+    <string name="error_pdf_too_large">Ce PDF est trop volumineux pour BeamDocs pour le moment.</string>
+    <string name="error_pdf_too_many_pages">BeamDocs prend en charge les PDF jusqu’à 30 pages.</string>
     <string name="error_share_failed">Aucune application trouvée pour partager le fichier.</string>
     <string name="error_file_missing">Le fichier du document est indisponible.</string>
     <string name="error_no_storage">Espace de stockage insuffisant sur votre appareil.</string>

@@ -75,6 +75,9 @@
     <!-- Error Messages -->
     <string name="error_scan_failed">Não foi possível concluir a digitalização. Tente novamente.</string>
     <string name="error_save_failed">Não foi possível salvar o documento PDF.</string>
+    <string name="error_pdf_unreadable">Não foi possível abrir este PDF. Tente outro arquivo.</string>
+    <string name="error_pdf_too_large">Este PDF é grande demais para o BeamDocs no momento.</string>
+    <string name="error_pdf_too_many_pages">O BeamDocs aceita PDFs de até 30 páginas.</string>
     <string name="error_share_failed">Nenhum aplicativo encontrado para compartilhar o arquivo.</string>
     <string name="error_file_missing">O arquivo do documento está indisponível.</string>
     <string name="error_no_storage">Espaço de armazenamento insuficiente no seu dispositivo.</string>

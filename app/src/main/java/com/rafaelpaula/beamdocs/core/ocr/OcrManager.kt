@@ -50,6 +50,10 @@ class OcrManager @Inject constructor() {
         try {
             pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
             renderer = PdfRenderer(pfd)
+            if (renderer.pageCount > MAX_OCR_PAGES) {
+                Timber.w("Skipping OCR for oversized PDF: ${renderer.pageCount} pages")
+                return@withContext null
+            }
 
             for (i in 0 until renderer.pageCount) {
                 val page = renderer.openPage(i)
@@ -147,6 +151,7 @@ class OcrManager @Inject constructor() {
         private const val MIN_OCR_LONG_EDGE = 1_800
         private const val TARGET_OCR_LONG_EDGE = 2_200
         private const val MAX_OCR_PIXELS = 5_000_000L
+        private const val MAX_OCR_PAGES = 30
         private const val MID_GRAY = 128
         private const val OCR_CONTRAST = 1.18f
         private const val RED_LUMA = 0.299f

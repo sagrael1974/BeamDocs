@@ -12,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.NotEnoughSpaceException
+import com.rafaelpaula.beamdocs.core.file.PdfValidationError
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
@@ -180,8 +182,18 @@ class ScanViewModel @Inject constructor(
             return
         }
 
+        val validation = pdfFileManager.validatePdfFile(savedPath)
+        if (validation is PdfValidationResult.Invalid) {
+            pdfFileManager.deleteFile(savedPath)
+            analytics.trackPdfSaveFailed(currentFlowId, "pdf_validation_${validation.error.analyticsKey}")
+            _uiState.value = ScanUiState.Error(validation.error.toScanError())
+            return
+        }
+        val resolvedPageCount = (validation as PdfValidationResult.Valid).pageCount
+        if (pageCount != null && pageCount != resolvedPageCount) {
+            Timber.d("ScanViewModel: ML Kit page count $pageCount corrected to $resolvedPageCount after PDF validation")
+        }
         val thumbnailPath = pdfFileManager.generateThumbnail(savedPath)
-        val resolvedPageCount = pageCount ?: pdfFileManager.getPageCount(savedPath)
 
         val docId = try {
             repository.saveDocument(
@@ -238,5 +250,24 @@ class ScanViewModel @Inject constructor(
     /** Reset state back to Idle (e.g. after error dialog dismiss). */
     fun resetState() {
         _uiState.value = ScanUiState.Idle
+    }
+}
+
+private val PdfValidationError.analyticsKey: String
+    get() = when (this) {
+        PdfValidationError.FileMissing -> "file_missing"
+        PdfValidationError.TooLarge -> "too_large"
+        PdfValidationError.Empty -> "empty"
+        PdfValidationError.TooManyPages -> "too_many_pages"
+        PdfValidationError.Unreadable -> "unreadable"
+    }
+
+private fun PdfValidationError.toScanError(): ScanError {
+    return when (this) {
+        PdfValidationError.TooLarge -> ScanError.PdfTooLarge
+        PdfValidationError.TooManyPages -> ScanError.PdfTooManyPages
+        PdfValidationError.FileMissing,
+        PdfValidationError.Empty,
+        PdfValidationError.Unreadable -> ScanError.PdfUnreadable
     }
 }

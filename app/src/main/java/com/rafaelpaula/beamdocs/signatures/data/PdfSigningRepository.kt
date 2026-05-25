@@ -114,10 +114,16 @@ class PdfSigningRepository @Inject constructor(
             val pfd = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY)
             pfd.use {
                 PdfRenderer(it).use { renderer ->
+                    if (renderer.pageCount <= 0 || renderer.pageCount > MAX_SIGNING_PAGES) {
+                        return@withContext null
+                    }
                     PdfDocument().use { signedPdf ->
                         for (pageIndex in 0 until renderer.pageCount) {
                             renderer.openPage(pageIndex).use { sourcePage ->
-                                val pageBitmap = renderPage(sourcePage, sourcePage.width.coerceAtLeast(1))
+                                val pageBitmap = renderPage(
+                                    page = sourcePage,
+                                    targetWidth = sourcePage.width.coerceIn(1, SIGNING_RENDER_MAX_WIDTH)
+                                )
                                 val pageInfo = PdfDocument.PageInfo.Builder(
                                     pageBitmap.width,
                                     pageBitmap.height,
@@ -197,6 +203,11 @@ class PdfSigningRepository @Inject constructor(
         } finally {
             close()
         }
+    }
+
+    private companion object {
+        const val MAX_SIGNING_PAGES = 30
+        const val SIGNING_RENDER_MAX_WIDTH = 1_600
     }
 }
 

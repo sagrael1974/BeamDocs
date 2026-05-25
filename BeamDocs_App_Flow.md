@@ -115,6 +115,12 @@ Follow-up implemented on 2026-05-25: OCR enqueue/cancel now goes through
 deletion, and Home/list startup cleans pending drafts older than 24 hours so
 crash/process-death leftovers do not stay hidden forever.
 
+PDF guard note from 2026-05-25: after any scan/import PDF is copied into app
+storage, BeamDocs validates that the file can be opened, has at least one page,
+is at most 50 MB and has at most 30 pages before creating thumbnails, DB rows or
+OCR work. Invalid files are deleted and surfaced as localized import/save
+errors. Signing uses the same 30-page safety cap and bounded render width.
+
 Free users are limited by monthly scanned pages. Pro users get higher per-session
 limits and no monthly page limit.
 

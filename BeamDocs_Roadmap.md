@@ -248,6 +248,11 @@ P0 release / correctness scope:
   are committed only when the user saves from PostScanReview.
 - Large PDF paths need page/size/memory limits and recovery before OCR/signature
   work can be considered production-safe.
+  First guard slice implemented on 2026-05-25: copied PDFs are validated before
+  thumbnail/DB/OCR work, unreadable/empty/oversized PDFs get explicit localized
+  errors, import/OCR/signing are capped at 30 pages, and signing renders pages
+  at a bounded width to reduce bitmap memory pressure. Remaining work:
+  progress/cancel UX and real large-PDF benchmark fixtures.
 
 P1 architecture, security and UX scope:
 - Validate imported PDFs before copying/processing, including corrupted,

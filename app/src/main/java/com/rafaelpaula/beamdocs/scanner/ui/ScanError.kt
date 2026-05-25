@@ -11,6 +11,9 @@ sealed interface ScanError {
     data object ScannerUnavailable : ScanError
     data object SaveFailed : ScanError
     data object ScanFailed : ScanError
+    data object PdfUnreadable : ScanError
+    data object PdfTooLarge : ScanError
+    data object PdfTooManyPages : ScanError
 }
 
 @StringRes
@@ -22,6 +25,9 @@ fun ScanError.toMessageRes(): Int {
         ScanError.ScannerUnavailable -> R.string.error_scanner_unavailable
         ScanError.SaveFailed -> R.string.error_save_failed
         ScanError.ScanFailed -> R.string.error_scan_failed
+        ScanError.PdfUnreadable -> R.string.error_pdf_unreadable
+        ScanError.PdfTooLarge -> R.string.error_pdf_too_large
+        ScanError.PdfTooManyPages -> R.string.error_pdf_too_many_pages
     }
 }
 
