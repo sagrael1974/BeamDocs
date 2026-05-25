@@ -30,7 +30,8 @@ class DocumentsRepositoryImpl @Inject constructor(
         thumbnailUri: String?,
         pageCount: Int,
         requiresSignature: Boolean,
-        sourceType: String
+        sourceType: String,
+        isPending: Boolean
     ): Long {
         val entity = DocumentEntity(
             fileName = fileName,
@@ -39,7 +40,8 @@ class DocumentsRepositoryImpl @Inject constructor(
             createdAt = System.currentTimeMillis(),
             pageCount = pageCount,
             requiresSignature = requiresSignature,
-            sourceType = sourceType
+            sourceType = sourceType,
+            isPending = isPending
         )
         return dao.insert(entity)
     }
@@ -89,12 +91,33 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.deleteById(id)
     }
 
+    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> {
+        val pendingDrafts = dao.getPendingOlderThan(cutoffMillis)
+        pendingDrafts.forEach { entity ->
+            pdfFileManager.deleteFile(entity.fileUri)
+            entity.thumbnailUri?.let { pdfFileManager.deleteFile(it) }
+            dao.deleteById(entity.id)
+        }
+        return pendingDrafts.map { it.id }
+    }
+
+    override suspend fun commitPendingDocument(id: Long) {
+        dao.markCommitted(id)
+    }
+
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
         val entity = dao.getById(id) ?: return
+        val shouldClearAnalysis = status != OcrStatus.DONE
         dao.update(
             entity.copy(
                 extractedText = text,
-                ocrStatus = status
+                ocrStatus = status,
+                category = if (shouldClearAnalysis) null else entity.category,
+                suggestedName = if (shouldClearAnalysis) null else entity.suggestedName,
+                analysisType = if (shouldClearAnalysis) null else entity.analysisType,
+                analysisIssuer = if (shouldClearAnalysis) null else entity.analysisIssuer,
+                analysisDate = if (shouldClearAnalysis) null else entity.analysisDate,
+                analysisConfidence = if (shouldClearAnalysis) null else entity.analysisConfidence
             )
         )
     }
@@ -137,6 +160,28 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) {
         dao.updateSmartMetadata(id, category, suggestedName)
+    }
+
+    override suspend fun updateOcrSuccessWithAnalysis(
+        id: Long,
+        text: String,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?
+    ) {
+        dao.updateOcrSuccessWithAnalysis(
+            id = id,
+            text = text,
+            category = category,
+            suggestedName = suggestedName,
+            analysisType = analysisType,
+            analysisIssuer = analysisIssuer,
+            analysisDate = analysisDate,
+            analysisConfidence = analysisConfidence
+        )
     }
 
     override suspend fun updateDocumentAnalysis(

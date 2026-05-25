@@ -24,13 +24,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.workDataOf
-import com.rafaelpaula.beamdocs.documents.data.worker.OcrWorker
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -46,7 +43,7 @@ class ScanViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val purchaseManager: PurchaseManager,
     private val featureManager: FeatureManager,
-    private val workManager: WorkManager,
+    private val ocrScheduler: OcrScheduler,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
     @ApplicationContext private val context: Context
@@ -193,7 +190,8 @@ class ScanViewModel @Inject constructor(
                 thumbnailUri = thumbnailPath,
                 pageCount = resolvedPageCount,
                 requiresSignature = requiresSignature,
-                sourceType = sourceType
+                sourceType = sourceType,
+                isPending = true
             )
         } catch (e: Exception) {
             Timber.e(e, "Failed to save document to database")
@@ -204,14 +202,7 @@ class ScanViewModel @Inject constructor(
 
         analytics.trackPdfSaved(currentFlowId, resolvedPageCount)
         
-        if (sourceType == SOURCE_TYPE_SCAN) {
-            settingsRepository.incrementScanCount()
-            if (!isProUnlocked) {
-                settingsRepository.addScannedPages(resolvedPageCount)
-            }
-        }
-        
-        Timber.d("ScanViewModel: Document saved successfully with ID: $docId. Emitting Success state.")
+        Timber.d("ScanViewModel: Pending document created successfully with ID: $docId. Emitting Success state.")
         _uiState.value = successState(docId)
         
         // Enqueue background OCR
@@ -235,19 +226,11 @@ class ScanViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateOcrStatus(docId, null, OcrStatus.PENDING)
-                
-                val ocrWork = OneTimeWorkRequestBuilder<OcrWorker>()
-                    .setInputData(workDataOf(OcrWorker.KEY_DOCUMENT_ID to docId))
-                    .build()
-
-                workManager.enqueueUniqueWork(
-                    OcrWorker.getWorkName(docId),
-                    androidx.work.ExistingWorkPolicy.REPLACE,
-                    ocrWork
-                )
+                ocrScheduler.enqueue(docId)
             } catch (e: Exception) {
                 Timber.e(e, "Failed to enqueue OCR work for document $docId")
                 errorTracker.logNonFatal(e, "ocr_enqueue_failed")
+                repository.updateOcrStatus(docId, null, OcrStatus.FAILED)
             }
         }
     }

@@ -63,6 +63,33 @@ project context; use this file as the practical sequencing guide.
   - Active Notion kanban task titles/descriptions were translated into Polish
     while leaving schema/status values stable.
   - `:app:compileDebugKotlin --console=plain` passed after the pass.
+- OCR / Smart recognition checkpoint from 2026-05-24:
+  - Rafael confirmed that OCR and document recognition quality must be treated
+    as a product-quality commitment because Smart Organization is advertised as
+    user value.
+  - Seven new Notion kanban cards were added for the OCR Quality Pass:
+    render/preprocessing, coherent OCR status/analysis persistence, safer
+    confidence gates, structured ML Kit blocks/lines, native text extraction
+    for imported PDFs, honest OCR/Smart UX copy, and benchmark fixtures.
+  - Rafael added that recognition must work across document languages. A new
+    P1 Notion card tracks multilingual recognition, starting with PL/DE/EN while
+    keeping document language independent from app locale.
+  - Major new Document Intelligence features remain frozen, but this quality
+    pass is allowed because it improves the reliability of the existing
+    advertised OCR/Smart promise.
+- Full app audit checkpoint from 2026-05-24:
+  - Multi-agent review covered security, privacy, architecture, UI/UX, product
+    quality, QA and release readiness. New Notion cards were added under
+    `Audyt aplikacji 2026-05-24`.
+- Release blockers are now explicit: replace fake billing/pro toggles before
+  release, keep the implemented pending-vs-committed scan/import review
+  semantics covered by QA, and add memory/page/file-size guards for large PDFs
+  in import/OCR/signing.
+  - Important P1 follow-ups: PDF validation, sanitized diagnostics/logging,
+    encrypted-at-rest decision, OCR scheduling boundary, Flow-based document
+    observation, removing thumbnail side effects from read paths, splitting the
+    largest Compose screens, action hierarchy/font-scale QA, shared token
+    reconciliation, signature redesign and instrumented smoke tests.
 
 ## Current Principle
 
@@ -141,13 +168,16 @@ Allowed after freeze:
 - Fix clear regressions.
 - Add bad OCR cases as fixtures when they expose a real bug.
 - Tune obvious weights if a fixture proves the issue.
+- Improve OCR input quality, status consistency, confidence gates and UX copy
+  when they make existing Smart Organization promises more trustworthy.
 
 Not planned immediately:
 - Title memory.
 - Negative feedback.
 - Local ML classifier.
 - Local LLM.
-- Fuzzy matching.
+- Broad fuzzy matching as a new classifier strategy. Narrow deterministic OCR
+  confusion variants are allowed only when backed by fixtures.
 - FTS.
 - User-facing evidence/debug UI.
 
@@ -160,6 +190,84 @@ Reason:
   - category folder preferences
   - issuer-based correction memory
 - The app now needs product polish and broader workflow quality.
+
+## OCR Quality Pass - Active Planning
+
+Source: Rafael review and multi-agent analysis on 2026-05-24. Track active
+execution in Notion under the new Polish OCR/Smart cards.
+
+Product principle:
+- If BeamDocs advertises OCR, Smart names, categories and folders, the app must
+  either recognize documents well or communicate uncertainty honestly.
+- Basic OCR can stay useful for Free users, but Pro Smart automation must not
+  look magical when the underlying confidence is weak.
+
+P0 scope:
+- Render PDF pages for OCR with adaptive quality instead of a fixed ~1200px
+  long-edge bitmap in `OcrManager`.
+- Add safe preprocessing before ML Kit: white background, grayscale/contrast and
+  optional light sharpening with memory guards.
+- Make OCR text, analysis metadata and `DONE` status consistent for UI
+  observers; avoid a finished OCR state without coherent Smart metadata.
+- Add WorkManager backoff/attempt handling and clearer final failure behavior.
+- Fix `IGNORED_PHRASES` so noise sections do not still score document types.
+- Gate confidence so issuer/date cannot rescue a weak type into a confident
+  Smart suggestion.
+
+P1 scope:
+- Keep structured ML Kit line/block information in a runtime model and use it
+  for issuer/title/date extraction where it improves accuracy.
+- For imported digital PDFs, try local native text extraction before OCR
+  rasterization; OCR remains fallback for scanned/image-only pages.
+- Treat document language as independent from the app locale. Start with PL,
+  DE and EN classifier/entity fixtures and keep the design open for additional
+  languages.
+- Avoid awkward mixed-language suggested names. Prefer neutral stable naming or
+  map document type labels at the UI layer when language-specific text is shown.
+- Tighten PostScanReview/Detail UX: show confident recognition only above the
+  right threshold, use possible-suggestion language for medium confidence, and
+  disable/hide copy actions when there is no OCR text.
+
+P2 QA scope:
+- Build fixtures and benchmarks for degraded OCR, small-font invoices, receipts,
+  housing-fee tables, bank documents with personal-data sections, and OTHER
+  documents with issuer/date that must not produce aggressive suggestions.
+- Include PL/DE/EN fixtures for the main advertised categories so OCR quality
+  and Smart recognition are not accidentally tuned only to Polish documents.
+
+## Full App Audit Backlog - Active Planning
+
+Source: Rafael request and multi-agent audit on 2026-05-24. Track execution in
+Notion under the Polish audit cards.
+
+P0 release / correctness scope:
+- Real billing must replace release-facing fake entitlement paths. Hidden Pro
+  toggles and fake purchase success may exist only in debug/internal builds.
+- Scan/import review now uses a pending document contract: the technical file
+  and hidden DB row can exist before Save, but library visibility and scan quota
+  are committed only when the user saves from PostScanReview.
+- Large PDF paths need page/size/memory limits and recovery before OCR/signature
+  work can be considered production-safe.
+
+P1 architecture, security and UX scope:
+- Validate imported PDFs before copying/processing, including corrupted,
+  encrypted, 0-page, unknown-length and huge files.
+- Sanitize diagnostics and logs so BeamDocs never leaks document content, OCR
+  text, suggested names, paths or user file names through crash/log tooling.
+- Decide the encrypted-at-rest policy for PDFs, OCR text, Room metadata and
+  saved signatures; align privacy/paywall copy with the actual implementation.
+- Add an `OcrScheduler`/use-case boundary, make Detail/PostScan observe document
+  Flow updates, and remove thumbnail regeneration from `getDocuments()`.
+- Split very large Compose files only along real feature/component boundaries.
+- Finish UI quality follow-ups: PostScan/Detail action hierarchy, v3/v5 token
+  reconciliation, Signature redesign, and PL/DE/font-scale resilience.
+- Add instrumented smoke tests for the main app loop and Pro gates.
+
+P2 hardening scope:
+- Room schema export and migration tests.
+- Unified error model across repositories/use cases/ViewModels.
+- FileProvider narrowing, backup/data-extraction defense-in-depth, release
+  manifest/dependency audit and Home recent-documents ordering guard.
 
 ## Phase 3 - Premium UI/UX Refactoring
 
@@ -188,6 +296,10 @@ Design contract:
   not separate products.
 
 Home quick-action follow-up:
+- Decision from 2026-05-25 UI/UX audit follow-up: do not add bottom navigation
+  for now. Keep Home/Documents as the scanner-first document hub. Folders stay
+  contextual through chips/sections/sheets; the next Home pass should simplify
+  the current hub rather than replacing it with `Documents / Folders / More`.
 - Populated Home now uses a subtle bottom dock with only the main Scan document
   CTA. Do not restore Import, Folder or Sign as bottom dock actions unless the
   product direction changes again.
@@ -503,6 +615,14 @@ Status: in progress. First slice implemented: preview is clickable, quick
 actions are visible under preview, normal review no longer asks about
 signatures, and Discard uses explicit confirmation before deleting the pending
 scan.
+Flow P0 implemented on 2026-05-25: scan/import rows are hidden pending documents
+until `Save document`; Home/list/search/folder counts exclude pending rows;
+discard/back from pending review prompts before deleting the draft; scan quota is
+counted on commit, not on initial capture.
+Flow P1 cleanup implemented on 2026-05-25: OCR scheduling is centralized behind
+`OcrScheduler`, discard/delete cancels the document's unique OCR work before
+deleting files, and Home/list startup removes hidden pending drafts older than
+24 hours.
 Second slice implemented and manually verified on device: Smart suggestions are
 consolidated into one calm `Sugestie BeamDocs` / `BeamDocs suggestions` card
 with recognized type, suggested name, proposed folder and the relevant actions.
@@ -841,16 +961,20 @@ Commercial polish:
 4. Clean P0b tokens only in files touched by the current work.
 5. Done: P2 Home search + quick filters polish.
 6. Done: P3 primary Scan direct-to-ML-Kit + secondary PDF import.
-7. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections.
-8. Done in v3 pass: Home bottom dock cleanup; verify Home recent documents and
+7. Run OCR Quality Pass P0 because OCR/Smart recognition is advertised value:
+   render/preprocessing, coherent OCR status/analysis persistence and safer
+   confidence gates.
+8. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections, using
+   honest OCR/Smart language from the quality pass.
+9. Done in v3 pass: Home bottom dock cleanup; verify Home recent documents and
    final screenshots before closing the Home polish card.
-9. Continue P4 PostScanReview hierarchy/clipping polish and screenshot QA.
-10. Continue Detail primary/secondary action hierarchy screenshot QA.
-11. Continue translating `scanner (1).zip` v3 mockups screen-by-screen,
+10. Continue P4 PostScanReview hierarchy/clipping polish and screenshot QA.
+11. Continue Detail primary/secondary action hierarchy screenshot QA.
+12. Continue translating `scanner (1).zip` v3 mockups screen-by-screen,
     especially Detail and Signature next.
-12. Implement P3b signature first-time + post-sign success.
-13. Implement P3c error states map.
-14. Run P6 screenshot/font-scale QA and commit QA fixes.
-15. Stabilize main workflow (Phase 4).
-16. Plan local backup/export (Phase 5).
+13. Implement P3b signature first-time + post-sign success.
+14. Implement P3c error states map.
+15. Run P6 screenshot/font-scale QA and commit QA fixes.
+16. Stabilize main workflow (Phase 4).
+17. Plan local backup/export (Phase 5).
 ```

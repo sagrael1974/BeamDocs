@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,8 +44,13 @@ class DocumentsViewModel @Inject constructor(
     private val featureManager: FeatureManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
-    private val stringResourceProvider: StringResourceProvider
+    private val stringResourceProvider: StringResourceProvider,
+    private val ocrScheduler: OcrScheduler
 ) : ViewModel() {
+
+    init {
+        cleanupStalePendingDrafts()
+    }
 
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
@@ -423,6 +429,7 @@ class DocumentsViewModel @Inject constructor(
             try {
                 ids.forEach { id ->
                     if (id in _pendingDeleteIds.value) {
+                        ocrScheduler.cancel(id)
                         repository.deleteDocument(id)
                         _pendingDeleteIds.value -= id
                     }
@@ -503,7 +510,24 @@ class DocumentsViewModel @Inject constructor(
             }
         }
     }
+
+    private fun cleanupStalePendingDrafts() {
+        viewModelScope.launch {
+            try {
+                val cutoffMillis = System.currentTimeMillis() - PENDING_DRAFT_CLEANUP_AGE_MS
+                val deletedIds = repository.cleanupPendingDocumentsOlderThan(cutoffMillis)
+                deletedIds.forEach(ocrScheduler::cancel)
+                if (deletedIds.isNotEmpty()) {
+                    Timber.d("Cleaned up ${deletedIds.size} stale pending document drafts")
+                }
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "cleanup_pending_drafts_failed")
+            }
+        }
+    }
 }
+
+private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
 
 private data class FilterInputs(
     val folderFilter: FolderFilter,

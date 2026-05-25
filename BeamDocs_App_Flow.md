@@ -81,6 +81,8 @@ Home is the document hub:
 - show recent documents and folders
 - keep the bottom dock focused on the single primary Scan document CTA
 - keep folder creation and signing contextual, not as competing Home dock actions
+- do not introduce bottom navigation for now; folders remain contextual inside
+  the Documents/Home model instead of becoming a separate bottom tab
 - enter selection mode for bulk actions
 
 Selection mode:
@@ -97,8 +99,21 @@ Scan uses Google ML Kit Document Scanner through `ScannerClient`.
 Flow:
 
 ```text
-check quota -> open ML Kit -> receive PDF -> save local file -> create document row -> enqueue OCR -> PostScanReview
+check quota -> open ML Kit -> receive PDF -> save local file -> create pending document row -> enqueue OCR -> PostScanReview
 ```
+
+Current contract after the 2026-05-25 Flow P0 pass: scan/import creates a
+technical local file and a hidden pending document row. The document is not
+shown in library lists/search/folder counts until PostScanReview commits it.
+`Save document` commits the row and scan quota is counted at that point for
+scanned documents. `Discard` deletes the pending file/thumbnail/row. OCR can run
+while the document is pending so review can receive suggestions, but OCR status
+must not imply the document is already saved to the library.
+
+Follow-up implemented on 2026-05-25: OCR enqueue/cancel now goes through
+`OcrScheduler`. Explicit discard/delete cancels the unique OCR work before file
+deletion, and Home/list startup cleans pending drafts older than 24 hours so
+crash/process-death leftovers do not stay hidden forever.
 
 Free users are limited by monthly scanned pages. Pro users get higher per-session
 limits and no monthly page limit.
@@ -106,6 +121,22 @@ limits and no monthly page limit.
 PDF import uses Android file picker and then follows the same save/review path.
 On Home, import should stay discoverable from the top navigation and empty-state
 secondary CTA rather than competing with the primary bottom Scan action.
+
+Imported PDFs must be validated before deep processing: readable PDF structure,
+reasonable size/page limits, corrupted/encrypted/0-page handling and a clean
+recovery path without orphan files or rows.
+
+OCR quality contract:
+
+- Scanned PDFs currently go through ML Kit OCR after BeamDocs renders PDF pages
+  to bitmaps. The OCR render path must prioritize readable text quality over
+  thumbnail-style speed.
+- Imported digital PDFs should eventually try local native text extraction
+  before OCR rasterization, with OCR as fallback for image-only pages.
+- Smart Organization suggestions should be treated as confidence-based
+  proposals, not guaranteed facts.
+- Document language is independent from app language. OCR/Smart logic should
+  work for PL/DE/EN documents first and stay open for more languages later.
 
 ### PostScanReview
 
@@ -122,6 +153,10 @@ PostScanReview is a check-decide-save screen:
 OCR runs in the background and must not block the user from saving or discarding.
 The 2026-05-24 v3 pass made this screen more preview-led: larger document
 preview, compact status/actions and a single pill-shaped sticky save CTA.
+After the 2026-05-24 OCR review, PostScanReview should only communicate
+confident recognition when analysis confidence supports it. Medium-confidence
+results should read as possible suggestions; pending/processing states should
+say that OCR is still running.
 
 ### Document Detail
 
@@ -137,6 +172,8 @@ Detail is a maintenance panel, not the main post-scan decision screen:
 The 2026-05-24 v3 pass made Detail more visual and action-led: larger preview,
 primary Open PDF / Sign overlay, compact secondary actions, combined OCR card
 and separated destructive delete row.
+OCR copy actions should be visible only when recognized text exists, and should
+give user feedback after copying.
 
 Primary action rules:
 
@@ -206,15 +243,46 @@ sequenceDiagram
     Scanner->>ScanVM: return PDF Uri
     ScanVM->>Files: copy into app storage
     Files-->>ScanVM: local PDF path + thumbnail
-    ScanVM->>DB: create document with OCR pending
+    ScanVM->>DB: create hidden pending document with OCR pending
     ScanVM->>Worker: enqueue OCR work
     ScanVM->>UI: navigate to PostScanReview
     Worker->>DB: set OCR processing
     Worker->>OCR: extract text locally
     Worker->>Smart: classify, suggest name/folder/category
     Worker->>DB: save OCR text, status and smart metadata
+    UI->>DB: Save commits pending document
     DB-->>UI: update visible state
 ```
+
+Background process quality rules:
+
+- OCR text, analysis metadata and `DONE` status should become visible as one
+  coherent state for UI consumers.
+- Partial page failures should not be silently presented as a fully successful
+  recognition when the result is incomplete.
+- Retry behavior should distinguish temporary worker failures from final OCR
+  failure and keep the recovery path visible in PostScanReview/Detail.
+- Large PDF, OCR and signature processing must have page/size/memory guards,
+  cancellation or progress awareness, and user-visible recovery for unsupported
+  documents.
+- OCR enqueue/retry should live behind a scheduler/use-case boundary rather
+  than being called directly from UI-facing ViewModels.
+- Detail and PostScanReview should observe document updates from Room/Flow
+  instead of polling for OCR state.
+
+## Security And Privacy Contracts
+
+- Release builds must not expose fake purchase success, hidden Pro toggles or
+  any entitlement bypass. Debug/internal tools must be build-gated.
+- Diagnostics, logs and crash reporting must not include document content, OCR
+  text, suggested names, local file paths or user-provided file names.
+- BeamDocs is currently local-first with no Internet permission, cleartext
+  disabled, backup disabled and non-exported FileProvider read grants. Preserve
+  this baseline unless Rafael explicitly approves a product change.
+- Decide and document the encrypted-at-rest policy for PDFs, OCR text, Room
+  metadata and saved signatures before stronger privacy claims are made.
+- If backup is ever enabled later, backup/data-extraction rules must explicitly
+  exclude documents, signatures, OCR text, Room metadata and DataStore secrets.
 
 ## Stable Keys
 

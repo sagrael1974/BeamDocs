@@ -22,7 +22,8 @@ data class DocumentItem(
     val analysisType: String? = null,
     val analysisIssuer: String? = null,
     val analysisDate: String? = null,
-    val analysisConfidence: Float? = null
+    val analysisConfidence: Float? = null,
+    val isPending: Boolean = false
 )
 
 const val SOURCE_TYPE_SCAN = "scan"

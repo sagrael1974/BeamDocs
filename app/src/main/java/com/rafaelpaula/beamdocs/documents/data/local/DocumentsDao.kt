@@ -11,11 +11,14 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface DocumentsDao {
 
-    @Query("SELECT * FROM documents ORDER BY createdAt DESC")
+    @Query("SELECT * FROM documents WHERE isPending = 0 ORDER BY createdAt DESC")
     fun getAll(): Flow<List<DocumentEntity>>
 
     @Query("SELECT * FROM documents WHERE id = :id")
     suspend fun getById(id: Long): DocumentEntity?
+
+    @Query("SELECT * FROM documents WHERE isPending = 1 AND createdAt < :cutoffMillis")
+    suspend fun getPendingOlderThan(cutoffMillis: Long): List<DocumentEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: DocumentEntity): Long
@@ -26,10 +29,10 @@ interface DocumentsDao {
     @Query("DELETE FROM documents WHERE id = :id")
     suspend fun deleteById(id: Long)
 
-    @Query("SELECT * FROM documents WHERE fileName LIKE '%' || :query || '%' ORDER BY createdAt DESC")
+    @Query("SELECT * FROM documents WHERE isPending = 0 AND fileName LIKE '%' || :query || '%' ORDER BY createdAt DESC")
     fun searchByFileName(query: String): Flow<List<DocumentEntity>>
 
-    @Query("SELECT * FROM documents WHERE fileName LIKE '%' || :query || '%' OR extractedText LIKE '%' || :query || '%' ORDER BY createdAt DESC")
+    @Query("SELECT * FROM documents WHERE isPending = 0 AND (fileName LIKE '%' || :query || '%' OR extractedText LIKE '%' || :query || '%') ORDER BY createdAt DESC")
     fun searchFullText(query: String): Flow<List<DocumentEntity>>
 
     @Query("UPDATE documents SET folderId = :folderId WHERE id IN (:documentIds)")
@@ -38,20 +41,46 @@ interface DocumentsDao {
     @Query("UPDATE documents SET requiresSignature = :requiresSignature WHERE id = :id")
     suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean)
 
-    @Query("SELECT * FROM documents WHERE folderId = :folderId ORDER BY createdAt DESC")
+    @Query("SELECT * FROM documents WHERE isPending = 0 AND folderId = :folderId ORDER BY createdAt DESC")
     fun getByFolderId(folderId: Long): Flow<List<DocumentEntity>>
 
-    @Query("SELECT * FROM documents WHERE folderId IS NULL ORDER BY createdAt DESC")
+    @Query("SELECT * FROM documents WHERE isPending = 0 AND folderId IS NULL ORDER BY createdAt DESC")
     fun getUnfiled(): Flow<List<DocumentEntity>>
 
     @Query("UPDATE documents SET folderId = :newFolderId WHERE folderId = :oldFolderId")
     suspend fun updateDocumentsFolderByFolderId(oldFolderId: Long, newFolderId: Long?)
 
-    @Query("SELECT COUNT(*) FROM documents WHERE folderId = :folderId")
+    @Query("SELECT COUNT(*) FROM documents WHERE isPending = 0 AND folderId = :folderId")
     suspend fun getDocumentCountByFolder(folderId: Long): Int
+
+    @Query("UPDATE documents SET isPending = 0 WHERE id = :id")
+    suspend fun markCommitted(id: Long)
 
     @Query("UPDATE documents SET category = :category, suggestedName = :suggestedName WHERE id = :id")
     suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)
+
+    @Query("""
+        UPDATE documents
+        SET extractedText = :text,
+            ocrStatus = 'DONE',
+            category = :category,
+            suggestedName = :suggestedName,
+            analysisType = :analysisType,
+            analysisIssuer = :analysisIssuer,
+            analysisDate = :analysisDate,
+            analysisConfidence = :analysisConfidence
+        WHERE id = :id
+    """)
+    suspend fun updateOcrSuccessWithAnalysis(
+        id: Long,
+        text: String,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?
+    )
 
     @Query("""
         UPDATE documents 

@@ -377,6 +377,14 @@
         <item quantity="other">%d mappen</item>
     </plurals>
     <string name="document_imported">PDF geïmporteerd</string>
+    <string name="scan_ready_to_review">Scan klaar om te controleren</string>
+    <string name="import_ready_to_review">PDF klaar om te controleren</string>
+    <string name="post_scan_discard_title">Scan verwerpen?</string>
+    <string name="post_scan_discard_body">Deze scan wordt niet opgeslagen in BeamDocs.</string>
+    <string name="post_scan_discard_confirm">Scan verwerpen</string>
+    <string name="post_scan_discard_import_title">PDF-import verwerpen?</string>
+    <string name="post_scan_discard_import_body">Deze PDF-kopie wordt niet opgeslagen in BeamDocs. Het originele bestand blijft ongewijzigd.</string>
+    <string name="post_scan_discard_import_confirm">Import verwerpen</string>
     <string name="error_free_page_limit_reached">Je hebt alle 20 gratis scanpagina?s van deze maand gebruikt.</string>
     <string name="error_scanner_unavailable">Documenten scannen is niet beschikbaar op dit apparaat.</string>
     <string name="cd_add_document">Document toevoegen</string>

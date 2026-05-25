@@ -58,7 +58,6 @@ class DocumentTypeClassifierTest {
         assertTrue("Confidence should be high for BNP, was ${result.confidence}", result.confidence > 0.7f)
         assertTrue("Should contain bnp paribas issuer evidence", result.evidence.any { it.evidenceType == EvidenceType.ISSUER_MATCH && it.text == "bnp paribas" })
         assertTrue("Should contain bank disposition evidence", result.evidence.any { it.text == "dyspozycja wkladow" })
-        assertTrue("Should contain bank account evidence", result.evidence.any { it.text == "rachunk.*bankow" })
         assertTrue("Should contain ignored noise evidence", result.evidence.any { it.evidenceType == EvidenceType.IGNORED && it.text == "dane posiadacza" })
     }
 
@@ -110,6 +109,21 @@ class DocumentTypeClassifierTest {
         assertEquals(null, result.secondBestType)
         assertEquals(1.5f, result.score)
         assertEquals(0f, result.secondBestScore)
+    }
+
+    @Test
+    fun `should not score rules on ignored personal data lines`() {
+        val ocr = """
+            Dane posiadacza rachunku bankowego
+            Data urodzenia 1985-01-01
+            Jan Kowalski
+        """.trimIndent()
+        val text = cleaner.clean(ocr)
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.OTHER, result.type)
+        assertTrue(result.evidence.any { it.evidenceType == EvidenceType.IGNORED && it.text == "dane posiadacza" })
+        assertTrue("Ignored line must not add bank evidence", result.evidence.none { it.documentType == DocumentType.BANK })
     }
 
     private fun readResource(name: String): String {

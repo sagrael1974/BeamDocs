@@ -67,7 +67,7 @@ class DocumentEntityExtractor @Inject constructor() {
     private fun extractAmount(text: String): String? {
         // Pattern for amounts: 1.234,56 or 1234.56 followed by currency or typical labels
         val patterns = listOf(
-            Regex("(?i)(?:total|suma|gesamtbetrag|betrag|razem|do zaplaty|amount)\\s*[:\\-]?\\s*([\\d.,]{1,12})\\s*(?:eur|pln|usd|gbp|chf|€|zł)?"),
+            Regex("(?i)(?:total|total due|balance due|suma|summe|gesamt|gesamtbetrag|betrag|razem|do zaplaty|zu zahlen|amount)\\s*[:\\-]?\\s*([\\d.,]{1,12})\\s*(?:eur|pln|usd|gbp|chf|€|zł)?"),
             Regex("([\\d.,]{1,12})\\s*(?:eur|pln|usd|gbp|chf|€|zł)")
         )
         
@@ -80,6 +80,7 @@ class DocumentEntityExtractor @Inject constructor() {
     private fun extractReference(type: DocumentType, text: String): String? {
         val patterns = when (type) {
             DocumentType.INVOICE -> listOf(
+                Regex("(?i)\\b(?:rechnungsnummer|invoice\\s*(?:no\\.?|number)|invoice\\s*#)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})"),
                 Regex("(?i)\\b(?:faktura|invoice|rechnung)\\s*(?:vat)?\\s*(?:nr\\.?|no\\.?|number|#)?\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})"),
                 Regex("(?i)\\b(?:nr\\.?|no\\.?|number)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
             )
@@ -87,6 +88,7 @@ class DocumentEntityExtractor @Inject constructor() {
                 Regex("(?i)\\b(?:umowa|contract|agreement|vertrag)\\s*(?:nr\\.?|no\\.?|number|#)?\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
             )
             DocumentType.INSURANCE -> listOf(
+                Regex("(?i)\\b(?:policy\\s*(?:no\\.?|number)|versicherungsnummer)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})"),
                 Regex("(?i)\\b(?:polisa|policy|versicherungsschein)\\s*(?:nr\\.?|no\\.?|number|#)?\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
             )
             else -> listOf(
@@ -108,7 +110,7 @@ class DocumentEntityExtractor @Inject constructor() {
             .filterNot { isNoise(it.lowercase()) }
             .filterNot(::looksLikeTableRow)
             .maxByOrNull { scoreIssuer(it) }
-            ?.replace(Regex("(?i)^(seller|vendor|sprzedawca|wystawca|issuer|firma|company)\\s*:?\\s*"), "")
+            ?.replace(Regex("(?i)^(seller|vendor|sprzedawca|wystawca|issuer|firma|company|anbieter|aussteller|rechnungsaussteller)\\s*:?\\s*"), "")
             ?.replace(Regex("\\s+"), " ")
             ?.trim()
     }
@@ -118,10 +120,14 @@ class DocumentEntityExtractor @Inject constructor() {
             .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
             .replace("ł", "l")
 
+        if (line.contains(Regex("(?i)\\b(gmbh|sp\\. z o\\.o|s\\.a\\.|ltd|ag|kg|ug|inc\\.?|llc|limited)\\b"))) {
+            return false
+        }
+
         val noise = listOf(
             "faktura", "invoice", "rechnung", "receipt", "paragon", "quittung", "beleg",
-            "total", "suma", "razem", "betrag", "amount", "date", "datum", "data",
-            "nip", "tax id", "iban", "bic", "konto", "phone", "email", "www.",
+            "total", "suma", "razem", "summe", "gesamt", "betrag", "amount", "zu zahlen", "date", "datum", "data",
+            "customer", "kunde", "client", "nip", "tax id", "iban", "bic", "konto", "phone", "email", "www.",
             "versicherung", "ubezpieczenie", "polisa", "insurance", "policy", "vertrag", "contract",
             "zawiad", "zaliczki", "zaliczka", "obowiazuja", "miesieczny wymiar",
             "wymiar oplat", "od dnia", "do zaplaty", "slownie", "fundusz remontowy",
@@ -149,6 +155,7 @@ class DocumentEntityExtractor @Inject constructor() {
         score += line.count { it.isUpperCase() } * 2
         
         if (line.contains(Regex("(?i)\\b(gmbh|sp\\. z o\\.o|s\\.a\\.|ltd|ag|kg|ug)\\b"))) score += 10
+        if (line.contains(Regex("(?i)\\b(inc\\.?|llc|limited)\\b"))) score += 8
         if (lower.contains("bank") || lower.contains("bnp") || lower.contains("paribas")) score += 12
         if (lower.contains("biuro") || lower.contains("zarzad") || lower.contains("zarząd")) score += 8
         if (lower.contains("nieruchomosci") || lower.contains("nieruchomości")) score += 8

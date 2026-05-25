@@ -377,6 +377,14 @@
         <item quantity="other">%d pastas</item>
     </plurals>
     <string name="document_imported">PDF importado</string>
+    <string name="scan_ready_to_review">Digitalização pronta para revisar</string>
+    <string name="import_ready_to_review">PDF pronto para revisar</string>
+    <string name="post_scan_discard_title">Descartar digitalização?</string>
+    <string name="post_scan_discard_body">Esta digitalização não será salva no BeamDocs.</string>
+    <string name="post_scan_discard_confirm">Descartar digitalização</string>
+    <string name="post_scan_discard_import_title">Descartar importação de PDF?</string>
+    <string name="post_scan_discard_import_body">Esta cópia PDF não será salva no BeamDocs. O arquivo original permanece inalterado.</string>
+    <string name="post_scan_discard_import_confirm">Descartar importação</string>
     <string name="error_free_page_limit_reached">Você usou as 20 páginas grátis de digitalização deste mês.</string>
     <string name="error_scanner_unavailable">A digitalização de documentos não está disponível neste dispositivo.</string>
     <string name="cd_add_document">Adicionar documento</string>

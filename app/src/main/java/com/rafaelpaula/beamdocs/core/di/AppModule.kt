@@ -13,7 +13,9 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerOcrScheduler
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -41,7 +43,8 @@ object DatabaseModule {
             AppDatabase.MIGRATION_5_6,
             AppDatabase.MIGRATION_6_7,
             AppDatabase.MIGRATION_7_8,
-            AppDatabase.MIGRATION_8_9
+            AppDatabase.MIGRATION_8_9,
+            AppDatabase.MIGRATION_9_10
         ).build()
 
     @Provides
@@ -96,4 +99,10 @@ abstract class RepositoryModule {
     abstract fun bindStringResourceProvider(
         impl: com.rafaelpaula.beamdocs.core.common.StringResourceProviderImpl
     ): com.rafaelpaula.beamdocs.core.common.StringResourceProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindOcrScheduler(
+        impl: WorkManagerOcrScheduler
+    ): OcrScheduler
 }

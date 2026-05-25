@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.print.PrintAttributes
 import android.print.PrintManager
+import androidx.activity.compose.BackHandler
 import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -129,6 +130,19 @@ fun PostScanReviewRoute(
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val scanPageQuota by viewModel.scanPageQuota.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val reviewDocument = (uiState as? DocumentDetailUiState.Success)?.document
+    var showExitDiscardDialog by remember(reviewDocument?.id) { mutableStateOf(false) }
+    val requestBack: () -> Unit = {
+        if (reviewDocument?.isPending == true) {
+            showExitDiscardDialog = true
+        } else {
+            viewModel.onAction(DocumentDetailAction.BackClick)
+        }
+    }
+
+    BackHandler(enabled = reviewDocument?.isPending == true) {
+        showExitDiscardDialog = true
+    }
 
     LaunchedEffect(documentId) {
         viewModel.loadDocument(documentId)
@@ -172,7 +186,7 @@ fun PostScanReviewRoute(
         scanPageLimit = scanPageQuota.limitPages,
         folders = folders,
         snackbarHostState = snackbarHostState,
-        onBack = { viewModel.onAction(DocumentDetailAction.BackClick) },
+        onBack = requestBack,
         onRetryOcr = { viewModel.onAction(DocumentDetailAction.RetryOcr) },
         onPreview = { viewModel.onAction(DocumentDetailAction.OpenPdfClick) },
         onShare = { viewModel.onAction(DocumentDetailAction.ShareClick) },
@@ -191,7 +205,10 @@ fun PostScanReviewRoute(
         },
         createdFolderId = createdFolderId,
         onFolderCreatedConsumed = { createdFolderId = null },
-        onCreateFolder = { name -> viewModel.onAction(DocumentDetailAction.CreateFolder(name)) }
+        onCreateFolder = { name -> viewModel.onAction(DocumentDetailAction.CreateFolder(name)) },
+        showDiscardDialog = showExitDiscardDialog,
+        onRequestDiscardConfirmation = { showExitDiscardDialog = true },
+        onDismissDiscardConfirmation = { showExitDiscardDialog = false }
     )
 }
 
@@ -213,7 +230,10 @@ private fun PostScanReviewScreen(
     onSave: (name: String, folderId: Long?, requiresSignature: Boolean, signNow: Boolean, proposedFolderName: String?) -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
-    onCreateFolder: (String) -> Unit
+    onCreateFolder: (String) -> Unit,
+    showDiscardDialog: Boolean,
+    onRequestDiscardConfirmation: () -> Unit,
+    onDismissDiscardConfirmation: () -> Unit
 ) {
     val palette = postScanPalette()
     Scaffold(
@@ -267,7 +287,10 @@ private fun PostScanReviewScreen(
                     onSave = onSave,
                     createdFolderId = createdFolderId,
                     onFolderCreatedConsumed = onFolderCreatedConsumed,
-                    onCreateFolder = onCreateFolder
+                    onCreateFolder = onCreateFolder,
+                    showDiscardDialog = showDiscardDialog,
+                    onRequestDiscardConfirmation = onRequestDiscardConfirmation,
+                    onDismissDiscardConfirmation = onDismissDiscardConfirmation
                 )
             }
         }
@@ -289,7 +312,10 @@ private fun PostScanReviewContent(
     onSave: (name: String, folderId: Long?, requiresSignature: Boolean, signNow: Boolean, proposedFolderName: String?) -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
-    onCreateFolder: (String) -> Unit
+    onCreateFolder: (String) -> Unit,
+    showDiscardDialog: Boolean,
+    onRequestDiscardConfirmation: () -> Unit,
+    onDismissDiscardConfirmation: () -> Unit
 ) {
     var name by remember(document.id, document.displayName) { mutableStateOf(document.displayName) }
     var selectedFolderId by remember(document.id, document.folderId) { mutableStateOf(document.folderId) }
@@ -299,7 +325,6 @@ private fun PostScanReviewContent(
     var showFolderPicker by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var showOcrRecovery by remember(document.id, document.ocrStatus) { mutableStateOf(true) }
-    var showDiscardDialog by remember { mutableStateOf(false) }
     var showFullPreview by remember { mutableStateOf(false) }
     var previewBitmap by remember(document.id) { mutableStateOf<Bitmap?>(null) }
     var isPreviewLoading by remember(document.id) { mutableStateOf(false) }
@@ -386,7 +411,7 @@ private fun PostScanReviewContent(
                 onPreview = { showFullPreview = true },
                 onShare = onShare,
                 onPrint = onPrint,
-                onDiscard = { showDiscardDialog = true }
+                onDiscard = onRequestDiscardConfirmation
             )
 
         if (document.ocrStatus.needsRecovery && showOcrRecovery) {
@@ -504,9 +529,10 @@ private fun PostScanReviewContent(
 
     if (showDiscardDialog) {
         DiscardScanDialog(
-            onDismiss = { showDiscardDialog = false },
+            sourceType = document.sourceType,
+            onDismiss = onDismissDiscardConfirmation,
             onConfirm = {
-                showDiscardDialog = false
+                onDismissDiscardConfirmation()
                 onDiscard()
             }
         )
@@ -666,17 +692,33 @@ private fun ErrorContent(message: String) {
 
 @Composable
 private fun DiscardScanDialog(
+    sourceType: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
+    val isImport = sourceType == SOURCE_TYPE_IMPORT
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.post_scan_discard_title)) },
-        text = { Text(stringResource(R.string.post_scan_discard_body)) },
+        title = {
+            Text(
+                stringResource(
+                    if (isImport) R.string.post_scan_discard_import_title else R.string.post_scan_discard_title
+                )
+            )
+        },
+        text = {
+            Text(
+                stringResource(
+                    if (isImport) R.string.post_scan_discard_import_body else R.string.post_scan_discard_body
+                )
+            )
+        },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(
-                    text = stringResource(R.string.post_scan_discard_confirm),
+                    text = stringResource(
+                        if (isImport) R.string.post_scan_discard_import_confirm else R.string.post_scan_discard_confirm
+                    ),
                     color = MaterialTheme.colorScheme.error
                 )
             }

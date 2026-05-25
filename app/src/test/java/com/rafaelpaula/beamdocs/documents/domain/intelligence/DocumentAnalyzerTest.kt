@@ -66,6 +66,28 @@ class DocumentAnalyzerTest {
                     suggestedNameNotContains = listOf("Miesieczny", "Zimna woda"),
                     minConfidence = 0.7f
                 )
+            ),
+            FixtureCase(
+                fileName = "de_invoice.txt",
+                expected = ExpectedAnalysis(
+                    type = DocumentType.INVOICE,
+                    categoryKey = "invoice",
+                    issuerContains = "Acme GmbH",
+                    date = "2026-05-12",
+                    suggestedNameContains = listOf("Acme GmbH", "Invoice", "2026-05-12"),
+                    minConfidence = 0.7f
+                )
+            ),
+            FixtureCase(
+                fileName = "en_insurance_policy.txt",
+                expected = ExpectedAnalysis(
+                    type = DocumentType.INSURANCE,
+                    categoryKey = "other",
+                    issuerContains = "Northstar Insurance Ltd",
+                    date = "2026-04-18",
+                    suggestedNameContains = listOf("Northstar Insurance Ltd", "Insurance", "2026-04-18"),
+                    minConfidence = 0.7f
+                )
             )
         )
 
@@ -117,6 +139,17 @@ class DocumentAnalyzerTest {
         assertTrue("Name should contain issuer", result.suggestedName.contains("SuperMarket"))
         assertTrue("Name should contain date", result.suggestedName.contains("2026-05-01"))
         assertTrue("Confidence too low: ${result.confidence.overall}", result.confidence.overall >= 0.5f)
+    }
+
+    @Test
+    fun `should not turn generic document with issuer date and amount into confident smart result`() {
+        val result = analyzer.analyze(readFixture("other_with_issuer_date_amount.txt"), 0L)
+
+        assertEquals(DocumentType.OTHER, result.documentType)
+        assertTrue(
+            "Generic document should stay below visible suggestion threshold, was ${result.confidence.overall}",
+            result.confidence.overall < 0.4f
+        )
     }
 
     private fun readFixture(name: String): String {

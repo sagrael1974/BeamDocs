@@ -21,14 +21,21 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "faktura", 2.0f, "Invoice mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "invoice", 2.0f, "English invoice mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "rechnung", 2.0f, "German invoice mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "rechnungsnummer", 3.0f, "German invoice number mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.PHRASE, "invoice no", 3.0f, "English invoice number mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "nip", 3.0f, "Polish tax ID"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "tax id", 3.0f, "Tax ID mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "vat", 2.0f, "VAT mention"),
 
             // Receipts
             WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "paragon", 4.0f, "Direct receipt mention"),
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "receipt", 4.0f, "English receipt mention"),
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "quittung", 4.0f, "German receipt mention"),
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "kassenbon", 4.0f, "German cash receipt mention"),
             WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "rachunek", 1.0f, "Generic bill mention"),
             WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "suma", 1.0f, "Total mention"),
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "summe", 1.0f, "German total mention"),
+            WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "gesamt", 1.0f, "German total mention"),
             WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "total", 1.0f, "Total mention"),
             WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "do zaplaty", 2.0f, "Payment due mention"),
             WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "beleg", 1.0f, "German receipt mention"),
@@ -42,14 +49,27 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "szpital", 3.0f, "Hospital mention"),
             WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "badanie", 2.0f, "Examination mention"),
             WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "rozpoznanie", 2.0f, "Diagnosis mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "patient", 2.0f, "English patient mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "doctor", 3.0f, "English doctor mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "clinic", 3.0f, "English clinic mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "diagnosis", 2.0f, "English diagnosis mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "arzt", 3.0f, "German doctor mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "praxis", 3.0f, "German clinic mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "diagnose", 2.0f, "German diagnosis mention"),
 
             // Bank
             WeightedRule(DocumentType.BANK, EvidenceType.PHRASE, "dyspozycja wkladow", 6.0f, "Bank disposition mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.PHRASE, "account statement", 5.0f, "English bank statement mention"),
             WeightedRule(DocumentType.BANK, EvidenceType.REGEX, "rachunk.*bankow", 4.0f, "Bank account mention"),
             WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "bnp paribas", 8.0f, "Specific bank entity"),
             WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "bank", 2.0f, "Bank mention"),
             WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "konto", 2.0f, "Account mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "kontoauszug", 5.0f, "German bank statement mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "uberweisung", 4.0f, "German transfer mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "statement", 2.0f, "Statement mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "account", 2.0f, "Account mention"),
             WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "iban", 3.0f, "IBAN mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "swift", 2.0f, "SWIFT mention"),
 
             // Housing Fees
             WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.PHRASE, "miesieczny wymiar oplat", 7.0f, "Housing fees statement"),
@@ -58,21 +78,35 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "wspolnota", 5.0f, "Housing community mention"),
             WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "fundusz remontowy", 4.0f, "Renovation fund mention"),
             WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "czynsz", 3.0f, "Rent mention"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "nebenkosten", 5.0f, "German housing fees mention"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "hausgeld", 5.0f, "German housing fees mention"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "betriebskosten", 4.0f, "German operating costs mention"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "miete", 2.0f, "German rent mention"),
 
             // Contracts
             WeightedRule(DocumentType.CONTRACT, EvidenceType.KEYWORD, "umowa", 4.0f, "Polish contract mention"),
             WeightedRule(DocumentType.CONTRACT, EvidenceType.KEYWORD, "contract", 4.0f, "English contract mention"),
+            WeightedRule(DocumentType.CONTRACT, EvidenceType.KEYWORD, "agreement", 4.0f, "English agreement mention"),
             WeightedRule(DocumentType.CONTRACT, EvidenceType.KEYWORD, "vertrag", 4.0f, "German contract mention"),
 
             // Insurance
             WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "ubezpieczenie", 4.0f, "Insurance mention"),
             WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "polisa", 4.0f, "Policy mention"),
+            WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "insurance", 4.0f, "English insurance mention"),
+            WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "policy", 4.0f, "English policy mention"),
+            WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "claim", 2.0f, "English claim mention"),
             WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "versicherung", 4.0f, "German insurance mention"),
+            WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "versicherungsnummer", 3.0f, "German insurance number mention"),
 
             // Tax
             WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "urzad skarbowy", 5.0f, "Tax office mention"),
             WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "steuer", 3.0f, "German tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "finanzamt", 5.0f, "German tax office mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "steuerbescheid", 5.0f, "German tax assessment mention"),
             WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "podatek", 3.0f, "Polish tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "tax office", 5.0f, "English tax office mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "income tax", 4.0f, "English income tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "tax", 3.0f, "English tax mention"),
             
             // Note
             WeightedRule(DocumentType.NOTE, EvidenceType.KEYWORD, "notatka", 4.0f, "Polish note mention"),
@@ -120,10 +154,12 @@ class DocumentTypeClassifier @Inject constructor() {
         
         lines.forEachIndexed { index, line ->
             val positionWeight = if (index < lineCount * 0.25) 1.5f else 1.0f
+            var ignoredLine = false
             
             // Check ignored phrases first
             IGNORED_PHRASES.forEach { phrase ->
                 if (line.contains(phrase)) {
+                    ignoredLine = true
                     evidence.add(EvidenceItem(
                         documentType = null,
                         evidenceType = EvidenceType.IGNORED,
@@ -133,6 +169,7 @@ class DocumentTypeClassifier @Inject constructor() {
                     ))
                 }
             }
+            if (ignoredLine) return@forEachIndexed
 
             // Check weighted rules
             WEIGHTED_RULES.forEach { rule ->

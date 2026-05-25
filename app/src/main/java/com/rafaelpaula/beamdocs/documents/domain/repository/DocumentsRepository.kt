@@ -13,7 +13,8 @@ interface DocumentsRepository {
         thumbnailUri: String?,
         pageCount: Int,
         requiresSignature: Boolean = false,
-        sourceType: String = "scan"
+        sourceType: String = "scan",
+        isPending: Boolean = false
     ): Long
     suspend fun saveSignedCopy(
         sourceDocumentId: Long,
@@ -24,6 +25,8 @@ interface DocumentsRepository {
     ): Long
     suspend fun renameDocument(id: Long, newName: String)
     suspend fun deleteDocument(id: Long)
+    suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long>
+    suspend fun commitPendingDocument(id: Long)
     suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus)
     @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
     fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>>
@@ -32,6 +35,16 @@ interface DocumentsRepository {
     fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>>
     suspend fun getDocumentCountByFolder(folderId: Long): Int
     suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)
+    suspend fun updateOcrSuccessWithAnalysis(
+        id: Long,
+        text: String,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?
+    )
     suspend fun updateDocumentAnalysis(
         id: Long,
         category: String?,

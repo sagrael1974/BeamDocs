@@ -377,6 +377,14 @@
         <item quantity="other">%d dossiers</item>
     </plurals>
     <string name="document_imported">PDF importé</string>
+    <string name="scan_ready_to_review">Scan prêt à vérifier</string>
+    <string name="import_ready_to_review">PDF prêt à vérifier</string>
+    <string name="post_scan_discard_title">Ignorer ce scan ?</string>
+    <string name="post_scan_discard_body">Ce scan ne sera pas enregistré dans BeamDocs.</string>
+    <string name="post_scan_discard_confirm">Ignorer le scan</string>
+    <string name="post_scan_discard_import_title">Ignorer l’import PDF ?</string>
+    <string name="post_scan_discard_import_body">Cette copie PDF ne sera pas enregistrée dans BeamDocs. Le fichier original reste inchangé.</string>
+    <string name="post_scan_discard_import_confirm">Ignorer l’import</string>
     <string name="error_free_page_limit_reached">Vous avez utilisé les 20 pages de scan gratuites ce mois-ci.</string>
     <string name="error_scanner_unavailable">La numérisation de documents n’est pas disponible sur cet appareil.</string>
     <string name="cd_add_document">Ajouter un document</string>

@@ -32,7 +32,8 @@ data class DocumentDetailUiModel(
     val analysisType: String? = null,
     val analysisIssuer: String? = null,
     val analysisDate: String? = null,
-    val analysisConfidence: Float? = null
+    val analysisConfidence: Float? = null,
+    val isPending: Boolean = false
 )
 
 private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
@@ -65,7 +66,8 @@ fun DocumentItem.toDetailUiModel(
     analysisType = analysisType,
     analysisIssuer = analysisIssuer,
     analysisDate = analysisDate,
-    analysisConfidence = analysisConfidence
+    analysisConfidence = analysisConfidence,
+    isPending = isPending
 )
 
 private fun getCategoryLabel(key: String?): Int? {

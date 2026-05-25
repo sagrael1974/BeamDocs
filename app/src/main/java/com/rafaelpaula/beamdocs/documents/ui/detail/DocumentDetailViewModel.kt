@@ -8,14 +8,11 @@ import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.workDataOf
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
-import com.rafaelpaula.beamdocs.documents.data.worker.OcrWorker
 import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliases
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.channels.Channel
@@ -27,6 +24,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import java.io.File
 import javax.inject.Inject
@@ -35,9 +33,9 @@ import javax.inject.Inject
 class DocumentDetailViewModel @Inject constructor(
     private val repository: DocumentsRepository,
     private val foldersRepository: FoldersRepository,
-    private val workManager: WorkManager,
+    private val ocrScheduler: OcrScheduler,
     private val featureManager: FeatureManager,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     purchaseManager: PurchaseManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
@@ -266,6 +264,15 @@ class DocumentDetailViewModel @Inject constructor(
                     ?: resolveProposedFolderId(proposedFolderName, doc.category)
                 repository.moveDocumentsToFolder(listOf(doc.id), effectiveFolderId)
                 repository.updateRequiresSignature(doc.id, requiresSignature)
+                if (doc.isPending) {
+                    repository.commitPendingDocument(doc.id)
+                    if (doc.sourceType == SOURCE_TYPE_SCAN) {
+                        settingsRepository.incrementScanCount()
+                        if (!isPro.value) {
+                            settingsRepository.addScannedPages(doc.pageCount)
+                        }
+                    }
+                }
                 foldersRepository.recordFolderPreference(doc.category, effectiveFolderId)
 
                 // Record correction memory (Explicit user action: Save)
@@ -399,8 +406,13 @@ class DocumentDetailViewModel @Inject constructor(
 
     private fun discardPostScanReview() {
         val doc = currentDoc() ?: return
+        if (!doc.isPending) {
+            _events.trySend(DocumentDetailEvent.NavigateBack)
+            return
+        }
         viewModelScope.launch {
             try {
+                ocrScheduler.cancel(doc.id)
                 repository.deleteDocument(doc.id)
                 _events.send(DocumentDetailEvent.PostScanReviewDiscarded)
             } catch (e: Exception) {
@@ -413,19 +425,16 @@ class DocumentDetailViewModel @Inject constructor(
     private fun retryOcr() {
         val doc = currentDoc() ?: return
         viewModelScope.launch {
-            repository.updateOcrStatus(doc.id, null, OcrStatus.PENDING)
-            
-            val ocrWork = OneTimeWorkRequestBuilder<OcrWorker>()
-                .setInputData(workDataOf(OcrWorker.KEY_DOCUMENT_ID to doc.id))
-                .build()
+            try {
+                repository.updateOcrStatus(doc.id, null, OcrStatus.PENDING)
+                ocrScheduler.enqueue(doc.id)
 
-            workManager.enqueueUniqueWork(
-                OcrWorker.getWorkName(doc.id),
-                androidx.work.ExistingWorkPolicy.REPLACE,
-                ocrWork
-            )
-            
-            loadDocument(doc.id) // Update UI to show pending/processing
+                loadDocument(doc.id) // Update UI to show pending/processing
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "detail_ocr_retry_enqueue_failed")
+                repository.updateOcrStatus(doc.id, null, OcrStatus.FAILED)
+                _events.send(DocumentDetailEvent.ShowError(R.string.ocr_status_failed))
+            }
         }
     }
 

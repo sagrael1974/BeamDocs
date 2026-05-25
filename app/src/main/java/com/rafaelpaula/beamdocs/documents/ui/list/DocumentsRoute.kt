@@ -74,13 +74,13 @@ fun DocumentsRoute(
                 scanViewModel.resetState()
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onNavigateToPostScanReview(state.documentId)
-                snackbarHostState.showSnackbar(context.getString(R.string.document_saved))
+                snackbarHostState.showSnackbar(context.getString(R.string.scan_ready_to_review))
             }
             is ScanUiState.ImportSuccess -> {
                 scanViewModel.resetState()
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onNavigateToPostScanReview(state.documentId)
-                snackbarHostState.showSnackbar(context.getString(R.string.document_imported))
+                snackbarHostState.showSnackbar(context.getString(R.string.import_ready_to_review))
             }
             is ScanUiState.Error -> {
                 val result = snackbarHostState.showSnackbar(

@@ -271,6 +271,8 @@
     <string name="action_show">Anzeigen</string>
     <string name="unsorted">Unsortiert</string>
     <string name="document_saved">PDF gespeichert</string>
+    <string name="scan_ready_to_review">Scan bereit zur Prüfung</string>
+    <string name="import_ready_to_review">PDF bereit zur Prüfung</string>
     <string name="document_deleted">Dokument gelöscht</string>
     <string name="folder_deleted">Ordner gelöscht</string>
     <string name="documents_kept">Dokumente erhalten</string>
@@ -445,6 +447,9 @@
     <string name="post_scan_discard_title">Scan verwerfen?</string>
     <string name="post_scan_discard_body">Dieser Scan wird nicht in BeamDocs gespeichert.</string>
     <string name="post_scan_discard_confirm">Scan verwerfen</string>
+    <string name="post_scan_discard_import_title">PDF-Import verwerfen?</string>
+    <string name="post_scan_discard_import_body">Diese PDF-Kopie wird nicht in BeamDocs gespeichert. Die Originaldatei bleibt unverändert.</string>
+    <string name="post_scan_discard_import_confirm">Import verwerfen</string>
     <string name="review_document_name_label">Dokumentname</string>
     <string name="review_folder_label">Ordner</string>
     <string name="review_folder_picker_title">Ordner auswählen</string>

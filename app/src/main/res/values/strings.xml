@@ -22,6 +22,8 @@
     <!-- Document Messages -->
     <string name="document_saved">PDF saved</string>
     <string name="document_imported">PDF imported</string>
+    <string name="scan_ready_to_review">Scan ready to review</string>
+    <string name="import_ready_to_review">PDF ready to review</string>
     <string name="document_deleted">Document deleted</string>
 
     <!-- Document Detail -->
@@ -458,6 +460,9 @@
     <string name="post_scan_discard_title">Discard scan?</string>
     <string name="post_scan_discard_body">This scan will not be saved in BeamDocs.</string>
     <string name="post_scan_discard_confirm">Discard scan</string>
+    <string name="post_scan_discard_import_title">Discard PDF import?</string>
+    <string name="post_scan_discard_import_body">This PDF copy will not be saved in BeamDocs. The original file stays unchanged.</string>
+    <string name="post_scan_discard_import_confirm">Discard import</string>
     <string name="review_document_name_label">Document name</string>
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Select folder</string>

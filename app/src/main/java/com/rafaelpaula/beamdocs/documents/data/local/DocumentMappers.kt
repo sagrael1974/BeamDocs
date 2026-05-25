@@ -20,7 +20,8 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     analysisType = analysisType,
     analysisIssuer = analysisIssuer,
     analysisDate = analysisDate,
-    analysisConfidence = analysisConfidence
+    analysisConfidence = analysisConfidence,
+    isPending = isPending
 )
 
 fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
@@ -41,7 +42,8 @@ fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     analysisType = analysisType,
     analysisIssuer = analysisIssuer,
     analysisDate = analysisDate,
-    analysisConfidence = analysisConfidence
+    analysisConfidence = analysisConfidence,
+    isPending = isPending
 )
 
 fun FolderEntity.toDomain(): com.rafaelpaula.beamdocs.documents.domain.model.FolderItem =

@@ -41,6 +41,28 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `saveDocument can insert pending draft`() = runTest {
+        repository.saveDocument(
+            fileName = "draft.pdf",
+            fileUri = "path/to/draft.pdf",
+            thumbnailUri = null,
+            pageCount = 2,
+            isPending = true
+        )
+
+        verify(dao).insert(argThat {
+            fileName == "draft.pdf" && isPending
+        })
+    }
+
+    @Test
+    fun `commitPendingDocument marks document committed`() = runTest {
+        repository.commitPendingDocument(42L)
+
+        verify(dao).markCommitted(42L)
+    }
+
+    @Test
     fun `renameDocument updates both file and database`() = runTest {
         val id = 1L
         val oldPath = "old/path.pdf"
@@ -73,5 +95,26 @@ class DocumentsRepositoryImplTest {
         verify(pdfFileManager).deleteFile(fileUri)
         verify(pdfFileManager).deleteFile(thumbUri)
         verify(dao).deleteById(id)
+    }
+
+    @Test
+    fun `cleanupPendingDocumentsOlderThan deletes pending files and returns ids`() = runTest {
+        val oldDraft = DocumentEntity(
+            id = 10L,
+            fileName = "draft.pdf",
+            fileUri = "path/to/draft.pdf",
+            thumbnailUri = "path/to/draft.jpg",
+            createdAt = 100L,
+            pageCount = 1,
+            isPending = true
+        )
+        whenever(dao.getPendingOlderThan(1_000L)).thenReturn(listOf(oldDraft))
+
+        val deletedIds = repository.cleanupPendingDocumentsOlderThan(1_000L)
+
+        verify(pdfFileManager).deleteFile("path/to/draft.pdf")
+        verify(pdfFileManager).deleteFile("path/to/draft.jpg")
+        verify(dao).deleteById(10L)
+        org.junit.Assert.assertEquals(listOf(10L), deletedIds)
     }
 }

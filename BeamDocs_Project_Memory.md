@@ -135,6 +135,86 @@ OCR engine note:
   language/script options, reuse block/line layout data where helpful, and keep
   the local-first privacy promise.
 
+OCR / Smart Organization quality decision - 2026-05-24:
+- Rafael explicitly called out that if BeamDocs advertises OCR and document
+  recognition, the recognition must be genuinely good, not just visually
+  polished. Treat this as a product-quality commitment before making stronger
+  Smart Organization marketing claims.
+- Current OCR risk: `OcrManager` renders each PDF page to a bitmap capped around
+  `1200px` on the longer edge before ML Kit. For A4 pages this can be too low
+  for small fonts, receipts, tables, bank numbers and housing-fee statements.
+- Current Smart risk: Document Intelligence is deterministic and rule-based. It
+  depends on OCR text quality, exact/near-exact rule matches, issuer/date
+  extraction and confidence gates. A weak type should not be rescued by a
+  random issuer/date and shown as a confident recognition.
+- Current workflow risk: `OcrWorker` can expose `OCR DONE` before analysis
+  metadata is fully consistent for the UI. Fix status/analysis persistence so
+  review/detail never see a finished OCR state without coherent Smart metadata.
+- New Notion kanban cards created from this analysis:
+  - `OCR P0: lepszy render i preprocessing pod ML Kit`
+  - `OCR P0: spójny zapis statusu, analizy i retry`
+  - `Smart P0: bezpieczne confidence i mniej fałszywych rozpoznań`
+  - `Smart P1: wykorzystać linie i bloki ML Kit do lepszych encji`
+  - `OCR P1: importowane PDF-y czytać natywnie przed OCR`
+  - `OCR P1: wielojęzyczne rozpoznawanie dokumentów`
+  - `UX P1: uczciwe copy OCR i feedback dla sugestii`
+  - `QA P2: fixture i benchmark rozpoznawania dokumentów`
+- Near-term implementation bias: start with OCR input quality, status
+  consistency and confidence gating. Then improve structured OCR/layout and PDF
+  text extraction. Use fixtures/benchmarks before claiming accuracy gains.
+- Multilingual requirement: document language is independent from app locale.
+  Start with PL/DE/EN fixtures and rules, but keep the architecture open for
+  more languages. Suggested names must not awkwardly mix UI language and document
+  language; prefer neutral stable formats or UI-layer localized type labels.
+
+Full app audit decision - 2026-05-24:
+- Rafael asked for a full multi-agent app review across security, privacy,
+  design, architecture, reliability, product and QA. The operational findings
+  were added to the Notion kanban under `Audyt aplikacji 2026-05-24`.
+- Release blockers / P0:
+  - Replace release-facing `FakePurchaseManager` behavior with real billing.
+    Paywall must not call a fake `setProStatus(true)` path in release, and the
+    hidden Settings Pro toggle must be debug-only or removed before publishing.
+  - Pending/committed document model for scan/import review is implemented:
+    scan/import creates a hidden pending row and local file; PostScanReview Save
+    commits it to the library and scan quota is counted then; Discard deletes
+    the pending row/file.
+  - Pending cleanup follow-up is implemented: OCR enqueue/cancel is centralized
+    in `OcrScheduler`, discard/delete cancels unique OCR work before file
+    deletion, and Home/list startup removes hidden pending drafts older than
+    24 hours.
+  - Add memory, page and file-size guards for large PDFs across import, OCR and
+    signing. Avoid OOM/battery-drain paths and provide calm recovery states.
+- P1 audit backlog:
+  - Validate imported PDFs before processing: PDF header/readability, encrypted
+    or corrupted files, 0-page files, unknown length and extreme size.
+  - Sanitize diagnostics/logging so file names, file paths, OCR text and Smart
+    suggestions are not sent through Crashlytics/Timber accidentally.
+  - Decide whether Android app sandbox is enough for the privacy promise or
+    whether signatures, OCR text, DB and/or PDFs need encrypted-at-rest storage.
+  - Add an `OcrScheduler`/use-case boundary instead of letting ViewModels depend
+    directly on `OcrWorker`.
+  - Make PostScanReview and Detail observe document state as a Flow rather than
+    polling/reloading for OCR updates.
+  - Move thumbnail self-healing out of `getDocuments()` read paths.
+  - Split the largest Compose screens into route/screen/components files:
+    Settings, Detail, PostScanReview, Paywall and Sign.
+  - Improve action hierarchy and font-scale resilience for PostScanReview and
+    Detail, then redesign Signatures to the same visual quality as v3 Detail.
+  - Reconcile v3/v5 color tokens into shared theme decisions instead of letting
+    each redesigned screen drift with local palettes.
+  - Add instrumented smoke tests for scan/import -> review, save/discard, detail,
+    sign/paywall gates, folders and OCR recovery.
+- P2 audit backlog:
+  - Room schema export/migration tests, unified error model, FileProvider scope
+    tightening, backup/data-extraction defense-in-depth, dependency/manifest
+    release audit, PL/DE font-scale localization QA and explicit recent-document
+    ordering on Home.
+- Positive security baseline from the audit: current manifest is local-first,
+  removes Internet/network permissions, disables cleartext and backup, keeps
+  FileProvider non-exported/read-grant only, and signing creates a copy instead
+  of overwriting the original.
+
 ## Product Direction
 
 BeamDocs should feel like a practical document desk, not a marketing app.
@@ -155,6 +235,11 @@ The document detail screen is not the main post-scan decision screen anymore.
 It should behave as a maintenance panel.
 
 Home quick actions note:
+- Decision from 2026-05-25 UI/UX audit follow-up: do **not** introduce bottom
+  navigation for now. Keep BeamDocs as a scanner-first document hub. Folders
+  stay contextual inside the Documents/Home model via chips/sections/sheets
+  rather than becoming a separate bottom tab. Revisit only if the product model
+  intentionally shifts toward a stronger file-manager structure.
 - Latest Home direction from 2026-05-24: do not show Import, Folder or Sign in
   the bottom dock. The dock should be a quiet bottom surface with only the
   dominant Scan document CTA.

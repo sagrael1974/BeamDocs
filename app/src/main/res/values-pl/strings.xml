@@ -15,6 +15,8 @@
 
     <!-- Document Messages -->
     <string name="document_saved">PDF zapisany</string>
+    <string name="scan_ready_to_review">Skan gotowy do sprawdzenia</string>
+    <string name="import_ready_to_review">PDF gotowy do sprawdzenia</string>
     <string name="document_deleted">Dokument usunięty</string>
 
     <!-- Document Detail -->
@@ -460,6 +462,9 @@
     <string name="post_scan_discard_title">Odrzucić skan?</string>
     <string name="post_scan_discard_body">Ten skan nie zostanie zapisany w BeamDocs.</string>
     <string name="post_scan_discard_confirm">Odrzuć skan</string>
+    <string name="post_scan_discard_import_title">Odrzucić import PDF?</string>
+    <string name="post_scan_discard_import_body">Ta kopia PDF nie zostanie zapisana w BeamDocs. Oryginalny plik pozostaje bez zmian.</string>
+    <string name="post_scan_discard_import_confirm">Odrzuć import</string>
     <string name="review_document_name_label">Nazwa dokumentu</string>
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Wybierz folder</string>

@@ -377,6 +377,14 @@
         <item quantity="other">%d carpetas</item>
     </plurals>
     <string name="document_imported">PDF importado</string>
+    <string name="scan_ready_to_review">Escaneo listo para revisar</string>
+    <string name="import_ready_to_review">PDF listo para revisar</string>
+    <string name="post_scan_discard_title">¿Descartar escaneo?</string>
+    <string name="post_scan_discard_body">Este escaneo no se guardará en BeamDocs.</string>
+    <string name="post_scan_discard_confirm">Descartar escaneo</string>
+    <string name="post_scan_discard_import_title">¿Descartar importación PDF?</string>
+    <string name="post_scan_discard_import_body">Esta copia PDF no se guardará en BeamDocs. El archivo original no cambia.</string>
+    <string name="post_scan_discard_import_confirm">Descartar importación</string>
     <string name="error_free_page_limit_reached">Has usado las 20 páginas de escaneo gratis de este mes.</string>
     <string name="error_scanner_unavailable">El escaneo de documentos no está disponible en este dispositivo.</string>
     <string name="cd_add_document">Añadir documento</string>

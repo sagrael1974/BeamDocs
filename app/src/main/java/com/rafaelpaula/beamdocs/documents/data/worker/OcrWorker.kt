@@ -32,9 +32,16 @@ class OcrWorker @AssistedInject constructor(
             
             repository.updateOcrStatus(documentId, null, OcrStatus.PROCESSING)
             
-            val text = ocrManager.extractText(document.fileUri)
+            val extraction = ocrManager.extract(document.fileUri)
+            val text = extraction?.text
             
-            if (text != null) {
+            if (extraction == null) {
+                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+                Timber.d("OCR failed before text extraction completed for document: $documentId")
+                return Result.success()
+            }
+
+            if (text != null && extraction.hasText) {
                 // Radical normalization: all whitespace/newlines -> single space, then trim
                 val normalizedText = text.replace(Regex("[\\s\\n\\r]+"), " ").trim()
                 if (normalizedText.isBlank()) {
@@ -42,13 +49,26 @@ class OcrWorker @AssistedInject constructor(
                     Timber.d("OCR completed without readable text for document: $documentId")
                     return Result.success()
                 }
+
+                if (extraction.failedPages > 0) {
+                    repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
+                    Timber.w(
+                        "OCR completed with partial page failures for document: $documentId (${extraction.successfulPages}/${extraction.pageCount} pages)"
+                    )
+                    return Result.success()
+                }
                 
-                // Run Intelligent Classification (V2)
-                val analysis = analyzer.analyze(text, document.createdAt)
-                
-                repository.updateOcrStatus(documentId, normalizedText, OcrStatus.DONE)
-                repository.updateDocumentAnalysis(
+                val analysis = try {
+                    analyzer.analyze(text, document.createdAt)
+                } catch (e: Exception) {
+                    Timber.e(e, "Document Intelligence analysis failed for document: $documentId")
+                    repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
+                    return Result.success()
+                }
+
+                repository.updateOcrSuccessWithAnalysis(
                     id = documentId,
+                    text = normalizedText,
                     category = analysis.documentType.categoryKey,
                     suggestedName = analysis.suggestedName,
                     analysisType = analysis.documentType.name,
@@ -57,7 +77,7 @@ class OcrWorker @AssistedInject constructor(
                     analysisConfidence = analysis.confidence.overall
                 )
                 
-                Timber.d("OcrWorker: Intelligence analysis completed for ID $documentId. Category: ${analysis.documentType.categoryKey}, Name: ${analysis.suggestedName}")
+                Timber.d("OcrWorker: Intelligence analysis completed for ID $documentId. Category: ${analysis.documentType.categoryKey}")
                 return Result.success()
             } else {
                 repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
@@ -66,14 +86,19 @@ class OcrWorker @AssistedInject constructor(
             }
         } catch (e: Exception) {
             Timber.e(e, "OCR Worker crashed for document: $documentId")
-            repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
-            return Result.retry()
+            return if (runAttemptCount < MAX_RETRY_ATTEMPTS) {
+                Result.retry()
+            } else {
+                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+                Result.success()
+            }
         }
     }
 
     companion object {
         const val KEY_DOCUMENT_ID = "document_id"
         const val WORK_NAME_PREFIX = "ocr_work_"
+        private const val MAX_RETRY_ATTEMPTS = 2
         
         fun getWorkName(documentId: Long) = "$WORK_NAME_PREFIX$documentId"
     }
