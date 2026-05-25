@@ -800,6 +800,12 @@ Scope:
 - Use typed errors + `@StringRes` (existing `ScanError` pattern); add missing
   cases and QA checklist entries.
 
+2026-05-25 first P3c slice:
+- Signature signed-copy creation now returns a typed `SignedPdfOutcome` instead
+  of nullable success/failure. The UI can distinguish missing signature,
+  unreadable PDF and too-many-pages PDF, reusing localized PDF guard errors
+  where appropriate.
+
 Definition of done:
 - Each failure has a clear message and at least one recovery or dismiss path.
 - No silent failures in the main loop.

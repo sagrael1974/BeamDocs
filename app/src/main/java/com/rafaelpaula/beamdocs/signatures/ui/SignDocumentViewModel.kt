@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.signatures.data.PdfSigningRepository
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
+import com.rafaelpaula.beamdocs.signatures.data.SignedPdfOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -126,11 +127,23 @@ class SignDocumentViewModel @Inject constructor(
         val signaturePath = state.signaturePath ?: return
         viewModelScope.launch {
             _uiState.value = state.copy(isSaving = true)
-            val result = pdfSigningRepository.createSignedCopy(document, signaturePath, state.placement)
-            if (result == null) {
-                _uiState.value = _uiState.value.copy(isSaving = false)
-                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_pdf)))
-                return@launch
+            val result = when (val outcome = pdfSigningRepository.createSignedCopy(document, signaturePath, state.placement)) {
+                is SignedPdfOutcome.Success -> outcome.result
+                SignedPdfOutcome.SignatureMissing -> {
+                    _uiState.value = _uiState.value.copy(isSaving = false)
+                    _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
+                    return@launch
+                }
+                SignedPdfOutcome.TooManyPages -> {
+                    _uiState.value = _uiState.value.copy(isSaving = false)
+                    _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.error_pdf_too_many_pages)))
+                    return@launch
+                }
+                SignedPdfOutcome.UnreadablePdf -> {
+                    _uiState.value = _uiState.value.copy(isSaving = false)
+                    _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.error_pdf_unreadable)))
+                    return@launch
+                }
             }
             val thumbnail = pdfFileManager.generateThumbnail(result.filePath)
             val newId = documentsRepository.saveSignedCopy(

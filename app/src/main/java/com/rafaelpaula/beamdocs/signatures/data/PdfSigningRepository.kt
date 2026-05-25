@@ -103,20 +103,24 @@ class PdfSigningRepository @Inject constructor(
         document: DocumentItem,
         signaturePath: String,
         placement: SignaturePlacement
-    ): SignedPdfResult? = withContext(Dispatchers.IO) {
+    ): SignedPdfOutcome = withContext(Dispatchers.IO) {
         runCatching {
             val original = File(document.fileUri)
             val safeName = FileNamingUtils.sanitizePdfFileName("${original.nameWithoutExtension} - signed.pdf")
             val uniqueName = FileNamingUtils.getUniqueName(safeName) { File(documentsDir, it).exists() }
             val outputFile = File(documentsDir, uniqueName)
-            val signature = BitmapFactory.decodeFile(signaturePath) ?: return@withContext null
 
             val pfd = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY)
             pfd.use {
                 PdfRenderer(it).use { renderer ->
-                    if (renderer.pageCount <= 0 || renderer.pageCount > MAX_SIGNING_PAGES) {
-                        return@withContext null
+                    if (renderer.pageCount <= 0) {
+                        return@withContext SignedPdfOutcome.UnreadablePdf
                     }
+                    if (renderer.pageCount > MAX_SIGNING_PAGES) {
+                        return@withContext SignedPdfOutcome.TooManyPages
+                    }
+                    val signature = BitmapFactory.decodeFile(signaturePath)
+                        ?: return@withContext SignedPdfOutcome.SignatureMissing
                     PdfDocument().use { signedPdf ->
                         for (pageIndex in 0 until renderer.pageCount) {
                             renderer.openPage(pageIndex).use { sourcePage ->
@@ -141,15 +145,18 @@ class PdfSigningRepository @Inject constructor(
                         }
                         FileOutputStream(outputFile).use { out -> signedPdf.writeTo(out) }
                     }
+                    signature.recycle()
                 }
             }
-            signature.recycle()
-            SignedPdfResult(
-                fileName = outputFile.name,
-                filePath = outputFile.absolutePath,
-                pageCount = document.pageCount
+            SignedPdfOutcome.Success(
+                SignedPdfResult(
+                    fileName = outputFile.name,
+                    filePath = outputFile.absolutePath,
+                    pageCount = document.pageCount
+                )
             )
-        }.onFailure { Timber.e(it, "Failed to create signed PDF") }.getOrNull()
+        }.onFailure { Timber.e(it, "Failed to create signed PDF") }
+            .getOrElse { SignedPdfOutcome.UnreadablePdf }
     }
 
     private fun renderPage(page: PdfRenderer.Page, targetWidth: Int): Bitmap {
@@ -209,6 +216,13 @@ class PdfSigningRepository @Inject constructor(
         const val MAX_SIGNING_PAGES = 30
         const val SIGNING_RENDER_MAX_WIDTH = 1_600
     }
+}
+
+sealed interface SignedPdfOutcome {
+    data class Success(val result: SignedPdfResult) : SignedPdfOutcome
+    data object SignatureMissing : SignedPdfOutcome
+    data object TooManyPages : SignedPdfOutcome
+    data object UnreadablePdf : SignedPdfOutcome
 }
 
 data class SignedPdfResult(
