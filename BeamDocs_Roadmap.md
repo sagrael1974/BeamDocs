@@ -505,6 +505,14 @@ Design audit checkpoint - 2026-05-23:
 - Shared status need: continue moving OCR/signature/folder/pro status UI toward
   semantic Beam components instead of local colors, hardcoded alpha values and
   one-off chips.
+- Shared modal need: all bottom sheets, centered dialogs and action surfaces
+  should converge on a Beam sheet/dialog system. Tracked in Notion as
+  `Beam sheet/dialog system consistency`
+  (`https://www.notion.so/36c14d57d6ef817380cbf7b889dbbb10`). Scope includes
+  add/replace signature, delete confirmations, new folder/rename, selection,
+  sort, move-to-folder, Settings language/theme and the future OCR viewer
+  full-screen variant. Use shared primitives for sheet header, drag handle,
+  radius, spacing, primary/secondary/destructive actions and PL/DE/150% checks.
 
 ### P0 - Design System & Tokens - Completed
 
