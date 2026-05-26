@@ -326,7 +326,7 @@ private fun DetailActionStrip(
             modifier = Modifier.weight(1f)
         )
         DetailActionItem(
-            label = stringResource(R.string.rename),
+            label = stringResource(R.string.detail_action_rename_short),
             icon = Icons.Default.Edit,
             palette = palette,
             onClick = onRename,

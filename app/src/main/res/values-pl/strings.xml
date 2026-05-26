@@ -277,6 +277,7 @@
     <string name="detail_section_preview">Podgląd</string>
     <string name="detail_section_info">Informacje</string>
     <string name="detail_section_text">Tekst</string>
+    <string name="detail_action_rename_short">Zmień</string>
     <string name="detail_action_move_short">Przenieś</string>
     <string name="detail_action_copy_short">Kopiuj</string>
     <string name="move_to_folder">Przenieś do folderu</string>

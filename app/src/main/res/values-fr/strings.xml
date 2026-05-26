@@ -306,6 +306,7 @@
     <string name="detail_section_preview">Aperçu</string>
     <string name="detail_section_info">Infos</string>
     <string name="detail_section_text">Texte</string>
+    <string name="detail_action_rename_short">Nom</string>
     <string name="detail_action_move_short">Déplacer</string>
     <string name="detail_action_copy_short">Copier</string>
     <string name="move_to_folder">Déplacer vers le dossier</string>

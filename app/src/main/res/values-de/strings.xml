@@ -263,6 +263,7 @@
     <string name="detail_section_preview">Vorschau</string>
     <string name="detail_section_info">Informationen</string>
     <string name="detail_section_text">Text</string>
+    <string name="detail_action_rename_short">Name</string>
     <string name="detail_action_move_short">Verschieben</string>
     <string name="detail_action_copy_short">Kopieren</string>
     <string name="move_to_folder">In Ordner verschieben</string>
