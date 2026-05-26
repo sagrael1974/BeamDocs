@@ -202,6 +202,7 @@ class DocumentDetailViewModel @Inject constructor(
                 repository.updateRequiresSignature(doc.id, enabled)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "toggle_signature_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
             }
         }
     }

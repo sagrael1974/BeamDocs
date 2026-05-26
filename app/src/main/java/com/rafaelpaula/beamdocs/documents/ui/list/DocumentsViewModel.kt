@@ -256,6 +256,7 @@ class DocumentsViewModel @Inject constructor(
                 _events.emit(DocumentsEvent.NavigateToSignDocument(id))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "sign_document_action_failed")
+                _events.emit(DocumentsEvent.Error(R.string.signature_error_document))
             }
         }
     }
@@ -266,6 +267,7 @@ class DocumentsViewModel @Inject constructor(
                 repository.updateRequiresSignature(id, enabled)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "toggle_signature_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
             }
         }
     }
@@ -314,6 +316,7 @@ class DocumentsViewModel @Inject constructor(
                 clearSelection()
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "move_documents_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_move_failed))
             }
         }
     }
@@ -436,6 +439,7 @@ class DocumentsViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "confirm_delete_document_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
             }
         }
     }
@@ -447,6 +451,7 @@ class DocumentsViewModel @Inject constructor(
                 _events.emit(DocumentsEvent.ShowFolderOptions(folder, count))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "request_delete_folder_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_load_failed))
             }
         }
     }
@@ -466,6 +471,7 @@ class DocumentsViewModel @Inject constructor(
                 _events.emit(DocumentsEvent.FolderDeleted(count))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "confirm_delete_folder_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
             }
         }
     }

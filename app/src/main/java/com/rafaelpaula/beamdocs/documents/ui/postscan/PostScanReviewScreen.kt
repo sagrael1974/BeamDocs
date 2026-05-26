@@ -157,7 +157,7 @@ fun PostScanReviewRoute(
                 is DocumentDetailEvent.PostScanReviewDiscarded -> onNavigateToDocuments()
                 is DocumentDetailEvent.ShareDocument -> handleShare(context, event.uiModel, viewModel)
                 is DocumentDetailEvent.OpenDocument -> handleOpen(context, event.uiModel, viewModel)
-                is DocumentDetailEvent.PrintDocument -> handlePrint(context, event.uiModel, snackbarHostState)
+                is DocumentDetailEvent.PrintDocument -> handlePrint(context, event.uiModel, viewModel)
                 is DocumentDetailEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentDetailEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
                 is DocumentDetailEvent.ShowError -> {
@@ -764,13 +764,11 @@ private fun handleOpen(
 private fun handlePrint(
     context: Context,
     doc: DocumentDetailUiModel,
-    snackbarHostState: SnackbarHostState
+    viewModel: DocumentDetailViewModel
 ) {
     val file = File(doc.fileUri)
     if (!file.exists()) {
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-            snackbarHostState.showSnackbar(context.getString(R.string.error_file_missing))
-        }
+        viewModel.onPrintFailed("file_missing")
         return
     }
 
@@ -790,9 +788,7 @@ private fun handlePrint(
                 .build()
         )
     } catch (e: Exception) {
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-            snackbarHostState.showSnackbar(context.getString(R.string.error_print_failed))
-        }
+        viewModel.onPrintFailed("print_start_failed")
     }
 }
 
