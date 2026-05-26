@@ -47,6 +47,14 @@ class DocumentEntityExtractor @Inject constructor() {
                     "Dyspozycja wkladow"
                 else -> null
             }
+            DocumentType.TAX -> when {
+                text.matchingReady.contains("fatca") &&
+                    text.matchingReady.contains("crs") &&
+                    (text.matchingReady.contains("self certification") ||
+                        text.matchingReady.contains("self-certification")) ->
+                    "FATCA CRS Self-certification"
+                else -> null
+            }
             DocumentType.OFFICIAL_LETTER -> when {
                 text.matchingReady.contains("rejestru dluznikow big") ||
                     text.matchingReady.contains("powiadomienie o wpisaniu") ->
@@ -151,6 +159,11 @@ class DocumentEntityExtractor @Inject constructor() {
         return when {
             text.matchingReady.contains("big infomonitor") -> "BIG InfoMonitor"
             text.matchingReady.contains("poczta polska") -> "Poczta Polska"
+            text.matchingReady.contains("ing-diba") ||
+                text.matchingReady.contains("ing-dibo") ||
+                text.matchingReady.contains("ing-diro") ||
+                text.matchingReady.contains(" ing ") ||
+                text.matchingReady.startsWith("ing ") -> "ING"
             else -> null
         }
     }
@@ -176,7 +189,23 @@ class DocumentEntityExtractor @Inject constructor() {
             "dyspozycja wkladow", "wypadek smierci", "karta wizyty", "lekarz", "pacjent",
             "zawiadomienie", "informacja", "rozliczenie", "dokument", "wizyty"
         )
-        return noise.any { normalizedLine.contains(it) } || line.count { it.isDigit() } > line.length / 2
+        return noise.any { normalizedLine.contains(it) } ||
+            line.count { it.isDigit() } > line.length / 2 ||
+            looksLikeTechnicalCode(normalizedLine)
+    }
+
+    private fun looksLikeTechnicalCode(line: String): Boolean {
+        val compact = line.replace(Regex("[^a-z0-9]"), "")
+        val hasLetters = compact.any { it.isLetter() }
+        val hasDigits = compact.any { it.isDigit() }
+
+        return compact.length >= 8 &&
+            hasLetters &&
+            hasDigits &&
+            compact.count { it.isDigit() } >= 3 &&
+            !compact.contains("ingdiba") &&
+            !compact.contains("ingdibo") &&
+            !compact.contains("ingdiro")
     }
 
     private fun looksLikeTableRow(line: String): Boolean {

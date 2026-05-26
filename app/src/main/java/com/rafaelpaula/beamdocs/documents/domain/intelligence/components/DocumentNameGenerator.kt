@@ -21,7 +21,9 @@ class DocumentNameGenerator @Inject constructor() {
         val issuer = entities.issuer?.let { sanitizeIssuer(it) }
         val typeName = getEnglishTypeName(type)
         val documentTitle = entities.documentTitle?.let { sanitize(it) }
-        val number = entities.documentNumber?.let { sanitize(it) }
+        val number = entities.documentNumber
+            ?.let { sanitize(it) }
+            ?.takeUnless(::looksLikeTechnicalCode)
         val amount = entities.amount?.let { sanitize(it) }
 
         val name = when {
@@ -67,6 +69,7 @@ class DocumentNameGenerator @Inject constructor() {
         val sanitized = sanitize(value)
         return when {
             sanitized.contains("BNP PARIBAS", ignoreCase = true) -> "BNP PARIBAS"
+            sanitized.contains(Regex("(?i)\\bING[-\\s]?(?:DiBa|DiBo|DiRo)?\\b")) -> "ING"
             else -> sanitized
         }
     }
@@ -84,5 +87,13 @@ class DocumentNameGenerator @Inject constructor() {
                 )
             }
             .trim()
+    }
+
+    private fun looksLikeTechnicalCode(value: String): Boolean {
+        val compact = value.replace(Regex("[^A-Za-z0-9]"), "")
+        return compact.length >= 8 &&
+            compact.any { it.isLetter() } &&
+            compact.any { it.isDigit() } &&
+            compact.count { it.isDigit() } >= 3
     }
 }

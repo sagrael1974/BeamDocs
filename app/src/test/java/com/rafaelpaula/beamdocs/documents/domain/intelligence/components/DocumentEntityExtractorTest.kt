@@ -29,4 +29,22 @@ class DocumentEntityExtractorTest {
         
         assertEquals("AOK Nordwest", entities.issuer)
     }
+
+    @Test
+    fun `should normalize ING issuer from OCR variants`() {
+        val ocr = "ING-DiRo AG 60628 Fronkfurt orn Main\nSehr geehrter Kunde\nBank Konto"
+        val text = cleaner.clean(ocr)
+        val entities = extractor.extract(text, DocumentType.BANK)
+
+        assertEquals("ING", entities.issuer)
+    }
+
+    @Test
+    fun `should extract FATCA CRS self certification title`() {
+        val ocr = "Copy for ING\nSelf-certification for customers with international connections/FATCA/CRS\nTax residence"
+        val text = cleaner.clean(ocr)
+        val entities = extractor.extract(text, DocumentType.TAX)
+
+        assertEquals("FATCA CRS Self-certification", entities.documentTitle)
+    }
 }

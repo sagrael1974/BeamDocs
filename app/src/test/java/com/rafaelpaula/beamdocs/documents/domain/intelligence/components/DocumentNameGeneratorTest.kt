@@ -126,4 +126,32 @@ class DocumentNameGeneratorTest {
         assertEquals("BNP PARIBAS Dyspozycja wkladow na wypadek smierci 2026-05-10", name)
     }
 
+    @Test
+    fun `should normalize noisy ING issuer variants`() {
+        val entities = DocumentEntities(
+            issuer = "ING-DiRo AG 60628 Fronkfurt orn Main",
+            date = "2023-11-06"
+        )
+        val confidence = ConfidenceBreakdown(0.55f, 0.7f, 0.8f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.BANK, entities, confidence, 0L)
+
+        assertEquals("ING Bank 2023-11-06", name)
+    }
+
+    @Test
+    fun `should use FATCA CRS title for tax self certification names`() {
+        val entities = DocumentEntities(
+            issuer = "ING-DiBo AG",
+            documentTitle = "FATCA CRS Self-certification",
+            date = "2003-05-31",
+            documentNumber = "GBFCFE403"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.8f, 0.3f, 0f)
+
+        val name = generator.generate(DocumentType.TAX, entities, confidence, 0L)
+
+        assertEquals("ING FATCA CRS Self-certification 2003-05-31", name)
+    }
+
 }

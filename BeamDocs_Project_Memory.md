@@ -195,6 +195,25 @@ Smart Recognition V1 foundation - 2026-05-26:
   `:app:compileDebugKotlin`, full `:app:testDebugUnitTest`, targeted
   Smart Recognition tests and `git diff --check`.
 
+Smart Recognition fixture/naming cleanup - 2026-05-26:
+- Added redacted real OCR fixtures for Rafael's ING cases:
+  a German ING foreign-data bank letter and an English ING FATCA/CRS tax
+  self-certification form.
+- This deliberately does not add a global bank database. The cleanup uses
+  scalable patterns plus a tiny real-case issuer normalization layer:
+  `ING-DiBa` / `ING-DiBo` / `ING-DiRo` OCR variants normalize to `ING`.
+- `DocumentEntityExtractor` now detects `FATCA CRS Self-certification` as a tax
+  document title and filters technical alphanumeric OCR codes from issuer/title
+  candidates. `DocumentNameGenerator` also ignores such codes when building
+  names.
+- Expected behavior from the new fixtures: German ING letter stays `BANK` with
+  a clean `ING Bank ...` style name; English ING FATCA/CRS stays `TAX` with a
+  clean `ING FATCA CRS Self-certification ...` style name; BIG/Poczta fixtures
+  continue to guard against false `Bank`, `Document`, date and section-label
+  names.
+- Verification passed: targeted Document Intelligence/component tests, full
+  `:app:testDebugUnitTest`, and `:app:compileDebugKotlin`.
+
 OCR P0 first guardrails - 2026-05-26:
 - Commit `7dbc73c` (`Start OCR P0 quality guardrails`) started the OCR Quality
   Pass with testable guardrails rather than broad behavior changes.

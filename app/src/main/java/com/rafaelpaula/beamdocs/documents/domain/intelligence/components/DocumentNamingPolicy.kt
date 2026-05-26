@@ -24,6 +24,7 @@ internal object DocumentNamingPolicy {
             DocumentType.HOUSING_FEES -> listOfNotNull(issuer, typeName, date)
             DocumentType.MEDICAL -> listOfNotNull(issuer, typeName, date)
             DocumentType.BANK -> listOfNotNull(issuer, documentTitle ?: typeName, date)
+            DocumentType.TAX -> listOfNotNull(issuer, documentTitle ?: typeName, date, number)
             DocumentType.OFFICIAL_LETTER -> listOfNotNull(issuer, documentTitle ?: typeName)
             else -> listOfNotNull(issuer, typeName, date, number)
         }

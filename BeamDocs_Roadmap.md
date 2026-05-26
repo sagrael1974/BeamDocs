@@ -100,6 +100,10 @@ project context; use this file as the practical sequencing guide.
   candidate/evidence/penalty models and `DocumentCandidateExtractor` are now in
   the repo. The final analyzer behavior remains deterministic; the new
   candidate layer prepares ranking/fusion and future shadow-mode model work.
+- Smart Recognition fixture/naming cleanup now adds redacted ING bank/FATCA
+  fixtures and keeps the approach scalable: normalize only real-case issuer OCR
+  variants, detect reusable FATCA/CRS title patterns, and filter technical OCR
+  codes from names instead of building a global bank list.
 - OCR P0 first guardrails committed in `7dbc73c`:
   `OcrRenderPolicy` now owns OCR bitmap sizing with unit coverage, and repository
   tests protect the OCR status/analysis contract so non-`DONE` states clear
@@ -1091,7 +1095,8 @@ Commercial polish:
    verify this slice fully, then move to device/manual OCR checks or
    partial-failure UX.
 8. Continue Smart Recognition V1 with `DocumentUnderstandingEngine` and
-   benchmark reporting before adding any bundled model.
+   benchmark reporting before adding any bundled model. The latest fixture /
+   naming cleanup covers ING bank/FATCA cases without adding a global bank list.
 9. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections, using
    honest OCR/Smart language from the quality pass.
 10. Done in v3 pass: Home bottom dock cleanup; verify Home recent documents and

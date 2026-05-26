@@ -6,4 +6,6 @@ de_invoice_001,de_invoice.txt,de,INVOICE,invoice,Acme GmbH,2026-05-12,,Acme GmbH
 en_insurance_001,en_insurance_policy.txt,en,INSURANCE,other,Northstar Insurance Ltd,2026-04-18,,Northstar Insurance Ltd|Insurance|2026-04-18,,0.70,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
 pl_postal_authorization_001,pl_postal_authorization.txt,pl,OFFICIAL_LETTER,other,Poczta Polska,__NONE__,Pelnomocnictwo pocztowe,Poczta Polska|Pelnomocnictwo pocztowe,Document|Letter|2026-05-26,0.70,,2026-05-26,real_ocr,scan,approved,redacted
 pl_debt_registry_001,pl_debt_registry_notice.txt,pl,OFFICIAL_LETTER,other,BIG InfoMonitor,2024-06-07,Powiadomienie o wpisaniu do rejestru dluznikow,BIG InfoMonitor|Powiadomienie o wpisaniu do rejestru dluznikow,DANE WIERZYCIELA|Bank|2024-06-07,0.70,,1970-01-01,real_ocr,scan,approved,redacted
+de_ing_bank_foreign_data_001,de_ing_bank_foreign_data.txt,de,BANK,bank,ING,2023-11-06,,ING|Bank|2023-11-06,DiRo|Fronkfurt|orn,0.40,,2026-05-26,real_ocr,scan,approved,redacted
+en_ing_fatca_crs_001,en_ing_fatca_crs_self_certification.txt,en,TAX,tax,ING,__NONE__,FATCA CRS Self-certification,ING|FATCA CRS|Self-certification,GBFCFE403|erted,0.70,,2026-05-26,real_ocr,scan,approved,redacted
 negative_generic_001,other_with_issuer_date_amount.txt,en,OTHER,other,,,,,Invoice|Receipt|Bank,,0.39,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
