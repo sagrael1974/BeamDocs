@@ -308,7 +308,6 @@
     <string name="detail_section_text">Tekst</string>
     <string name="detail_action_rename_short">Naam</string>
     <string name="detail_action_move_short">Verplaats</string>
-    <string name="detail_action_copy_short">Kopieer</string>
     <string name="move_to_folder">Naar map verplaatsen</string>
     <string name="free_folder_limit_reached">Free bevat maximaal %d mappen. Upgrade naar PRO voor onbeperkte mappen.</string>
     <string name="privacy">Privacy</string>

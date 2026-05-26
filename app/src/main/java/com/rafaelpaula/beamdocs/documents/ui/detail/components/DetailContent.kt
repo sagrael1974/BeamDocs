@@ -126,12 +126,7 @@ internal fun DetailContent(
                 DetailActionStrip(
                     onShare = onShare,
                     onRename = onRename,
-                    onMove = onMove,
-                    onCopy = {
-                        document.extractedText
-                            ?.takeIf { it.isNotBlank() }
-                            ?.let { clipboardManager.setText(AnnotatedString(it)) }
-                    }
+                    onMove = onMove
                 )
 
                 DetailTextCard(
@@ -276,8 +271,7 @@ private fun DetailPreviewHero(
 private fun DetailActionStrip(
     onShare: () -> Unit,
     onRename: () -> Unit,
-    onMove: () -> Unit,
-    onCopy: () -> Unit
+    onMove: () -> Unit
 ) {
     val palette = postScanPalette()
     Row(
@@ -303,13 +297,6 @@ private fun DetailActionStrip(
             icon = Icons.AutoMirrored.Filled.DriveFileMove,
             palette = palette,
             onClick = onMove,
-            modifier = Modifier.weight(1f)
-        )
-        DetailActionItem(
-            label = stringResource(R.string.detail_action_copy_short),
-            icon = Icons.Default.ContentCopy,
-            palette = palette,
-            onClick = onCopy,
             modifier = Modifier.weight(1f)
         )
     }

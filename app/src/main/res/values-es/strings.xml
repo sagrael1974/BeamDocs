@@ -308,7 +308,6 @@
     <string name="detail_section_text">Texto</string>
     <string name="detail_action_rename_short">Nombre</string>
     <string name="detail_action_move_short">Mover</string>
-    <string name="detail_action_copy_short">Copiar</string>
     <string name="move_to_folder">Mover a carpeta</string>
     <string name="free_folder_limit_reached">Free incluye hasta %d carpetas. Actualiza a PRO para carpetas ilimitadas.</string>
     <string name="privacy">Privacidad</string>
