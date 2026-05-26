@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Info
@@ -186,8 +185,10 @@ fun SettingsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
             ) {
-                item {
-                    SettingsProCard(isPro = isPro, onUpgradeClick = onUpgradeClick)
+                if (!isPro) {
+                    item {
+                        SettingsProCard(onUpgradeClick = onUpgradeClick)
+                    }
                 }
 
                 item {
@@ -365,19 +366,13 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsProCard(
-    isPro: Boolean,
     onUpgradeClick: () -> Unit
 ) {
     val palette = settingsPalette()
-    val cardModifier = if (isPro) {
-        Modifier.fillMaxWidth()
-    } else {
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onUpgradeClick)
-    }
     Surface(
-        modifier = cardModifier,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onUpgradeClick),
         shape = RoundedCornerShape(16.dp),
         color = palette.proCont,
         border = BorderStroke(1.dp, palette.pro.copy(alpha = 0.2f))
@@ -406,7 +401,7 @@ private fun SettingsProCard(
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
             ) {
                 Text(
-                    text = if (isPro) stringResource(R.string.premium_pro) else stringResource(R.string.premium_free),
+                    text = stringResource(R.string.premium_free),
                     style = MaterialTheme.typography.labelMedium,
                     color = palette.pro,
                     fontWeight = FontWeight.Bold,
@@ -414,11 +409,7 @@ private fun SettingsProCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (isPro) {
-                        stringResource(R.string.settings_pro_active_title)
-                    } else {
-                        stringResource(R.string.upgrade_to_pro)
-                    },
+                    text = stringResource(R.string.upgrade_to_pro),
                     style = MaterialTheme.typography.titleSmall,
                     color = palette.text,
                     fontWeight = FontWeight.Bold,
@@ -426,11 +417,7 @@ private fun SettingsProCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (isPro) {
-                        stringResource(R.string.settings_pro_active_desc)
-                    } else {
-                        stringResource(R.string.upgrade_to_pro_desc)
-                    },
+                    text = stringResource(R.string.upgrade_to_pro_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.textSub,
                     maxLines = 2,
@@ -448,31 +435,18 @@ private fun SettingsProCard(
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
                 ) {
                     Text(
-                        text = if (isPro) {
-                            stringResource(R.string.settings_pro_active_badge)
-                        } else {
-                            stringResource(R.string.upsell_snackbar_action)
-                        },
+                        text = stringResource(R.string.upsell_snackbar_action),
                         style = MaterialTheme.typography.labelLarge,
                         color = palette.onPro,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
                     )
-                    if (isPro) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = palette.onPro,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = palette.onPro,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = palette.onPro,
+                        modifier = Modifier.size(BeamUi.iconSm)
+                    )
                 }
             }
         }

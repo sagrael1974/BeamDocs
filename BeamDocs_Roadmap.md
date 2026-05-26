@@ -62,7 +62,8 @@ project context; use this file as the practical sequencing guide.
     document CTA. Import remains in the top navigation; Folder and Sign stay
     contextual.
   - Settings has been moved toward `v3/settings-redesign.jsx` grouped-card
-    direction with v3 palette tokens, Pro card, grouped sections, local-first
+    direction with v3 palette tokens, a Free-only Pro upgrade card, grouped
+    sections, local-first
     privacy focus and no analytics row.
   - Theme selector copy was shortened across locales (`Default` / `Domyślny` /
     `Standard` etc.) and the theme cards were centered/padded.

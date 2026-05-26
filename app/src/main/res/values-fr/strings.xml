@@ -116,9 +116,6 @@
     <string name="premium_free">Version gratuite</string>
     <string name="premium_pro">Version PRO (Scan illimité)</string>
     <string name="upgrade_to_pro">Passer à PRO</string>
-    <string name="settings_pro_active_title">Pro est actif</string>
-    <string name="settings_pro_active_desc">Toutes les fonctions Pro sont disponibles sur cet appareil.</string>
-    <string name="settings_pro_active_badge">Actif</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Scannez plusieurs pages\ndans un seul PDF</string>

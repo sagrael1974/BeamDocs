@@ -64,7 +64,7 @@ graph TD
 
     Settings --> Privacy
     Settings -->|"Manage saved signature"| Settings
-    Settings -->|"Upgrade / restore Pro"| Paywall
+    Settings -->|"Free: upgrade / restore Pro"| Paywall
     Privacy --> Settings
 ```
 
@@ -213,7 +213,7 @@ Settings owns global choices:
 - privacy and data explanations
 - saved signature management
 - analytics opt-out
-- Pro status / restore / upgrade entry
+- Free-only Pro upgrade / restore entry; active Pro status is shown on Home, not repeated in Settings
 
 Use bottom sheets for long selectors, especially language.
 

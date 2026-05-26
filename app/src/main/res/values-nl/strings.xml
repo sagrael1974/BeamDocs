@@ -118,9 +118,6 @@
     <string name="premium_free">Gratis versie</string>
     <string name="premium_pro">PRO-versie (Onbeperkt scannen)</string>
     <string name="upgrade_to_pro">Upgrade naar PRO</string>
-    <string name="settings_pro_active_title">Pro is actief</string>
-    <string name="settings_pro_active_desc">Alle Pro-functies zijn beschikbaar op dit apparaat.</string>
-    <string name="settings_pro_active_badge">Actief</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Scan meerdere pagina?s\nin één PDF</string>

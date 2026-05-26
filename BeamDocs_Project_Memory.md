@@ -84,10 +84,11 @@ Design mockup reference - 2026-05-24:
     product correction: the bottom dock contains only the dominant Scan
     document CTA. Import stays in the top navigation; Folder and Sign remain
     contextual actions elsewhere instead of competing on Home.
-  - Settings now follows the v3 grouped-card direction: Pro card first,
-    grouped cards for appearance/signature/privacy/about, analytics removed
-    because the current product does not use analytics, and theme labels were
-    shortened across locales (`Domyślny`, `Default`, `Standard`, etc.).
+  - Settings now follows the v3 grouped-card direction: a Pro upgrade card is
+    shown only for Free users, grouped cards cover
+    appearance/signature/privacy/about, analytics was removed because the
+    current product does not use analytics, and theme labels were shortened
+    across locales (`Domyślny`, `Default`, `Standard`, etc.).
   - Shared `BeamQuickActions` is available for adaptive secondary action groups
     and is wired into Detail and Signature source actions.
   - The active Notion kanban task titles and descriptions were translated into

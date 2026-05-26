@@ -109,9 +109,6 @@
     <string name="premium_pro">Pro Version (Unbegrenztes Scannen)</string>
     <string name="upgrade_to_pro">Upgrade auf PRO</string>
     <string name="upgrade_to_pro_desc">Mehrseitiges Scannen und Smart Organization freischalten</string>
-    <string name="settings_pro_active_title">Pro ist aktiv</string>
-    <string name="settings_pro_active_desc">Alle Pro-Funktionen sind auf diesem Gerät verfügbar.</string>
-    <string name="settings_pro_active_badge">Aktiv</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Mehrere Seiten scannen\nin einem PDF</string>
