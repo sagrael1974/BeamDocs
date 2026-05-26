@@ -137,6 +137,9 @@
     <string name="premium_pro">Wersja Pro (Nielimitowane skanowanie)</string>
     <string name="upgrade_to_pro">Przejdź na PRO</string>
     <string name="upgrade_to_pro_desc">Odblokuj skany wielostronicowe i Smart Organization</string>
+    <string name="settings_pro_active_title">Pro jest aktywne</string>
+    <string name="settings_pro_active_desc">Wszystkie funkcje Pro są dostępne na tym urządzeniu.</string>
+    <string name="settings_pro_active_badge">Aktywne</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Znajdź każdy dokument szybciej</string>

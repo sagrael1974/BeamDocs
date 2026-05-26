@@ -118,6 +118,9 @@
     <string name="premium_free">Versão Gratuita</string>
     <string name="premium_pro">Versão PRO (Escaneamento ilimitado)</string>
     <string name="upgrade_to_pro">Mudar para PRO</string>
+    <string name="settings_pro_active_title">Pro está ativo</string>
+    <string name="settings_pro_active_desc">Todos os recursos Pro estão disponíveis neste dispositivo.</string>
+    <string name="settings_pro_active_badge">Ativo</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Escaneie várias páginas\nem um único PDF</string>

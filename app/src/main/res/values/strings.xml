@@ -127,6 +127,9 @@
     <string name="premium_pro">Pro Version (Unlimited Scanning)</string>
     <string name="upgrade_to_pro">Upgrade to PRO</string>
     <string name="upgrade_to_pro_desc">Unlock multi-page scanning and Smart Organization</string>
+    <string name="settings_pro_active_title">Pro is active</string>
+    <string name="settings_pro_active_desc">All Pro features are available on this device.</string>
+    <string name="settings_pro_active_badge">Active</string>
 
     <!-- Paywall -->
     <string name="paywall_title">Do more with your documents</string>

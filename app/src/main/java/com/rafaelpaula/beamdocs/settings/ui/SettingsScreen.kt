@@ -369,9 +369,15 @@ private fun SettingsProCard(
     onUpgradeClick: () -> Unit
 ) {
     val palette = settingsPalette()
+    val cardModifier = if (isPro) {
+        Modifier.fillMaxWidth()
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onUpgradeClick)
+    }
     Surface(
-        onClick = onUpgradeClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = cardModifier,
         shape = RoundedCornerShape(16.dp),
         color = palette.proCont,
         border = BorderStroke(1.dp, palette.pro.copy(alpha = 0.2f))
@@ -408,7 +414,11 @@ private fun SettingsProCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(R.string.upgrade_to_pro),
+                    text = if (isPro) {
+                        stringResource(R.string.settings_pro_active_title)
+                    } else {
+                        stringResource(R.string.upgrade_to_pro)
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = palette.text,
                     fontWeight = FontWeight.Bold,
@@ -416,7 +426,11 @@ private fun SettingsProCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(R.string.upgrade_to_pro_desc),
+                    text = if (isPro) {
+                        stringResource(R.string.settings_pro_active_desc)
+                    } else {
+                        stringResource(R.string.upgrade_to_pro_desc)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.textSub,
                     maxLines = 2,
@@ -434,18 +448,31 @@ private fun SettingsProCard(
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
                 ) {
                     Text(
-                        text = stringResource(R.string.upsell_snackbar_action),
+                        text = if (isPro) {
+                            stringResource(R.string.settings_pro_active_badge)
+                        } else {
+                            stringResource(R.string.upsell_snackbar_action)
+                        },
                         style = MaterialTheme.typography.labelLarge,
                         color = palette.onPro,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
                     )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = palette.onPro,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
+                    if (isPro) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = palette.onPro,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = palette.onPro,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                    }
                 }
             }
         }
