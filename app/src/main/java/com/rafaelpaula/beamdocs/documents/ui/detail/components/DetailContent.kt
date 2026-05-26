@@ -331,14 +331,14 @@ private fun DetailActionStrip(
             modifier = Modifier.weight(1f)
         )
         DetailActionItem(
-            label = stringResource(R.string.move_to_folder),
+            label = stringResource(R.string.detail_action_move_short),
             icon = Icons.AutoMirrored.Filled.DriveFileMove,
             palette = palette,
             onClick = onMove,
             modifier = Modifier.weight(1f)
         )
         DetailActionItem(
-            label = stringResource(R.string.ocr_text_copy),
+            label = stringResource(R.string.detail_action_copy_short),
             icon = Icons.Default.ContentCopy,
             palette = palette,
             onClick = onCopy,

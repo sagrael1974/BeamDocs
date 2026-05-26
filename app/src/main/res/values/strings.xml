@@ -281,6 +281,8 @@
     <string name="detail_section_preview">Preview</string>
     <string name="detail_section_info">Info</string>
     <string name="detail_section_text">Text</string>
+    <string name="detail_action_move_short">Move</string>
+    <string name="detail_action_copy_short">Copy</string>
     <string name="move_to_folder">Move to folder</string>
     <string name="documents_moved_to">documents moved to</string>
     <plurals name="folder_document_count">

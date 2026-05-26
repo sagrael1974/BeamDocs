@@ -306,6 +306,8 @@
     <string name="detail_section_preview">Pré-visualização</string>
     <string name="detail_section_info">Informações</string>
     <string name="detail_section_text">Texto</string>
+    <string name="detail_action_move_short">Mover</string>
+    <string name="detail_action_copy_short">Copiar</string>
     <string name="move_to_folder">Mover para pasta</string>
     <string name="free_folder_limit_reached">Free inclui até %d pastas. Atualize para PRO para pastas ilimitadas.</string>
     <string name="privacy">Privacidade</string>
