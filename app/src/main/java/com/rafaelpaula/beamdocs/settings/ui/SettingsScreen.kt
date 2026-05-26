@@ -182,9 +182,9 @@ fun SettingsScreen(
                     .background(palette.bg),
                 contentPadding = PaddingValues(
                     horizontal = metrics.screenPaddingHorizontal,
-                    vertical = BeamUi.space8
+                    vertical = BeamUi.space16
                 ),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
             ) {
                 item {
                     SettingsProCard(isPro = isPro, onUpgradeClick = onUpgradeClick)
@@ -377,13 +377,13 @@ private fun SettingsProCard(
         border = BorderStroke(1.dp, palette.pro.copy(alpha = 0.2f))
     ) {
         Row(
-            modifier = Modifier.padding(BeamUi.space16),
+            modifier = Modifier.padding(BeamUi.space20),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
             Surface(
-                modifier = Modifier.size(44.dp),
-                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = palette.pro
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -401,7 +401,7 @@ private fun SettingsProCard(
             ) {
                 Text(
                     text = if (isPro) stringResource(R.string.premium_pro) else stringResource(R.string.premium_free),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = palette.pro,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -417,7 +417,7 @@ private fun SettingsProCard(
                 )
                 Text(
                     text = stringResource(R.string.upgrade_to_pro_desc),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = palette.textSub,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -426,7 +426,7 @@ private fun SettingsProCard(
             Surface(
                 shape = RoundedCornerShape(BeamUi.space40),
                 color = palette.pro,
-                modifier = Modifier.heightIn(min = BeamUi.space32)
+                modifier = Modifier.heightIn(min = BeamUi.space40)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
@@ -435,7 +435,7 @@ private fun SettingsProCard(
                 ) {
                     Text(
                         text = stringResource(R.string.upsell_snackbar_action),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelLarge,
                         color = palette.onPro,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -458,17 +458,17 @@ private fun SettingsSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = settingsPalette()
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = palette.primary,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = BeamUi.space4)
+            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space4)
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             color = palette.surface,
             border = BorderStroke(1.dp, palette.borderSoft)
         ) {
@@ -493,16 +493,16 @@ private fun GroupedSettingsRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 60.dp)
+                .heightIn(min = 68.dp)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+                .padding(horizontal = BeamUi.space16, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             val isProIcon = icon == Icons.Default.AutoAwesome
             Surface(
-                modifier = Modifier.size(34.dp),
-                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(42.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = when {
                     danger -> palette.dangerCont
                     isProIcon -> palette.proCont
@@ -518,7 +518,7 @@ private fun GroupedSettingsRow(
                             isProIcon -> palette.pro
                             else -> palette.primary
                         },
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(BeamUi.iconMd)
                     )
                 }
             }
@@ -528,7 +528,7 @@ private fun GroupedSettingsRow(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = palette.text,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -537,9 +537,9 @@ private fun GroupedSettingsRow(
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = palette.textMuted,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -605,10 +605,10 @@ private fun SettingsSmallAction(
         onClick = onClick,
         shape = RoundedCornerShape(BeamUi.space40),
         color = palette.primary,
-        modifier = Modifier.heightIn(min = BeamUi.space32)
+        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
@@ -616,11 +616,11 @@ private fun SettingsSmallAction(
                 imageVector = Icons.Default.Add,
                 contentDescription = null,
                 tint = palette.onPrimary,
-                modifier = Modifier.size(BeamUi.iconSm)
+                modifier = Modifier.size(BeamUi.iconMd)
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelLarge,
                 color = palette.onPrimary,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
