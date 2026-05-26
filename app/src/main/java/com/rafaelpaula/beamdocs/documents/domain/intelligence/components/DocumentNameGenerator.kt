@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,25 +25,15 @@ class DocumentNameGenerator @Inject constructor() {
         val amount = entities.amount?.let { sanitize(it) }
 
         val name = when {
-            confidence.overall >= 0.7f -> {
-                // High confidence: Detailed name
-                val parts = when (type) {
-                    DocumentType.RECEIPT -> listOfNotNull(issuer, typeName, date, amount)
-                    DocumentType.HOUSING_FEES -> listOfNotNull(issuer, typeName, date)
-                    DocumentType.MEDICAL -> listOfNotNull(issuer, typeName, date)
-                    DocumentType.BANK -> listOfNotNull(issuer, documentTitle ?: typeName, date)
-                    else -> listOfNotNull(issuer, typeName, date, number)
-                }
-                parts.joinToString(" ")
-            }
-            confidence.overall >= 0.4f -> {
-                // Medium confidence: Basic name
-                listOfNotNull(issuer, "Document", date).joinToString(" ")
-            }
-            else -> {
-                // Low confidence: Fallback
-                "Document $date"
-            }
+            RecognitionThresholds.isDetected(confidence.overall) ->
+                DocumentNamingPolicy.highConfidenceParts(type, issuer, typeName, documentTitle, date, number, amount)
+                    .joinToString(" ")
+            RecognitionThresholds.isVisible(confidence.overall) ->
+                DocumentNamingPolicy.mediumConfidenceParts(type, issuer, typeName, documentTitle, date)
+                    .joinToString(" ")
+            else ->
+                DocumentNamingPolicy.lowConfidenceParts(documentTitle, date)
+                    .joinToString(" ")
         }
 
         return normalizeName(name).take(72).trim()

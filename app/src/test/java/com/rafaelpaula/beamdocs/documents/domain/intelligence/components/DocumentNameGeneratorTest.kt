@@ -29,7 +29,34 @@ class DocumentNameGeneratorTest {
         val confidence = ConfidenceBreakdown(0.1f, 0f, 0f, 0f, 0f, 0f)
         
         val name = generator.generate(DocumentType.OTHER, entities, confidence, 0L)
-        assertEquals("Document 2026-05-14", name)
+        assertEquals("Scan 2026-05-14", name)
+    }
+
+    @Test
+    fun `should use official form title instead of generic document for medium confidence`() {
+        val entities = DocumentEntities(
+            documentTitle = "Pelnomocnictwo pocztowe",
+            date = "2026-05-26"
+        )
+        val confidence = ConfidenceBreakdown(0.55f, 0.7f, 0f, 0.9f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.OFFICIAL_LETTER, entities, confidence, 0L)
+
+        assertEquals("Pelnomocnictwo pocztowe", name)
+    }
+
+    @Test
+    fun `should omit date from high confidence official form name`() {
+        val entities = DocumentEntities(
+            issuer = "Poczta Polska",
+            documentTitle = "Pelnomocnictwo pocztowe",
+            date = "2026-05-26"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.8f, 0.9f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.OFFICIAL_LETTER, entities, confidence, 0L)
+
+        assertEquals("Poczta Polska Pelnomocnictwo pocztowe", name)
     }
 
     @Test

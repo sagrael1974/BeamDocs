@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceItem
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import javax.inject.Inject
 
 class DocumentTypeClassifier @Inject constructor() {
@@ -89,6 +90,16 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.CONTRACT, EvidenceType.KEYWORD, "agreement", 4.0f, "English agreement mention"),
             WeightedRule(DocumentType.CONTRACT, EvidenceType.KEYWORD, "vertrag", 4.0f, "German contract mention"),
 
+            // Official letters / forms
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.PHRASE, "pelnomocnictwo pocztowe", 7.0f, "Postal authorization form"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "pelnomocnictwo", 5.0f, "Polish authorization mention"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "upowaznienie", 4.0f, "Polish authorization mention"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.ISSUER_MATCH, "big infomonitor", 8.0f, "Debt registry issuer"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.PHRASE, "rejestru dluznikow big", 7.0f, "Debt registry notice"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.PHRASE, "powiadomienie o wpisaniu", 6.0f, "Debt registry notification"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.PHRASE, "dane wierzyciela", 2.0f, "Creditor section"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "wniosek", 2.0f, "Polish form/application mention"),
+
             // Insurance
             WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "ubezpieczenie", 4.0f, "Insurance mention"),
             WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "polisa", 4.0f, "Policy mention"),
@@ -145,11 +156,11 @@ class DocumentTypeClassifier @Inject constructor() {
             }
     }
 
-    fun classify(text: TextCleaner.CleanedText): ClassificationResult {
+    fun classify(text: OcrDocumentText): ClassificationResult {
         val scores = mutableMapOf<DocumentType, Float>()
         val evidence = mutableListOf<EvidenceItem>()
         
-        val lines = text.lines
+        val lines = text.normalizedLines
         val lineCount = lines.size
         
         lines.forEachIndexed { index, line ->
@@ -224,5 +235,21 @@ class DocumentTypeClassifier @Inject constructor() {
             secondBestScore = secondBestScore,
             evidence = evidence
         )
+    }
+
+    fun classify(text: TextCleaner.CleanedText): ClassificationResult {
+        val documentText = OcrDocumentText(
+            rawText = text.rawLines.joinToString("\n"),
+            extractionReady = text.extractionReady,
+            matchingReady = text.matchingReady,
+            lines = text.rawLines.mapIndexed { index, rawLine ->
+                com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine(
+                    raw = rawLine,
+                    normalized = text.lines.getOrElse(index) { rawLine },
+                    lineIndex = index
+                )
+            }
+        )
+        return classify(documentText)
     }
 }

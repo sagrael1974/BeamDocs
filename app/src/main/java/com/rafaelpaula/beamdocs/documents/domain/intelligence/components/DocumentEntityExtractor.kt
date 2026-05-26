@@ -2,11 +2,13 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import javax.inject.Inject
 
 class DocumentEntityExtractor @Inject constructor() {
 
-    fun extract(text: TextCleaner.CleanedText, type: DocumentType): DocumentEntities {
+    fun extract(text: OcrDocumentText, type: DocumentType): DocumentEntities {
         val normalizedText = text.matchingReady
         val casedText = text.extractionReady
         
@@ -19,7 +21,23 @@ class DocumentEntityExtractor @Inject constructor() {
         )
     }
 
-    private fun extractDocumentTitle(type: DocumentType, text: TextCleaner.CleanedText): String? {
+    fun extract(text: TextCleaner.CleanedText, type: DocumentType): DocumentEntities {
+        val documentText = OcrDocumentText(
+            rawText = text.rawLines.joinToString("\n"),
+            extractionReady = text.extractionReady,
+            matchingReady = text.matchingReady,
+            lines = text.rawLines.mapIndexed { index, rawLine ->
+                OcrTextLine(
+                    raw = rawLine,
+                    normalized = text.lines.getOrElse(index) { rawLine },
+                    lineIndex = index
+                )
+            }
+        )
+        return extract(documentText, type)
+    }
+
+    private fun extractDocumentTitle(type: DocumentType, text: OcrDocumentText): String? {
         return when (type) {
             DocumentType.BANK -> when {
                 text.matchingReady.contains("dyspozycja wkladow") &&
@@ -29,12 +47,24 @@ class DocumentEntityExtractor @Inject constructor() {
                     "Dyspozycja wkladow"
                 else -> null
             }
+            DocumentType.OFFICIAL_LETTER -> when {
+                text.matchingReady.contains("rejestru dluznikow big") ||
+                    text.matchingReady.contains("powiadomienie o wpisaniu") ->
+                    "Powiadomienie o wpisaniu do rejestru dluznikow"
+                text.matchingReady.contains("pelnomocnictwo pocztowe") ->
+                    "Pelnomocnictwo pocztowe"
+                text.matchingReady.contains("pelnomocnictwo") ->
+                    "Pelnomocnictwo"
+                text.matchingReady.contains("upowaznienie") ->
+                    "Upowaznienie"
+                else -> null
+            }
             else -> null
         }
     }
 
-    private fun extractDate(text: TextCleaner.CleanedText): String? {
-        text.lines
+    private fun extractDate(text: OcrDocumentText): String? {
+        text.normalizedLines
             .filterNot(::isPersonalDateLine)
             .forEach { line ->
                 findDate(line)?.let { return it }
@@ -102,7 +132,9 @@ class DocumentEntityExtractor @Inject constructor() {
             .firstOrNull { it.length >= 2 && !it.equals("vat", ignoreCase = true) }
     }
 
-    private fun extractIssuer(text: TextCleaner.CleanedText): String? {
+    private fun extractIssuer(text: OcrDocumentText): String? {
+        extractKnownIssuer(text)?.let { return it }
+
         // Look at the first few lines of the original (cased) text
         return text.rawLines
             .filter { it.length in 3..60 }
@@ -113,6 +145,14 @@ class DocumentEntityExtractor @Inject constructor() {
             ?.replace(Regex("(?i)^(seller|vendor|sprzedawca|wystawca|issuer|firma|company|anbieter|aussteller|rechnungsaussteller)\\s*:?\\s*"), "")
             ?.replace(Regex("\\s+"), " ")
             ?.trim()
+    }
+
+    private fun extractKnownIssuer(text: OcrDocumentText): String? {
+        return when {
+            text.matchingReady.contains("big infomonitor") -> "BIG InfoMonitor"
+            text.matchingReady.contains("poczta polska") -> "Poczta Polska"
+            else -> null
+        }
     }
 
     private fun isNoise(line: String): Boolean {

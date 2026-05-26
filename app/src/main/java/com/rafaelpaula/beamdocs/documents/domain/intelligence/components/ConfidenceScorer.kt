@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import javax.inject.Inject
 
 class ConfidenceScorer @Inject constructor() {
@@ -26,8 +27,8 @@ class ConfidenceScorer @Inject constructor() {
             ).coerceIn(0.0f, 1.0f)
         val maxOverallFromType = when {
             typeResult.type == DocumentType.OTHER -> 0.25f
-            typeScore < MIN_POSSIBLE_TYPE_SCORE -> 0.55f
-            typeScore < MIN_CONFIDENT_TYPE_SCORE -> 0.69f
+            typeScore < RecognitionThresholds.MIN_VISIBLE_CONFIDENCE -> 0.55f
+            typeScore < RecognitionThresholds.MIN_DETECTED_CONFIDENCE -> 0.69f
             else -> 1.0f
         }
         val overall = rawOverall.coerceAtMost(maxOverallFromType)
@@ -42,8 +43,4 @@ class ConfidenceScorer @Inject constructor() {
         )
     }
 
-    private companion object {
-        private const val MIN_POSSIBLE_TYPE_SCORE = 0.4f
-        private const val MIN_CONFIDENT_TYPE_SCORE = 0.7f
-    }
 }

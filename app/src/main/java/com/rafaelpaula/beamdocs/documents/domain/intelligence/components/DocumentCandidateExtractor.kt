@@ -1,0 +1,97 @@
+package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
+
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentCandidate
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentCandidateSet
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceItem
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidencePenalty
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import javax.inject.Inject
+
+class DocumentCandidateExtractor @Inject constructor(
+    private val typeClassifier: DocumentTypeClassifier,
+    private val entityExtractor: DocumentEntityExtractor
+) {
+
+    fun extract(text: OcrDocumentText): DocumentCandidateSet {
+        val classification = typeClassifier.classify(text)
+        val positiveEvidenceByType = classification.evidence
+            .filter { it.documentType != null && it.weight > 0f }
+            .groupBy { requireNotNull(it.documentType) }
+
+        val candidateTypes = (positiveEvidenceByType.keys + classification.type)
+            .distinct()
+
+        val rawCandidates = candidateTypes.map { type ->
+            val evidence = positiveEvidenceByType[type].orEmpty()
+            val score = evidence.sumOf { it.weight.toDouble() }.toFloat()
+            val selected = type == classification.type
+
+            DocumentCandidate(
+                type = type,
+                score = if (selected) classification.score else score,
+                confidence = if (selected) classification.confidence else alternateConfidence(score, classification.score),
+                entities = if (type == DocumentType.OTHER && evidence.isEmpty()) {
+                    DocumentEntities()
+                } else {
+                    entityExtractor.extract(text, type)
+                },
+                evidence = evidence,
+                penalties = detectPenalties(type, text, evidence),
+                isSelected = selected
+            )
+        }
+
+        val candidates = rawCandidates.sortedWith(
+            compareByDescending<DocumentCandidate> { it.isSelected }
+                .thenByDescending { it.score }
+                .thenBy { it.type.name }
+        )
+        val selected = candidates.first { it.isSelected }
+
+        return DocumentCandidateSet(
+            selected = selected,
+            candidates = candidates,
+            classification = classification
+        )
+    }
+
+    private fun alternateConfidence(score: Float, selectedScore: Float): Float {
+        if (score <= 0f) return 0.1f
+        val denominator = selectedScore.takeIf { it > 0f } ?: score
+        return (score / denominator)
+            .coerceIn(0.1f, 0.95f)
+    }
+
+    private fun detectPenalties(
+        type: DocumentType,
+        text: OcrDocumentText,
+        evidence: List<EvidenceItem>
+    ): List<EvidencePenalty> {
+        if (type != DocumentType.BANK) return emptyList()
+
+        val penalties = mutableListOf<EvidencePenalty>()
+        if (text.matchingReady.contains("rejestru dluznikow") ||
+            text.matchingReady.contains("powiadomienie o wpisaniu")
+        ) {
+            penalties += EvidencePenalty(
+                type = type,
+                reason = "Bank-like terms appear inside debt registry notice context",
+                weight = -4.0f,
+                text = "rejestru dluznikow"
+            )
+        }
+
+        if (evidence.any { it.text == "bank" } && text.matchingReady.contains("dane wierzyciela")) {
+            penalties += EvidencePenalty(
+                type = type,
+                reason = "Generic bank mention is weaker than creditor section context",
+                weight = -2.0f,
+                text = "dane wierzyciela"
+            )
+        }
+
+        return penalties
+    }
+}

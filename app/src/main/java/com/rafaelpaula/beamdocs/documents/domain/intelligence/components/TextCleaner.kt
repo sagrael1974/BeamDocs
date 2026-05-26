@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import java.text.Normalizer
 import java.util.Locale
 import javax.inject.Inject
@@ -17,20 +19,44 @@ class TextCleaner @Inject constructor() {
     )
 
     fun clean(ocrText: String): CleanedText {
+        val documentText = cleanToDocumentText(ocrText)
+        return documentText.toCleanedText()
+    }
+
+    fun cleanToDocumentText(ocrText: String): OcrDocumentText {
         val rawLines = ocrText.lines()
             .map { it.trim() }
             .filter { it.isNotBlank() }
 
-        val lines = rawLines.map { normalizeAscii(it).lowercase(Locale.US) }
+        val lines = rawLines.mapIndexed { index, rawLine ->
+            OcrTextLine(
+                raw = rawLine,
+                normalized = normalizeAscii(rawLine).lowercase(Locale.US),
+                lineIndex = index
+            )
+        }
 
         val extractionReady = ocrText.replace(Regex("[\\s\\n\\r]+"), " ").trim()
-        
+
         val matchingReady = extractionReady
             .let { normalizeAscii(it) }
             .lowercase(Locale.US)
 
-        return CleanedText(extractionReady, matchingReady, lines, rawLines)
+        return OcrDocumentText(
+            rawText = ocrText,
+            extractionReady = extractionReady,
+            matchingReady = matchingReady,
+            lines = lines
+        )
     }
+
+    fun OcrDocumentText.toCleanedText(): CleanedText =
+        CleanedText(
+            extractionReady = extractionReady,
+            matchingReady = matchingReady,
+            lines = normalizedLines,
+            rawLines = rawLines
+        )
 
     private fun normalizeAscii(value: String): String =
         Normalizer.normalize(value.replace("ł", "l").replace("Ł", "l"), Normalizer.Form.NFD)

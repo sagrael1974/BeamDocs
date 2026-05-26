@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 
 data class AnalysisSummaryUiModel(
@@ -32,9 +33,9 @@ object AnalysisSummaryUi {
         date: String?
     ): AnalysisSummaryUiModel? {
         val safeConfidence = confidence ?: 0f
-        if (safeConfidence < 0.4f) return null
+        if (!RecognitionThresholds.isVisible(safeConfidence)) return null
 
-        val prefixRes = if (safeConfidence >= 0.7f) {
+        val prefixRes = if (RecognitionThresholds.isDetected(safeConfidence)) {
             R.string.analysis_detected_prefix
         } else {
             R.string.analysis_possible_prefix

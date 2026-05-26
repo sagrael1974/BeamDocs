@@ -1,0 +1,9 @@
+case_id,file_name,language,doc_type_expected,category_expected,issuer_expected,date_expected,title_expected,name_must_contain,name_must_not_contain,min_confidence,max_confidence,created_at,quality,source_kind,label_status,privacy_level
+pl_panda_med_001,panda_med_visit.txt,pl,MEDICAL,medical,PANDA MED,2026-05-14,,GRUPA PANDA MED HOLDING|Medical|2026-05-14,SP.|Z O.O.|umowyz,0.70,,1970-01-01,real_ocr,scan,approved,redacted
+pl_bnp_death_001,bnp_death_disposition.txt,pl,BANK,bank,BNP PARIBAS,2026-05-10,Dyspozycja wkladow na wypadek smierci,BNP PARIBAS|Dyspozycja wkladow|wypadek smierci|2026-05-10,DANE|POSIADACZA|85010100000,0.70,,1970-01-01,real_ocr,scan,approved,redacted
+pl_housing_fees_001,housing_fees_notice.txt,pl,HOUSING_FEES,receipt,BIURO OBSLUGI NIERUCHOMOSCI,2026-06-01,,Biuro Obslugi Nieruchomosci|Housing Fees|2026-06-01,Miesieczny|Zimna woda,0.70,,1970-01-01,real_ocr,scan,approved,redacted
+de_invoice_001,de_invoice.txt,de,INVOICE,invoice,Acme GmbH,2026-05-12,,Acme GmbH|Invoice|2026-05-12,,0.70,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+en_insurance_001,en_insurance_policy.txt,en,INSURANCE,other,Northstar Insurance Ltd,2026-04-18,,Northstar Insurance Ltd|Insurance|2026-04-18,,0.70,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+pl_postal_authorization_001,pl_postal_authorization.txt,pl,OFFICIAL_LETTER,other,Poczta Polska,__NONE__,Pelnomocnictwo pocztowe,Poczta Polska|Pelnomocnictwo pocztowe,Document|Letter|2026-05-26,0.70,,2026-05-26,real_ocr,scan,approved,redacted
+pl_debt_registry_001,pl_debt_registry_notice.txt,pl,OFFICIAL_LETTER,other,BIG InfoMonitor,2024-06-07,Powiadomienie o wpisaniu do rejestru dluznikow,BIG InfoMonitor|Powiadomienie o wpisaniu do rejestru dluznikow,DANE WIERZYCIELA|Bank|2024-06-07,0.70,,1970-01-01,real_ocr,scan,approved,redacted
+negative_generic_001,other_with_issuer_date_amount.txt,en,OTHER,other,,,,,Invoice|Receipt|Bank,,0.39,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic

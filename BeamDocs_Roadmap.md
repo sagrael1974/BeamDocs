@@ -77,6 +77,18 @@ project context; use this file as the practical sequencing guide.
   - Major new Document Intelligence features remain frozen, but this quality
     pass is allowed because it improves the reliability of the existing
     advertised OCR/Smart promise.
+- Smart Recognition V1 architecture checkpoint from 2026-05-26:
+  - Active implementation spec lives in Notion:
+    `Smart Recognition V1: lokalna hybrydowa architektura OCR/AI`
+    (`https://www.notion.so/36c14d57d6ef81a8aec6c137d4bb3c4a`).
+  - Direction: keep ML Kit as the local OCR engine, then add a measured
+    local understanding layer: manifest-driven fixtures/benchmarks,
+    candidate extraction with evidence/penalties, shared confidence thresholds,
+    explicit naming policy, and only later a small on-device TFLite/LiteRT
+    classifier as a helper signal.
+  - V1 language scope is PL/DE/EN. The model must run offline, never replace
+    deterministic safeguards, start in shadow mode, and fall back to rules if
+    unavailable or low-confidence.
 - Full app audit checkpoint from 2026-05-24:
   - Multi-agent review covered security, privacy, architecture, UI/UX, product
     quality, QA and release readiness. New Notion cards were added under
@@ -234,6 +246,53 @@ P2 QA scope:
   documents with issuer/date that must not produce aggressive suggestions.
 - Include PL/DE/EN fixtures for the main advertised categories so OCR quality
   and Smart recognition are not accidentally tuned only to Polish documents.
+
+## Smart Recognition V1 - Planned Architecture
+
+Source: Rafael review plus multi-agent architecture review on 2026-05-26.
+Track execution in Notion under `Smart Recognition V1: lokalna hybrydowa
+architektura OCR/AI`.
+
+Principles:
+- Do not add a local model before the quality harness exists. First make
+  current recognition measurable through a manifest-driven fixture benchmark.
+- Do not replace rules with ML. V1 should be a local hybrid:
+  ML Kit OCR -> structured text -> rule/candidate signals -> fusion/confidence
+  -> naming/folder suggestion. A small TFLite/LiteRT model may only add a
+  helper type-classification signal.
+- Preserve privacy: no cloud, no upload of OCR/PDF text, no raw user data in
+  committed fixtures without explicit consent and redaction.
+
+Implementation order:
+1. Add `document_intelligence_manifest.csv` for OCR fixtures with expected type,
+   category, issuer, title, date, name include/exclude checks, confidence
+   bounds, language, quality, source kind, label status and privacy level.
+2. Convert fixture tests to the manifest and keep current approved cases passing
+   before refactoring behavior.
+3. Extract shared `RecognitionThresholds` for hidden / possible / detected
+   states (`<0.40`, `0.40-0.69`, `>=0.70`) so UI, naming and foldering use the
+   same confidence contract.
+4. Extract `DocumentNamingPolicy`: official letters/forms with a recognized
+   title should omit scan dates; invoice/bank/receipt-like documents may keep
+   dates when useful; section labels such as `DANE WIERZYCIELA` must not become
+   titles.
+5. Introduce `OcrDocumentText` as the stable input model, initially wrapping
+   current cleaned OCR text and later carrying ML Kit page/block/line metadata.
+6. Introduce `DocumentCandidateExtractor` and `DocumentUnderstandingEngine`.
+   Candidates should carry type scores, issuer/title/date candidates, evidence
+   and penalties so cases can rank as "a bit bank-like, but strongly official
+   letter" instead of relying on single-pass keyword wins.
+7. Add smart-only benchmark reporting without full OCR text in logs.
+8. Only after the benchmark is stable, add bundled TFLite/LiteRT model assets,
+   shadow-mode inference, fusion scoring, and finally a debug/internal
+   `hybridEnabled` rollout.
+
+Initial quality gates:
+- Approved fixtures pass 100%.
+- Negative/OTHER fixtures produce zero confident Smart suggestions above 0.40.
+- PL/DE/EN each have at least one approved fixture.
+- Suggested names do not contain manifest `must_not_contain` tokens.
+- Smart-only analyzer latency stays fast enough for background OCR work.
 
 ## Full App Audit Backlog - Active Planning
 
