@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.core.ocr
 
+import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
+
 internal object OcrRenderPolicy {
     data class BitmapSize(val width: Int, val height: Int)
 
@@ -17,18 +19,18 @@ internal object OcrRenderPolicy {
         val rawHeight = (safeHeight * scaleByLongEdge).toInt().coerceAtLeast(1)
         val rawPixels = rawWidth.toLong() * rawHeight.toLong()
 
-        if (rawPixels <= MAX_OCR_PIXELS) {
+        if (rawPixels <= PdfProcessingPolicy.MAX_OCR_PIXELS) {
             return BitmapSize(rawWidth, rawHeight)
         }
 
-        val memoryScale = kotlin.math.sqrt(MAX_OCR_PIXELS.toDouble() / rawPixels.toDouble()).toFloat()
+        val memoryScale = kotlin.math.sqrt(PdfProcessingPolicy.MAX_OCR_PIXELS.toDouble() / rawPixels.toDouble()).toFloat()
         return BitmapSize(
             width = (rawWidth * memoryScale).toInt().coerceAtLeast(1),
             height = (rawHeight * memoryScale).toInt().coerceAtLeast(1)
         )
     }
 
-    internal const val MAX_OCR_PIXELS = 5_000_000L
+    internal const val MAX_OCR_PIXELS = PdfProcessingPolicy.MAX_OCR_PIXELS
 
     private const val LOW_RES_PAGE_EDGE = 1_000
     private const val MIN_OCR_LONG_EDGE = 1_800

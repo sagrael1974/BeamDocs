@@ -8,7 +8,9 @@ import android.os.ParcelFileDescriptor
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -31,6 +33,10 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
     override suspend fun extract(pdfPath: String): OcrExtractionResult? = withContext(Dispatchers.IO) {
         val pdfFile = File(pdfPath)
         if (!pdfFile.exists()) return@withContext null
+        if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) {
+            Timber.w("Skipping OCR for oversized PDF file")
+            return@withContext null
+        }
 
         var pfd: ParcelFileDescriptor? = null
         var renderer: PdfRenderer? = null
@@ -41,12 +47,13 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
         try {
             pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
             renderer = PdfRenderer(pfd)
-            if (renderer.pageCount > MAX_OCR_PAGES) {
-                Timber.w("Skipping OCR for oversized PDF: ${renderer.pageCount} pages")
+            if (!PdfProcessingPolicy.isWithinPageLimit(renderer.pageCount)) {
+                Timber.w("Skipping OCR for unsupported PDF page count: ${renderer.pageCount}")
                 return@withContext null
             }
 
             for (i in 0 until renderer.pageCount) {
+                coroutineContext.ensureActive()
                 val page = renderer.openPage(i)
                 try {
                     val size = calculateOcrBitmapSize(page.width, page.height)
@@ -90,6 +97,6 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
         OcrRenderPolicy.calculateBitmapSize(pageWidth, pageHeight)
 
     private companion object {
-        private const val MAX_OCR_PAGES = 30
+        private const val MAX_OCR_PAGES = PdfProcessingPolicy.MAX_PDF_PAGES
     }
 }

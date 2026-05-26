@@ -87,19 +87,22 @@ class PdfFileManager(private val context: Context) {
 
     fun validatePdfFile(
         pdfPath: String,
-        maxBytes: Long = MAX_PDF_FILE_BYTES,
-        maxPages: Int = MAX_PDF_PAGES
+        maxBytes: Long = PdfProcessingPolicy.MAX_PDF_FILE_BYTES,
+        maxPages: Int = PdfProcessingPolicy.MAX_PDF_PAGES
     ): PdfValidationResult {
         val pdfFile = File(pdfPath)
         if (!pdfFile.exists()) return PdfValidationResult.Invalid(PdfValidationError.FileMissing)
-        if (pdfFile.length() > maxBytes) return PdfValidationResult.Invalid(PdfValidationError.TooLarge)
+        if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length()) || pdfFile.length() > maxBytes) {
+            return PdfValidationResult.Invalid(PdfValidationError.TooLarge)
+        }
 
         return try {
             ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                 PdfRenderer(pfd).use { renderer ->
                     when {
                         renderer.pageCount <= 0 -> PdfValidationResult.Invalid(PdfValidationError.Empty)
-                        renderer.pageCount > maxPages -> PdfValidationResult.Invalid(PdfValidationError.TooManyPages)
+                        !PdfProcessingPolicy.isWithinPageLimit(renderer.pageCount) ||
+                            renderer.pageCount > maxPages -> PdfValidationResult.Invalid(PdfValidationError.TooManyPages)
                         else -> PdfValidationResult.Valid(
                             pageCount = renderer.pageCount,
                             sizeBytes = pdfFile.length()
@@ -197,7 +200,7 @@ class PdfFileManager(private val context: Context) {
     }
 
     companion object {
-        const val MAX_PDF_PAGES = 30
-        const val MAX_PDF_FILE_BYTES = 50L * 1024L * 1024L
+        const val MAX_PDF_PAGES = PdfProcessingPolicy.MAX_PDF_PAGES
+        const val MAX_PDF_FILE_BYTES = PdfProcessingPolicy.MAX_PDF_FILE_BYTES
     }
 }

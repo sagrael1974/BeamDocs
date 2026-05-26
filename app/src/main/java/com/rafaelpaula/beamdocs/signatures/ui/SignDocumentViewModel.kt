@@ -134,6 +134,11 @@ class SignDocumentViewModel @Inject constructor(
                     _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
                     return@launch
                 }
+                SignedPdfOutcome.TooLarge -> {
+                    _uiState.value = _uiState.value.copy(isSaving = false)
+                    _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.error_pdf_too_large)))
+                    return@launch
+                }
                 SignedPdfOutcome.TooManyPages -> {
                     _uiState.value = _uiState.value.copy(isSaving = false)
                     _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.error_pdf_too_many_pages)))
