@@ -1,9 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 @Immutable
 internal data class PostScanPalette(
@@ -27,7 +28,8 @@ internal data class PostScanPalette(
 
 @Composable
 internal fun postScanPalette(): PostScanPalette {
-    return if (isSystemInDarkTheme()) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (isDark) {
         PostScanPalette(
             bg = Color(0xFF0B1117),
             surface = Color(0xFF161B22),

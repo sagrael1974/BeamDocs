@@ -1,9 +1,10 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 @Immutable
 internal data class SettingsPalette(
@@ -26,7 +27,8 @@ internal data class SettingsPalette(
 
 @Composable
 internal fun settingsPalette(): SettingsPalette {
-    return if (isSystemInDarkTheme()) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (isDark) {
         SettingsPalette(
             bg = Color(0xFF0B1117),
             surface = Color(0xFF161B22),
