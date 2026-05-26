@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -275,7 +277,9 @@ private fun DetailActionStrip(
 ) {
     val palette = postScanPalette()
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
     ) {
         DetailActionItem(
@@ -283,21 +287,21 @@ private fun DetailActionStrip(
             icon = Icons.Default.Share,
             palette = palette,
             onClick = onShare,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).fillMaxHeight()
         )
         DetailActionItem(
             label = stringResource(R.string.detail_action_rename_short),
             icon = Icons.Default.Edit,
             palette = palette,
             onClick = onRename,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).fillMaxHeight()
         )
         DetailActionItem(
             label = stringResource(R.string.detail_action_move_short),
             icon = Icons.AutoMirrored.Filled.DriveFileMove,
             palette = palette,
             onClick = onMove,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).fillMaxHeight()
         )
     }
 }
