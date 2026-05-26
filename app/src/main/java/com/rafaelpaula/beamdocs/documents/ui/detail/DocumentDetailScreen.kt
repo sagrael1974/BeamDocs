@@ -301,7 +301,6 @@ fun DocumentDetailScreen(
                     folders = folders,
                     onOpenPdf = { onAction(DocumentDetailAction.OpenPdfClick) },
                     onShare = { onAction(DocumentDetailAction.ShareClick) },
-                    onSign = { onAction(DocumentDetailAction.SignClick) },
                     onRename = { showRenameDialog = true },
                     onMove = { showMoveDialog = true },
                     onDelete = { showDeleteDialog = true },

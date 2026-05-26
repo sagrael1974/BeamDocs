@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
@@ -45,7 +44,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -91,7 +89,6 @@ internal fun DetailContent(
     folders: List<FolderItem>,
     onOpenPdf: () -> Unit,
     onShare: () -> Unit,
-    onSign: () -> Unit,
     onRename: () -> Unit,
     onMove: () -> Unit,
     onDelete: () -> Unit,
@@ -123,8 +120,7 @@ internal fun DetailContent(
                 DetailPreviewSection(
                     document = document,
                     palette = palette,
-                    onOpenPdf = onOpenPdf,
-                    onSign = onSign
+                    onOpenPdf = onOpenPdf
                 )
 
                 DetailActionStrip(
@@ -193,10 +189,8 @@ internal fun DetailContent(
 private fun DetailPreviewSection(
     document: DocumentDetailUiModel,
     palette: PostScanPalette,
-    onOpenPdf: () -> Unit,
-    onSign: () -> Unit
+    onOpenPdf: () -> Unit
 ) {
-    val shouldSign = document.requiresSignature && !document.isSignedCopy
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
@@ -219,9 +213,6 @@ private fun DetailPreviewSection(
         DetailPreviewHero(
             document = document,
             palette = palette,
-            primaryLabel = stringResource(if (shouldSign) R.string.sign_document_action else R.string.open_pdf),
-            primaryIcon = if (shouldSign) Icons.Default.Draw else Icons.AutoMirrored.Filled.OpenInNew,
-            onPrimary = if (shouldSign) onSign else onOpenPdf,
             onOpenPdf = onOpenPdf
         )
         DetailMetaChips(document = document, palette = palette)
@@ -232,9 +223,6 @@ private fun DetailPreviewSection(
 private fun DetailPreviewHero(
     document: DocumentDetailUiModel,
     palette: PostScanPalette,
-    primaryLabel: String,
-    primaryIcon: ImageVector,
-    onPrimary: () -> Unit,
     onOpenPdf: () -> Unit
 ) {
     Box(
@@ -280,28 +268,6 @@ private fun DetailPreviewHero(
                     modifier = Modifier.size(BeamUi.iconSm)
                 )
             }
-        }
-
-        Button(
-            onClick = onPrimary,
-            shape = RoundedCornerShape(BeamRadius.pill),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = BeamUi.space12)
-                .height(BeamUi.space40)
-        ) {
-            Icon(
-                imageVector = primaryIcon,
-                contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
-            Spacer(Modifier.width(BeamUi.space8))
-            Text(
-                text = primaryLabel,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
