@@ -118,6 +118,12 @@ project context; use this file as the practical sequencing guide.
   `agreement` while final behavior remains deterministic. The model contract is
   fixed to TFLite/LiteRT CPU at `models/document_type_v1.tflite`, with `.tflite`
   asset compression disabled for future packaging.
+- Smart benchmark quality gates + dataset expansion is implemented locally:
+  the manifest now has 25 approved fixtures across PL/DE/EN, including three
+  degraded OCR cases and negative OTHER cases. The benchmark enforces minimum
+  fixture count, per-language coverage, degraded coverage, zero visible OTHER
+  false positives and no high-confidence failed cases before any model work is
+  trusted.
 - OCR P0 first guardrails committed in `7dbc73c`:
   `OcrRenderPolicy` now owns OCR bitmap sizing with unit coverage, and repository
   tests protect the OCR status/analysis contract so non-`DONE` states clear
@@ -353,11 +359,14 @@ Implementation order:
 9. Done locally: added the shadow model boundary and rules-vs-model benchmark
    columns. The default model classifier returns no signal until a real local
    asset exists.
-10. Next: train or source a small redacted-fixture-compatible local
+10. Done locally: expanded benchmark fixtures to 25 and added quality gates for
+   per-language coverage, degraded OCR, OTHER false-visible protection and
+   high-confidence failures.
+11. Next: train or source a small redacted-fixture-compatible local
    TFLite/LiteRT document-type classifier, add it at
    `models/document_type_v1.tflite`, and keep it in shadow mode until benchmark
    data proves an improvement.
-11. Later only after shadow benchmark gains are proven: add fusion scoring and
+12. Later only after shadow benchmark gains are proven: add fusion scoring and
    finally a debug/internal `hybridEnabled` rollout.
 
 Initial quality gates:

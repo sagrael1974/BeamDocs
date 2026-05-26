@@ -9,3 +9,18 @@ pl_debt_registry_001,pl_debt_registry_notice.txt,pl,OFFICIAL_LETTER,other,BIG In
 de_ing_bank_foreign_data_001,de_ing_bank_foreign_data.txt,de,BANK,bank,ING,2023-11-06,,ING|Bank|2023-11-06,DiRo|Fronkfurt|orn,0.40,,2026-05-26,real_ocr,scan,approved,redacted
 en_ing_fatca_crs_001,en_ing_fatca_crs_self_certification.txt,en,TAX,tax,ING,__NONE__,FATCA CRS Self-certification,ING|FATCA CRS|Self-certification,GBFCFE403|erted,0.70,,2026-05-26,real_ocr,scan,approved,redacted
 negative_generic_001,other_with_issuer_date_amount.txt,en,OTHER,other,,,,,Invoice|Receipt|Bank,,0.39,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+en_invoice_degraded_001,en_invoice_degraded.txt,en,INVOICE,invoice,Harbor Office Supplies Ltd,2026-02-03,,Harbor Office Supplies Ltd|Invoice|2026-02-03,Document,0.40,,1970-01-01,degraded_ocr,manual_fixture,approved,synthetic
+pl_receipt_degraded_001,pl_receipt_degraded.txt,pl,RECEIPT,receipt,SKLEP OSIEDLOWY RONDO,2026-03-04,,SKLEP OSIEDLOWY RONDO|Receipt|2026-03-04,Document,0.40,,1970-01-01,degraded_ocr,manual_fixture,approved,synthetic
+de_tax_notice_001,de_tax_notice.txt,de,TAX,tax,Finanzamt Berlin Mitte,2026-04-22,,Finanzamt Berlin Mitte|Tax|2026-04-22,Document,0.70,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+en_contract_service_001,en_contract_service_agreement.txt,en,CONTRACT,contract,,2026-04-01,,Contract|2026-04-01,Document,0.40,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+pl_contract_rental_001,pl_contract_rental.txt,pl,CONTRACT,contract,,2026-02-12,,Contract|2026-02-12,Document,0.40,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+de_insurance_degraded_001,de_insurance_policy_degraded.txt,de,INSURANCE,other,SicherHaus Versicherung AG,2026-01-18,,SicherHaus Versicherung AG|Insurance|2026-01-18,Document,0.40,,1970-01-01,degraded_ocr,manual_fixture,approved,synthetic
+en_bank_statement_001,en_bank_statement.txt,en,BANK,bank,River Bank,2026-03-31,,River Bank|Bank|2026-03-31,Document,0.70,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+de_receipt_001,de_receipt.txt,de,RECEIPT,receipt,Markt Nord GmbH,2026-05-09,,Markt Nord GmbH|Receipt|2026-05-09,Document,0.40,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+pl_tax_notice_001,pl_tax_notice.txt,pl,TAX,tax,Urzad Skarbowy Warszawa,2026-03-15,,Urzad Skarbowy Warszawa|Tax|2026-03-15,Document,0.70,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+en_note_001,en_note.txt,en,NOTE,note,,2026-05-02,,Note|2026-05-02,Document,0.40,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+pl_car_service_001,pl_car_service.txt,pl,CAR,other,,2026-02-20,,Car|2026-02-20,Document,0.40,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+pl_work_certificate_001,pl_work_certificate.txt,pl,WORK,other,,2026-01-30,,Work|2026-01-30,Document,0.40,,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+negative_bank_word_001,negative_bank_word_letter.txt,en,OTHER,other,,,,,Bank|Invoice|Receipt,,0.39,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+negative_invoice_word_001,negative_invoice_word_note.txt,en,OTHER,other,,,,,Invoice|Bank|Receipt,,0.39,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic
+de_negative_other_001,de_other_amount_date.txt,de,OTHER,other,,,,,Invoice|Receipt|Bank,,0.39,1970-01-01,synthetic_ocr,manual_fixture,approved,synthetic

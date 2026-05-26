@@ -248,6 +248,24 @@ Smart shadow-model boundary - 2026-05-26:
 - Gradle is configured not to compress `.tflite` assets, preparing the APK
   packaging path for a later real local model.
 
+Smart benchmark quality gates + dataset expansion - 2026-05-26:
+- Expanded the manifest-driven Smart Recognition dataset from 10 to 25 approved
+  fixtures. The new cases add PL/DE/EN synthetic and degraded OCR coverage for
+  invoices, receipts, tax notices, contracts, insurance, bank statements, notes,
+  car/work documents and negative OTHER cases with tempting words such as
+  `bank` or `invoice`.
+- `DocumentIntelligenceBenchmarkTest` now enforces quality gates in addition to
+  per-case assertions: at least 25 fixtures, at least five cases per PL/DE/EN,
+  at least three degraded OCR cases, zero visible OTHER false positives and no
+  high-confidence failed cases.
+- Current benchmark baseline: 25/25 approved fixtures pass; language coverage is
+  PL=10, DE=6, EN=9; degraded OCR coverage is 3; OTHER false-visible count is
+  0. Medium-confidence cases are reported explicitly for later model
+  comparison.
+- This remains pre-model work. The default model classifier still emits no
+  signal, so the report shows `modelType=none` / `agreement=NO_SIGNAL` until a
+  real local model asset exists.
+
 OCR P0 first guardrails - 2026-05-26:
 - Commit `7dbc73c` (`Start OCR P0 quality guardrails`) started the OCR Quality
   Pass with testable guardrails rather than broad behavior changes.
