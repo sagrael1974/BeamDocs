@@ -31,6 +31,7 @@ project context; use this file as the practical sequencing guide.
   correctness, PostScanReview action hierarchy, Detail primary-action
   hierarchy, Signature first-time flow, and Settings trust/privacy ordering.
 - Recent commits:
+  - `9cac9d7` - `Improve OCR worker reliability and observation`
   - `7dbc73c` - `Start OCR P0 quality guardrails`
   - `4763648` - `Add Smart Recognition V1 foundation`
   - `db75dbb` - `Update project memory after reliability pass`
@@ -247,6 +248,10 @@ Implemented P0 baseline:
   sizing and max-pixel memory guard.
 - `OcrManager` delegates sizing to that policy; current behavior is measured
   and test-protected before further ML Kit preprocessing changes.
+- `OcrImagePreprocessor` now owns OCR bitmap cleanup after PDF render: white
+  background, row-by-row grayscale conversion, robust histogram tone mapping and
+  conservative contrast. The pure tone-mapping behavior is covered by
+  `OcrImagePreprocessorTest`.
 - `DocumentsRepositoryImplTest` now protects status/analysis consistency:
   non-`DONE` status updates clear `category`, `suggestedName` and all
   `analysis*` fields; partial OCR failures can keep readable text without stale
@@ -262,8 +267,9 @@ Next P0 steps:
    PostScanReview / Detail away from `delay(1500)` polling. `DocumentDetailViewModel`
    now observes a single document Flow and receives OCR/status/Smart updates
    from Room.
-3. After status/retry/observation coverage is in place, tune preprocessing or render targets
-   with fixtures/benchmarks instead of changing constants by feel.
+3. In progress: preprocessing/render tuning now has a focused preprocessor and
+   targeted OCR unit tests. Next, run full compile/tests, then decide whether to
+   add device/manual OCR checks or partial-failure UX before further constants.
 
 P1 scope:
 - Keep structured ML Kit line/block information in a runtime model and use it
@@ -1079,10 +1085,11 @@ Commercial polish:
 5. Done: P2 Home search + quick filters polish.
 6. Done: P3 primary Scan direct-to-ML-Kit + secondary PDF import.
 7. Continue OCR Quality Pass P0 because OCR/Smart recognition is advertised
-   value. First guardrails are committed and worker status/retry logic is now
-   covered locally; Flow-based Review/Detail observation is now implemented
-   locally. Next OCR slice should focus on measured preprocessing/render tuning
-   or partial-failure UX.
+   value. First guardrails are committed, worker status/retry logic is covered,
+   Flow-based Review/Detail observation is committed, and the preprocessing
+   slice has started with a focused `OcrImagePreprocessor`. Next OCR work should
+   verify this slice fully, then move to device/manual OCR checks or
+   partial-failure UX.
 8. Continue Smart Recognition V1 with `DocumentUnderstandingEngine` and
    benchmark reporting before adding any bundled model.
 9. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections, using

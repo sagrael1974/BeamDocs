@@ -249,6 +249,20 @@ OCR P0 Flow observation slice - 2026-05-26:
 - Next OCR P0 step: tune actual OCR preprocessing/render behavior with fixtures
   and device/manual checks, or add richer partial-failure UX if needed.
 
+OCR P0 preprocessing slice - 2026-05-26:
+- Extracted `OcrImagePreprocessor` from `OcrManager` so OCR bitmap cleanup is a
+  focused, testable component instead of private manager code.
+- OCR preprocessing still stays local and memory-bounded: pages are rendered on
+  a white background, then processed row-by-row with grayscale conversion,
+  robust histogram tone mapping and conservative contrast. The intent is to
+  help ML Kit with gray/low-contrast document photos without introducing a
+  second OCR engine or logging raw document text.
+- Added `OcrImagePreprocessorTest` for histogram percentile selection, blank /
+  nearly-flat page protection and low-contrast gray range mapping.
+- Verification so far:
+  targeted `:app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.core.ocr.*"`
+  passed. Run compile and full unit tests before committing this slice.
+
 Full app audit decision - 2026-05-24:
 - Rafael asked for a full multi-agent app review across security, privacy,
   design, architecture, reliability, product and QA. The operational findings

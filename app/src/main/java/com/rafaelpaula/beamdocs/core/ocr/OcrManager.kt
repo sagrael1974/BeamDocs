@@ -54,7 +54,7 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                     Canvas(bitmap).drawColor(Color.WHITE)
                     try {
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                        preprocessForTextRecognition(bitmap)
+                        OcrImagePreprocessor.preprocess(bitmap)
 
                         val image = InputImage.fromBitmap(bitmap, 0)
                         val result = recognizer.process(image).await()
@@ -89,36 +89,7 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
     internal fun calculateOcrBitmapSize(pageWidth: Int, pageHeight: Int): OcrRenderPolicy.BitmapSize =
         OcrRenderPolicy.calculateBitmapSize(pageWidth, pageHeight)
 
-    private fun preprocessForTextRecognition(bitmap: Bitmap) {
-        val width = bitmap.width
-        val height = bitmap.height
-        val row = IntArray(width)
-
-        for (y in 0 until height) {
-            bitmap.getPixels(row, 0, width, 0, y, width, 1)
-            for (x in 0 until width) {
-                val pixel = row[x]
-                val alpha = Color.alpha(pixel)
-                val gray = (
-                    Color.red(pixel) * RED_LUMA +
-                        Color.green(pixel) * GREEN_LUMA +
-                        Color.blue(pixel) * BLUE_LUMA
-                    ).toInt()
-                val contrasted = (((gray - MID_GRAY) * OCR_CONTRAST) + MID_GRAY)
-                    .toInt()
-                    .coerceIn(0, 255)
-                row[x] = Color.argb(alpha, contrasted, contrasted, contrasted)
-            }
-            bitmap.setPixels(row, 0, width, 0, y, width, 1)
-        }
-    }
-
     private companion object {
         private const val MAX_OCR_PAGES = 30
-        private const val MID_GRAY = 128
-        private const val OCR_CONTRAST = 1.18f
-        private const val RED_LUMA = 0.299f
-        private const val GREEN_LUMA = 0.587f
-        private const val BLUE_LUMA = 0.114f
     }
 }
