@@ -124,6 +124,10 @@ project context; use this file as the practical sequencing guide.
   fixture count, per-language coverage, degraded coverage, zero visible OTHER
   false positives and no high-confidence failed cases before any model work is
   trusted.
+- Smart benchmark latency/report polish is implemented locally: the benchmark
+  reports confidence-band counts, model-agreement counts and latency
+  min/median/p95/max, and gates Smart-only pipeline p95 at <=25 ms. Current
+  local targeted baseline is 25/25 passing with p95 around 3.85 ms.
 - OCR P0 first guardrails committed in `7dbc73c`:
   `OcrRenderPolicy` now owns OCR bitmap sizing with unit coverage, and repository
   tests protect the OCR status/analysis contract so non-`DONE` states clear
@@ -366,7 +370,9 @@ Implementation order:
    TFLite/LiteRT document-type classifier, add it at
    `models/document_type_v1.tflite`, and keep it in shadow mode until benchmark
    data proves an improvement.
-12. Later only after shadow benchmark gains are proven: add fusion scoring and
+12. Done locally: added latency/report polish to the Smart benchmark and a p95
+   latency gate for the local Smart-only pipeline.
+13. Later only after shadow benchmark gains are proven: add fusion scoring and
    finally a debug/internal `hybridEnabled` rollout.
 
 Initial quality gates:

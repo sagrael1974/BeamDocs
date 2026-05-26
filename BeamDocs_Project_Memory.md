@@ -266,6 +266,19 @@ Smart benchmark quality gates + dataset expansion - 2026-05-26:
   signal, so the report shows `modelType=none` / `agreement=NO_SIGNAL` until a
   real local model asset exists.
 
+Smart benchmark latency/report polish - 2026-05-26:
+- `DocumentIntelligenceBenchmarkTest` now measures Smart pipeline latency per
+  fixture from text cleaning through candidate extraction, optional model signal
+  and understanding fusion. Fixture classpath I/O is excluded from the timing.
+- The report now includes confidence-band counts, model-agreement counts,
+  latency min/median/p95/max and per-row latency.
+- Quality gates now enforce `p95LatencyMs <= 25.0` in addition to fixture
+  coverage, language coverage, degraded OCR coverage, OTHER false-visible
+  protection and high-confidence failure protection.
+- Current targeted benchmark baseline: 25/25 passing, confidence bands
+  LOW=4 / MEDIUM=7 / HIGH=14, model agreement `NO_SIGNAL=25`, and latency
+  p95 around 3.85 ms on the local JVM run.
+
 OCR P0 first guardrails - 2026-05-26:
 - Commit `7dbc73c` (`Start OCR P0 quality guardrails`) started the OCR Quality
   Pass with testable guardrails rather than broad behavior changes.

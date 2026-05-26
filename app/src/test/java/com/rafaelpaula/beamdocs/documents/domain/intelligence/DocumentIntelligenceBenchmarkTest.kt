@@ -27,9 +27,9 @@ class DocumentIntelligenceBenchmarkTest {
     fun `should report smart recognition benchmark from manifest`() {
         val cases = DocumentIntelligenceManifest.readApproved(javaClass)
         val rows = cases.map { case ->
-            val text = textCleaner.cleanToDocumentText(
-                DocumentIntelligenceManifest.readFixture(javaClass, case.fileName)
-            )
+            val fixtureText = DocumentIntelligenceManifest.readFixture(javaClass, case.fileName)
+            val startedAtNanos = System.nanoTime()
+            val text = textCleaner.cleanToDocumentText(fixtureText)
             val candidateSet = candidateExtractor.extract(text)
             val modelSignal = modelClassifier.classify(text, candidateSet)
             val understanding = understandingEngine.understand(
@@ -37,7 +37,8 @@ class DocumentIntelligenceBenchmarkTest {
                 createdAtMillis = case.createdAtMillis,
                 modelSignal = modelSignal
             )
-            BenchmarkRow.from(case, candidateSet, understanding)
+            val elapsedMillis = nanosToMillis(System.nanoTime() - startedAtNanos)
+            BenchmarkRow.from(case, candidateSet, understanding, elapsedMillis)
         }
 
         val passed = rows.count { it.passed }
@@ -71,7 +72,8 @@ class DocumentIntelligenceBenchmarkTest {
         val confidenceBand: ConfidenceBand,
         val missingNameIncludes: List<String>,
         val forbiddenNameHits: List<String>,
-        val confidenceBoundsPassed: Boolean
+        val confidenceBoundsPassed: Boolean,
+        val elapsedMillis: Double
     ) {
         val nameIncludesPassed: Boolean = missingNameIncludes.isEmpty()
         val nameExcludesPassed: Boolean = forbiddenNameHits.isEmpty()
@@ -91,7 +93,8 @@ class DocumentIntelligenceBenchmarkTest {
             fun from(
                 case: DocumentIntelligenceManifestCase,
                 candidateSet: DocumentCandidateSet,
-                understanding: DocumentUnderstandingResult
+                understanding: DocumentUnderstandingResult,
+                elapsedMillis: Double
             ): BenchmarkRow {
                 val result = understanding.analysis
                 val modelSignal = understanding.modelSignal
@@ -115,7 +118,8 @@ class DocumentIntelligenceBenchmarkTest {
                     forbiddenNameHits = case.nameMustNotContain.filter { part ->
                         normalizedName.contains(normalizeForMatch(part))
                     },
-                    confidenceBoundsPassed = case.confidenceBoundsContain(result.confidence.overall)
+                    confidenceBoundsPassed = case.confidenceBoundsContain(result.confidence.overall),
+                    elapsedMillis = elapsedMillis
                 )
             }
         }
@@ -136,6 +140,9 @@ class DocumentIntelligenceBenchmarkTest {
             appendLine("fixtures=${rows.size} passed=${rows.count { it.passed }} failed=${rows.count { !it.passed }}")
             appendLine("by_language=${rows.groupingBy { it.language }.eachCount().toSortedMap()}")
             appendLine("by_quality=${rows.groupingBy { it.quality }.eachCount().toSortedMap()}")
+            appendLine("by_confidence=${rows.groupingBy { it.confidenceBand }.eachCount().toSortedMap()}")
+            appendLine("model_agreement=${rows.groupingBy { it.modelAgreement }.eachCount().toSortedMap()}")
+            appendLine("latency=${LatencyStats.from(rows).summary()}")
             appendLine("quality_gates=${qualityGates.summary()}")
             appendLine("medium_confidence=${mediumConfidence.map { it.caseId }}")
             rows.forEach { row ->
@@ -153,6 +160,7 @@ class DocumentIntelligenceBenchmarkTest {
                         "missing=${row.missingNameIncludes}",
                         "forbidden=${row.forbiddenNameHits}",
                         "confidenceBounds=${row.confidenceBoundsPassed}",
+                        "latencyMs=${"%.2f".format(row.elapsedMillis)}",
                         "passed=${row.passed}"
                     ).joinToString(" | ")
                 )
@@ -166,7 +174,8 @@ class DocumentIntelligenceBenchmarkTest {
         val degradedCount: Int,
         val otherFalseVisible: List<String>,
         val confidentFailures: List<String>,
-        val modelDisagreements: List<String>
+        val modelDisagreements: List<String>,
+        val p95LatencyMillis: Double
     ) {
         val passed: Boolean =
             fixtureCount >= MIN_FIXTURE_COUNT &&
@@ -175,12 +184,14 @@ class DocumentIntelligenceBenchmarkTest {
                 languageCounts.getOrDefault("en", 0) >= MIN_CASES_PER_LANGUAGE &&
                 degradedCount >= MIN_DEGRADED_CASES &&
                 otherFalseVisible.isEmpty() &&
-                confidentFailures.isEmpty()
+                confidentFailures.isEmpty() &&
+                p95LatencyMillis <= MAX_P95_LATENCY_MILLIS
 
         fun summary(): String =
             "fixtures=$fixtureCount/$MIN_FIXTURE_COUNT " +
                 "languages=$languageCounts minPerLanguage=$MIN_CASES_PER_LANGUAGE " +
                 "degraded=$degradedCount/$MIN_DEGRADED_CASES " +
+                "p95LatencyMs=${"%.2f".format(p95LatencyMillis)}/$MAX_P95_LATENCY_MILLIS " +
                 "otherFalseVisible=$otherFalseVisible " +
                 "confidentFailures=$confidentFailures " +
                 "modelDisagreements=$modelDisagreements"
@@ -201,8 +212,40 @@ class DocumentIntelligenceBenchmarkTest {
                         .map { it.caseId },
                     modelDisagreements = rows
                         .filter { it.modelAgreement == ModelAgreement.DISAGREES }
-                        .map { it.caseId }
+                        .map { it.caseId },
+                    p95LatencyMillis = LatencyStats.from(rows).p95Millis
                 )
+        }
+    }
+
+    private data class LatencyStats(
+        val minMillis: Double,
+        val medianMillis: Double,
+        val p95Millis: Double,
+        val maxMillis: Double
+    ) {
+        fun summary(): String =
+            "min=${"%.2f".format(minMillis)}ms " +
+                "median=${"%.2f".format(medianMillis)}ms " +
+                "p95=${"%.2f".format(p95Millis)}ms " +
+                "max=${"%.2f".format(maxMillis)}ms"
+
+        companion object {
+            fun from(rows: List<BenchmarkRow>): LatencyStats {
+                val sorted = rows.map { it.elapsedMillis }.sorted()
+                if (sorted.isEmpty()) return LatencyStats(0.0, 0.0, 0.0, 0.0)
+                return LatencyStats(
+                    minMillis = sorted.first(),
+                    medianMillis = percentile(sorted, 0.50),
+                    p95Millis = percentile(sorted, 0.95),
+                    maxMillis = sorted.last()
+                )
+            }
+
+            private fun percentile(sorted: List<Double>, percentile: Double): Double {
+                val index = ((sorted.size - 1) * percentile).toInt().coerceIn(sorted.indices)
+                return sorted[index]
+            }
         }
     }
 
@@ -240,6 +283,9 @@ class DocumentIntelligenceBenchmarkTest {
         private const val MIN_FIXTURE_COUNT = 25
         private const val MIN_CASES_PER_LANGUAGE = 5
         private const val MIN_DEGRADED_CASES = 3
+        private const val MAX_P95_LATENCY_MILLIS = 25.0
+
+        private fun nanosToMillis(nanos: Long): Double = nanos / 1_000_000.0
 
         fun normalizeForMatch(text: String): String {
             return java.text.Normalizer.normalize(text.lowercase(), java.text.Normalizer.Form.NFD)
