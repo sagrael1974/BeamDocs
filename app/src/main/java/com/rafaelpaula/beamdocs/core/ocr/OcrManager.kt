@@ -95,32 +95,8 @@ class OcrManager @Inject constructor() {
         }
     }
 
-    internal data class BitmapSize(val width: Int, val height: Int)
-
-    internal fun calculateOcrBitmapSize(pageWidth: Int, pageHeight: Int): BitmapSize {
-        val safeWidth = pageWidth.coerceAtLeast(1)
-        val safeHeight = pageHeight.coerceAtLeast(1)
-        val longEdge = maxOf(safeWidth, safeHeight)
-        val targetLongEdge = if (longEdge < LOW_RES_PAGE_EDGE) {
-            MIN_OCR_LONG_EDGE
-        } else {
-            TARGET_OCR_LONG_EDGE
-        }
-        val scaleByLongEdge = targetLongEdge.toFloat() / longEdge
-        val rawWidth = (safeWidth * scaleByLongEdge).toInt().coerceAtLeast(1)
-        val rawHeight = (safeHeight * scaleByLongEdge).toInt().coerceAtLeast(1)
-        val rawPixels = rawWidth.toLong() * rawHeight.toLong()
-
-        if (rawPixels <= MAX_OCR_PIXELS) {
-            return BitmapSize(rawWidth, rawHeight)
-        }
-
-        val memoryScale = kotlin.math.sqrt(MAX_OCR_PIXELS.toDouble() / rawPixels.toDouble()).toFloat()
-        return BitmapSize(
-            width = (rawWidth * memoryScale).toInt().coerceAtLeast(1),
-            height = (rawHeight * memoryScale).toInt().coerceAtLeast(1)
-        )
-    }
+    internal fun calculateOcrBitmapSize(pageWidth: Int, pageHeight: Int): OcrRenderPolicy.BitmapSize =
+        OcrRenderPolicy.calculateBitmapSize(pageWidth, pageHeight)
 
     private fun preprocessForTextRecognition(bitmap: Bitmap) {
         val width = bitmap.width
@@ -147,10 +123,6 @@ class OcrManager @Inject constructor() {
     }
 
     private companion object {
-        private const val LOW_RES_PAGE_EDGE = 1_000
-        private const val MIN_OCR_LONG_EDGE = 1_800
-        private const val TARGET_OCR_LONG_EDGE = 2_200
-        private const val MAX_OCR_PIXELS = 5_000_000L
         private const val MAX_OCR_PAGES = 30
         private const val MID_GRAY = 128
         private const val OCR_CONTRAST = 1.18f

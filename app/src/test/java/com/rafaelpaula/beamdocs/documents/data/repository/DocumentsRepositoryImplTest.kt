@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -117,4 +118,86 @@ class DocumentsRepositoryImplTest {
         verify(dao).deleteById(10L)
         org.junit.Assert.assertEquals(listOf(10L), deletedIds)
     }
+
+    @Test
+    fun `updateOcrStatus clears smart metadata when status is not done`() = runTest {
+        val entity = recognizedEntity()
+        whenever(dao.getById(entity.id)).thenReturn(entity)
+
+        repository.updateOcrStatus(entity.id, null, OcrStatus.PENDING)
+
+        verify(dao).update(argThat {
+            id == entity.id &&
+                extractedText == null &&
+                ocrStatus == OcrStatus.PENDING &&
+                category == null &&
+                suggestedName == null &&
+                analysisType == null &&
+                analysisIssuer == null &&
+                analysisDate == null &&
+                analysisConfidence == null
+        })
+    }
+
+    @Test
+    fun `updateOcrStatus keeps partial text but clears smart metadata on failure`() = runTest {
+        val entity = recognizedEntity()
+        whenever(dao.getById(entity.id)).thenReturn(entity)
+
+        repository.updateOcrStatus(entity.id, "partial readable text", OcrStatus.FAILED)
+
+        verify(dao).update(argThat {
+            id == entity.id &&
+                extractedText == "partial readable text" &&
+                ocrStatus == OcrStatus.FAILED &&
+                category == null &&
+                suggestedName == null &&
+                analysisType == null &&
+                analysisIssuer == null &&
+                analysisDate == null &&
+                analysisConfidence == null
+        })
+    }
+
+    @Test
+    fun `updateOcrSuccessWithAnalysis delegates atomic done state to dao`() = runTest {
+        repository.updateOcrSuccessWithAnalysis(
+            id = 7L,
+            text = "recognized text",
+            category = "bank",
+            suggestedName = "BNP PARIBAS Dyspozycja 2026-05-10",
+            analysisType = "BANK",
+            analysisIssuer = "BNP PARIBAS",
+            analysisDate = "2026-05-10",
+            analysisConfidence = 0.91f
+        )
+
+        verify(dao).updateOcrSuccessWithAnalysis(
+            id = 7L,
+            text = "recognized text",
+            category = "bank",
+            suggestedName = "BNP PARIBAS Dyspozycja 2026-05-10",
+            analysisType = "BANK",
+            analysisIssuer = "BNP PARIBAS",
+            analysisDate = "2026-05-10",
+            analysisConfidence = 0.91f
+        )
+    }
+
+    private fun recognizedEntity() = DocumentEntity(
+        id = 7L,
+        fileName = "recognized.pdf",
+        fileUri = "path/to/recognized.pdf",
+        thumbnailUri = null,
+        createdAt = 123L,
+        pageCount = 1,
+        extractedText = "old text",
+        ocrStatus = OcrStatus.DONE,
+        category = "bank",
+        suggestedName = "Old smart name",
+        analysisType = "BANK",
+        analysisIssuer = "BNP PARIBAS",
+        analysisDate = "2026-05-10",
+        analysisConfidence = 0.91f
+    )
 }
