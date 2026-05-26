@@ -53,6 +53,20 @@ When logic changes or tests are affected, also run:
 $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME; .\gradlew.bat :app:testDebugUnitTest --console=plain
 ```
 
+## Multi-Agent Support
+
+When a task is broad, risky, or benefits from parallel specialist review
+such as security, architecture, UI/UX, QA, performance, product analysis, local
+AI/OCR quality, release readiness, or large refactors, proactively use available
+multi-agent/sub-agent tools to split the work into focused reviews or
+implementation checks.
+
+Do not spawn agents for small, obvious, single-file tasks where it would add
+overhead. The main agent remains responsible for final judgment, synthesis,
+implementation decisions and verification.
+
+When using sub-agents, summarize their roles and conclusions clearly for Rafael.
+
 ## UI Consistency
 
 When adding or redesigning screens, prefer shared `BeamUi` tokens before adding
