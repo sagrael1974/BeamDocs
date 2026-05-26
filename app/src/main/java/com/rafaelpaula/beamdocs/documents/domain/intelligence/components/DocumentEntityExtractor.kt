@@ -164,6 +164,8 @@ class DocumentEntityExtractor @Inject constructor() {
                 text.matchingReady.contains("ing-diro") ||
                 text.matchingReady.contains(" ing ") ||
                 text.matchingReady.startsWith("ing ") -> "ING"
+            text.matchingReady.contains("biuro obs") &&
+                text.matchingReady.contains("nieruchomo") -> "Biuro Obslugi Nieruchomosci"
             else -> null
         }
     }

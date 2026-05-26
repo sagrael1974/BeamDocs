@@ -104,6 +104,14 @@ project context; use this file as the practical sequencing guide.
   fixtures and keeps the approach scalable: normalize only real-case issuer OCR
   variants, detect reusable FATCA/CRS title patterns, and filter technical OCR
   codes from names instead of building a global bank list.
+- Smart benchmark + UnderstandingEngine foundation is implemented locally:
+  `DocumentUnderstandingEngine` is now the fusion/confidence/naming decision
+  layer over deterministic candidates, with a shadow-mode model signal slot for
+  later TFLite/LiteRT comparison. A manifest-driven benchmark report covers 10
+  approved fixtures across PL/DE/EN, reports confidence bands and name
+  include/exclude checks, and currently passes all approved fixtures while
+  flagging the German ING bank letter as medium-confidence rather than
+  overconfident.
 - OCR P0 first guardrails committed in `7dbc73c`:
   `OcrRenderPolicy` now owns OCR bitmap sizing with unit coverage, and repository
   tests protect the OCR status/analysis contract so non-`DONE` states clear
@@ -331,10 +339,14 @@ Implementation order:
    scores, extracted entities, evidence and penalties so cases can rank as "a
    bit bank-like, but strongly official letter" instead of relying on
    single-pass keyword wins.
-7. Next: introduce `DocumentUnderstandingEngine` as the fusion/confidence layer
-   over deterministic candidates and future model signals.
-8. Next: add smart-only benchmark reporting without full OCR text in logs.
-9. Later only after the benchmark is stable: add bundled TFLite/LiteRT model assets,
+7. Done locally: introduced `DocumentUnderstandingEngine` as the
+   fusion/confidence layer over deterministic candidates and future model
+   signals.
+8. Done locally: added smart-only benchmark reporting without full OCR text in
+   logs.
+9. Next: update the Notion Smart Recognition card with implementation and QA
+   notes, then commit the slice.
+10. Later only after the benchmark is stable: add bundled TFLite/LiteRT model assets,
    shadow-mode inference, fusion scoring, and finally a debug/internal
    `hybridEnabled` rollout.
 

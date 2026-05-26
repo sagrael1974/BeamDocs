@@ -214,6 +214,24 @@ Smart Recognition fixture/naming cleanup - 2026-05-26:
 - Verification passed: targeted Document Intelligence/component tests, full
   `:app:testDebugUnitTest`, and `:app:compileDebugKotlin`.
 
+Smart benchmark + UnderstandingEngine foundation - 2026-05-26:
+- Added `DocumentUnderstandingEngine` as the thin fusion/decision layer above
+  extracted candidates, confidence scoring and naming. V1 still preserves the
+  deterministic selected candidate; future TFLite/LiteRT work should enter the
+  engine first as a shadow `ModelUnderstandingSignal`.
+- Added a manifest-driven benchmark report test for approved fixtures. The
+  report prints fixture count, pass/fail count, language/quality coverage,
+  confidence bands and name include/exclude checks without logging raw OCR text.
+- The first benchmark run caught a housing-fees naming gap, so
+  `DocumentEntityExtractor` now normalizes the real housing issuer pattern to
+  `Biuro Obslugi Nieruchomosci`.
+- Current benchmark baseline: 10 approved fixtures, 10 passing; PL/DE/EN are
+  covered; `de_ing_bank_foreign_data_001` remains the intentional
+  medium-confidence case.
+- Verification passed:
+  targeted `:app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.documents.domain.intelligence.*"`,
+  full `:app:testDebugUnitTest`, and `:app:compileDebugKotlin`.
+
 OCR P0 first guardrails - 2026-05-26:
 - Commit `7dbc73c` (`Start OCR P0 quality guardrails`) started the OCR Quality
   Pass with testable guardrails rather than broad behavior changes.
