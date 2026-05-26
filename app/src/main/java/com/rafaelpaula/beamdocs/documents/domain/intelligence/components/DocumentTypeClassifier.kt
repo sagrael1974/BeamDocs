@@ -69,7 +69,7 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "bnp paribas", 8.0f, "Specific bank entity"),
             WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "ing-diba", 8.0f, "Specific bank entity"),
             WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "ing-dibo", 8.0f, "Specific bank entity OCR variant"),
-            WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "ing-di8o", 8.0f, "Specific bank entity OCR variant"),
+            WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "ing-di8o", 8.0f, "Specific bank entity OCR confusion variant"),
             WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "bank", 2.0f, "Bank mention"),
             WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "konto", 2.0f, "Account mention"),
             WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "kontoauszug", 5.0f, "German bank statement mention"),

@@ -130,7 +130,7 @@ project context; use this file as the practical sequencing guide.
   local targeted baseline is 25/25 passing with p95 around 3.85 ms.
 - Real OCR fixture pack from Rafael's manual QA is implemented locally:
   redacted InterRisk insurance, ZBK housing/media settlement, ZKM
-  payment/invoice proof and ING-Di8o bank-letter fixtures are in the benchmark.
+  payment/invoice proof and ING-DiBa bank-letter fixtures are in the benchmark.
   Current targeted Smart baseline is 29/29 passing with PL=13, DE=7, EN=9,
   11 real OCR fixtures, zero visible OTHER false positives and p95 around
   3.75 ms.
@@ -379,7 +379,7 @@ Implementation order:
 12. Done locally: added latency/report polish to the Smart benchmark and a p95
    latency gate for the local Smart-only pipeline.
 13. Done locally: added Rafael's redacted real OCR fixture pack for insurance,
-   housing/media settlement, payment/invoice proof and ING-Di8o bank-letter OCR.
+   housing/media settlement, payment/invoice proof and ING-DiBa bank-letter OCR.
 14. Later only after shadow benchmark gains are proven: add fusion scoring and
    finally a debug/internal `hybridEnabled` rollout.
 

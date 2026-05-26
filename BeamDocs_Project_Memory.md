@@ -282,13 +282,14 @@ Smart benchmark latency/report polish - 2026-05-26:
 Real OCR fixture pack - insurance/housing/payment/ING - 2026-05-26:
 - Added redacted real OCR fixtures from Rafael's manual QA for InterRisk home
   insurance, ZBK Elblag housing/media settlement, ZKM Elblag payment/invoice
-  proof and the ING-Di8o foreign-data bank-letter OCR variant. The BIG
+  proof and the ING-DiBa foreign-data bank letter. The BIG
   InfoMonitor sample was treated as already covered by the existing debt
   registry fixture.
 - Added narrow issuer/rule support for `InterRisk`,
-  `Zarzad Budynkow Komunalnych`, `Zarzad Komunikacji Miejskiej` and `ING-Di8o`
+  `Zarzad Budynkow Komunalnych`, `Zarzad Komunikacji Miejskiej` and `ING-DiBa`
   without committing raw names, addresses, PESEL/REGON/NIP, policy numbers or
-  bank account numbers.
+  bank account numbers. The code keeps a defensive `ING-Di8o` OCR-confusion
+  alias, but the fixture/documentation uses the real `ING-DiBa` name.
 - Improved date extraction to prefer explicit document-date lines such as
   `data:`, `datum`, `statement date` and `dn`, so housing settlement names can
   use the letter date instead of the first accounting-period date.
