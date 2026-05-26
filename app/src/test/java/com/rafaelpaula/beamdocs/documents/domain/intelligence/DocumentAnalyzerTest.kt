@@ -85,9 +85,9 @@ class DocumentAnalyzerTest {
         
         assertEquals(DocumentType.INVOICE, result.documentType)
         assertEquals("SuperMarket Sp. z o.o.", result.entities.issuer)
-        assertTrue("Date mismatch: ${result.entities.date}", result.entities.date?.contains("2026-05-01") == true)
+        assertTrue("Date mismatch: ${result.entities.date}", result.entities.date?.contains("2026-05-14") == true)
         assertTrue("Name should contain issuer", result.suggestedName.contains("SuperMarket"))
-        assertTrue("Name should contain date", result.suggestedName.contains("2026-05-01"))
+        assertTrue("Name should contain date", result.suggestedName.contains("2026-05-14"))
         assertTrue("Confidence too low: ${result.confidence.overall}", result.confidence.overall >= 0.5f)
     }
 

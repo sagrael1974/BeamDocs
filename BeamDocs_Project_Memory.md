@@ -279,6 +279,25 @@ Smart benchmark latency/report polish - 2026-05-26:
   LOW=4 / MEDIUM=7 / HIGH=14, model agreement `NO_SIGNAL=25`, and latency
   p95 around 3.85 ms on the local JVM run.
 
+Real OCR fixture pack - insurance/housing/payment/ING - 2026-05-26:
+- Added redacted real OCR fixtures from Rafael's manual QA for InterRisk home
+  insurance, ZBK Elblag housing/media settlement, ZKM Elblag payment/invoice
+  proof and the ING-Di8o foreign-data bank-letter OCR variant. The BIG
+  InfoMonitor sample was treated as already covered by the existing debt
+  registry fixture.
+- Added narrow issuer/rule support for `InterRisk`,
+  `Zarzad Budynkow Komunalnych`, `Zarzad Komunikacji Miejskiej` and `ING-Di8o`
+  without committing raw names, addresses, PESEL/REGON/NIP, policy numbers or
+  bank account numbers.
+- Improved date extraction to prefer explicit document-date lines such as
+  `data:`, `datum`, `statement date` and `dn`, so housing settlement names can
+  use the letter date instead of the first accounting-period date.
+- Hardened reference extraction so `KP` / redaction placeholders do not become
+  invoice document numbers in suggested names.
+- Current targeted Smart benchmark baseline after this pack: 29/29 passing,
+  PL=13, DE=7, EN=9, real OCR fixtures=11, confidence bands LOW=4 / MEDIUM=6 /
+  HIGH=19, OTHER false-visible count 0 and p95 latency around 3.75 ms.
+
 OCR P0 first guardrails - 2026-05-26:
 - Commit `7dbc73c` (`Start OCR P0 quality guardrails`) started the OCR Quality
   Pass with testable guardrails rather than broad behavior changes.

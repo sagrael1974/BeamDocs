@@ -24,6 +24,9 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "rechnung", 2.0f, "German invoice mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "rechnungsnummer", 3.0f, "German invoice number mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.PHRASE, "invoice no", 3.0f, "English invoice number mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.PHRASE, "dowod wplaty", 4.0f, "Polish payment proof"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.PHRASE, "wplata na wezwanie", 4.0f, "Polish payment notice"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.ISSUER_MATCH, "zarzad komunikacji miejskiej", 5.0f, "Public transport payment issuer"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "nip", 3.0f, "Polish tax ID"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "tax id", 3.0f, "Tax ID mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "vat", 2.0f, "VAT mention"),
@@ -61,8 +64,12 @@ class DocumentTypeClassifier @Inject constructor() {
             // Bank
             WeightedRule(DocumentType.BANK, EvidenceType.PHRASE, "dyspozycja wkladow", 6.0f, "Bank disposition mention"),
             WeightedRule(DocumentType.BANK, EvidenceType.PHRASE, "account statement", 5.0f, "English bank statement mention"),
+            WeightedRule(DocumentType.BANK, EvidenceType.PHRASE, "kundendaten mit auslandsbezug", 5.0f, "German foreign-data bank letter"),
             WeightedRule(DocumentType.BANK, EvidenceType.REGEX, "rachunk.*bankow", 4.0f, "Bank account mention"),
             WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "bnp paribas", 8.0f, "Specific bank entity"),
+            WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "ing-diba", 8.0f, "Specific bank entity"),
+            WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "ing-dibo", 8.0f, "Specific bank entity OCR variant"),
+            WeightedRule(DocumentType.BANK, EvidenceType.ISSUER_MATCH, "ing-di8o", 8.0f, "Specific bank entity OCR variant"),
             WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "bank", 2.0f, "Bank mention"),
             WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "konto", 2.0f, "Account mention"),
             WeightedRule(DocumentType.BANK, EvidenceType.KEYWORD, "kontoauszug", 5.0f, "German bank statement mention"),
@@ -75,6 +82,9 @@ class DocumentTypeClassifier @Inject constructor() {
             // Housing Fees
             WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.PHRASE, "miesieczny wymiar oplat", 7.0f, "Housing fees statement"),
             WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.ISSUER_MATCH, "biuro obslugi nieruchomosci", 6.0f, "Housing service mention"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.ISSUER_MATCH, "zarzad budynkow komunalnych", 7.0f, "Municipal building manager"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.PHRASE, "rozliczenie zuzycia mediow", 7.0f, "Housing media settlement"),
+            WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.PHRASE, "oplat zaliczkowych", 6.0f, "Housing advance-fee settlement"),
             WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.PHRASE, "zawiadomienie o wysokosci oplat", 6.0f, "Fee notice mention"),
             WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "wspolnota", 5.0f, "Housing community mention"),
             WeightedRule(DocumentType.HOUSING_FEES, EvidenceType.KEYWORD, "fundusz remontowy", 4.0f, "Renovation fund mention"),
@@ -101,6 +111,8 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "wniosek", 2.0f, "Polish form/application mention"),
 
             // Insurance
+            WeightedRule(DocumentType.INSURANCE, EvidenceType.ISSUER_MATCH, "interrisk", 8.0f, "Specific insurance issuer"),
+            WeightedRule(DocumentType.INSURANCE, EvidenceType.PHRASE, "bezpieczny dom", 5.0f, "Home insurance product"),
             WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "ubezpieczenie", 4.0f, "Insurance mention"),
             WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "polisa", 4.0f, "Policy mention"),
             WeightedRule(DocumentType.INSURANCE, EvidenceType.KEYWORD, "insurance", 4.0f, "English insurance mention"),
@@ -117,6 +129,10 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "podatek", 3.0f, "Polish tax mention"),
             WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "tax office", 5.0f, "English tax office mention"),
             WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "income tax", 4.0f, "English income tax mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.PHRASE, "fatca crs", 8.0f, "FATCA CRS tax self-certification"),
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "fatca", 5.0f, "FATCA tax compliance mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "crs", 4.0f, "CRS tax compliance mention"),
+            WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "self-certification", 5.0f, "Tax self-certification mention"),
             WeightedRule(DocumentType.TAX, EvidenceType.KEYWORD, "tax", 3.0f, "English tax mention"),
             
             // Note

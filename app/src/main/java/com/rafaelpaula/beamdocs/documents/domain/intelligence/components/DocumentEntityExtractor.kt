@@ -74,11 +74,25 @@ class DocumentEntityExtractor @Inject constructor() {
     private fun extractDate(text: OcrDocumentText): String? {
         text.normalizedLines
             .filterNot(::isPersonalDateLine)
+            .filter(::isDocumentDateLine)
+            .forEach { line ->
+                findDate(line)?.let { return it }
+            }
+
+        text.normalizedLines
+            .filterNot(::isPersonalDateLine)
             .forEach { line ->
                 findDate(line)?.let { return it }
             }
 
         return findDate(text.matchingReady)
+    }
+
+    private fun isDocumentDateLine(line: String): Boolean {
+        val labels = listOf(
+            "data:", "data wystawienia", "date issued", "statement date", "datum:", "elblag, dn", "dn "
+        )
+        return labels.any { line.contains(it) }
     }
 
     private fun findDate(text: String): String? {
@@ -137,7 +151,12 @@ class DocumentEntityExtractor @Inject constructor() {
         return patterns.asSequence()
             .mapNotNull { it.find(text)?.groupValues?.getOrNull(1) }
             .map { it.trim('.', '-', '_', '/', ' ') }
-            .firstOrNull { it.length >= 2 && !it.equals("vat", ignoreCase = true) }
+            .firstOrNull {
+                it.length >= 2 &&
+                    !it.equals("vat", ignoreCase = true) &&
+                    !it.equals("kp", ignoreCase = true) &&
+                    !it.startsWith("redacted", ignoreCase = true)
+            }
     }
 
     private fun extractIssuer(text: OcrDocumentText): String? {
@@ -162,10 +181,14 @@ class DocumentEntityExtractor @Inject constructor() {
             text.matchingReady.contains("ing-diba") ||
                 text.matchingReady.contains("ing-dibo") ||
                 text.matchingReady.contains("ing-diro") ||
+                text.matchingReady.contains("ing-di8o") ||
                 text.matchingReady.contains(" ing ") ||
                 text.matchingReady.startsWith("ing ") -> "ING"
             text.matchingReady.contains("biuro obs") &&
                 text.matchingReady.contains("nieruchomo") -> "Biuro Obslugi Nieruchomosci"
+            text.matchingReady.contains("interrisk") -> "InterRisk"
+            text.matchingReady.contains("zarzad budynkow komunalnych") -> "Zarzad Budynkow Komunalnych"
+            text.matchingReady.contains("zarzad komunikacji miejskiej") -> "Zarzad Komunikacji Miejskiej"
             else -> null
         }
     }
@@ -207,7 +230,8 @@ class DocumentEntityExtractor @Inject constructor() {
             compact.count { it.isDigit() } >= 3 &&
             !compact.contains("ingdiba") &&
             !compact.contains("ingdibo") &&
-            !compact.contains("ingdiro")
+            !compact.contains("ingdiro") &&
+            !compact.contains("ingdi8o")
     }
 
     private fun looksLikeTableRow(line: String): Boolean {
