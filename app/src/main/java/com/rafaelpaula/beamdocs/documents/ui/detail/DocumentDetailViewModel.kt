@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
@@ -61,30 +62,38 @@ class DocumentDetailViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota(0))
 
     private var flowId: String = ""
+    private var observedDocumentId: Long? = null
+    private var documentObserverJob: Job? = null
 
     fun loadDocument(id: Long) {
-        flowId = "doc_$id"
-        viewModelScope.launch {
-            val doc = repository.getDocument(id)
-            if (doc == null) {
-                _uiState.value = DocumentDetailUiState.FileNotFound
-                return@launch
-            }
-            val preferredFolder = correctionMemoryRepository.getPreferredFolderForAnalysis(
-                analysisType = doc.analysisType,
-                issuer = doc.analysisIssuer,
-                confidence = doc.analysisConfidence
-            ) ?: doc.category?.let { foldersRepository.getPreferredFolderForCategory(it) }
+        if (observedDocumentId == id && documentObserverJob?.isActive == true) return
 
-            val preferredFolderName = preferredFolder?.name
-                ?: doc.category?.let { findExistingCategoryFolderName(it) }
-            val folderName = doc.folderId
-                ?.let { foldersRepository.getFolderById(it) }
-                ?.name
-            _uiState.value = if (File(doc.fileUri).exists()) {
-                DocumentDetailUiState.Success(doc.toDetailUiModel(preferredFolderName, folderName))
-            } else {
-                DocumentDetailUiState.FileNotFound
+        flowId = "doc_$id"
+        observedDocumentId = id
+        documentObserverJob?.cancel()
+        documentObserverJob = viewModelScope.launch {
+            repository.getDocumentFlow(id).collect { doc ->
+                if (doc == null) {
+                    _uiState.value = DocumentDetailUiState.FileNotFound
+                    return@collect
+                }
+
+                val preferredFolder = correctionMemoryRepository.getPreferredFolderForAnalysis(
+                    analysisType = doc.analysisType,
+                    issuer = doc.analysisIssuer,
+                    confidence = doc.analysisConfidence
+                ) ?: doc.category?.let { foldersRepository.getPreferredFolderForCategory(it) }
+
+                val preferredFolderName = preferredFolder?.name
+                    ?: doc.category?.let { findExistingCategoryFolderName(it) }
+                val folderName = doc.folderId
+                    ?.let { foldersRepository.getFolderById(it) }
+                    ?.name
+                _uiState.value = if (File(doc.fileUri).exists()) {
+                    DocumentDetailUiState.Success(doc.toDetailUiModel(preferredFolderName, folderName))
+                } else {
+                    DocumentDetailUiState.FileNotFound
+                }
             }
         }
     }
@@ -202,7 +211,6 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.renameDocument(doc.id, newName)
-                loadDocument(doc.id)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "rename_document_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_rename_failed))
@@ -235,7 +243,6 @@ class DocumentDetailViewModel @Inject constructor(
                     confidence = doc.analysisConfidence
                 )
 
-                loadDocument(doc.id)
                 _events.send(DocumentDetailEvent.SmartSuggestionApplied)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "apply_smart_suggestion_failed")
@@ -249,7 +256,6 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateSmartMetadata(doc.id, doc.category, null)
-                loadDocument(doc.id)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "ignore_smart_suggestion_failed")
             }
@@ -348,7 +354,6 @@ class DocumentDetailViewModel @Inject constructor(
                     confidence = doc.analysisConfidence
                 )
 
-                loadDocument(doc.id)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "detail_move_to_folder_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_move_failed))
@@ -438,8 +443,6 @@ class DocumentDetailViewModel @Inject constructor(
             try {
                 repository.updateOcrStatus(doc.id, null, OcrStatus.PENDING)
                 ocrScheduler.enqueue(doc.id)
-
-                loadDocument(doc.id) // Update UI to show pending/processing
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "detail_ocr_retry_enqueue_failed")
                 repository.updateOcrStatus(doc.id, null, OcrStatus.FAILED)

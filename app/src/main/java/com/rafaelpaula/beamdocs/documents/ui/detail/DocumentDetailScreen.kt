@@ -52,9 +52,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoun
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
-import com.rafaelpaula.beamdocs.documents.ui.isFinished
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
-import kotlinx.coroutines.delay
 import java.io.File
 
 @Composable
@@ -75,14 +73,6 @@ fun DocumentDetailRoute(
 
     LaunchedEffect(documentId) {
         viewModel.loadDocument(documentId)
-    }
-
-    LaunchedEffect(isReviewMode, uiState) {
-        val doc = (uiState as? DocumentDetailUiState.Success)?.document ?: return@LaunchedEffect
-        if (isReviewMode && !doc.ocrStatus.isFinished()) {
-            delay(1500)
-            viewModel.loadDocument(documentId)
-        }
     }
 
     LaunchedEffect(Unit) {

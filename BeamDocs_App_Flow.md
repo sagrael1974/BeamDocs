@@ -264,6 +264,19 @@ Background process quality rules:
 
 - OCR text, analysis metadata and `DONE` status should become visible as one
   coherent state for UI consumers.
+- Current guarded baseline: successful OCR+Smart metadata is persisted through
+  one atomic DAO update (`updateOcrSuccessWithAnalysis`). Non-`DONE` status
+  updates clear stale Smart metadata, while partial failures may keep readable
+  OCR text without keeping invalid analysis.
+- OCR bitmap sizing is owned by `OcrRenderPolicy`, with unit coverage for
+  low-resolution upscaling, normal document sizing and memory caps.
+- WorkManager-specific `OcrWorker` is intentionally thin. OCR status/retry
+  decisions live in `OcrWorkProcessor`, with unit coverage for success, no text,
+  extraction failure, partial page failure, analyzer failure, retry and final
+  failure behavior.
+- PostScanReview and Detail observe single-document Room updates through
+  `DocumentsRepository.getDocumentFlow(id)`. Screen-level OCR polling with
+  fixed delays should not be reintroduced.
 - Partial page failures should not be silently presented as a fully successful
   recognition when the result is incomplete.
 - Retry behavior should distinguish temporary worker failures from final OCR
@@ -273,8 +286,8 @@ Background process quality rules:
   documents.
 - OCR enqueue/retry should live behind a scheduler/use-case boundary rather
   than being called directly from UI-facing ViewModels.
-- Detail and PostScanReview should observe document updates from Room/Flow
-  instead of polling for OCR state.
+- Detail and PostScanReview observe document updates from Room/Flow instead of
+  polling for OCR state.
 
 ## Security And Privacy Contracts
 

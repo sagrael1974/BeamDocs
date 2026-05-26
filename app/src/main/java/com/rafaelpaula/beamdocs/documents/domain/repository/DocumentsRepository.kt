@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 interface DocumentsRepository {
     fun getDocuments(): Flow<List<DocumentItem>>
     suspend fun getDocument(id: Long): DocumentItem?
+    fun getDocumentFlow(id: Long): Flow<DocumentItem?>
     suspend fun saveDocument(
         fileName: String,
         fileUri: String,

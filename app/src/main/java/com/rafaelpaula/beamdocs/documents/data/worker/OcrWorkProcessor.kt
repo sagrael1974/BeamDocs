@@ -1,0 +1,95 @@
+package com.rafaelpaula.beamdocs.documents.data.worker
+
+import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import javax.inject.Inject
+import timber.log.Timber
+
+class OcrWorkProcessor @Inject constructor(
+    private val repository: DocumentsRepository,
+    private val ocrTextExtractor: OcrTextExtractor,
+    private val analyzer: DocumentIntelligenceAnalyzer
+) {
+
+    suspend fun process(documentId: Long, runAttemptCount: Int): OcrWorkOutcome {
+        Timber.d("Starting OCR work for document: $documentId")
+
+        return try {
+            val document = repository.getDocument(documentId) ?: return OcrWorkOutcome.FAILURE
+
+            repository.updateOcrStatus(documentId, null, OcrStatus.PROCESSING)
+
+            val extraction = ocrTextExtractor.extract(document.fileUri)
+            val text = extraction?.text
+
+            if (extraction == null) {
+                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+                Timber.d("OCR failed before text extraction completed for document: $documentId")
+                return OcrWorkOutcome.SUCCESS
+            }
+
+            if (text != null && extraction.hasText) {
+                val normalizedText = text.replace(Regex("[\\s\\n\\r]+"), " ").trim()
+                if (normalizedText.isBlank()) {
+                    repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
+                    Timber.d("OCR completed without readable text for document: $documentId")
+                    return OcrWorkOutcome.SUCCESS
+                }
+
+                if (extraction.failedPages > 0) {
+                    repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
+                    Timber.w(
+                        "OCR completed with partial page failures for document: $documentId (${extraction.successfulPages}/${extraction.pageCount} pages)"
+                    )
+                    return OcrWorkOutcome.SUCCESS
+                }
+
+                val analysis = try {
+                    analyzer.analyze(text, document.createdAt)
+                } catch (e: Exception) {
+                    Timber.e(e, "Document Intelligence analysis failed for document: $documentId")
+                    repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
+                    return OcrWorkOutcome.SUCCESS
+                }
+
+                repository.updateOcrSuccessWithAnalysis(
+                    id = documentId,
+                    text = normalizedText,
+                    category = analysis.documentType.categoryKey,
+                    suggestedName = analysis.suggestedName,
+                    analysisType = analysis.documentType.name,
+                    analysisIssuer = analysis.entities.issuer,
+                    analysisDate = analysis.entities.date,
+                    analysisConfidence = analysis.confidence.overall
+                )
+
+                Timber.d("OcrWorkProcessor: Intelligence analysis completed for ID $documentId. Category: ${analysis.documentType.categoryKey}")
+                OcrWorkOutcome.SUCCESS
+            } else {
+                repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
+                Timber.d("OCR completed without readable text for document: $documentId")
+                OcrWorkOutcome.SUCCESS
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "OCR Worker crashed for document: $documentId")
+            if (runAttemptCount < MAX_RETRY_ATTEMPTS) {
+                OcrWorkOutcome.RETRY
+            } else {
+                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+                OcrWorkOutcome.SUCCESS
+            }
+        }
+    }
+
+    private companion object {
+        private const val MAX_RETRY_ATTEMPTS = 2
+    }
+}
+
+enum class OcrWorkOutcome {
+    SUCCESS,
+    RETRY,
+    FAILURE
+}

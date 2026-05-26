@@ -9,6 +9,10 @@ import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
+import com.rafaelpaula.beamdocs.core.ocr.OcrManager
+import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalyzer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
@@ -105,4 +109,16 @@ abstract class RepositoryModule {
     abstract fun bindOcrScheduler(
         impl: WorkManagerOcrScheduler
     ): OcrScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindOcrTextExtractor(
+        impl: OcrManager
+    ): OcrTextExtractor
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentIntelligenceAnalyzer(
+        impl: DocumentAnalyzer
+    ): DocumentIntelligenceAnalyzer
 }

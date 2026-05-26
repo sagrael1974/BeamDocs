@@ -24,6 +24,9 @@ class DocumentsRepositoryImpl @Inject constructor(
     override suspend fun getDocument(id: Long): DocumentItem? =
         dao.getById(id)?.let { ensureThumbnail(it).toDomain() }
 
+    override fun getDocumentFlow(id: Long): Flow<DocumentItem?> =
+        dao.observeById(id).map { entity -> entity?.let { ensureThumbnail(it).toDomain() } }
+
     override suspend fun saveDocument(
         fileName: String,
         fileUri: String,

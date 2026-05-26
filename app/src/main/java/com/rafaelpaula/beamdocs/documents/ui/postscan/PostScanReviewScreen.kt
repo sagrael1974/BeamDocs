@@ -105,12 +105,10 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
-import com.rafaelpaula.beamdocs.documents.ui.isFinished
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
 import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -147,14 +145,6 @@ fun PostScanReviewRoute(
 
     LaunchedEffect(documentId) {
         viewModel.loadDocument(documentId)
-    }
-
-    LaunchedEffect(uiState) {
-        val doc = (uiState as? DocumentDetailUiState.Success)?.document ?: return@LaunchedEffect
-        if (!doc.ocrStatus.isFinished()) {
-            delay(1500)
-            viewModel.loadDocument(documentId)
-        }
     }
 
     var createdFolderId by remember { mutableStateOf<Long?>(null) }

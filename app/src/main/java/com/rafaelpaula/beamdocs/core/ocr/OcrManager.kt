@@ -17,18 +17,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class OcrManager @Inject constructor() {
+class OcrManager @Inject constructor() : OcrTextExtractor {
 
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-
-    data class ExtractionResult(
-        val text: String,
-        val pageCount: Int,
-        val successfulPages: Int,
-        val failedPages: Int
-    ) {
-        val hasText: Boolean = text.isNotBlank()
-    }
 
     /**
      * Extracts text from all pages of a PDF file.
@@ -37,7 +28,7 @@ class OcrManager @Inject constructor() {
     suspend fun extractText(pdfPath: String): String? =
         extract(pdfPath)?.text?.takeIf { it.isNotBlank() }
 
-    suspend fun extract(pdfPath: String): ExtractionResult? = withContext(Dispatchers.IO) {
+    override suspend fun extract(pdfPath: String): OcrExtractionResult? = withContext(Dispatchers.IO) {
         val pdfFile = File(pdfPath)
         if (!pdfFile.exists()) return@withContext null
 
@@ -80,7 +71,7 @@ class OcrManager @Inject constructor() {
                 }
             }
 
-            ExtractionResult(
+            OcrExtractionResult(
                 text = fullText.toString().trim(),
                 pageCount = renderer.pageCount,
                 successfulPages = successfulPages,

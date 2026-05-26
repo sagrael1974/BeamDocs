@@ -15,9 +15,9 @@ class DocumentAnalyzer @Inject constructor(
     private val candidateExtractor: DocumentCandidateExtractor,
     private val confidenceScorer: ConfidenceScorer,
     private val nameGenerator: DocumentNameGenerator
-) {
+) : DocumentIntelligenceAnalyzer {
 
-    fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult {
+    override fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult {
         // 1. Clean and normalize text
         val text = textCleaner.cleanToDocumentText(ocrText)
         

@@ -5,6 +5,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -61,6 +63,25 @@ class DocumentsRepositoryImplTest {
         repository.commitPendingDocument(42L)
 
         verify(dao).markCommitted(42L)
+    }
+
+    @Test
+    fun `getDocumentFlow observes single document updates`() = runTest {
+        val entity = DocumentEntity(
+            id = 5L,
+            fileName = "observed.pdf",
+            fileUri = "path/to/observed.pdf",
+            thumbnailUri = null,
+            createdAt = 10L,
+            pageCount = 1
+        )
+        whenever(dao.observeById(5L)).thenReturn(flowOf(entity))
+
+        val observed = repository.getDocumentFlow(5L).first()
+
+        org.junit.Assert.assertEquals(5L, observed?.id)
+        org.junit.Assert.assertEquals("observed.pdf", observed?.fileName)
+        verify(dao).observeById(5L)
     }
 
     @Test

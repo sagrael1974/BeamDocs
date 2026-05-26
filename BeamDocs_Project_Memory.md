@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-25
+Last updated: 2026-05-26
 
 Roadmap note:
 - Primary planning now lives in Notion:
@@ -140,16 +140,23 @@ OCR / Smart Organization quality decision - 2026-05-24:
   recognition, the recognition must be genuinely good, not just visually
   polished. Treat this as a product-quality commitment before making stronger
   Smart Organization marketing claims.
-- Current OCR risk: `OcrManager` renders each PDF page to a bitmap capped around
-  `1200px` on the longer edge before ML Kit. For A4 pages this can be too low
-  for small fonts, receipts, tables, bank numbers and housing-fee statements.
+- Previous OCR risk: `OcrManager` rendered OCR input too much like a preview
+  path, which could be too low-quality for small fonts, receipts, tables, bank
+  numbers and housing-fee statements. Current baseline after `7dbc73c`
+  (`Start OCR P0 quality guardrails`): OCR bitmap sizing is centralized in
+  `OcrRenderPolicy`, uses measured adaptive long-edge targets, keeps a
+  max-pixel memory cap and has unit coverage before deeper ML Kit tuning.
 - Current Smart risk: Document Intelligence is deterministic and rule-based. It
   depends on OCR text quality, exact/near-exact rule matches, issuer/date
   extraction and confidence gates. A weak type should not be rescued by a
   random issuer/date and shown as a confident recognition.
-- Current workflow risk: `OcrWorker` can expose `OCR DONE` before analysis
-  metadata is fully consistent for the UI. Fix status/analysis persistence so
-  review/detail never see a finished OCR state without coherent Smart metadata.
+- Current workflow baseline after `7dbc73c`: `DocumentsRepositoryImpl` has unit
+  coverage proving non-`DONE` OCR statuses clear stale Smart/analysis metadata,
+  partial failure may keep readable text without keeping invalid analysis, and
+  successful OCR+analysis still goes through the atomic
+  `updateOcrSuccessWithAnalysis(...)` DAO path. Remaining workflow risk:
+  `OcrWorker`, retry behavior and Review/Detail observation still need deeper
+  coverage/refactor so UI does not rely on polling or ambiguous final states.
 - New Notion kanban cards created from this analysis:
   - `OCR P0: lepszy render i preprocessing pod ML Kit`
   - `OCR P0: spójny zapis statusu, analizy i retry`
@@ -166,6 +173,81 @@ OCR / Smart Organization quality decision - 2026-05-24:
   Start with PL/DE/EN fixtures and rules, but keep the architecture open for
   more languages. Suggested names must not awkwardly mix UI language and document
   language; prefer neutral stable formats or UI-layer localized type labels.
+
+Smart Recognition V1 foundation - 2026-05-26:
+- Commit `4763648` (`Add Smart Recognition V1 foundation`) implemented the
+  first local hybrid-recognition foundation without adding a model yet.
+- Added manifest-driven Document Intelligence fixtures via
+  `document_intelligence_manifest.csv`, including real OCR cases for Poczta
+  Polska postal authorization and BIG InfoMonitor debt registry notice.
+- Added shared `RecognitionThresholds`, explicit `DocumentNamingPolicy`,
+  `OcrDocumentText`, `DocumentCandidate`, `EvidencePenalty` and
+  `DocumentCandidateExtractor`.
+- `DocumentAnalyzer` now routes through the selected candidate while preserving
+  deterministic output. Candidate evidence can now represent cases such as
+  "bank-like terms inside an official debt notice" without letting generic
+  section labels become titles.
+- Naming fixes from the real cases: recognized official letters/forms can omit
+  scan dates; fallback English `Document` was replaced by neutral `Scan`; known
+  issuers/titles include `Poczta Polska`, `Pelnomocnictwo pocztowe`,
+  `BIG InfoMonitor` and debt-registry notices.
+- Verification for the committed foundation passed:
+  `:app:compileDebugKotlin`, full `:app:testDebugUnitTest`, targeted
+  Smart Recognition tests and `git diff --check`.
+
+OCR P0 first guardrails - 2026-05-26:
+- Commit `7dbc73c` (`Start OCR P0 quality guardrails`) started the OCR Quality
+  Pass with testable guardrails rather than broad behavior changes.
+- `OcrManager` delegates render sizing to pure `OcrRenderPolicy`.
+  `OcrRenderPolicyTest` covers low-resolution upscaling, normal document target
+  sizing and max-pixel memory cap.
+- `DocumentsRepositoryImplTest` now covers OCR status/analysis consistency:
+  retry/processing/failure states clear stale Smart metadata, partial failure
+  can preserve readable text, and atomic success delegates through
+  `updateOcrSuccessWithAnalysis(...)`.
+- Notion cards updated:
+  `OCR P0: lepszy render i preprocessing pod ML Kit` and
+  `OCR P0: spójny zapis statusu, analizy i retry`.
+- Next OCR P0 steps: add worker-level status/retry tests, consider a small
+  `OcrTextExtractor` abstraction for testability, add `getDocumentFlow(id)` and
+  move PostScanReview/Detail away from polling, then tune actual preprocessing
+  only after measurements/tests are in place.
+
+OCR P0 worker reliability slice - 2026-05-26:
+- `OcrWorker` is now a thin WorkManager adapter. The decision logic moved into
+  pure `OcrWorkProcessor`, which is unit-testable without real ML Kit,
+  `PdfRenderer` or Android WorkManager test dependencies.
+- Added `OcrTextExtractor` / `OcrExtractionResult`; `OcrManager` implements the
+  extractor interface. Added `DocumentIntelligenceAnalyzer`; `DocumentAnalyzer`
+  implements it. Hilt binds both interfaces in `AppModule`.
+- `OcrWorkProcessorTest` covers: atomic success with normalized text and
+  analysis metadata, blank OCR -> `NO_TEXT`, extraction null -> `FAILED`,
+  partial page failure -> `FAILED` with readable text preserved, analyzer
+  exception -> `FAILED` with readable text preserved, transient crash -> retry,
+  and final crash attempt -> persisted `FAILED`.
+- Verification passed: targeted OCR worker/guardrail tests,
+  `:app:compileDebugKotlin`, full `:app:testDebugUnitTest`, and
+  `git diff --check`.
+- Next OCR P0 steps now shift to state observation and UX consistency:
+  add `getDocumentFlow(id)` through DAO/repository and move PostScanReview /
+  Detail away from polling/reload; after that, tune preprocessing with fixtures.
+
+OCR P0 Flow observation slice - 2026-05-26:
+- Added `DocumentsDao.observeById(id)`, `DocumentsRepository.getDocumentFlow(id)`
+  and `DocumentsRepositoryImpl.getDocumentFlow(id)` so a single document can be
+  observed directly from Room.
+- `DocumentDetailViewModel.loadDocument(id)` now starts one document observer
+  job per id. The UI state updates when OCR/status/Smart metadata changes,
+  instead of relying on screen-level polling.
+- Removed `delay(1500)` OCR polling loops from `PostScanReviewRoute` and
+  `DocumentDetailRoute`. Retry/save/move/rename paths no longer need explicit
+  reload calls; the active flow observer picks up Room updates.
+- `DocumentsRepositoryImplTest` covers the new single-document flow contract.
+- Verification passed: targeted repository/worker tests,
+  `:app:compileDebugKotlin`, full `:app:testDebugUnitTest`, and
+  `git diff --check`.
+- Next OCR P0 step: tune actual OCR preprocessing/render behavior with fixtures
+  and device/manual checks, or add richer partial-failure UX if needed.
 
 Full app audit decision - 2026-05-24:
 - Rafael asked for a full multi-agent app review across security, privacy,

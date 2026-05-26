@@ -1,12 +1,12 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-05-24
+Last updated: 2026-05-26
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
 project context; use this file as the practical sequencing guide.
 
-## Current Status - 2026-05-17
+## Current Status - 2026-05-26
 
 - Document Intelligence V4.0 is complete; major DI expansion is frozen.
 - Phase 3 P0/P0a is complete and should be treated as the baseline, not work to
@@ -31,6 +31,11 @@ project context; use this file as the practical sequencing guide.
   correctness, PostScanReview action hierarchy, Detail primary-action
   hierarchy, Signature first-time flow, and Settings trust/privacy ordering.
 - Recent commits:
+  - `7dbc73c` - `Start OCR P0 quality guardrails`
+  - `4763648` - `Add Smart Recognition V1 foundation`
+  - `db75dbb` - `Update project memory after reliability pass`
+  - `925361e` - `Handle document action failures`
+  - `8827c98` - `Type signed PDF errors`
   - `dc68d43` - `Add Beam UI touch target foundation`
   - `64abc4e` - `Continue Phase 3 UI refactor`
   - `edc0ccd` - `Update project memory for Phase 3 P0 closure`
@@ -89,6 +94,16 @@ project context; use this file as the practical sequencing guide.
   - V1 language scope is PL/DE/EN. The model must run offline, never replace
     deterministic safeguards, start in shadow mode, and fall back to rules if
     unavailable or low-confidence.
+- Smart Recognition V1 foundation committed in `4763648`:
+  manifest-driven fixtures, shared thresholds, naming policy, `OcrDocumentText`,
+  candidate/evidence/penalty models and `DocumentCandidateExtractor` are now in
+  the repo. The final analyzer behavior remains deterministic; the new
+  candidate layer prepares ranking/fusion and future shadow-mode model work.
+- OCR P0 first guardrails committed in `7dbc73c`:
+  `OcrRenderPolicy` now owns OCR bitmap sizing with unit coverage, and repository
+  tests protect the OCR status/analysis contract so non-`DONE` states clear
+  stale Smart metadata while atomic success still writes text/status/analysis
+  together.
 - Full app audit checkpoint from 2026-05-24:
   - Multi-agent review covered security, privacy, architecture, UI/UX, product
     quality, QA and release readiness. New Notion cards were added under
@@ -203,7 +218,7 @@ Reason:
   - issuer-based correction memory
 - The app now needs product polish and broader workflow quality.
 
-## OCR Quality Pass - Active Planning
+## OCR Quality Pass - Active
 
 Source: Rafael review and multi-agent analysis on 2026-05-24. Track active
 execution in Notion under the new Polish OCR/Smart cards.
@@ -226,6 +241,30 @@ P0 scope:
 - Gate confidence so issuer/date cannot rescue a weak type into a confident
   Smart suggestion.
 
+Implemented P0 baseline:
+- `OcrRenderPolicy` centralizes OCR bitmap sizing and is covered by
+  `OcrRenderPolicyTest` for low-resolution upscaling, normal document target
+  sizing and max-pixel memory guard.
+- `OcrManager` delegates sizing to that policy; current behavior is measured
+  and test-protected before further ML Kit preprocessing changes.
+- `DocumentsRepositoryImplTest` now protects status/analysis consistency:
+  non-`DONE` status updates clear `category`, `suggestedName` and all
+  `analysis*` fields; partial OCR failures can keep readable text without stale
+  Smart metadata; successful OCR+analysis remains atomic via
+  `updateOcrSuccessWithAnalysis(...)`.
+
+Next P0 steps:
+1. Done locally: worker logic moved into pure `OcrWorkProcessor`, with
+   `OcrTextExtractor` and `DocumentIntelligenceAnalyzer` interfaces. Unit tests
+   cover success, no text, extract null, partial page failure, analyzer
+   exception, transient retry and final failure.
+2. Done locally: added `getDocumentFlow(id)` through DAO/repository and moved
+   PostScanReview / Detail away from `delay(1500)` polling. `DocumentDetailViewModel`
+   now observes a single document Flow and receives OCR/status/Smart updates
+   from Room.
+3. After status/retry/observation coverage is in place, tune preprocessing or render targets
+   with fixtures/benchmarks instead of changing constants by feel.
+
 P1 scope:
 - Keep structured ML Kit line/block information in a runtime model and use it
   for issuer/title/date extraction where it improves accuracy.
@@ -247,7 +286,7 @@ P2 QA scope:
 - Include PL/DE/EN fixtures for the main advertised categories so OCR quality
   and Smart recognition are not accidentally tuned only to Polish documents.
 
-## Smart Recognition V1 - Planned Architecture
+## Smart Recognition V1 - Foundation Implemented, Model Later
 
 Source: Rafael review plus multi-agent architecture review on 2026-05-26.
 Track execution in Notion under `Smart Recognition V1: lokalna hybrydowa
@@ -264,26 +303,28 @@ Principles:
   committed fixtures without explicit consent and redaction.
 
 Implementation order:
-1. Add `document_intelligence_manifest.csv` for OCR fixtures with expected type,
+1. Done: add `document_intelligence_manifest.csv` for OCR fixtures with expected type,
    category, issuer, title, date, name include/exclude checks, confidence
    bounds, language, quality, source kind, label status and privacy level.
-2. Convert fixture tests to the manifest and keep current approved cases passing
+2. Done: convert fixture tests to the manifest and keep current approved cases passing
    before refactoring behavior.
-3. Extract shared `RecognitionThresholds` for hidden / possible / detected
+3. Done: extract shared `RecognitionThresholds` for hidden / possible / detected
    states (`<0.40`, `0.40-0.69`, `>=0.70`) so UI, naming and foldering use the
    same confidence contract.
-4. Extract `DocumentNamingPolicy`: official letters/forms with a recognized
+4. Done: extract `DocumentNamingPolicy`: official letters/forms with a recognized
    title should omit scan dates; invoice/bank/receipt-like documents may keep
    dates when useful; section labels such as `DANE WIERZYCIELA` must not become
    titles.
-5. Introduce `OcrDocumentText` as the stable input model, initially wrapping
+5. Done: introduce `OcrDocumentText` as the stable input model, initially wrapping
    current cleaned OCR text and later carrying ML Kit page/block/line metadata.
-6. Introduce `DocumentCandidateExtractor` and `DocumentUnderstandingEngine`.
-   Candidates should carry type scores, issuer/title/date candidates, evidence
-   and penalties so cases can rank as "a bit bank-like, but strongly official
-   letter" instead of relying on single-pass keyword wins.
-7. Add smart-only benchmark reporting without full OCR text in logs.
-8. Only after the benchmark is stable, add bundled TFLite/LiteRT model assets,
+6. Partly done: introduce `DocumentCandidateExtractor`; candidates carry type
+   scores, extracted entities, evidence and penalties so cases can rank as "a
+   bit bank-like, but strongly official letter" instead of relying on
+   single-pass keyword wins.
+7. Next: introduce `DocumentUnderstandingEngine` as the fusion/confidence layer
+   over deterministic candidates and future model signals.
+8. Next: add smart-only benchmark reporting without full OCR text in logs.
+9. Later only after the benchmark is stable: add bundled TFLite/LiteRT model assets,
    shadow-mode inference, fusion scoring, and finally a debug/internal
    `hybridEnabled` rollout.
 
@@ -1037,20 +1078,24 @@ Commercial polish:
 4. Clean P0b tokens only in files touched by the current work.
 5. Done: P2 Home search + quick filters polish.
 6. Done: P3 primary Scan direct-to-ML-Kit + secondary PDF import.
-7. Run OCR Quality Pass P0 because OCR/Smart recognition is advertised value:
-   render/preprocessing, coherent OCR status/analysis persistence and safer
-   confidence gates.
-8. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections, using
+7. Continue OCR Quality Pass P0 because OCR/Smart recognition is advertised
+   value. First guardrails are committed and worker status/retry logic is now
+   covered locally; Flow-based Review/Detail observation is now implemented
+   locally. Next OCR slice should focus on measured preprocessing/render tuning
+   or partial-failure UX.
+8. Continue Smart Recognition V1 with `DocumentUnderstandingEngine` and
+   benchmark reporting before adding any bundled model.
+9. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections, using
    honest OCR/Smart language from the quality pass.
-9. Done in v3 pass: Home bottom dock cleanup; verify Home recent documents and
+10. Done in v3 pass: Home bottom dock cleanup; verify Home recent documents and
    final screenshots before closing the Home polish card.
-10. Continue P4 PostScanReview hierarchy/clipping polish and screenshot QA.
-11. Continue Detail primary/secondary action hierarchy screenshot QA.
-12. Continue translating `scanner (1).zip` v3 mockups screen-by-screen,
+11. Continue P4 PostScanReview hierarchy/clipping polish and screenshot QA.
+12. Continue Detail primary/secondary action hierarchy screenshot QA.
+13. Continue translating `scanner (1).zip` v3 mockups screen-by-screen,
     especially Detail and Signature next.
-13. Implement P3b signature first-time + post-sign success.
-14. Implement P3c error states map.
-15. Run P6 screenshot/font-scale QA and commit QA fixes.
-16. Stabilize main workflow (Phase 4).
-17. Plan local backup/export (Phase 5).
+14. Implement P3b signature first-time + post-sign success.
+15. Implement P3c error states map.
+16. Run P6 screenshot/font-scale QA and commit QA fixes.
+17. Stabilize main workflow (Phase 4).
+18. Plan local backup/export (Phase 5).
 ```
