@@ -112,6 +112,12 @@ project context; use this file as the practical sequencing guide.
   include/exclude checks, and currently passes all approved fixtures while
   flagging the German ING bank letter as medium-confidence rather than
   overconfident.
+- Smart shadow-model boundary is implemented locally: `DocumentTypeModelClassifier`
+  is injected into `DocumentAnalyzer`, the default implementation is NoOp, and
+  the benchmark now compares `ruleType` vs `modelType` / `modelConfidence` /
+  `agreement` while final behavior remains deterministic. The model contract is
+  fixed to TFLite/LiteRT CPU at `models/document_type_v1.tflite`, with `.tflite`
+  asset compression disabled for future packaging.
 - OCR P0 first guardrails committed in `7dbc73c`:
   `OcrRenderPolicy` now owns OCR bitmap sizing with unit coverage, and repository
   tests protect the OCR status/analysis contract so non-`DONE` states clear
@@ -344,11 +350,15 @@ Implementation order:
    signals.
 8. Done locally: added smart-only benchmark reporting without full OCR text in
    logs.
-9. Next: update the Notion Smart Recognition card with implementation and QA
-   notes, then commit the slice.
-10. Later only after the benchmark is stable: add bundled TFLite/LiteRT model assets,
-   shadow-mode inference, fusion scoring, and finally a debug/internal
-   `hybridEnabled` rollout.
+9. Done locally: added the shadow model boundary and rules-vs-model benchmark
+   columns. The default model classifier returns no signal until a real local
+   asset exists.
+10. Next: train or source a small redacted-fixture-compatible local
+   TFLite/LiteRT document-type classifier, add it at
+   `models/document_type_v1.tflite`, and keep it in shadow mode until benchmark
+   data proves an improvement.
+11. Later only after shadow benchmark gains are proven: add fusion scoring and
+   finally a debug/internal `hybridEnabled` rollout.
 
 Initial quality gates:
 - Approved fixtures pass 100%.

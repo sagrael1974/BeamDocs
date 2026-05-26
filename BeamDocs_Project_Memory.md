@@ -232,6 +232,22 @@ Smart benchmark + UnderstandingEngine foundation - 2026-05-26:
   targeted `:app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.documents.domain.intelligence.*"`,
   full `:app:testDebugUnitTest`, and `:app:compileDebugKotlin`.
 
+Smart shadow-model boundary - 2026-05-26:
+- Added `DocumentTypeModelClassifier` and default
+  `NoOpDocumentTypeModelClassifier` so the analyzer can request a local model
+  signal without changing UI behavior or requiring a bundled model asset.
+- `DocumentAnalyzer` now passes the optional model signal into
+  `DocumentUnderstandingEngine`; the final type/name/category still come from
+  deterministic candidates.
+- Added `DocumentTypeModelConfig` as the model contract: target runtime is
+  TFLite/LiteRT CPU, asset path is `models/document_type_v1.tflite`, and label
+  order covers every `DocumentType` exactly once.
+- `DocumentIntelligenceBenchmarkTest` now reports `ruleType`, `modelType`,
+  `modelConfidence`, `agreement` and `finalType`. With the current NoOp model,
+  the report explicitly shows `modelType=none` / `agreement=NO_SIGNAL`.
+- Gradle is configured not to compress `.tflite` assets, preparing the APK
+  packaging path for a later real local model.
+
 OCR P0 first guardrails - 2026-05-26:
 - Commit `7dbc73c` (`Start OCR P0 quality guardrails`) started the OCR Quality
   Pass with testable guardrails rather than broad behavior changes.

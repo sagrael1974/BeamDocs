@@ -17,7 +17,8 @@ class DocumentAnalyzerTest {
         DocumentUnderstandingEngine(
             ConfidenceScorer(),
             DocumentNameGenerator()
-        )
+        ),
+        NoOpDocumentTypeModelClassifier()
     )
 
     @Test

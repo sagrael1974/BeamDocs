@@ -12,27 +12,32 @@ import org.junit.Test
 
 class DocumentIntelligenceBenchmarkTest {
 
-    private val analyzer = DocumentAnalyzer(
-        TextCleaner(),
-        DocumentCandidateExtractor(
-            DocumentTypeClassifier(),
-            DocumentEntityExtractor()
-        ),
-        DocumentUnderstandingEngine(
-            ConfidenceScorer(),
-            DocumentNameGenerator()
-        )
+    private val textCleaner = TextCleaner()
+    private val candidateExtractor = DocumentCandidateExtractor(
+        DocumentTypeClassifier(),
+        DocumentEntityExtractor()
     )
+    private val understandingEngine = DocumentUnderstandingEngine(
+        ConfidenceScorer(),
+        DocumentNameGenerator()
+    )
+    private val modelClassifier = NoOpDocumentTypeModelClassifier()
 
     @Test
     fun `should report smart recognition benchmark from manifest`() {
         val cases = DocumentIntelligenceManifest.readApproved(javaClass)
         val rows = cases.map { case ->
-            val result = analyzer.analyze(
-                DocumentIntelligenceManifest.readFixture(javaClass, case.fileName),
-                case.createdAtMillis
+            val text = textCleaner.cleanToDocumentText(
+                DocumentIntelligenceManifest.readFixture(javaClass, case.fileName)
             )
-            BenchmarkRow.from(case, result)
+            val candidateSet = candidateExtractor.extract(text)
+            val modelSignal = modelClassifier.classify(text, candidateSet)
+            val understanding = understandingEngine.understand(
+                candidateSet = candidateSet,
+                createdAtMillis = case.createdAtMillis,
+                modelSignal = modelSignal
+            )
+            BenchmarkRow.from(case, candidateSet, understanding)
         }
 
         val passed = rows.count { it.passed }
@@ -55,6 +60,9 @@ class DocumentIntelligenceBenchmarkTest {
         val quality: String,
         val expectedType: DocumentType,
         val actualType: DocumentType,
+        val modelType: DocumentType?,
+        val modelConfidence: Float?,
+        val modelAgreement: ModelAgreement,
         val expectedCategory: String,
         val actualCategory: String,
         val confidence: Float,
@@ -77,8 +85,11 @@ class DocumentIntelligenceBenchmarkTest {
         companion object {
             fun from(
                 case: DocumentIntelligenceManifestCase,
-                result: DocumentAnalysisResult
+                candidateSet: DocumentCandidateSet,
+                understanding: DocumentUnderstandingResult
             ): BenchmarkRow {
+                val result = understanding.analysis
+                val modelSignal = understanding.modelSignal
                 val normalizedName = normalizeForMatch(result.suggestedName)
                 return BenchmarkRow(
                     caseId = case.caseId,
@@ -86,6 +97,9 @@ class DocumentIntelligenceBenchmarkTest {
                     quality = case.quality,
                     expectedType = case.expectedType,
                     actualType = result.documentType,
+                    modelType = modelSignal?.suggestedType,
+                    modelConfidence = modelSignal?.confidence,
+                    modelAgreement = ModelAgreement.from(candidateSet.selected.type, modelSignal),
                     expectedCategory = case.expectedCategoryKey,
                     actualCategory = result.documentType.categoryKey,
                     confidence = result.confidence.overall,
@@ -107,6 +121,11 @@ class DocumentIntelligenceBenchmarkTest {
     ) {
         fun render(): String = buildString {
             appendLine("Document Intelligence benchmark")
+            appendLine(
+                "model=${DocumentTypeModelConfig.MODEL_VERSION} " +
+                    "runtime=${DocumentTypeModelConfig.RUNTIME} " +
+                    "asset=${DocumentTypeModelConfig.ASSET_PATH}"
+            )
             appendLine("fixtures=${rows.size} passed=${rows.count { it.passed }} failed=${rows.count { !it.passed }}")
             appendLine("by_language=${rows.groupingBy { it.language }.eachCount().toSortedMap()}")
             appendLine("by_quality=${rows.groupingBy { it.quality }.eachCount().toSortedMap()}")
@@ -115,7 +134,11 @@ class DocumentIntelligenceBenchmarkTest {
                 appendLine(
                     listOf(
                         row.caseId,
-                        "type=${row.actualType}",
+                        "ruleType=${row.actualType}",
+                        "modelType=${row.modelType?.name ?: "none"}",
+                        "modelConfidence=${row.modelConfidence?.let { "%.2f".format(it) } ?: "none"}",
+                        "agreement=${row.modelAgreement}",
+                        "finalType=${row.actualType}",
                         "category=${row.actualCategory}",
                         "confidence=${"%.2f".format(row.confidence)}",
                         "band=${row.confidenceBand}",
@@ -125,6 +148,21 @@ class DocumentIntelligenceBenchmarkTest {
                     ).joinToString(" | ")
                 )
             }
+        }
+    }
+
+    private enum class ModelAgreement {
+        NO_SIGNAL,
+        AGREES,
+        DISAGREES;
+
+        companion object {
+            fun from(ruleType: DocumentType, signal: ModelUnderstandingSignal?): ModelAgreement =
+                when {
+                    signal == null -> NO_SIGNAL
+                    signal.suggestedType == ruleType -> AGREES
+                    else -> DISAGREES
+                }
         }
     }
 

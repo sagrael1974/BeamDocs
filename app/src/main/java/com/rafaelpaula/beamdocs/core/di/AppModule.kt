@@ -13,6 +13,8 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentTypeModelClassifier
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.NoOpDocumentTypeModelClassifier
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
@@ -121,4 +123,10 @@ abstract class RepositoryModule {
     abstract fun bindDocumentIntelligenceAnalyzer(
         impl: DocumentAnalyzer
     ): DocumentIntelligenceAnalyzer
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentTypeModelClassifier(
+        impl: NoOpDocumentTypeModelClassifier
+    ): DocumentTypeModelClassifier
 }
