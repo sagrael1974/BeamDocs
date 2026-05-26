@@ -134,6 +134,13 @@ project context; use this file as the practical sequencing guide.
   Current targeted Smart baseline is 29/29 passing with PL=13, DE=7, EN=9,
   11 real OCR fixtures, zero visible OTHER false positives and p95 around
   3.75 ms.
+- OCR text usability/entity-highlighting follow-up is tracked in Notion as
+  `OCR text selection + smart entity highlighting`
+  (`https://www.notion.so/36c14d57d6ef81e8a597eccfbd4d968f`). Direction:
+  let users select/copy OCR fragments, keep copy-all in the OCR card, and later
+  render subtle smart highlights for global entities such as IBAN, amounts,
+  dates, email, phone and URL, with country-specific detector slots behind
+  `DocumentUnderstandingEngine`.
 - OCR P0 first guardrails committed in `7dbc73c`:
   `OcrRenderPolicy` now owns OCR bitmap sizing with unit coverage, and repository
   tests protect the OCR status/analysis contract so non-`DONE` states clear
