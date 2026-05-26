@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -14,7 +15,6 @@ import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +26,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 
 @Composable
@@ -41,7 +44,8 @@ internal fun OcrStatusPill(status: OcrStatus) {
     }
 
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        modifier = Modifier.heightIn(min = BeamUi.statusChipHeight),
+        shape = RoundedCornerShape(BeamRadius.pill),
         color = when (status) {
             OcrStatus.DONE -> palette.successCont
             OcrStatus.FAILED -> palette.dangerCont
@@ -61,7 +65,7 @@ internal fun OcrStatusPill(status: OcrStatus) {
             Spacer(Modifier.width(6.dp))
             Text(
                 text = stringResource(data.labelRes),
-                style = MaterialTheme.typography.labelMedium,
+                style = BeamType.statusLabel,
                 color = data.color,
                 fontWeight = FontWeight.SemiBold
             )

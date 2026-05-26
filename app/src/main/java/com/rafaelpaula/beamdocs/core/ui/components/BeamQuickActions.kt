@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import kotlin.math.min
 
@@ -105,21 +106,21 @@ private fun BeamQuickActionButton(
     TextButton(
         onClick = action.onClick,
         enabled = action.enabled,
-        modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
+        modifier = modifier.heightIn(min = BeamUi.actionTileMinHeight),
         colors = ButtonDefaults.textButtonColors(contentColor = contentColor)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             Icon(
                 imageVector = action.icon,
                 contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconMd)
+                modifier = Modifier.size(BeamUi.iconLg)
             )
             Text(
                 text = action.label,
-                style = MaterialTheme.typography.labelSmall,
+                style = BeamType.actionLabel,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

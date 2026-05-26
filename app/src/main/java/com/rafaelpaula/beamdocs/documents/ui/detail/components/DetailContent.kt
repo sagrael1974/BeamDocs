@@ -67,12 +67,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -357,27 +359,28 @@ private fun DetailActionItem(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 64.dp),
+        modifier = modifier.heightIn(min = BeamUi.actionTileMinHeight),
         color = palette.surfaceVar,
         shape = RoundedCornerShape(BeamRadius.md)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = palette.primary,
-                modifier = Modifier.size(BeamUi.iconMd)
+                modifier = Modifier.size(BeamUi.iconLg)
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = BeamType.actionLabel,
                 color = palette.textSub,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
     }

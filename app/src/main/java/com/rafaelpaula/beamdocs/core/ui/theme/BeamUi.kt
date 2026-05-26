@@ -93,6 +93,21 @@ object BeamType {
         @ReadOnlyComposable
         get() = MaterialTheme.typography.labelLarge
 
+    val actionLabel: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.typography.labelLarge
+
+    val statusLabel: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.typography.labelMedium
+
+    val supportingText: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.typography.bodyMedium
+
     val caption: TextStyle
         @Composable
         @ReadOnlyComposable
@@ -172,10 +187,12 @@ object BeamUi {
 
     // Design token extensions for accessibility & standard layouts
     val compactSpacing = 16.dp
-    val chipHeight = 32.dp // Visual chip height. Touch target remains min 48.dp
+    val chipHeight = 36.dp // Visual chip height. Touch target remains min 48.dp
     val listRowMinHeight = 56.dp
     val fabPadding = 16.dp
-    val statusChipHeight = 32.dp
+    val statusChipHeight = 28.dp
+    val actionTileMinHeight = 64.dp
+    val actionIconContainer = 44.dp
     val thumbnailSize = 64.dp
 
     fun layoutFor(width: Dp): LayoutMetrics {

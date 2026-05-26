@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -103,7 +104,7 @@ private fun PostScanActionPill(
             onClick = onClick,
             shape = RoundedCornerShape(BeamRadius.md),
             color = containerColor,
-            modifier = Modifier.size(BeamUi.space40)
+            modifier = Modifier.size(BeamUi.actionIconContainer)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -113,16 +114,16 @@ private fun PostScanActionPill(
                     imageVector = icon,
                     contentDescription = null,
                     tint = contentColor,
-                    modifier = Modifier.size(BeamUi.iconMd)
+                    modifier = Modifier.size(BeamUi.iconLg)
                 )
             }
         }
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = BeamType.actionLabel,
             color = if (destructive) contentColor else palette.textSub,
             fontWeight = FontWeight.Medium,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
