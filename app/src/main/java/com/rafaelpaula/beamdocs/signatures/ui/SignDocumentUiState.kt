@@ -12,6 +12,7 @@ data class SignDocumentUiState(
     val signaturePreview: Bitmap? = null,
     val signaturePath: String? = null,
     val hasSavedSignature: Boolean = false,
+    val previewUnavailable: Boolean = false,
     val placement: SignaturePlacement = SignaturePlacement(
         xPercent = 0.32f,
         yPercent = 0.72f,
@@ -23,7 +24,7 @@ data class SignDocumentUiState(
 
 sealed class SignDocumentEvent {
     data object NavigateBack : SignDocumentEvent()
-    data class NavigateToSignedDocument(val documentId: Long) : SignDocumentEvent()
+    data class SignedCopyReady(val document: DocumentItem) : SignDocumentEvent()
     data class ShowError(val message: String) : SignDocumentEvent()
     data class ShowSuccess(val message: String) : SignDocumentEvent()
 }

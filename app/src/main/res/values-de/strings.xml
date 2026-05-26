@@ -377,8 +377,10 @@
     <string name="sign_document_action">Dokument signieren</string>
     <string name="sign_document_title">Dokument signieren</string>
     <string name="add_signature_prompt">Füge deine Unterschrift hinzu, um dieses PDF lokal zu signieren.</string>
+    <string name="signature_first_time_body">Scanne sie oder wähle einmal ein Foto. Unterschrift und PDF bleiben auf diesem Gerät.</string>
     <string name="signature_ready">Unterschrift bereit. Ziehe sie, um die Position anzupassen.</string>
     <string name="signature_saved_locally">Gespeicherte Unterschrift geladen. Ziehe sie, um die Position anzupassen.</string>
+    <string name="signature_local_private_note">BeamDocs speichert die Unterschrift lokal und erstellt eine neue signierte Kopie.</string>
     <string name="signature_field_found">Unterschriftsfeld gefunden. Du kannst es noch anpassen.</string>
     <string name="scan_signature">Scannen</string>
     <string name="pick_signature">Foto</string>
@@ -390,6 +392,13 @@
     <string name="signature_error_save">Unterschrift konnte nicht gespeichert werden.</string>
     <string name="signature_error_pdf">Signiertes PDF konnte nicht erstellt werden.</string>
     <string name="signature_error_document">Dokument nicht verfügbar.</string>
+    <string name="signature_preview_unavailable_title">Vorschau nicht verfügbar</string>
+    <string name="signature_preview_unavailable_body">Dieses PDF kann gerade nicht zum Signieren angezeigt werden. Die Originaldatei wurde nicht geändert.</string>
+    <string name="signature_success_title">Signierte Kopie gespeichert</string>
+    <string name="signature_success_body">BeamDocs hat ein neues PDF erstellt. Das Originaldokument bleibt unverändert.</string>
+    <string name="open_signed_copy">Kopie öffnen</string>
+    <string name="share_signed_copy">Kopie teilen</string>
+    <string name="done">Fertig</string>
     <string name="paywall_pro_feature_signatures">Lokale PDF-Signaturen</string>
     <string name="document_imported">PDF importiert</string>
     <string name="error_free_page_limit_reached">Du hast alle 20 kostenlosen Scan-Seiten für diesen Monat genutzt.</string>

@@ -390,8 +390,10 @@
     <string name="sign_document_action">Sign document</string>
     <string name="sign_document_title">Sign document</string>
     <string name="add_signature_prompt">Add your signature to sign this PDF locally.</string>
+    <string name="signature_first_time_body">Scan it or choose a photo once. Your signature and PDF stay on this device.</string>
     <string name="signature_ready">Signature ready. Drag it to adjust the position.</string>
     <string name="signature_saved_locally">Saved signature loaded. Drag it to adjust the position.</string>
+    <string name="signature_local_private_note">BeamDocs keeps the signature local and creates a new signed copy.</string>
     <string name="signature_field_found">Signature field found. You can still adjust it.</string>
     <string name="scan_signature">Scan</string>
     <string name="pick_signature">Photo</string>
@@ -403,6 +405,13 @@
     <string name="signature_error_save">Could not save signature.</string>
     <string name="signature_error_pdf">Could not create signed PDF.</string>
     <string name="signature_error_document">Document unavailable.</string>
+    <string name="signature_preview_unavailable_title">Preview unavailable</string>
+    <string name="signature_preview_unavailable_body">This PDF cannot be shown for signing right now. The original file was not changed.</string>
+    <string name="signature_success_title">Signed copy saved</string>
+    <string name="signature_success_body">BeamDocs created a new PDF. The original document remains unchanged.</string>
+    <string name="open_signed_copy">Open copy</string>
+    <string name="share_signed_copy">Share copy</string>
+    <string name="done">Done</string>
     <string name="paywall_pro_feature_signatures">Local PDF signatures</string>
     <string name="add_document_title">Add document</string>
     <string name="settings_my_signature">My Signature</string>

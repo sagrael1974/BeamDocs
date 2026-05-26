@@ -29,11 +29,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,13 +50,16 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,12 +84,15 @@ import com.rafaelpaula.beamdocs.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+import com.rafaelpaula.beamdocs.core.file.ShareManager
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
+import kotlinx.coroutines.launch
 
 @Composable
 fun SignDocumentRoute(
@@ -96,6 +105,8 @@ fun SignDocumentRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scannerClient = remember { ScannerClient() }
+    val scope = rememberCoroutineScope()
+    var signedCopy by remember { mutableStateOf<DocumentItem?>(null) }
 
     val scanLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -117,11 +128,43 @@ fun SignDocumentRoute(
         viewModel.events.collect { event ->
             when (event) {
                 SignDocumentEvent.NavigateBack -> onNavigateBack()
-                is SignDocumentEvent.NavigateToSignedDocument -> onNavigateToSignedDocument(event.documentId)
+                is SignDocumentEvent.SignedCopyReady -> signedCopy = event.document
                 is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
                 is SignDocumentEvent.ShowSuccess -> snackbarHostState.showSnackbar(event.message)
             }
         }
+    }
+
+    signedCopy?.let { copy ->
+        SignedCopyReadyDialog(
+            document = copy,
+            onDismiss = { signedCopy = null },
+            onOpen = {
+                signedCopy = null
+                onNavigateToSignedDocument(copy.id)
+            },
+            onShare = {
+                val intent = ShareManager(context).buildShareIntent(copy)
+                if (intent == null) {
+                    scope.launch {
+                        snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                    }
+                } else {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent.createChooser(
+                                intent,
+                                context.getString(R.string.share_signed_copy)
+                            )
+                        )
+                    }.onFailure {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                        }
+                    }
+                }
+            }
+        )
     }
 
     SignDocumentScreen(
@@ -238,6 +281,7 @@ private fun SignContent(
         DocumentPreview(
             pageBitmap = state.pagePreview,
             signatureBitmap = state.signaturePreview,
+            previewUnavailable = state.previewUnavailable,
             placement = state.placement,
             onPlacementChange = onPlacementChange,
             modifier = Modifier
@@ -258,7 +302,7 @@ private fun SignContent(
                     )
                 },
                 valueRange = 0.18f..0.62f,
-                enabled = state.signaturePreview != null && !state.isSaving
+                enabled = state.signaturePreview != null && state.pagePreview != null && !state.isSaving
             )
         }
 
@@ -296,7 +340,7 @@ private fun SignContent(
             }
             Button(
                 onClick = onSave,
-                enabled = state.signaturePreview != null && !state.isSaving,
+                enabled = state.signaturePreview != null && state.pagePreview != null && !state.isSaving,
                 modifier = Modifier
                     .weight(1.6f)
                     .heightIn(min = BeamUi.minTouchTarget),
@@ -357,6 +401,15 @@ private fun SignatureSourcePanel(
                     fontWeight = FontWeight.Medium
                 )
             }
+            Text(
+                text = if (hasSignature) {
+                    stringResource(R.string.signature_local_private_note)
+                } else {
+                    stringResource(R.string.signature_first_time_body)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             BeamQuickActions(
                 actions = buildList {
@@ -404,16 +457,95 @@ private fun SignatureSourcePanel(
 }
 
 @Composable
+private fun SignedCopyReadyDialog(
+    document: DocumentItem,
+    onDismiss: () -> Unit,
+    onOpen: () -> Unit,
+    onShare: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        },
+        title = { Text(stringResource(R.string.signature_success_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.signature_success_body))
+                Text(
+                    text = document.fileName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onOpen) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.open_signed_copy))
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onShare) {
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.share_signed_copy))
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.done))
+                }
+            }
+        }
+    )
+}
+
+
+@Composable
 private fun DocumentPreview(
     pageBitmap: Bitmap?,
     signatureBitmap: Bitmap?,
+    previewUnavailable: Boolean,
     placement: SignaturePlacement,
     onPlacementChange: (SignaturePlacement) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (pageBitmap == null) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+            if (previewUnavailable) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.42f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.signature_preview_unavailable_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = stringResource(R.string.signature_preview_unavailable_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                CircularProgressIndicator()
+            }
         }
         return
     }

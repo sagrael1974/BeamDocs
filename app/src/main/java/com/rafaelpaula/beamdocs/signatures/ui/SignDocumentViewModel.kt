@@ -66,6 +66,7 @@ class SignDocumentViewModel @Inject constructor(
                 signaturePreview = signaturePreview,
                 signaturePath = signature?.filePath,
                 hasSavedSignature = signature != null,
+                previewUnavailable = pagePreview == null,
                 placement = placement,
                 foundSignatureField = suggestion != null
             )
@@ -123,6 +124,7 @@ class SignDocumentViewModel @Inject constructor(
 
     fun saveSignedCopy() {
         val state = _uiState.value
+        if (state.isSaving) return
         val document = state.document ?: return
         val signaturePath = state.signaturePath ?: return
         viewModelScope.launch {
@@ -162,8 +164,13 @@ class SignDocumentViewModel @Inject constructor(
             // Cleanup: original no longer needs signature
             documentsRepository.updateRequiresSignature(document.id, false)
 
-            _events.send(SignDocumentEvent.ShowSuccess(stringResourceProvider.getString(R.string.signature_signed_copy_success)))
-            _events.send(SignDocumentEvent.NavigateToSignedDocument(newId))
+            val signedDocument = documentsRepository.getDocument(newId)
+            _uiState.value = _uiState.value.copy(isSaving = false)
+            if (signedDocument != null) {
+                _events.send(SignDocumentEvent.SignedCopyReady(signedDocument))
+            } else {
+                _events.send(SignDocumentEvent.ShowSuccess(stringResourceProvider.getString(R.string.signature_signed_copy_success)))
+            }
         }
     }
 
