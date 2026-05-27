@@ -40,6 +40,7 @@ class DocumentEntityExtractor @Inject constructor() {
     private fun extractDocumentTitle(type: DocumentType, text: OcrDocumentText): String? {
         return when (type) {
             DocumentType.BANK -> when {
+                text.matchingReady.contains("umsatzdetails") -> "Umsatzdetails"
                 text.matchingReady.contains("dyspozycja wkladow") &&
                     text.matchingReady.contains("wypadek smierci") ->
                     "Dyspozycja wkladow na wypadek smierci"
@@ -59,7 +60,8 @@ class DocumentEntityExtractor @Inject constructor() {
                 text.matchingReady.contains("rejestru dluznikow big") ||
                     text.matchingReady.contains("powiadomienie o wpisaniu") ->
                     "Powiadomienie o wpisaniu do rejestru dluznikow"
-                text.matchingReady.contains("pelnomocnictwo pocztowe") ->
+                text.matchingReady.contains("pelnomocnictwo pocztowe") ||
+                    looksLikePostalAuthorizationTitle(text.matchingReady) ->
                     "Pelnomocnictwo pocztowe"
                 text.matchingReady.contains("pelnomocnictwo") ->
                     "Pelnomocnictwo"
@@ -72,41 +74,100 @@ class DocumentEntityExtractor @Inject constructor() {
     }
 
     private fun extractDate(text: OcrDocumentText): String? {
-        text.normalizedLines
-            .filterNot(::isPersonalDateLine)
+        text.lines
+            .filterNot(::isNonDocumentDateLine)
             .filter(::isDocumentDateLine)
+            .sortedWith(compareByDescending<OcrTextLine> { scoreDateLine(it) }.thenBy { it.lineIndex })
             .forEach { line ->
-                findDate(line)?.let { return it }
+                findDate(line.normalized)?.let { return it }
             }
 
-        text.normalizedLines
-            .filterNot(::isPersonalDateLine)
+        text.lines
+            .filterNot(::isNonDocumentDateLine)
+            .filterNot { looksLikeTableRow(it.raw) }
+            .sortedWith(compareByDescending<OcrTextLine> { scoreDateLine(it) }.thenBy { it.lineIndex })
             .forEach { line ->
-                findDate(line)?.let { return it }
+                findDate(line.normalized)?.let { return it }
             }
 
-        return findDate(text.matchingReady)
+        return text.lines
+            .filterNot(::isNonDocumentDateLine)
+            .joinToString(" ") { it.normalized }
+            .takeIf { it.isNotBlank() }
+            ?.let(::findDate)
     }
 
-    private fun isDocumentDateLine(line: String): Boolean {
+    private fun isDocumentDateLine(line: OcrTextLine): Boolean {
         val labels = listOf(
-            "data:", "data wystawienia", "date issued", "statement date", "datum:", "elblag, dn", "dn "
+            "data:", "data wystawienia", "date issued", "invoice date", "statement date", "datum:", "elblag, dn", "dn "
         )
-        return labels.any { line.contains(it) }
+        return labels.any { line.normalized.contains(it) } ||
+            LOCATION_POLISH_MONTH_DATE_REGEX.containsMatchIn(line.normalized)
+    }
+
+    private fun isNonDocumentDateLine(line: OcrTextLine): Boolean =
+        isPersonalDateLine(line.normalized) ||
+            (isPostalDateLine(line.normalized) && !LOCATION_POLISH_MONTH_DATE_REGEX.containsMatchIn(line.normalized))
+
+    private fun scoreDateLine(line: OcrTextLine): Int {
+        var score = layoutScore(line)
+        if (isDocumentDateLine(line)) score += 18
+        if (looksLikeTableRow(line.raw)) score -= 20
+        return score
     }
 
     private fun findDate(text: String): String? {
-        // ISO format: yyyy-MM-dd
-        Regex("\\b(20\\d{2})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b").find(text)?.let {
-            return normalizeDate(it.groupValues[1], it.groupValues[2], it.groupValues[3])
+        // Polish official letters often use an issue-place date: Warszawa, 27 czerwca 2024 r.
+        LOCATION_POLISH_MONTH_DATE_REGEX.find(text)?.let {
+            val month = POLISH_MONTHS[it.groupValues[2].lowercase()] ?: return@let
+            return normalizeDate(it.groupValues[3], month.toString(), it.groupValues[1])
         }
 
-        // Common European format: dd.MM.yyyy
-        Regex("\\b(\\d{1,2})[-/.](\\d{1,2})[-/.](20\\d{2})\\b").find(text)?.let {
-            return normalizeDate(it.groupValues[3], it.groupValues[2], it.groupValues[1])
+        val candidates =
+            ISO_DATE_REGEX.findAll(text).mapNotNull {
+                normalizeDate(it.groupValues[1], it.groupValues[2], it.groupValues[3])
+                    ?.let { date -> DateCandidate(date, scoreDateCandidate(text, it.range), it.range.first) }
+            } + EUROPEAN_DATE_REGEX.findAll(text).mapNotNull {
+                normalizeDate(it.groupValues[3], it.groupValues[2], it.groupValues[1])
+                    ?.let { date -> DateCandidate(date, scoreDateCandidate(text, it.range), it.range.first) }
+            } + COMPACT_EUROPEAN_DATE_REGEX.findAll(text).mapNotNull {
+                normalizeDate(it.groupValues[3], it.groupValues[2], it.groupValues[1])
+                    ?.let { date -> DateCandidate(date, scoreDateCandidate(text, it.range), it.range.first) }
+            }
+
+        return candidates
+            .distinctBy { it.value }
+            .sortedWith(compareByDescending<DateCandidate> { it.score }.thenBy { it.index })
+            .firstOrNull()
+            ?.value
+    }
+
+    private fun scoreDateCandidate(text: String, range: IntRange): Int {
+        val before = text.substring(0, range.first).takeLast(48)
+        val after = text.substring(range.last + 1).take(48)
+        val context = "$before $after"
+        var score = 0
+
+        if (Regex("\\b(?:dn|dnia|w dniu|data\\s*:?|data wystawienia|date issued)\\.?\\s*$").containsMatchIn(before)) {
+            score += 10
+        }
+        if (before.contains("wezwanie")) {
+            score += 8
+        }
+        if (Regex("\\bod\\s*$").containsMatchIn(before)) {
+            score += 4
+        }
+        if (before.contains("nie pozniej niz do")) {
+            score += 3
+        }
+        if (context.contains("na dzien") || context.contains("stan poprzedni")) {
+            score -= 12
+        }
+        if (context.contains("stawka") || context.contains("odczyt")) {
+            score -= 16
         }
 
-        return null
+        return score
     }
 
     private fun isPersonalDateLine(line: String): Boolean {
@@ -115,6 +176,42 @@ class DocumentEntityExtractor @Inject constructor() {
         )
         return personalDateLabels.any { line.contains(it) }
     }
+
+    private fun isPostalDateLine(line: String): Boolean {
+        val postalDateLabels = listOf("nadano", "posted", "poststempel", "postmark")
+        return postalDateLabels.any { line.contains(it) }
+    }
+
+    private companion object {
+        val LOCATION_POLISH_MONTH_DATE_REGEX = Regex(
+            "\\b(?:warszawa|warsaawa|krakow|poznan|wroclaw|gdansk|elblag|lodz)\\s*,?\\s*(\\d{1,2})\\s+" +
+                "(stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|wrzesnia|pazdziernika|listopada|grudnia)\\s+" +
+                "(20\\d{2})\\s*r?\\b"
+        )
+        val ISO_DATE_REGEX = Regex("\\b(20\\d{2})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b")
+        val EUROPEAN_DATE_REGEX = Regex("\\b(\\d{1,2})[-/.](\\d{1,2})[-/.](20\\d{2})\\b")
+        val COMPACT_EUROPEAN_DATE_REGEX = Regex("\\b(\\d{1,2})[-/.](\\d{2})(20\\d{2})r?\\b")
+        val POLISH_MONTHS = mapOf(
+            "stycznia" to 1,
+            "lutego" to 2,
+            "marca" to 3,
+            "kwietnia" to 4,
+            "maja" to 5,
+            "czerwca" to 6,
+            "lipca" to 7,
+            "sierpnia" to 8,
+            "wrzesnia" to 9,
+            "pazdziernika" to 10,
+            "listopada" to 11,
+            "grudnia" to 12
+        )
+    }
+
+    private data class DateCandidate(
+        val value: String,
+        val score: Int,
+        val index: Int
+    )
 
     private fun extractAmount(text: String): String? {
         // Pattern for amounts: 1.234,56 or 1234.56 followed by currency or typical labels
@@ -132,19 +229,20 @@ class DocumentEntityExtractor @Inject constructor() {
     private fun extractReference(type: DocumentType, text: String): String? {
         val patterns = when (type) {
             DocumentType.INVOICE -> listOf(
-                Regex("(?i)\\b(?:rechnungsnummer|invoice\\s*(?:no\\.?|number)|invoice\\s*#)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})"),
-                Regex("(?i)\\b(?:faktura|invoice|rechnung)\\s*(?:vat)?\\s*(?:nr\\.?|no\\.?|number|#)?\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})"),
-                Regex("(?i)\\b(?:nr\\.?|no\\.?|number)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
+                Regex("(?i)\\b(?:rechnungsnummer|invoice\\s*(?:no\\.?\\b|number)|invoice\\s*#)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})"),
+                Regex("(?i)\\b(?:faktura|invoice|rechnung)\\s*(?:vat)?\\s*(?:nr\\.?\\b|no\\.?\\b|number|#)?\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})"),
+                Regex("(?i)\\b(?:nr\\.?\\b|no\\.?\\b|number)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
             )
             DocumentType.CONTRACT -> listOf(
-                Regex("(?i)\\b(?:umowa|contract|agreement|vertrag)\\s*(?:nr\\.?|no\\.?|number|#)?\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
+                Regex("(?i)\\b(?:umowa|contract|agreement|vertrag)\\s*(?:nr\\.?\\b|no\\.?\\b|number|#)?\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
             )
             DocumentType.INSURANCE -> listOf(
-                Regex("(?i)\\b(?:policy\\s*(?:no\\.?|number)|versicherungsnummer)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})"),
-                Regex("(?i)\\b(?:polisa|policy|versicherungsschein)\\s*(?:nr\\.?|no\\.?|number|#)?\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
+                Regex("(?i)\\b(?:wniosek/)?polisa\\s+seria\\s+[A-Z0-9/._-]{2,24}\\s+(?:nr\\.?\\b|no\\.?\\b|number|#)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})"),
+                Regex("(?i)\\b(?:policy\\s*(?:no\\.?\\b|number)|versicherungsnummer)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})"),
+                Regex("(?i)\\b(?:polisa|policy|versicherungsschein)\\s*(?:nr\\.?\\b|no\\.?\\b|number|#)?\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
             )
             else -> listOf(
-                Regex("(?i)\\b(?:nr\\.?|no\\.?|number|ref\\.?|reference)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
+                Regex("(?i)\\b(?:nr\\.?\\b|no\\.?\\b|number|ref\\.?\\b|reference)\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/._-]{1,24})")
             )
         }
 
@@ -153,6 +251,7 @@ class DocumentEntityExtractor @Inject constructor() {
             .map { it.trim('.', '-', '_', '/', ' ') }
             .firstOrNull {
                 it.length >= 2 &&
+                    it.any { char -> char.isDigit() } &&
                     !it.equals("vat", ignoreCase = true) &&
                     !it.equals("kp", ignoreCase = true) &&
                     !it.startsWith("redacted", ignoreCase = true)
@@ -161,14 +260,15 @@ class DocumentEntityExtractor @Inject constructor() {
 
     private fun extractIssuer(text: OcrDocumentText): String? {
         extractKnownIssuer(text)?.let { return it }
+        extractServiceCompanyIssuer(text)?.let { return it }
 
         // Look at the first few lines of the original (cased) text
-        return text.rawLines
-            .filter { it.length in 3..60 }
+        return text.lines
+            .filter { it.raw.length in 3..60 }
             .take(15) // First 15 lines
-            .filterNot { isNoise(it.lowercase()) }
-            .filterNot(::looksLikeTableRow)
+            .filterNot { isNoise(it.raw.lowercase()) }
             .maxByOrNull { scoreIssuer(it) }
+            ?.raw
             ?.replace(Regex("(?i)^(seller|vendor|sprzedawca|wystawca|issuer|firma|company|anbieter|aussteller|rechnungsaussteller)\\s*:?\\s*"), "")
             ?.replace(Regex("\\s+"), " ")
             ?.trim()
@@ -176,6 +276,8 @@ class DocumentEntityExtractor @Inject constructor() {
 
     private fun extractKnownIssuer(text: OcrDocumentText): String? {
         return when {
+            text.matchingReady.contains("intaxo") ||
+                text.matchingReady.startsWith("ntaxo ") -> "Intaxo"
             text.matchingReady.contains("big infomonitor") -> "BIG InfoMonitor"
             text.matchingReady.contains("poczta polska") -> "Poczta Polska"
             text.matchingReady.contains("ing-diba") ||
@@ -186,11 +288,47 @@ class DocumentEntityExtractor @Inject constructor() {
                 text.matchingReady.startsWith("ing ") -> "ING"
             text.matchingReady.contains("biuro obs") &&
                 text.matchingReady.contains("nieruchomo") -> "Biuro Obslugi Nieruchomosci"
+            text.matchingReady.contains("administracja domow miejskich") -> "Administracja Domow Miejskich"
+            looksLikeHousingAdministrationIssuer(text.matchingReady) -> "Administracja Domow Mieszkalnych"
             text.matchingReady.contains("interrisk") -> "InterRisk"
             text.matchingReady.contains("zarzad budynkow komunalnych") -> "Zarzad Budynkow Komunalnych"
             text.matchingReady.contains("zarzad komunikacji miejskiej") -> "Zarzad Komunikacji Miejskiej"
             else -> null
         }
+    }
+
+    private fun looksLikeHousingAdministrationIssuer(text: String): Boolean {
+        val hasAdministration = Regex("\\b(?:a?d?ministrac\\w*|aministrac\\w*)\\b").containsMatchIn(text)
+        val hasHomes = Regex("\\b(?:domow|donmow|domn?ow)\\b").containsMatchIn(text)
+        val hasResidential = Regex("\\b(?:miesz\\w*|miesk\\w*|miok\\w*|mio?kal\\w*)\\b").containsMatchIn(text)
+        return hasAdministration && hasHomes && hasResidential
+    }
+
+    private fun looksLikePostalAuthorizationTitle(text: String): Boolean =
+        Regex("\\bpelno?n?mocn\\w*\\s+poczt\\w*\\b").containsMatchIn(text)
+
+    private fun extractServiceCompanyIssuer(text: OcrDocumentText): String? {
+        val serviceCompanyPattern = Regex(
+            "(?i)\\b(?:firma\\s+)?(?:us[lł]?ugowa|usugowa)\\s+(.+)$"
+        )
+
+        return text.rawLines
+            .take(8)
+            .firstNotNullOfOrNull { rawLine ->
+                val suffix = serviceCompanyPattern.find(rawLine)?.groupValues?.getOrNull(1)
+                    ?: return@firstNotNullOfOrNull null
+                val nameTokens = suffix
+                    .split(Regex("\\s+"))
+                    .takeWhile { token ->
+                        !token.equals("redacted", ignoreCase = true) &&
+                            !token.any { it.isDigit() }
+                    }
+                    .filter { it.length >= 2 }
+
+                nameTokens
+                    .takeIf { it.isNotEmpty() }
+                    ?.joinToString(" ", prefix = "Usugowa ")
+            }
     }
 
     private fun isNoise(line: String): Boolean {
@@ -243,7 +381,15 @@ class DocumentEntityExtractor @Inject constructor() {
             !line.contains(Regex("(?i)\\b(sp\\. z o\\.o|s\\.a\\.|ltd)\\b"))
     }
 
-    private fun scoreIssuer(line: String): Int {
+    private fun scoreIssuer(line: OcrTextLine): Int {
+        val raw = line.raw
+        var score = scoreIssuerText(raw)
+        score += layoutScore(line)
+        if (looksLikeTableRow(raw)) score -= 28
+        return score
+    }
+
+    private fun scoreIssuerText(line: String): Int {
         val lower = line.lowercase()
         var score = 0
         // More uppercase = likely a brand/header
@@ -262,6 +408,26 @@ class DocumentEntityExtractor @Inject constructor() {
         if (line.contains(Regex("[@:/]"))) score -= 5
         if (line.length > 42 && !line.contains(Regex("(?i)\\b(gmbh|sp\\. z o\\.o|s\\.a\\.|ltd|ag|kg|ug)\\b"))) score -= 4
         
+        return score
+    }
+
+    private fun layoutScore(line: OcrTextLine): Int {
+        var score = 0
+        val page = line.pageIndex ?: 0
+        val block = line.blockIndex ?: line.lineIndex
+
+        if (page == 0) score += 8 else score -= page * 2
+        score += when {
+            block <= 0 -> 10
+            block <= 2 -> 6
+            block <= 5 -> 2
+            else -> -4
+        }
+        score += when {
+            line.lineIndex <= 2 -> 6
+            line.lineIndex <= 8 -> 2
+            else -> -2
+        }
         return score
     }
 

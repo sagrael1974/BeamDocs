@@ -15,10 +15,15 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentTypeModelClassifier
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.NoOpDocumentTypeModelClassifier
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.GlobalOcrTextEntityDetector
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityDetectorRegistry
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.PolishOcrTextEntityDetector
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.worker.OcrFlowObserver
+import com.rafaelpaula.beamdocs.documents.data.worker.TimberOcrFlowObserver
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerOcrScheduler
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
@@ -75,6 +80,17 @@ object DatabaseModule {
     @Singleton
     fun provideWorkManager(@ApplicationContext context: Context): androidx.work.WorkManager =
         androidx.work.WorkManager.getInstance(context)
+
+    @Provides
+    @Singleton
+    fun provideOcrTextEntityDetectorRegistry(
+        globalDetector: GlobalOcrTextEntityDetector,
+        polishDetector: PolishOcrTextEntityDetector
+    ): OcrTextEntityDetectorRegistry =
+        OcrTextEntityDetectorRegistry(
+            globalDetectors = listOf(globalDetector),
+            countrySpecificDetectors = mapOf("PL" to listOf(polishDetector))
+        )
 }
 
 
@@ -117,6 +133,12 @@ abstract class RepositoryModule {
     abstract fun bindOcrTextExtractor(
         impl: OcrManager
     ): OcrTextExtractor
+
+    @Binds
+    @Singleton
+    abstract fun bindOcrFlowObserver(
+        impl: TimberOcrFlowObserver
+    ): OcrFlowObserver
 
     @Binds
     @Singleton

@@ -80,6 +80,25 @@ class GlobalOcrTextEntityDetectorTest {
     }
 
     @Test
+    fun `detects OCR-confused German IBAN candidates`() {
+        val layout = formatter.format(
+            """
+                IBAN DE12 5001 0517 5433 5989 49
+                Upload DEG9 Z001 1110 51009050 37
+            """.trimIndent()
+        )
+
+        val spans = detector.detect(layout)
+
+        val ibans = spans
+            .filter { it.type == OcrTextEntityType.IBAN }
+            .map { layout.plainText.substring(it.startOffset, it.endOffset) }
+
+        assertTrue(ibans.contains("DE12 5001 0517 5433 5989 49"))
+        assertTrue(ibans.contains("DEG9 Z001 1110 51009050 37"))
+    }
+
+    @Test
     fun `does not highlight dense table dates`() {
         val layout = formatter.format(
             """

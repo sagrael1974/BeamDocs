@@ -75,6 +75,32 @@ class DocumentTypeClassifierTest {
     }
 
     @Test
+    fun `should classify noisy housing fee notice above bank account mention`() {
+        val ocr = readResource("pl_housing_monitor_bank_false_positive_redacted.txt")
+        val text = cleaner.clean(ocr)
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.HOUSING_FEES, result.type)
+        assertTrue(
+            "Housing evidence should beat bank account mention, score=${result.score}, second=${result.secondBestType}/${result.secondBestScore}",
+            result.score > result.secondBestScore
+        )
+    }
+
+    @Test
+    fun `should classify noisy postal authorization monitor scan`() {
+        val ocr = readResource("pl_poczta_polska_authorization_monitor_redacted.txt")
+        val text = cleaner.clean(ocr)
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.OFFICIAL_LETTER, result.type)
+        assertTrue(
+            "Postal authorization evidence should be visible, evidence=${result.evidenceSummary()}",
+            result.evidence.any { it.evidenceType == EvidenceType.REGEX && it.text.contains("mocn") }
+        )
+    }
+
+    @Test
     fun `should apply ambiguity penalty when scores are close`() {
         // Text that looks both like an invoice and a receipt
         // Line 0: Position weight 1.5f

@@ -1,6 +1,6 @@
 # BeamDocs - project memory
 
-Last updated: 2026-05-26
+Last updated: 2026-05-27
 
 Roadmap note:
 - Primary planning now lives in Notion:
@@ -269,6 +269,147 @@ Smart entity-evidence planning - 2026-05-27:
   OCR Quality Pass -> OCR entities as domain evidence -> Smart Recognition V1
   with shadow model comparison -> PostScan/Detail UX -> Paywall narrative ->
   Signature polish -> QA/release gates.
+
+Smart entity-evidence execution baseline - 2026-05-27:
+- Active Notion card remains:
+  `Smart P1: podpiac encje OCR do lokalnego UnderstandingEngine`
+  (`https://www.notion.so/36d14d57d6ef814a8a0bc5db8d425ad0`).
+- OCR entity recognition is no longer viewer-only. `OcrTextEntityReader`
+  centralizes layout formatting + entity detection and is used by both
+  `DocumentAnalyzer` and `OcrTextViewerDialog`.
+- `DocumentCandidateExtractor` accepts detected OCR entities and attaches
+  conservative `EvidenceType.ENTITY` evidence without raw values. Entity
+  evidence can support candidate analysis but does not create candidate types by
+  itself and cannot rescue weak OCR into confident Smart suggestions.
+- `DocumentUnderstandingResult` carries detected entities, and the benchmark
+  report now separates rule type, entity evidence/alignment, model-shadow signal
+  and final decision source.
+- PostScanReview and Detail use shared confidence gates:
+  low-confidence/non-`DONE` OCR hides Smart suggestions, medium confidence can
+  show calm suggestions, and high confidence can auto-prefill for Pro.
+- Non-`DONE` document UI models hide stale Smart metadata while preserving
+  readable partial OCR text and folder/document state.
+- PostScanReview recovery copy now distinguishes full OCR failure from partial
+  readable text. Partial text does not unblock Smart suggestions.
+- OCR Flow observation now has a sanitized `OcrFlowObserver` trail from worker
+  and extraction boundaries: work/status, PDF open/reject, page render,
+  preprocess, ML Kit recognition, page failure, extraction done, no-text,
+  partial failure, analysis start/done/fail, retry and final failure. The trail
+  logs technical metadata only, not OCR text, file paths or document names.
+- ML Kit structured text is preserved: `OcrExtractionResult` now carries
+  `OcrExtractedTextBlock` / `OcrExtractedTextLine` with page/block/line indices,
+  `TextCleaner` converts it into `OcrDocumentText`, and
+  `OcrWorkProcessor` passes that structured text into
+  `DocumentIntelligenceAnalyzer`.
+- `DocumentEntityExtractor` now uses structured layout in issuer/date ranking:
+  top-page/top-block lines are preferred, labelled date lines are prioritized,
+  and table-like lower blocks are penalized so invoice/housing tables are less
+  likely to become issuer/date sources.
+- Added three approved synthetic table-heavy fixtures to the benchmark:
+  `en_invoice_table_heavy_001`, `de_invoice_table_heavy_001` and
+  `pl_housing_table_heavy_001`. They require correct issuer/date/name and
+  forbid table rows such as service partners, meter lines, water/fee items and
+  table-period dates from leaking into suggested names.
+- Current benchmark now covers 32 approved fixtures across PL/DE/EN. The new
+  table-heavy cases are intentionally accepted at medium confidence (`>=0.40`)
+  because complex table OCR should show as a possible suggestion rather than an
+  overconfident auto-prefill.
+- Added Rafael's first monitor-scan OCR fixture,
+  `pl_deo_monitor_invoice_001`, from a screen-scanned Polish invoice. Rafael
+  corrected the expected title direction from weak `Usugowa DEO` toward
+  `Faktura Intaxo`; with the current neutral naming policy, the benchmark
+  expects `Intaxo Invoice 2015-08-08`. Sensitive numbers are redacted, and the
+  fixture forbids noisy OCR/table terms such as `Usugowa DEO`, `PEGASUS`,
+  `KONAWA`, hardware/item names, `NIP`, redaction placeholders and the later
+  2016 date from leaking into the suggested name. This raised the approved
+  benchmark set to 33 fixtures.
+- The DEO case exposed a real issuer extraction gap: OCR can read `Intaxo` as
+  leading `ntaxo` and then attach noisy `Firma Usugowa DEO ...` details.
+  `DocumentEntityExtractor` now normalizes this case to issuer `Intaxo` before
+  considering the noisy service-company fragment.
+- Added Rafael's second monitor-scan OCR fixture,
+  `pl_housing_monitor_bank_false_positive_001`, from a screen-scanned Polish
+  apartment-fee notice. The app had treated the document as bank-related because
+  OCR included `Konto bankowe`; the benchmark now expects `HOUSING_FEES`,
+  receipt category and a name containing `Administracja Domow Mieszkalnych`,
+  `Housing Fees` and `2023-02-01`, while forbidding bank/folder terms from
+  leaking into the suggestion.
+- The housing monitor case added rule evidence for noisy administration/fee
+  wording (`administraca domow`, `wymiarze oplat`, `eksploatacja i media`,
+  `ogolem oplaty`) and date parsing for OCR-compacted `dd.MMyyyyr` values such
+  as `01.022023r`. Known housing issuers are normalized narrowly so synthetic
+  `Administracja Domow Miejskich` and noisy real `Administracja Domow
+  Mieszkalnych` cases do not collapse into one generic label.
+- PostScan Smart hints now prioritize the suggested document name over proposed
+  folder text. When both a name and folder are available, the primary action
+  applies the name first; folder creation remains secondary. This keeps the
+  after-scan review consistent with Detail, where accepting the Smart name was
+  already available.
+- Added Rafael's third monitor-scan OCR fixture,
+  `de_ing_umsatzdetails_monitor_001`, from a German ING transaction details
+  PDF. The app had suggested the unchanged PDF-style name; the benchmark now
+  expects `ING Umsatzdetails 2020-12-07`, forbids transaction counterparty,
+  amount, redaction placeholders and the upload timestamp from leaking into the
+  name, and treats `Umsatzdetails` as a bank document title.
+- The same ING PDF has no extractable text layer (`pypdf` reads one page with
+  zero characters), so OCR/entity QA must rely on the recognized text. The OCR
+  can corrupt a second German IBAN as `DEG9 Z001 ...`; `GlobalOcrTextEntityDetector`
+  now has a German-specific full IBAN pattern and a narrow OCR-confusion
+  fallback (`G/Z/O/I/L/S/B` to digits) that only accepts candidates normalizing
+  to a full `DE` IBAN length. This lets the viewer/domain entity layer highlight
+  two IBAN-like spans in this ING case without treating arbitrary codes as IBANs.
+- Added local OCR QA export tooling so Rafael does not need to screenshot/copy
+  OCR text manually. `scripts/export_ocr_qa_from_device.ps1` pulls `scanner_db`
+  from a connected debug device via `adb run-as`, and
+  `scripts/export_ocr_qa_from_db.py` creates a redacted Markdown/JSON export
+  with document file name, OCR status, suggested name, category, Smart analysis
+  fields and redacted OCR text. Tested against the connected device; output
+  lands under `qa_ocr_exports/<timestamp>/`.
+- First exporter-driven scan fixture is approved:
+  `en_ing_fatca_crs_monitor_001`. It caught two naming bugs in the noisy ING
+  FATCA/CRS scan: a personal `Date of birth` value was leaking into the document
+  date/name through the final date fallback, and short OCR fragments from words
+  such as `refered` / `for` could be captured as document numbers. Date fallback
+  now stays on non-personal OCR lines, reference labels require word boundaries,
+  and extracted reference values must contain at least one digit.
+- Second exporter-driven scan fixture is approved:
+  `pl_big_infomonitor_monitor_001`. Type/name were already good
+  (`OFFICIAL_LETTER`, `BIG InfoMonitor`, debt-registry title), but the date was
+  using a postal stamp (`2024-07-01`). `DocumentEntityExtractor` now recognizes
+  Polish issue-place dates such as `Warszawa, 27 czerwca 2024 r.`, prefers them
+  over registry/postal dates, and avoids dropping one-line OCR exports that
+  contain both a postal marker and the issue-place date.
+- Third exporter-driven scan batch is approved from Rafael's four new scans:
+  `pl_zbk_media_settlement_monitor_001`,
+  `pl_poczta_polska_authorization_monitor_001`,
+  `pl_zkm_payment_notice_monitor_001`, and
+  `pl_interrisk_home_insurance_monitor_001`. These guard ZBK housing/media
+  settlement naming, degraded Poczta Polska authorization recognition, ZKM
+  payment-notice date/reference priority, and InterRisk insurance naming.
+- `DocumentTypeClassifier` / `DocumentEntityExtractor` now recognize noisy
+  postal authorization OCR such as `PElnonmocnictno pocztowe`; InterRisk policy
+  references prefer the real number after `Polisa seria ... nr` instead of the
+  label `seria`; date ranking scores multiple dates in one OCR line so payment
+  notices prefer `wezwanie ... data`, insurance periods prefer the start date,
+  and ZBK table/period dates are penalized.
+- QA exporter redaction is cleaned up: IBAN redaction now requires a real IBAN
+  shape plus checksum, with a narrow German OCR-confusion fallback aligned with
+  the app detector. The exporter also redacts common person/address patterns
+  from Rafael's scan QA without using false IBAN matches as accidental privacy
+  masking. Covered by `scripts/test_export_ocr_qa_from_db.py`.
+- Current benchmark now covers 41 approved fixtures across PL/DE/EN.
+- Smart P1 entity-evidence slice is technically closed for now: OCR entities
+  are domain evidence, UI viewer/highlights consume shared detection, the
+  benchmark reports entity evidence/model-shadow boundaries, and QA export is
+  usable for further scan batches. Next product slice should move to
+  PostScanReview / Detail UX polish.
+- First PostScanReview / Detail UX polish slice is implemented: Smart hint copy
+  now presents a calm suggestion with the proposed name as the main value and
+  recognized type/folder as secondary context, instead of slash/arrow-style
+  evidence strings. Detail uses the same confidence gate as PostScanReview.
+  The OCR viewer is now a reading/selection surface only: it keeps subtle
+  entity highlights in the text and copy-all, but removes the top entity count
+  and entity summary strip.
 
 Smart benchmark quality gates + dataset expansion - 2026-05-26:
 - Expanded the manifest-driven Smart Recognition dataset from 10 to 25 approved

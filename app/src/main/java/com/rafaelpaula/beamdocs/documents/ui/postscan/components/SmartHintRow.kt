@@ -46,7 +46,7 @@ internal fun SmartHintRow(
 ) {
     val ocrReady = ocrStatus == OcrStatus.DONE
     val recognizedText = analysisSummary?.let { summary ->
-        stringResource(summary.prefixRes) + ": " + summary.parts.joinToString(" / ")
+        summary.parts.joinToString(" · ")
     } ?: categoryLabelRes?.let { stringResource(it) }
 
     val folderText = proposedFolderName
@@ -61,23 +61,38 @@ internal fun SmartHintRow(
     val palette = postScanPalette()
     val primaryActionLabel = when {
         canUndoAutoPrefill -> stringResource(R.string.undo)
+        isPro && ocrReady && suggestedName != null -> stringResource(R.string.smart_apply)
         isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> {
             stringResource(R.string.smart_create_folder)
         }
-        isPro && ocrReady && suggestedName != null -> stringResource(R.string.smart_apply)
         else -> null
     }
     val primaryAction = when {
         canUndoAutoPrefill -> onUndoAutoPrefill
-        isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> onCreateSuggestedFolder
         isPro && ocrReady && suggestedName != null -> onApplyManual
+        isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> onCreateSuggestedFolder
         else -> null
     }
-    val titleValue = folderText ?: recognizedText ?: suggestedName ?: return
+    val titleValue = suggestedName ?: recognizedText ?: folderText ?: return
+    val headerText = if (canUndoAutoPrefill) {
+        stringResource(R.string.smart_auto_prefill_title)
+    } else {
+        stringResource(R.string.smart_postscan_title)
+    }
     val detailText = listOfNotNull(
-        suggestedName?.takeUnless { canUndoAutoPrefill },
+        recognizedText
+            ?.takeIf { it != titleValue }
+            ?.let { stringResource(R.string.smart_recognized) + ": " + it },
         folderText
-    ).distinct().joinToString(" -> ").ifBlank { recognizedText.orEmpty() }
+            ?.takeIf { it != titleValue }
+            ?.let { stringResource(R.string.smart_proposed_folder) + ": " + it }
+    ).distinct().joinToString(" · ").ifBlank {
+        if (suggestedName != null) {
+            stringResource(R.string.smart_suggested_name)
+        } else {
+            stringResource(R.string.smart_recognized)
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -110,10 +125,18 @@ internal fun SmartHintRow(
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
             ) {
                 Text(
-                    text = stringResource(R.string.smart_postscan_title) + ": " + titleValue,
+                    text = headerText,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = palette.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = titleValue,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.text,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

@@ -33,19 +33,11 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 @Composable
 internal fun InlineOcrRecovery(
     status: OcrStatus,
+    hasReadableText: Boolean,
     onRetry: () -> Unit,
     onContinueManually: () -> Unit
 ) {
-    val titleRes = when (status) {
-        OcrStatus.NO_TEXT -> R.string.ocr_recovery_no_text_title
-        OcrStatus.FAILED -> R.string.ocr_recovery_failed_title
-        else -> R.string.ocr_status_failed
-    }
-    val bodyRes = when (status) {
-        OcrStatus.NO_TEXT -> R.string.ocr_recovery_no_text_body
-        OcrStatus.FAILED -> R.string.ocr_recovery_failed_body
-        else -> R.string.ocr_status_failed_body
-    }
+    val copy = ocrRecoveryCopy(status = status, hasReadableText = hasReadableText)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -67,14 +59,14 @@ internal fun InlineOcrRecovery(
                     tint = MaterialTheme.colorScheme.error
                 )
                 Text(
-                    text = stringResource(titleRes),
+                    text = stringResource(copy.titleRes),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
             Text(
-                text = stringResource(bodyRes),
+                text = stringResource(copy.bodyRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -109,4 +101,36 @@ internal fun InlineOcrRecovery(
             }
         }
     }
+}
+
+internal data class OcrRecoveryCopy(
+    val titleRes: Int,
+    val bodyRes: Int
+)
+
+internal fun ocrRecoveryCopy(
+    status: OcrStatus,
+    hasReadableText: Boolean
+): OcrRecoveryCopy = when (status) {
+    OcrStatus.NO_TEXT -> OcrRecoveryCopy(
+        titleRes = R.string.ocr_recovery_no_text_title,
+        bodyRes = R.string.ocr_recovery_no_text_body
+    )
+    OcrStatus.FAILED -> {
+        if (hasReadableText) {
+            OcrRecoveryCopy(
+                titleRes = R.string.ocr_recovery_partial_title,
+                bodyRes = R.string.ocr_recovery_partial_body
+            )
+        } else {
+            OcrRecoveryCopy(
+                titleRes = R.string.ocr_recovery_failed_title,
+                bodyRes = R.string.ocr_recovery_failed_body
+            )
+        }
+    }
+    else -> OcrRecoveryCopy(
+        titleRes = R.string.ocr_status_failed,
+        bodyRes = R.string.ocr_status_failed_body
+    )
 }

@@ -6,7 +6,10 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceItem
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidencePenalty
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntityType
 import javax.inject.Inject
 
 class DocumentCandidateExtractor @Inject constructor(
@@ -14,17 +17,23 @@ class DocumentCandidateExtractor @Inject constructor(
     private val entityExtractor: DocumentEntityExtractor
 ) {
 
-    fun extract(text: OcrDocumentText): DocumentCandidateSet {
+    fun extract(
+        text: OcrDocumentText,
+        detectedEntities: List<OcrTextEntitySpan> = emptyList()
+    ): DocumentCandidateSet {
         val classification = typeClassifier.classify(text)
         val positiveEvidenceByType = classification.evidence
             .filter { it.documentType != null && it.weight > 0f }
+            .groupBy { requireNotNull(it.documentType) }
+        val entityEvidenceByType = detectedEntities
+            .toCandidateEvidence()
             .groupBy { requireNotNull(it.documentType) }
 
         val candidateTypes = (positiveEvidenceByType.keys + classification.type)
             .distinct()
 
         val rawCandidates = candidateTypes.map { type ->
-            val evidence = positiveEvidenceByType[type].orEmpty()
+            val evidence = positiveEvidenceByType[type].orEmpty() + entityEvidenceByType[type].orEmpty()
             val score = evidence.sumOf { it.weight.toDouble() }.toFloat()
             val selected = type == classification.type
 
@@ -53,9 +62,43 @@ class DocumentCandidateExtractor @Inject constructor(
         return DocumentCandidateSet(
             selected = selected,
             candidates = candidates,
-            classification = classification
+            classification = classification,
+            detectedEntities = detectedEntities
         )
     }
+
+    private fun List<OcrTextEntitySpan>.toCandidateEvidence(): List<EvidenceItem> =
+        flatMap { entity ->
+            entity.type.supportedDocumentTypes().map { type ->
+                EvidenceItem(
+                    documentType = type,
+                    evidenceType = EvidenceType.ENTITY,
+                    text = entity.type.name,
+                    weight = ENTITY_EVIDENCE_WEIGHT,
+                    reason = "Detected OCR entity: ${entity.type.name}"
+                )
+            }
+        }
+
+    private fun OcrTextEntityType.supportedDocumentTypes(): List<DocumentType> =
+        when (this) {
+            OcrTextEntityType.IBAN,
+            OcrTextEntityType.BANK_ACCOUNT -> listOf(
+                DocumentType.BANK,
+                DocumentType.INVOICE,
+                DocumentType.HOUSING_FEES
+            )
+            OcrTextEntityType.AMOUNT,
+            OcrTextEntityType.REFERENCE -> listOf(
+                DocumentType.INVOICE,
+                DocumentType.RECEIPT,
+                DocumentType.HOUSING_FEES
+            )
+            OcrTextEntityType.DATE,
+            OcrTextEntityType.EMAIL,
+            OcrTextEntityType.PHONE,
+            OcrTextEntityType.URL -> emptyList()
+        }
 
     private fun alternateConfidence(score: Float, selectedScore: Float): Float {
         if (score <= 0f) return 0.1f
@@ -93,5 +136,9 @@ class DocumentCandidateExtractor @Inject constructor(
         }
 
         return penalties
+    }
+
+    private companion object {
+        private const val ENTITY_EVIDENCE_WEIGHT = 0.2f
     }
 }

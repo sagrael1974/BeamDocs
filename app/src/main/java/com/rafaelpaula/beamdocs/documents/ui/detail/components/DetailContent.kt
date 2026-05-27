@@ -76,6 +76,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
@@ -101,6 +102,15 @@ internal fun DetailContent(
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
     val palette = postScanPalette()
+    val analysisSummary = AnalysisSummaryUi.rememberSummary(document)
+    val suggestionGate = AnalysisSummaryUi.buildSuggestionGate(
+        ocrStatus = document.ocrStatus,
+        confidence = document.analysisConfidence,
+        hasAnalysisSummary = analysisSummary != null,
+        suggestedName = document.suggestedName,
+        currentName = document.displayName,
+        hasCategoryLabel = document.categoryLabel != null
+    )
 
     Box(
         modifier = Modifier
@@ -136,7 +146,11 @@ internal fun DetailContent(
                     onRetryOcr = onRetryOcr
                 )
 
-                if (isPro && !document.suggestedName.isNullOrBlank() && document.suggestedName != document.displayName) {
+                if (isPro &&
+                    suggestionGate.showSmartSuggestion &&
+                    !document.suggestedName.isNullOrBlank() &&
+                    document.suggestedName != document.displayName
+                ) {
                     DetailInlineSmartSuggestion(
                         document = document,
                         proposedFolderName = proposedFolderName,
@@ -147,7 +161,7 @@ internal fun DetailContent(
                         },
                         onEdit = { showSmartEditDialog = true }
                     )
-                } else if (!isPro && document.categoryLabel != null && document.ocrStatus == OcrStatus.DONE) {
+                } else if (!isPro && document.categoryLabel != null && suggestionGate.showFreeHint) {
                     DetailFreeSmartHint(
                         categoryLabel = stringResource(document.categoryLabel),
                         palette = palette
@@ -605,6 +619,11 @@ private fun DetailInlineSmartSuggestion(
     onApply: () -> Unit,
     onEdit: () -> Unit
 ) {
+    val detailText = listOfNotNull(
+        document.suggestedName?.let { stringResource(R.string.smart_suggested_name) + ": " + it },
+        proposedFolderName?.let { stringResource(R.string.smart_proposed_folder) + ": " + it }
+    ).joinToString(" · ")
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = palette.primaryCont,
@@ -645,10 +664,10 @@ private fun DetailInlineSmartSuggestion(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = listOfNotNull(document.suggestedName, proposedFolderName).joinToString(" -> "),
+                    text = detailText,
                     style = MaterialTheme.typography.labelSmall,
                     color = palette.textMuted,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

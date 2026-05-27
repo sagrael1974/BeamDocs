@@ -41,6 +41,7 @@ class DocumentUnderstandingEngine @Inject constructor(
             ),
             selectedCandidate = selected,
             candidates = candidateSet.candidates,
+            detectedEntities = candidateSet.detectedEntities,
             modelSignal = modelSignal
         )
     }

@@ -6,11 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,15 +37,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.rafaelpaula.beamdocs.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextBlock
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntityType
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.GlobalOcrTextEntityDetector
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityDetectorRegistry
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextLayoutFormatter
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.PolishOcrTextEntityDetector
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,13 +52,10 @@ internal fun OcrTextViewerDialog(
     onCopyAll: (String) -> Unit
 ) {
     val palette = postScanPalette()
-    val layout = remember(text) { OcrTextLayoutFormatter().format(text) }
-    val entitySpans = remember(layout) {
-        OcrTextEntityDetectorRegistry(
-            globalDetectors = listOf(GlobalOcrTextEntityDetector()),
-            countrySpecificDetectors = mapOf("PL" to listOf(PolishOcrTextEntityDetector()))
-        ).detect(layout, countryCode = "PL")
-    }
+    val entityReader = remember { OcrTextEntityReader.default() }
+    val entityReadResult = remember(text, entityReader) { entityReader.read(text) }
+    val layout = entityReadResult.layout
+    val entitySpans = entityReadResult.entities
     val wordCount = remember(layout.plainText) {
         layout.plainText
             .trim()
@@ -76,14 +65,6 @@ internal fun OcrTextViewerDialog(
             ?: 0
     }
     val wordCountText = pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
-    val entityCountText = pluralStringResource(
-        R.plurals.ocr_entity_highlight_count,
-        entitySpans.size,
-        entitySpans.size
-    )
-    val entitySummaries = remember(layout.plainText, entitySpans) {
-        entitySpans.toTopEntitySummaries(layout.plainText)
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -106,7 +87,7 @@ internal fun OcrTextViewerDialog(
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    text = "$wordCountText · $entityCountText",
+                                    text = wordCountText,
                                     maxLines = 1,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textMuted
@@ -152,14 +133,6 @@ internal fun OcrTextViewerDialog(
                                 .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
                             verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
                         ) {
-                            if (entitySummaries.isNotEmpty()) {
-                                OcrEntitySummaryStrip(
-                                    summaries = entitySummaries,
-                                    containerColor = palette.primary.copy(alpha = 0.12f),
-                                    textColor = palette.text,
-                                    labelColor = palette.primary
-                                )
-                            }
                             layout.blocks.forEach { block ->
                                 OcrTextBlockView(
                                     block = block,
@@ -170,49 +143,6 @@ internal fun OcrTextViewerDialog(
                             }
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OcrEntitySummaryStrip(
-    summaries: List<OcrEntitySummary>,
-    containerColor: Color,
-    textColor: Color,
-    labelColor: Color
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = containerColor,
-        shape = RoundedCornerShape(BeamRadius.md)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            summaries.forEach { summary ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = BeamUi.space24),
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-                ) {
-                    Text(
-                        text = stringResource(summary.labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = labelColor,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = summary.value,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = textColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
         }
@@ -264,47 +194,4 @@ internal fun buildHighlightedBlockText(
                 }
             }
     }
-}
-
-internal data class OcrEntitySummary(
-    val type: OcrTextEntityType,
-    val labelRes: Int,
-    val value: String
-)
-
-internal fun List<OcrTextEntitySpan>.toTopEntitySummaries(
-    plainText: String,
-    limit: Int = 2
-): List<OcrEntitySummary> =
-    sortedWith(compareBy<OcrTextEntitySpan> { it.type.summaryPriority() }.thenBy { it.startOffset })
-        .distinctBy { it.type }
-        .take(limit)
-        .map { span ->
-            OcrEntitySummary(
-                type = span.type,
-                labelRes = span.type.labelRes(),
-                value = plainText.substring(span.startOffset, span.endOffset)
-            )
-        }
-
-private fun OcrTextEntityType.summaryPriority(): Int = when (this) {
-    OcrTextEntityType.AMOUNT -> 0
-    OcrTextEntityType.IBAN -> 1
-    OcrTextEntityType.BANK_ACCOUNT -> 2
-    OcrTextEntityType.DATE -> 3
-    OcrTextEntityType.EMAIL -> 4
-    OcrTextEntityType.PHONE -> 5
-    OcrTextEntityType.URL -> 6
-    OcrTextEntityType.REFERENCE -> 7
-}
-
-private fun OcrTextEntityType.labelRes(): Int = when (this) {
-    OcrTextEntityType.AMOUNT -> R.string.ocr_entity_amount
-    OcrTextEntityType.IBAN -> R.string.ocr_entity_iban
-    OcrTextEntityType.BANK_ACCOUNT -> R.string.ocr_entity_bank_account
-    OcrTextEntityType.DATE -> R.string.ocr_entity_date
-    OcrTextEntityType.EMAIL -> R.string.ocr_entity_email
-    OcrTextEntityType.PHONE -> R.string.ocr_entity_phone
-    OcrTextEntityType.URL -> R.string.ocr_entity_url
-    OcrTextEntityType.REFERENCE -> R.string.ocr_entity_reference
 }

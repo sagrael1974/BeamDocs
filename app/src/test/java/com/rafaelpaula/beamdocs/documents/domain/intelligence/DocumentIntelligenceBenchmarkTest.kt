@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentEntityExtractor
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentNameGenerator
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentTypeClassifier
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -13,6 +14,7 @@ import org.junit.Test
 class DocumentIntelligenceBenchmarkTest {
 
     private val textCleaner = TextCleaner()
+    private val entityReader = OcrTextEntityReader.default()
     private val candidateExtractor = DocumentCandidateExtractor(
         DocumentTypeClassifier(),
         DocumentEntityExtractor()
@@ -30,7 +32,8 @@ class DocumentIntelligenceBenchmarkTest {
             val fixtureText = DocumentIntelligenceManifest.readFixture(javaClass, case.fileName)
             val startedAtNanos = System.nanoTime()
             val text = textCleaner.cleanToDocumentText(fixtureText)
-            val candidateSet = candidateExtractor.extract(text)
+            val detectedEntities = entityReader.read(text).entities
+            val candidateSet = candidateExtractor.extract(text, detectedEntities)
             val modelSignal = modelClassifier.classify(text, candidateSet)
             val understanding = understandingEngine.understand(
                 candidateSet = candidateSet,
@@ -62,7 +65,10 @@ class DocumentIntelligenceBenchmarkTest {
         val language: String,
         val quality: String,
         val expectedType: DocumentType,
-        val actualType: DocumentType,
+        val ruleType: DocumentType,
+        val finalType: DocumentType,
+        val finalSource: FinalDecisionSource,
+        val entityEvidence: EntityEvidenceReport,
         val modelType: DocumentType?,
         val modelConfidence: Float?,
         val modelAgreement: ModelAgreement,
@@ -73,21 +79,25 @@ class DocumentIntelligenceBenchmarkTest {
         val missingNameIncludes: List<String>,
         val forbiddenNameHits: List<String>,
         val confidenceBoundsPassed: Boolean,
+        val entityCounts: Map<OcrTextEntityType, Int>,
+        val missingRequiredEntities: Set<OcrTextEntityType>,
         val elapsedMillis: Double
     ) {
         val nameIncludesPassed: Boolean = missingNameIncludes.isEmpty()
         val nameExcludesPassed: Boolean = forbiddenNameHits.isEmpty()
         val passed: Boolean =
-            expectedType == actualType &&
+            expectedType == finalType &&
                 expectedCategory == actualCategory &&
                 nameIncludesPassed &&
                 nameExcludesPassed &&
-                confidenceBoundsPassed
+                confidenceBoundsPassed &&
+                missingRequiredEntities.isEmpty()
 
         fun failureSummary(): String =
-            "$caseId(type=$actualType/$expectedType, category=$actualCategory/$expectedCategory, " +
+            "$caseId(type=$finalType/$expectedType, rule=$ruleType, category=$actualCategory/$expectedCategory, " +
                 "missing=$missingNameIncludes, forbidden=$forbiddenNameHits, " +
-                "confidence=${"%.2f".format(confidence)}, bounds=$confidenceBoundsPassed)"
+                "confidence=${"%.2f".format(confidence)}, bounds=$confidenceBoundsPassed, " +
+                "missingEntities=$missingRequiredEntities)"
 
         companion object {
             fun from(
@@ -99,15 +109,19 @@ class DocumentIntelligenceBenchmarkTest {
                 val result = understanding.analysis
                 val modelSignal = understanding.modelSignal
                 val normalizedName = normalizeForMatch(result.suggestedName)
+                val entityCounts = understanding.detectedEntities.groupingBy { it.type }.eachCount().toSortedMap()
                 return BenchmarkRow(
                     caseId = case.caseId,
                     language = case.language,
                     quality = case.quality,
                     expectedType = case.expectedType,
-                    actualType = result.documentType,
+                    ruleType = candidateSet.selected.type,
+                    finalType = result.documentType,
+                    finalSource = FinalDecisionSource.RULE_SELECTED,
+                    entityEvidence = EntityEvidenceReport.from(candidateSet),
                     modelType = modelSignal?.suggestedType,
                     modelConfidence = modelSignal?.confidence,
-                    modelAgreement = ModelAgreement.from(candidateSet.selected.type, modelSignal),
+                    modelAgreement = ModelAgreement.from(result.documentType, modelSignal),
                     expectedCategory = case.expectedCategoryKey,
                     actualCategory = result.documentType.categoryKey,
                     confidence = result.confidence.overall,
@@ -119,6 +133,10 @@ class DocumentIntelligenceBenchmarkTest {
                         normalizedName.contains(normalizeForMatch(part))
                     },
                     confidenceBoundsPassed = case.confidenceBoundsContain(result.confidence.overall),
+                    entityCounts = entityCounts,
+                    missingRequiredEntities = requiredEntitiesFor(case.caseId)
+                        .filterNot { entityCounts.getOrDefault(it, 0) > 0 }
+                        .toSet(),
                     elapsedMillis = elapsedMillis
                 )
             }
@@ -141,6 +159,7 @@ class DocumentIntelligenceBenchmarkTest {
             appendLine("by_language=${rows.groupingBy { it.language }.eachCount().toSortedMap()}")
             appendLine("by_quality=${rows.groupingBy { it.quality }.eachCount().toSortedMap()}")
             appendLine("by_confidence=${rows.groupingBy { it.confidenceBand }.eachCount().toSortedMap()}")
+            appendLine("entity_alignment=${rows.groupingBy { it.entityEvidence.alignment }.eachCount().toSortedMap()}")
             appendLine("model_agreement=${rows.groupingBy { it.modelAgreement }.eachCount().toSortedMap()}")
             appendLine("latency=${LatencyStats.from(rows).summary()}")
             appendLine("quality_gates=${qualityGates.summary()}")
@@ -149,17 +168,22 @@ class DocumentIntelligenceBenchmarkTest {
                 appendLine(
                     listOf(
                         row.caseId,
-                        "ruleType=${row.actualType}",
+                        "ruleType=${row.ruleType}",
+                        "entityTypes=${row.entityCounts}",
+                        "entityEvidence=${row.entityEvidence.shortSummary()}",
+                        "entityAlignment=${row.entityEvidence.alignment}",
                         "modelType=${row.modelType?.name ?: "none"}",
                         "modelConfidence=${row.modelConfidence?.let { "%.2f".format(it) } ?: "none"}",
-                        "agreement=${row.modelAgreement}",
-                        "finalType=${row.actualType}",
+                        "modelAgreement=${row.modelAgreement}",
+                        "finalType=${row.finalType}",
+                        "finalSource=${row.finalSource}",
                         "category=${row.actualCategory}",
                         "confidence=${"%.2f".format(row.confidence)}",
                         "band=${row.confidenceBand}",
                         "missing=${row.missingNameIncludes}",
                         "forbidden=${row.forbiddenNameHits}",
                         "confidenceBounds=${row.confidenceBoundsPassed}",
+                        "missingEntities=${row.missingRequiredEntities}",
                         "latencyMs=${"%.2f".format(row.elapsedMillis)}",
                         "passed=${row.passed}"
                     ).joinToString(" | ")
@@ -175,6 +199,7 @@ class DocumentIntelligenceBenchmarkTest {
         val otherFalseVisible: List<String>,
         val confidentFailures: List<String>,
         val modelDisagreements: List<String>,
+        val missingEntityCoverage: List<String>,
         val p95LatencyMillis: Double
     ) {
         val passed: Boolean =
@@ -185,6 +210,7 @@ class DocumentIntelligenceBenchmarkTest {
                 degradedCount >= MIN_DEGRADED_CASES &&
                 otherFalseVisible.isEmpty() &&
                 confidentFailures.isEmpty() &&
+                missingEntityCoverage.isEmpty() &&
                 p95LatencyMillis <= MAX_P95_LATENCY_MILLIS
 
         fun summary(): String =
@@ -194,6 +220,7 @@ class DocumentIntelligenceBenchmarkTest {
                 "p95LatencyMs=${"%.2f".format(p95LatencyMillis)}/$MAX_P95_LATENCY_MILLIS " +
                 "otherFalseVisible=$otherFalseVisible " +
                 "confidentFailures=$confidentFailures " +
+                "missingEntityCoverage=$missingEntityCoverage " +
                 "modelDisagreements=$modelDisagreements"
 
         fun failureSummary(): String = "Benchmark quality gates failed: ${summary()}"
@@ -213,9 +240,56 @@ class DocumentIntelligenceBenchmarkTest {
                     modelDisagreements = rows
                         .filter { it.modelAgreement == ModelAgreement.DISAGREES }
                         .map { it.caseId },
+                    missingEntityCoverage = rows
+                        .filter { it.missingRequiredEntities.isNotEmpty() }
+                        .map { "${it.caseId}:${it.missingRequiredEntities}" },
                     p95LatencyMillis = LatencyStats.from(rows).p95Millis
                 )
         }
+    }
+
+    private data class EntityEvidenceReport(
+        val selectedEvidenceCount: Int,
+        val alternateEvidenceTypes: Set<DocumentType>,
+        val alignment: EntityAlignment
+    ) {
+        fun shortSummary(): String =
+            "selected=$selectedEvidenceCount alternates=$alternateEvidenceTypes"
+
+        companion object {
+            fun from(candidateSet: DocumentCandidateSet): EntityEvidenceReport {
+                val selectedEvidenceCount = candidateSet.selected.evidence.count {
+                    it.evidenceType == EvidenceType.ENTITY
+                }
+                val alternateEvidenceTypes = candidateSet.candidates
+                    .filterNot { it.isSelected }
+                    .filter { candidate -> candidate.evidence.any { it.evidenceType == EvidenceType.ENTITY } }
+                    .map { it.type }
+                    .toSortedSet(compareBy { it.name })
+
+                val alignment = when {
+                    selectedEvidenceCount > 0 -> EntityAlignment.SUPPORTS_RULE
+                    alternateEvidenceTypes.isNotEmpty() -> EntityAlignment.ALTERNATE_ONLY
+                    else -> EntityAlignment.NO_ENTITY_SIGNAL
+                }
+
+                return EntityEvidenceReport(
+                    selectedEvidenceCount = selectedEvidenceCount,
+                    alternateEvidenceTypes = alternateEvidenceTypes,
+                    alignment = alignment
+                )
+            }
+        }
+    }
+
+    private enum class EntityAlignment {
+        NO_ENTITY_SIGNAL,
+        SUPPORTS_RULE,
+        ALTERNATE_ONLY
+    }
+
+    private enum class FinalDecisionSource {
+        RULE_SELECTED
     }
 
     private data class LatencyStats(
@@ -286,6 +360,25 @@ class DocumentIntelligenceBenchmarkTest {
         private const val MAX_P95_LATENCY_MILLIS = 25.0
 
         private fun nanosToMillis(nanos: Long): Double = nanos / 1_000_000.0
+
+        private fun requiredEntitiesFor(caseId: String): Set<OcrTextEntityType> =
+            when (caseId) {
+                "pl_debt_registry_001" -> setOf(
+                    OcrTextEntityType.AMOUNT,
+                    OcrTextEntityType.BANK_ACCOUNT
+                )
+                "pl_zbk_media_settlement_001" -> setOf(OcrTextEntityType.DATE)
+                "pl_zkm_payment_notice_001" -> setOf(OcrTextEntityType.DATE)
+                "de_invoice_001" -> setOf(
+                    OcrTextEntityType.AMOUNT,
+                    OcrTextEntityType.DATE
+                )
+                "en_invoice_degraded_001" -> setOf(
+                    OcrTextEntityType.AMOUNT,
+                    OcrTextEntityType.DATE
+                )
+                else -> emptySet()
+            }
 
         fun normalizeForMatch(text: String): String {
             return java.text.Normalizer.normalize(text.lowercase(), java.text.Normalizer.Form.NFD)

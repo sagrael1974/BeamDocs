@@ -1,12 +1,19 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionStage
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextBlock
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -55,6 +62,22 @@ class OcrWorkProcessorTest {
             repository.successUpdate
         )
         assertEquals("Invoice\n\nTotal 123 PLN", analyzer.receivedText)
+        assertEquals(
+            listOf(
+                OcrFlowEvent.WORK_STARTED,
+                OcrFlowEvent.STATUS_PROCESSING_WRITTEN,
+                OcrFlowEvent.EXTRACTION_STARTED,
+                OcrFlowEvent.EXTRACTION_DONE,
+                OcrFlowEvent.ANALYSIS_STARTED,
+                OcrFlowEvent.ANALYSIS_DONE,
+                OcrFlowEvent.SUCCESS_WRITTEN
+            ),
+            repository.flowObserver.events.map { it.event }
+        )
+        assertEquals(
+            mapOf("documentType" to "INVOICE", "confidenceBand" to "HIGH"),
+            repository.flowObserver.events.first { it.event == OcrFlowEvent.ANALYSIS_DONE }.metadata
+        )
     }
 
     @Test
@@ -75,6 +98,16 @@ class OcrWorkProcessorTest {
             repository.statusUpdates
         )
         assertNull(repository.successUpdate)
+        assertEquals(
+            listOf(
+                OcrFlowEvent.WORK_STARTED,
+                OcrFlowEvent.STATUS_PROCESSING_WRITTEN,
+                OcrFlowEvent.EXTRACTION_STARTED,
+                OcrFlowEvent.EXTRACTION_DONE,
+                OcrFlowEvent.NO_TEXT
+            ),
+            repository.flowObserver.events.map { it.event }
+        )
     }
 
     @Test
@@ -92,6 +125,7 @@ class OcrWorkProcessorTest {
             ),
             repository.statusUpdates
         )
+        assertEquals(OcrFlowEvent.EXTRACTION_FAILED, repository.flowObserver.events.last().event)
     }
 
     @Test
@@ -117,6 +151,11 @@ class OcrWorkProcessorTest {
             repository.statusUpdates
         )
         assertNull(repository.successUpdate)
+        assertEquals(OcrFlowEvent.PARTIAL_FAILURE, repository.flowObserver.events.last().event)
+        assertEquals(
+            mapOf("pageCount" to "2", "successfulPages" to "1", "failedPages" to "1"),
+            repository.flowObserver.events.last().metadata
+        )
     }
 
     @Test
@@ -143,6 +182,7 @@ class OcrWorkProcessorTest {
             repository.statusUpdates
         )
         assertNull(repository.successUpdate)
+        assertEquals(OcrFlowEvent.ANALYSIS_FAILED, repository.flowObserver.events.last().event)
     }
 
     @Test
@@ -154,6 +194,7 @@ class OcrWorkProcessorTest {
 
         assertEquals(OcrWorkOutcome.RETRY, outcome)
         assertEquals(listOf(StatusUpdate(DOCUMENT_ID, null, OcrStatus.PROCESSING)), repository.statusUpdates)
+        assertEquals(OcrFlowEvent.RETRY_SCHEDULED, repository.flowObserver.events.last().event)
     }
 
     @Test
@@ -171,13 +212,87 @@ class OcrWorkProcessorTest {
             ),
             repository.statusUpdates
         )
+        assertEquals(OcrFlowEvent.FINAL_FAILURE_WRITTEN, repository.flowObserver.events.last().event)
+    }
+
+    @Test
+    fun `process forwards extraction page observation into flow events`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Invoice text",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            ),
+            extractionEvents = listOf(
+                OcrExtractionEvent(
+                    stage = OcrExtractionStage.PAGE_RENDER_STARTED,
+                    pageIndex = 0,
+                    pageCount = 1,
+                    width = 1350,
+                    height = 1800
+                ),
+                OcrExtractionEvent(
+                    stage = OcrExtractionStage.PAGE_PREPROCESS_DONE,
+                    pageIndex = 0,
+                    pageCount = 1
+                ),
+                OcrExtractionEvent(
+                    stage = OcrExtractionStage.PAGE_RECOGNITION_DONE,
+                    pageIndex = 0,
+                    pageCount = 1
+                )
+            )
+        )
+
+        processor(repository, extractor).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        val events = repository.flowObserver.events
+        assertEquals(true, events.any { it.event == OcrFlowEvent.PAGE_RENDER_STARTED })
+        assertEquals(true, events.any { it.event == OcrFlowEvent.PAGE_PREPROCESS_DONE })
+        assertEquals(true, events.any { it.event == OcrFlowEvent.PAGE_RECOGNITION_DONE })
+        assertEquals(
+            mapOf("pageIndex" to "0", "pageCount" to "1", "width" to "1350", "height" to "1800"),
+            events.first { it.event == OcrFlowEvent.PAGE_RENDER_STARTED }.metadata
+        )
+    }
+
+    @Test
+    fun `process passes structured OCR layout to analyzer`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Invoice\nTotal 123 PLN",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0,
+                blocks = listOf(
+                    OcrExtractedTextBlock(
+                        pageIndex = 0,
+                        blockIndex = 2,
+                        lines = listOf(
+                            OcrExtractedTextLine("Invoice", pageIndex = 0, blockIndex = 2, lineIndex = 0),
+                            OcrExtractedTextLine("Total 123 PLN", pageIndex = 0, blockIndex = 2, lineIndex = 1)
+                        )
+                    )
+                )
+            )
+        )
+        val analyzer = FakeAnalyzer()
+
+        processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(listOf("Invoice", "Total 123 PLN"), analyzer.receivedDocumentText?.rawLines)
+        assertEquals(0, analyzer.receivedDocumentText?.lines?.get(0)?.pageIndex)
+        assertEquals(2, analyzer.receivedDocumentText?.lines?.get(0)?.blockIndex)
     }
 
     private fun processor(
         repository: FakeDocumentsRepository,
         extractor: FakeOcrTextExtractor,
         analyzer: FakeAnalyzer = FakeAnalyzer()
-    ) = OcrWorkProcessor(repository, extractor, analyzer)
+    ) = OcrWorkProcessor(repository, extractor, analyzer, TextCleaner(), repository.flowObserver)
 
     private fun analysisResult(
         type: DocumentType = DocumentType.INVOICE,
@@ -206,10 +321,19 @@ class OcrWorkProcessorTest {
             successfulPages = 1,
             failedPages = 0
         ),
-        private val error: Exception? = null
+        private val error: Exception? = null,
+        private val extractionEvents: List<OcrExtractionEvent> = listOf(
+            OcrExtractionEvent(
+                stage = OcrExtractionStage.EXTRACTION_DONE,
+                pageCount = result?.pageCount,
+                successfulPages = result?.successfulPages,
+                failedPages = result?.failedPages
+            )
+        )
     ) : OcrTextExtractor {
-        override suspend fun extract(pdfPath: String): OcrExtractionResult? {
+        override suspend fun extract(pdfPath: String, observer: OcrExtractionObserver): OcrExtractionResult? {
             error?.let { throw it }
+            extractionEvents.forEach(observer::record)
             return result
         }
     }
@@ -225,16 +349,26 @@ class OcrWorkProcessorTest {
     ) : DocumentIntelligenceAnalyzer {
         var receivedText: String? = null
             private set
+        var receivedDocumentText: OcrDocumentText? = null
+            private set
 
         override fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult {
             error?.let { throw it }
             receivedText = ocrText
             return result
         }
+
+        override fun analyze(ocrText: OcrDocumentText, createdAtMillis: Long): DocumentAnalysisResult {
+            error?.let { throw it }
+            receivedText = ocrText.rawText
+            receivedDocumentText = ocrText
+            return result
+        }
     }
 
     private class FakeDocumentsRepository : DocumentsRepository {
         val statusUpdates = mutableListOf<StatusUpdate>()
+        val flowObserver = FakeOcrFlowObserver()
         var successUpdate: SuccessUpdate? = null
 
         override fun getDocuments(): Flow<List<DocumentItem>> = emptyFlow()
@@ -333,6 +467,20 @@ class OcrWorkProcessorTest {
         val analysisIssuer: String?,
         val analysisDate: String?,
         val analysisConfidence: Float?
+    )
+
+    private class FakeOcrFlowObserver : OcrFlowObserver {
+        val events = mutableListOf<FlowRecord>()
+
+        override fun record(documentId: Long, event: OcrFlowEvent, metadata: Map<String, String>) {
+            events += FlowRecord(documentId, event, metadata)
+        }
+    }
+
+    private data class FlowRecord(
+        val documentId: Long,
+        val event: OcrFlowEvent,
+        val metadata: Map<String, String>
     )
 
     private companion object {

@@ -1,6 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntityScope
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntityType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -13,6 +17,7 @@ class DocumentCandidateExtractorTest {
         DocumentTypeClassifier(),
         DocumentEntityExtractor()
     )
+    private val entityReader = OcrTextEntityReader.default()
 
     @Test
     fun `should select postal authorization as official letter candidate`() {
@@ -54,6 +59,83 @@ class DocumentCandidateExtractorTest {
         assertTrue(
             "Selected candidate should carry bank evidence",
             result.selected.evidence.any { it.documentType == DocumentType.BANK }
+        )
+    }
+
+    @Test
+    fun `should attach detected OCR entities as conservative candidate evidence`() {
+        val text = textCleaner.cleanToDocumentText(
+            """
+                Faktura VAT
+                Total 746,12 PLN
+                IBAN PL61 1090 1014 0000 0712 1981 2874
+            """.trimIndent()
+        )
+        val detectedEntities = listOf(
+            OcrTextEntitySpan(OcrTextEntityType.AMOUNT, 18, 28),
+            OcrTextEntitySpan(OcrTextEntityType.IBAN, 34, 63, OcrTextEntityScope.GLOBAL)
+        )
+
+        val result = extractor.extract(text, detectedEntities)
+
+        assertEquals(detectedEntities, result.detectedEntities)
+        assertTrue(
+            "Invoice candidate should carry typed entity evidence without raw values",
+            result.selected.evidence.any {
+                it.evidenceType == EvidenceType.ENTITY &&
+                    it.text == OcrTextEntityType.AMOUNT.name &&
+                    it.documentType == DocumentType.INVOICE
+            }
+        )
+    }
+
+    @Test
+    fun `entity evidence should not promote generic document into bank or invoice`() {
+        val text = textCleaner.cleanToDocumentText(
+            """
+                Informacja dla klienta
+                Data: 2026-05-27
+                Kwota zobowiazania 746,12 PLN
+                Wplaty prosimy kierowac na rachunek bankowy nr: 19 14401101 40003 99026028695
+            """.trimIndent()
+        )
+        val detectedEntities = entityReader.read(text).entities
+
+        val result = extractor.extract(text, detectedEntities)
+
+        assertEquals(DocumentType.OTHER, result.selected.type)
+        assertTrue(result.detectedEntities.any { it.type == OcrTextEntityType.AMOUNT })
+        assertTrue(result.detectedEntities.any { it.type == OcrTextEntityType.BANK_ACCOUNT })
+        assertTrue(
+            "Entity evidence may support alternates, but must not select BANK",
+            result.selected.type != DocumentType.BANK
+        )
+        assertTrue(
+            "Entity evidence may support alternates, but must not select INVOICE",
+            result.selected.type != DocumentType.INVOICE
+        )
+    }
+
+    @Test
+    fun `payment entities should not override debt registry official letter candidate`() {
+        val text = cleanFixture("pl_debt_registry_notice.txt")
+        val detectedEntities = entityReader.read(text).entities
+
+        val result = extractor.extract(text, detectedEntities)
+
+        assertEquals(DocumentType.OFFICIAL_LETTER, result.selected.type)
+        assertTrue(result.detectedEntities.any { it.type == OcrTextEntityType.AMOUNT })
+        assertTrue(result.detectedEntities.any { it.type == OcrTextEntityType.BANK_ACCOUNT })
+        assertTrue(
+            "Debt registry context should keep bank as a non-selected alternate",
+            result.candidates.any { it.type == DocumentType.BANK && !it.isSelected }
+        )
+        assertTrue(
+            "Entity evidence should be visible for candidate analysis",
+            result.candidates.any { candidate ->
+                !candidate.isSelected &&
+                    candidate.evidence.any { it.evidenceType == EvidenceType.ENTITY }
+            }
         )
     }
 

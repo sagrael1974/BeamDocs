@@ -275,6 +275,8 @@
     <string name="ocr_recovery_no_text_body">The scan can still be saved and organized. Retry OCR if the page should contain selectable text, or continue with a manual name and folder.</string>
     <string name="ocr_recovery_failed_title">Text recognition needs attention</string>
     <string name="ocr_recovery_failed_body">OCR did not finish for this document. You can retry it now or keep the name and folder manually.</string>
+    <string name="ocr_recovery_partial_title">Some text was read</string>
+    <string name="ocr_recovery_partial_body">BeamDocs found partial text, but Smart suggestions are paused until OCR is reliable. You can retry OCR or continue manually.</string>
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
     <string name="ocr_text_show">Show OCR text</string>
     <string name="ocr_text_hide">Hide OCR text</string>

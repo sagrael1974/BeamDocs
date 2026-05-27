@@ -105,6 +105,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
+import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
@@ -325,8 +326,18 @@ private fun PostScanReviewContent(
     val suggestedName = document.suggestedName
         ?.takeIf { it.isNotBlank() && it != document.displayName }
 
-    LaunchedEffect(document.id, document.ocrStatus, suggestedName, folders) {
-        val canAutoPrefill = isPro && document.ocrStatus == OcrStatus.DONE && suggestedName != null
+    val analysisSummary = AnalysisSummaryUi.rememberSummary(document)
+    val suggestionGate = AnalysisSummaryUi.buildSuggestionGate(
+        ocrStatus = document.ocrStatus,
+        confidence = document.analysisConfidence,
+        hasAnalysisSummary = analysisSummary != null,
+        suggestedName = suggestedName,
+        currentName = document.displayName,
+        hasCategoryLabel = document.categoryLabel != null
+    )
+
+    LaunchedEffect(document.id, document.ocrStatus, suggestedName, folders, suggestionGate.canAutoPrefill) {
+        val canAutoPrefill = isPro && suggestionGate.canAutoPrefill && suggestedName != null
         if (!canAutoPrefill || hasAutoPrefilledSuggestion) return@LaunchedEffect
         name = suggestedName
         if (selectedFolderId == null && !proposedFolderName.isNullOrBlank()) {
@@ -362,8 +373,12 @@ private fun PostScanReviewContent(
         suggestedFolderName != null &&
         !suggestedFolderExists
 
-    val analysisSummary = com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi.rememberSummary(document)
     val palette = postScanPalette()
+    val smartSuggestedName = suggestedName.takeIf { suggestionGate.showSmartSuggestion }
+    val smartProposedFolderName = proposedFolderName.takeIf { suggestionGate.showSmartSuggestion }
+    val smartCategoryLabel = document.categoryLabel.takeIf {
+        suggestionGate.showSmartSuggestion || (!isPro && suggestionGate.showFreeHint)
+    }
 
     BeamAdaptiveContent { metrics ->
         Column(
@@ -408,6 +423,7 @@ private fun PostScanReviewContent(
         if (document.ocrStatus.needsRecovery && showOcrRecovery) {
             InlineOcrRecovery(
                 status = document.ocrStatus,
+                hasReadableText = !document.extractedText.isNullOrBlank(),
                 onRetry = onRetryOcr,
                 onContinueManually = { showOcrRecovery = false }
             )
@@ -423,9 +439,9 @@ private fun PostScanReviewContent(
         SmartHintRow(
             isPro = isPro,
             ocrStatus = document.ocrStatus,
-            suggestedName = suggestedName,
-            proposedFolderName = proposedFolderName,
-            categoryLabelRes = document.categoryLabel,
+            suggestedName = smartSuggestedName,
+            proposedFolderName = smartProposedFolderName,
+            categoryLabelRes = smartCategoryLabel,
             analysisSummary = analysisSummary,
             canUndoAutoPrefill = canUndoAutoPrefill,
             autoPrefilledFolder = autoPrefilledFolder,

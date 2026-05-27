@@ -41,34 +41,38 @@ private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDef
 fun DocumentItem.toDetailUiModel(
     preferredFolderName: String? = null,
     folderName: String? = null
-): DocumentDetailUiModel = DocumentDetailUiModel(
-    id = id,
-    fileName = fileName,
-    displayName = DisplayNameFormatter.fromPdfFileName(fileName),
-    formattedDate = dateFormatter.format(Date(createdAt)),
-    pageCount = pageCount,
-    thumbnailUri = thumbnailUri,
-    fileUri = fileUri,
-    ocrStatus = ocrStatus,
-    extractedText = extractedText,
-    folderId = folderId,
-    folderName = folderName,
-    category = category,
-    categoryLabel = getCategoryLabel(category),
-    suggestedName = suggestedName,
-    preferredFolderName = preferredFolderName,
-    isSignedCopy = signatureSourceDocumentId != null
-        || fileName.contains(" - signed", ignoreCase = true)
-        || fileName.contains(" - podpisane", ignoreCase = true)
-        || fileName.contains(" - signiert", ignoreCase = true),
-    requiresSignature = requiresSignature,
-    sourceType = sourceType,
-    analysisType = analysisType,
-    analysisIssuer = analysisIssuer,
-    analysisDate = analysisDate,
-    analysisConfidence = analysisConfidence,
-    isPending = isPending
-)
+): DocumentDetailUiModel {
+    val smartReady = ocrStatus == OcrStatus.DONE
+    val safeCategory = category.takeIf { smartReady }
+    return DocumentDetailUiModel(
+        id = id,
+        fileName = fileName,
+        displayName = DisplayNameFormatter.fromPdfFileName(fileName),
+        formattedDate = dateFormatter.format(Date(createdAt)),
+        pageCount = pageCount,
+        thumbnailUri = thumbnailUri,
+        fileUri = fileUri,
+        ocrStatus = ocrStatus,
+        extractedText = extractedText,
+        folderId = folderId,
+        folderName = folderName,
+        category = safeCategory,
+        categoryLabel = getCategoryLabel(safeCategory),
+        suggestedName = suggestedName.takeIf { smartReady },
+        preferredFolderName = preferredFolderName.takeIf { smartReady },
+        isSignedCopy = signatureSourceDocumentId != null
+            || fileName.contains(" - signed", ignoreCase = true)
+            || fileName.contains(" - podpisane", ignoreCase = true)
+            || fileName.contains(" - signiert", ignoreCase = true),
+        requiresSignature = requiresSignature,
+        sourceType = sourceType,
+        analysisType = analysisType.takeIf { smartReady },
+        analysisIssuer = analysisIssuer.takeIf { smartReady },
+        analysisDate = analysisDate.takeIf { smartReady },
+        analysisConfidence = analysisConfidence.takeIf { smartReady },
+        isPending = isPending
+    )
+}
 
 private fun getCategoryLabel(key: String?): Int? {
     return when (key) {

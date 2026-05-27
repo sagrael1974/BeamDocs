@@ -30,10 +30,17 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
     suspend fun extractText(pdfPath: String): String? =
         extract(pdfPath)?.text?.takeIf { it.isNotBlank() }
 
-    override suspend fun extract(pdfPath: String): OcrExtractionResult? = withContext(Dispatchers.IO) {
+    override suspend fun extract(
+        pdfPath: String,
+        observer: OcrExtractionObserver
+    ): OcrExtractionResult? = withContext(Dispatchers.IO) {
         val pdfFile = File(pdfPath)
-        if (!pdfFile.exists()) return@withContext null
+        if (!pdfFile.exists()) {
+            observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_OPEN_FAILED))
+            return@withContext null
+        }
         if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) {
+            observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_REJECTED_FILE_SIZE))
             Timber.w("Skipping OCR for oversized PDF file")
             return@withContext null
         }
@@ -41,13 +48,21 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
         var pfd: ParcelFileDescriptor? = null
         var renderer: PdfRenderer? = null
         val fullText = StringBuilder()
+        val blocks = mutableListOf<OcrExtractedTextBlock>()
         var successfulPages = 0
         var failedPages = 0
 
         try {
+            observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_OPEN_STARTED))
             pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
             renderer = PdfRenderer(pfd)
             if (!PdfProcessingPolicy.isWithinPageLimit(renderer.pageCount)) {
+                observer.record(
+                    OcrExtractionEvent(
+                        stage = OcrExtractionStage.PDF_REJECTED_PAGE_COUNT,
+                        pageCount = renderer.pageCount
+                    )
+                )
                 Timber.w("Skipping OCR for unsupported PDF page count: ${renderer.pageCount}")
                 return@withContext null
             }
@@ -57,34 +72,118 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                 val page = renderer.openPage(i)
                 try {
                     val size = calculateOcrBitmapSize(page.width, page.height)
+                    observer.record(
+                        OcrExtractionEvent(
+                            stage = OcrExtractionStage.PAGE_RENDER_STARTED,
+                            pageIndex = i,
+                            pageCount = renderer.pageCount,
+                            width = size.width,
+                            height = size.height
+                        )
+                    )
                     val bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
                     Canvas(bitmap).drawColor(Color.WHITE)
                     try {
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                        observer.record(
+                            OcrExtractionEvent(
+                                stage = OcrExtractionStage.PAGE_RENDER_DONE,
+                                pageIndex = i,
+                                pageCount = renderer.pageCount,
+                                width = size.width,
+                                height = size.height
+                            )
+                        )
+                        observer.record(
+                            OcrExtractionEvent(
+                                stage = OcrExtractionStage.PAGE_PREPROCESS_STARTED,
+                                pageIndex = i,
+                                pageCount = renderer.pageCount
+                            )
+                        )
                         OcrImagePreprocessor.preprocess(bitmap)
+                        observer.record(
+                            OcrExtractionEvent(
+                                stage = OcrExtractionStage.PAGE_PREPROCESS_DONE,
+                                pageIndex = i,
+                                pageCount = renderer.pageCount
+                            )
+                        )
 
                         val image = InputImage.fromBitmap(bitmap, 0)
+                        observer.record(
+                            OcrExtractionEvent(
+                                stage = OcrExtractionStage.PAGE_RECOGNITION_STARTED,
+                                pageIndex = i,
+                                pageCount = renderer.pageCount
+                            )
+                        )
                         val result = recognizer.process(image).await()
+                        observer.record(
+                            OcrExtractionEvent(
+                                stage = OcrExtractionStage.PAGE_RECOGNITION_DONE,
+                                pageIndex = i,
+                                pageCount = renderer.pageCount
+                            )
+                        )
                         fullText.append(result.text).append("\n\n")
+                        result.textBlocks.forEachIndexed { blockIndex, block ->
+                            val lines = block.lines.mapIndexedNotNull { lineIndex, line ->
+                                line.text
+                                    .takeIf { it.isNotBlank() }
+                                    ?.let {
+                                        OcrExtractedTextLine(
+                                            text = it,
+                                            pageIndex = i,
+                                            blockIndex = blockIndex,
+                                            lineIndex = lineIndex
+                                        )
+                                    }
+                            }
+                            if (lines.isNotEmpty()) {
+                                blocks += OcrExtractedTextBlock(
+                                    pageIndex = i,
+                                    blockIndex = blockIndex,
+                                    lines = lines
+                                )
+                            }
+                        }
                         successfulPages++
                     } finally {
                         bitmap.recycle()
                     }
                 } catch (e: Exception) {
                     failedPages++
+                    observer.record(
+                        OcrExtractionEvent(
+                            stage = OcrExtractionStage.PAGE_FAILED,
+                            pageIndex = i,
+                            pageCount = renderer.pageCount
+                        )
+                    )
                     Timber.e(e, "OCR failed on page $i")
                 } finally {
                     page.close()
                 }
             }
 
+            observer.record(
+                OcrExtractionEvent(
+                    stage = OcrExtractionStage.EXTRACTION_DONE,
+                    pageCount = renderer.pageCount,
+                    successfulPages = successfulPages,
+                    failedPages = failedPages
+                )
+            )
             OcrExtractionResult(
                 text = fullText.toString().trim(),
                 pageCount = renderer.pageCount,
                 successfulPages = successfulPages,
-                failedPages = failedPages
+                failedPages = failedPages,
+                blocks = blocks
             )
         } catch (e: Exception) {
+            observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_OPEN_FAILED))
             Timber.e(e, "Failed to extract text from PDF")
             null
         } finally {

@@ -5,11 +5,18 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 
 data class AnalysisSummaryUiModel(
     val prefixRes: Int,
     val parts: List<String>
+)
+
+data class SmartSuggestionGate(
+    val showSmartSuggestion: Boolean,
+    val canAutoPrefill: Boolean,
+    val showFreeHint: Boolean
 )
 
 object AnalysisSummaryUi {
@@ -49,6 +56,32 @@ object AnalysisSummaryUi {
         if (parts.isEmpty()) return null
 
         return AnalysisSummaryUiModel(prefixRes, parts)
+    }
+
+    fun buildSuggestionGate(
+        ocrStatus: OcrStatus,
+        confidence: Float?,
+        hasAnalysisSummary: Boolean,
+        suggestedName: String?,
+        currentName: String,
+        hasCategoryLabel: Boolean
+    ): SmartSuggestionGate {
+        val safeConfidence = confidence ?: 0f
+        val ocrDone = ocrStatus == OcrStatus.DONE
+        val visibleAnalysis = ocrDone &&
+            hasAnalysisSummary &&
+            RecognitionThresholds.isVisible(safeConfidence)
+        val hasActionableName = suggestedName?.takeIf {
+            it.isNotBlank() && it != currentName
+        } != null
+
+        return SmartSuggestionGate(
+            showSmartSuggestion = visibleAnalysis && (hasActionableName || hasCategoryLabel),
+            canAutoPrefill = visibleAnalysis &&
+                RecognitionThresholds.isDetected(safeConfidence) &&
+                hasActionableName,
+            showFreeHint = visibleAnalysis && hasCategoryLabel
+        )
     }
 
     private fun getTypeLabelRes(type: DocumentType): Int {

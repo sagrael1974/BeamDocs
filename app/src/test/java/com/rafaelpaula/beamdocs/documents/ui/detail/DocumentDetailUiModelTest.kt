@@ -1,0 +1,72 @@
+package com.rafaelpaula.beamdocs.documents.ui.detail
+
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class DocumentDetailUiModelTest {
+
+    @Test
+    fun `toDetailUiModel hides stale smart metadata while OCR is not done`() {
+        listOf(
+            OcrStatus.NONE,
+            OcrStatus.PENDING,
+            OcrStatus.PROCESSING,
+            OcrStatus.NO_TEXT,
+            OcrStatus.FAILED
+        ).forEach { status ->
+            val uiModel = recognizedDocument(status).toDetailUiModel(
+                preferredFolderName = "Bank",
+                folderName = "Archive"
+            )
+
+            assertEquals(status, uiModel.ocrStatus)
+            assertEquals("partial text remains readable", uiModel.extractedText)
+            assertEquals("Archive", uiModel.folderName)
+            assertNull(uiModel.category)
+            assertNull(uiModel.categoryLabel)
+            assertNull(uiModel.suggestedName)
+            assertNull(uiModel.preferredFolderName)
+            assertNull(uiModel.analysisType)
+            assertNull(uiModel.analysisIssuer)
+            assertNull(uiModel.analysisDate)
+            assertNull(uiModel.analysisConfidence)
+        }
+    }
+
+    @Test
+    fun `toDetailUiModel keeps smart metadata when OCR is done`() {
+        val uiModel = recognizedDocument(OcrStatus.DONE).toDetailUiModel(
+            preferredFolderName = "Bank",
+            folderName = "Archive"
+        )
+
+        assertEquals("bank", uiModel.category)
+        assertEquals("Smart Name", uiModel.suggestedName)
+        assertEquals("Bank", uiModel.preferredFolderName)
+        assertEquals("BANK", uiModel.analysisType)
+        assertEquals("BNP PARIBAS", uiModel.analysisIssuer)
+        assertEquals("2026-05-10", uiModel.analysisDate)
+        assertEquals(0.91f, uiModel.analysisConfidence)
+    }
+
+    private fun recognizedDocument(status: OcrStatus) = DocumentItem(
+        id = 7L,
+        fileName = "recognized.pdf",
+        fileUri = "path/to/recognized.pdf",
+        thumbnailUri = null,
+        createdAt = 0L,
+        pageCount = 1,
+        extractedText = "partial text remains readable",
+        ocrStatus = status,
+        folderId = 12L,
+        category = "bank",
+        suggestedName = "Smart Name",
+        analysisType = "BANK",
+        analysisIssuer = "BNP PARIBAS",
+        analysisDate = "2026-05-10",
+        analysisConfidence = 0.91f
+    )
+}

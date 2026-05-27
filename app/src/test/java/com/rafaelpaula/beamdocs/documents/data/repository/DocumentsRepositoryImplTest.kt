@@ -143,21 +143,30 @@ class DocumentsRepositoryImplTest {
     @Test
     fun `updateOcrStatus clears smart metadata when status is not done`() = runTest {
         val entity = recognizedEntity()
-        whenever(dao.getById(entity.id)).thenReturn(entity)
+        listOf(
+            OcrStatus.NONE,
+            OcrStatus.PENDING,
+            OcrStatus.PROCESSING,
+            OcrStatus.NO_TEXT,
+            OcrStatus.FAILED
+        ).forEach { status ->
+            reset(dao)
+            whenever(dao.getById(entity.id)).thenReturn(entity)
 
-        repository.updateOcrStatus(entity.id, null, OcrStatus.PENDING)
+            repository.updateOcrStatus(entity.id, null, status)
 
-        verify(dao).update(argThat {
-            id == entity.id &&
-                extractedText == null &&
-                ocrStatus == OcrStatus.PENDING &&
-                category == null &&
-                suggestedName == null &&
-                analysisType == null &&
-                analysisIssuer == null &&
-                analysisDate == null &&
-                analysisConfidence == null
-        })
+            verify(dao).update(argThat {
+                id == entity.id &&
+                    extractedText == null &&
+                    ocrStatus == status &&
+                    category == null &&
+                    suggestedName == null &&
+                    analysisType == null &&
+                    analysisIssuer == null &&
+                    analysisDate == null &&
+                    analysisConfidence == null
+            })
+        }
     }
 
     @Test

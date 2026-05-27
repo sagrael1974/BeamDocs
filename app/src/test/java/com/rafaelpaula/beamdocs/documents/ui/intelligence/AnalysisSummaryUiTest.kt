@@ -2,8 +2,11 @@ package com.rafaelpaula.beamdocs.documents.ui.intelligence
 
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AnalysisSummaryUiTest {
@@ -56,5 +59,68 @@ class AnalysisSummaryUiTest {
         )
 
         assertEquals(listOf("2026-05-14"), summary?.parts)
+    }
+
+    @Test
+    fun `suggestion gate hides low confidence smart suggestions`() {
+        val gate = AnalysisSummaryUi.buildSuggestionGate(
+            ocrStatus = OcrStatus.DONE,
+            confidence = RecognitionThresholds.MIN_VISIBLE_CONFIDENCE - 0.01f,
+            hasAnalysisSummary = false,
+            suggestedName = "Invoice 2026",
+            currentName = "Scan",
+            hasCategoryLabel = true
+        )
+
+        assertFalse(gate.showSmartSuggestion)
+        assertFalse(gate.canAutoPrefill)
+        assertFalse(gate.showFreeHint)
+    }
+
+    @Test
+    fun `suggestion gate allows visible medium suggestions but not auto prefill`() {
+        val gate = AnalysisSummaryUi.buildSuggestionGate(
+            ocrStatus = OcrStatus.DONE,
+            confidence = RecognitionThresholds.MIN_VISIBLE_CONFIDENCE,
+            hasAnalysisSummary = true,
+            suggestedName = "Invoice 2026",
+            currentName = "Scan",
+            hasCategoryLabel = true
+        )
+
+        assertTrue(gate.showSmartSuggestion)
+        assertFalse(gate.canAutoPrefill)
+        assertTrue(gate.showFreeHint)
+    }
+
+    @Test
+    fun `suggestion gate allows auto prefill only for detected confidence`() {
+        val gate = AnalysisSummaryUi.buildSuggestionGate(
+            ocrStatus = OcrStatus.DONE,
+            confidence = RecognitionThresholds.MIN_DETECTED_CONFIDENCE,
+            hasAnalysisSummary = true,
+            suggestedName = "Invoice 2026",
+            currentName = "Scan",
+            hasCategoryLabel = true
+        )
+
+        assertTrue(gate.showSmartSuggestion)
+        assertTrue(gate.canAutoPrefill)
+    }
+
+    @Test
+    fun `suggestion gate hides suggestions while OCR is not done`() {
+        val gate = AnalysisSummaryUi.buildSuggestionGate(
+            ocrStatus = OcrStatus.PROCESSING,
+            confidence = 0.95f,
+            hasAnalysisSummary = true,
+            suggestedName = "Invoice 2026",
+            currentName = "Scan",
+            hasCategoryLabel = true
+        )
+
+        assertFalse(gate.showSmartSuggestion)
+        assertFalse(gate.canAutoPrefill)
+        assertFalse(gate.showFreeHint)
     }
 }

@@ -20,6 +20,8 @@
     <string name="ocr_recovery_no_text_body">Você ainda pode salvar e organizar o scan. Tente o OCR novamente se o documento deveria conter texto, ou defina nome e pasta manualmente.</string>
     <string name="ocr_recovery_failed_title">O reconhecimento de texto precisa de atenção</string>
     <string name="ocr_recovery_failed_body">O OCR não terminou para este documento. Você pode tentar novamente agora ou manter nome e pasta manualmente.</string>
+    <string name="ocr_recovery_partial_title">Parte do texto foi lida</string>
+    <string name="ocr_recovery_partial_body">O BeamDocs encontrou fragmentos de texto, mas as sugestões Smart aguardam um OCR mais confiável. Você pode tentar o OCR novamente ou continuar manualmente.</string>
     <string name="documents_title">Documentos</string>
     <string name="scan_button">ESCANEAR</string>
     <string name="scan_first_document">Comece com sua primeira digitalização</string>

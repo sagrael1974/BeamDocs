@@ -29,5 +29,6 @@ data class EvidencePenalty(
 data class DocumentCandidateSet(
     val selected: DocumentCandidate,
     val candidates: List<DocumentCandidate>,
-    val classification: DocumentTypeClassifier.ClassificationResult
+    val classification: DocumentTypeClassifier.ClassificationResult,
+    val detectedEntities: List<OcrTextEntitySpan> = emptyList()
 )

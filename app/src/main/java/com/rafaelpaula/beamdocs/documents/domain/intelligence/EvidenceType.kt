@@ -8,5 +8,6 @@ enum class EvidenceType {
     PHRASE,
     REGEX,
     ISSUER_MATCH,
+    ENTITY,
     IGNORED
 }

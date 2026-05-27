@@ -10,6 +10,7 @@ class DocumentAnalyzerTest {
 
     private val analyzer = DocumentAnalyzer(
         TextCleaner(),
+        OcrTextEntityReader.default(),
         DocumentCandidateExtractor(
             DocumentTypeClassifier(),
             DocumentEntityExtractor()

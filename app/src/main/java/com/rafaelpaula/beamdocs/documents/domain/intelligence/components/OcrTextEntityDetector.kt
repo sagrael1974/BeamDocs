@@ -25,6 +25,14 @@ class OcrTextEntityDetectorRegistry(
             .flatMap { it.detect(layout) }
             .dedupeOverlaps()
     }
+
+    companion object {
+        fun default(): OcrTextEntityDetectorRegistry =
+            OcrTextEntityDetectorRegistry(
+                globalDetectors = listOf(GlobalOcrTextEntityDetector()),
+                countrySpecificDetectors = mapOf("PL" to listOf(PolishOcrTextEntityDetector()))
+            )
+    }
 }
 
 class GlobalOcrTextEntityDetector @Inject constructor() : OcrTextEntityDetector {
@@ -36,7 +44,11 @@ class GlobalOcrTextEntityDetector @Inject constructor() : OcrTextEntityDetector 
         if (text.isBlank()) return emptyList()
 
         return buildList {
+            addMatches(text, OcrTextEntityType.IBAN, GERMAN_IBAN_REGEX)
             addMatches(text, OcrTextEntityType.IBAN, IBAN_REGEX) { it.value.compactIban().isLikelyIban() }
+            addMatches(text, OcrTextEntityType.IBAN, OCR_CONFUSED_GERMAN_IBAN_REGEX) {
+                it.value.compactIban().normalizeGermanIbanOcrConfusions().isLikelyGermanIban()
+            }
             addMatches(text, OcrTextEntityType.EMAIL, EMAIL_REGEX)
             addMatches(text, OcrTextEntityType.URL, URL_REGEX)
             addMatches(text, OcrTextEntityType.DATE, ISO_DATE_REGEX) { text.isUsefulDateMatch(it) }
@@ -85,7 +97,9 @@ class GlobalOcrTextEntityDetector @Inject constructor() : OcrTextEntityDetector 
     }
 
     private companion object {
+        val GERMAN_IBAN_REGEX = Regex("\\bDE\\d{2}(?:[ \\t-]?\\d{4}){4}[ \\t-]?\\d{2}\\b")
         val IBAN_REGEX = Regex("\\b[A-Z]{2}\\d{2}(?:[\\s-]?[A-Z0-9]{4}){3,7}\\b")
+        val OCR_CONFUSED_GERMAN_IBAN_REGEX = Regex("\\bD[E3][A-Z0-9]{2}(?:[ \\t-]*[A-Z0-9]){14,30}\\b")
         val EMAIL_REGEX = Regex("\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b", RegexOption.IGNORE_CASE)
         val URL_REGEX = Regex("\\b(?:https?://|www\\.)[^\\s<>()]+", RegexOption.IGNORE_CASE)
         val ISO_DATE_REGEX = Regex("\\b20\\d{2}[-/.](?:0?[1-9]|1[0-2])[-/.](?:0?[1-9]|[12]\\d|3[01])\\b")
@@ -95,7 +109,7 @@ class GlobalOcrTextEntityDetector @Inject constructor() : OcrTextEntityDetector 
         )
         val PHONE_REGEX = Regex("(?<![A-Z0-9])(?:\\+\\d{1,3}[\\s-]?)?(?:\\(?\\d{2,4}\\)?[\\s-]?){2,5}\\d{2,4}(?![A-Z0-9])")
         val REFERENCE_REGEX = Regex(
-            "(?i)\\b(?:invoice\\s*(?:no\\.?|number|#)|rechnung(?:snummer)?|faktura\\s*(?:nr\\.?|numer)?|nr\\.?|no\\.?|ref\\.?|reference|umowa\\s*nr\\.?)\\s*[:#-]?\\s*([A-Z0-9][A-Z0-9/._-]{2,24})\\b"
+            "(?i)\\b(?:invoice\\s*(?:no\\.?\\b|number|#)|rechnung(?:snummer)?|faktura\\s*(?:nr\\.?\\b|numer)?|nr\\.?\\b|no\\.?\\b|ref\\.?\\b|reference|umowa\\s*nr\\.?\\b)\\s*[:#-]?\\s*([A-Z0-9][A-Z0-9/._-]{2,24})\\b"
         )
     }
 }
@@ -157,6 +171,29 @@ private fun String.compactIban(): String =
 private fun String.isLikelyIban(): Boolean =
     length in 15..34 && take(2).all { it.isLetter() } && drop(2).take(2).all { it.isDigit() }
 
+private fun String.isLikelyGermanIban(): Boolean =
+    length == GERMAN_IBAN_LENGTH &&
+        startsWith("DE") &&
+        drop(2).all { it.isDigit() }
+
+private fun String.normalizeGermanIbanOcrConfusions(): String {
+    if (length < 2) return this
+    val country = take(2)
+        .replace('3', 'E')
+    val account = drop(2).map { char ->
+        when (char) {
+            'O', 'Q', 'D' -> '0'
+            'I', 'L' -> '1'
+            'Z' -> '2'
+            'S' -> '5'
+            'G' -> '6'
+            'B' -> '8'
+            else -> char
+        }
+    }.joinToString("")
+    return country + account
+}
+
 private fun String.digitCount(): Int = count { it.isDigit() }
 
 private fun String.isUsefulReferenceValue(): Boolean {
@@ -206,6 +243,7 @@ private fun String.lineAround(offset: Int): String {
 private const val PHONE_CONTEXT_CHARS = 24
 private const val BANK_ACCOUNT_CONTEXT_CHARS = 64
 private const val POLISH_BANK_ACCOUNT_DIGITS = 26
+private const val GERMAN_IBAN_LENGTH = 22
 
 private val PHONE_LABELS = listOf(
     "tel", "telefon", "phone", "mobile", "kontakt", "contact"

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import java.text.Normalizer
 import java.util.Locale
 import javax.inject.Inject
@@ -44,6 +45,38 @@ class TextCleaner @Inject constructor() {
 
         return OcrDocumentText(
             rawText = ocrText,
+            extractionReady = extractionReady,
+            matchingReady = matchingReady,
+            lines = lines
+        )
+    }
+
+    fun cleanToDocumentText(extraction: OcrExtractionResult): OcrDocumentText {
+        val structuredLines = extraction.blocks
+            .flatMap { it.lines }
+            .filter { it.text.isNotBlank() }
+
+        if (structuredLines.isEmpty()) {
+            return cleanToDocumentText(extraction.text)
+        }
+
+        val lines = structuredLines.mapIndexed { index, sourceLine ->
+            OcrTextLine(
+                raw = sourceLine.text.trim(),
+                normalized = normalizeAscii(sourceLine.text.trim()).lowercase(Locale.US),
+                pageIndex = sourceLine.pageIndex,
+                blockIndex = sourceLine.blockIndex,
+                lineIndex = index
+            )
+        }
+
+        val extractionReady = extraction.text.replace(Regex("[\\s\\n\\r]+"), " ").trim()
+        val matchingReady = extractionReady
+            .let { normalizeAscii(it) }
+            .lowercase(Locale.US)
+
+        return OcrDocumentText(
+            rawText = extraction.text,
             extractionReady = extractionReady,
             matchingReady = matchingReady,
             lines = lines

@@ -68,6 +68,8 @@
     <string name="ocr_recovery_no_text_body">Aún puedes guardar y organizar el escaneo. Reintenta OCR si el documento debería contener texto, o define el nombre y la carpeta manualmente.</string>
     <string name="ocr_recovery_failed_title">El reconocimiento de texto necesita atención</string>
     <string name="ocr_recovery_failed_body">OCR no terminó para este documento. Puedes reintentarlo ahora o mantener el nombre y la carpeta manualmente.</string>
+    <string name="ocr_recovery_partial_title">Se leyó parte del texto</string>
+    <string name="ocr_recovery_partial_body">BeamDocs encontró fragmentos de texto, pero las sugerencias Smart esperan a que OCR sea más fiable. Puedes reintentar OCR o continuar manualmente.</string>
     <string name="back">Atrás</string>
     <string name="confirm">Confirmar</string>
     <string name="retry">Reintentar</string>
