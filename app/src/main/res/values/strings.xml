@@ -50,6 +50,10 @@
         <item quantity="one">%d word</item>
         <item quantity="other">%d words</item>
     </plurals>
+    <plurals name="ocr_entity_highlight_count">
+        <item quantity="one">%d highlight</item>
+        <item quantity="other">%d highlights</item>
+    </plurals>
 
     <!-- Rename Dialog -->
     <string name="rename_dialog_title">Rename document</string>
@@ -275,7 +279,16 @@
     <string name="ocr_text_show">Show OCR text</string>
     <string name="ocr_text_hide">Hide OCR text</string>
     <string name="ocr_text_copy">Copy text</string>
+    <string name="ocr_text_copy_all">Copy all text</string>
     <string name="ocr_text_title">Recognized text</string>
+    <string name="ocr_entity_amount">Amount</string>
+    <string name="ocr_entity_iban">IBAN</string>
+    <string name="ocr_entity_bank_account">Bank account</string>
+    <string name="ocr_entity_date">Date</string>
+    <string name="ocr_entity_email">Email</string>
+    <string name="ocr_entity_phone">Phone</string>
+    <string name="ocr_entity_url">URL</string>
+    <string name="ocr_entity_reference">Reference</string>
     <string name="ocr_text_available_body">OCR text is available. Keep it collapsed until you need to inspect or copy details.</string>
     <string name="ocr_text_empty_body">No recognized text is available for this document yet.</string>
     <string name="detail_section_preview">Preview</string>

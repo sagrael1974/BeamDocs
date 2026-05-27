@@ -52,6 +52,12 @@
         <item quantity="many">%d słów</item>
         <item quantity="other">%d słów</item>
     </plurals>
+    <plurals name="ocr_entity_highlight_count">
+        <item quantity="one">%d oznaczenie</item>
+        <item quantity="few">%d oznaczenia</item>
+        <item quantity="many">%d oznaczeń</item>
+        <item quantity="other">%d oznaczeń</item>
+    </plurals>
 
     <!-- Rename Dialog -->
     <string name="rename_dialog_title">Zmień nazwę dokumentu</string>
@@ -271,7 +277,16 @@
     <string name="ocr_text_show">Pokaż tekst OCR</string>
     <string name="ocr_text_hide">Ukryj tekst OCR</string>
     <string name="ocr_text_copy">Kopiuj tekst</string>
+    <string name="ocr_text_copy_all">Kopiuj cały tekst</string>
     <string name="ocr_text_title">Rozpoznany tekst</string>
+    <string name="ocr_entity_amount">Kwota</string>
+    <string name="ocr_entity_iban">IBAN</string>
+    <string name="ocr_entity_bank_account">Numer konta</string>
+    <string name="ocr_entity_date">Data</string>
+    <string name="ocr_entity_email">E-mail</string>
+    <string name="ocr_entity_phone">Telefon</string>
+    <string name="ocr_entity_url">URL</string>
+    <string name="ocr_entity_reference">Numer</string>
     <string name="ocr_text_available_body">Tekst OCR jest dostępny. Pozostaje zwinięty, dopóki nie chcesz sprawdzić lub skopiować szczegółów.</string>
     <string name="ocr_text_empty_body">Dla tego dokumentu nie ma jeszcze rozpoznanego tekstu.</string>
     <string name="detail_section_preview">Podgląd</string>

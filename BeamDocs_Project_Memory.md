@@ -249,6 +249,27 @@ Smart shadow-model boundary - 2026-05-26:
 - Gradle is configured not to compress `.tflite` assets, preparing the APK
   packaging path for a later real local model.
 
+Smart entity-evidence planning - 2026-05-27:
+- Rafael asked whether the new OCR entity recognition should feed the local AI
+  layer. Decision: yes, but as a defensive domain signal before any real bundled
+  model, not as UI-driven magic.
+- New Notion card:
+  `Smart P1: podpiac encje OCR do lokalnego UnderstandingEngine`
+  (`https://www.notion.so/36d14d57d6ef814a8a0bc5db8d425ad0`).
+- The OCR entity detectors currently used by the full-screen OCR viewer should
+  move into the Document Intelligence pipeline. `DocumentUnderstandingEngine`
+  should receive typed detected entities such as amount, date, IBAN, PL bank
+  account, email, phone, URL and reference alongside deterministic candidates
+  and future model shadow signals.
+- Keep the approach conservative: entity evidence can improve primary values,
+  support confidence and help the model compare signals, but should not turn a
+  weak classification into a confident suggestion. Raw entity values are
+  sensitive and must not be logged or exported in diagnostics.
+- Logical sequence agreed after sub-agent review:
+  OCR Quality Pass -> OCR entities as domain evidence -> Smart Recognition V1
+  with shadow model comparison -> PostScan/Detail UX -> Paywall narrative ->
+  Signature polish -> QA/release gates.
+
 Smart benchmark quality gates + dataset expansion - 2026-05-26:
 - Expanded the manifest-driven Smart Recognition dataset from 10 to 25 approved
   fixtures. The new cases add PL/DE/EN synthetic and degraded OCR coverage for

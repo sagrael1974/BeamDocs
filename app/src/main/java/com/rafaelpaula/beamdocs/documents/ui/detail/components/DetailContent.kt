@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
@@ -36,8 +35,6 @@ import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.OpenInFull
@@ -100,7 +97,7 @@ internal fun DetailContent(
 ) {
     val clipboardManager = LocalClipboardManager.current
     var showSmartEditDialog by remember { mutableStateOf(false) }
-    var showOcrText by remember(document.id) { mutableStateOf(false) }
+    var showOcrTextViewer by remember(document.id) { mutableStateOf(false) }
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
     val palette = postScanPalette()
@@ -134,8 +131,7 @@ internal fun DetailContent(
                 DetailTextCard(
                     document = document,
                     palette = palette,
-                    expanded = showOcrText,
-                    onToggleExpanded = { showOcrText = !showOcrText },
+                    onOpenText = { showOcrTextViewer = true },
                     onCopyText = { text -> clipboardManager.setText(AnnotatedString(text)) },
                     onRetryOcr = onRetryOcr
                 )
@@ -178,6 +174,16 @@ internal fun DetailContent(
                 showSmartEditDialog = false
             },
             onDismiss = { showSmartEditDialog = false }
+        )
+    }
+
+    val ocrText = document.extractedText?.takeIf { it.isNotBlank() }
+    if (showOcrTextViewer && ocrText != null) {
+        OcrTextViewerDialog(
+            title = stringResource(R.string.ocr_text_title),
+            text = ocrText,
+            onDismiss = { showOcrTextViewer = false },
+            onCopyAll = { text -> clipboardManager.setText(AnnotatedString(text)) }
         )
     }
 }
@@ -432,11 +438,11 @@ private fun DetailMetaChip(
 private fun DetailTextCard(
     document: DocumentDetailUiModel,
     palette: PostScanPalette,
-    expanded: Boolean,
-    onToggleExpanded: () -> Unit,
+    onOpenText: () -> Unit,
     onCopyText: (String) -> Unit,
     onRetryOcr: () -> Unit
 ) {
+    val hasText = !document.extractedText.isNullOrBlank()
     Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
         Text(
             text = stringResource(R.string.detail_section_text),
@@ -517,7 +523,7 @@ private fun DetailTextCard(
                                     imageVector = Icons.Default.ContentCopy,
                                     contentDescription = null,
                                     tint = palette.primary,
-                                modifier = Modifier.size(12.dp)
+                                    modifier = Modifier.size(12.dp)
                                 )
                                 Text(
                                     text = stringResource(R.string.ocr_text_copy),
@@ -531,41 +537,62 @@ private fun DetailTextCard(
                     }
                 }
 
-                Surface(
-                    onClick = onToggleExpanded,
-                    color = palette.surfaceVar,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                if (hasText) {
+                    Surface(
+                        onClick = onOpenText,
+                        color = palette.surfaceVar,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = stringResource(if (expanded) R.string.ocr_text_hide else R.string.ocr_text_show),
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = palette.textSub,
-                            fontWeight = FontWeight.Medium
+                        OcrTextCardFooter(
+                            text = stringResource(R.string.ocr_text_show),
+                            textColor = palette.textSub,
+                            iconTint = palette.textMuted,
+                            showOpenIcon = true
                         )
-                        Icon(
-                            imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = null,
-                            tint = palette.textMuted,
-                            modifier = Modifier.size(BeamUi.iconSm)
+                    }
+                } else {
+                    Surface(
+                        color = palette.surfaceVar,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OcrTextCardFooter(
+                            text = stringResource(R.string.ocr_text_empty_body),
+                            textColor = palette.textMuted,
+                            iconTint = palette.textMuted,
+                            showOpenIcon = false
                         )
                     }
                 }
-
-                if (expanded) {
-                    Text(
-                        text = document.extractedText?.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.ocr_text_empty_body),
-                        modifier = Modifier.padding(14.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textSub
-                    )
-                }
             }
+        }
+    }
+}
+
+@Composable
+private fun OcrTextCardFooter(
+    text: String,
+    textColor: Color,
+    iconTint: Color,
+    showOpenIcon: Boolean
+) {
+    Row(
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelMedium,
+            color = textColor,
+            fontWeight = FontWeight.Medium
+        )
+        if (showOpenIcon) {
+            Icon(
+                imageVector = Icons.Default.OpenInFull,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
         }
     }
 }

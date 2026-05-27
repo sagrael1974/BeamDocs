@@ -144,6 +144,16 @@ project context; use this file as the practical sequencing guide.
   OCR fallback, and later render subtle smart highlights for global entities
   such as IBAN, amounts, dates, email, phone and URL, with country-specific
   detector slots behind `DocumentUnderstandingEngine`.
+- Smart P1 entity-evidence follow-up is tracked in Notion as
+  `Smart P1: podpiac encje OCR do lokalnego UnderstandingEngine`
+  (`https://www.notion.so/36d14d57d6ef814a8a0bc5db8d425ad0`). Direction:
+  promote OCR entity recognition from a viewer-only helper into a domain input
+  for `DocumentUnderstandingEngine`. Detected amounts, dates, IBAN, PL bank
+  accounts, email, phone, URL and references should become typed evidence for
+  candidate extraction/fusion and future local model shadow mode. Keep this
+  defensive: entities may support confidence, naming and document-type
+  reasoning, but must not rescue weak classifications into confident Smart
+  suggestions or leak raw sensitive values into logs.
 - OCR P0 first guardrails committed in `7dbc73c`:
   `OcrRenderPolicy` now owns OCR bitmap sizing with unit coverage, and repository
   tests protect the OCR status/analysis contract so non-`DONE` states clear
@@ -1157,20 +1167,28 @@ Commercial polish:
    slice has started with a focused `OcrImagePreprocessor`. Next OCR work should
    verify this slice fully, then move to device/manual OCR checks or
    partial-failure UX.
-8. Continue Smart Recognition V1 with `DocumentUnderstandingEngine` and
-   benchmark reporting before adding any bundled model. The latest fixture /
-   naming cleanup covers ING bank/FATCA cases without adding a global bank list.
-9. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections, using
+8. Move OCR entity recognition into the Smart pipeline before adding a real
+   bundled model: create a domain-level detected-entity input, run the
+   `OcrTextEntityDetectorRegistry` outside Compose, pass typed entities into
+   `DocumentCandidateExtractor` / `DocumentUnderstandingEngine`, and extend the
+   benchmark with BIG/ZBK/payment fixtures. Keep UI highlighting as a consumer
+   of the same domain model, not the source of truth.
+9. Continue Smart Recognition V1 with `DocumentUnderstandingEngine`, entity
+   evidence and benchmark reporting before adding any bundled model. The latest
+   fixture / naming cleanup covers ING bank/FATCA cases without adding a global
+   bank list; the next model should compare against rules + entity evidence in
+   shadow mode.
+10. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections, using
    honest OCR/Smart language from the quality pass.
-10. Done in v3 pass: Home bottom dock cleanup; verify Home recent documents and
+11. Done in v3 pass: Home bottom dock cleanup; verify Home recent documents and
    final screenshots before closing the Home polish card.
-11. Continue P4 PostScanReview hierarchy/clipping polish and screenshot QA.
-12. Continue Detail primary/secondary action hierarchy screenshot QA.
-13. Continue translating `scanner (1).zip` v3 mockups screen-by-screen,
+12. Continue P4 PostScanReview hierarchy/clipping polish and screenshot QA.
+13. Continue Detail primary/secondary action hierarchy screenshot QA.
+14. Continue translating `scanner (1).zip` v3 mockups screen-by-screen,
     especially Detail and Signature next.
-14. Implement P3b signature first-time + post-sign success.
-15. Implement P3c error states map.
-16. Run P6 screenshot/font-scale QA and commit QA fixes.
-17. Stabilize main workflow (Phase 4).
-18. Plan local backup/export (Phase 5).
+15. Implement P3b signature first-time + post-sign success.
+16. Implement P3c error states map.
+17. Run P6 screenshot/font-scale QA and commit QA fixes.
+18. Stabilize main workflow (Phase 4).
+19. Plan local backup/export (Phase 5).
 ```
