@@ -410,6 +410,21 @@ Smart entity-evidence execution baseline - 2026-05-27:
   The OCR viewer is now a reading/selection surface only: it keeps subtle
   entity highlights in the text and copy-all, but removes the top entity count
   and entity summary strip.
+- Manual phone QA on 2026-05-28 with 7 rapid scans found a separate
+  correctness issue: multiple saved documents could share the same
+  `thumbnailUri` when default scan names landed in the same minute and Smart
+  rename later changed the PDF name. The visible symptom was a correct document
+  title/category paired with another document's thumbnail in Home/Detail.
+  Fix in PR #4: thumbnail generation now chooses a unique thumbnail file name,
+  Smart/manual rename refreshes the stored thumbnail path, and repository reads
+  repair existing duplicate thumbnail paths from the correct PDF. Verification:
+  targeted `DocumentsRepositoryImplTest`, `compileDebugKotlin`, and
+  `git diff --check`.
+- The same 7-scan QA batch left naming polish follow-ups, not blockers for the
+  thumbnail fix: suggestions such as `ING Tax 2003-05-31 erred`,
+  `InterRisk Insurance 2021-08-24 seria`, and mixed-language labels like
+  `Invoice` / `Insurance` / `Housing Fees` on Polish documents should be
+  addressed in the next Smart naming-policy slice.
 
 Smart benchmark quality gates + dataset expansion - 2026-05-26:
 - Expanded the manifest-driven Smart Recognition dataset from 10 to 25 approved

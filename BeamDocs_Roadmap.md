@@ -457,7 +457,16 @@ Next P0 steps:
     same confidence gate as PostScanReview. The OCR viewer keeps reading,
     selection, copy-all and subtle entity highlights, but no longer shows an
     entity-count/debug summary strip.
-20. Next: continue PostScanReview / Detail visual/device QA, then move to the
+20. Done locally after 2026-05-28 phone QA: fixed duplicate document thumbnails
+    found after 7 rapid scans. `PdfFileManager.generateThumbnail()` now creates
+    unique thumbnail files, document rename refreshes the thumbnail, and
+    repository reads repair existing duplicate `thumbnailUri` values. Added a
+    Notion QA card and pushed the fix to PR #4.
+21. Next: Smart naming-policy polish from the same QA batch. Known examples:
+    remove noisy suffixes such as `erred` and `seria`, and avoid mixed-language
+    names like Polish ZBK/ZKM documents labelled with `Housing Fees` or
+    `Invoice` unless that is intentionally localized by UI.
+22. Then: continue PostScanReview / Detail visual/device QA, then move to the
     next UX polish item. Add more real fixtures only when a new scan exposes a
     concrete recognition bug.
 
@@ -573,7 +582,9 @@ P1 architecture, security and UX scope:
 - Decide the encrypted-at-rest policy for PDFs, OCR text, Room metadata and
   saved signatures; align privacy/paywall copy with the actual implementation.
 - Add an `OcrScheduler`/use-case boundary, make Detail/PostScan observe document
-  Flow updates, and remove thumbnail regeneration from `getDocuments()`.
+  Flow updates, and move the current thumbnail self-healing/duplicate repair
+  out of `getDocuments()` into an explicit background maintenance path once the
+  immediate QA bug is safely covered.
 - Split very large Compose files only along real feature/component boundaries.
 - Finish UI quality follow-ups: PostScan/Detail action hierarchy, v3/v5 token
   reconciliation, Signature redesign, and PL/DE/font-scale resilience.
