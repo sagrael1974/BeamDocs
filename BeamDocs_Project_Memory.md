@@ -109,6 +109,10 @@ Adaptive/layout direction:
 - The policy currently drives shared quick actions, Detail action stacking,
   PostScan quick actions, Paywall bottom/content padding and Signature bottom
   actions.
+- Shared adaptive action groups are now a baseline: `BeamQuickActions` switches
+  between multi-column action tiles and full-width list rows for narrow screens
+  or large font scale, and Detail/PostScan/Signature should use it instead of
+  local action-row logic.
 - Continue extending the policy to remaining shared components such as Settings
   rows, Home chips and any future bottom bars instead of adding local one-off
   font-scale branches.

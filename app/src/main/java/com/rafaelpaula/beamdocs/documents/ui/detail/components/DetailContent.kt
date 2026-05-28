@@ -7,14 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,7 +60,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -74,6 +70,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
+import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -307,132 +305,26 @@ private fun DetailActionStrip(
     onRename: () -> Unit,
     onMove: () -> Unit
 ) {
-    val palette = postScanPalette()
-    val actions = listOf(
-        DetailActionData(
-            label = stringResource(R.string.share),
-            icon = Icons.Default.Share,
-            onClick = onShare
+    BeamQuickActions(
+        actions = listOf(
+            BeamQuickAction(
+                label = stringResource(R.string.share),
+                icon = Icons.Default.Share,
+                onClick = onShare
+            ),
+            BeamQuickAction(
+                label = stringResource(R.string.detail_action_rename_short),
+                icon = Icons.Default.Edit,
+                onClick = onRename
+            ),
+            BeamQuickAction(
+                label = stringResource(R.string.detail_action_move_short),
+                icon = Icons.AutoMirrored.Filled.DriveFileMove,
+                onClick = onMove
+            )
         ),
-        DetailActionData(
-            label = stringResource(R.string.detail_action_rename_short),
-            icon = Icons.Default.Edit,
-            onClick = onRename
-        ),
-        DetailActionData(
-            label = stringResource(R.string.detail_action_move_short),
-            icon = Icons.AutoMirrored.Filled.DriveFileMove,
-            onClick = onMove
-        )
+        preferredColumns = 3
     )
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val policy = BeamUi.adaptivePolicyFor(
-            width = maxWidth,
-            height = maxHeight,
-            fontScale = LocalDensity.current.fontScale
-        )
-
-        if (policy.useSingleColumnActions) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                actions.forEach { action ->
-                    DetailActionItem(
-                        label = action.label,
-                        icon = action.icon,
-                        palette = palette,
-                        onClick = action.onClick,
-                        compact = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                actions.forEach { action ->
-                    DetailActionItem(
-                        label = action.label,
-                        icon = action.icon,
-                        palette = palette,
-                        onClick = action.onClick,
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                    )
-                }
-            }
-        }
-    }
-}
-
-private data class DetailActionData(
-    val label: String,
-    val icon: ImageVector,
-    val onClick: () -> Unit
-)
-
-@Composable
-private fun DetailActionItem(
-    label: String,
-    icon: ImageVector,
-    palette: PostScanPalette,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = BeamUi.actionTileMinHeight),
-        color = palette.surfaceVar,
-        shape = RoundedCornerShape(BeamRadius.md)
-    ) {
-        if (compact) {
-            Row(
-                modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(BeamUi.iconLg)
-                )
-                Text(
-                    text = label,
-                    style = BeamType.actionLabel,
-                    color = palette.textSub,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(BeamUi.iconLg)
-                )
-                Text(
-                    text = label,
-                    style = BeamType.actionLabel,
-                    color = palette.textSub,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -62,19 +65,28 @@ fun BeamQuickActions(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
-            actions.chunked(columns).forEach { rowActions ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-                ) {
-                    rowActions.forEach { action ->
-                        BeamQuickActionButton(
-                            action = action,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    repeat(columns - rowActions.size) {
-                        Spacer(Modifier.weight(1f))
+            if (policy.useSingleColumnActions) {
+                actions.forEach { action ->
+                    BeamQuickActionListButton(
+                        action = action,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            } else {
+                actions.chunked(columns).forEach { rowActions ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                    ) {
+                        rowActions.forEach { action ->
+                            BeamQuickActionTile(
+                                action = action,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        repeat(columns - rowActions.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -83,18 +95,50 @@ fun BeamQuickActions(
 }
 
 @Composable
-private fun BeamQuickActionButton(
+private fun BeamQuickActionListButton(
     action: BeamQuickAction,
     modifier: Modifier = Modifier
 ) {
-    val contentColor = action.style.contentColor()
-    TextButton(
-        onClick = action.onClick,
-        enabled = action.enabled,
-        modifier = modifier.heightIn(min = BeamUi.actionTileMinHeight),
-        colors = ButtonDefaults.textButtonColors(contentColor = contentColor)
+    BeamQuickActionSurface(
+        action = action,
+        modifier = modifier.heightIn(min = BeamUi.minTouchTarget)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = action.icon,
+                contentDescription = null,
+                modifier = Modifier.size(BeamUi.iconLg)
+            )
+            Spacer(Modifier.width(BeamUi.space12))
+            Text(
+                text = action.label,
+                style = BeamType.actionLabel,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun BeamQuickActionTile(
+    action: BeamQuickAction,
+    modifier: Modifier = Modifier
+) {
+    BeamQuickActionSurface(
+        action = action,
+        modifier = modifier.heightIn(min = BeamUi.actionTileMinHeight)
     ) {
         Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
@@ -116,10 +160,38 @@ private fun BeamQuickActionButton(
 }
 
 @Composable
-private fun BeamQuickActionStyle.contentColor(): Color {
+private fun BeamQuickActionSurface(
+    action: BeamQuickAction,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        onClick = action.onClick,
+        enabled = action.enabled,
+        modifier = modifier,
+        shape = RoundedCornerShape(BeamRadius.md),
+        color = action.style.containerColor(),
+        contentColor = action.style.contentColor(action.enabled)
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun BeamQuickActionStyle.containerColor(): Color {
     return when (this) {
+        BeamQuickActionStyle.Default -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f)
+        BeamQuickActionStyle.Emphasized -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+        BeamQuickActionStyle.Destructive -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+    }
+}
+
+@Composable
+private fun BeamQuickActionStyle.contentColor(enabled: Boolean): Color {
+    val color = when (this) {
         BeamQuickActionStyle.Default -> MaterialTheme.colorScheme.onSurfaceVariant
         BeamQuickActionStyle.Emphasized -> MaterialTheme.colorScheme.primary
         BeamQuickActionStyle.Destructive -> MaterialTheme.colorScheme.error
     }
+    return if (enabled) color else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
 }
