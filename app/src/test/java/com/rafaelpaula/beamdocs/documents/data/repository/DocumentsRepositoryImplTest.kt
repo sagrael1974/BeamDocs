@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.*
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsRepositoryImplTest {
@@ -82,6 +83,45 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals(5L, observed?.id)
         org.junit.Assert.assertEquals("observed.pdf", observed?.fileName)
         verify(dao).observeById(5L)
+    }
+
+    @Test
+    fun `getDocuments repairs duplicate thumbnail paths`() = runTest {
+        val firstPdf = File.createTempFile("beamdocs-first", ".pdf")
+        val secondPdf = File.createTempFile("beamdocs-second", ".pdf")
+        val duplicateThumbnail = "thumbs/Scan 2026-05-28 07-40.jpg"
+        val firstEntity = DocumentEntity(
+            id = 1L,
+            fileName = "First.pdf",
+            fileUri = firstPdf.absolutePath,
+            thumbnailUri = duplicateThumbnail,
+            createdAt = 0L,
+            pageCount = 1
+        )
+        val secondEntity = DocumentEntity(
+            id = 2L,
+            fileName = "Second.pdf",
+            fileUri = secondPdf.absolutePath,
+            thumbnailUri = duplicateThumbnail,
+            createdAt = 1L,
+            pageCount = 1
+        )
+
+        try {
+            whenever(dao.getAll()).thenReturn(flowOf(listOf(firstEntity, secondEntity)))
+            whenever(pdfFileManager.generateThumbnail(firstPdf.absolutePath)).thenReturn("thumbs/First.jpg")
+            whenever(pdfFileManager.generateThumbnail(secondPdf.absolutePath)).thenReturn("thumbs/Second.jpg")
+
+            val documents = repository.getDocuments().first()
+
+            org.junit.Assert.assertEquals("thumbs/First.jpg", documents[0].thumbnailUri)
+            org.junit.Assert.assertEquals("thumbs/Second.jpg", documents[1].thumbnailUri)
+            verify(dao).update(argThat { id == 1L && thumbnailUri == "thumbs/First.jpg" })
+            verify(dao).update(argThat { id == 2L && thumbnailUri == "thumbs/Second.jpg" })
+        } finally {
+            firstPdf.delete()
+            secondPdf.delete()
+        }
     }
 
     @Test

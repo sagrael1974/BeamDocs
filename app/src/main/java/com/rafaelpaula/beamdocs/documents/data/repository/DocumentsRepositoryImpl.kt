@@ -19,7 +19,10 @@ class DocumentsRepositoryImpl @Inject constructor(
 ) : DocumentsRepository {
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
-        dao.getAll().map { list -> list.map { ensureThumbnail(it).toDomain() } }
+        dao.getAll().map { list ->
+            val withExistingThumbnails = list.map { ensureThumbnail(it) }
+            repairDuplicateThumbnails(withExistingThumbnails).map { it.toDomain() }
+        }
 
     override suspend fun getDocument(id: Long): DocumentItem? =
         dao.getById(id)?.let { ensureThumbnail(it).toDomain() }
@@ -222,5 +225,27 @@ class DocumentsRepositoryImpl @Inject constructor(
         val updated = entity.copy(thumbnailUri = regeneratedThumbnail)
         dao.update(updated)
         return updated
+    }
+
+    private suspend fun repairDuplicateThumbnails(entities: List<DocumentEntity>): List<DocumentEntity> {
+        val duplicateThumbnailUris = entities
+            .mapNotNull { it.thumbnailUri?.takeIf { thumbnailUri -> thumbnailUri.isNotBlank() } }
+            .groupingBy { it }
+            .eachCount()
+            .filterValues { count -> count > 1 }
+            .keys
+
+        if (duplicateThumbnailUris.isEmpty()) return entities
+
+        return entities.map { entity ->
+            if (entity.thumbnailUri !in duplicateThumbnailUris || !File(entity.fileUri).exists()) {
+                entity
+            } else {
+                val refreshedThumbnail = pdfFileManager.generateThumbnail(entity.fileUri) ?: return@map entity
+                val updated = entity.copy(thumbnailUri = refreshedThumbnail)
+                dao.update(updated)
+                updated
+            }
+        }
     }
 }
