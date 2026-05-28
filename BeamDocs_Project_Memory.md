@@ -65,8 +65,10 @@ Current phase baseline:
 - P3 direct scan flow is done and user-verified.
 - P4 PostScanReview check/decide/save is implemented in slices and continues
   through visual/font-scale polish.
-- P5/P6 polish and QA remain active around paywall, PostScan, Detail,
-  Signature, Settings and adaptive/font-scale behavior.
+- P5/P6 polish baseline is implemented. The P6 screenshot/font-scale QA card
+  was closed in Notion after device smoke on 2026-05-28.
+- Ongoing redesign polish is now tracked on targeted PostScan, Detail,
+  Paywall, Signature and Settings cards.
 - P0b token cleanup should be incremental in touched files.
 
 ## Design Baseline
@@ -100,14 +102,16 @@ UI consistency rules:
   action bars and bottom bars.
 
 Adaptive/layout direction:
-- `BeamUi.layoutFor(width)` is the current base for width classes.
-- Add a central `BeamAdaptivePolicy` follow-up so components react consistently
-  to screen width, height, font scale and device class.
-- The policy should decide action columns, stacked actions, full-width CTA,
-  content width, padding and bottom-bar behavior.
-- Priority components for that policy: `BeamPrimaryFab`, `BeamQuickActions`,
-  Detail action strip, PostScan quick actions, Paywall, Signature bottom
-  actions, Settings rows and Home chips.
+- `BeamUi.layoutFor(width, height, fontScale)` is the current base for width
+  classes and adaptive behavior.
+- `BeamUi.AdaptivePolicy` first slice is implemented and passed through
+  `BeamAdaptiveContent`.
+- The policy currently drives shared quick actions, Detail action stacking,
+  PostScan quick actions, Paywall bottom/content padding and Signature bottom
+  actions.
+- Continue extending the policy to remaining shared components such as Settings
+  rows, Home chips and any future bottom bars instead of adding local one-off
+  font-scale branches.
 
 ## Current Screens
 
@@ -329,6 +333,9 @@ P6 QA status from 2026-05-28:
 - Font scale 2.0 screenshot QA was run on Home, Home Free, Home DE, Detail,
   Detail menu, Settings, Paywall and Signature.
 - Artifacts are under `qa_p6_phone/`.
+- The P6 Notion card is `Done`; latest pushed implementation commit is
+  `6e49dde` on PR #4.
+- Local QA screenshot/XML artifacts remain uncommitted scratch files.
 - Fixed during QA:
   - German Home CTA at 200% no longer truncates to `Dokume`.
   - Detail secondary actions at 200% stack vertically instead of breaking long
@@ -351,7 +358,7 @@ P6 required screenshot QA still includes broader matrix coverage:
 ## Open Follow-Ups
 
 Near-term:
-- Implement `BeamAdaptivePolicy` and wire critical shared components.
+- Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
 - Continue Paywall font-scale/sticky-bottom polish.
 - Continue Signature first-time and post-sign success polish.
 - Continue PostScanReview/Detail QA around large fonts and DE labels.
