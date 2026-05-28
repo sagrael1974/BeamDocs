@@ -79,10 +79,12 @@ class DocumentsRepositoryImpl @Inject constructor(
         val renamedFile = pdfFileManager.renameFile(entity.fileUri, newName)
         val storedFileName = renamedFile?.let { File(it).name }
             ?: if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
+        val refreshedThumbnail = renamedFile?.let { pdfFileManager.generateThumbnail(it) }
         dao.update(
             entity.copy(
                 fileName = storedFileName,
-                fileUri = renamedFile ?: entity.fileUri
+                fileUri = renamedFile ?: entity.fileUri,
+                thumbnailUri = refreshedThumbnail ?: entity.thumbnailUri
             )
         )
     }

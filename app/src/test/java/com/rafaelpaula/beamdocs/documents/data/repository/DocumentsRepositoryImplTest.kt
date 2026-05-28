@@ -90,16 +90,21 @@ class DocumentsRepositoryImplTest {
         val oldPath = "old/path.pdf"
         val newName = "New Name"
         val newPath = "old/New Name.pdf"
-        val entity = DocumentEntity(id, "Old Name", oldPath, null, 0L, 1)
+        val newThumbnail = "thumbs/New Name.jpg"
+        val entity = DocumentEntity(id, "Old Name", oldPath, "thumbs/Old Name.jpg", 0L, 1)
 
         whenever(dao.getById(id)).thenReturn(entity)
         whenever(pdfFileManager.renameFile(oldPath, newName)).thenReturn(newPath)
+        whenever(pdfFileManager.generateThumbnail(newPath)).thenReturn(newThumbnail)
 
         repository.renameDocument(id, newName)
 
         verify(pdfFileManager).renameFile(oldPath, newName)
+        verify(pdfFileManager).generateThumbnail(newPath)
         verify(dao).update(argThat {
-            this.fileName == "New Name.pdf" && this.fileUri == newPath
+            this.fileName == "New Name.pdf" &&
+                this.fileUri == newPath &&
+                this.thumbnailUri == newThumbnail
         })
     }
 

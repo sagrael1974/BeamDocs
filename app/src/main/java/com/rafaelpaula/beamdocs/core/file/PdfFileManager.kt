@@ -123,7 +123,12 @@ class PdfFileManager(private val context: Context) {
     fun generateThumbnail(pdfPath: String): String? {
         return try {
             val pdfFile = File(pdfPath)
-            val thumbFile = File(thumbnailsDir, pdfFile.nameWithoutExtension + THUMBNAIL_EXTENSION)
+            val thumbName = FileNamingUtils.getUniqueName(
+                fileName = pdfFile.nameWithoutExtension + THUMBNAIL_EXTENSION
+            ) { name ->
+                File(thumbnailsDir, name).exists()
+            }
+            val thumbFile = File(thumbnailsDir, thumbName)
             val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
             val renderer = PdfRenderer(pfd)
             val page = renderer.openPage(0)
