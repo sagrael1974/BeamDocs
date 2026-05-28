@@ -69,11 +69,10 @@ class DocumentSearchMatcherTest {
     }
 
     @Test
-    fun testMatch_ProGating_OcrText() {
+    fun testMatch_FreeAndPro_OcrText() {
         val doc = createDummyDocument(displayName = "Doc", extractedText = "Sekretny tekst OCR")
-        // Free user shouldn't match OCR text
-        assertFalse(DocumentSearchMatcher.matchesSearchQuery(doc, "Sekretny", isPro = false, translatedCategory = null))
-        // Pro user should match OCR text
+
+        assertTrue(DocumentSearchMatcher.matchesSearchQuery(doc, "Sekretny", isPro = false, translatedCategory = null))
         assertTrue(DocumentSearchMatcher.matchesSearchQuery(doc, "Sekretny", isPro = true, translatedCategory = null))
     }
 

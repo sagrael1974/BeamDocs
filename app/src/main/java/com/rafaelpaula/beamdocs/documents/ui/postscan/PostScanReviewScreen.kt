@@ -314,6 +314,7 @@ private fun PostScanReviewContent(
     var hasAutoPrefilledSuggestion by remember(document.id) { mutableStateOf(false) }
     var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
     var autoPrefilledFolder by remember(document.id) { mutableStateOf(false) }
+    var showProposedFolder by remember(document.id) { mutableStateOf(true) }
     var showFolderPicker by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var showOcrRecovery by remember(document.id, document.ocrStatus) { mutableStateOf(true) }
@@ -365,7 +366,9 @@ private fun PostScanReviewContent(
 
     val selectedFolder = folders.firstOrNull { it.id == selectedFolderId }
     val canCreateFolder = isPro || folders.size < FeatureManager.FREE_CUSTOM_FOLDER_LIMIT
-    val suggestedFolderName = proposedFolderName?.takeIf { it.isNotBlank() && it.length <= MAX_FOLDER_NAME_LENGTH }
+    val suggestedFolderName = proposedFolderName
+        ?.takeIf { showProposedFolder }
+        ?.takeIf { it.isNotBlank() && it.length <= MAX_FOLDER_NAME_LENGTH }
     val suggestedFolderExists = suggestedFolderName != null &&
         folders.any { it.name.equals(suggestedFolderName, ignoreCase = true) }
     val canCreateSuggestedFolder = isPro &&
@@ -413,13 +416,6 @@ private fun PostScanReviewContent(
             )
         }
 
-            PostScanQuickActionsRow(
-                onPreview = { showFullPreview = true },
-                onShare = onShare,
-                onPrint = onPrint,
-                onDiscard = onRequestDiscardConfirmation
-            )
-
         if (document.ocrStatus.needsRecovery && showOcrRecovery) {
             InlineOcrRecovery(
                 status = document.ocrStatus,
@@ -433,6 +429,7 @@ private fun PostScanReviewContent(
             name = name,
             onNameChange = { name = it },
             selectedFolderName = selectedFolder?.name,
+            proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
             onClick = { showFolderPicker = true }
         )
 
@@ -442,7 +439,9 @@ private fun PostScanReviewContent(
             suggestedName = smartSuggestedName,
             proposedFolderName = smartProposedFolderName,
             categoryLabelRes = smartCategoryLabel,
-            analysisSummary = analysisSummary,
+            analysisSummary = analysisSummary.takeIf {
+                suggestionGate.showSmartSuggestion || (!isPro && suggestionGate.showFreeHint)
+            },
             canUndoAutoPrefill = canUndoAutoPrefill,
             autoPrefilledFolder = autoPrefilledFolder,
             canCreateSuggestedFolder = canCreateSuggestedFolder,
@@ -451,9 +450,11 @@ private fun PostScanReviewContent(
                 selectedFolderId = document.folderId
                 canUndoAutoPrefill = false
                 autoPrefilledFolder = false
+                showProposedFolder = false
             },
             onApplyManual = {
                 suggestedName?.let { name = it }
+                showProposedFolder = true
                 if (!proposedFolderName.isNullOrBlank()) {
                     val matched = folders.firstOrNull { it.name.equals(proposedFolderName, ignoreCase = true) }
                     if (matched != null) {
@@ -464,6 +465,13 @@ private fun PostScanReviewContent(
             onCreateSuggestedFolder = {
                 suggestedFolderName?.let(onCreateFolder)
             }
+        )
+
+        PostScanQuickActionsRow(
+            onPreview = { showFullPreview = true },
+            onShare = onShare,
+            onPrint = onPrint,
+            onDiscard = onRequestDiscardConfirmation
         )
 
         if (document.sourceType == SOURCE_TYPE_SCAN && !isPro) {
@@ -496,9 +504,7 @@ private fun PostScanReviewContent(
                     SaveActions(
                         isNameValid = name.isNotBlank(),
                         onSave = {
-                            val effectiveProposed = suggestedFolderName?.takeIf {
-                                selectedFolderId == null && canCreateSuggestedFolder
-                            }
+                            val effectiveProposed = suggestedFolderName.takeIf { selectedFolderId == null }
                             onSave(name.trim(), selectedFolderId, false, false, effectiveProposed)
                         }
                     )
@@ -563,9 +569,14 @@ private fun PostScanDetailsCard(
     name: String,
     onNameChange: (String) -> Unit,
     selectedFolderName: String?,
+    proposedFolderName: String?,
     onClick: () -> Unit
 ) {
     val palette = postScanPalette()
+    val hasProposedFolder = selectedFolderName == null && proposedFolderName != null
+    val folderValue = selectedFolderName
+        ?: proposedFolderName
+        ?: stringResource(R.string.no_folder)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = palette.surface,
@@ -664,12 +675,25 @@ private fun PostScanDetailsCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = selectedFolderName ?: stringResource(R.string.no_folder),
+                            text = folderValue,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = if (selectedFolderName == null) palette.textMuted else palette.text,
+                            color = if (selectedFolderName == null && !hasProposedFolder) {
+                                palette.textMuted
+                            } else {
+                                palette.text
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (hasProposedFolder) {
+                            Text(
+                                text = stringResource(R.string.smart_proposed_folder),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,

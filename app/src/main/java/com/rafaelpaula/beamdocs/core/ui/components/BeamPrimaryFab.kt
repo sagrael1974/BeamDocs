@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -77,7 +78,7 @@ fun BeamPrimaryFab(
         modifier = modifier
             .height(BeamUi.inputHeight)
             .defaultMinSize(minWidth = BeamUi.inputHeight)
-            .widthIn(max = 192.dp)
+            .widthIn(max = 320.dp)
             .semantics {
                 contentDescription = text
                 role = Role.Button
@@ -110,7 +111,9 @@ fun BeamPrimaryFab(
                     Spacer(Modifier.width(BeamUi.space12))
                     Text(
                         text = text,
-                        style = BeamType.buttonLabel
+                        style = BeamType.buttonLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

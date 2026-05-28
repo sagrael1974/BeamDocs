@@ -58,7 +58,7 @@
     <string name="ocr_status_none_body">Le texte n’a pas encore été extrait. Vous pouvez quand même organiser et enregistrer ce document.</string>
     <string name="ocr_status_pending_body">BeamDocs extraira le texte en arrière-plan afin de rendre ce document plus facile à retrouver.</string>
     <string name="ocr_status_processing_body">La reconnaissance de texte s’exécute localement sur cet appareil.</string>
-    <string name="ocr_status_done_body">Le texte reconnu est disponible pour l’organisation et la recherche.</string>
+    <string name="ocr_status_done_body">Le texte OCR est disponible pour vérification, organisation et recherche. Vérifiez les informations importantes avant utilisation.</string>
     <string name="ocr_status_no_text_body">BeamDocs n’a trouvé aucun texte lisible. Vous pouvez réessayer l’OCR ou organiser ce document manuellement.</string>
     <string name="ocr_status_failed_body">La reconnaissance de texte n’a pas pu lire ce scan. Réessayez l’OCR ou continuez manuellement.</string>
     <string name="ocr_retry">Réessayer l\'OCR</string>
@@ -178,7 +178,7 @@
     <string name="ocr_status_none">Non traité</string>
     <string name="ocr_status_pending">En attente…</string>
     <string name="ocr_status_processing">Extraction du texte…</string>
-    <string name="ocr_status_done">Texte reconnu</string>
+    <string name="ocr_status_done">Texte détecté</string>
     <string name="ocr_status_no_text">Aucun texte lisible trouvé</string>
     <string name="ocr_search_hint">Recherche en cours… certains documents sont encore en cours de traitement.</string>
     <string name="documents_moved_to">documents déplacés vers</string>
@@ -240,7 +240,7 @@
     <string name="paywall_pro_feature_multi_page">PDF multipages</string>
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Dossiers illimités</string>
-    <string name="paywall_pro_feature_search_sort">Recherche et tri avancé</string>
+    <string name="paywall_pro_feature_search_sort">Tri avancé et workflows plus rapides</string>
     <string name="paywall_context_for_feature">Acces depuis : %1$s</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
@@ -252,7 +252,7 @@
     <string name="paywall_context_scan_limit">Limite de scan</string>
     <string name="paywall_context_signature">Signatures PDF</string>
     <string name="paywall_context_folder_limit">Dossiers</string>
-    <string name="paywall_context_search">Recherche et tri</string>
+    <string name="paywall_context_search">Tri avancé</string>
     <string name="paywall_title_general">Faites plus avec vos documents</string>
     <string name="paywall_body_general">Plus de scans, signatures PDF locales, Smart Organization et recherche plus rapide. Privé sur cet appareil.</string>
     <string name="paywall_title_scan_limit">Scannez sans limite mensuelle</string>
@@ -261,15 +261,15 @@
     <string name="paywall_body_signature">Enregistrez votre signature sur cet appareil et créez des copies signées. Le PDF original reste inchangé.</string>
     <string name="paywall_title_folder_limit">Organisez sans limite de dossiers</string>
     <string name="paywall_body_folder_limit">Free inclut jusqu’à 3 dossiers. Pro débloque les dossiers illimités et une organisation plus rapide.</string>
-    <string name="paywall_title_search">Retrouvez vos documents plus vite</string>
-    <string name="paywall_body_search">Cherchez dans le texte reconnu, triez vos documents et retrouvez plus vite le bon fichier.</string>
+    <string name="paywall_title_search">Gérez plus vite une grande bibliothèque</string>
+    <string name="paywall_body_search">Free inclut la recherche OCR locale de base. Pro ajoute le tri avancé, Smart Organization et des workflows plus rapides pour les grandes bibliothèques.</string>
     <string name="paywall_cta_unlock_pro">Débloquer Pro</string>
     <string name="paywall_cta_unlock_scans">Débloquer les scans illimités</string>
     <string name="paywall_cta_unlock_signatures">Débloquer les signatures PDF</string>
     <string name="paywall_cta_unlock_folders">Débloquer les dossiers Pro</string>
-    <string name="paywall_cta_unlock_search">Débloquer la recherche rapide</string>
+    <string name="paywall_cta_unlock_search">Débloquer le tri avancé</string>
     <string name="paywall_free_feature_pdf_import">Import PDF</string>
-    <string name="paywall_free_feature_basic_ocr">Statut OCR de base</string>
+    <string name="paywall_free_feature_basic_ocr">Recherche OCR locale de base</string>
     <string name="paywall_pro_feature_unlimited_scans">Scans illimités</string>
     <string name="paywall_value_unlimited_scans">Scannez sans limites</string>
     <string name="paywall_value_unlimited_scans_body">Continuez à scanner lorsque la limite mensuelle Free est atteinte.</string>
@@ -277,8 +277,8 @@
     <string name="paywall_value_pdf_signatures_body">Créez des copies signées sans modifier le document original.</string>
     <string name="paywall_value_smart_organization">Organisez plus vite</string>
     <string name="paywall_value_smart_organization_body">Les noms, catégories et dossiers intelligents réduisent le tri manuel.</string>
-    <string name="paywall_value_text_search">Trouvez par texte</string>
-    <string name="paywall_value_text_search_body">Utilisez le texte OCR reconnu et le tri avancé pour retrouver vos documents plus vite.</string>
+    <string name="paywall_value_text_search">Travaillez plus vite à grande échelle</string>
+    <string name="paywall_value_text_search_body">Utilisez Smart Organization et le tri avancé quand votre bibliothèque locale grandit.</string>
     <string name="paywall_value_local_private">Privé sur l’appareil</string>
     <string name="paywall_value_local_private_body">Documents, texte OCR et signatures restent locaux sauf si vous partagez un PDF.</string>
     <string name="paywall_value_multi_page_body">Combinez plusieurs pages scannées dans un PDF propre.</string>
@@ -302,6 +302,7 @@
     <string name="ocr_text_show">Afficher le texte OCR</string>
     <string name="ocr_text_hide">Masquer le texte OCR</string>
     <string name="ocr_text_copy">Copier le texte</string>
+    <string name="ocr_text_copied">Texte OCR copié</string>
     <string name="ocr_text_title">Texte reconnu</string>
     <string name="ocr_text_available_body">Le texte OCR est disponible. Il reste replié jusqu’à ce que vous vouliez vérifier ou copier des détails.</string>
     <string name="ocr_text_empty_body">Aucun texte reconnu n’est encore disponible pour ce document.</string>
@@ -355,7 +356,7 @@
     <string name="smart_analyzing_body">L’OCR est en cours. Les suggestions apparaîtront ici lorsque le texte sera prêt.</string>
     <string name="smart_failed_title">Impossible de préparer les suggestions</string>
     <string name="smart_failed_body">La reconnaissance de texte a échoué. Vous pouvez relancer l’OCR ou continuer manuellement.</string>
-    <string name="smart_prefill_applied">Suggestion appliquee automatiquement. Vous pouvez annuler.</string>
+    <string name="smart_prefill_applied">Suggestion basée sur l’OCR. Vérifiez avant d’enregistrer.</string>
     <string name="smart_prefill_undo">Annuler</string>
     <string name="no_folder">Aucun dossier</string>
     <string name="suggested_name">Nom suggéré</string>
@@ -449,15 +450,15 @@
     <string name="review_folder_label">Dossier</string>
     <string name="review_folder_picker_title">Choisir un dossier</string>
     <string name="smart_auto_prefill_title">Suggéré automatiquement</string>
-    <string name="smart_auto_prefill_body">Le nom et le dossier ont été détectés automatiquement.</string>
-    <string name="smart_auto_prefill_name_body">Le nom a été détecté automatiquement.</string>
+    <string name="smart_auto_prefill_body">BeamDocs a suggéré un nom et un dossier à partir de l’OCR. Vérifiez-les avant d’enregistrer.</string>
+    <string name="smart_auto_prefill_name_body">BeamDocs a suggéré un nom à partir de l’OCR. Vérifiez-le avant d’enregistrer.</string>
     <string name="smart_suggestion_inline">Suggestion : %1$s</string>
     <string name="smart_create_folder">Creer le dossier</string>
     <string name="signature_optional_title">Pourrait nécessiter une signature ?</string>
     <string name="signature_marked_title">Marqué à signer</string>
     <string name="search_empty_for_query">Aucun résultat pour : %1$s</string>
     <string name="clear_search">Effacer la recherche</string>
-    <string name="ocr_search_pro_hint">La recherche dans le texte OCR est disponible avec Pro.</string>
+    <string name="ocr_search_pro_hint">La recherche inclut le texte OCR enregistré une fois la reconnaissance terminée.</string>
     <string name="signature_signed_copy_success">Document signé et enregistré comme copie.</string>
 
     <!-- Analysis Summary -->

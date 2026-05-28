@@ -9,5 +9,6 @@ data class DocumentEntities(
     val date: String? = null,      // ISO format: yyyy-MM-dd
     val amount: String? = null,    // Formatted string (e.g. "245.20 EUR")
     val documentNumber: String? = null,
+    val language: String? = null,
     val matchedKeywords: List<String> = emptyList()
 )

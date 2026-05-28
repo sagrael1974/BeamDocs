@@ -36,7 +36,7 @@ object DocumentSearchMatcher {
         val normalizedSuggestedName = document.suggestedName?.let { normalize(it) }
         val normalizedFolderName = document.folderName?.let { normalize(it) }
         val normalizedCategory = translatedCategory?.let { normalize(it) }
-        val normalizedExtractedText = if (isPro) document.extractedText?.let { normalize(it) } else null
+        val normalizedExtractedText = document.extractedText?.let { normalize(it) }
 
         return tokens.all { token ->
             val inDisplayName = normalizedDisplayName.contains(token)

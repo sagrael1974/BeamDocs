@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 
 /**
  * Layout, shape, and surface tokens for BeamDocs UI.
@@ -141,6 +142,7 @@ object BeamUi {
     data class LayoutMetrics(
         val widthClass: WidthClass,
         val densityMode: DensityMode,
+        val adaptivePolicy: AdaptivePolicy,
         val screenPaddingHorizontal: Dp,
         val contentMaxWidth: Dp,
         val sectionSpacing: Dp,
@@ -148,6 +150,31 @@ object BeamUi {
         val cardSpacing: Dp,
         val thumbnailSize: Dp
     )
+
+    @Immutable
+    data class AdaptivePolicy(
+        val widthClass: WidthClass,
+        val fontScale: Float,
+        val isLargeFontScale: Boolean,
+        val isVeryLargeFontScale: Boolean,
+        val useSingleColumnActions: Boolean,
+        val bottomBarContentPadding: Dp
+    ) {
+        fun actionColumns(
+            actionCount: Int,
+            preferredColumns: Int
+        ): Int {
+            val safePreferred = preferredColumns.coerceAtLeast(1)
+            val columns = when {
+                actionCount <= 1 -> 1
+                useSingleColumnActions -> 1
+                isLargeFontScale || widthClass == WidthClass.Compact -> 2
+                widthClass == WidthClass.Medium -> safePreferred.coerceAtMost(3)
+                else -> safePreferred
+            }
+            return columns.coerceIn(1, actionCount.coerceAtLeast(1))
+        }
+    }
 
     // Spacing
     val space4 = 4.dp
@@ -195,11 +222,22 @@ object BeamUi {
     val actionIconContainer = 44.dp
     val thumbnailSize = 64.dp
 
-    fun layoutFor(width: Dp): LayoutMetrics {
+    fun layoutFor(
+        width: Dp,
+        height: Dp = Dp.Unspecified,
+        fontScale: Float = 1f
+    ): LayoutMetrics {
+        val widthClass = widthClassFor(width)
+        val adaptivePolicy = adaptivePolicyFor(
+            width = width,
+            height = height,
+            fontScale = fontScale
+        )
         return when {
             width >= 840.dp -> LayoutMetrics(
                 widthClass = WidthClass.Expanded,
                 densityMode = DensityMode.Comfortable,
+                adaptivePolicy = adaptivePolicy,
                 screenPaddingHorizontal = expandedPadding,
                 contentMaxWidth = maxContentWidthExpanded,
                 sectionSpacing = space32,
@@ -210,6 +248,7 @@ object BeamUi {
             width >= 600.dp -> LayoutMetrics(
                 widthClass = WidthClass.Medium,
                 densityMode = DensityMode.Comfortable,
+                adaptivePolicy = adaptivePolicy,
                 screenPaddingHorizontal = mediumPadding,
                 contentMaxWidth = maxContentWidthMedium,
                 sectionSpacing = space24,
@@ -220,6 +259,7 @@ object BeamUi {
             else -> LayoutMetrics(
                 widthClass = WidthClass.Compact,
                 densityMode = DensityMode.Compact,
+                adaptivePolicy = adaptivePolicy,
                 screenPaddingHorizontal = compactPadding,
                 contentMaxWidth = Dp.Infinity,
                 sectionSpacing = space24,
@@ -228,5 +268,35 @@ object BeamUi {
                 thumbnailSize = thumbnailCompact
             )
         }
+    }
+
+    fun adaptivePolicyFor(
+        width: Dp,
+        height: Dp = Dp.Unspecified,
+        fontScale: Float = 1f
+    ): AdaptivePolicy {
+        val widthClass = widthClassFor(width)
+        val isLargeFontScale = fontScale >= 1.3f
+        val isVeryLargeFontScale = fontScale >= 1.7f
+        val isVeryNarrow = width < 320.dp
+        val isShortScreen = height.isSpecified && height < 680.dp
+        return AdaptivePolicy(
+            widthClass = widthClass,
+            fontScale = fontScale,
+            isLargeFontScale = isLargeFontScale,
+            isVeryLargeFontScale = isVeryLargeFontScale,
+            useSingleColumnActions = isVeryNarrow || isVeryLargeFontScale || (isLargeFontScale && isShortScreen),
+            bottomBarContentPadding = when {
+                isVeryLargeFontScale -> space48
+                isLargeFontScale -> space32
+                else -> space24
+            }
+        )
+    }
+
+    private fun widthClassFor(width: Dp): WidthClass = when {
+        width >= 840.dp -> WidthClass.Expanded
+        width >= 600.dp -> WidthClass.Medium
+        else -> WidthClass.Compact
     }
 }

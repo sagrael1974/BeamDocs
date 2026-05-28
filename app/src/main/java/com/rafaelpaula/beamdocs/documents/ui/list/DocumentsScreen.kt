@@ -297,7 +297,6 @@ fun DocumentsScreen(
                                     currentFilter = currentFilter,
                                     quickFilter = quickFilter,
                                     hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
-                                    showProOcrHint = state.showProOcrHint,
                                     onAction = onAction,
                                     onRequestDelete = { onAction(DocumentsAction.DeleteClick(it)) },
                                     showNextStepHint = folders.isEmpty() &&

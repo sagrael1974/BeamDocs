@@ -154,4 +154,47 @@ class DocumentNameGeneratorTest {
         assertEquals("ING FATCA CRS Self-certification 2003-05-31", name)
     }
 
+    @Test
+    fun `should use polish type label for polish document names`() {
+        val entities = DocumentEntities(
+            issuer = "InterRisk",
+            date = "2021-08-24",
+            language = "pl"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.INSURANCE, entities, confidence, 0L)
+
+        assertEquals("InterRisk Ubezpieczenie 2021-08-24", name)
+    }
+
+    @Test
+    fun `should not append OCR word fragments as document numbers`() {
+        val entities = DocumentEntities(
+            issuer = "ING",
+            date = "2003-05-31",
+            documentNumber = "erred"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.8f, 0.3f, 0f)
+
+        val name = generator.generate(DocumentType.TAX, entities, confidence, 0L)
+
+        assertEquals("ING Tax 2003-05-31", name)
+    }
+
+    @Test
+    fun `should not append insurance series label as document number`() {
+        val entities = DocumentEntities(
+            issuer = "InterRisk",
+            date = "2021-08-24",
+            documentNumber = "seria",
+            language = "pl"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.8f, 0.3f, 0f)
+
+        val name = generator.generate(DocumentType.INSURANCE, entities, confidence, 0L)
+
+        assertEquals("InterRisk Ubezpieczenie 2021-08-24", name)
+    }
+
 }

@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-05-27
+Last updated: 2026-05-28
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -9,6 +9,10 @@ project context; use this file as the practical sequencing guide.
 ## Current Status - 2026-05-26
 
 - Document Intelligence V4.0 is complete; major DI expansion is frozen.
+- Free users can search saved OCR text after recognition finishes. Pro should
+  no longer be positioned around basic OCR search; keep Pro value focused on
+  Smart Organization automation, scale, signatures, advanced sorting and faster
+  organization workflows.
 - Phase 3 P0/P0a is complete and should be treated as the baseline, not work to
   redo.
 - Phase 3 P1 Home/component split is implemented and manually verified on
@@ -889,7 +893,7 @@ Scope:
   - category keys
   - `folderId`
   - `requiresSignature`
-- Preserve the Free user Pro OCR-search hint when only OCR text would match.
+- Free users can search saved OCR text; do not restore a Pro-only OCR search hint.
 
 Definition of done:
 - Search always produces a visible state change. Search with no matches now
@@ -1069,7 +1073,7 @@ Scope:
   - find documents faster
   - unlimited scanning
   - smart names and folders
-  - Pro OCR search
+  - advanced sorting and faster organization workflows
   - local PDF signatures
   - private, local-first workflow
 - Make "one-time purchase / no subscription" visible high on the screen when
@@ -1080,10 +1084,11 @@ Scope:
   is still used.
 - Correct Free/Pro copy to match current product rules:
   - Free: 20 scanned pages per month, up to 3 folders, manual naming/foldering,
-    PDF import, local storage and basic OCR/status visibility.
+    PDF import, local storage, basic OCR/status visibility and basic local OCR
+    text search.
   - Pro: unlimited scanned pages, multi-page PDFs, unlimited folders, local PDF
     signatures, Smart Organization, smart names/categories/folders, preferred
-    folder memory, search and advanced sorting.
+    folder memory, advanced sorting and faster organization workflows.
 - Do not imply cloud backup/sync or remote AI. Smart Organization is local and
   deterministic unless a future feature explicitly changes that.
 - Paywall benefit icons must be selected from stable source/context keys, not

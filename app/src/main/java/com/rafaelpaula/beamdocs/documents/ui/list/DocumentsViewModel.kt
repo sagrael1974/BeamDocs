@@ -183,10 +183,6 @@ class DocumentsViewModel @Inject constructor(
                 quickFilteredDocs
             }
 
-            val showProHint = if (!pro && query.isNotBlank() && finalDocs.isEmpty()) {
-                quickFilteredDocs.any { it.extractedText?.isNotBlank() == true }
-            } else false
-
             if (
                 finalDocs.isEmpty() &&
                 filter is FolderFilter.All &&
@@ -199,8 +195,7 @@ class DocumentsViewModel @Inject constructor(
             } else {
                 DocumentsUiState.Success(
                     documents = finalDocs,
-                    homeViewCounts = homeViewCounts,
-                    showProOcrHint = showProHint
+                    homeViewCounts = homeViewCounts
                 )
             }
         }

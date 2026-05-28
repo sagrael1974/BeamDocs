@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Sync
@@ -38,7 +38,7 @@ internal fun OcrStatusPill(status: OcrStatus) {
         OcrStatus.NONE -> OcrStatusPillData(Icons.Default.HourglassEmpty, palette.textMuted, R.string.ocr_status_none)
         OcrStatus.PENDING -> OcrStatusPillData(Icons.Default.HourglassEmpty, palette.primary, R.string.ocr_status_pending)
         OcrStatus.PROCESSING -> OcrStatusPillData(Icons.Default.Sync, palette.primary, R.string.ocr_status_processing)
-        OcrStatus.DONE -> OcrStatusPillData(Icons.Default.CheckCircle, palette.success, R.string.ocr_status_done)
+        OcrStatus.DONE -> OcrStatusPillData(Icons.Default.Description, palette.primary, R.string.ocr_status_done)
         OcrStatus.NO_TEXT -> OcrStatusPillData(Icons.Default.Error, palette.textMuted, R.string.ocr_status_no_text)
         OcrStatus.FAILED -> OcrStatusPillData(Icons.Default.Error, palette.danger, R.string.ocr_status_failed)
     }
@@ -47,7 +47,7 @@ internal fun OcrStatusPill(status: OcrStatus) {
         modifier = Modifier.heightIn(min = BeamUi.statusChipHeight),
         shape = RoundedCornerShape(BeamRadius.pill),
         color = when (status) {
-            OcrStatus.DONE -> palette.successCont
+            OcrStatus.DONE -> palette.primaryCont
             OcrStatus.FAILED -> palette.dangerCont
             else -> data.color.copy(alpha = 0.1f)
         },

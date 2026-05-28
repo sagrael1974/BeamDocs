@@ -1,10 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import android.widget.Toast
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -27,7 +30,6 @@ import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
@@ -60,6 +62,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -97,6 +101,8 @@ internal fun DetailContent(
     onIgnoreSmartSuggestion: () -> Unit
 ) {
     val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
+    val textCopiedMessage = stringResource(R.string.ocr_text_copied)
     var showSmartEditDialog by remember { mutableStateOf(false) }
     var showOcrTextViewer by remember(document.id) { mutableStateOf(false) }
     val proposedFolderName = document.preferredFolderName
@@ -142,7 +148,10 @@ internal fun DetailContent(
                     document = document,
                     palette = palette,
                     onOpenText = { showOcrTextViewer = true },
-                    onCopyText = { text -> clipboardManager.setText(AnnotatedString(text)) },
+                    onCopyText = { text ->
+                        clipboardManager.setText(AnnotatedString(text))
+                        Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
+                    },
                     onRetryOcr = onRetryOcr
                 )
 
@@ -197,7 +206,10 @@ internal fun DetailContent(
             title = stringResource(R.string.ocr_text_title),
             text = ocrText,
             onDismiss = { showOcrTextViewer = false },
-            onCopyAll = { text -> clipboardManager.setText(AnnotatedString(text)) }
+            onCopyAll = { text ->
+                clipboardManager.setText(AnnotatedString(text))
+                Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
+            }
         )
     }
 }
@@ -296,35 +308,72 @@ private fun DetailActionStrip(
     onMove: () -> Unit
 ) {
     val palette = postScanPalette()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
-    ) {
-        DetailActionItem(
+    val actions = listOf(
+        DetailActionData(
             label = stringResource(R.string.share),
             icon = Icons.Default.Share,
-            palette = palette,
-            onClick = onShare,
-            modifier = Modifier.weight(1f).fillMaxHeight()
-        )
-        DetailActionItem(
+            onClick = onShare
+        ),
+        DetailActionData(
             label = stringResource(R.string.detail_action_rename_short),
             icon = Icons.Default.Edit,
-            palette = palette,
-            onClick = onRename,
-            modifier = Modifier.weight(1f).fillMaxHeight()
-        )
-        DetailActionItem(
+            onClick = onRename
+        ),
+        DetailActionData(
             label = stringResource(R.string.detail_action_move_short),
             icon = Icons.AutoMirrored.Filled.DriveFileMove,
-            palette = palette,
-            onClick = onMove,
-            modifier = Modifier.weight(1f).fillMaxHeight()
+            onClick = onMove
         )
+    )
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val policy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            height = maxHeight,
+            fontScale = LocalDensity.current.fontScale
+        )
+
+        if (policy.useSingleColumnActions) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                actions.forEach { action ->
+                    DetailActionItem(
+                        label = action.label,
+                        icon = action.icon,
+                        palette = palette,
+                        onClick = action.onClick,
+                        compact = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                actions.forEach { action ->
+                    DetailActionItem(
+                        label = action.label,
+                        icon = action.icon,
+                        palette = palette,
+                        onClick = action.onClick,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
+            }
+        }
     }
 }
+
+private data class DetailActionData(
+    val label: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit
+)
 
 @Composable
 private fun DetailActionItem(
@@ -332,7 +381,8 @@ private fun DetailActionItem(
     icon: ImageVector,
     palette: PostScanPalette,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     Surface(
         onClick = onClick,
@@ -340,25 +390,47 @@ private fun DetailActionItem(
         color = palette.surfaceVar,
         shape = RoundedCornerShape(BeamRadius.md)
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(BeamUi.iconLg)
-            )
-            Text(
-                text = label,
-                style = BeamType.actionLabel,
-                color = palette.textSub,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
+        if (compact) {
+            Row(
+                modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(BeamUi.iconLg)
+                )
+                Text(
+                    text = label,
+                    style = BeamType.actionLabel,
+                    color = palette.textSub,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(BeamUi.iconLg)
+                )
+                Text(
+                    text = label,
+                    style = BeamType.actionLabel,
+                    color = palette.textSub,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
@@ -773,7 +845,7 @@ private fun ocrStatusIcon(status: OcrStatus): ImageVector = when (status) {
     OcrStatus.NONE -> Icons.AutoMirrored.Filled.HelpOutline
     OcrStatus.PENDING -> Icons.Default.HourglassEmpty
     OcrStatus.PROCESSING -> Icons.Default.Sync
-    OcrStatus.DONE -> Icons.Default.CheckCircle
+    OcrStatus.DONE -> Icons.Default.Description
     OcrStatus.NO_TEXT -> Icons.Default.ErrorOutline
     OcrStatus.FAILED -> Icons.Default.Error
 }
@@ -788,14 +860,14 @@ private fun ocrStatusLabel(status: OcrStatus): Int = when (status) {
 }
 
 private fun ocrStatusColor(status: OcrStatus, palette: PostScanPalette): Color = when (status) {
-    OcrStatus.DONE -> palette.success
+    OcrStatus.DONE -> palette.primary
     OcrStatus.FAILED -> palette.danger
     OcrStatus.NO_TEXT -> palette.textMuted
     else -> palette.primary
 }
 
 private fun ocrStatusContainer(status: OcrStatus, palette: PostScanPalette): Color = when (status) {
-    OcrStatus.DONE -> palette.successCont
+    OcrStatus.DONE -> palette.primaryCont
     OcrStatus.FAILED -> palette.dangerCont
     else -> palette.surfaceVar
 }

@@ -58,7 +58,7 @@
     <string name="ocr_status_none_body">Tekst is nog niet uitgelezen. Je kunt dit document toch organiseren en opslaan.</string>
     <string name="ocr_status_pending_body">BeamDocs haalt tekst op de achtergrond op, zodat je dit document later makkelijker vindt.</string>
     <string name="ocr_status_processing_body">Tekstherkenning draait lokaal op dit apparaat.</string>
-    <string name="ocr_status_done_body">Herkende tekst is beschikbaar voor organisatie en zoeken.</string>
+    <string name="ocr_status_done_body">OCR-tekst is beschikbaar om te controleren, organiseren en zoeken. Controleer belangrijke gegevens voor gebruik.</string>
     <string name="ocr_status_no_text_body">BeamDocs heeft geen leesbare tekst gevonden. Je kunt OCR opnieuw proberen of dit document handmatig organiseren.</string>
     <string name="ocr_status_failed_body">Tekstherkenning kon deze scan niet lezen. Probeer OCR opnieuw of ga handmatig verder.</string>
     <string name="ocr_retry">OCR opnieuw proberen</string>
@@ -179,7 +179,7 @@
     <string name="ocr_status_none">Niet verwerkt</string>
     <string name="ocr_status_pending">In de wachtrij…</string>
     <string name="ocr_status_processing">Tekst extraheren…</string>
-    <string name="ocr_status_done">Tekst herkend</string>
+    <string name="ocr_status_done">Tekst gevonden</string>
     <string name="ocr_status_no_text">Geen leesbare tekst gevonden</string>
     <string name="ocr_search_hint">Zoeken… sommige documenten worden nog verwerkt.</string>
     <string name="documents_moved_to">documenten verplaatst naar</string>
@@ -240,7 +240,7 @@
     <string name="paywall_pro_feature_multi_page">PDF?s met meerdere pagina?s</string>
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Onbeperkte mappen</string>
-    <string name="paywall_pro_feature_search_sort">Zoeken en geavanceerd sorteren</string>
+    <string name="paywall_pro_feature_search_sort">Geavanceerd sorteren en snellere workflows</string>
     <string name="paywall_context_for_feature">Je kwam via: %1$s</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
@@ -252,7 +252,7 @@
     <string name="paywall_context_scan_limit">Scanlimiet</string>
     <string name="paywall_context_signature">PDF-handtekeningen</string>
     <string name="paywall_context_folder_limit">Mappen</string>
-    <string name="paywall_context_search">Zoeken en sorteren</string>
+    <string name="paywall_context_search">Geavanceerd sorteren</string>
     <string name="paywall_title_general">Doe meer met je documenten</string>
     <string name="paywall_body_general">Meer scans, lokale PDF-handtekeningen, Smart Organization en sneller zoeken. Prive op dit apparaat.</string>
     <string name="paywall_title_scan_limit">Scan zonder maandlimiet</string>
@@ -261,15 +261,15 @@
     <string name="paywall_body_signature">Sla je handtekening op dit apparaat op en maak ondertekende kopieen. De originele PDF blijft ongewijzigd.</string>
     <string name="paywall_title_folder_limit">Organiseer zonder maplimiet</string>
     <string name="paywall_body_folder_limit">Free bevat tot 3 mappen. Pro ontgrendelt onbeperkte mappen en sneller organiseren.</string>
-    <string name="paywall_title_search">Vind documenten sneller</string>
-    <string name="paywall_body_search">Zoek in herkende tekst, sorteer documenten en vind sneller het juiste bestand terug.</string>
+    <string name="paywall_title_search">Beheer grotere bibliotheken sneller</string>
+    <string name="paywall_body_search">Free bevat eenvoudige lokale OCR-tekstzoekfunctie. Pro voegt geavanceerd sorteren, Smart Organization en snellere workflows voor grotere documentbibliotheken toe.</string>
     <string name="paywall_cta_unlock_pro">Ontgrendel Pro</string>
     <string name="paywall_cta_unlock_scans">Ontgrendel onbeperkte scans</string>
     <string name="paywall_cta_unlock_signatures">Ontgrendel PDF-handtekeningen</string>
     <string name="paywall_cta_unlock_folders">Ontgrendel Pro-mappen</string>
-    <string name="paywall_cta_unlock_search">Ontgrendel sneller zoeken</string>
+    <string name="paywall_cta_unlock_search">Ontgrendel geavanceerd sorteren</string>
     <string name="paywall_free_feature_pdf_import">PDF importeren</string>
-    <string name="paywall_free_feature_basic_ocr">Basis OCR-status</string>
+    <string name="paywall_free_feature_basic_ocr">Eenvoudige lokale OCR-tekstzoekfunctie</string>
     <string name="paywall_pro_feature_unlimited_scans">Onbeperkt scannen</string>
     <string name="paywall_value_unlimited_scans">Scan zonder limieten</string>
     <string name="paywall_value_unlimited_scans_body">Blijf scannen wanneer de maandelijkse Free-limiet is bereikt.</string>
@@ -277,8 +277,8 @@
     <string name="paywall_value_pdf_signatures_body">Maak ondertekende kopieen zonder het originele document te wijzigen.</string>
     <string name="paywall_value_smart_organization">Organiseer sneller</string>
     <string name="paywall_value_smart_organization_body">Slimme namen, categorieen en mapsuggesties verminderen handmatig sorteren.</string>
-    <string name="paywall_value_text_search">Vind op tekst</string>
-    <string name="paywall_value_text_search_body">Gebruik herkende OCR-tekst en geavanceerd sorteren om documenten sneller terug te vinden.</string>
+    <string name="paywall_value_text_search">Werk sneller op schaal</string>
+    <string name="paywall_value_text_search_body">Gebruik Smart Organization en geavanceerd sorteren wanneer je lokale bibliotheek groeit.</string>
     <string name="paywall_value_local_private">Prive op apparaat</string>
     <string name="paywall_value_local_private_body">Documenten, OCR-tekst en handtekeningen blijven lokaal, tenzij je zelf een PDF deelt.</string>
     <string name="paywall_value_multi_page_body">Combineer meerdere gescande paginas in een nette PDF.</string>
@@ -302,6 +302,7 @@
     <string name="ocr_text_show">OCR-tekst tonen</string>
     <string name="ocr_text_hide">OCR-tekst verbergen</string>
     <string name="ocr_text_copy">Tekst kopieren</string>
+    <string name="ocr_text_copied">OCR-tekst gekopieerd</string>
     <string name="ocr_text_title">Herkende tekst</string>
     <string name="ocr_text_available_body">OCR-tekst is beschikbaar. Die blijft ingeklapt tot je details wilt controleren of kopiëren.</string>
     <string name="ocr_text_empty_body">Er is nog geen herkende tekst beschikbaar voor dit document.</string>
@@ -355,7 +356,7 @@
     <string name="smart_analyzing_body">OCR wordt uitgevoerd. Suggesties verschijnen hier zodra de tekst klaar is.</string>
     <string name="smart_failed_title">Suggesties konden niet worden voorbereid</string>
     <string name="smart_failed_body">Tekstherkenning is mislukt. Je kunt OCR opnieuw proberen of handmatig doorgaan.</string>
-    <string name="smart_prefill_applied">Suggestie automatisch toegepast. Je kunt ongedaan maken.</string>
+    <string name="smart_prefill_applied">Suggestie op basis van OCR. Controleer voor het opslaan.</string>
     <string name="smart_prefill_undo">Ongedaan maken</string>
     <string name="no_folder">Geen map</string>
     <string name="suggested_name">Voorgestelde naam</string>
@@ -449,15 +450,15 @@
     <string name="review_folder_label">Map</string>
     <string name="review_folder_picker_title">Map kiezen</string>
     <string name="smart_auto_prefill_title">Automatisch voorgesteld</string>
-    <string name="smart_auto_prefill_body">Naam en map zijn automatisch herkend.</string>
-    <string name="smart_auto_prefill_name_body">Naam is automatisch herkend.</string>
+    <string name="smart_auto_prefill_body">BeamDocs stelde naam en map voor op basis van OCR. Controleer ze voor het opslaan.</string>
+    <string name="smart_auto_prefill_name_body">BeamDocs stelde een naam voor op basis van OCR. Controleer die voor het opslaan.</string>
     <string name="smart_suggestion_inline">Suggestie: %1$s</string>
     <string name="smart_create_folder">Map maken</string>
     <string name="signature_optional_title">Heeft ondertekening nodig?</string>
     <string name="signature_marked_title">Gemarkeerd om te ondertekenen</string>
     <string name="search_empty_for_query">Geen resultaten voor: %1$s</string>
     <string name="clear_search">Zoekopdracht wissen</string>
-    <string name="ocr_search_pro_hint">Zoeken in OCR-tekst is beschikbaar in Pro.</string>
+    <string name="ocr_search_pro_hint">Zoeken omvat opgeslagen OCR-tekst zodra herkenning klaar is.</string>
     <string name="signature_signed_copy_success">Document ondertekend en als kopie opgeslagen.</string>
 
     <!-- Analysis Summary -->

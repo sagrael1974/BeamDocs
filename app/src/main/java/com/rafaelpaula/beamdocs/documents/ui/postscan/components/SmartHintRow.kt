@@ -45,13 +45,15 @@ internal fun SmartHintRow(
     onCreateSuggestedFolder: () -> Unit
 ) {
     val ocrReady = ocrStatus == OcrStatus.DONE
+    val ocrInProgress = ocrStatus == OcrStatus.PENDING || ocrStatus == OcrStatus.PROCESSING
     val recognizedText = analysisSummary?.let { summary ->
         summary.parts.joinToString(" · ")
     } ?: categoryLabelRes?.let { stringResource(it) }
 
     val folderText = proposedFolderName
         ?: categoryLabelRes?.takeIf { isPro && ocrReady }?.let { stringResource(it) }
-    val shouldShowCard = recognizedText != null ||
+    val shouldShowCard = ocrInProgress ||
+        recognizedText != null ||
         suggestedName != null ||
         folderText != null ||
         (!isPro && ocrReady && categoryLabelRes != null)
@@ -73,13 +75,16 @@ internal fun SmartHintRow(
         isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> onCreateSuggestedFolder
         else -> null
     }
-    val titleValue = suggestedName ?: recognizedText ?: folderText ?: return
-    val headerText = if (canUndoAutoPrefill) {
-        stringResource(R.string.smart_auto_prefill_title)
-    } else {
-        stringResource(R.string.smart_postscan_title)
+    val headerText = when {
+        ocrInProgress -> stringResource(R.string.smart_analyzing_title)
+        canUndoAutoPrefill -> stringResource(R.string.smart_auto_prefill_title)
+        else -> stringResource(R.string.smart_postscan_title)
     }
-    val detailText = listOfNotNull(
+    val titleValue = when {
+        ocrInProgress -> stringResource(R.string.smart_analyzing_body)
+        else -> suggestedName ?: recognizedText ?: folderText ?: return
+    }
+    val suggestionDetailText = listOfNotNull(
         recognizedText
             ?.takeIf { it != titleValue }
             ?.let { stringResource(R.string.smart_recognized) + ": " + it },
@@ -92,6 +97,11 @@ internal fun SmartHintRow(
         } else {
             stringResource(R.string.smart_recognized)
         }
+    }
+    val detailText = when {
+        ocrInProgress -> stringResource(R.string.ocr_status_running)
+        canUndoAutoPrefill -> stringResource(R.string.smart_prefill_applied)
+        else -> suggestionDetailText
     }
 
     Surface(
@@ -137,7 +147,7 @@ internal fun SmartHintRow(
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.text,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    maxLines = if (ocrInProgress) 2 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(

@@ -263,11 +263,12 @@ private fun SignContent(
     onSave: () -> Unit
 ) {
     BeamAdaptiveContent { metrics ->
+        val policy = metrics.adaptivePolicy
         Column(
             modifier = modifier
                 .fillMaxSize()
                 .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space16),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
         SignatureSourcePanel(
             hasSignature = state.signaturePreview != null,
@@ -324,43 +325,77 @@ private fun SignContent(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            OutlinedButton(
-                onClick = onCancel,
-                enabled = !state.isSaving,
-                modifier = Modifier
-                    .weight(0.9f)
-                    .heightIn(min = BeamUi.minTouchTarget),
-                shape = RoundedCornerShape(12.dp)
+        if (policy.useSingleColumnActions) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
-                Text(stringResource(R.string.cancel))
-            }
-            Button(
-                onClick = onSave,
-                enabled = state.signaturePreview != null && state.pagePreview != null && !state.isSaving,
-                modifier = Modifier
-                    .weight(1.6f)
-                    .heightIn(min = BeamUi.minTouchTarget),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                if (state.isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                SignatureSaveButton(
+                    state = state,
+                    onSave = onSave,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    onClick = onCancel,
+                    enabled = !state.isSaving,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = BeamUi.minTouchTarget),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(stringResource(R.string.cancel))
                 }
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.save_signed_copy))
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                OutlinedButton(
+                    onClick = onCancel,
+                    enabled = !state.isSaving,
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .heightIn(min = BeamUi.minTouchTarget),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+                SignatureSaveButton(
+                    state = state,
+                    onSave = onSave,
+                    modifier = Modifier.weight(1.6f)
+                )
             }
         }
     }
     } // close BeamAdaptiveContent
+}
+
+@Composable
+private fun SignatureSaveButton(
+    state: SignDocumentUiState,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onSave,
+        enabled = state.signaturePreview != null && state.pagePreview != null && !state.isSaving,
+        modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        if (state.isSaving) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+        } else {
+            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.save_signed_copy))
+    }
 }
 
 @Composable

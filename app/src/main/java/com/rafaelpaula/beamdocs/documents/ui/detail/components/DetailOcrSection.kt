@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -44,7 +43,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSemanticColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -68,7 +66,7 @@ internal fun DetailOcrStatusSection(
                     OcrStatus.NONE -> Triple(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
                     OcrStatus.PENDING -> Triple(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
                     OcrStatus.PROCESSING -> Triple(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
-                    OcrStatus.DONE -> Triple(Icons.Default.CheckCircle, BeamSemanticColors.success, R.string.ocr_status_done)
+                    OcrStatus.DONE -> Triple(Icons.AutoMirrored.Filled.TextSnippet, MaterialTheme.colorScheme.primary, R.string.ocr_status_done)
                     OcrStatus.NO_TEXT -> Triple(Icons.Default.ErrorOutline, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text)
                     OcrStatus.FAILED -> Triple(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
                 }

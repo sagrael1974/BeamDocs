@@ -19,10 +19,11 @@ class DocumentNameGenerator @Inject constructor() {
     ): String {
         val date = entities.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
         val issuer = entities.issuer?.let { sanitizeIssuer(it) }
-        val typeName = getEnglishTypeName(type)
+        val typeName = getTypeName(type, entities.language)
         val documentTitle = entities.documentTitle?.let { sanitize(it) }
         val number = entities.documentNumber
             ?.let { sanitize(it) }
+            ?.takeIf(::looksLikeDocumentReference)
             ?.takeUnless(::looksLikeTechnicalCode)
         val amount = entities.amount?.let { sanitize(it) }
 
@@ -39,6 +40,27 @@ class DocumentNameGenerator @Inject constructor() {
         }
 
         return normalizeName(name).take(72).trim()
+    }
+
+    private fun getTypeName(type: DocumentType, language: String?): String = when (language) {
+        "pl" -> getPolishTypeName(type)
+        else -> getEnglishTypeName(type)
+    }
+
+    private fun getPolishTypeName(type: DocumentType): String = when (type) {
+        DocumentType.INVOICE -> "Faktura"
+        DocumentType.RECEIPT -> "Paragon"
+        DocumentType.CONTRACT -> "Umowa"
+        DocumentType.TAX -> "Podatek"
+        DocumentType.INSURANCE -> "Ubezpieczenie"
+        DocumentType.OFFICIAL_LETTER -> "Pismo"
+        DocumentType.MEDICAL -> "Medyczne"
+        DocumentType.BANK -> "Bank"
+        DocumentType.CAR -> "Auto"
+        DocumentType.WORK -> "Praca"
+        DocumentType.HOUSING_FEES -> "Oplaty mieszkaniowe"
+        DocumentType.NOTE -> "Notatka"
+        DocumentType.OTHER -> "Dokument"
     }
 
     private fun getEnglishTypeName(type: DocumentType): String = when (type) {
@@ -95,5 +117,14 @@ class DocumentNameGenerator @Inject constructor() {
             compact.any { it.isLetter() } &&
             compact.any { it.isDigit() } &&
             compact.count { it.isDigit() } >= 3
+    }
+
+    private fun looksLikeDocumentReference(value: String): Boolean {
+        val normalized = value.lowercase(Locale.US)
+        val compact = normalized.replace(Regex("[^a-z0-9]"), "")
+        val blockedFragments = setOf("ered", "erred", "for", "tionality", "seria", "nr", "no")
+        return compact.any { it.isDigit() } &&
+            compact !in blockedFragments &&
+            !normalized.startsWith("redacted")
     }
 }

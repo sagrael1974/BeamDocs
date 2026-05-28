@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import kotlin.math.min
 
 data class BeamQuickAction(
     val label: String,
@@ -49,9 +48,13 @@ fun BeamQuickActions(
     if (actions.isEmpty()) return
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val columns = rememberBeamQuickActionColumns(
+        val policy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            height = maxHeight,
+            fontScale = LocalDensity.current.fontScale
+        )
+        val columns = policy.actionColumns(
             actionCount = actions.size,
-            maxWidthDp = maxWidth.value,
             preferredColumns = preferredColumns
         )
 
@@ -77,24 +80,6 @@ fun BeamQuickActions(
             }
         }
     }
-}
-
-@Composable
-private fun rememberBeamQuickActionColumns(
-    actionCount: Int,
-    maxWidthDp: Float,
-    preferredColumns: Int
-): Int {
-    val fontScale = LocalDensity.current.fontScale
-    val columns = when {
-        actionCount <= 1 -> 1
-        fontScale >= 1.7f -> 1
-        fontScale >= 1.3f -> 2
-        maxWidthDp < 320f -> 1
-        maxWidthDp < 520f -> 2
-        else -> preferredColumns
-    }
-    return min(columns, min(actionCount, preferredColumns)).coerceAtLeast(1)
 }
 
 @Composable

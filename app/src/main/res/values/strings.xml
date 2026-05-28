@@ -150,7 +150,7 @@
     <string name="paywall_pro_feature_multi_page">Multi-page PDFs</string>
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Unlimited folders</string>
-    <string name="paywall_pro_feature_search_sort">Search and advanced sorting</string>
+    <string name="paywall_pro_feature_search_sort">Advanced sorting and faster workflows</string>
     <string name="paywall_context_for_feature">You came from: %1$s</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
@@ -162,7 +162,7 @@
     <string name="paywall_context_scan_limit">Scan limit</string>
     <string name="paywall_context_signature">PDF signatures</string>
     <string name="paywall_context_folder_limit">Folders</string>
-    <string name="paywall_context_search">Search and sorting</string>
+    <string name="paywall_context_search">Advanced sorting</string>
     <string name="paywall_title_general">Do more with your documents</string>
     <string name="paywall_body_general">More scans, local PDF signatures, Smart Organization, and faster search. Private by design, on this device.</string>
     <string name="paywall_title_scan_limit">Scan without the monthly limit</string>
@@ -171,15 +171,15 @@
     <string name="paywall_body_signature">Save your signature on this device and create signed copies. The original PDF remains unchanged.</string>
     <string name="paywall_title_folder_limit">Organize without folder limits</string>
     <string name="paywall_body_folder_limit">Free includes up to 3 folders. Pro unlocks unlimited folders and faster organization.</string>
-    <string name="paywall_title_search">Find documents faster</string>
-    <string name="paywall_body_search">Search recognized text, sort documents, and get back to the file you need faster.</string>
+    <string name="paywall_title_search">Move through a larger library faster</string>
+    <string name="paywall_body_search">Free includes basic OCR text search. Pro adds advanced sorting, Smart Organization, and faster workflows for bigger document libraries.</string>
     <string name="paywall_cta_unlock_pro">Unlock Pro</string>
     <string name="paywall_cta_unlock_scans">Unlock unlimited scans</string>
     <string name="paywall_cta_unlock_signatures">Unlock PDF signatures</string>
     <string name="paywall_cta_unlock_folders">Unlock Pro folders</string>
-    <string name="paywall_cta_unlock_search">Unlock faster search</string>
+    <string name="paywall_cta_unlock_search">Unlock advanced sorting</string>
     <string name="paywall_free_feature_pdf_import">PDF import</string>
-    <string name="paywall_free_feature_basic_ocr">Basic OCR status</string>
+    <string name="paywall_free_feature_basic_ocr">Basic local OCR text search</string>
     <string name="paywall_pro_feature_unlimited_scans">Unlimited scanning</string>
     <string name="paywall_value_unlimited_scans">Scan without limits</string>
     <string name="paywall_value_unlimited_scans_body">Keep scanning when the monthly Free page limit is reached.</string>
@@ -187,8 +187,8 @@
     <string name="paywall_value_pdf_signatures_body">Create signed copies while keeping the original document unchanged.</string>
     <string name="paywall_value_smart_organization">Organize faster</string>
     <string name="paywall_value_smart_organization_body">Smart names, categories, and folder suggestions reduce manual sorting.</string>
-    <string name="paywall_value_text_search">Find by text</string>
-    <string name="paywall_value_text_search_body">Use recognized OCR text and advanced sorting to get back to documents faster.</string>
+    <string name="paywall_value_text_search">Work faster at scale</string>
+    <string name="paywall_value_text_search_body">Use Smart Organization and advanced sorting when your local library grows.</string>
     <string name="paywall_value_local_private">Private on device</string>
     <string name="paywall_value_local_private_body">Documents, OCR text, and signatures stay local unless you choose to share a PDF.</string>
     <string name="paywall_value_multi_page_body">Combine multiple scanned pages into one clean PDF.</string>
@@ -257,7 +257,7 @@
     <string name="ocr_status_none">Not processed</string>
     <string name="ocr_status_pending">In queue…</string>
     <string name="ocr_status_processing">Extracting text…</string>
-    <string name="ocr_status_done">Text recognized</string>
+    <string name="ocr_status_done">Text detected</string>
     <string name="ocr_status_no_text">No readable text found</string>
     <string name="ocr_status_failed">OCR failed</string>
     <string name="ocr_status_failed_short">OCR failed</string>
@@ -265,7 +265,7 @@
     <string name="ocr_status_none_body">Text has not been extracted yet. You can still organize and save this document.</string>
     <string name="ocr_status_pending_body">BeamDocs will extract text in the background so this document becomes easier to find.</string>
     <string name="ocr_status_processing_body">Text recognition is running locally on this device.</string>
-    <string name="ocr_status_done_body">Recognized text is available for organization and search.</string>
+    <string name="ocr_status_done_body">OCR text is available for review, organization and search. Check it before using important details.</string>
     <string name="ocr_status_no_text_body">BeamDocs did not find readable text. You can retry OCR or keep organizing this document manually.</string>
     <string name="ocr_status_failed_body">Text recognition could not read this scan. Try OCR again or continue manually.</string>
     <string name="ocr_retry">Retry OCR</string>
@@ -282,6 +282,7 @@
     <string name="ocr_text_hide">Hide OCR text</string>
     <string name="ocr_text_copy">Copy text</string>
     <string name="ocr_text_copy_all">Copy all text</string>
+    <string name="ocr_text_copied">OCR text copied</string>
     <string name="ocr_text_title">Recognized text</string>
     <string name="ocr_entity_amount">Amount</string>
     <string name="ocr_entity_iban">IBAN</string>
@@ -395,7 +396,7 @@
     <string name="smart_analyzing_body">OCR is running. Suggestions will appear here when the text is ready.</string>
     <string name="smart_failed_title">Could not prepare suggestions</string>
     <string name="smart_failed_body">Text recognition failed for this scan. You can retry OCR or continue manually.</string>
-    <string name="smart_prefill_applied">Automatically suggested. You can undo.</string>
+    <string name="smart_prefill_applied">Suggestion based on OCR. Check it before saving.</string>
     <string name="smart_prefill_undo">Undo</string>
     <string name="no_folder">No folder</string>
 
@@ -498,8 +499,8 @@
     <string name="review_folder_label">Folder</string>
     <string name="review_folder_picker_title">Select folder</string>
     <string name="smart_auto_prefill_title">Automatically suggested</string>
-    <string name="smart_auto_prefill_body">Name and folder were detected automatically.</string>
-    <string name="smart_auto_prefill_name_body">Name was detected automatically.</string>
+    <string name="smart_auto_prefill_body">BeamDocs suggested a name and folder from OCR. Check them before saving.</string>
+    <string name="smart_auto_prefill_name_body">BeamDocs suggested a name from OCR. Check it before saving.</string>
     <string name="smart_postscan_title">BeamDocs suggestions</string>
     <string name="smart_suggestion_inline">Suggestion: %1$s</string>
     <string name="smart_create_folder">Create folder</string>
@@ -507,7 +508,7 @@
     <string name="signature_marked_title">Marked to sign</string>
     <string name="search_empty_for_query">No results for: %1$s</string>
     <string name="clear_search">Clear search</string>
-    <string name="ocr_search_pro_hint">Searching OCR text is available in Pro.</string>
+    <string name="ocr_search_pro_hint">Search includes saved OCR text after recognition finishes.</string>
     <string name="signature_signed_copy_success">Document signed and saved as a copy.</string>
 
     <!-- Analysis Summary -->

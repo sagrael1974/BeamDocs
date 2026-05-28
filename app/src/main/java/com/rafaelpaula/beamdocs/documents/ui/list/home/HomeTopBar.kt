@@ -127,6 +127,8 @@ internal fun ProBadge() {
             .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
         color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        overflow = TextOverflow.Clip
     )
 }

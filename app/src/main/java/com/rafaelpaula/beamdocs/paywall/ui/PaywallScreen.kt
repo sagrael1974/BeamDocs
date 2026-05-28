@@ -151,7 +151,7 @@ fun PaywallScreen(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(bottom = BeamUi.space24),
+                        .padding(bottom = metrics.adaptivePolicy.bottomBarContentPadding),
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
                 ) {
                     PaywallHero(content = content)
@@ -164,7 +164,8 @@ fun PaywallScreen(
                 }
                 PaywallBottomBar(
                     ctaRes = content.ctaRes,
-                    onUnlockClick = onUnlockClick
+                    onUnlockClick = onUnlockClick,
+                    allowExtraFooterLine = metrics.adaptivePolicy.isVeryLargeFontScale
                 )
             }
         }
@@ -499,7 +500,8 @@ private fun PaywallFeatureLine(
 @Composable
 private fun PaywallBottomBar(
     @StringRes ctaRes: Int,
-    onUnlockClick: () -> Unit
+    onUnlockClick: () -> Unit,
+    allowExtraFooterLine: Boolean
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -535,7 +537,7 @@ private fun PaywallBottomBar(
                 style = BeamType.caption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = if (allowExtraFooterLine) 3 else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )

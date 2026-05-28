@@ -7,8 +7,7 @@ sealed class DocumentsUiState {
     data object Empty : DocumentsUiState()
     data class Success(
         val documents: List<DocumentUiModel>,
-        val homeViewCounts: HomeViewCounts = HomeViewCounts(),
-        val showProOcrHint: Boolean = false
+        val homeViewCounts: HomeViewCounts = HomeViewCounts()
     ) : DocumentsUiState()
     data class Error(@StringRes val messageRes: Int) : DocumentsUiState()
 }

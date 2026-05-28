@@ -17,7 +17,8 @@ class DocumentEntityExtractor @Inject constructor() {
             documentTitle = extractDocumentTitle(type, text),
             date = extractDate(text),
             amount = extractAmount(normalizedText),
-            documentNumber = extractReference(type, casedText)
+            documentNumber = extractReference(type, casedText),
+            language = inferDocumentLanguage(text.matchingReady)
         )
     }
 
@@ -255,6 +256,34 @@ class DocumentEntityExtractor @Inject constructor() {
                     !it.equals("vat", ignoreCase = true) &&
                     !it.equals("kp", ignoreCase = true) &&
                     !it.startsWith("redacted", ignoreCase = true)
+            }
+    }
+
+    private fun inferDocumentLanguage(text: String): String? {
+        val polishScore = listOf(
+            "faktura", "polisa", "ubezpieczenie", "ubezpieczajacy", "oplata", "oplat",
+            "mieszkani", "zarzad", "administracja", "poczta polska", "urzad skarbowy",
+            "umowa", "pelnomocnictwo", "wezwanie", "wspolnota", "nieruchomosci",
+            "do zaplaty", "data wystawienia", "pacjent", "lekarz", "karta wizyty",
+            "sklep", "sprzedawca", "paragon", "serwis samochodowy", "samochod"
+        ).count { text.contains(it) }
+        val germanScore = listOf(
+            "rechnung", "versicher", "steuer", "finanzamt", "vertrag", "umsatzdetails",
+            "betrag", "datum", "kundennummer", "gesamt"
+        ).count { text.contains(it) }
+        val englishScore = listOf(
+            "invoice", "insurance", "tax", "contract", "statement", "receipt",
+            "amount", "date issued", "total due", "self certification", "policy"
+        ).count { text.contains(it) }
+
+        return maxOf(polishScore, germanScore, englishScore)
+            .takeIf { it > 0 }
+            ?.let { topScore ->
+                when (topScore) {
+                    polishScore -> "pl"
+                    germanScore -> "de"
+                    else -> "en"
+                }
             }
     }
 

@@ -58,7 +58,7 @@
     <string name="ocr_status_none_body">Il testo non è ancora stato estratto. Puoi comunque organizzare e salvare questo documento.</string>
     <string name="ocr_status_pending_body">BeamDocs estrarrà il testo in background per rendere il documento più facile da trovare.</string>
     <string name="ocr_status_processing_body">Il riconoscimento del testo è in esecuzione localmente su questo dispositivo.</string>
-    <string name="ocr_status_done_body">Il testo riconosciuto è disponibile per organizzazione e ricerca.</string>
+    <string name="ocr_status_done_body">Il testo OCR è disponibile per revisione, organizzazione e ricerca. Controlla i dati importanti prima di usarli.</string>
     <string name="ocr_status_no_text_body">BeamDocs non ha trovato testo leggibile. Puoi riprovare l?OCR o organizzare il documento manualmente.</string>
     <string name="ocr_status_failed_body">Il riconoscimento del testo non ha potuto leggere questa scansione. Riprova l?OCR o continua manualmente.</string>
     <string name="ocr_retry">Riprova OCR</string>
@@ -179,7 +179,7 @@
     <string name="ocr_status_none">Non elaborato</string>
     <string name="ocr_status_pending">In coda…</string>
     <string name="ocr_status_processing">Estrazione testo…</string>
-    <string name="ocr_status_done">Testo riconosciuto</string>
+    <string name="ocr_status_done">Testo rilevato</string>
     <string name="ocr_status_no_text">Nessun testo leggibile trovato</string>
     <string name="ocr_search_hint">Ricerca in corso… alcuni documenti sono ancora in fase di elaborazione.</string>
     <string name="documents_moved_to">documenti spostati in</string>
@@ -240,7 +240,7 @@
     <string name="paywall_pro_feature_multi_page">PDF multipagina</string>
     <string name="paywall_pro_feature_smart">Smart Organization</string>
     <string name="paywall_pro_feature_unlimited_folders">Cartelle illimitate</string>
-    <string name="paywall_pro_feature_search_sort">Ricerca e ordinamento avanzato</string>
+    <string name="paywall_pro_feature_search_sort">Ordinamento avanzato e flussi più rapidi</string>
     <string name="paywall_context_for_feature">Arrivi da: %1$s</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
@@ -252,7 +252,7 @@
     <string name="paywall_context_scan_limit">Limite scansioni</string>
     <string name="paywall_context_signature">Firme PDF</string>
     <string name="paywall_context_folder_limit">Cartelle</string>
-    <string name="paywall_context_search">Ricerca e ordinamento</string>
+    <string name="paywall_context_search">Ordinamento avanzato</string>
     <string name="paywall_title_general">Fai di più con i documenti</string>
     <string name="paywall_body_general">Più scansioni, firme PDF locali, Smart Organization e ricerca più rapida. Privato su questo dispositivo.</string>
     <string name="paywall_title_scan_limit">Scansiona senza limite mensile</string>
@@ -261,15 +261,15 @@
     <string name="paywall_body_signature">Salva la firma su questo dispositivo e crea copie firmate. Il PDF originale resta invariato.</string>
     <string name="paywall_title_folder_limit">Organizza senza limite di cartelle</string>
     <string name="paywall_body_folder_limit">Free include fino a 3 cartelle. Pro sblocca cartelle illimitate e organizzazione più rapida.</string>
-    <string name="paywall_title_search">Trova documenti più velocemente</string>
-    <string name="paywall_body_search">Cerca nel testo riconosciuto, ordina documenti e torna prima al file giusto.</string>
+    <string name="paywall_title_search">Gestisci più velocemente librerie grandi</string>
+    <string name="paywall_body_search">Free include la ricerca OCR locale di base. Pro aggiunge ordinamento avanzato, Smart Organization e flussi più rapidi per librerie più grandi.</string>
     <string name="paywall_cta_unlock_pro">Sblocca Pro</string>
     <string name="paywall_cta_unlock_scans">Sblocca scansioni illimitate</string>
     <string name="paywall_cta_unlock_signatures">Sblocca firme PDF</string>
     <string name="paywall_cta_unlock_folders">Sblocca cartelle Pro</string>
-    <string name="paywall_cta_unlock_search">Sblocca ricerca rapida</string>
+    <string name="paywall_cta_unlock_search">Sblocca ordinamento avanzato</string>
     <string name="paywall_free_feature_pdf_import">Import PDF</string>
-    <string name="paywall_free_feature_basic_ocr">Stato OCR base</string>
+    <string name="paywall_free_feature_basic_ocr">Ricerca OCR locale di base</string>
     <string name="paywall_pro_feature_unlimited_scans">Scansioni illimitate</string>
     <string name="paywall_value_unlimited_scans">Scansiona senza limiti</string>
     <string name="paywall_value_unlimited_scans_body">Continua a scansionare quando raggiungi il limite mensile Free.</string>
@@ -277,8 +277,8 @@
     <string name="paywall_value_pdf_signatures_body">Crea copie firmate senza modificare il documento originale.</string>
     <string name="paywall_value_smart_organization">Organizza più velocemente</string>
     <string name="paywall_value_smart_organization_body">Nomi, categorie e cartelle smart riducono l’ordinamento manuale.</string>
-    <string name="paywall_value_text_search">Trova per testo</string>
-    <string name="paywall_value_text_search_body">Usa testo OCR riconosciuto e ordinamento avanzato per ritrovare i documenti più velocemente.</string>
+    <string name="paywall_value_text_search">Lavora più velocemente su larga scala</string>
+    <string name="paywall_value_text_search_body">Usa Smart Organization e ordinamento avanzato quando la libreria locale cresce.</string>
     <string name="paywall_value_local_private">Privato sul dispositivo</string>
     <string name="paywall_value_local_private_body">Documenti, testo OCR e firme restano locali salvo quando condividi un PDF.</string>
     <string name="paywall_value_multi_page_body">Combina più pagine scansionate in un PDF pulito.</string>
@@ -302,6 +302,7 @@
     <string name="ocr_text_show">Mostra testo OCR</string>
     <string name="ocr_text_hide">Nascondi testo OCR</string>
     <string name="ocr_text_copy">Copia testo</string>
+    <string name="ocr_text_copied">Testo OCR copiato</string>
     <string name="ocr_text_title">Testo riconosciuto</string>
     <string name="ocr_text_available_body">Il testo OCR è disponibile. Rimane chiuso finché non vuoi controllare o copiare i dettagli.</string>
     <string name="ocr_text_empty_body">Non è ancora disponibile testo riconosciuto per questo documento.</string>
@@ -355,7 +356,7 @@
     <string name="smart_analyzing_body">OCR è in corso. I suggerimenti appariranno qui quando il testo sarà pronto.</string>
     <string name="smart_failed_title">Impossibile preparare i suggerimenti</string>
     <string name="smart_failed_body">Il riconoscimento del testo non è riuscito. Puoi riprovare OCR o continuare manualmente.</string>
-    <string name="smart_prefill_applied">Suggerimento applicato automaticamente. Puoi annullare.</string>
+    <string name="smart_prefill_applied">Suggerimento basato su OCR. Controlla prima di salvare.</string>
     <string name="smart_prefill_undo">Annulla</string>
     <string name="no_folder">Nessuna cartella</string>
     <string name="suggested_name">Nome suggerito</string>
@@ -449,15 +450,15 @@
     <string name="review_folder_label">Cartella</string>
     <string name="review_folder_picker_title">Seleziona cartella</string>
     <string name="smart_auto_prefill_title">Suggerito automaticamente</string>
-    <string name="smart_auto_prefill_body">Nome e cartella rilevati automaticamente.</string>
-    <string name="smart_auto_prefill_name_body">Nome rilevato automaticamente.</string>
+    <string name="smart_auto_prefill_body">BeamDocs ha suggerito nome e cartella dall’OCR. Controllali prima di salvare.</string>
+    <string name="smart_auto_prefill_name_body">BeamDocs ha suggerito un nome dall’OCR. Controllalo prima di salvare.</string>
     <string name="smart_suggestion_inline">Suggerimento: %1$s</string>
     <string name="smart_create_folder">Crea cartella</string>
     <string name="signature_optional_title">Richiede una firma?</string>
     <string name="signature_marked_title">Contrassegnato da firmare</string>
     <string name="search_empty_for_query">Nessun risultato per: %1$s</string>
     <string name="clear_search">Cancella ricerca</string>
-    <string name="ocr_search_pro_hint">La ricerca nel testo OCR è disponibile in Pro.</string>
+    <string name="ocr_search_pro_hint">La ricerca include il testo OCR salvato quando il riconoscimento è finito.</string>
     <string name="signature_signed_copy_success">Documento firmato e salvato come copia.</string>
 
     <!-- Analysis Summary -->

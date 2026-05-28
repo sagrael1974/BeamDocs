@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +60,6 @@ internal fun DocumentsList(
     currentFilter: FolderFilter,
     quickFilter: QuickFilter?,
     hasActiveViewFilter: Boolean,
-    showProOcrHint: Boolean,
     onAction: (DocumentsAction) -> Unit,
     onRequestDelete: (Long) -> Unit,
     showNextStepHint: Boolean,
@@ -78,7 +76,6 @@ internal fun DocumentsList(
                 currentFilter = currentFilter,
                 quickFilter = quickFilter,
                 hasActiveViewFilter = hasActiveViewFilter,
-                showProOcrHint = showProOcrHint,
                 onClearSearch = { onAction(DocumentsAction.SearchQueryChanged("")) },
                 onResetFilters = {
                     onAction(DocumentsAction.SearchQueryChanged(""))
@@ -208,7 +205,6 @@ private fun FilteredEmptyState(
     currentFilter: FolderFilter,
     quickFilter: QuickFilter?,
     hasActiveViewFilter: Boolean,
-    showProOcrHint: Boolean,
     onClearSearch: () -> Unit,
     onResetFilters: () -> Unit,
     modifier: Modifier = Modifier
@@ -261,30 +257,5 @@ private fun FilteredEmptyState(
             }
         }
 
-        if (showProOcrHint) {
-            Spacer(Modifier.height(BeamUi.space16))
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                shape = RoundedCornerShape(BeamRadius.md)
-            ) {
-                Row(
-                    modifier = Modifier.padding(BeamUi.space12),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(BeamUi.iconMd)
-                    )
-                    Spacer(Modifier.width(BeamUi.space8))
-                    Text(
-                        text = stringResource(R.string.ocr_search_pro_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
-        }
     }
 }
