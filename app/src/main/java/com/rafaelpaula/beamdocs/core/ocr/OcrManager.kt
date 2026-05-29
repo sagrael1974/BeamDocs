@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import android.os.Build
 import android.os.ParcelFileDescriptor
+import androidx.annotation.RequiresApi
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -66,6 +68,8 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                 Timber.w("Skipping OCR for unsupported PDF page count: ${renderer.pageCount}")
                 return@withContext null
             }
+
+            extractNativePdfTextIfUsable(renderer)?.let { return@withContext it }
 
             for (i in 0 until renderer.pageCount) {
                 coroutineContext.ensureActive()
@@ -195,7 +199,62 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
     internal fun calculateOcrBitmapSize(pageWidth: Int, pageHeight: Int): OcrRenderPolicy.BitmapSize =
         OcrRenderPolicy.calculateBitmapSize(pageWidth, pageHeight)
 
+    private fun extractNativePdfTextIfUsable(renderer: PdfRenderer): OcrExtractionResult? {
+        if (Build.VERSION.SDK_INT < NATIVE_PDF_TEXT_API) return null
+
+        return runCatching { extractNativePdfText(renderer) }
+            .onFailure { Timber.d(it, "Native PDF text extraction unavailable; falling back to OCR") }
+            .getOrNull()
+    }
+
+    @RequiresApi(NATIVE_PDF_TEXT_API)
+    private fun extractNativePdfText(renderer: PdfRenderer): OcrExtractionResult? {
+        val pageTexts = mutableListOf<String>()
+        val blocks = mutableListOf<OcrExtractedTextBlock>()
+
+        for (pageIndex in 0 until renderer.pageCount) {
+            renderer.openPage(pageIndex).use { page ->
+                val contents = page.textContents
+                    .mapNotNull { it.text.trim().takeIf(String::isNotBlank) }
+                val pageText = contents.joinToString("\n").trim()
+                pageTexts += pageText
+
+                contents.forEachIndexed { blockIndex, blockText ->
+                    val lines = blockText.lines()
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() }
+                        .mapIndexed { lineIndex, lineText ->
+                            OcrExtractedTextLine(
+                                text = lineText,
+                                pageIndex = pageIndex,
+                                blockIndex = blockIndex,
+                                lineIndex = lineIndex
+                            )
+                        }
+                    if (lines.isNotEmpty()) {
+                        blocks += OcrExtractedTextBlock(
+                            pageIndex = pageIndex,
+                            blockIndex = blockIndex,
+                            lines = lines
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!NativePdfTextPolicy.isUsable(pageTexts)) return null
+
+        return OcrExtractionResult(
+            text = pageTexts.joinToString("\n\n").trim(),
+            pageCount = renderer.pageCount,
+            successfulPages = renderer.pageCount,
+            failedPages = 0,
+            blocks = blocks,
+            source = OcrExtractionSource.NATIVE_PDF_TEXT
+        )
+    }
+
     private companion object {
-        private const val MAX_OCR_PAGES = PdfProcessingPolicy.MAX_PDF_PAGES
+        private const val NATIVE_PDF_TEXT_API = 35
     }
 }

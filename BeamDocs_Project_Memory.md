@@ -218,6 +218,9 @@ Quality principle:
 Current Smart/OCR baseline:
 - `OcrRenderPolicy` centralizes OCR bitmap sizing with adaptive long-edge
   targets and max-pixel guards.
+- Imported PDFs on Android 15/API 35+ try native `PdfRenderer` text extraction
+  before bitmap OCR; BeamDocs falls back to ML Kit OCR when the PDF text layer
+  is missing, too short or incomplete.
 - OCR status/analysis persistence is covered so non-`DONE` states clear stale
   Smart metadata.
 - `DocumentUnderstandingEngine` is the fusion/decision boundary above

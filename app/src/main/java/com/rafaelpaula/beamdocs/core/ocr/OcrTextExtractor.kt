@@ -12,9 +12,15 @@ data class OcrExtractionResult(
     val pageCount: Int,
     val successfulPages: Int,
     val failedPages: Int,
-    val blocks: List<OcrExtractedTextBlock> = emptyList()
+    val blocks: List<OcrExtractedTextBlock> = emptyList(),
+    val source: OcrExtractionSource = OcrExtractionSource.OCR
 ) {
     val hasText: Boolean = text.isNotBlank()
+}
+
+enum class OcrExtractionSource {
+    OCR,
+    NATIVE_PDF_TEXT
 }
 
 data class OcrExtractedTextBlock(

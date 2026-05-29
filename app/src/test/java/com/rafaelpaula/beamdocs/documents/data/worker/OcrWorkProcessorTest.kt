@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionStage
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextBlock
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
@@ -13,6 +14,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -286,6 +288,25 @@ class OcrWorkProcessorTest {
         assertEquals(listOf("Invoice", "Total 123 PLN"), analyzer.receivedDocumentText?.rawLines)
         assertEquals(0, analyzer.receivedDocumentText?.lines?.get(0)?.pageIndex)
         assertEquals(2, analyzer.receivedDocumentText?.lines?.get(0)?.blockIndex)
+    }
+
+    @Test
+    fun `process preserves native PDF text source for analyzer`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Invoice FV/123/2026\nSeller ACME Energy GmbH\nTotal due 123,45 EUR",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0,
+                source = OcrExtractionSource.NATIVE_PDF_TEXT
+            )
+        )
+        val analyzer = FakeAnalyzer()
+
+        processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrTextSource.NATIVE_PDF_TEXT, analyzer.receivedDocumentText?.source)
     }
 
     private fun processor(

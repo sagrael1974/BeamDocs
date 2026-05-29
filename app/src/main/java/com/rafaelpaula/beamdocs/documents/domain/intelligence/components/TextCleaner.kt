@@ -3,6 +3,8 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
 import java.text.Normalizer
 import java.util.Locale
 import javax.inject.Inject
@@ -58,6 +60,7 @@ class TextCleaner @Inject constructor() {
 
         if (structuredLines.isEmpty()) {
             return cleanToDocumentText(extraction.text)
+                .copy(source = extraction.source.toDocumentTextSource())
         }
 
         val lines = structuredLines.mapIndexed { index, sourceLine ->
@@ -79,7 +82,8 @@ class TextCleaner @Inject constructor() {
             rawText = extraction.text,
             extractionReady = extractionReady,
             matchingReady = matchingReady,
-            lines = lines
+            lines = lines,
+            source = extraction.source.toDocumentTextSource()
         )
     }
 
@@ -94,4 +98,9 @@ class TextCleaner @Inject constructor() {
     private fun normalizeAscii(value: String): String =
         Normalizer.normalize(value.replace("ł", "l").replace("Ł", "l"), Normalizer.Form.NFD)
             .replace(Regex("\\p{Mn}+"), "")
+
+    private fun OcrExtractionSource.toDocumentTextSource() = when (this) {
+        OcrExtractionSource.OCR -> OcrTextSource.OCR
+        OcrExtractionSource.NATIVE_PDF_TEXT -> OcrTextSource.NATIVE_PDF_TEXT
+    }
 }
