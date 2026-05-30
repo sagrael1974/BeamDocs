@@ -14,6 +14,9 @@ interface DocumentsDao {
     @Query("SELECT * FROM documents WHERE isPending = 0 ORDER BY createdAt DESC")
     fun getAll(): Flow<List<DocumentEntity>>
 
+    @Query("SELECT * FROM documents WHERE isPending = 0 ORDER BY createdAt DESC")
+    suspend fun getAllSnapshot(): List<DocumentEntity>
+
     @Query("SELECT * FROM documents WHERE id = :id")
     suspend fun getById(id: Long): DocumentEntity?
 

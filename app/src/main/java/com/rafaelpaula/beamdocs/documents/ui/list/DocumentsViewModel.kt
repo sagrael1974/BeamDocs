@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.usecase.RepairDocumentThumbnailsUseCase
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,11 +46,13 @@ class DocumentsViewModel @Inject constructor(
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
     private val stringResourceProvider: StringResourceProvider,
-    private val ocrScheduler: OcrScheduler
+    private val ocrScheduler: OcrScheduler,
+    private val repairDocumentThumbnails: RepairDocumentThumbnailsUseCase
 ) : ViewModel() {
 
     init {
         cleanupStalePendingDrafts()
+        repairThumbnails()
     }
 
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
@@ -523,6 +526,19 @@ class DocumentsViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "cleanup_pending_drafts_failed")
+            }
+        }
+    }
+
+    private fun repairThumbnails() {
+        viewModelScope.launch {
+            try {
+                val repairedCount = repairDocumentThumbnails()
+                if (repairedCount > 0) {
+                    Timber.d("Repaired $repairedCount document thumbnails")
+                }
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "repair_document_thumbnails_failed")
             }
         }
     }

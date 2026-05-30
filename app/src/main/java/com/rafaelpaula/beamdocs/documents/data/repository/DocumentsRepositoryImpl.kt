@@ -19,16 +19,24 @@ class DocumentsRepositoryImpl @Inject constructor(
 ) : DocumentsRepository {
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
-        dao.getAll().map { list ->
-            val withExistingThumbnails = list.map { ensureThumbnail(it) }
-            repairDuplicateThumbnails(withExistingThumbnails).map { it.toDomain() }
-        }
+        dao.getAll().map { list -> list.map { it.toDomain() } }
 
     override suspend fun getDocument(id: Long): DocumentItem? =
-        dao.getById(id)?.let { ensureThumbnail(it).toDomain() }
+        dao.getById(id)?.toDomain()
 
     override fun getDocumentFlow(id: Long): Flow<DocumentItem?> =
-        dao.observeById(id).map { entity -> entity?.let { ensureThumbnail(it).toDomain() } }
+        dao.observeById(id).map { entity -> entity?.toDomain() }
+
+    override suspend fun repairThumbnails(): Int {
+        var repairCount = 0
+        val repairedMissing = dao.getAllSnapshot().map { entity ->
+            val repaired = repairMissingThumbnail(entity)
+            if (repaired !== entity) repairCount += 1
+            repaired
+        }
+        repairCount += repairDuplicateThumbnails(repairedMissing)
+        return repairCount
+    }
 
     override suspend fun saveDocument(
         fileName: String,
@@ -212,7 +220,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         )
     }
 
-    private suspend fun ensureThumbnail(entity: DocumentEntity): DocumentEntity {
+    private suspend fun repairMissingThumbnail(entity: DocumentEntity): DocumentEntity {
         val thumbnailPath = entity.thumbnailUri
         if (!thumbnailPath.isNullOrBlank() && File(thumbnailPath).exists()) {
             return entity
@@ -227,7 +235,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         return updated
     }
 
-    private suspend fun repairDuplicateThumbnails(entities: List<DocumentEntity>): List<DocumentEntity> {
+    private suspend fun repairDuplicateThumbnails(entities: List<DocumentEntity>): Int {
         val duplicateThumbnailUris = entities
             .mapNotNull { it.thumbnailUri?.takeIf { thumbnailUri -> thumbnailUri.isNotBlank() } }
             .groupingBy { it }
@@ -235,17 +243,17 @@ class DocumentsRepositoryImpl @Inject constructor(
             .filterValues { count -> count > 1 }
             .keys
 
-        if (duplicateThumbnailUris.isEmpty()) return entities
+        if (duplicateThumbnailUris.isEmpty()) return 0
 
-        return entities.map { entity ->
-            if (entity.thumbnailUri !in duplicateThumbnailUris || !File(entity.fileUri).exists()) {
-                entity
-            } else {
-                val refreshedThumbnail = pdfFileManager.generateThumbnail(entity.fileUri) ?: return@map entity
-                val updated = entity.copy(thumbnailUri = refreshedThumbnail)
-                dao.update(updated)
-                updated
+        var repairCount = 0
+        entities.forEach { entity ->
+            if (entity.thumbnailUri in duplicateThumbnailUris && File(entity.fileUri).exists()) {
+                val refreshedThumbnail = pdfFileManager.generateThumbnail(entity.fileUri)
+                    ?: return@forEach
+                dao.update(entity.copy(thumbnailUri = refreshedThumbnail))
+                repairCount += 1
             }
         }
+        return repairCount
     }
 }
