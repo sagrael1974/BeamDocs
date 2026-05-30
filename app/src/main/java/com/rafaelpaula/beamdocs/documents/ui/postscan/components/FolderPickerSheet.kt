@@ -59,14 +59,14 @@ internal fun FolderPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = BeamUi.sheetHorizontalPadding)
+                .padding(bottom = BeamUi.bottomSheetBottomPadding)
         ) {
             Text(
                 text = stringResource(R.string.review_folder_picker_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space8)
             )
             FolderPickerRow(
                 icon = Icons.Default.FolderOpen,
@@ -91,7 +91,7 @@ internal fun FolderPickerSheet(
             if (canCreateFolder) {
                 HorizontalDivider(
                     thickness = 0.5.dp,
-                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 16.dp)
+                    modifier = Modifier.padding(vertical = BeamUi.space4, horizontal = BeamUi.space16)
                 )
                 FolderPickerRow(
                     icon = Icons.Default.CreateNewFolder,
@@ -120,7 +120,7 @@ internal fun FolderPickerRow(
     Surface(
         onClick = onClick,
         color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f) else Color.Transparent,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(BeamUi.dialogButtonRadius),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 2.dp)
@@ -128,8 +128,8 @@ internal fun FolderPickerRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 12.dp),
+                .heightIn(min = BeamUi.inputHeight)
+                .padding(horizontal = BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -138,7 +138,7 @@ internal fun FolderPickerRow(
                 modifier = Modifier.size(22.dp),
                 tint = baseTint
             )
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(BeamUi.space16))
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,

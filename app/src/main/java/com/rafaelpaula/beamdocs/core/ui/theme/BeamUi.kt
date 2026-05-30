@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -116,7 +117,7 @@ object BeamType {
 }
 
 object BeamSemanticColors {
-    val success: Color = SuccessGreen
+    val success: Color = SuccessLight
     val warning: Color = WarningAmber
     val destructive: Color = ErrorRed
     val info: Color = Teal400
@@ -124,6 +125,105 @@ object BeamSemanticColors {
     val signature: Color = Teal600
     val ocrProcessing: Color = Teal400
     val ocrFailed: Color = ErrorRed
+}
+
+@Immutable
+data class BeamPalette(
+    val isDark: Boolean,
+    val bg: Color,
+    val surface: Color,
+    val surfaceVar: Color,
+    val borderSoft: Color,
+    val text: Color,
+    val textSub: Color,
+    val textMuted: Color,
+    val textTertiary: Color,
+    val primary: Color,
+    val onPrimary: Color,
+    val primaryCont: Color,
+    val onPrimaryCont: Color,
+    val success: Color,
+    val successCont: Color,
+    val premium: Color,
+    val premiumCont: Color,
+    val onPremium: Color,
+    val danger: Color,
+    val dangerCont: Color,
+    val previewOverlay: Color,
+    val onPreviewOverlay: Color,
+    val actionDefaultContainer: Color,
+    val actionEmphasizedContainer: Color,
+    val actionDestructiveContainer: Color,
+    val disabledContent: Color
+)
+
+object BeamColors {
+    val current: BeamPalette
+        @Composable
+        @ReadOnlyComposable
+        get() {
+            val scheme = MaterialTheme.colorScheme
+            val isDark = scheme.background.luminance() < 0.5f
+            return if (isDark) {
+                BeamPalette(
+                    isDark = true,
+                    bg = BackgroundDark,
+                    surface = SurfaceDark,
+                    surfaceVar = SurfaceVariantDark,
+                    borderSoft = BorderSoftDark,
+                    text = OnSurfaceDark,
+                    textSub = TextSubDark,
+                    textMuted = OnSurfaceVariantDark,
+                    textTertiary = TextTertiaryDark,
+                    primary = Teal400,
+                    onPrimary = Teal900,
+                    primaryCont = Teal400.copy(alpha = 0.18f),
+                    onPrimaryCont = TealContainer,
+                    success = SuccessDark,
+                    successCont = SuccessDark.copy(alpha = 0.18f),
+                    premium = PremiumDark,
+                    premiumCont = PremiumDark.copy(alpha = 0.18f),
+                    onPremium = BackgroundDark,
+                    danger = ErrorDark,
+                    dangerCont = ErrorDark.copy(alpha = 0.16f),
+                    previewOverlay = Color(0xFF0F1A23).copy(alpha = 0.65f),
+                    onPreviewOverlay = Color.White,
+                    actionDefaultContainer = SurfaceVariantDark.copy(alpha = 0.58f),
+                    actionEmphasizedContainer = Teal400.copy(alpha = 0.22f),
+                    actionDestructiveContainer = ErrorDark.copy(alpha = 0.18f),
+                    disabledContent = OnSurfaceDark.copy(alpha = 0.38f)
+                )
+            } else {
+                BeamPalette(
+                    isDark = false,
+                    bg = BackgroundLight,
+                    surface = SurfaceLight,
+                    surfaceVar = SurfaceVariantLight,
+                    borderSoft = BorderSoftLight,
+                    text = OnSurfaceLight,
+                    textSub = TextSubLight,
+                    textMuted = OnSurfaceVariantLight,
+                    textTertiary = TextTertiaryLight,
+                    primary = PrimaryLight,
+                    onPrimary = OnPrimaryLight,
+                    primaryCont = TealContainer,
+                    onPrimaryCont = PrimaryContainerTextLight,
+                    success = SuccessLight,
+                    successCont = SuccessContainerLight,
+                    premium = PremiumLight,
+                    premiumCont = PremiumContainerLight,
+                    onPremium = PremiumTextLight,
+                    danger = ErrorLight,
+                    dangerCont = ErrorContainerLight,
+                    previewOverlay = Color(0xFF0F1A23).copy(alpha = 0.65f),
+                    onPreviewOverlay = Color.White,
+                    actionDefaultContainer = SurfaceVariantLight.copy(alpha = 0.58f),
+                    actionEmphasizedContainer = TealContainer.copy(alpha = 0.7f),
+                    actionDestructiveContainer = ErrorContainerLight.copy(alpha = 0.6f),
+                    disabledContent = OnSurfaceLight.copy(alpha = 0.38f)
+                )
+            }
+        }
 }
 
 enum class DensityMode {
@@ -211,16 +311,38 @@ object BeamUi {
     val buttonHeight = 52.dp
     val inputHeight = 56.dp
     val sheetTopRadius = 24.dp
+    val sheetHorizontalPadding = 20.dp
+    val sheetVerticalPadding = 8.dp
+    val sheetContentSpacing = 12.dp
+    val sheetMaxHeight = 640.dp
+    val bottomSheetBottomPadding = 28.dp
+    val folderSheetListMaxHeight = 340.dp
+    val dialogButtonRadius = BeamRadius.md
 
     // Design token extensions for accessibility & standard layouts
     val compactSpacing = 16.dp
     val chipHeight = 36.dp // Visual chip height. Touch target remains min 48.dp
     val listRowMinHeight = 56.dp
+    val settingsRowMinHeight = 68.dp
+    val settingsRowIconContainer = 42.dp
+    val settingsRowVerticalPadding = 14.dp
+    val settingsThemePreviewMinHeight = 116.dp
     val fabPadding = 16.dp
+    val fabMaxWidth = 320.dp
+    val fabElevation = 3.dp
+    val stickyBottomElevation = BeamElevation.modal
+    val listBottomActionPadding = 140.dp
     val statusChipHeight = 28.dp
+    val compactActionVisualHeight = space32
     val actionTileMinHeight = 64.dp
     val actionIconContainer = 44.dp
     val thumbnailSize = 64.dp
+
+    object Preview {
+        val documentDetailHeight = 236.dp
+        val postScanHeight = 252.dp
+        val legacyPdfHeight = 280.dp
+    }
 
     fun layoutFor(
         width: Dp,

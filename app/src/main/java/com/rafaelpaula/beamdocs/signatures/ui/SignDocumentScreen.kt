@@ -79,6 +79,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -341,7 +343,7 @@ private fun SignContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = BeamUi.minTouchTarget),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -355,16 +357,16 @@ private fun SignContent(
                     onClick = onCancel,
                     enabled = !state.isSaving,
                     modifier = Modifier
-                        .weight(0.9f)
+                        .weight(1f)
                         .heightIn(min = BeamUi.minTouchTarget),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
                 SignatureSaveButton(
                     state = state,
                     onSave = onSave,
-                    modifier = Modifier.weight(1.6f)
+                    modifier = Modifier.weight(2f)
                 )
             }
         }
@@ -382,7 +384,7 @@ private fun SignatureSaveButton(
         onClick = onSave,
         enabled = state.signaturePreview != null && state.pagePreview != null && !state.isSaving,
         modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
     ) {
         if (state.isSaving) {
             CircularProgressIndicator(
@@ -407,9 +409,10 @@ private fun SignatureSourcePanel(
     onScanSignature: () -> Unit,
     onPickSignature: () -> Unit
 ) {
+    val palette = BeamColors.current
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        shape = RoundedCornerShape(BeamRadius.md),
+        color = palette.actionDefaultContainer
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -554,8 +557,8 @@ private fun DocumentPreview(
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
             if (previewUnavailable) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.42f),
+                    shape = RoundedCornerShape(BeamRadius.md),
+                    color = BeamColors.current.dangerCont,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

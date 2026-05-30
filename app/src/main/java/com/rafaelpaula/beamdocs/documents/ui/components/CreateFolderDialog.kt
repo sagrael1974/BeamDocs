@@ -54,7 +54,7 @@ internal fun CreateFolderDialog(
                 onClick = { onConfirm(trimmedName) },
                 enabled = trimmedName.isNotEmpty() && !isError,
                 modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
             ) {
                 Text(text = stringResource(R.string.confirm))
             }
@@ -63,7 +63,7 @@ internal fun CreateFolderDialog(
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
             ) {
                 Text(text = stringResource(R.string.cancel))
             }

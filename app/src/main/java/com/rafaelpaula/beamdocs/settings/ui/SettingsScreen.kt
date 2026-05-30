@@ -59,6 +59,7 @@ import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmati
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 
 @Composable
 fun SettingsRoute(
@@ -363,7 +364,6 @@ fun SettingsScreen(
         }
     }
 }
-
 @Composable
 private fun SettingsProCard(
     onUpgradeClick: () -> Unit
@@ -452,7 +452,6 @@ private fun SettingsProCard(
         }
     }
 }
-
 @Composable
 private fun SettingsSectionCard(
     title: String,
@@ -494,16 +493,16 @@ private fun GroupedSettingsRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
+                .heightIn(min = BeamUi.settingsRowMinHeight)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = BeamUi.space16, vertical = 14.dp),
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.settingsRowVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             val isProIcon = icon == Icons.Default.AutoAwesome
             Surface(
-                modifier = Modifier.size(42.dp),
-                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.size(BeamUi.settingsRowIconContainer),
+                shape = RoundedCornerShape(BeamRadius.md),
                 color = when {
                     danger -> palette.dangerCont
                     isProIcon -> palette.proCont
@@ -544,9 +543,18 @@ private fun GroupedSettingsRow(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                if (trailing != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = BeamUi.space8),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        trailing()
+                    }
+                }
             }
             when {
-                trailing != null -> trailing()
                 trailingIcon != null || onClick != null -> Icon(
                     imageVector = trailingIcon ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
@@ -604,7 +612,7 @@ private fun SettingsSmallAction(
     val palette = settingsPalette()
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(BeamUi.space40),
+        shape = RoundedCornerShape(BeamRadius.pill),
         color = palette.primary,
         modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
     ) {
@@ -686,10 +694,10 @@ private fun SettingsPrivacyScreen(
                     horizontal = metrics.screenPaddingHorizontal,
                     vertical = BeamUi.space16
                 ),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
                     Text(
                         text = stringResource(R.string.privacy_beamdocs_title),
                         style = MaterialTheme.typography.headlineSmall
@@ -742,8 +750,8 @@ private fun PrivacySection(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary
         )
-        Spacer(Modifier.width(16.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Spacer(Modifier.width(BeamUi.space16))
+        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(
                 text = body,
@@ -765,16 +773,16 @@ private fun LanguageSelectionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 640.dp)
+                .heightIn(max = BeamUi.sheetMaxHeight)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
             Text(
                 text = stringResource(R.string.choose_language),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier.padding(bottom = BeamUi.space8)
             )
             LanguageOption(stringResource(R.string.language_system), "system", currentLanguage, onLanguageSelected)
             LanguageOption(stringResource(R.string.language_en), "en", currentLanguage, onLanguageSelected)
@@ -790,7 +798,7 @@ private fun LanguageSelectionSheet(
                 text = stringResource(R.string.language_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)
+                modifier = Modifier.padding(top = BeamUi.space8, bottom = BeamUi.space20)
             )
         }
     }
@@ -806,13 +814,13 @@ private fun LanguageOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = BeamUi.inputHeight)
             .clickable { onSelected(tag) }
-            .padding(horizontal = 2.dp, vertical = 2.dp),
+            .padding(horizontal = BeamUi.space4, vertical = BeamUi.space4),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(selected = tag == currentTag, onClick = { onSelected(tag) })
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(BeamUi.space12))
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -828,8 +836,8 @@ private fun ThemeSelectionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.sheetContentSpacing)
         ) {
             Text(
                 text = stringResource(R.string.choose_theme),
@@ -838,7 +846,7 @@ private fun ThemeSelectionSheet(
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 ThemePreviewCard(
                     mode = ThemeMode.SYSTEM,
@@ -862,7 +870,7 @@ private fun ThemeSelectionSheet(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(BeamUi.space20))
         }
     }
 }
@@ -888,13 +896,13 @@ private fun ThemePreviewCard(
 
     Card(
         modifier = modifier
-            .heightIn(min = 116.dp)
+            .heightIn(min = BeamUi.settingsThemePreviewMinHeight)
             .selectable(
                 selected = selected,
                 onClick = onClick,
                 role = Role.RadioButton
             ),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(BeamRadius.lg),
         colors = CardDefaults.cardColors(
             containerColor = if (selected) {
                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
@@ -908,8 +916,8 @@ private fun ThemePreviewCard(
         )
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(BeamUi.space12),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             Surface(
                 modifier = Modifier
@@ -959,117 +967,5 @@ private fun ThemePreviewCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SettingsCategoryHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
-    )
-}
-
-@Composable
-private fun SettingsItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String? = null,
-    trailingIcon: ImageVector? = null,
-    onClick: (() -> Unit)? = null
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            modifier = Modifier.size(BeamUi.minTouchTarget),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        if (trailingIcon != null || onClick != null) {
-            Spacer(Modifier.width(16.dp))
-            Icon(
-                imageVector = trailingIcon ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun SettingsSwitchItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String? = null,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            modifier = Modifier.size(BeamUi.minTouchTarget),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Spacer(Modifier.width(16.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
     }
 }

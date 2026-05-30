@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -179,19 +180,21 @@ private fun BeamQuickActionSurface(
 
 @Composable
 private fun BeamQuickActionStyle.containerColor(): Color {
+    val palette = BeamColors.current
     return when (this) {
-        BeamQuickActionStyle.Default -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f)
-        BeamQuickActionStyle.Emphasized -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-        BeamQuickActionStyle.Destructive -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+        BeamQuickActionStyle.Default -> palette.actionDefaultContainer
+        BeamQuickActionStyle.Emphasized -> palette.actionEmphasizedContainer
+        BeamQuickActionStyle.Destructive -> palette.actionDestructiveContainer
     }
 }
 
 @Composable
 private fun BeamQuickActionStyle.contentColor(enabled: Boolean): Color {
+    val palette = BeamColors.current
     val color = when (this) {
         BeamQuickActionStyle.Default -> MaterialTheme.colorScheme.onSurfaceVariant
         BeamQuickActionStyle.Emphasized -> MaterialTheme.colorScheme.primary
         BeamQuickActionStyle.Destructive -> MaterialTheme.colorScheme.error
     }
-    return if (enabled) color else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    return if (enabled) color else palette.disabledContent
 }

@@ -255,7 +255,7 @@ private fun DetailPreviewHero(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(236.dp)
+            .height(BeamUi.Preview.documentDetailHeight)
             .clip(RoundedCornerShape(BeamRadius.lg))
             .background(palette.surfaceVar)
             .clickable(onClick = onOpenPdf),
@@ -285,13 +285,13 @@ private fun DetailPreviewHero(
                 .padding(BeamUi.space8)
                 .size(BeamUi.minTouchTarget),
             shape = RoundedCornerShape(BeamRadius.pill),
-            color = Color(0xFF0F1A23).copy(alpha = 0.65f)
+            color = palette.previewOverlay
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.OpenInFull,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = palette.onPreviewOverlay,
                     modifier = Modifier.size(BeamUi.iconSm)
                 )
             }
@@ -490,7 +490,7 @@ private fun DetailTextCard(
                             shape = RoundedCornerShape(BeamRadius.pill),
                             color = Color.Transparent,
                             border = BorderStroke(1.dp, palette.primary),
-                            modifier = Modifier.heightIn(min = BeamUi.space32)
+                            modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -639,7 +639,7 @@ private fun DetailInlineSmartSuggestion(
                 onClick = onApply,
                 color = palette.primary,
                 shape = RoundedCornerShape(BeamRadius.pill),
-                modifier = Modifier.heightIn(min = BeamUi.space32)
+                modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),

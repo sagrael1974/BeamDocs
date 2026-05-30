@@ -29,6 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,12 +40,15 @@ internal fun SignatureSourceSelectionSheet(
     onPick: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetContentSpacing),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.sheetContentSpacing)
         ) {
             Text(
                 text = stringResource(R.string.settings_add_signature),
@@ -59,7 +65,7 @@ internal fun SignatureSourceSelectionSheet(
                 title = stringResource(R.string.pick_signature),
                 onClick = onPick
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(BeamUi.space16))
         }
     }
 }
@@ -101,13 +107,13 @@ private fun SignatureSourceItem(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        shape = RoundedCornerShape(BeamRadius.lg),
+        color = BeamColors.current.actionDefaultContainer
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space16),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Icon(
                 imageVector = icon,

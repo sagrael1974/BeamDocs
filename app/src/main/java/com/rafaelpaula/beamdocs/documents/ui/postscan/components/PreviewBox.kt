@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +39,7 @@ internal fun PreviewBox(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(252.dp)
+            .height(BeamUi.Preview.postScanHeight)
             .clip(RoundedCornerShape(BeamRadius.lg))
             .background(palette.surfaceVar)
             .clickable(onClick = onClick),
@@ -67,7 +66,7 @@ internal fun PreviewBox(
                 .padding(BeamUi.space8)
                 .size(BeamUi.minTouchTarget),
             shape = RoundedCornerShape(BeamRadius.pill),
-            color = Color(0xFF0F1A23).copy(alpha = 0.65f)
+            color = palette.previewOverlay
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -83,7 +82,7 @@ internal fun PreviewBox(
                 .align(Alignment.BottomStart)
                 .padding(BeamUi.space8),
             shape = RoundedCornerShape(BeamRadius.pill),
-            color = Color(0xFF0F1A23).copy(alpha = 0.65f)
+            color = palette.previewOverlay
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
@@ -98,7 +97,7 @@ internal fun PreviewBox(
                 androidx.compose.material3.Text(
                     text = "1 / ${document.pageCount}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White,
+                    color = palette.onPreviewOverlay,
                     fontWeight = FontWeight.SemiBold
                 )
             }

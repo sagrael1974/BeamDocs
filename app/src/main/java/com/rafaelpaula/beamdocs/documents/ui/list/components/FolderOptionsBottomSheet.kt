@@ -20,6 +20,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.SortOrder
 
@@ -36,14 +39,14 @@ fun FolderOptionsBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { BottomSheetDefaults.DragHandle() },
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = BeamUi.sheetHorizontalPadding)
+                .padding(bottom = BeamUi.bottomSheetBottomPadding),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -52,7 +55,7 @@ fun FolderOptionsBottomSheet(
                 Surface(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
                     contentColor = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(BeamRadius.lg)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Folder,
@@ -60,7 +63,7 @@ fun FolderOptionsBottomSheet(
                         modifier = Modifier.padding(12.dp)
                     )
                 }
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(BeamUi.space16))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = folderName,
@@ -82,8 +85,8 @@ fun FolderOptionsBottomSheet(
             }
 
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(16.dp)
+                color = BeamColors.current.actionDefaultContainer,
+                shape = RoundedCornerShape(BeamRadius.lg)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     FolderSheetAction(
@@ -92,7 +95,7 @@ fun FolderOptionsBottomSheet(
                         onClick = onRename
                     )
                     HorizontalDivider(
-                        modifier = Modifier.padding(start = 56.dp),
+                        modifier = Modifier.padding(start = BeamUi.inputHeight),
                         color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
                     )
                     FolderSheetAction(
@@ -135,17 +138,17 @@ fun FolderSheetAction(
         Surface(
             color = iconContainerColor,
             contentColor = contentColor,
-            shape = RoundedCornerShape(10.dp)
+            shape = RoundedCornerShape(BeamRadius.md)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier
-                    .size(36.dp)
-                    .padding(9.dp)
+                    .size(BeamUi.chipHeight)
+                    .padding(BeamUi.space8)
             )
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(BeamUi.space16))
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,

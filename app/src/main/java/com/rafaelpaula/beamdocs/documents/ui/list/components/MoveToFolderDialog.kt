@@ -29,18 +29,18 @@ fun MoveToFolderDialog(
     var newFolderName by remember { mutableStateOf("") }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetVerticalPadding)
         ) {
             Text(
                 text = stringResource(R.string.move_to_folder),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8)
             )
             ListItem(
                 headlineContent = {
@@ -58,8 +58,8 @@ fun MoveToFolderDialog(
                 },
                 modifier = Modifier.clickable { showCreateDialog = true }
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp)
-            LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
+            HorizontalDivider(modifier = Modifier.padding(vertical = BeamUi.space4), thickness = 0.5.dp)
+            LazyColumn(modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)) {
                 item {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.no_folder)) },
@@ -75,7 +75,7 @@ fun MoveToFolderDialog(
                     )
                 }
                 item {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(BeamUi.space12))
                 }
             }
         }
@@ -113,14 +113,14 @@ fun MoveToFolderDialog(
                     },
                     enabled = newFolderName.isNotBlank(),
                     modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
                 ) { Text(stringResource(R.string.create_and_move)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showCreateDialog = false },
                     modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
                 ) { Text(stringResource(R.string.cancel)) }
             }
         )

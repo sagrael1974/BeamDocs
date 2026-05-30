@@ -492,14 +492,14 @@ private fun PostScanReviewContent(
         }
 
             Surface(
-                shadowElevation = 8.dp,
+                shadowElevation = BeamUi.stickyBottomElevation,
                 color = palette.surface
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space12)
-                        .padding(bottom = BeamUi.space16)
+                        .padding(bottom = metrics.adaptivePolicy.bottomBarContentPadding)
                 ) {
                     SaveActions(
                         isNameValid = name.isNotBlank(),

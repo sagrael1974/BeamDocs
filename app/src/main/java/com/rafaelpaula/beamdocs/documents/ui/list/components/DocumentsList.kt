@@ -92,7 +92,7 @@ internal fun DocumentsList(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 140.dp, top = BeamUi.space8),
+        contentPadding = PaddingValues(bottom = BeamUi.listBottomActionPadding, top = BeamUi.space8),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {
         items(documents, key = { it.id }) { doc ->
