@@ -154,6 +154,12 @@ data class BeamPalette(
     val actionDefaultContainer: Color,
     val actionEmphasizedContainer: Color,
     val actionDestructiveContainer: Color,
+    val documentPillContainer: Color,
+    val documentPillBorder: Color,
+    val compactBadgeBorder: Color,
+    val compactBadgeContent: Color,
+    val smartSuggestionBorder: Color,
+    val premiumBorder: Color,
     val disabledContent: Color
 )
 
@@ -186,11 +192,17 @@ object BeamColors {
                     onPremium = BackgroundDark,
                     danger = ErrorDark,
                     dangerCont = ErrorDark.copy(alpha = 0.16f),
-                    previewOverlay = Color(0xFF0F1A23).copy(alpha = 0.65f),
+                    previewOverlay = PreviewOverlayBase.copy(alpha = 0.65f),
                     onPreviewOverlay = Color.White,
                     actionDefaultContainer = SurfaceVariantDark.copy(alpha = 0.58f),
                     actionEmphasizedContainer = Teal400.copy(alpha = 0.22f),
                     actionDestructiveContainer = ErrorDark.copy(alpha = 0.18f),
+                    documentPillContainer = SurfaceDark.copy(alpha = 0.42f),
+                    documentPillBorder = BorderSoftDark,
+                    compactBadgeBorder = Teal400.copy(alpha = 0.42f),
+                    compactBadgeContent = Teal400.copy(alpha = 0.86f),
+                    smartSuggestionBorder = Teal400.copy(alpha = 0.2f),
+                    premiumBorder = PremiumDark.copy(alpha = 0.2f),
                     disabledContent = OnSurfaceDark.copy(alpha = 0.38f)
                 )
             } else {
@@ -215,11 +227,17 @@ object BeamColors {
                     onPremium = PremiumTextLight,
                     danger = ErrorLight,
                     dangerCont = ErrorContainerLight,
-                    previewOverlay = Color(0xFF0F1A23).copy(alpha = 0.65f),
+                    previewOverlay = PreviewOverlayBase.copy(alpha = 0.65f),
                     onPreviewOverlay = Color.White,
                     actionDefaultContainer = SurfaceVariantLight.copy(alpha = 0.58f),
                     actionEmphasizedContainer = TealContainer.copy(alpha = 0.7f),
                     actionDestructiveContainer = ErrorContainerLight.copy(alpha = 0.6f),
+                    documentPillContainer = SurfaceLight.copy(alpha = 0.28f),
+                    documentPillBorder = BorderSoftLight,
+                    compactBadgeBorder = PrimaryLight.copy(alpha = 0.42f),
+                    compactBadgeContent = PrimaryLight.copy(alpha = 0.86f),
+                    smartSuggestionBorder = PrimaryLight.copy(alpha = 0.2f),
+                    premiumBorder = PremiumLight.copy(alpha = 0.2f),
                     disabledContent = OnSurfaceLight.copy(alpha = 0.38f)
                 )
             }
@@ -257,7 +275,13 @@ object BeamUi {
         val fontScale: Float,
         val isLargeFontScale: Boolean,
         val isVeryLargeFontScale: Boolean,
+        val isExtremeFontScale: Boolean,
         val useSingleColumnActions: Boolean,
+        val useStackedActionCta: Boolean,
+        val allowFunctionalTextWrap: Boolean,
+        val titleMaxLines: Int,
+        val supportingMaxLines: Int,
+        val useLargeTextRows: Boolean,
         val bottomBarContentPadding: Dp
     ) {
         fun actionColumns(
@@ -286,6 +310,8 @@ object BeamUi {
     val space32 = 32.dp
     val space40 = 40.dp
     val space48 = 48.dp
+    val borderThin = 1.dp
+    val borderHairline = 0.5.dp
 
     // Touch Targets
     val minTouchTarget = 48.dp
@@ -303,6 +329,17 @@ object BeamUi {
     val thumbnailCompact = 64.dp
     val thumbnailMedium = 72.dp
     val thumbnailDetail = 120.dp // Explicitly larger for detail screen
+    val documentRowMinHeight = 76.dp
+    val documentChipIcon = 12.dp
+    val compactBadgePaddingVertical = 1.dp
+    val compactPillPaddingVertical = 2.dp
+    val chipPaddingHorizontal = 10.dp
+    val chipPaddingVertical = 6.dp
+    val smartIconContainer = 32.dp
+    val smartActionIcon = 13.dp
+    val settingsProIconContainer = 48.dp
+    val settingsProIconRadius = 14.dp
+    val settingsProCtaMinHeight = 40.dp
 
     // Legacy variables that might still be used temporarily during refactor
     val iconSm = 16.dp
@@ -326,6 +363,10 @@ object BeamUi {
     val settingsRowMinHeight = 68.dp
     val settingsRowIconContainer = 42.dp
     val settingsRowVerticalPadding = 14.dp
+    val largeTextRowMinHeight = 88.dp
+    val smartCardLargeTextPadding = 16.dp
+    val stickyBottomLargeTextPadding = 64.dp
+    val documentRowLargeTextSpacing = 12.dp
     val settingsThemePreviewMinHeight = 116.dp
     val fabPadding = 16.dp
     val fabMaxWidth = 320.dp
@@ -400,15 +441,33 @@ object BeamUi {
         val widthClass = widthClassFor(width)
         val isLargeFontScale = fontScale >= 1.3f
         val isVeryLargeFontScale = fontScale >= 1.7f
+        val isExtremeFontScale = fontScale >= 2.0f
         val isVeryNarrow = width < 320.dp
         val isShortScreen = height.isSpecified && height < 680.dp
+        val useSingleColumnActions = isVeryNarrow || isVeryLargeFontScale || (isLargeFontScale && isShortScreen)
         return AdaptivePolicy(
             widthClass = widthClass,
             fontScale = fontScale,
             isLargeFontScale = isLargeFontScale,
             isVeryLargeFontScale = isVeryLargeFontScale,
-            useSingleColumnActions = isVeryNarrow || isVeryLargeFontScale || (isLargeFontScale && isShortScreen),
+            isExtremeFontScale = isExtremeFontScale,
+            useSingleColumnActions = useSingleColumnActions,
+            useStackedActionCta = useSingleColumnActions || isVeryLargeFontScale,
+            allowFunctionalTextWrap = isLargeFontScale,
+            titleMaxLines = when {
+                isExtremeFontScale -> 3
+                isVeryLargeFontScale -> 2
+                else -> 1
+            },
+            supportingMaxLines = when {
+                isExtremeFontScale -> 4
+                isVeryLargeFontScale -> 3
+                isLargeFontScale -> 2
+                else -> 1
+            },
+            useLargeTextRows = isVeryLargeFontScale,
             bottomBarContentPadding = when {
+                isExtremeFontScale -> stickyBottomLargeTextPadding
                 isVeryLargeFontScale -> space48
                 isLargeFontScale -> space32
                 else -> space24

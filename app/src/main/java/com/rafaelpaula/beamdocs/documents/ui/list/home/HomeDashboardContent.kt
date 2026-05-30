@@ -36,7 +36,6 @@ internal fun HomeDashboardContent(
     documents: List<DocumentUiModel>,
     folders: List<FolderItem>,
     counts: HomeViewCounts,
-    isPro: Boolean,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onDocumentClick: (DocumentUiModel) -> Unit,
@@ -78,7 +77,6 @@ internal fun HomeDashboardContent(
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 HomeTopBar(
-                    isPro = isPro,
                     summary = summary,
                     onImportClick = onImportClick,
                     onSettingsClick = onSettingsClick
@@ -101,13 +99,14 @@ internal fun HomeDashboardContent(
                     start = layout.screenPaddingHorizontal,
                     end = layout.screenPaddingHorizontal,
                     top = layout.screenPaddingHorizontal,
-                    bottom = BeamUi.buttonHeight + BeamUi.space48
+                    bottom = BeamUi.buttonHeight +
+                        BeamUi.space48 +
+                        layout.adaptivePolicy.bottomBarContentPadding
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
             ) {
                 item {
                     HomeTopBar(
-                        isPro = isPro,
                         summary = summary,
                         onImportClick = onImportClick,
                         onSettingsClick = onSettingsClick

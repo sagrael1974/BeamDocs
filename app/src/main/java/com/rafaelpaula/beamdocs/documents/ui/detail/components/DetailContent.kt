@@ -66,7 +66,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
@@ -128,11 +127,12 @@ internal fun DetailContent(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = metrics.screenPaddingHorizontal)
                     .padding(top = BeamUi.space4, bottom = BeamUi.space20),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 DetailPreviewSection(
                     document = document,
                     palette = palette,
+                    adaptivePolicy = metrics.adaptivePolicy,
                     onOpenPdf = onOpenPdf
                 )
 
@@ -216,6 +216,7 @@ internal fun DetailContent(
 private fun DetailPreviewSection(
     document: DocumentDetailUiModel,
     palette: PostScanPalette,
+    adaptivePolicy: BeamUi.AdaptivePolicy,
     onOpenPdf: () -> Unit
 ) {
     Column(
@@ -227,15 +228,15 @@ private fun DetailPreviewSection(
             style = MaterialTheme.typography.headlineSmall,
             color = palette.text,
             fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            maxLines = adaptivePolicy.titleMaxLines,
+            overflow = TextOverflow.Clip
         )
         Text(
             text = "${document.formattedDate} · ${pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)}",
             style = MaterialTheme.typography.labelMedium,
             color = palette.textMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = adaptivePolicy.supportingMaxLines,
+            overflow = TextOverflow.Clip
         )
         DetailPreviewHero(
             document = document,
@@ -268,7 +269,7 @@ private fun DetailPreviewHero(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(10.dp)
+                    .padding(BeamUi.chipPaddingHorizontal)
             )
         } else {
             Icon(
@@ -335,8 +336,8 @@ private fun DetailMetaChips(
 ) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
         DetailMetaChip(
             label = stringResource(R.string.smart_category),
@@ -380,33 +381,37 @@ private fun DetailMetaChip(
     Surface(
         color = palette.surface,
         shape = RoundedCornerShape(BeamRadius.sm),
-        border = BorderStroke(1.dp, palette.borderSoft)
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(
+                horizontal = BeamUi.chipPaddingHorizontal,
+                vertical = BeamUi.chipPaddingVertical
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = palette.textMuted,
-                modifier = Modifier.size(12.dp)
+                modifier = Modifier.size(BeamUi.documentChipIcon)
             )
             Text(
                 text = label.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textMuted,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 2,
+                overflow = TextOverflow.Clip
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (mutedValue) palette.textMuted else palette.text,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2,
+                overflow = TextOverflow.Clip
             )
         }
     }
@@ -432,86 +437,69 @@ private fun DetailTextCard(
             modifier = Modifier.fillMaxWidth(),
             color = palette.surface,
             shape = RoundedCornerShape(BeamRadius.lg),
-            border = BorderStroke(1.dp, palette.borderSoft)
+            border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
         ) {
             Column {
-                Row(
+                Column(
                     modifier = Modifier.padding(BeamUi.space12),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
-                    Surface(
-                        color = ocrStatusContainer(document.ocrStatus, palette),
-                        shape = RoundedCornerShape(BeamRadius.sm),
-                        modifier = Modifier.size(BeamUi.space32)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = ocrStatusIcon(document.ocrStatus),
-                                contentDescription = null,
-                                tint = ocrStatusColor(document.ocrStatus, palette),
-                                modifier = Modifier.size(BeamUi.iconMd)
+                        Surface(
+                            color = ocrStatusContainer(document.ocrStatus, palette),
+                            shape = RoundedCornerShape(BeamRadius.sm),
+                            modifier = Modifier.size(BeamUi.smartIconContainer)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = ocrStatusIcon(document.ocrStatus),
+                                    contentDescription = null,
+                                    tint = ocrStatusColor(document.ocrStatus, palette),
+                                    modifier = Modifier.size(BeamUi.iconMd)
+                                )
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(BeamUi.compactPillPaddingVertical)
+                        ) {
+                            Text(
+                                text = stringResource(ocrStatusLabel(document.ocrStatus)),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = palette.text,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Clip
+                            )
+                            Text(
+                                text = ocrMetaText(document),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.textMuted,
+                                maxLines = 3,
+                                overflow = TextOverflow.Clip
                             )
                         }
                     }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = stringResource(ocrStatusLabel(document.ocrStatus)),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = palette.text,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = ocrMetaText(document),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = palette.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                     if (document.ocrStatus.needsRecovery) {
-                        TextButton(onClick = onRetryOcr) {
+                        TextButton(onClick = onRetryOcr, modifier = Modifier.fillMaxWidth()) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = null,
                                 modifier = Modifier.size(BeamUi.iconSm)
                             )
                             Spacer(Modifier.width(BeamUi.space4))
-                            Text(stringResource(R.string.ocr_retry), maxLines = 1)
+                            Text(stringResource(R.string.ocr_retry), maxLines = 2, overflow = TextOverflow.Clip)
                         }
                     } else if (!document.extractedText.isNullOrBlank()) {
-                        Surface(
-                            onClick = { onCopyText(document.extractedText) },
-                            shape = RoundedCornerShape(BeamRadius.pill),
-                            color = Color.Transparent,
-                            border = BorderStroke(1.dp, palette.primary),
-                            modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.ContentCopy,
-                                    contentDescription = null,
-                                    tint = palette.primary,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.ocr_text_copy),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = palette.primary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
-                                )
-                            }
-                        }
+                        DetailPillAction(
+                            label = stringResource(R.string.ocr_text_copy),
+                            icon = Icons.Default.ContentCopy,
+                            palette = palette,
+                            onClick = { onCopyText(document.extractedText) }
+                        )
                     }
                 }
 
@@ -554,7 +542,10 @@ private fun OcrTextCardFooter(
     showOpenIcon: Boolean
 ) {
     Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier = Modifier.padding(
+            horizontal = BeamUi.space16,
+            vertical = BeamUi.chipPaddingHorizontal
+        ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -570,6 +561,91 @@ private fun OcrTextCardFooter(
                 contentDescription = null,
                 tint = iconTint,
                 modifier = Modifier.size(BeamUi.iconSm)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailPillAction(
+    label: String,
+    icon: ImageVector,
+    palette: PostScanPalette,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = palette.surface,
+        border = BorderStroke(BeamUi.borderThin, palette.primary),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+            Spacer(Modifier.width(BeamUi.space4))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.primary,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Clip
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailPrimaryPillAction(
+    label: String,
+    icon: ImageVector,
+    palette: PostScanPalette,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        color = palette.primary,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = palette.onPrimary,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+            Spacer(Modifier.width(BeamUi.space4))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.onPrimary,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Clip
             )
         }
     }
@@ -592,76 +668,59 @@ private fun DetailInlineSmartSuggestion(
         modifier = Modifier.fillMaxWidth(),
         color = palette.primaryCont,
         shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.2f))
+        border = BorderStroke(BeamUi.borderThin, palette.smartSuggestionBorder)
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
-            Surface(
-                color = palette.primary,
-                shape = RoundedCornerShape(BeamRadius.sm),
-                modifier = Modifier.size(BeamUi.space32)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = null,
-                        tint = palette.onPrimary,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onEdit),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.smart_suggestion_title),
-                    style = MaterialTheme.typography.labelMedium,
+                Surface(
                     color = palette.primary,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = detailText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textMuted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Surface(
-                onClick = onApply,
-                color = palette.primary,
-                shape = RoundedCornerShape(BeamRadius.pill),
-                modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                    shape = RoundedCornerShape(BeamRadius.sm),
+                    modifier = Modifier.size(BeamUi.smartIconContainer)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = palette.onPrimary,
-                        modifier = Modifier.size(13.dp)
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = palette.onPrimary,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClick = onEdit),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.compactPillPaddingVertical)
+                ) {
+                    Text(
+                        text = stringResource(R.string.smart_suggestion_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.primary,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Clip
                     )
                     Text(
-                        text = stringResource(R.string.smart_apply),
+                        text = detailText,
                         style = MaterialTheme.typography.labelSmall,
-                        color = palette.onPrimary,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = palette.textMuted,
+                        maxLines = 4,
+                        overflow = TextOverflow.Clip
                     )
                 }
             }
+            DetailPrimaryPillAction(
+                label = stringResource(R.string.smart_apply),
+                icon = Icons.Default.Check,
+                palette = palette,
+                onClick = onApply
+            )
         }
     }
 }
@@ -675,12 +734,12 @@ private fun DetailFreeSmartHint(
         modifier = Modifier.fillMaxWidth(),
         color = palette.primaryCont,
         shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.2f))
+        border = BorderStroke(BeamUi.borderThin, palette.smartSuggestionBorder)
     ) {
         Row(
             modifier = Modifier.padding(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Icon(
                 imageVector = Icons.Default.AutoAwesome,
@@ -709,7 +768,7 @@ private fun DetailDeleteButton(
             .heightIn(min = BeamUi.minTouchTarget),
         color = palette.surface,
         shape = RoundedCornerShape(BeamRadius.md),
-        border = BorderStroke(1.dp, palette.borderSoft)
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),

@@ -24,7 +24,8 @@ internal data class PostScanPalette(
     val danger: Color,
     val dangerCont: Color,
     val previewOverlay: Color,
-    val onPreviewOverlay: Color
+    val onPreviewOverlay: Color,
+    val smartSuggestionBorder: Color
 )
 
 @Composable
@@ -48,6 +49,7 @@ internal fun postScanPalette(): PostScanPalette {
         danger = beam.danger,
         dangerCont = beam.dangerCont,
         previewOverlay = beam.previewOverlay,
-        onPreviewOverlay = beam.onPreviewOverlay
+        onPreviewOverlay = beam.onPreviewOverlay,
+        smartSuggestionBorder = beam.smartSuggestionBorder
     )
 }

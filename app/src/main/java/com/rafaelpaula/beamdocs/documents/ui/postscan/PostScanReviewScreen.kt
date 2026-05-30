@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -75,16 +76,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -403,16 +403,20 @@ private fun PostScanReviewContent(
                 onClick = { showFullPreview = true }
             )
 
-        Row(
+        val metadataText = "${document.formattedDate} · ${
+            pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)
+        }"
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
             OcrStatusPill(document.ocrStatus)
             Text(
-                text = "${document.formattedDate} · ${pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)}",
+                text = metadataText,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = metrics.adaptivePolicy.supportingMaxLines,
+                overflow = TextOverflow.Clip
             )
         }
 
@@ -577,87 +581,30 @@ private fun PostScanDetailsCard(
     val folderValue = selectedFolderName
         ?: proposedFolderName
         ?: stringResource(R.string.no_folder)
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = palette.surface,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(1.dp, palette.borderSoft)
-    ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(BeamUi.space16),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Description,
-                    contentDescription = null,
-                    tint = palette.textMuted,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                ) {
-                    Text(
-                        text = stringResource(R.string.review_document_name_label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textMuted,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    BasicTextField(
-                        value = name,
-                        onValueChange = onNameChange,
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = palette.text,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                        decorationBox = { innerTextField ->
-                            Box {
-                                if (name.isBlank()) {
-                                    Text(
-                                        text = stringResource(R.string.rename_empty_error),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = palette.danger,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                innerTextField()
-                            }
-                        }
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(BeamUi.iconSm)
-                )
-            }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val policy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            fontScale = LocalDensity.current.fontScale
+        )
+        val rowMinHeight = if (policy.useLargeTextRows) BeamUi.largeTextRowMinHeight else BeamUi.minTouchTarget
 
-            HorizontalDivider(color = palette.borderSoft)
-
-            Surface(
-                onClick = onClick,
-                color = Color.Transparent
-            ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = palette.surface,
+            shape = RoundedCornerShape(BeamRadius.lg),
+            border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
+        ) {
+            Column {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = BeamUi.minTouchTarget)
+                        .heightIn(min = rowMinHeight)
                         .padding(BeamUi.space16),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Folder,
+                        imageVector = Icons.Default.Description,
                         contentDescription = null,
                         tint = palette.textMuted,
                         modifier = Modifier.size(BeamUi.iconMd)
@@ -667,40 +614,107 @@ private fun PostScanDetailsCard(
                         verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
                     ) {
                         Text(
-                            text = stringResource(R.string.review_folder_label),
+                            text = stringResource(R.string.review_document_name_label),
                             style = MaterialTheme.typography.labelSmall,
                             color = palette.textMuted,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
+                            overflow = TextOverflow.Clip
                         )
-                        Text(
-                            text = folderValue,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (selectedFolderName == null && !hasProposedFolder) {
-                                palette.textMuted
-                            } else {
-                                palette.text
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                        BasicTextField(
+                            value = name,
+                            onValueChange = onNameChange,
+                            singleLine = !policy.allowFunctionalTextWrap,
+                            maxLines = policy.titleMaxLines,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                color = palette.text,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                            decorationBox = { innerTextField ->
+                                Box {
+                                    if (name.isBlank()) {
+                                        Text(
+                                            text = stringResource(R.string.rename_empty_error),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = palette.danger,
+                                            maxLines = policy.titleMaxLines,
+                                            overflow = TextOverflow.Clip
+                                        )
+                                    }
+                                    innerTextField()
+                                }
+                            }
                         )
-                        if (hasProposedFolder) {
-                            Text(
-                                text = stringResource(R.string.smart_proposed_folder),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
                     }
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        imageVector = Icons.Default.Edit,
                         contentDescription = null,
-                        tint = palette.textTertiary,
+                        tint = palette.primary,
                         modifier = Modifier.size(BeamUi.iconSm)
                     )
+                }
+
+                HorizontalDivider(color = palette.borderSoft)
+
+                Surface(
+                    onClick = onClick,
+                    color = palette.surface
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = rowMinHeight)
+                            .padding(BeamUi.space16),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Folder,
+                            contentDescription = null,
+                            tint = palette.textMuted,
+                            modifier = Modifier.size(BeamUi.iconMd)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.review_folder_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.textMuted,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
+                                overflow = TextOverflow.Clip
+                            )
+                            Text(
+                                text = folderValue,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (selectedFolderName == null && !hasProposedFolder) {
+                                    palette.textMuted
+                                } else {
+                                    palette.text
+                                },
+                                maxLines = policy.titleMaxLines,
+                                overflow = TextOverflow.Clip
+                            )
+                            if (hasProposedFolder) {
+                                Text(
+                                    text = stringResource(R.string.smart_proposed_folder),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.primary,
+                                    maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
+                                    overflow = TextOverflow.Clip
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = palette.textTertiary,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                    }
                 }
             }
         }
@@ -716,7 +730,7 @@ private fun LoadingContent() {
 
 @Composable
 private fun ErrorContent(message: String) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().padding(BeamUi.space32), contentAlignment = Alignment.Center) {
         Text(message, color = MaterialTheme.colorScheme.error)
     }
 }

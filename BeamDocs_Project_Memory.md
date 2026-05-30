@@ -69,7 +69,10 @@ Current phase baseline:
   was closed in Notion after device smoke on 2026-05-28.
 - Ongoing redesign polish is now tracked on targeted PostScan, Detail,
   Paywall, Signature and Settings cards.
-- P0b token cleanup should be incremental in touched files.
+- P0b token cleanup is now partially implemented as a consistency baseline:
+  `BeamUi` / `BeamColors` own shared sheet/dialog, preview, FAB, quick action,
+  Settings row, sticky-bottom and list-bottom tokens. Continue cleaning touched
+  files incrementally instead of doing broad repo-wide visual refactors.
 
 ## Design Baseline
 
@@ -100,6 +103,11 @@ UI consistency rules:
 - Avoid text alpha reductions that push contrast below WCAG AA.
 - Test Polish and German labels, especially chips, settings rows, sheets,
   action bars and bottom bars.
+- Every design cleanup should map to an audit-matrix row or a clear local
+  exception. Do not add new hardcoded `dp`, color or alpha values in touched UI
+  files unless marked as `temporary-screen-specific` with a reason.
+- `minor polish` means alignment with existing BeamDocs tokens/components only,
+  not a new visual direction.
 
 Adaptive/layout direction:
 - `BeamUi.layoutFor(width, height, fontScale)` is the current base for width
@@ -113,9 +121,11 @@ Adaptive/layout direction:
   between multi-column action tiles and full-width list rows for narrow screens
   or large font scale, and Detail/PostScan/Signature should use it instead of
   local action-row logic.
-- Continue extending the policy to remaining shared components such as Settings
-  rows, Home chips and any future bottom bars instead of adding local one-off
-  font-scale branches.
+- Settings rows with trailing actions now stack the action below row copy when
+  needed so long German labels do not collide with CTA text.
+- Continue extending the policy to remaining shared components such as Home
+  chips, future bottom bars and any new compact action surfaces instead of
+  adding local one-off font-scale branches.
 
 ## Current Screens
 
@@ -360,6 +370,21 @@ P6 QA status from 2026-05-28:
   - Signature save button becomes very tall at 200%.
 - Phone font scale was restored to 1.0 after QA.
 
+Design consistency QA from 2026-05-30:
+- Commit `e4c6f29` (`Refine Beam UI consistency tokens`) was pushed to
+  `origin/codex-ocr-smart-quality-pass`.
+- `compileDebugKotlin`, `installDebug` and `git diff --check` passed.
+- Device smoke ran on `7280e13d` / A065 in German at font scale 1.0, 1.5 and
+  2.0.
+- Checked Settings, theme sheet, Detail preview/OCR copy actions, rename dialog,
+  move-folder dialog and Signature screen.
+- Fixed during QA: the Settings signature row now stacks its CTA below copy so
+  German text does not collide with the action at large font scale.
+- Phone font scale was restored to 1.0 after QA.
+- PostScan fresh scan/import flow QA was intentionally left for Rafael to test
+  later; do not mark sticky save / pending-scan QA fully closed from this pass
+  alone.
+
 P6 required screenshot QA still includes broader matrix coverage:
 - Empty Home PL light/dark.
 - Populated Home PL/DE.
@@ -373,6 +398,8 @@ P6 required screenshot QA still includes broader matrix coverage:
 ## Open Follow-Ups
 
 Near-term:
+- Run Rafael's PostScan fresh scan/import QA for sticky save, folder picker,
+  preview/actions and discard cleanup before closing pending-scan polish.
 - Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
 - Continue Paywall font-scale/sticky-bottom polish.
 - Continue Signature first-time and post-sign success polish.

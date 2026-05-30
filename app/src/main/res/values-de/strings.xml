@@ -102,10 +102,10 @@
     <string name="choose_theme">Design auswählen</string>
     <string name="about">Über die App</string>
     <string name="version">Version</string>
-    <string name="privacy_policy">Datenschutzerklärung</string>
-    <string name="privacy_policy_desc">Lies unsere Datenschutzerklärung</string>
+    <string name="privacy_policy">Datenschutz</string>
+    <string name="privacy_policy_desc">Datenschutzhinweise lesen</string>
     <string name="rate_app">App bewerten</string>
-    <string name="rate_app_desc">Hinterlasse eine Bewertung bei Google Play</string>
+    <string name="rate_app_desc">Bewertung bei Google Play</string>
     <string name="cd_back">Zurück navigieren</string>
     <string name="account">Konto</string>
     <string name="premium_status">Premium Status</string>
@@ -424,7 +424,7 @@
     <string name="cd_add_document">Dokument hinzufügen</string>
     <string name="add_document_title">Dokument hinzufügen</string>
     <string name="settings_my_signature">Meine Unterschrift</string>
-    <string name="settings_my_signature_desc">Fügen Sie Ihre Unterschrift einmal hinzu und verwenden Sie sie zum Signieren von PDFs.</string>
+    <string name="settings_my_signature_desc">Signatur lokal für PDFs speichern.</string>
     <string name="settings_signature_saved_local">Unterschrift gespeichert</string>
     <string name="premium_status_saved_locally">Lokal auf diesem Gerät gespeichert</string>
     <string name="settings_delete_signature">Unterschrift löschen</string>

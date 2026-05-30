@@ -220,7 +220,6 @@ fun DocumentsScreen(
                             documents = emptyList(),
                             folders = folders,
                             counts = HomeViewCounts(), // Empty state
-                            isPro = isPro,
                             onSearchClick = { isSearchMode = true },
                             onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                             onDocumentClick = { },
@@ -242,7 +241,6 @@ fun DocumentsScreen(
                                 documents = state.documents,
                                 folders = folders,
                                 counts = state.homeViewCounts,
-                                isPro = isPro,
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                                 onDocumentClick = { onAction(DocumentsAction.DocumentClick(it.id)) },

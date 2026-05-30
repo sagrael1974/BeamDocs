@@ -23,6 +23,7 @@ val ErrorContainerLight = Color(0xFFFBE5E2)
 val PremiumLight = Color(0xFFB7791F)
 val PremiumContainerLight = Color(0xFFFFE8B5)
 val PremiumTextLight = Color(0xFF4A3000)
+val PreviewOverlayBase = Color(0xFF0F1A23)
 
 // --- Premium Dark Theme (Simplified Tokens) ---
 val BackgroundDark = Color(0xFF0B1117)

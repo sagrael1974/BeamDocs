@@ -37,9 +37,9 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -59,7 +59,13 @@ import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmati
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
+import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.OnSurfaceVariantLight
+import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceVariantDark
+import com.rafaelpaula.beamdocs.core.ui.theme.Teal400
+import com.rafaelpaula.beamdocs.core.ui.theme.Teal600
 
 @Composable
 fun SettingsRoute(
@@ -188,7 +194,10 @@ fun SettingsScreen(
             ) {
                 if (!isPro) {
                     item {
-                        SettingsProCard(onUpgradeClick = onUpgradeClick)
+                        SettingsProCard(
+                            adaptivePolicy = metrics.adaptivePolicy,
+                            onUpgradeClick = onUpgradeClick
+                        )
                     }
                 }
 
@@ -302,7 +311,7 @@ fun SettingsScreen(
                 }
 
                 item {
-                    SettingsTrustFooter()
+                    SettingsTrustFooterLargeText()
                 }
                 item {
                     Spacer(Modifier.height(BeamUi.space12))
@@ -366,89 +375,113 @@ fun SettingsScreen(
 }
 @Composable
 private fun SettingsProCard(
+    adaptivePolicy: BeamUi.AdaptivePolicy,
     onUpgradeClick: () -> Unit
 ) {
     val palette = settingsPalette()
+    val stackCta = adaptivePolicy.isLargeFontScale ||
+        adaptivePolicy.widthClass == BeamUi.WidthClass.Compact
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onUpgradeClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(BeamRadius.lg),
         color = palette.proCont,
-        border = BorderStroke(1.dp, palette.pro.copy(alpha = 0.2f))
+        border = BorderStroke(BeamUi.borderThin, palette.proBorder)
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(BeamUi.space20),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = palette.pro
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = null,
-                        tint = palette.onPro,
-                        modifier = Modifier.size(BeamUi.iconLg)
-                    )
+                Surface(
+                    modifier = Modifier.size(BeamUi.settingsProIconContainer),
+                    shape = RoundedCornerShape(BeamUi.settingsProIconRadius),
+                    color = palette.pro
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = palette.onPro,
+                            modifier = Modifier.size(BeamUi.iconLg)
+                        )
+                    }
                 }
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                Text(
-                    text = stringResource(R.string.premium_free),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.pro,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = stringResource(R.string.upgrade_to_pro),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = palette.text,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = stringResource(R.string.upgrade_to_pro_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textSub,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Surface(
-                shape = RoundedCornerShape(BeamUi.space40),
-                color = palette.pro,
-                modifier = Modifier.heightIn(min = BeamUi.space40)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
                 ) {
                     Text(
-                        text = stringResource(R.string.upsell_snackbar_action),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = palette.onPro,
+                        text = stringResource(R.string.premium_free),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.pro,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1
+                        maxLines = if (adaptivePolicy.allowFunctionalTextWrap) 2 else 1,
+                        overflow = TextOverflow.Clip
                     )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = palette.onPro,
-                        modifier = Modifier.size(BeamUi.iconSm)
+                    Text(
+                        text = stringResource(R.string.upgrade_to_pro),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = palette.text,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Clip
+                    )
+                    Text(
+                        text = stringResource(R.string.upgrade_to_pro_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.textSub,
+                        maxLines = if (adaptivePolicy.isVeryLargeFontScale) 4 else 3,
+                        overflow = TextOverflow.Clip
                     )
                 }
+                if (!stackCta) {
+                    SettingsProCta(palette = palette)
+                }
             }
+            if (stackCta) {
+                SettingsProCta(
+                    palette = palette,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsProCta(
+    palette: SettingsPalette,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = palette.pro,
+        modifier = modifier.heightIn(min = BeamUi.settingsProCtaMinHeight)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = stringResource(R.string.upsell_snackbar_action),
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.onPro,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Clip
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = palette.onPro,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
         }
     }
 }
@@ -468,9 +501,9 @@ private fun SettingsSectionCard(
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(BeamRadius.lg),
             color = palette.surface,
-            border = BorderStroke(1.dp, palette.borderSoft)
+            border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
         ) {
             Column(content = content)
         }
@@ -489,82 +522,110 @@ private fun GroupedSettingsRow(
     onClick: (() -> Unit)? = null
 ) {
     val palette = settingsPalette()
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = BeamUi.settingsRowMinHeight)
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = BeamUi.space16, vertical = BeamUi.settingsRowVerticalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            val isProIcon = icon == Icons.Default.AutoAwesome
-            Surface(
-                modifier = Modifier.size(BeamUi.settingsRowIconContainer),
-                shape = RoundedCornerShape(BeamRadius.md),
-                color = when {
-                    danger -> palette.dangerCont
-                    isProIcon -> palette.proCont
-                    else -> palette.surfaceVar
-                }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val adaptivePolicy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            fontScale = LocalDensity.current.fontScale
+        )
+        val rowMinHeight = if (adaptivePolicy.useLargeTextRows) {
+            BeamUi.largeTextRowMinHeight
+        } else {
+            BeamUi.settingsRowMinHeight
+        }
+        val titleMaxLines = if (adaptivePolicy.useLargeTextRows) 2 else 1
+        val subtitleMaxLines = when {
+            adaptivePolicy.isExtremeFontScale -> 4
+            adaptivePolicy.isVeryLargeFontScale -> 3
+            else -> 2
+        }
+
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = rowMinHeight)
+                    .then(
+                        if (onClick != null) {
+                            Modifier.clickable(
+                                role = Role.Button,
+                                onClickLabel = title,
+                                onClick = onClick
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.settingsRowVerticalPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
+                val isProIcon = icon == Icons.Default.AutoAwesome
+                Surface(
+                    modifier = Modifier.size(BeamUi.settingsRowIconContainer),
+                    shape = RoundedCornerShape(BeamRadius.md),
+                    color = when {
+                        danger -> palette.dangerCont
+                        isProIcon -> palette.proCont
+                        else -> palette.surfaceVar
+                    }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = when {
+                                danger -> palette.danger
+                                isProIcon -> palette.pro
+                                else -> palette.primary
+                            },
+                            modifier = Modifier.size(BeamUi.iconMd)
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = palette.text,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = titleMaxLines,
+                        overflow = TextOverflow.Clip
+                    )
+                    if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textMuted,
+                            maxLines = subtitleMaxLines,
+                            overflow = TextOverflow.Clip
+                        )
+                    }
+                    if (trailing != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = BeamUi.space8),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            trailing()
+                        }
+                    }
+                }
+                when {
+                    trailingIcon != null || onClick != null -> Icon(
+                        imageVector = trailingIcon ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = when {
-                            danger -> palette.danger
-                            isProIcon -> palette.pro
-                            else -> palette.primary
-                        },
+                        tint = palette.textTertiary,
                         modifier = Modifier.size(BeamUi.iconMd)
                     )
                 }
             }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.text,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.textMuted,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (trailing != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = BeamUi.space8),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        trailing()
-                    }
-                }
+            if (!last) {
+                HorizontalDivider(color = palette.borderSoft)
             }
-            when {
-                trailingIcon != null || onClick != null -> Icon(
-                    imageVector = trailingIcon ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = palette.textTertiary,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-            }
-        }
-        if (!last) {
-            HorizontalDivider(color = palette.borderSoft)
         }
     }
 }
@@ -614,12 +675,16 @@ private fun SettingsSmallAction(
         onClick = onClick,
         shape = RoundedCornerShape(BeamRadius.pill),
         color = palette.primary,
-        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            horizontalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
@@ -632,8 +697,8 @@ private fun SettingsSmallAction(
                 style = MaterialTheme.typography.labelLarge,
                 color = palette.onPrimary,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2,
+                overflow = TextOverflow.Clip
             )
         }
     }
@@ -661,8 +726,67 @@ private fun SettingsTrustFooter() {
             style = MaterialTheme.typography.labelSmall,
             color = palette.textTertiary,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Clip
         )
+    }
+}
+
+@Composable
+private fun SettingsTrustFooterLargeText() {
+    val palette = settingsPalette()
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val adaptivePolicy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            fontScale = LocalDensity.current.fontScale
+        )
+        val footerText = stringResource(R.string.privacy_local_only) + " · " + stringResource(R.string.privacy_no_cloud)
+        if (adaptivePolicy.useLargeTextRows) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = BeamUi.space12),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Security,
+                    contentDescription = null,
+                    tint = palette.textTertiary,
+                    modifier = Modifier.size(BeamUi.iconSm)
+                )
+                Text(
+                    text = footerText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textTertiary,
+                    textAlign = TextAlign.Center,
+                    maxLines = adaptivePolicy.supportingMaxLines,
+                    overflow = TextOverflow.Clip
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = BeamUi.space12),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Security,
+                    contentDescription = null,
+                    tint = palette.textTertiary,
+                    modifier = Modifier.size(BeamUi.iconSm)
+                )
+                Spacer(Modifier.width(BeamUi.space8))
+                Text(
+                    text = footerText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textTertiary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Clip
+                )
+            }
+        }
     }
 }
 
@@ -833,44 +957,47 @@ private fun ThemeSelectionSheet(
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.sheetContentSpacing)
-        ) {
-            Text(
-                text = stringResource(R.string.choose_theme),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetVerticalPadding),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.sheetContentSpacing)
             ) {
-                ThemePreviewCard(
-                    mode = ThemeMode.SYSTEM,
-                    selected = currentTheme == ThemeMode.SYSTEM,
-                    title = stringResource(R.string.theme_system),
-                    onClick = { onThemeSelected(ThemeMode.SYSTEM) },
-                    modifier = Modifier.weight(1f)
+                Text(
+                    text = stringResource(R.string.choose_theme),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
                 )
-                ThemePreviewCard(
-                    mode = ThemeMode.LIGHT,
-                    selected = currentTheme == ThemeMode.LIGHT,
-                    title = stringResource(R.string.theme_light),
-                    onClick = { onThemeSelected(ThemeMode.LIGHT) },
-                    modifier = Modifier.weight(1f)
-                )
-                ThemePreviewCard(
-                    mode = ThemeMode.DARK,
-                    selected = currentTheme == ThemeMode.DARK,
-                    title = stringResource(R.string.theme_dark),
-                    onClick = { onThemeSelected(ThemeMode.DARK) },
-                    modifier = Modifier.weight(1f)
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                ) {
+                    ThemePreviewCard(
+                        mode = ThemeMode.SYSTEM,
+                        selected = currentTheme == ThemeMode.SYSTEM,
+                        title = stringResource(R.string.theme_system),
+                        onClick = { onThemeSelected(ThemeMode.SYSTEM) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    ThemePreviewCard(
+                        mode = ThemeMode.LIGHT,
+                        selected = currentTheme == ThemeMode.LIGHT,
+                        title = stringResource(R.string.theme_light),
+                        onClick = { onThemeSelected(ThemeMode.LIGHT) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    ThemePreviewCard(
+                        mode = ThemeMode.DARK,
+                        selected = currentTheme == ThemeMode.DARK,
+                        title = stringResource(R.string.theme_dark),
+                        onClick = { onThemeSelected(ThemeMode.DARK) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Spacer(Modifier.height(BeamUi.space20))
             }
-            Spacer(Modifier.height(BeamUi.space20))
         }
     }
 }
@@ -883,15 +1010,22 @@ private fun ThemePreviewCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // preview-only: this miniature intentionally uses local geometry to render
+    // a stable theme sample, not a reusable app surface.
     val previewBackground = when (mode) {
-        ThemeMode.DARK -> MaterialTheme.colorScheme.inverseSurface
-        ThemeMode.LIGHT -> MaterialTheme.colorScheme.surface
+        ThemeMode.DARK -> BackgroundDark
+        ThemeMode.LIGHT -> BackgroundLight
         ThemeMode.SYSTEM -> MaterialTheme.colorScheme.surfaceVariant
     }
     val previewAccent = when (mode) {
-        ThemeMode.DARK -> MaterialTheme.colorScheme.primary
-        ThemeMode.LIGHT -> MaterialTheme.colorScheme.primary
+        ThemeMode.DARK -> Teal400
+        ThemeMode.LIGHT -> Teal600
         ThemeMode.SYSTEM -> MaterialTheme.colorScheme.secondary
+    }
+    val previewMuted = when (mode) {
+        ThemeMode.DARK -> SurfaceVariantDark
+        ThemeMode.LIGHT -> OnSurfaceVariantLight.copy(alpha = 0.35f)
+        ThemeMode.SYSTEM -> MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
     }
 
     Card(
@@ -946,7 +1080,7 @@ private fun ThemePreviewCard(
                         Surface(
                             modifier = Modifier.size(width = 30.dp, height = 7.dp),
                             shape = RoundedCornerShape(99.dp),
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                            color = previewMuted
                         ) {}
                     }
                 }
@@ -962,6 +1096,7 @@ private fun ThemePreviewCard(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
+                    overflow = TextOverflow.Clip,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )

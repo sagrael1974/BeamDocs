@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
@@ -40,14 +42,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
@@ -56,7 +59,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun HomeDocumentRow(
     document: DocumentUiModel,
@@ -65,21 +68,29 @@ internal fun HomeDocumentRow(
     onLongClick: () -> Unit,
     onAction: (DocumentsAction) -> Unit
 ) {
+    val policy = BeamUi.adaptivePolicyFor(
+        width = androidx.compose.ui.unit.Dp.Unspecified,
+        fontScale = LocalDensity.current.fontScale
+    )
+    val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space4
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 76.dp)
+            .heightIn(min = if (policy.useLargeTextRows) BeamUi.largeTextRowMinHeight else BeamUi.documentRowMinHeight)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = BeamUi.space12, vertical = BeamUi.space12),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
         BeamThumbnail(
             thumbnailUri = document.thumbnailUri,
-            size = BeamUi.buttonHeight,
+            size = thumbnailSize,
             hasSignature = document.isSignedCopy
         )
         Spacer(Modifier.width(BeamUi.space12))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(rowSpacing)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PdfBadge()
                 Spacer(Modifier.width(BeamUi.space8))
@@ -88,12 +99,11 @@ internal fun HomeDocumentRow(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    maxLines = if (policy.useLargeTextRows) 2 else 1,
+                    overflow = TextOverflow.Clip,
                     modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(Modifier.height(BeamUi.space4))
             val ocrStatusText = ocrStatusLabelRes(document.ocrStatus)?.let { stringResource(it) }
             Text(
                 text = listOfNotNull(
@@ -102,13 +112,12 @@ internal fun HomeDocumentRow(
                 ).joinToString(" - "),
                 style = BeamType.cardMeta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = if (policy.useLargeTextRows) 2 else 1,
+                overflow = TextOverflow.Clip
             )
-            Spacer(Modifier.height(BeamUi.space4))
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
                 DocumentInfoPill(
                     text = document.folderName ?: stringResource(R.string.unfiled_documents),
@@ -138,14 +147,15 @@ private fun DocumentInfoPill(
     text: String,
     leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
+    val palette = BeamColors.current
     Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.28f),
+        color = palette.documentPillContainer,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         shape = RoundedCornerShape(BeamRadius.pill),
-        border = BorderStroke(0.5.dp, BeamSurface.borderSubtle)
+        border = BorderStroke(BeamUi.borderHairline, palette.documentPillBorder)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (leadingIcon != null) {
@@ -160,8 +170,8 @@ private fun DocumentInfoPill(
             Text(
                 text = text,
                 style = BeamType.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2,
+                overflow = TextOverflow.Clip
             )
         }
     }
@@ -220,7 +230,11 @@ internal fun HomeDocumentMenu(
                         )
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(vertical = BeamUi.space4), thickness = 0.5.dp, color = BeamSurface.borderSubtle)
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = BeamUi.space4),
+                    thickness = BeamUi.borderHairline,
+                    color = BeamSurface.borderSubtle
+                )
             }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_share)) },
@@ -244,16 +258,17 @@ internal fun HomeDocumentMenu(
 
 @Composable
 internal fun PdfBadge() {
+    val palette = BeamColors.current
     Text(
         text = "PDF",
         modifier = Modifier
             .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
+                width = BeamUi.borderThin,
+                color = palette.compactBadgeBorder,
                 shape = RoundedCornerShape(BeamRadius.xs)
             )
-            .padding(horizontal = BeamUi.space4, vertical = 1.dp),
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.86f),
+            .padding(horizontal = BeamUi.space4, vertical = BeamUi.compactBadgePaddingVertical),
+        color = palette.compactBadgeContent,
         style = BeamType.caption,
         fontWeight = FontWeight.Bold
     )

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,10 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -104,90 +105,127 @@ internal fun SmartHintRow(
         else -> suggestionDetailText
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = palette.primaryCont,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = androidx.compose.foundation.BorderStroke(1.dp, palette.primary.copy(alpha = 0.2f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val policy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            fontScale = LocalDensity.current.fontScale
+        )
+        val stackAction = policy.useStackedActionCta
+        val cardPadding = if (policy.useLargeTextRows) BeamUi.smartCardLargeTextPadding else BeamUi.space12
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = palette.primaryCont,
+            shape = RoundedCornerShape(BeamRadius.lg),
+            border = androidx.compose.foundation.BorderStroke(BeamUi.borderThin, palette.smartSuggestionBorder)
         ) {
-            Surface(
-                color = palette.primary,
-                shape = RoundedCornerShape(BeamRadius.sm),
-                modifier = Modifier.size(BeamUi.space32)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = null,
-                        tint = palette.onPrimary,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
-                }
-            }
-
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                modifier = Modifier.padding(cardPadding),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                Text(
-                    text = headerText,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = titleValue,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.text,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = if (ocrInProgress) 2 else 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = detailText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (primaryActionLabel != null && primaryAction != null) {
-                Surface(
-                    onClick = primaryAction,
-                    color = palette.primary,
-                    shape = RoundedCornerShape(BeamRadius.pill),
-                    modifier = Modifier.heightIn(min = BeamUi.space32)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                    Surface(
+                        color = palette.primary,
+                        shape = RoundedCornerShape(BeamRadius.sm),
+                        modifier = Modifier.size(BeamUi.smartIconContainer)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = palette.onPrimary,
-                            modifier = Modifier.size(BeamUi.iconSm)
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = palette.onPrimary,
+                                modifier = Modifier.size(BeamUi.iconSm)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                    ) {
+                        Text(
+                            text = headerText,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.text,
+                            maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
+                            overflow = TextOverflow.Clip
                         )
                         Text(
-                            text = primaryActionLabel,
+                            text = titleValue,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.text,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = if (ocrInProgress) policy.supportingMaxLines else policy.titleMaxLines,
+                            overflow = TextOverflow.Clip
+                        )
+                        Text(
+                            text = detailText,
                             style = MaterialTheme.typography.labelSmall,
-                            color = palette.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = palette.textMuted,
+                            maxLines = policy.supportingMaxLines,
+                            overflow = TextOverflow.Clip
+                        )
+                    }
+
+                    if (!stackAction && primaryActionLabel != null && primaryAction != null) {
+                        SmartHintAction(
+                            label = primaryActionLabel,
+                            onClick = primaryAction,
+                            fillWidth = false
                         )
                     }
                 }
+
+                if (stackAction && primaryActionLabel != null && primaryAction != null) {
+                    SmartHintAction(
+                        label = primaryActionLabel,
+                        onClick = primaryAction,
+                        fillWidth = true
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun SmartHintAction(
+    label: String,
+    onClick: () -> Unit,
+    fillWidth: Boolean
+) {
+    val palette = postScanPalette()
+    Surface(
+        onClick = onClick,
+        color = palette.primary,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        modifier = Modifier
+            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+            .heightIn(min = BeamUi.minTouchTarget)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = palette.onPrimary,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.onPrimary,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Clip
+            )
         }
     }
 }

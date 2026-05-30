@@ -21,7 +21,8 @@ internal data class SettingsPalette(
     val proCont: Color,
     val onPro: Color,
     val danger: Color,
-    val dangerCont: Color
+    val dangerCont: Color,
+    val proBorder: Color
 )
 
 @Composable
@@ -42,6 +43,7 @@ internal fun settingsPalette(): SettingsPalette {
         proCont = beam.premiumCont,
         onPro = beam.onPremium,
         danger = beam.danger,
-        dangerCont = beam.dangerCont
+        dangerCont = beam.dangerCont,
+        proBorder = beam.premiumBorder
     )
 }

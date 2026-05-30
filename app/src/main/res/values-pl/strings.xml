@@ -437,7 +437,7 @@
     <string name="cd_add_document">Dodaj dokument</string>
     <string name="add_document_title">Dodaj dokument</string>
     <string name="settings_my_signature">Mój podpis</string>
-    <string name="settings_my_signature_desc">Dodaj podpis raz i używaj go przy podpisywaniu PDF-ów.</string>
+    <string name="settings_my_signature_desc">Zapisz podpis lokalnie do PDF-ów.</string>
     <string name="settings_signature_saved_local">Zapisany podpis</string>
     <string name="premium_status_saved_locally">Zapisany lokalnie na tym urządzeniu</string>
     <string name="settings_delete_signature">Usuń podpis</string>

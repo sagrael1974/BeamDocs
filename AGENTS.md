@@ -23,11 +23,14 @@ QA notes when Notion is available. Keep the roadmap as a compact, versioned
 baseline for agents and code-adjacent decisions, not as the main kanban.
 After any meaningful code, design, planning, QA, or product decision change,
 update the relevant Notion kanban card before considering the work complete. If
-no card exists, create one or ask Rafael where it should live.
+no card exists, create one or ask Rafael where it should live. If Notion is
+unavailable, mention this explicitly in the final response and state what should
+be updated later.
 `BeamDocs_App_Flow.md` contains the current app navigation and workflow map.
 
 Current design reference:
 - Rafael provided `scanner (1).zip` as the local v3 mockup/design-canvas pack.
+  Check the workspace and local Downloads folder when the design pack is needed.
   Do not commit this archive. Use it as a visual reference when present,
   especially `v3/scan-review-redesign.jsx`, `v3/settings-redesign.jsx`,
   `v3/doc-detail-redesign.jsx`, and `v3/home-redesign.jsx`.
@@ -39,8 +42,13 @@ Current design reference:
 
 - Continue project discussion with the user in Polish unless they explicitly ask for another language.
 - The user may test the app in German; do not assume German UI text means the conversation language should change.
+- Keep code, commit messages, identifiers, comments and app-facing strings in the project's established language conventions.
 - Prefer small, focused Android/Compose changes that match the existing code style.
 - Do not tie app behavior to localized UI strings. Use stable keys and IDs for data/model decisions.
+- Treat "meaningful change" as a change that affects product behavior, UI/UX,
+  architecture, QA expectations, planning, or user-visible decisions. Tiny typo
+  fixes, mechanical formatting, local comments, or purely incidental cleanup do
+  not require a Notion update unless they are part of a tracked task.
 - After meaningful Android changes, run:
 
 ```powershell
@@ -53,24 +61,15 @@ When logic changes or tests are affected, also run:
 $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME; .\gradlew.bat :app:testDebugUnitTest --console=plain
 ```
 
-## Multi-Agent Support
-
-When a task is broad, risky, or benefits from parallel specialist review
-such as security, architecture, UI/UX, QA, performance, product analysis, local
-AI/OCR quality, release readiness, or large refactors, proactively use available
-multi-agent/sub-agent tools to split the work into focused reviews or
-implementation checks.
-
-Do not spawn agents for small, obvious, single-file tasks where it would add
-overhead. The main agent remains responsible for final judgment, synthesis,
-implementation decisions and verification.
-
-When using sub-agents, summarize their roles and conclusions clearly for Rafael.
-
 ## UI Consistency
 
 When adding or redesigning screens, prefer shared `BeamUi` tokens before adding
 local `dp` values.
+
+Do not perform repo-wide visual refactors. Every change must be tied to an
+audit matrix row, a source-of-truth token, or a shared component adoption. If a
+local exception remains, mark it explicitly as temporary-screen-specific with a
+reason.
 
 Use the existing baseline for:
 - screen padding

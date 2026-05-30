@@ -70,6 +70,7 @@ fun BeamQuickActions(
                 actions.forEach { action ->
                     BeamQuickActionListButton(
                         action = action,
+                        policy = policy,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -98,6 +99,7 @@ fun BeamQuickActions(
 @Composable
 private fun BeamQuickActionListButton(
     action: BeamQuickAction,
+    policy: BeamUi.AdaptivePolicy,
     modifier: Modifier = Modifier
 ) {
     BeamQuickActionSurface(
@@ -120,8 +122,8 @@ private fun BeamQuickActionListButton(
                 text = action.label,
                 style = BeamType.actionLabel,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                maxLines = if (policy.allowFunctionalTextWrap) 3 else 2,
+                overflow = TextOverflow.Clip
             )
         }
     }
@@ -153,12 +155,13 @@ private fun BeamQuickActionTile(
                 style = BeamType.actionLabel,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Clip,
                 textAlign = TextAlign.Center
             )
         }
     }
 }
+
 
 @Composable
 private fun BeamQuickActionSurface(
