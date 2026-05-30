@@ -206,6 +206,104 @@ class DocumentEntityExtractor @Inject constructor() {
             "listopada" to 11,
             "grudnia" to 12
         )
+        const val LANGUAGE_TIE_MARGIN = 1.5f
+        val LANGUAGE_KEYWORDS = mapOf(
+            "pl" to listOf(
+                LanguageKeyword("faktura", 4f),
+                LanguageKeyword("polisa", 4f),
+                LanguageKeyword("ubezpieczenie", 4f),
+                LanguageKeyword("urzad skarbowy", 5f),
+                LanguageKeyword("do zaplaty", 3f),
+                LanguageKeyword("data wystawienia", 3f),
+                LanguageKeyword("paragon", 4f),
+                LanguageKeyword("pelnomocnictwo", 4f),
+                LanguageKeyword("nieruchomosci", 2f),
+                LanguageKeyword("oplata", 3f),
+                LanguageKeyword("oplat", 3f),
+                LanguageKeyword("mieszkani", 3f),
+                LanguageKeyword("umowa", 4f),
+                LanguageKeyword("samochod", 4f),
+                LanguageKeyword("serwis samochodowy", 5f),
+                LanguageKeyword("pacjent", 3f),
+                LanguageKeyword("lekarz", 3f),
+                LanguageKeyword("karta wizyty", 5f),
+                LanguageKeyword("praca", 2f),
+                LanguageKeyword("zatrudnienie", 4f),
+                LanguageKeyword("pracodawca", 3f)
+            ),
+            "de" to listOf(
+                LanguageKeyword("rechnung", 4f),
+                LanguageKeyword("versicherung", 4f),
+                LanguageKeyword("finanzamt", 5f),
+                LanguageKeyword("steuerbescheid", 5f),
+                LanguageKeyword("kontoauszug", 4f),
+                LanguageKeyword("umsatzdetails", 4f),
+                LanguageKeyword("kundennummer", 2f),
+                LanguageKeyword("gesamtbetrag", 2f)
+            ),
+            "en" to listOf(
+                LanguageKeyword("invoice", 4f),
+                LanguageKeyword("insurance", 4f),
+                LanguageKeyword("tax office", 5f),
+                LanguageKeyword("account statement", 5f),
+                LanguageKeyword("receipt", 4f),
+                LanguageKeyword("date issued", 3f),
+                LanguageKeyword("total due", 3f),
+                LanguageKeyword("policy", 2f)
+            ),
+            "fr" to listOf(
+                LanguageKeyword("facture", 5f),
+                LanguageKeyword("centre des impots", 6f),
+                LanguageKeyword("assurance", 4f),
+                LanguageKeyword("releve de compte", 5f),
+                LanguageKeyword("montant tva", 3f),
+                LanguageKeyword("ticket de caisse", 5f),
+                LanguageKeyword("date d'emission", 3f)
+            ),
+            "es" to listOf(
+                LanguageKeyword("factura", 5f),
+                LanguageKeyword("hacienda", 6f),
+                LanguageKeyword("seguro", 4f),
+                LanguageKeyword("extracto bancario", 5f),
+                LanguageKeyword("importe total", 3f),
+                LanguageKeyword("recibo", 4f),
+                LanguageKeyword("fecha de emision", 3f)
+            ),
+            "it" to listOf(
+                LanguageKeyword("fattura", 5f),
+                LanguageKeyword("agenzia entrate", 6f),
+                LanguageKeyword("assicurazione", 4f),
+                LanguageKeyword("estratto conto", 5f),
+                LanguageKeyword("partita iva", 4f),
+                LanguageKeyword("ricevuta", 4f),
+                LanguageKeyword("data emissione", 3f)
+            ),
+            "pt" to listOf(
+                LanguageKeyword("fatura", 5f),
+                LanguageKeyword("autoridade tributaria", 6f),
+                LanguageKeyword("seguro", 3f),
+                LanguageKeyword("extrato bancario", 5f),
+                LanguageKeyword("contribuinte", 4f),
+                LanguageKeyword("recibo", 3f),
+                LanguageKeyword("data de emissao", 3f)
+            ),
+            "nl" to listOf(
+                LanguageKeyword("factuur", 5f),
+                LanguageKeyword("belastingdienst", 6f),
+                LanguageKeyword("verzekering", 4f),
+                LanguageKeyword("rekeningafschrift", 5f),
+                LanguageKeyword("btw", 3f),
+                LanguageKeyword("kassabon", 5f),
+                LanguageKeyword("uitgiftedatum", 3f)
+            )
+        )
+    }
+
+    private data class LanguageKeyword(
+        val pattern: String,
+        val weight: Float
+    ) {
+        fun score(text: String): Float = if (text.contains(pattern)) weight else 0f
     }
 
     private data class DateCandidate(
@@ -260,31 +358,17 @@ class DocumentEntityExtractor @Inject constructor() {
     }
 
     private fun inferDocumentLanguage(text: String): String? {
-        val polishScore = listOf(
-            "faktura", "polisa", "ubezpieczenie", "ubezpieczajacy", "oplata", "oplat",
-            "mieszkani", "zarzad", "administracja", "poczta polska", "urzad skarbowy",
-            "umowa", "pelnomocnictwo", "wezwanie", "wspolnota", "nieruchomosci",
-            "do zaplaty", "data wystawienia", "pacjent", "lekarz", "karta wizyty",
-            "sklep", "sprzedawca", "paragon", "serwis samochodowy", "samochod"
-        ).count { text.contains(it) }
-        val germanScore = listOf(
-            "rechnung", "versicher", "steuer", "finanzamt", "vertrag", "umsatzdetails",
-            "betrag", "datum", "kundennummer", "gesamt"
-        ).count { text.contains(it) }
-        val englishScore = listOf(
-            "invoice", "insurance", "tax", "contract", "statement", "receipt",
-            "amount", "date issued", "total due", "self certification", "policy"
-        ).count { text.contains(it) }
+        val scores = LANGUAGE_KEYWORDS
+            .mapValues { (_, keywords) -> keywords.sumOf { it.score(text).toDouble() }.toFloat() }
+            .filterValues { it > 0f }
+            .toList()
+            .sortedByDescending { it.second }
 
-        return maxOf(polishScore, germanScore, englishScore)
-            .takeIf { it > 0 }
-            ?.let { topScore ->
-                when (topScore) {
-                    polishScore -> "pl"
-                    germanScore -> "de"
-                    else -> "en"
-                }
-            }
+        val best = scores.firstOrNull() ?: return null
+        val second = scores.getOrNull(1)
+        if (second != null && best.second - second.second < LANGUAGE_TIE_MARGIN) return null
+
+        return best.first
     }
 
     private fun extractIssuer(text: OcrDocumentText): String? {
@@ -371,9 +455,13 @@ class DocumentEntityExtractor @Inject constructor() {
 
         val noise = listOf(
             "faktura", "invoice", "rechnung", "receipt", "paragon", "quittung", "beleg",
+            "facture", "factura", "fattura", "fatura", "factuur", "ticket de caisse",
+            "recibo", "ricevuta", "kassabon", "bonnetje",
             "total", "suma", "razem", "summe", "gesamt", "betrag", "amount", "zu zahlen", "date", "datum", "data",
+            "importe", "montant", "totale", "totaal", "btw", "tva",
             "customer", "kunde", "client", "nip", "tax id", "iban", "bic", "konto", "phone", "email", "www.",
             "versicherung", "ubezpieczenie", "polisa", "insurance", "policy", "vertrag", "contract",
+            "assurance", "seguro", "assicurazione", "verzekering",
             "zawiad", "zaliczki", "zaliczka", "obowiazuja", "miesieczny wymiar",
             "wymiar oplat", "od dnia", "do zaplaty", "slownie", "fundusz remontowy",
             "zimna woda", "ciepla woda", "koszty", "wywoz", "oswietlenie", "pozar",

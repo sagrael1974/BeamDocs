@@ -44,6 +44,11 @@ class DocumentNameGenerator @Inject constructor() {
 
     private fun getTypeName(type: DocumentType, language: String?): String = when (language) {
         "pl" -> getPolishTypeName(type)
+        "fr" -> getFrenchTypeName(type)
+        "es" -> getSpanishTypeName(type)
+        "it" -> getItalianTypeName(type)
+        "pt" -> getPortugueseTypeName(type)
+        "nl" -> getDutchTypeName(type)
         else -> getEnglishTypeName(type)
     }
 
@@ -76,6 +81,86 @@ class DocumentNameGenerator @Inject constructor() {
         DocumentType.WORK -> "Work"
         DocumentType.HOUSING_FEES -> "Housing Fees"
         DocumentType.NOTE -> "Note"
+        DocumentType.OTHER -> "Document"
+    }
+
+    private fun getFrenchTypeName(type: DocumentType): String = when (type) {
+        DocumentType.INVOICE -> "Facture"
+        DocumentType.RECEIPT -> "Ticket"
+        DocumentType.CONTRACT -> "Contrat"
+        DocumentType.TAX -> "Impot"
+        DocumentType.INSURANCE -> "Assurance"
+        DocumentType.OFFICIAL_LETTER -> "Lettre"
+        DocumentType.MEDICAL -> "Medical"
+        DocumentType.BANK -> "Banque"
+        DocumentType.CAR -> "Auto"
+        DocumentType.WORK -> "Travail"
+        DocumentType.HOUSING_FEES -> "Charges logement"
+        DocumentType.NOTE -> "Note"
+        DocumentType.OTHER -> "Document"
+    }
+
+    private fun getSpanishTypeName(type: DocumentType): String = when (type) {
+        DocumentType.INVOICE -> "Factura"
+        DocumentType.RECEIPT -> "Recibo"
+        DocumentType.CONTRACT -> "Contrato"
+        DocumentType.TAX -> "Impuesto"
+        DocumentType.INSURANCE -> "Seguro"
+        DocumentType.OFFICIAL_LETTER -> "Carta"
+        DocumentType.MEDICAL -> "Medico"
+        DocumentType.BANK -> "Banco"
+        DocumentType.CAR -> "Auto"
+        DocumentType.WORK -> "Trabajo"
+        DocumentType.HOUSING_FEES -> "Gastos vivienda"
+        DocumentType.NOTE -> "Nota"
+        DocumentType.OTHER -> "Documento"
+    }
+
+    private fun getItalianTypeName(type: DocumentType): String = when (type) {
+        DocumentType.INVOICE -> "Fattura"
+        DocumentType.RECEIPT -> "Ricevuta"
+        DocumentType.CONTRACT -> "Contratto"
+        DocumentType.TAX -> "Imposta"
+        DocumentType.INSURANCE -> "Assicurazione"
+        DocumentType.OFFICIAL_LETTER -> "Lettera"
+        DocumentType.MEDICAL -> "Medico"
+        DocumentType.BANK -> "Banca"
+        DocumentType.CAR -> "Auto"
+        DocumentType.WORK -> "Lavoro"
+        DocumentType.HOUSING_FEES -> "Spese casa"
+        DocumentType.NOTE -> "Nota"
+        DocumentType.OTHER -> "Documento"
+    }
+
+    private fun getPortugueseTypeName(type: DocumentType): String = when (type) {
+        DocumentType.INVOICE -> "Fatura"
+        DocumentType.RECEIPT -> "Recibo"
+        DocumentType.CONTRACT -> "Contrato"
+        DocumentType.TAX -> "Imposto"
+        DocumentType.INSURANCE -> "Seguro"
+        DocumentType.OFFICIAL_LETTER -> "Carta"
+        DocumentType.MEDICAL -> "Medico"
+        DocumentType.BANK -> "Banco"
+        DocumentType.CAR -> "Auto"
+        DocumentType.WORK -> "Trabalho"
+        DocumentType.HOUSING_FEES -> "Despesas habitacao"
+        DocumentType.NOTE -> "Nota"
+        DocumentType.OTHER -> "Documento"
+    }
+
+    private fun getDutchTypeName(type: DocumentType): String = when (type) {
+        DocumentType.INVOICE -> "Factuur"
+        DocumentType.RECEIPT -> "Kassabon"
+        DocumentType.CONTRACT -> "Contract"
+        DocumentType.TAX -> "Belasting"
+        DocumentType.INSURANCE -> "Verzekering"
+        DocumentType.OFFICIAL_LETTER -> "Brief"
+        DocumentType.MEDICAL -> "Medisch"
+        DocumentType.BANK -> "Bank"
+        DocumentType.CAR -> "Auto"
+        DocumentType.WORK -> "Werk"
+        DocumentType.HOUSING_FEES -> "Woonkosten"
+        DocumentType.NOTE -> "Notitie"
         DocumentType.OTHER -> "Document"
     }
 

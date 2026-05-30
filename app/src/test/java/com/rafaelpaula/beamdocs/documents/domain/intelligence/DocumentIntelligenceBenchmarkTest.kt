@@ -74,6 +74,7 @@ class DocumentIntelligenceBenchmarkTest {
         val modelAgreement: ModelAgreement,
         val expectedCategory: String,
         val actualCategory: String,
+        val suggestedName: String,
         val confidence: Float,
         val confidenceBand: ConfidenceBand,
         val missingNameIncludes: List<String>,
@@ -124,6 +125,7 @@ class DocumentIntelligenceBenchmarkTest {
                     modelAgreement = ModelAgreement.from(result.documentType, modelSignal),
                     expectedCategory = case.expectedCategoryKey,
                     actualCategory = result.documentType.categoryKey,
+                    suggestedName = result.suggestedName,
                     confidence = result.confidence.overall,
                     confidenceBand = ConfidenceBand.from(result.confidence.overall),
                     missingNameIncludes = case.nameMustContain.filterNot { part ->
@@ -200,6 +202,8 @@ class DocumentIntelligenceBenchmarkTest {
         val confidentFailures: List<String>,
         val modelDisagreements: List<String>,
         val missingEntityCoverage: List<String>,
+        val missingLanguageTypeCoverage: List<String>,
+        val otherSilentFailures: List<String>,
         val p95LatencyMillis: Double
     ) {
         val passed: Boolean =
@@ -207,20 +211,26 @@ class DocumentIntelligenceBenchmarkTest {
                 languageCounts.getOrDefault("pl", 0) >= MIN_CASES_PER_LANGUAGE &&
                 languageCounts.getOrDefault("de", 0) >= MIN_CASES_PER_LANGUAGE &&
                 languageCounts.getOrDefault("en", 0) >= MIN_CASES_PER_LANGUAGE &&
+                NEW_LANGUAGE_CODES.all { languageCounts.getOrDefault(it, 0) >= MIN_NEW_LANGUAGE_CASES } &&
                 degradedCount >= MIN_DEGRADED_CASES &&
                 otherFalseVisible.isEmpty() &&
                 confidentFailures.isEmpty() &&
                 missingEntityCoverage.isEmpty() &&
+                missingLanguageTypeCoverage.isEmpty() &&
+                otherSilentFailures.isEmpty() &&
                 p95LatencyMillis <= MAX_P95_LATENCY_MILLIS
 
         fun summary(): String =
             "fixtures=$fixtureCount/$MIN_FIXTURE_COUNT " +
-                "languages=$languageCounts minPerLanguage=$MIN_CASES_PER_LANGUAGE " +
+                "languages=$languageCounts minBaseLanguage=$MIN_CASES_PER_LANGUAGE " +
+                "minNewLanguage=$MIN_NEW_LANGUAGE_CASES " +
                 "degraded=$degradedCount/$MIN_DEGRADED_CASES " +
                 "p95LatencyMs=${"%.2f".format(p95LatencyMillis)}/$MAX_P95_LATENCY_MILLIS " +
                 "otherFalseVisible=$otherFalseVisible " +
                 "confidentFailures=$confidentFailures " +
                 "missingEntityCoverage=$missingEntityCoverage " +
+                "missingLanguageTypeCoverage=$missingLanguageTypeCoverage " +
+                "otherSilentFailures=$otherSilentFailures " +
                 "modelDisagreements=$modelDisagreements"
 
         fun failureSummary(): String = "Benchmark quality gates failed: ${summary()}"
@@ -243,8 +253,29 @@ class DocumentIntelligenceBenchmarkTest {
                     missingEntityCoverage = rows
                         .filter { it.missingRequiredEntities.isNotEmpty() }
                         .map { "${it.caseId}:${it.missingRequiredEntities}" },
+                    missingLanguageTypeCoverage = missingLanguageTypeCoverage(rows),
+                    otherSilentFailures = rows
+                        .filter { it.expectedType == DocumentType.OTHER }
+                        .filterNot { it.isSilentOther() }
+                        .map {
+                            "${it.caseId}:confidence=${"%.2f".format(it.confidence)}, name=${it.suggestedName}, " +
+                                "entityEvidence=${it.entityEvidence.selectedEvidenceCount}"
+                        },
                     p95LatencyMillis = LatencyStats.from(rows).p95Millis
                 )
+
+            private fun missingLanguageTypeCoverage(rows: List<BenchmarkRow>): List<String> {
+                val passedByLanguage = rows
+                    .filter { it.passed }
+                    .groupBy { it.language }
+                return NEW_LANGUAGE_CODES.flatMap { language ->
+                    REQUIRED_NEW_LANGUAGE_TYPES
+                        .filterNot { requiredType ->
+                            passedByLanguage[language].orEmpty().any { it.expectedType == requiredType }
+                        }
+                        .map { missingType -> "$language:$missingType" }
+                }
+            }
         }
     }
 
@@ -356,8 +387,45 @@ class DocumentIntelligenceBenchmarkTest {
     private companion object {
         private const val MIN_FIXTURE_COUNT = 25
         private const val MIN_CASES_PER_LANGUAGE = 5
+        private const val MIN_NEW_LANGUAGE_CASES = 6
         private const val MIN_DEGRADED_CASES = 3
         private const val MAX_P95_LATENCY_MILLIS = 25.0
+        private val NEW_LANGUAGE_CODES = setOf("fr", "es", "it", "pt", "nl")
+        private val REQUIRED_NEW_LANGUAGE_TYPES = setOf(
+            DocumentType.INVOICE,
+            DocumentType.RECEIPT,
+            DocumentType.BANK,
+            DocumentType.TAX,
+            DocumentType.INSURANCE,
+            DocumentType.OTHER
+        )
+        private val OTHER_TYPE_NAME_FRAGMENTS = listOf(
+            "invoice",
+            "receipt",
+            "bank",
+            "tax",
+            "insurance",
+            "facture",
+            "ticket",
+            "banque",
+            "impot",
+            "assurance",
+            "factura",
+            "recibo",
+            "banco",
+            "impuesto",
+            "seguro",
+            "fattura",
+            "ricevuta",
+            "banca",
+            "imposta",
+            "assicurazione",
+            "fatura",
+            "factuur",
+            "kassabon",
+            "belasting",
+            "verzekering"
+        )
 
         private fun nanosToMillis(nanos: Long): Double = nanos / 1_000_000.0
 
@@ -391,5 +459,12 @@ class DocumentIntelligenceBenchmarkTest {
             val maxOk = maxConfidence?.let { confidence <= it } ?: true
             return minOk && maxOk
         }
+
+        fun BenchmarkRow.isSilentOther(): Boolean =
+            confidenceBand == ConfidenceBand.LOW &&
+                entityEvidence.selectedEvidenceCount == 0 &&
+                OTHER_TYPE_NAME_FRAGMENTS.none { fragment ->
+                    normalizeForMatch(suggestedName).contains(fragment)
+                }
     }
 }

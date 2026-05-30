@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-05-28
+Last updated: 2026-05-30
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -233,15 +233,19 @@ Current Smart/OCR baseline:
   viewer-only helper.
 - ML Kit blocks/lines are preserved through extraction into `OcrDocumentText`.
 - Benchmark fixtures cover PL/DE/EN real and synthetic cases, including table-
-  heavy documents and degraded monitor scans.
-- Current approved benchmark set has 41 fixtures.
+  heavy documents and degraded monitor scans. The P1 multilingual closure also
+  adds synthetic FR/ES/IT/PT/NL smoke coverage for invoice, receipt, bank, tax,
+  insurance and silent OTHER negatives.
+- Current approved benchmark set has 71 fixtures, with `DocumentIntelligence`
+  gates requiring FR/ES/IT/PT/NL coverage, silent OTHER behavior and p95 <= 25
+  ms.
 
 Naming policy:
 - Suggested names should avoid raw noisy OCR titles, table rows and personal
   data dates.
 - Document language is independent from app UI locale.
-- Polish documents should use Polish type labels in generated names, e.g.
-  `Faktura`, `Ubezpieczenie`, `Oplaty mieszkaniowe`, without relying on UI
+- Generated type labels follow detected document language when confident
+  enough, with EN fallback for unknown language. This is independent from UI
   locale strings.
 - The generator filters known OCR fragments such as `erred`/`ered` and `seria`
   when they are not meaningful document numbers.

@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-05-28
+Last updated: 2026-05-30
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -232,6 +232,13 @@ project context; use this file as the practical sequencing guide.
     the label `seria` as a document number; date ranking scores multiple dates
     in one OCR line so `wezwanie ... data` beats later cash-receipt dates and
     insurance periods keep the start date.
+  - Multilingual OCR P1 closure is implemented and closed in Notion:
+    synthetic FR/ES/IT/PT/NL fixture coverage now adds invoice, receipt, bank,
+    tax, insurance and silent OTHER negatives for each new language. The
+    benchmark gates require each new language to cover all six expected types,
+    keep OTHER below visible Smart suggestion, and keep p95 <= 25 ms. Current
+    baseline: 71/71 approved fixtures passing with by_language={de=9, en=11,
+    es=6, fr=6, it=6, nl=6, pl=21, pt=6}.
   - Follow-up: harden QA exporter redaction. The current report redacts some
     long uppercase/address fragments as `REDACTED_IBAN`; app-side entity
     detection is stricter, but QA artifacts should align with it.
