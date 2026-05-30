@@ -304,6 +304,10 @@ Engineering rules:
 - Prefer structured APIs/parsers over ad hoc string manipulation.
 - Do not create product behavior from localized strings.
 - Keep comments sparse and useful.
+- Document read paths should stay side-effect free. `getDocuments()`,
+  `getDocument()` and `getDocumentFlow()` must not regenerate thumbnails or
+  write to Room. Thumbnail self-healing lives in the explicit
+  `RepairDocumentThumbnailsUseCase` maintenance path.
 
 ## Verification Commands
 
@@ -383,7 +387,6 @@ Important P1 follow-ups:
 - Encrypted-at-rest decision.
 - OCR scheduling boundary hardening.
 - Flow-based document observation.
-- Remove thumbnail side effects from read paths.
 - Split remaining oversized Compose screens.
 - Shared token reconciliation.
 - Instrumented smoke tests.
