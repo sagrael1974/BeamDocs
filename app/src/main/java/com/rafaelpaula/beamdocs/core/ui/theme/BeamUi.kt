@@ -340,6 +340,15 @@ object BeamUi {
     val settingsProIconContainer = 48.dp
     val settingsProIconRadius = 14.dp
     val settingsProCtaMinHeight = 40.dp
+    val smartHintCompactPaddingHorizontal = 10.dp
+    val smartHintCompactPaddingVertical = 6.dp
+    val smartHintCompactIconSize = 18.dp
+    val smartHintCompactActionMinHeight = 28.dp
+    val signaturePreviewWidth = 100.dp
+    val signaturePreviewHeight = 64.dp
+    val signaturePreviewPadding = 8.dp
+    val signatureActionIconSize = 18.dp
+    val signatureContentSpacing = 6.dp
 
     // Legacy variables that might still be used temporarily during refactor
     val iconSm = 16.dp
@@ -368,6 +377,14 @@ object BeamUi {
     val stickyBottomLargeTextPadding = 64.dp
     val documentRowLargeTextSpacing = 12.dp
     val settingsThemePreviewMinHeight = 116.dp
+    val settingsThemePreviewHeight = 54.dp
+    val settingsThemePreviewPadding = 8.dp
+    val settingsThemePreviewItemSpacing = 6.dp
+    val settingsThemePreviewLineSpacing = 5.dp
+    val settingsThemePreviewDotSize = 18.dp
+    val settingsThemePreviewLineHeight = 7.dp
+    val settingsThemePreviewLineWidthShort = 30.dp
+    val settingsThemePreviewLineWidthLong = 44.dp
     val fabPadding = 16.dp
     val fabMaxWidth = 320.dp
     val fabElevation = 3.dp

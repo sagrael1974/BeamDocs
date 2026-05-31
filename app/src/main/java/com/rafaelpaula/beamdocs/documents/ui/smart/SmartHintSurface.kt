@@ -23,7 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
 fun SmartHintSurface(
@@ -33,30 +35,34 @@ fun SmartHintSurface(
     onAction: (() -> Unit)?,
     icon: ImageVector = Icons.Default.AutoAwesome
 ) {
+    val palette = BeamColors.current
     Surface(
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
-        shape = RoundedCornerShape(12.dp),
+        color = palette.primary.copy(alpha = 0.06f),
+        shape = RoundedCornerShape(BeamRadius.md),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(
+                    horizontal = BeamUi.smartHintCompactPaddingHorizontal,
+                    vertical = BeamUi.smartHintCompactPaddingVertical
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
+                tint = palette.primary,
+                modifier = Modifier.size(BeamUi.smartHintCompactIconSize)
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(BeamUi.smartHintCompactPaddingHorizontal))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = primaryText,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = palette.text,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -64,18 +70,21 @@ fun SmartHintSurface(
                     Text(
                         text = secondaryText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = palette.textMuted,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
             if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(BeamUi.smartHintCompactPaddingVertical))
                 TextButton(
                     onClick = onAction,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.heightIn(min = 28.dp)
+                    contentPadding = PaddingValues(
+                        horizontal = BeamUi.space8,
+                        vertical = BeamUi.space4
+                    ),
+                    modifier = Modifier.heightIn(min = BeamUi.smartHintCompactActionMinHeight)
                 ) {
                     Text(actionLabel, style = MaterialTheme.typography.labelMedium)
                 }

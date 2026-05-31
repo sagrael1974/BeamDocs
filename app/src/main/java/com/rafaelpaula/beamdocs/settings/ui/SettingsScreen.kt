@@ -1045,7 +1045,7 @@ private fun ThemePreviewCard(
             }
         ),
         border = BorderStroke(
-            width = if (selected) 1.5.dp else 0.5.dp,
+            width = if (selected) BeamUi.borderThin else BeamUi.borderHairline,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
         )
     ) {
@@ -1056,30 +1056,36 @@ private fun ThemePreviewCard(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp),
-                shape = RoundedCornerShape(10.dp),
+                    .height(BeamUi.settingsThemePreviewHeight),
+                shape = RoundedCornerShape(BeamRadius.md),
                 color = previewBackground,
-                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+                border = BorderStroke(BeamUi.borderHairline, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
             ) {
                 Row(
-                    modifier = Modifier.padding(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(BeamUi.settingsThemePreviewPadding),
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.settingsThemePreviewItemSpacing),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(BeamUi.settingsThemePreviewDotSize),
                         shape = CircleShape,
                         color = previewAccent
                     ) {}
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.settingsThemePreviewLineSpacing)) {
                         Surface(
-                            modifier = Modifier.size(width = 44.dp, height = 7.dp),
-                            shape = RoundedCornerShape(99.dp),
+                            modifier = Modifier.size(
+                                width = BeamUi.settingsThemePreviewLineWidthLong,
+                                height = BeamUi.settingsThemePreviewLineHeight
+                            ),
+                            shape = RoundedCornerShape(BeamRadius.pill),
                             color = previewAccent.copy(alpha = 0.55f)
                         ) {}
                         Surface(
-                            modifier = Modifier.size(width = 30.dp, height = 7.dp),
-                            shape = RoundedCornerShape(99.dp),
+                            modifier = Modifier.size(
+                                width = BeamUi.settingsThemePreviewLineWidthShort,
+                                height = BeamUi.settingsThemePreviewLineHeight
+                            ),
+                            shape = RoundedCornerShape(BeamRadius.pill),
                             color = previewMuted
                         ) {}
                     }

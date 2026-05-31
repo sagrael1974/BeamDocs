@@ -73,6 +73,10 @@ Current phase baseline:
   `BeamUi` / `BeamColors` own shared sheet/dialog, preview, FAB, quick action,
   Settings row, sticky-bottom and list-bottom tokens. Continue cleaning touched
   files incrementally instead of doing broad repo-wide visual refactors.
+- P0b execution is split in Notion into one-intent slice cards. Before each
+  slice, list expected touched components and intended token replacements.
+  Do not redesign screens, extract new shared components, change primary action
+  priority, or expand a slice just because similar values exist elsewhere.
 
 ## Design Baseline
 

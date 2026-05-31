@@ -29,9 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 
@@ -46,8 +46,8 @@ internal fun MySignatureSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = BeamUi.space20, vertical = BeamUi.space8),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Text(
                 text = stringResource(R.string.settings_my_signature_desc),
@@ -57,10 +57,14 @@ internal fun MySignatureSection(
             Button(
                 onClick = onAddClick,
                 modifier = Modifier.height(BeamUi.buttonHeight),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(BeamRadius.md)
             ) {
-                Icon(Icons.Default.Gesture, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
+                Icon(
+                    Icons.Default.Gesture,
+                    contentDescription = null,
+                    modifier = Modifier.size(BeamUi.signatureActionIconSize)
+                )
+                Spacer(Modifier.width(BeamUi.space8))
                 Text(stringResource(R.string.settings_add_signature))
             }
         }
@@ -68,28 +72,31 @@ internal fun MySignatureSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = BeamUi.space20, vertical = BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
                 modifier = Modifier
-                    .size(width = 100.dp, height = 64.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(
+                        width = BeamUi.signaturePreviewWidth,
+                        height = BeamUi.signaturePreviewHeight
+                    )
+                    .clip(RoundedCornerShape(BeamRadius.md))
                     .clickable { onReplaceClick() },
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = BorderStroke(BeamUi.borderHairline, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 AsyncImage(
                     model = savedSignature.filePath,
                     contentDescription = stringResource(R.string.cd_signature_preview),
-                    modifier = Modifier.padding(8.dp),
+                    modifier = Modifier.padding(BeamUi.signaturePreviewPadding),
                     contentScale = ContentScale.Fit
                 )
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(BeamUi.space16))
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.signatureContentSpacing)
             ) {
                 Text(
                     text = stringResource(R.string.settings_signature_saved_local),
@@ -103,7 +110,7 @@ internal fun MySignatureSection(
                 )
                 OutlinedButton(
                     onClick = onReplaceClick,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(BeamRadius.md)
                 ) {
                     Text(stringResource(R.string.settings_replace_signature))
                 }
