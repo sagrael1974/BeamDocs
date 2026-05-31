@@ -34,7 +34,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -63,11 +62,11 @@ internal fun HomeFolderRow(
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            .heightIn(min = 72.dp)
+            .heightIn(min = BeamUi.folderRowMinHeight)
             .clip(RoundedCornerShape(BeamRadius.lg))
             .background(BeamSurface.surfaceRaised)
             .border(
-                width = 1.dp,
+                width = BeamUi.borderThin,
                 color = BeamSurface.borderSubtle,
                 shape = RoundedCornerShape(BeamRadius.lg)
             )
@@ -76,7 +75,7 @@ internal fun HomeFolderRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(BeamUi.folderIconContainer),
             shape = RoundedCornerShape(BeamRadius.md),
             color = color.copy(alpha = 0.14f)
         ) {
@@ -84,7 +83,7 @@ internal fun HomeFolderRow(
                 imageVector = Icons.Default.Folder,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.padding(12.dp)
+                modifier = Modifier.padding(BeamUi.space12)
             )
         }
         Spacer(Modifier.width(BeamUi.space16))
@@ -115,7 +114,7 @@ internal fun HomeFolderRow(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(BeamUi.iconLg)
             )
         }
     }

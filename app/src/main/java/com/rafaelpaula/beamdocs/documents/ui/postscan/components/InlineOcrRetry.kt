@@ -25,8 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 
@@ -41,62 +42,75 @@ internal fun InlineOcrRecovery(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(BeamRadius.lg),
         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.22f)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(BeamUi.space16),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
                 Icon(
                     imageVector = Icons.Default.ErrorOutline,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(BeamUi.iconMd),
                     tint = MaterialTheme.colorScheme.error
                 )
                 Text(
                     text = stringResource(copy.titleRes),
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Text(
                 text = stringResource(copy.bodyRes),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis
             )
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
                 Button(
                     onClick = onRetry,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = BeamUi.minTouchTarget),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    contentPadding = PaddingValues(horizontal = BeamUi.space12, vertical = BeamUi.space8)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Sync,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(BeamUi.iconSm)
                     )
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.ocr_retry))
+                    Spacer(Modifier.width(BeamUi.space8))
+                    Text(
+                        text = stringResource(R.string.ocr_retry),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 OutlinedButton(
                     onClick = onContinueManually,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = BeamUi.minTouchTarget),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    contentPadding = PaddingValues(horizontal = BeamUi.space12, vertical = BeamUi.space8)
                 ) {
-                    Text(stringResource(R.string.ocr_continue_manually))
+                    Text(
+                        text = stringResource(R.string.ocr_continue_manually),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

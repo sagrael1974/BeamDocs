@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-05-30
+Last updated: 2026-05-31
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -73,6 +73,9 @@ Current phase baseline:
   `BeamUi` / `BeamColors` own shared sheet/dialog, preview, FAB, quick action,
   Settings row, sticky-bottom and list-bottom tokens. Continue cleaning touched
   files incrementally instead of doing broad repo-wide visual refactors.
+- P0b Slice 03 and Slice 04 are implemented and manually QA-passed:
+  Home/list token surfaces, recent/list row large-font fixes, PostScanReview
+  token rhythm and active Detail token rhythm are now part of the baseline.
 - P0b execution is split in Notion into one-intent slice cards. Before each
   slice, list expected touched components and intended token replacements.
   Do not redesign screens, extract new shared components, change primary action
@@ -389,6 +392,20 @@ Design consistency QA from 2026-05-30:
   later; do not mark sticky save / pending-scan QA fully closed from this pass
   alone.
 
+P0b Slice 03/04 QA from 2026-05-31:
+- Slice 03 Home/list token surfaces were implemented in `BeamUi`,
+  `DocumentCard`, `HomeDocumentRow`, `HomeFolderRow` and `HomeQuickFilters`.
+- Fixed during QA: Home recent rows and search/list document cards now keep
+  folder/OCR/status pills readable at 200% font scale by giving metadata pills
+  full row/card width where needed.
+- Slice 04 PostScanReview + Detail token rhythm was implemented in the active
+  PostScanReview and Detail paths without changing save/discard/OCR/detail
+  behavior.
+- `git diff --check` and `compileDebugKotlin` passed; Rafael manually confirmed
+  the touched Home/list, PostScanReview and Detail surfaces looked good.
+- Unrelated `.idea`, `AGENTS.md`, QA screenshots/exports and design archive
+  scratch files were intentionally left out of scope.
+
 P6 required screenshot QA still includes broader matrix coverage:
 - Empty Home PL light/dark.
 - Populated Home PL/DE.
@@ -407,7 +424,6 @@ Near-term:
 - Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
 - Continue Paywall font-scale/sticky-bottom polish.
 - Continue Signature first-time and post-sign success polish.
-- Continue PostScanReview/Detail QA around large fonts and DE labels.
 - Keep OCR/Smart recognition quality guarded by fixtures before expanding
   claims.
 

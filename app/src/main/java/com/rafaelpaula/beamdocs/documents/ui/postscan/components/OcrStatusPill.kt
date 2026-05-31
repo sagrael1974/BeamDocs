@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
@@ -51,23 +51,28 @@ internal fun OcrStatusPill(status: OcrStatus) {
             OcrStatus.FAILED -> palette.dangerCont
             else -> data.color.copy(alpha = 0.1f)
         },
-        border = BorderStroke(1.dp, data.color.copy(alpha = 0.22f))
+        border = BorderStroke(BeamUi.borderThin, data.color.copy(alpha = 0.22f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(
+                horizontal = BeamUi.chipPaddingHorizontal,
+                vertical = BeamUi.chipPaddingVertical
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (status == OcrStatus.PROCESSING) {
-                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconSm), strokeWidth = BeamUi.borderThin * 2)
             } else {
-                Icon(data.icon, contentDescription = null, modifier = Modifier.size(14.dp), tint = data.color)
+                Icon(data.icon, contentDescription = null, modifier = Modifier.size(BeamUi.iconSm), tint = data.color)
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(BeamUi.space4))
             Text(
                 text = stringResource(data.labelRes),
                 style = BeamType.statusLabel,
                 color = data.color,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

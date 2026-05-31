@@ -369,6 +369,8 @@ object BeamUi {
     val compactSpacing = 16.dp
     val chipHeight = 36.dp // Visual chip height. Touch target remains min 48.dp
     val listRowMinHeight = 56.dp
+    val folderRowMinHeight = 72.dp
+    val folderIconContainer = minTouchTarget
     val settingsRowMinHeight = 68.dp
     val settingsRowIconContainer = 42.dp
     val settingsRowVerticalPadding = 14.dp
@@ -391,6 +393,8 @@ object BeamUi {
     val stickyBottomElevation = BeamElevation.modal
     val listBottomActionPadding = 140.dp
     val statusChipHeight = 28.dp
+    val documentStatusChipPaddingVertical = 3.dp
+    val documentCardSelectedBorderWidth = 1.5.dp
     val compactActionVisualHeight = space32
     val actionTileMinHeight = 64.dp
     val actionIconContainer = 44.dp

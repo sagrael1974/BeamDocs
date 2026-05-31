@@ -229,14 +229,14 @@ private fun DetailPreviewSection(
             color = palette.text,
             fontWeight = FontWeight.Bold,
             maxLines = adaptivePolicy.titleMaxLines,
-            overflow = TextOverflow.Clip
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = "${document.formattedDate} · ${pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)}",
             style = MaterialTheme.typography.labelMedium,
             color = palette.textMuted,
             maxLines = adaptivePolicy.supportingMaxLines,
-            overflow = TextOverflow.Clip
+            overflow = TextOverflow.Ellipsis
         )
         DetailPreviewHero(
             document = document,
@@ -403,7 +403,7 @@ private fun DetailMetaChip(
                 color = palette.textMuted,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
-                overflow = TextOverflow.Clip
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = value,
@@ -411,7 +411,7 @@ private fun DetailMetaChip(
                 color = if (mutedValue) palette.textMuted else palette.text,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
-                overflow = TextOverflow.Clip
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -472,14 +472,14 @@ private fun DetailTextCard(
                                 color = palette.text,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 2,
-                                overflow = TextOverflow.Clip
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = ocrMetaText(document),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = palette.textMuted,
                                 maxLines = 3,
-                                overflow = TextOverflow.Clip
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -491,7 +491,11 @@ private fun DetailTextCard(
                                 modifier = Modifier.size(BeamUi.iconSm)
                             )
                             Spacer(Modifier.width(BeamUi.space4))
-                            Text(stringResource(R.string.ocr_retry), maxLines = 2, overflow = TextOverflow.Clip)
+                            Text(
+                                text = stringResource(R.string.ocr_retry),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     } else if (!document.extractedText.isNullOrBlank()) {
                         DetailPillAction(
@@ -553,7 +557,9 @@ private fun OcrTextCardFooter(
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelMedium,
             color = textColor,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
         if (showOpenIcon) {
             Icon(
@@ -603,7 +609,7 @@ private fun DetailPillAction(
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
-                overflow = TextOverflow.Clip
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -645,7 +651,7 @@ private fun DetailPrimaryPillAction(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
-                overflow = TextOverflow.Clip
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -704,14 +710,14 @@ private fun DetailInlineSmartSuggestion(
                         color = palette.primary,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
-                        overflow = TextOverflow.Clip
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = detailText,
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.textMuted,
                         maxLines = 4,
-                        overflow = TextOverflow.Clip
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -749,8 +755,11 @@ private fun DetailFreeSmartHint(
             )
             Text(
                 text = stringResource(R.string.smart_free_hint, categoryLabel),
+                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodySmall,
-                color = palette.textSub
+                color = palette.textSub,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -784,9 +793,12 @@ private fun DetailDeleteButton(
             Spacer(Modifier.width(BeamUi.space8))
             Text(
                 text = stringResource(R.string.cd_delete_document),
+                modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.labelLarge,
                 color = palette.danger,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

@@ -73,63 +73,68 @@ internal fun HomeDocumentRow(
         fontScale = LocalDensity.current.fontScale
     )
     val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space4
-    Row(
+    val ocrStatusText = ocrStatusLabelRes(document.ocrStatus)?.let { stringResource(it) }
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = if (policy.useLargeTextRows) BeamUi.largeTextRowMinHeight else BeamUi.documentRowMinHeight)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space12),
-        verticalAlignment = Alignment.Top
+            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space12)
     ) {
-        BeamThumbnail(
-            thumbnailUri = document.thumbnailUri,
-            size = thumbnailSize,
-            hasSignature = document.isSignedCopy
-        )
-        Spacer(Modifier.width(BeamUi.space12))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(rowSpacing)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PdfBadge()
-                Spacer(Modifier.width(BeamUi.space8))
-                Text(
-                    text = document.displayName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = if (policy.useLargeTextRows) 2 else 1,
-                    overflow = TextOverflow.Clip,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            val ocrStatusText = ocrStatusLabelRes(document.ocrStatus)?.let { stringResource(it) }
-            Text(
-                text = listOfNotNull(
-                    document.formattedDate,
-                    pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)
-                ).joinToString(" - "),
-                style = BeamType.cardMeta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (policy.useLargeTextRows) 2 else 1,
-                overflow = TextOverflow.Clip
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = BeamUi.minTouchTarget),
+                verticalAlignment = Alignment.Top
             ) {
-                DocumentInfoPill(
-                    text = document.folderName ?: stringResource(R.string.unfiled_documents),
-                    leadingIcon = Icons.Default.Folder
+                BeamThumbnail(
+                    thumbnailUri = document.thumbnailUri,
+                    size = thumbnailSize,
+                    hasSignature = document.isSignedCopy
                 )
-                ocrStatusText?.let { status ->
-                    DocumentInfoPill(text = status)
+                Spacer(Modifier.width(BeamUi.space12))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(rowSpacing)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PdfBadge()
+                        Spacer(Modifier.width(BeamUi.space8))
+                        Text(
+                            text = document.displayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = if (policy.useLargeTextRows) 2 else 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Text(
+                        text = listOfNotNull(
+                            document.formattedDate,
+                            pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)
+                        ).joinToString(" - "),
+                        style = BeamType.cardMeta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (policy.useLargeTextRows) 2 else 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
+            Spacer(Modifier.height(BeamUi.space8))
+            DocumentInfoPills(
+                organizationLabel = document.folderName ?: stringResource(R.string.unfiled_documents),
+                ocrStatusText = ocrStatusText,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-        Spacer(Modifier.width(BeamUi.space8))
-        HomeDocumentMenu(document = document, onAction = onAction)
+        HomeDocumentMenu(
+            document = document,
+            onAction = onAction,
+            modifier = Modifier.align(Alignment.TopEnd)
+        )
     }
 }
 
@@ -140,6 +145,28 @@ private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
     OcrStatus.DONE -> R.string.ocr_status_done
     OcrStatus.NO_TEXT,
     OcrStatus.FAILED -> null
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DocumentInfoPills(
+    organizationLabel: String,
+    ocrStatusText: String?,
+    modifier: Modifier = Modifier
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        DocumentInfoPill(
+            text = organizationLabel,
+            leadingIcon = Icons.Default.Folder
+        )
+        ocrStatusText?.let { status ->
+            DocumentInfoPill(text = status)
+        }
+    }
 }
 
 @Composable
@@ -170,8 +197,9 @@ private fun DocumentInfoPill(
             Text(
                 text = text,
                 style = BeamType.caption,
-                maxLines = 2,
-                overflow = TextOverflow.Clip
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false
             )
         }
     }
@@ -180,10 +208,11 @@ private fun DocumentInfoPill(
 @Composable
 internal fun HomeDocumentMenu(
     document: DocumentUiModel,
-    onAction: (DocumentsAction) -> Unit
+    onAction: (DocumentsAction) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier = modifier) {
         IconButton(onClick = { showMenu = true }) {
             Icon(
                 imageVector = Icons.Default.MoreVert,

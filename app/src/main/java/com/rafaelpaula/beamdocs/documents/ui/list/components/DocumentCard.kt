@@ -98,82 +98,95 @@ internal fun DocumentCard(
             ),
         shape = RoundedCornerShape(BeamRadius.lg),
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        border = BorderStroke(if (isSelected) 1.5.dp else 0.5.dp, borderColor),
+        border = BorderStroke(
+            if (isSelected) BeamUi.documentCardSelectedBorderWidth else BeamUi.borderHairline,
+            borderColor
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(BeamUi.space12),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                BeamThumbnail(
-                    thumbnailUri = document.thumbnailUri,
-                    size = BeamUi.thumbnailMedium,
-                    hasSignature = document.isSignedCopy
-                )
-                if (isSelected) {
-                    Surface(
-                        modifier = Modifier.padding(BeamUi.space4).size(BeamUi.iconMd),
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = CircleShape,
-                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            modifier = Modifier.padding(2.dp),
-                            tint = MaterialTheme.colorScheme.onPrimary
+        Box(modifier = Modifier.padding(BeamUi.space12)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = if (isSelectionMode) 0.dp else BeamUi.minTouchTarget)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(contentAlignment = Alignment.BottomEnd) {
+                        BeamThumbnail(
+                            thumbnailUri = document.thumbnailUri,
+                            size = BeamUi.thumbnailMedium,
+                            hasSignature = document.isSignedCopy
+                        )
+                        if (isSelected) {
+                            Surface(
+                                modifier = Modifier.padding(BeamUi.space4).size(BeamUi.iconMd),
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = CircleShape,
+                                border = BorderStroke(BeamUi.borderThin * 2, MaterialTheme.colorScheme.surface)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(BeamUi.space4 / 2),
+                                    tint = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                        }
+                        if (document.requiresSignature && !document.isSignedCopy && !isSelected) {
+                            Surface(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(BeamUi.space4)
+                                    .size(BeamUi.iconMd),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = CircleShape,
+                                border = BorderStroke(BeamUi.documentCardSelectedBorderWidth, MaterialTheme.colorScheme.surface)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Draw,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(BeamUi.documentStatusChipPaddingVertical),
+                                    tint = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(BeamUi.space16))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = document.displayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Text(
+                            text = "${document.formattedDate} \u2022 ${
+                                pluralStringResource(
+                                    R.plurals.page_count,
+                                    document.pageCount,
+                                    document.pageCount
+                                )
+                            }",
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-                if (document.requiresSignature && !document.isSignedCopy && !isSelected) {
-                    Surface(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(BeamUi.space4)
-                            .size(BeamUi.iconMd),
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        shape = CircleShape,
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Draw,
-                            contentDescription = null,
-                            modifier = Modifier.padding(3.dp),
-                            tint = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.width(BeamUi.space16))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = document.displayName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface
+
+                DocumentCardStatusRow(
+                    document = document,
+                    isPro = isPro,
+                    modifier = Modifier.fillMaxWidth()
                 )
-
-                Text(
-                    text = "${document.formattedDate} \u2022 ${
-                        pluralStringResource(
-                            R.plurals.page_count,
-                            document.pageCount,
-                            document.pageCount
-                        )
-                    }",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                DocumentCardStatusRow(document = document, isPro = isPro)
             }
-
             if (!isSelectionMode) {
                 var showMenu by remember { mutableStateOf(false) }
-                Box {
+                Box(modifier = Modifier.align(Alignment.TopEnd)) {
                     IconButton(onClick = { showMenu = true }) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
@@ -220,7 +233,7 @@ internal fun DocumentCard(
                             }
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = BeamUi.space4),
-                                thickness = 0.5.dp
+                                thickness = BeamUi.borderHairline
                             )
                         }
 
@@ -251,7 +264,8 @@ internal fun DocumentCard(
 @Composable
 private fun DocumentCardStatusRow(
     document: DocumentUiModel,
-    isPro: Boolean
+    isPro: Boolean,
+    modifier: Modifier = Modifier
 ) {
     val chips = buildList {
         val organizationLabel = document.folderName
@@ -275,6 +289,7 @@ private fun DocumentCardStatusRow(
 
     Spacer(Modifier.height(BeamUi.space8))
     FlowRow(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
@@ -298,11 +313,11 @@ private fun DocumentStatusChip(chip: StatusChipData) {
         color = color.copy(alpha = 0.08f),
         contentColor = color,
         shape = RoundedCornerShape(BeamRadius.xs),
-        border = BorderStroke(0.5.dp, color.copy(alpha = 0.12f))
+        border = BorderStroke(BeamUi.borderHairline, color.copy(alpha = 0.12f))
     ) {
         Text(
             text = chip.label,
-            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.documentStatusChipPaddingVertical),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

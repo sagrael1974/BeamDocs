@@ -416,7 +416,7 @@ private fun PostScanReviewContent(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = metrics.adaptivePolicy.supportingMaxLines,
-                overflow = TextOverflow.Clip
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -619,7 +619,7 @@ private fun PostScanDetailsCard(
                             color = palette.textMuted,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                            overflow = TextOverflow.Clip
+                            overflow = TextOverflow.Ellipsis
                         )
                         BasicTextField(
                             value = name,
@@ -639,7 +639,7 @@ private fun PostScanDetailsCard(
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = palette.danger,
                                             maxLines = policy.titleMaxLines,
-                                            overflow = TextOverflow.Clip
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                     innerTextField()
@@ -685,7 +685,7 @@ private fun PostScanDetailsCard(
                                 color = palette.textMuted,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                                overflow = TextOverflow.Clip
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = folderValue,
@@ -696,7 +696,7 @@ private fun PostScanDetailsCard(
                                     palette.text
                                 },
                                 maxLines = policy.titleMaxLines,
-                                overflow = TextOverflow.Clip
+                                overflow = TextOverflow.Ellipsis
                             )
                             if (hasProposedFolder) {
                                 Text(
@@ -704,7 +704,7 @@ private fun PostScanDetailsCard(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.primary,
                                     maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
-                                    overflow = TextOverflow.Clip
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }

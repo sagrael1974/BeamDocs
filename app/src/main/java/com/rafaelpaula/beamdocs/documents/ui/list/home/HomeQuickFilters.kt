@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -135,12 +134,12 @@ private fun HomeNavChip(
     ) {
         Surface(
             modifier = Modifier
-                .height(36.dp)
+                .height(BeamUi.chipHeight)
                 .clickable(onClick = onClick),
             shape = RoundedCornerShape(BeamRadius.pill),
             color = containerColor,
             contentColor = contentColor,
-            border = BorderStroke(1.dp, borderColor)
+            border = BorderStroke(BeamUi.borderThin, borderColor)
         ) {
             Box(
                 modifier = Modifier.padding(horizontal = BeamUi.space12),
