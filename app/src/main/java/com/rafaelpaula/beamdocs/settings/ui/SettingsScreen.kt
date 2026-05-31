@@ -893,7 +893,10 @@ private fun LanguageSelectionSheet(
     onLanguageSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -956,7 +959,10 @@ private fun ThemeSelectionSheet(
     onThemeSelected: (ThemeMode) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius)
+    ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier

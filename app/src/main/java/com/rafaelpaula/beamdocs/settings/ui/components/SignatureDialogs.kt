@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,13 +85,19 @@ internal fun DeleteSignatureConfirmationDialog(
                     onConfirm()
                     onDismiss()
                 },
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
             ) {
                 Text(stringResource(R.string.delete))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+            ) {
                 Text(stringResource(R.string.cancel))
             }
         }
