@@ -17,4 +17,10 @@ class DocumentTypeModelConfigTest {
         assertTrue(DocumentTypeModelConfig.ASSET_PATH.startsWith("models/"))
         assertTrue(DocumentTypeModelConfig.ASSET_PATH.endsWith(".tflite"))
     }
+
+    @Test
+    fun `feature contract should be versioned with stable length`() {
+        assertEquals("document_type_v1_features", DocumentTypeModelConfig.FEATURE_VERSION)
+        assertEquals(60, DocumentTypeModelConfig.FEATURE_LENGTH)
+    }
 }

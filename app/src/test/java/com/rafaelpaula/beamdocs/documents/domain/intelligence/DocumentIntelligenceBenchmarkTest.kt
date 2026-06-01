@@ -57,6 +57,14 @@ class DocumentIntelligenceBenchmarkTest {
             rows.size,
             passed
         )
+        assertTrue(
+            "NoOp model classifier should report no shadow model signal",
+            rows.all {
+                it.modelAgreement == ModelAgreement.NO_SIGNAL &&
+                    !it.modelCoverage &&
+                    it.modelLatencyMillis == null
+            }
+        )
         assertTrue(qualityGates.failureSummary(), qualityGates.passed)
     }
 
@@ -72,6 +80,8 @@ class DocumentIntelligenceBenchmarkTest {
         val modelType: DocumentType?,
         val modelConfidence: Float?,
         val modelAgreement: ModelAgreement,
+        val modelCoverage: Boolean,
+        val modelLatencyMillis: Double?,
         val expectedCategory: String,
         val actualCategory: String,
         val suggestedName: String,
@@ -123,6 +133,8 @@ class DocumentIntelligenceBenchmarkTest {
                     modelType = modelSignal?.suggestedType,
                     modelConfidence = modelSignal?.confidence,
                     modelAgreement = ModelAgreement.from(result.documentType, modelSignal),
+                    modelCoverage = modelSignal != null,
+                    modelLatencyMillis = modelSignal?.inferenceLatencyMillis,
                     expectedCategory = case.expectedCategoryKey,
                     actualCategory = result.documentType.categoryKey,
                     suggestedName = result.suggestedName,
@@ -163,6 +175,7 @@ class DocumentIntelligenceBenchmarkTest {
             appendLine("by_confidence=${rows.groupingBy { it.confidenceBand }.eachCount().toSortedMap()}")
             appendLine("entity_alignment=${rows.groupingBy { it.entityEvidence.alignment }.eachCount().toSortedMap()}")
             appendLine("model_agreement=${rows.groupingBy { it.modelAgreement }.eachCount().toSortedMap()}")
+            appendLine("model_coverage=${rows.count { it.modelCoverage }}/${rows.size}")
             appendLine("latency=${LatencyStats.from(rows).summary()}")
             appendLine("quality_gates=${qualityGates.summary()}")
             appendLine("medium_confidence=${mediumConfidence.map { it.caseId }}")
@@ -177,6 +190,8 @@ class DocumentIntelligenceBenchmarkTest {
                         "modelType=${row.modelType?.name ?: "none"}",
                         "modelConfidence=${row.modelConfidence?.let { "%.2f".format(it) } ?: "none"}",
                         "modelAgreement=${row.modelAgreement}",
+                        "modelCoverage=${row.modelCoverage}",
+                        "modelLatencyMs=${row.modelLatencyMillis?.let { "%.2f".format(it) } ?: "none"}",
                         "finalType=${row.finalType}",
                         "finalSource=${row.finalSource}",
                         "category=${row.actualCategory}",

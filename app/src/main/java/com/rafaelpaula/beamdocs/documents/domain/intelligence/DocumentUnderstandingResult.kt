@@ -19,6 +19,7 @@ data class ModelUnderstandingSignal(
     val suggestedType: DocumentType,
     val confidence: Float,
     val modelVersion: String,
+    val inferenceLatencyMillis: Double? = null,
     val mode: ModelUnderstandingMode = ModelUnderstandingMode.SHADOW
 )
 

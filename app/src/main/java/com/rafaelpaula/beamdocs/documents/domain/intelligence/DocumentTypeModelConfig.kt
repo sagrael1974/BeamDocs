@@ -9,8 +9,10 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence
  */
 object DocumentTypeModelConfig {
     const val MODEL_VERSION = "document_type_v1"
+    const val FEATURE_VERSION = "document_type_v1_features"
     const val ASSET_PATH = "models/document_type_v1.tflite"
     const val RUNTIME = "TFLite/LiteRT CPU"
+    const val FEATURE_LENGTH = 60
 
     val labels: List<DocumentType> = listOf(
         DocumentType.INVOICE,
