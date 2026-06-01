@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,11 +22,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -233,7 +236,7 @@ private fun SignDocumentScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(24.dp),
+                    .padding(BeamUi.space24),
                 contentAlignment = Alignment.Center
             ) {
                 Text(state.errorMessage, textAlign = TextAlign.Center)
@@ -269,109 +272,136 @@ private fun SignContent(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space16),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                .padding(horizontal = metrics.screenPaddingHorizontal)
         ) {
-        SignatureSourcePanel(
-            hasSignature = state.signaturePreview != null,
-            hasSavedSignature = state.hasSavedSignature,
-            foundField = state.foundSignatureField,
-            onUseSavedSignature = onUseSavedSignature,
-            onScanSignature = onScanSignature,
-            onPickSignature = onPickSignature
-        )
-
-        DocumentPreview(
-            pageBitmap = state.pagePreview,
-            signatureBitmap = state.signaturePreview,
-            previewUnavailable = state.previewUnavailable,
-            placement = state.placement,
-            onPlacementChange = onPlacementChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        )
-
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.signature_size),
-                style = MaterialTheme.typography.labelLarge
-            )
-            Slider(
-                value = state.placement.widthPercent,
-                onValueChange = {
-                    onPlacementChange(
-                        state.placement.copy(widthPercent = it.coerceIn(0.18f, 0.62f))
-                    )
-                },
-                valueRange = 0.18f..0.62f,
-                enabled = state.signaturePreview != null && state.pagePreview != null && !state.isSaving
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Default.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.signing_trust_original_stays),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        if (policy.useSingleColumnActions) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = BeamUi.space16, bottom = BeamUi.space12),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                SignatureSaveButton(
-                    state = state,
-                    onSave = onSave,
-                    modifier = Modifier.fillMaxWidth()
+                SignatureSourcePanel(
+                    hasSignature = state.signaturePreview != null,
+                    hasSavedSignature = state.hasSavedSignature,
+                    foundField = state.foundSignatureField,
+                    onUseSavedSignature = onUseSavedSignature,
+                    onScanSignature = onScanSignature,
+                    onPickSignature = onPickSignature
                 )
-                OutlinedButton(
-                    onClick = onCancel,
-                    enabled = !state.isSaving,
+
+                DocumentPreview(
+                    pageBitmap = state.pagePreview,
+                    signatureBitmap = state.signaturePreview,
+                    previewUnavailable = state.previewUnavailable,
+                    placement = state.placement,
+                    onPlacementChange = onPlacementChange,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = BeamUi.minTouchTarget),
-                    shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+                        .height(BeamUi.Preview.postScanHeight)
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                    Text(
+                        text = stringResource(R.string.signature_size),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Slider(
+                        value = state.placement.widthPercent,
+                        onValueChange = {
+                            onPlacementChange(
+                                state.placement.copy(widthPercent = it.coerceIn(0.18f, 0.62f))
+                            )
+                        },
+                        valueRange = 0.18f..0.62f,
+                        enabled = state.signaturePreview != null && state.pagePreview != null && !state.isSaving
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(R.string.cancel))
+                    Icon(
+                        Icons.Default.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(BeamUi.iconSm)
+                    )
+                    Spacer(Modifier.width(BeamUi.space8))
+                    Text(
+                        text = stringResource(R.string.signing_trust_original_stays),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+
+            SignatureBottomActions(
+                state = state,
+                useStackedActions = policy.useStackedActionCta || policy.isLargeFontScale,
+                onCancel = onCancel,
+                onSave = onSave,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(top = BeamUi.space8, bottom = BeamUi.space12)
+            )
+        }
+    } // close BeamAdaptiveContent
+}
+
+@Composable
+private fun SignatureBottomActions(
+    state: SignDocumentUiState,
+    useStackedActions: Boolean,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (useStackedActions) {
+        Column(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            SignatureSaveButton(
+                state = state,
+                onSave = onSave,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedButton(
+                onClick = onCancel,
+                enabled = !state.isSaving,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BeamUi.minTouchTarget),
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
             ) {
-                OutlinedButton(
-                    onClick = onCancel,
-                    enabled = !state.isSaving,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = BeamUi.minTouchTarget),
-                    shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-                SignatureSaveButton(
-                    state = state,
-                    onSave = onSave,
-                    modifier = Modifier.weight(2f)
-                )
+                Text(stringResource(R.string.cancel))
             }
         }
+    } else {
+        Row(
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            OutlinedButton(
+                onClick = onCancel,
+                enabled = !state.isSaving,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = BeamUi.minTouchTarget),
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+            ) {
+                Text(stringResource(R.string.cancel))
+            }
+            SignatureSaveButton(
+                state = state,
+                onSave = onSave,
+                modifier = Modifier.weight(2f)
+            )
+        }
     }
-    } // close BeamAdaptiveContent
 }
 
 @Composable
@@ -388,14 +418,14 @@ private fun SignatureSaveButton(
     ) {
         if (state.isSaving) {
             CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(BeamUi.signatureActionIconSize),
                 strokeWidth = 2.dp,
                 color = MaterialTheme.colorScheme.onPrimary
             )
         } else {
-            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(BeamUi.signatureActionIconSize))
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(BeamUi.space8))
         Text(stringResource(R.string.save_signed_copy))
     }
 }
@@ -415,8 +445,8 @@ private fun SignatureSourcePanel(
         color = palette.actionDefaultContainer
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(BeamUi.space16),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -424,7 +454,7 @@ private fun SignatureSourcePanel(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(BeamUi.space8))
                 Text(
                     text = if (hasSignature) {
                         if (foundField) {
@@ -512,7 +542,7 @@ private fun SignedCopyReadyDialog(
         },
         title = { Text(stringResource(R.string.signature_success_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
                 Text(stringResource(R.string.signature_success_body))
                 Text(
                     text = document.fileName,
@@ -523,16 +553,24 @@ private fun SignedCopyReadyDialog(
         },
         confirmButton = {
             Button(onClick = onOpen) {
-                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
+                Icon(
+                    Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = null,
+                    modifier = Modifier.size(BeamUi.signatureActionIconSize)
+                )
+                Spacer(Modifier.width(BeamUi.space8))
                 Text(stringResource(R.string.open_signed_copy))
             }
         },
         dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
                 TextButton(onClick = onShare) {
-                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        Icons.Default.Share,
+                        contentDescription = null,
+                        modifier = Modifier.size(BeamUi.signatureActionIconSize)
+                    )
+                    Spacer(Modifier.width(BeamUi.signatureContentSpacing))
                     Text(stringResource(R.string.share_signed_copy))
                 }
                 TextButton(onClick = onDismiss) {
@@ -562,9 +600,9 @@ private fun DocumentPreview(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(20.dp),
+                        modifier = Modifier.padding(BeamUi.space20),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
                     ) {
                         Text(
                             text = stringResource(R.string.signature_preview_unavailable_title),

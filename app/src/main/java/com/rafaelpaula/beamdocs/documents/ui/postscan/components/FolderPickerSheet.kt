@@ -90,7 +90,7 @@ internal fun FolderPickerSheet(
             }
             if (canCreateFolder) {
                 HorizontalDivider(
-                    thickness = 0.5.dp,
+                    thickness = BeamUi.borderHairline,
                     modifier = Modifier.padding(vertical = BeamUi.space4, horizontal = BeamUi.space16)
                 )
                 FolderPickerRow(
@@ -123,7 +123,7 @@ internal fun FolderPickerRow(
         shape = RoundedCornerShape(BeamUi.dialogButtonRadius),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical)
     ) {
         Row(
             modifier = Modifier
@@ -135,7 +135,7 @@ internal fun FolderPickerRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(BeamUi.iconLg),
                 tint = baseTint
             )
             Spacer(Modifier.width(BeamUi.space16))
@@ -153,7 +153,7 @@ internal fun FolderPickerRow(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(BeamUi.iconMd)
                 )
             }
         }

@@ -1,22 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.list.SortOrder
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
 fun DeleteFolderConfirmDialog(
@@ -35,7 +27,7 @@ fun DeleteFolderConfirmDialog(
                     fontWeight = FontWeight.Medium
                 )
                 if (documentCount > 0) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(BeamUi.space12))
                     Text(
                         text = "$documentCount ${stringResource(R.string.documents_kept_explanation)}",
                         style = MaterialTheme.typography.bodySmall,
@@ -45,12 +37,20 @@ fun DeleteFolderConfirmDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+            ) {
                 Text(stringResource(R.string.delete_folder_action), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+            ) {
                 Text(stringResource(R.string.cancel))
             }
         }

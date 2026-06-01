@@ -1,22 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.list.SortOrder
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 
 @Composable
 fun RenameFolderDialog(
@@ -25,7 +17,7 @@ fun RenameFolderDialog(
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf(currentName) }
-    val isError = name.trim().isEmpty() || name.length > 32
+    val isError = name.trim().isEmpty() || name.length > MAX_FOLDER_NAME_LENGTH
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -34,12 +26,12 @@ fun RenameFolderDialog(
             Column {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { if (it.length <= 32) name = it },
+                    onValueChange = { if (it.length <= MAX_FOLDER_NAME_LENGTH) name = it },
                     label = { Text(stringResource(R.string.folder_name_label)) },
                     singleLine = true,
                     isError = isError,
                     supportingText = {
-                        if (name.length > 32) {
+                        if (name.length > MAX_FOLDER_NAME_LENGTH) {
                             Text(stringResource(R.string.error_folder_name_too_long))
                         }
                     },
@@ -50,13 +42,19 @@ fun RenameFolderDialog(
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(name) },
-                enabled = !isError
+                enabled = !isError,
+                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
             ) {
                 Text(stringResource(R.string.confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+            ) {
                 Text(stringResource(R.string.cancel))
             }
         }

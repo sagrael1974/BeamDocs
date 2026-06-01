@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,7 +59,7 @@ fun MoveToFolderDialog(
                 },
                 modifier = Modifier.clickable { showCreateDialog = true }
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = BeamUi.space4), thickness = 0.5.dp)
+            HorizontalDivider(modifier = Modifier.padding(vertical = BeamUi.space4), thickness = BeamUi.borderHairline)
             LazyColumn(modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)) {
                 item {
                     ListItem(
@@ -89,13 +90,13 @@ fun MoveToFolderDialog(
                 Column {
                     OutlinedTextField(
                         value = newFolderName,
-                        onValueChange = { if (it.length <= 32) newFolderName = it },
+                        onValueChange = { if (it.length <= MAX_FOLDER_NAME_LENGTH) newFolderName = it },
                         label = { Text(stringResource(R.string.folder_name_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         supportingText = {
                             Text(
-                                text = "${newFolderName.length}/32",
+                                text = "${newFolderName.length}/$MAX_FOLDER_NAME_LENGTH",
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.End
                             )

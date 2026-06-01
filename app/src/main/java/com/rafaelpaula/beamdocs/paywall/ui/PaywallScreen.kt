@@ -506,7 +506,7 @@ private fun PaywallBottomBar(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = BeamSurface.background,
-        shadowElevation = BeamElevation.raised
+        shadowElevation = BeamUi.stickyBottomElevation
     ) {
         Column(
             modifier = Modifier.padding(vertical = BeamUi.space16),

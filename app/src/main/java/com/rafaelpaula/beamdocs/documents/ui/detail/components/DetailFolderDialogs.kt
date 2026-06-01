@@ -1,8 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -20,8 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 
 @Composable
@@ -35,7 +36,7 @@ internal fun DetailMoveToFolderDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.move_to_folder)) },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+            LazyColumn(modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)) {
                 item {
                     DetailFolderChoiceRow(
                         label = stringResource(R.string.no_folder),
@@ -56,7 +57,11 @@ internal fun DetailMoveToFolderDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+            ) {
                 Text(stringResource(R.string.cancel))
             }
         }
