@@ -35,6 +35,9 @@ class DocumentTypeModelConfigTest {
         assertTrue(contract.contains("\"model_version\": \"${DocumentTypeModelConfig.MODEL_VERSION}\""))
         assertTrue(contract.contains("\"feature_version\": \"${DocumentTypeModelConfig.FEATURE_VERSION}\""))
         assertTrue(contract.contains("\"feature_length\": ${DocumentTypeModelConfig.FEATURE_LENGTH}"))
+        assertTrue(contract.contains("\"signature_key\": \"${DocumentTypeModelConfig.SIGNATURE_KEY}\""))
+        assertTrue(contract.contains("\"input_tensor_name\": \"${DocumentTypeModelConfig.INPUT_TENSOR_NAME}\""))
+        assertTrue(contract.contains("\"output_tensor_name\": \"${DocumentTypeModelConfig.OUTPUT_TENSOR_NAME}\""))
         DocumentTypeModelConfig.labels.forEach { label ->
             assertTrue("Contract should include ${label.name}", contract.contains("\"${label.name}\""))
         }
@@ -52,14 +55,15 @@ class DocumentTypeModelConfigTest {
     }
 
     @Test
-    fun `slice b should not add Android model runtime dependency`() {
+    fun `slice c should add LiteRT runtime without legacy TensorFlow Lite dependency`() {
         val versions = readUtf8(repoRoot().resolve("gradle/libs.versions.toml")).lowercase()
         val build = readUtf8(repoRoot().resolve("app/build.gradle.kts")).lowercase()
 
-        assertFalse(versions.contains("tensorflow-lite"))
-        assertFalse(versions.contains("litert"))
+        assertTrue(versions.contains("com.google.ai.edge.litert"))
+        assertTrue(versions.contains("litert = \"1.4.2\""))
+        assertTrue(build.contains("libs.litert"))
         assertFalse(build.contains("tensorflow-lite"))
-        assertFalse(build.contains("litert"))
+        assertFalse(build.contains("org.tensorflow:tensorflow-lite"))
     }
 
     private fun repoRoot() =

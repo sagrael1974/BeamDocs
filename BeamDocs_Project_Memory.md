@@ -268,6 +268,16 @@ Current Smart/OCR baseline:
   `app/src/main/assets/models/document_type_v1.tflite`. Runtime binding remains
   NoOp; do not add Android LiteRT/TFLite dependency or use the model for final
   decisions before Slice C and the QA/Decision Gate.
+- Smart Recognition V1 Shadow Slice C is implemented: Android runtime now binds
+  `document_type_v1.tflite` through embedded LiteRT Interpreter API as a
+  shadow-only `ModelUnderstandingSignal`. Final Smart Recognition behavior is
+  still rule-selected; model output does not change document type, suggested
+  name, folder/category, confidence UI or user-visible behavior. LiteRT is
+  pinned to `com.google.ai.edge.litert:litert:1.4.2` because LiteRT 2.1.x is
+  incompatible with the current Kotlin 2.0.21 toolchain and 2.0.3
+  `CompiledModel` failed native buffer creation on the A065 device. The model
+  contract now records the TFLite signature key and input/output names used by
+  runtime verification.
 - OCR entity recognition is domain evidence via shared detection, not a
   viewer-only helper.
 - ML Kit blocks/lines are preserved through extraction into `OcrDocumentText`.
@@ -466,6 +476,36 @@ Smart Recognition V1 Shadow Slice B closure from 2026-06-01:
   `Done`; the parent epic remains `In Progress / P1` until Slice C and QA gate
   are complete.
 
+Smart Recognition V1 Shadow Slice C closure from 2026-06-01:
+- Added Android LiteRT Interpreter runtime binding for `document_type_v1.tflite`
+  as a shadow-only signal. DI now uses `LiteRtDocumentTypeModelClassifier`; the
+  NoOp classifier remains available for tests/fallbacks.
+- Runtime is lazy and failure-safe: initialization or inference failure returns
+  `null` without blocking document analysis or app startup, and repeated failures
+  are suppressed after the runtime is disabled. Logs stay technical and do not
+  include raw OCR text, entity values, issuer names, file names or raw feature
+  vectors.
+- Benchmark output now reports `model_runtime_available`, `model_signal_count`,
+  `model_coverage_percent`, model agreement and model latency while preserving
+  rule-selected final decisions.
+- Verification passed: targeted `documents.domain.intelligence.*` unit tests,
+  `:app:compileDebugKotlin --console=plain`, `:app:assembleDebug
+  --console=plain`, dependency inspection, APK asset inspection, `git diff
+  --check`, and an A065 / Android 16 instrumented native runtime smoke test.
+- Dependency inspection confirmed `com.google.ai.edge.litert:litert:1.4.2`
+  plus transitive `litert-api:1.4.2`; legacy `org.tensorflow:tensorflow-lite`
+  is absent. APK contains only `assets/models/document_type_v1.tflite` from
+  model artifacts and no training fixtures, metrics or exported CSV. Debug APK
+  grew from 65,040,119 bytes to 85,098,752 bytes (+20,058,633 bytes).
+- Rafael approved Slice C as implementation Done with follow-up QA. The
+  `1.4.2` LiteRT Interpreter API path is a conscious compatibility pin, not a
+  latest-version claim: newer `2.1.x` artifacts were rejected for this slice due
+  to Kotlin/API compatibility, and `2.0.3` CompiledModel failed native buffer
+  creation on device.
+- Final Smart Recognition behavior remains unchanged and rule-based. The parent
+  epic remains `In Progress / P1` until QA / Decision Gate decides whether the
+  model should ever influence final decisions.
+
 P6 required screenshot QA still includes broader matrix coverage:
 - Empty Home PL light/dark.
 - Populated Home PL/DE.
@@ -486,9 +526,28 @@ Near-term:
   touched again, but Slice 06's immediate button/preview regressions are fixed.
 - Keep OCR/Smart recognition quality guarded by fixtures before expanding
   claims.
-- Continue Smart Recognition V1 with Slice C LiteRT runtime shadow binding,
-  still without changing final document type, suggested name, folder,
-  confidence UI or user-visible behavior.
+- Continue Smart Recognition V1 with QA / Decision Gate, comparing the shadow
+  model against rules on benchmark and real redacted OCR cases before any model
+  output can influence final document type, suggested name, folder, confidence
+  UI or user-visible behavior.
+- Smart Recognition QA / Decision Gate must include: manual scan/import flow
+  verification, logcat privacy check, benchmark snapshot (`runtimeAvailable`,
+  `modelSignalCount`, coverage percent, p50/p95 latency and high-confidence
+  disagreements), and an APK size decision for the +20,058,633 byte debug APK
+  increase. Options include accepting the size, finding a lighter LiteRT path,
+  limiting shadow runtime to debug/benchmark builds, or returning release builds
+  to NoOp until the size is justified.
+- New active Notion card: `Smart Recognition Correction Memory V2`
+  (`In Progress / P1`). This should extend existing folder-only correction
+  memory into local title/folder correction learning. Current baseline already
+  records folder corrections from explicit user actions using
+  `analysisType + normalizedIssuerKey`; `normalizedTitleKey` exists but is
+  always `__NONE__`, so title learning is not implemented yet. V2 should keep
+  folder and title learning separate, use support thresholds (1=candidate,
+  2=high-similarity folder suggestion, 3=learned title/folder, 5+=trusted),
+  add similarity scoring, support demotion when users correct learned
+  suggestions, and persist only privacy-safe normalized features/patterns, never
+  raw OCR text or sensitive entity values.
 
 Release blockers:
 - Replace fake billing/Pro toggles before release.

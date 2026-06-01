@@ -95,6 +95,7 @@ dependencies {
     // ML Kit Document Scanner
     implementation(libs.mlkit.document.scanner)
     implementation(libs.mlkit.text.recognition)
+    implementation(libs.litert)
 
     // Firebase
     implementation(platform(libs.firebase.bom))

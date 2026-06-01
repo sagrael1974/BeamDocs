@@ -22,6 +22,11 @@ mockitoKotlin = "5.3.1"
 mlkitTextRecognition = "16.0.1"
 workManager = "2.9.1"
 hiltWork = "1.2.0"
+# 2.1.x is the current LiteRT table latest, but its Kotlin CompiledModel API
+# is compiled with metadata newer than BeamDocs' Kotlin 2.0.21 toolchain, and
+# 2.0.3 CompiledModel failed native buffer creation on A065. Use the newest
+# Interpreter-capable LiteRT line that fits the current project stack.
+litert = "1.4.2"
 
 [libraries]
 # AndroidX Core
@@ -61,6 +66,7 @@ coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutin
 # ML Kit
 mlkit-document-scanner = { group = "com.google.android.gms", name = "play-services-mlkit-document-scanner", version.ref = "mlkitDocumentScanner" }
 mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
+litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
 
 # Firebase
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }

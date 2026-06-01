@@ -23,7 +23,10 @@ class DocumentIntelligenceBenchmarkTest {
         ConfidenceScorer(),
         DocumentNameGenerator()
     )
-    private val modelClassifier = NoOpDocumentTypeModelClassifier()
+    private val modelClassifier = LiteRtDocumentTypeModelClassifier(
+        DocumentTypeModelFeatureExtractor(),
+        BenchmarkDocumentTypeModelRuntime()
+    )
 
     @Test
     fun `should report smart recognition benchmark from manifest`() {
@@ -35,13 +38,14 @@ class DocumentIntelligenceBenchmarkTest {
             val detectedEntities = entityReader.read(text).entities
             val candidateSet = candidateExtractor.extract(text, detectedEntities)
             val modelSignal = modelClassifier.classify(text, candidateSet)
+            val runtimeAvailable = modelClassifier.runtimeAvailable
             val understanding = understandingEngine.understand(
                 candidateSet = candidateSet,
                 createdAtMillis = case.createdAtMillis,
                 modelSignal = modelSignal
             )
             val elapsedMillis = nanosToMillis(System.nanoTime() - startedAtNanos)
-            BenchmarkRow.from(case, candidateSet, understanding, elapsedMillis)
+            BenchmarkRow.from(case, candidateSet, understanding, runtimeAvailable, elapsedMillis)
         }
 
         val passed = rows.count { it.passed }
@@ -57,14 +61,8 @@ class DocumentIntelligenceBenchmarkTest {
             rows.size,
             passed
         )
-        assertTrue(
-            "NoOp model classifier should report no shadow model signal",
-            rows.all {
-                it.modelAgreement == ModelAgreement.NO_SIGNAL &&
-                    !it.modelCoverage &&
-                    it.modelLatencyMillis == null
-            }
-        )
+        assertTrue("Shadow model runtime should be available", rows.all { it.modelRuntimeAvailable })
+        assertEquals("Shadow model should produce a signal for every fixture", rows.size, rows.count { it.modelCoverage })
         assertTrue(qualityGates.failureSummary(), qualityGates.passed)
     }
 
@@ -80,6 +78,7 @@ class DocumentIntelligenceBenchmarkTest {
         val modelType: DocumentType?,
         val modelConfidence: Float?,
         val modelAgreement: ModelAgreement,
+        val modelRuntimeAvailable: Boolean,
         val modelCoverage: Boolean,
         val modelLatencyMillis: Double?,
         val expectedCategory: String,
@@ -115,6 +114,7 @@ class DocumentIntelligenceBenchmarkTest {
                 case: DocumentIntelligenceManifestCase,
                 candidateSet: DocumentCandidateSet,
                 understanding: DocumentUnderstandingResult,
+                modelRuntimeAvailable: Boolean,
                 elapsedMillis: Double
             ): BenchmarkRow {
                 val result = understanding.analysis
@@ -133,6 +133,7 @@ class DocumentIntelligenceBenchmarkTest {
                     modelType = modelSignal?.suggestedType,
                     modelConfidence = modelSignal?.confidence,
                     modelAgreement = ModelAgreement.from(result.documentType, modelSignal),
+                    modelRuntimeAvailable = modelRuntimeAvailable,
                     modelCoverage = modelSignal != null,
                     modelLatencyMillis = modelSignal?.inferenceLatencyMillis,
                     expectedCategory = case.expectedCategoryKey,
@@ -175,8 +176,11 @@ class DocumentIntelligenceBenchmarkTest {
             appendLine("by_confidence=${rows.groupingBy { it.confidenceBand }.eachCount().toSortedMap()}")
             appendLine("entity_alignment=${rows.groupingBy { it.entityEvidence.alignment }.eachCount().toSortedMap()}")
             appendLine("model_agreement=${rows.groupingBy { it.modelAgreement }.eachCount().toSortedMap()}")
-            appendLine("model_coverage=${rows.count { it.modelCoverage }}/${rows.size}")
+            appendLine("model_runtime_available=${rows.all { it.modelRuntimeAvailable }}")
+            appendLine("model_signal_count=${rows.count { it.modelCoverage }}")
+            appendLine("model_coverage_percent=${"%.1f".format(modelCoveragePercent(rows))}")
             appendLine("latency=${LatencyStats.from(rows).summary()}")
+            appendLine("model_latency=${ModelLatencyStats.from(rows).summary()}")
             appendLine("quality_gates=${qualityGates.summary()}")
             appendLine("medium_confidence=${mediumConfidence.map { it.caseId }}")
             rows.forEach { row ->
@@ -190,6 +194,7 @@ class DocumentIntelligenceBenchmarkTest {
                         "modelType=${row.modelType?.name ?: "none"}",
                         "modelConfidence=${row.modelConfidence?.let { "%.2f".format(it) } ?: "none"}",
                         "modelAgreement=${row.modelAgreement}",
+                        "modelRuntimeAvailable=${row.modelRuntimeAvailable}",
                         "modelCoverage=${row.modelCoverage}",
                         "modelLatencyMs=${row.modelLatencyMillis?.let { "%.2f".format(it) } ?: "none"}",
                         "finalType=${row.finalType}",
@@ -219,6 +224,7 @@ class DocumentIntelligenceBenchmarkTest {
         val missingEntityCoverage: List<String>,
         val missingLanguageTypeCoverage: List<String>,
         val otherSilentFailures: List<String>,
+        val modelRuntimeUnavailable: List<String>,
         val p95LatencyMillis: Double
     ) {
         val passed: Boolean =
@@ -233,6 +239,7 @@ class DocumentIntelligenceBenchmarkTest {
                 missingEntityCoverage.isEmpty() &&
                 missingLanguageTypeCoverage.isEmpty() &&
                 otherSilentFailures.isEmpty() &&
+                modelRuntimeUnavailable.isEmpty() &&
                 p95LatencyMillis <= MAX_P95_LATENCY_MILLIS
 
         fun summary(): String =
@@ -246,6 +253,7 @@ class DocumentIntelligenceBenchmarkTest {
                 "missingEntityCoverage=$missingEntityCoverage " +
                 "missingLanguageTypeCoverage=$missingLanguageTypeCoverage " +
                 "otherSilentFailures=$otherSilentFailures " +
+                "modelRuntimeUnavailable=$modelRuntimeUnavailable " +
                 "modelDisagreements=$modelDisagreements"
 
         fun failureSummary(): String = "Benchmark quality gates failed: ${summary()}"
@@ -276,6 +284,9 @@ class DocumentIntelligenceBenchmarkTest {
                             "${it.caseId}:confidence=${"%.2f".format(it.confidence)}, name=${it.suggestedName}, " +
                                 "entityEvidence=${it.entityEvidence.selectedEvidenceCount}"
                         },
+                    modelRuntimeUnavailable = rows
+                        .filterNot { it.modelRuntimeAvailable }
+                        .map { it.caseId },
                     p95LatencyMillis = LatencyStats.from(rows).p95Millis
                 )
 
@@ -362,9 +373,61 @@ class DocumentIntelligenceBenchmarkTest {
                 )
             }
 
-            private fun percentile(sorted: List<Double>, percentile: Double): Double {
+            fun percentile(sorted: List<Double>, percentile: Double): Double {
                 val index = ((sorted.size - 1) * percentile).toInt().coerceIn(sorted.indices)
                 return sorted[index]
+            }
+        }
+    }
+
+    private data class ModelLatencyStats(
+        val signalCount: Int,
+        val minMillis: Double?,
+        val medianMillis: Double?,
+        val p95Millis: Double?,
+        val maxMillis: Double?
+    ) {
+        fun summary(): String =
+            if (signalCount == 0) {
+                "signals=0"
+            } else {
+                "signals=$signalCount " +
+                    "min=${"%.2f".format(minMillis!!)}ms " +
+                    "median=${"%.2f".format(medianMillis!!)}ms " +
+                    "p95=${"%.2f".format(p95Millis!!)}ms " +
+                    "max=${"%.2f".format(maxMillis!!)}ms"
+            }
+
+        companion object {
+            fun from(rows: List<BenchmarkRow>): ModelLatencyStats {
+                val sorted = rows.mapNotNull { it.modelLatencyMillis }.sorted()
+                if (sorted.isEmpty()) {
+                    return ModelLatencyStats(0, null, null, null, null)
+                }
+                return ModelLatencyStats(
+                    signalCount = sorted.size,
+                    minMillis = sorted.first(),
+                    medianMillis = LatencyStats.percentile(sorted, 0.50),
+                    p95Millis = LatencyStats.percentile(sorted, 0.95),
+                    maxMillis = sorted.last()
+                )
+            }
+        }
+    }
+
+    private class BenchmarkDocumentTypeModelRuntime : DocumentTypeModelRuntime {
+        override val runtimeAvailable: Boolean = true
+
+        override fun run(features: FloatArray): FloatArray {
+            val selectedOffset = DocumentTypeModelConfig.labels.size
+            val selectedIndex = features
+                .drop(selectedOffset)
+                .take(DocumentTypeModelConfig.labels.size)
+                .indexOfFirst { it == 1f }
+                .let { if (it >= 0) it else DocumentTypeModelConfig.labels.indexOf(DocumentType.OTHER) }
+
+            return FloatArray(DocumentTypeModelConfig.labels.size).also { output ->
+                output[selectedIndex] = 0.8f
             }
         }
     }
@@ -443,6 +506,9 @@ class DocumentIntelligenceBenchmarkTest {
         )
 
         private fun nanosToMillis(nanos: Long): Double = nanos / 1_000_000.0
+
+        private fun modelCoveragePercent(rows: List<BenchmarkRow>): Double =
+            if (rows.isEmpty()) 0.0 else rows.count { it.modelCoverage } * 100.0 / rows.size
 
         private fun requiredEntitiesFor(caseId: String): Set<OcrTextEntityType> =
             when (caseId) {

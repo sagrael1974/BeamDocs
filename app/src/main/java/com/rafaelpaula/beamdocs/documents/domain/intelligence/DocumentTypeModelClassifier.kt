@@ -8,6 +8,9 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence
  * compare model suggestions in shadow mode.
  */
 interface DocumentTypeModelClassifier {
+    val runtimeAvailable: Boolean
+        get() = false
+
     fun classify(
         text: OcrDocumentText,
         candidateSet: DocumentCandidateSet

@@ -80,6 +80,9 @@ class DocumentTypeModelTrainingExportTest {
             "  \"model_version\": \"${DocumentTypeModelConfig.MODEL_VERSION}\",\n" +
             "  \"feature_version\": \"${DocumentTypeModelConfig.FEATURE_VERSION}\",\n" +
             "  \"feature_length\": ${DocumentTypeModelConfig.FEATURE_LENGTH},\n" +
+            "  \"signature_key\": \"${DocumentTypeModelConfig.SIGNATURE_KEY}\",\n" +
+            "  \"input_tensor_name\": \"${DocumentTypeModelConfig.INPUT_TENSOR_NAME}\",\n" +
+            "  \"output_tensor_name\": \"${DocumentTypeModelConfig.OUTPUT_TENSOR_NAME}\",\n" +
             "  \"asset_path\": \"${DocumentTypeModelConfig.ASSET_PATH}\",\n" +
             "  \"runtime\": \"${DocumentTypeModelConfig.RUNTIME}\",\n" +
             "  \"labels\": [\n" +

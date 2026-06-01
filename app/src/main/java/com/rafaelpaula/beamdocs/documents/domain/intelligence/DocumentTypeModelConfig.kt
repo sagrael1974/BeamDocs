@@ -13,6 +13,9 @@ object DocumentTypeModelConfig {
     const val ASSET_PATH = "models/document_type_v1.tflite"
     const val RUNTIME = "TFLite/LiteRT CPU"
     const val FEATURE_LENGTH = 60
+    const val SIGNATURE_KEY = "serving_default"
+    const val INPUT_TENSOR_NAME = "keras_tensor"
+    const val OUTPUT_TENSOR_NAME = "output_0"
 
     val labels: List<DocumentType> = listOf(
         DocumentType.INVOICE,
