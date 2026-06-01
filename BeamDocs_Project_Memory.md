@@ -270,14 +270,16 @@ Current Smart/OCR baseline:
   decisions before Slice C and the QA/Decision Gate.
 - Smart Recognition V1 Shadow Slice C is implemented: Android runtime now binds
   `document_type_v1.tflite` through embedded LiteRT Interpreter API as a
-  shadow-only `ModelUnderstandingSignal`. Final Smart Recognition behavior is
-  still rule-selected; model output does not change document type, suggested
-  name, folder/category, confidence UI or user-visible behavior. LiteRT is
-  pinned to `com.google.ai.edge.litert:litert:1.4.2` because LiteRT 2.1.x is
-  incompatible with the current Kotlin 2.0.21 toolchain and 2.0.3
-  `CompiledModel` failed native buffer creation on the A065 device. The model
-  contract now records the TFLite signature key and input/output names used by
-  runtime verification.
+  shadow-only `ModelUnderstandingSignal` in debug/benchmark builds only.
+  Release builds bind `NoOpDocumentTypeModelClassifier` and do not package
+  LiteRT or the `.tflite` asset until a real model benchmark proves release
+  value. Final Smart Recognition behavior is still rule-selected; model output
+  does not change document type, suggested name, folder/category, confidence UI
+  or user-visible behavior. LiteRT is pinned to
+  `com.google.ai.edge.litert:litert:1.4.2` because LiteRT 2.1.x is incompatible
+  with the current Kotlin 2.0.21 toolchain and 2.0.3 `CompiledModel` failed
+  native buffer creation on the A065 device. The model contract now records the
+  TFLite signature key and input/output names used by runtime verification.
 - OCR entity recognition is domain evidence via shared detection, not a
   viewer-only helper.
 - ML Kit blocks/lines are preserved through extraction into `OcrDocumentText`.
@@ -505,6 +507,13 @@ Smart Recognition V1 Shadow Slice C closure from 2026-06-01:
 - Final Smart Recognition behavior remains unchanged and rule-based. The parent
   epic remains `In Progress / P1` until QA / Decision Gate decides whether the
   model should ever influence final decisions.
+- QA / Decision Gate follow-up decision: LiteRT shadow runtime is now
+  debug/benchmark-only. Release binds NoOp and excludes the LiteRT dependency
+  and `document_type_v1.tflite`, because the model still has no user-visible
+  value and the prior APK size increase was not justified for release. The
+  next model step should be a real LiteRT benchmark over the fixture set, not
+  the fake-runtime benchmark, reporting coverage, agreement/disagreement,
+  confidence, latency, per-type behavior and high-confidence wrong cases.
 
 Correction Memory V2 closure from 2026-06-01:
 - `Correction Memory V2 - Shadow + Folder` is implemented and marked Done in
@@ -588,10 +597,9 @@ Near-term:
 - Smart Recognition QA / Decision Gate must include: manual scan/import flow
   verification, logcat privacy check, benchmark snapshot (`runtimeAvailable`,
   `modelSignalCount`, coverage percent, p50/p95 latency and high-confidence
-  disagreements), and an APK size decision for the +20,058,633 byte debug APK
-  increase. Options include accepting the size, finding a lighter LiteRT path,
-  limiting shadow runtime to debug/benchmark builds, or returning release builds
-  to NoOp until the size is justified.
+  disagreements), and release-size verification. Current decision: release
+  stays NoOp and LiteRT remains debug/benchmark-only until a real model
+  benchmark justifies shipping the runtime.
 - Run a focused Pro PostScanReview smoke for Correction Memory V2 auto-prefill
   with a seeded strong learned-title rule, including undo, manual edit and Save
   learning behavior.

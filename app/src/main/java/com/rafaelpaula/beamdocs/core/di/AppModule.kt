@@ -13,8 +13,6 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentTypeModelClassifier
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.LiteRtDocumentTypeModelClassifier
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.GlobalOcrTextEntityDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityDetectorRegistry
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.PolishOcrTextEntityDetector
@@ -146,10 +144,4 @@ abstract class RepositoryModule {
     abstract fun bindDocumentIntelligenceAnalyzer(
         impl: DocumentAnalyzer
     ): DocumentIntelligenceAnalyzer
-
-    @Binds
-    @Singleton
-    abstract fun bindDocumentTypeModelClassifier(
-        impl: LiteRtDocumentTypeModelClassifier
-    ): DocumentTypeModelClassifier
 }

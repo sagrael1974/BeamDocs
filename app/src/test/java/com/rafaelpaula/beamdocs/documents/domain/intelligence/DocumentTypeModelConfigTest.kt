@@ -44,24 +44,27 @@ class DocumentTypeModelConfigTest {
     }
 
     @Test
-    fun `model asset should be packaged from main assets without training artifacts`() {
-        val asset = repoRoot().resolve("app/src/main/assets").resolve(DocumentTypeModelConfig.ASSET_PATH)
-        val assetsRoot = repoRoot().resolve("app/src/main/assets")
+    fun `model asset should be packaged from debug assets without training artifacts`() {
+        val asset = repoRoot().resolve("app/src/debug/assets").resolve(DocumentTypeModelConfig.ASSET_PATH)
+        val assetsRoot = repoRoot().resolve("app/src/debug/assets")
+        val mainAsset = repoRoot().resolve("app/src/main/assets").resolve(DocumentTypeModelConfig.ASSET_PATH)
 
         assertTrue("Model asset missing: $asset", Files.exists(asset))
+        assertFalse("Release/main should not package the shadow model asset", Files.exists(mainAsset))
         assertFalse(Files.exists(assetsRoot.resolve("document_type_v1_metrics.json")))
         assertFalse(Files.exists(assetsRoot.resolve("document_type_v1_train_features.csv")))
         assertFalse(Files.exists(assetsRoot.resolve("document_type_v1_train_manifest.csv")))
     }
 
     @Test
-    fun `slice c should add LiteRT runtime without legacy TensorFlow Lite dependency`() {
+    fun `shadow model runtime should be debug only without legacy TensorFlow Lite dependency`() {
         val versions = readUtf8(repoRoot().resolve("gradle/libs.versions.toml")).lowercase()
         val build = readUtf8(repoRoot().resolve("app/build.gradle.kts")).lowercase()
 
         assertTrue(versions.contains("com.google.ai.edge.litert"))
         assertTrue(versions.contains("litert = \"1.4.2\""))
-        assertTrue(build.contains("libs.litert"))
+        assertTrue(build.contains("debugimplementation(libs.litert)"))
+        assertFalse(Regex("""(?m)^\s*implementation\(libs\.litert\)""").containsMatchIn(build))
         assertFalse(build.contains("tensorflow-lite"))
         assertFalse(build.contains("org.tensorflow:tensorflow-lite"))
     }
