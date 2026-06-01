@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-05-31
+Last updated: 2026-06-01
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -73,13 +73,20 @@ Current phase baseline:
   `BeamUi` / `BeamColors` own shared sheet/dialog, preview, FAB, quick action,
   Settings row, sticky-bottom and list-bottom tokens. Continue cleaning touched
   files incrementally instead of doing broad repo-wide visual refactors.
-- P0b Slice 03 and Slice 04 are implemented and manually QA-passed:
+- P0b Slice 03 through Slice 06 are implemented and accepted:
   Home/list token surfaces, recent/list row large-font fixes, PostScanReview
-  token rhythm and active Detail token rhythm are now part of the baseline.
+  and active Detail token rhythm, sheet/dialog token consistency, and
+  Paywall/Signature token polish are now part of the baseline.
+- P0b Slice 05/06 were committed in `26e5988` (`Polish modal and signature UI
+  tokens`). Slice 05/06 Notion cards are `Done`; the parent P0b cleanup card
+  stays `In Progress / P1` because token cleanup remains incremental.
 - P0b execution is split in Notion into one-intent slice cards. Before each
   slice, list expected touched components and intended token replacements.
   Do not redesign screens, extract new shared components, change primary action
   priority, or expand a slice just because similar values exist elsewhere.
+- Design-only follow-up cards can sit in `Backlog / P2` when not actively being
+  implemented. On 2026-06-01, `Design P1: ujednolicic tokeny kolorow v3/v5`
+  and `Figma handoff: BeamDocs UI v1` were moved back to Backlog.
 
 ## Design Baseline
 
@@ -179,7 +186,8 @@ Paywall:
 - One-time purchase/no subscription should be visible when that remains the
   intended business model.
 - Free/Pro copy must match current product rules.
-- Paywall CTA and sticky bottom bar need font-scale QA, especially 150%/200%.
+- Paywall CTA and sticky bottom bar use the shared adaptive/content padding
+  baseline; keep checking 150%/200% font scale when Paywall is touched.
 
 Signatures:
 - Pro feature.
@@ -187,6 +195,9 @@ Signatures:
 - Do not use finger drawing as the signature creation model.
 - After saving signed copy, communicate that original stays unchanged and offer
   Open/Share where appropriate.
+- The sign editor keeps scrollable content separate from bottom actions so
+  buttons are not clipped at large font scale, and the document preview remains
+  visible after choosing a saved signature.
 
 ## Free vs Pro
 
@@ -246,6 +257,17 @@ Current Smart/OCR baseline:
   engine in shadow mode first.
 - `DocumentTypeModelClassifier` currently has a NoOp default and fixed model
   contract path `models/document_type_v1.tflite`.
+- Smart Recognition V1 Shadow Slice A is implemented: `document_type_v1_features`
+  defines a stable 60-float feature contract and benchmark reports now include
+  nullable model coverage/latency slots while the binding remains NoOp and
+  final decisions stay rule/entity-selected.
+- Smart Recognition V1 Shadow Slice B is implemented: repo-local offline
+  training uses synthetic fixtures plus Kotlin/JVM feature export from the real
+  Smart pipeline, generates `ml/document_type_v1/document_type_v1_contract.json`
+  from `DocumentTypeModelConfig`, writes training metrics, and packages
+  `app/src/main/assets/models/document_type_v1.tflite`. Runtime binding remains
+  NoOp; do not add Android LiteRT/TFLite dependency or use the model for final
+  decisions before Slice C and the QA/Decision Gate.
 - OCR entity recognition is domain evidence via shared detection, not a
   viewer-only helper.
 - ML Kit blocks/lines are preserved through extraction into `OcrDocumentText`.
@@ -406,6 +428,44 @@ P0b Slice 03/04 QA from 2026-05-31:
 - Unrelated `.idea`, `AGENTS.md`, QA screenshots/exports and design archive
   scratch files were intentionally left out of scope.
 
+P0b Slice 05/06 closure from 2026-06-01:
+- Slice 05 cleaned folder/sort/rename/delete modal token consistency in the
+  targeted sheet/dialog files without changing validation, destructive
+  semantics, selected folder state or action order. Shared/global dialogs were
+  left untouched when the visual contract was outside the slice.
+- Slice 06 cleaned Paywall/Signature UI token usage without touching billing,
+  pricing copy, analytics, navigation, repository, save/sign flow or signature
+  placement math.
+- During Rafael's phone QA, Signature bottom actions were found clipped and the
+  saved-signature state did not show the document preview clearly enough. The
+  follow-up fix separated scrollable content from bottom actions, added
+  navigation-bar padding and kept the preview visible with a stable height.
+- Verification passed: `git diff --check` and `:app:compileDebugKotlin
+  --console=plain`. Rafael manually confirmed the fixed Signature screen on
+  device. Slice 05/06 cards were updated in Notion and moved to `Done`.
+- Commit `26e5988` contains only the scoped Slice 05/06 code files. Parked
+  `.idea`, `AGENTS.md`, QA artifacts and design archive files remain
+  uncommitted scratch/unrelated changes.
+
+Smart Recognition V1 Shadow Slice B closure from 2026-06-01:
+- Added `document_type_v1` offline training pipeline: pinned Python
+  requirements, repo-local `.venv` workflow, synthetic training manifest and
+  fixtures, Kotlin/JVM contract/feature export, Python training/conversion, and
+  generated `.tflite` asset.
+- The generated contract and metrics live under `ml/document_type_v1/`; the
+  final model asset lives at `app/src/main/assets/models/document_type_v1.tflite`
+  and is packaged as `assets/models/document_type_v1.tflite`.
+- Verification passed: export test with
+  `-Dbeamdocs.exportDocumentTypeModel=true`, training script, targeted
+  `documents.domain.intelligence.*` unit tests, `:app:compileDebugKotlin
+  --console=plain`, `:app:assembleDebug --console=plain`, APK asset inspection
+  and `git diff --check`.
+- Final Smart Recognition behavior is unchanged: `NoOpDocumentTypeModelClassifier`
+  remains the runtime default, benchmark model columns still report `NO_SIGNAL`,
+  and no Android LiteRT/TFLite dependency was added. The Slice B Notion card is
+  `Done`; the parent epic remains `In Progress / P1` until Slice C and QA gate
+  are complete.
+
 P6 required screenshot QA still includes broader matrix coverage:
 - Empty Home PL light/dark.
 - Populated Home PL/DE.
@@ -422,10 +482,13 @@ Near-term:
 - Run Rafael's PostScan fresh scan/import QA for sticky save, folder picker,
   preview/actions and discard cleanup before closing pending-scan polish.
 - Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
-- Continue Paywall font-scale/sticky-bottom polish.
-- Continue Signature first-time and post-sign success polish.
+- Re-check Paywall and Signature large-font behavior when those screens are
+  touched again, but Slice 06's immediate button/preview regressions are fixed.
 - Keep OCR/Smart recognition quality guarded by fixtures before expanding
   claims.
+- Continue Smart Recognition V1 with Slice C LiteRT runtime shadow binding,
+  still without changing final document type, suggested name, folder,
+  confidence UI or user-visible behavior.
 
 Release blockers:
 - Replace fake billing/Pro toggles before release.

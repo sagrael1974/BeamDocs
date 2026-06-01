@@ -1,0 +1,6 @@
+NOTIFICACION DE IMPUESTO
+Agencia Tributaria Ejemplo
+Ejercicio fiscal 2025
+Fecha 2026-04-19
+Importe a pagar EUR 75.25
+Referencia TEST-IMP-005

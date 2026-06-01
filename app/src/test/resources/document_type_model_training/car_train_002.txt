@@ -1,0 +1,7 @@
+FAHRZEUG SERVICEBERICHT
+Auto Werkstatt Beispiel
+Kennzeichen TEST-456
+Servicedatum 2026-02-21
+Oelfilter ersetzt
+Bremsen geprueft
+Kilometerstand 53000 km

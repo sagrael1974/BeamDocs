@@ -1,0 +1,7 @@
+RELEVE BANCAIRE
+Banque Exemple
+Titulaire Test Person
+Periode mars 2026
+IBAN FR7630006000011234567890189
+Solde initial EUR 700.00
+Solde final EUR 690.20

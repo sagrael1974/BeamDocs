@@ -1,0 +1,6 @@
+AVIS D IMPOT
+Centre Fiscal Exemple
+Annee fiscale 2025
+Date 2026-04-18
+Montant a payer EUR 92.10
+Reference TEST-IMPOT-004

@@ -1,0 +1,7 @@
+BANK STATEMENT
+River Sample Bank
+Account holder Test Person
+Statement period March 2026
+IBAN DE89370400440532013000
+Opening balance EUR 1200.00
+Closing balance EUR 1188.50

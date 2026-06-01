@@ -1,0 +1,7 @@
+VEHICLE SERVICE REPORT
+Sample Auto Workshop
+Vehicle TEST-123
+Service date 2026-02-20
+Oil filter replaced
+Brake inspection completed
+Mileage 45200 km

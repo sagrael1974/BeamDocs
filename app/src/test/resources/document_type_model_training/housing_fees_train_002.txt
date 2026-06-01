@@ -1,0 +1,8 @@
+HAUSGELD ABRECHNUNG
+Muster Hausverwaltung
+Wohnung TEST-22
+Zeitraum April 2026
+Miete EUR 610,00
+Heizung EUR 70,00
+Wasser EUR 25,00
+Referenz WOHN-2026-04

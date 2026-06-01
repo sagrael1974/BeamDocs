@@ -1,0 +1,7 @@
+KONTOAUSZUG
+Muster Bank AG
+Kontoinhaber Test Person
+Zeitraum Maerz 2026
+IBAN DE89370400440532013000
+Anfangssaldo EUR 900,00
+Endsaldo EUR 875,25

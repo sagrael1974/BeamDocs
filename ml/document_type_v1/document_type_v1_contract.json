@@ -1,0 +1,22 @@
+{
+  "model_version": "document_type_v1",
+  "feature_version": "document_type_v1_features",
+  "feature_length": 60,
+  "asset_path": "models/document_type_v1.tflite",
+  "runtime": "TFLite/LiteRT CPU",
+  "labels": [
+    "INVOICE",
+    "RECEIPT",
+    "CONTRACT",
+    "TAX",
+    "NOTE",
+    "INSURANCE",
+    "OFFICIAL_LETTER",
+    "MEDICAL",
+    "BANK",
+    "CAR",
+    "WORK",
+    "HOUSING_FEES",
+    "OTHER"
+  ]
+}

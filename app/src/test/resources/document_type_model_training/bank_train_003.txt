@@ -1,0 +1,7 @@
+WYCIAG BANKOWY
+Bank Testowy SA
+Posiadacz rachunku Jan Testowy
+Okres marzec 2026
+Numer rachunku PL61109010140000071219812874
+Saldo poczatkowe 2000,00 PLN
+Saldo koncowe 1980,30 PLN

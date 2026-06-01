@@ -1,0 +1,6 @@
+KASSENBON
+Test Markt Nord
+Datum 2026-04-02
+Artikel Kaffee 3,50
+Artikel Brot 2,20
+Summe EUR 5,70

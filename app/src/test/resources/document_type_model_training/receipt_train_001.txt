@@ -1,0 +1,7 @@
+RECEIPT
+Corner Market Test Store
+Date 2026-04-01
+Milk 2.10
+Bread 1.90
+Card payment approved
+Total EUR 4.00

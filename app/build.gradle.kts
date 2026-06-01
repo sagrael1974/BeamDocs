@@ -46,6 +46,15 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.all {
+            it.systemProperty(
+                "beamdocs.exportDocumentTypeModel",
+                System.getProperty("beamdocs.exportDocumentTypeModel") ?: "false"
+            )
+        }
+    }
+
     androidResources {
         noCompress += "tflite"
     }
