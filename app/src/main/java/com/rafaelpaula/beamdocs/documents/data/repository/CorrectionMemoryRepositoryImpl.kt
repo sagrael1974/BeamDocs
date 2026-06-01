@@ -181,7 +181,7 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
 
         val best = ranked.firstOrNull() ?: return null
         val secondScore = ranked.getOrNull(1)?.second ?: 0
-        if (best.second < MIN_V2_TITLE_SCORE || best.second - secondScore < MIN_SCORE_GAP) return null
+        if (!best.isDominantTitleCandidate(secondScore)) return null
 
         return CorrectionMemoryTitleSignal(
             ruleId = best.first.ruleId,
@@ -253,6 +253,13 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
 
     private fun DocumentCorrectionMemoryRuleEntity.score(): Int =
         (positiveCount * 25) - (negativeCount * 30)
+
+    private fun Pair<DocumentCorrectionMemoryRuleEntity, Int>.isDominantTitleCandidate(secondScore: Int): Boolean {
+        val (rule, score) = this
+        return score >= MIN_V2_TITLE_SCORE &&
+            score - secondScore >= MIN_SCORE_GAP &&
+            rule.positiveCount > rule.negativeCount
+    }
 
     private fun ruleId(
         type: String,

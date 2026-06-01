@@ -565,10 +565,16 @@ Correction Memory V2 closure from 2026-06-01:
   versioned V1 pattern keys such as `TITLE_PATTERN_V1|MANDAT|DATE` or
   `TITLE_PATTERN_V1|KONTOAUSZUG|MONTH_YEAR` instead of a fixed dated string.
   Shadow `suggestedTitle` uses best title date order: trusted document date,
-  document period, then scan/save date. UI, PostScanReview, Detail, save flow
-  and Pro auto-prefill intentionally do not consume versioned date-pattern
-  suggestions in this slice, so manual saves still keep exactly the user-entered
-  name.
+  document period, then scan/save date. UI learned-title proposals now consume
+  these versioned keys only as a safe base title without the shadow date, for
+  example `TITLE_PATTERN_V1|MANDAT|DATE` displays and auto-prefills as
+  `Mandat`. This avoids copying weak OCR/Smart dates into the visible name
+  while still allowing short manual titles to be learned.
+- Learned title selection uses a dominant-candidate policy. A one-off alternate
+  manual title such as `Mandacik` should be recorded as a candidate, but it must
+  not hide a much stronger existing learned title such as `Mandat`. If competing
+  titles have similar strength, BeamDocs should suppress auto-prefill/proposal
+  rather than guessing.
 
 P6 required screenshot QA still includes broader matrix coverage:
 - Empty Home PL light/dark.

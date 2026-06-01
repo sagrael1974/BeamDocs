@@ -448,10 +448,10 @@ class DocumentDetailViewModel @Inject constructor(
             createdAtMillis = doc.createdAt
         ) ?: return null
         val currentName = DisplayNameFormatter.fromPdfFileName(doc.fileName)
-        if (CorrectionMemoryTitlePatternPolicy.isVersionedPatternKey(signal.normalizedTitleKey)) {
-            return null
-        }
-        val learnedName = signal.normalizedTitleKey.toDisplayTitle().takeIf { it.isNotBlank() } ?: return null
+        val learnedName = CorrectionMemoryTitlePatternPolicy
+            .userVisibleTitleForTargetKey(signal.normalizedTitleKey)
+            .takeIf { it.isNotBlank() }
+            ?: return null
         val canShowProposal = signal.positiveCount >= MIN_LEARNED_TITLE_SUPPORT &&
             signal.score >= MIN_LEARNED_TITLE_SCORE &&
             signal.scoreGap >= MIN_LEARNED_TITLE_SCORE_GAP &&
@@ -471,14 +471,6 @@ class DocumentDetailViewModel @Inject constructor(
         val name: String,
         val canAutoPrefill: Boolean
     )
-
-    private fun String.toDisplayTitle(): String =
-        lowercase()
-            .split(" ")
-            .filter { it.isNotBlank() }
-            .joinToString(" ") { token ->
-                token.replaceFirstChar { first -> first.titlecase() }
-            }
 
     private suspend fun findExistingCategoryFolderName(category: String): String? {
         return foldersRepository.getFolders()

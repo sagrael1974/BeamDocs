@@ -20,6 +20,14 @@ object CorrectionMemoryKeyNormalizer {
         "UMOWA", "TAX", "PODATEK", "BANK", "STATEMENT", "AUSZUG", "RECHNUNG",
         "EUR", "PLN", "USD", "GBP"
     )
+    private val documentTitleTokens = setOf(
+        "MANDAT", "FAKTURA", "INVOICE", "RECEIPT", "PARAGON", "RACHUNEK",
+        "UMOWA", "CONTRACT", "PISMO", "LETTER", "DECYZJA", "BESCHEID",
+        "RECHNUNG"
+    )
+    private val institutionTitleTokens = setOf(
+        "ZTM", "AOK", "DHL", "IKEA", "FINANZAMT", "URZAD", "AMT"
+    )
 
     fun normalizeIssuer(issuer: String?): String {
         if (issuer.isNullOrBlank()) return NO_ISSUER_KEY
@@ -67,17 +75,38 @@ object CorrectionMemoryKeyNormalizer {
             ?.trim()
             ?: return NO_TITLE_KEY
 
-        val tokens = normalized
+        val rawTokens = normalized
             .split(" ")
-            .filter { token ->
-                token.length >= 3 &&
-                    token !in titleStopWords
-            }
+            .filter { token -> token.length >= 3 }
             .take(4)
+
+        if (hasPersonLikeTitleTail(rawTokens)) return NO_TITLE_KEY
+        if (hasDocumentInstitutionPair(rawTokens)) {
+            return rawTokens.joinToString(" ")
+        }
+
+        val tokens = rawTokens
+            .filter { token ->
+                token !in titleStopWords
+            }
 
         if (looksLikePersonName(tokens.joinToString(" "))) return NO_TITLE_KEY
 
         return tokens.joinToString(" ").takeIf { it.isNotBlank() } ?: NO_TITLE_KEY
+    }
+
+    private fun hasDocumentInstitutionPair(tokens: List<String>): Boolean =
+        tokens.any { it in documentTitleTokens } &&
+            tokens.any { it in institutionTitleTokens || it in organizationHints }
+
+    private fun hasPersonLikeTitleTail(tokens: List<String>): Boolean {
+        if (tokens.size < 3) return false
+        return tokens
+            .indices
+            .any { index ->
+                tokens[index] in documentTitleTokens &&
+                    looksLikePersonName(tokens.drop(index + 1).joinToString(" "))
+            }
     }
 
     private fun looksLikePersonName(value: String): Boolean {

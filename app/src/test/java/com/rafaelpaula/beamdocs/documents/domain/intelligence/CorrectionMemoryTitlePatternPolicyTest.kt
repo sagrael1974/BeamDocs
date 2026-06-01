@@ -33,7 +33,7 @@ class CorrectionMemoryTitlePatternPolicyTest {
 
     @Test
     fun `targetKeyForTitle does not add token to complete manual names`() {
-        assertEquals("IKEA", CorrectionMemoryTitlePatternPolicy.targetKeyForTitle("Faktura IKEA 2026-06"))
+        assertEquals("FAKTURA IKEA", CorrectionMemoryTitlePatternPolicy.targetKeyForTitle("Faktura IKEA 2026-06"))
         assertEquals(NO_TITLE_KEY, CorrectionMemoryTitlePatternPolicy.targetKeyForTitle("Faktura 12345"))
         assertEquals(NO_TITLE_KEY, CorrectionMemoryTitlePatternPolicy.targetKeyForTitle("AOK Schreiben 12.05.2026"))
     }
@@ -54,6 +54,30 @@ class CorrectionMemoryTitlePatternPolicyTest {
                 targetKey = "TITLE_PATTERN_V1|KONTOAUSZUG|MONTH_YEAR",
                 analysisDate = "2026-05",
                 createdAtMillis = 0L
+            )
+        )
+    }
+
+    @Test
+    fun `userVisibleTitleForTargetKey omits shadow date pattern date`() {
+        assertEquals(
+            "Mandat",
+            CorrectionMemoryTitlePatternPolicy.userVisibleTitleForTargetKey("TITLE_PATTERN_V1|MANDAT|DATE")
+        )
+        assertEquals(
+            "Kontoauszug",
+            CorrectionMemoryTitlePatternPolicy.userVisibleTitleForTargetKey("TITLE_PATTERN_V1|KONTOAUSZUG|MONTH_YEAR")
+        )
+    }
+
+    @Test
+    fun `suggestedTitleForTargetKey keeps known institution acronyms`() {
+        assertEquals(
+            "Mandat ZTM",
+            CorrectionMemoryTitlePatternPolicy.suggestedTitleForTargetKey(
+                targetKey = "MANDAT ZTM",
+                analysisDate = null,
+                createdAtMillis = null
             )
         )
     }

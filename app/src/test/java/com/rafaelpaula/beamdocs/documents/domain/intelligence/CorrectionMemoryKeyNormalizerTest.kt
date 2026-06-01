@@ -58,4 +58,17 @@ class CorrectionMemoryKeyNormalizerTest {
     fun `normalizeTitlePattern - person like title is not persisted`() {
         assertEquals(NO_TITLE_KEY, CorrectionMemoryKeyNormalizer.normalizeTitlePattern("Jan Kowalski"))
     }
+
+    @Test
+    fun `normalizeTitlePattern - keeps safe document title with institution token`() {
+        assertEquals("MANDAT ZTM", CorrectionMemoryKeyNormalizer.normalizeTitlePattern("Mandat ZTM"))
+        assertEquals("FAKTURA IKEA", CorrectionMemoryKeyNormalizer.normalizeTitlePattern("Faktura IKEA"))
+        assertEquals("RACHUNEK AOK", CorrectionMemoryKeyNormalizer.normalizeTitlePattern("Rachunek AOK"))
+    }
+
+    @Test
+    fun `normalizeTitlePattern - keeps person guard ahead of document token`() {
+        assertEquals(NO_TITLE_KEY, CorrectionMemoryKeyNormalizer.normalizeTitlePattern("Anna Nowak"))
+        assertEquals(NO_TITLE_KEY, CorrectionMemoryKeyNormalizer.normalizeTitlePattern("Mandat Jan Kowalski"))
+    }
 }

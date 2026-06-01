@@ -27,6 +27,7 @@ object CorrectionMemoryTitlePatternPolicy {
         "BANK STATEMENT" to TOKEN_MONTH_YEAR,
         "STATEMENT" to TOKEN_MONTH_YEAR
     )
+    private val displayAcronyms = setOf("ZTM", "AOK", "DHL", "IKEA")
 
     private val dateRegex = Regex("\\b\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}\\b|\\b\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}\\b")
     private val monthYearRegex = Regex("\\b\\d{4}[-/.]\\d{1,2}\\b|\\b\\d{1,2}[-/.]\\d{4}\\b")
@@ -59,6 +60,15 @@ object CorrectionMemoryTitlePatternPolicy {
         val base = parts[1].toDisplayTitle()
         val date = bestTitleDate(parts[2], analysisDate, createdAtMillis) ?: return base
         return "$base $date"
+    }
+
+    fun userVisibleTitleForTargetKey(targetKey: String): String {
+        val parts = targetKey.split("|")
+        return if (parts.size == 3 && parts[0] == VERSION_PREFIX) {
+            parts[1].toDisplayTitle()
+        } else {
+            targetKey.toDisplayTitle()
+        }
     }
 
     fun isVersionedPatternKey(targetKey: String): Boolean =
@@ -106,7 +116,12 @@ object CorrectionMemoryTitlePatternPolicy {
             .split(" ")
             .filter { it.isNotBlank() }
             .joinToString(" ") { token ->
-                token.replaceFirstChar { first -> first.titlecase(Locale.ROOT) }
+                val uppercase = token.uppercase(Locale.ROOT)
+                if (uppercase in displayAcronyms) {
+                    uppercase
+                } else {
+                    token.replaceFirstChar { first -> first.titlecase(Locale.ROOT) }
+                }
             }
 
     private fun String.removeDiacritics(): String {
