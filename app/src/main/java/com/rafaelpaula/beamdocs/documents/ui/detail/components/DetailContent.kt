@@ -95,6 +95,7 @@ internal fun DetailContent(
     onDelete: () -> Unit,
     onRetryOcr: () -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
+    onApplySuggestedName: (String) -> Unit,
     onIgnoreSmartSuggestion: () -> Unit
 ) {
     val clipboardManager = LocalClipboardManager.current
@@ -153,20 +154,37 @@ internal fun DetailContent(
                     onRetryOcr = onRetryOcr
                 )
 
-                if (isPro &&
+                if (isPro && document.learnedTitleProposal != null) {
+                    DetailInlineSmartSuggestion(
+                        title = stringResource(R.string.learned_title_title),
+                        detailText = listOf(
+                            stringResource(R.string.smart_suggested_name) + ": " + document.learnedTitleProposal,
+                            stringResource(R.string.learned_title_body)
+                        ).joinToString(" · "),
+                        palette = palette,
+                        onApply = { onApplySuggestedName(document.learnedTitleProposal) },
+                        onEdit = null,
+                        actionLabel = stringResource(R.string.learned_title_use_name)
+                    )
+                } else if (isPro &&
                     suggestionGate.showSmartSuggestion &&
                     !document.suggestedName.isNullOrBlank() &&
                     document.suggestedName != document.displayName
                 ) {
+                    val detailText = listOfNotNull(
+                        document.suggestedName?.let { stringResource(R.string.smart_suggested_name) + ": " + it },
+                        proposedFolderName?.let { stringResource(R.string.smart_proposed_folder) + ": " + it }
+                    ).joinToString(" · ")
                     DetailInlineSmartSuggestion(
-                        document = document,
-                        proposedFolderName = proposedFolderName,
+                        title = stringResource(R.string.smart_suggestion_title),
+                        detailText = detailText,
                         palette = palette,
                         onApply = {
                             val name = document.suggestedName ?: return@DetailInlineSmartSuggestion
                             onApplySmartSuggestion(name, document.category, proposedFolderName)
                         },
-                        onEdit = { showSmartEditDialog = true }
+                        onEdit = { showSmartEditDialog = true },
+                        actionLabel = stringResource(R.string.smart_apply)
                     )
                 } else if (!isPro && document.categoryLabel != null && suggestionGate.showFreeHint) {
                     DetailFreeSmartHint(
@@ -659,17 +677,13 @@ private fun DetailPrimaryPillAction(
 
 @Composable
 private fun DetailInlineSmartSuggestion(
-    document: DocumentDetailUiModel,
-    proposedFolderName: String?,
+    title: String,
+    detailText: String,
     palette: PostScanPalette,
     onApply: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: (() -> Unit)?,
+    actionLabel: String
 ) {
-    val detailText = listOfNotNull(
-        document.suggestedName?.let { stringResource(R.string.smart_suggested_name) + ": " + it },
-        proposedFolderName?.let { stringResource(R.string.smart_proposed_folder) + ": " + it }
-    ).joinToString(" · ")
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = palette.primaryCont,
@@ -701,11 +715,11 @@ private fun DetailInlineSmartSuggestion(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable(onClick = onEdit),
+                        .then(if (onEdit != null) Modifier.clickable(onClick = onEdit) else Modifier),
                     verticalArrangement = Arrangement.spacedBy(BeamUi.compactPillPaddingVertical)
                 ) {
                     Text(
-                        text = stringResource(R.string.smart_suggestion_title),
+                        text = title,
                         style = MaterialTheme.typography.labelMedium,
                         color = palette.primary,
                         fontWeight = FontWeight.Bold,
@@ -722,7 +736,7 @@ private fun DetailInlineSmartSuggestion(
                 }
             }
             DetailPrimaryPillAction(
-                label = stringResource(R.string.smart_apply),
+                label = actionLabel,
                 icon = Icons.Default.Check,
                 palette = palette,
                 onClick = onApply

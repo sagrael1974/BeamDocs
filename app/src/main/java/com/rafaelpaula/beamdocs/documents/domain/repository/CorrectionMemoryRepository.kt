@@ -2,7 +2,30 @@ package com.rafaelpaula.beamdocs.documents.domain.repository
 
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 
+data class CorrectionMemoryFolderSuggestion(
+    val folder: FolderItem,
+    val sourceRuleId: String? = null
+)
+
+data class CorrectionMemoryTitleSignal(
+    val ruleId: String,
+    val normalizedTitleKey: String,
+    val positiveCount: Int,
+    val negativeCount: Int,
+    val score: Int,
+    val scoreGap: Int
+)
+
 interface CorrectionMemoryRepository {
+    suspend fun recordCorrection(
+        analysisType: String?,
+        issuer: String?,
+        title: String?,
+        targetKind: String,
+        targetKey: String?,
+        confidence: Float?
+    )
+
     suspend fun recordFolderCorrection(
         analysisType: String?,
         issuer: String?,
@@ -10,9 +33,27 @@ interface CorrectionMemoryRepository {
         confidence: Float?
     )
 
+    suspend fun recordTitleCorrection(
+        analysisType: String?,
+        issuer: String?,
+        title: String?,
+        confidence: Float?
+    )
+
     suspend fun getPreferredFolderForAnalysis(
         analysisType: String?,
         issuer: String?,
         confidence: Float?
-    ): FolderItem?
+    ): CorrectionMemoryFolderSuggestion?
+
+    suspend fun getTitleMemorySignal(
+        analysisType: String?,
+        issuer: String?,
+        title: String?,
+        confidence: Float?
+    ): CorrectionMemoryTitleSignal?
+
+    suspend fun demoteRule(ruleId: String?, reason: String? = null)
+
+    suspend fun pruneWeakRules(now: Long = System.currentTimeMillis())
 }

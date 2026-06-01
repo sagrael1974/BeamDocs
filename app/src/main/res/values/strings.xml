@@ -383,6 +383,9 @@
     <string name="smart_suggestion_title">BeamDocs prepared this document</string>
     <string name="smart_recognized">Recognized</string>
     <string name="smart_suggested_name">Suggested name</string>
+    <string name="learned_title_title">Name learned from your corrections</string>
+    <string name="learned_title_body">BeamDocs recognized a naming pattern you accepted before. Use it only if it fits this document.</string>
+    <string name="learned_title_use_name">Use name</string>
     <string name="smart_proposed_folder">Proposed folder</string>
     <string name="smart_apply">Apply</string>
     <string name="smart_edit">Edit</string>

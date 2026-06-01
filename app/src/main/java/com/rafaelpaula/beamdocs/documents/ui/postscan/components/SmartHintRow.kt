@@ -35,6 +35,7 @@ internal fun SmartHintRow(
     isPro: Boolean,
     ocrStatus: OcrStatus,
     suggestedName: String?,
+    learnedTitleProposal: String?,
     proposedFolderName: String?,
     categoryLabelRes: Int?,
     analysisSummary: AnalysisSummaryUiModel?,
@@ -43,6 +44,7 @@ internal fun SmartHintRow(
     canCreateSuggestedFolder: Boolean,
     onUndoAutoPrefill: () -> Unit,
     onApplyManual: () -> Unit,
+    onApplyLearnedTitle: () -> Unit,
     onCreateSuggestedFolder: () -> Unit
 ) {
     val ocrReady = ocrStatus == OcrStatus.DONE
@@ -56,6 +58,7 @@ internal fun SmartHintRow(
     val shouldShowCard = ocrInProgress ||
         recognizedText != null ||
         suggestedName != null ||
+        learnedTitleProposal != null ||
         folderText != null ||
         (!isPro && ocrReady && categoryLabelRes != null)
 
@@ -64,6 +67,7 @@ internal fun SmartHintRow(
     val palette = postScanPalette()
     val primaryActionLabel = when {
         canUndoAutoPrefill -> stringResource(R.string.undo)
+        isPro && ocrReady && learnedTitleProposal != null -> stringResource(R.string.learned_title_use_name)
         isPro && ocrReady && suggestedName != null -> stringResource(R.string.smart_apply)
         isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> {
             stringResource(R.string.smart_create_folder)
@@ -72,6 +76,7 @@ internal fun SmartHintRow(
     }
     val primaryAction = when {
         canUndoAutoPrefill -> onUndoAutoPrefill
+        isPro && ocrReady && learnedTitleProposal != null -> onApplyLearnedTitle
         isPro && ocrReady && suggestedName != null -> onApplyManual
         isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> onCreateSuggestedFolder
         else -> null
@@ -79,11 +84,12 @@ internal fun SmartHintRow(
     val headerText = when {
         ocrInProgress -> stringResource(R.string.smart_analyzing_title)
         canUndoAutoPrefill -> stringResource(R.string.smart_auto_prefill_title)
+        learnedTitleProposal != null -> stringResource(R.string.learned_title_title)
         else -> stringResource(R.string.smart_postscan_title)
     }
     val titleValue = when {
         ocrInProgress -> stringResource(R.string.smart_analyzing_body)
-        else -> suggestedName ?: recognizedText ?: folderText ?: return
+        else -> learnedTitleProposal ?: suggestedName ?: recognizedText ?: folderText ?: return
     }
     val suggestionDetailText = listOfNotNull(
         recognizedText
@@ -102,6 +108,7 @@ internal fun SmartHintRow(
     val detailText = when {
         ocrInProgress -> stringResource(R.string.ocr_status_running)
         canUndoAutoPrefill -> stringResource(R.string.smart_prefill_applied)
+        learnedTitleProposal != null -> stringResource(R.string.learned_title_body)
         else -> suggestionDetailText
     }
 

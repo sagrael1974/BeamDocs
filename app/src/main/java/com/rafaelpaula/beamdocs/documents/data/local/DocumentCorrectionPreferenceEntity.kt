@@ -41,3 +41,34 @@ data class DocumentCorrectionPreferenceEntity(
     val createdAt: Long,
     val lastUsedAt: Long
 )
+
+@Entity(
+    tableName = "document_correction_memory_rules",
+    indices = [
+        Index(
+            value = [
+                "analysisType",
+                "normalizedIssuerKey",
+                "normalizedTitleKey",
+                "targetKind",
+                "targetKey"
+            ],
+            unique = true
+        ),
+        Index(value = ["analysisType", "normalizedIssuerKey"]),
+        Index(value = ["targetKind"])
+    ]
+)
+data class DocumentCorrectionMemoryRuleEntity(
+    @PrimaryKey
+    val ruleId: String,
+    val analysisType: String,
+    val normalizedIssuerKey: String,
+    val normalizedTitleKey: String,
+    val targetKind: String,
+    val targetKey: String,
+    val positiveCount: Int,
+    val negativeCount: Int,
+    val createdAt: Long,
+    val lastUsedAt: Long
+)

@@ -28,6 +28,7 @@ class DocumentDetailUiModelTest {
             assertNull(uiModel.category)
             assertNull(uiModel.categoryLabel)
             assertNull(uiModel.suggestedName)
+            assertNull(uiModel.learnedTitleProposal)
             assertNull(uiModel.preferredFolderName)
             assertNull(uiModel.analysisType)
             assertNull(uiModel.analysisIssuer)
@@ -40,11 +41,13 @@ class DocumentDetailUiModelTest {
     fun `toDetailUiModel keeps smart metadata when OCR is done`() {
         val uiModel = recognizedDocument(OcrStatus.DONE).toDetailUiModel(
             preferredFolderName = "Bank",
+            learnedTitleProposal = "Smart Name",
             folderName = "Archive"
         )
 
         assertEquals("bank", uiModel.category)
         assertEquals("Smart Name", uiModel.suggestedName)
+        assertEquals("Smart Name", uiModel.learnedTitleProposal)
         assertEquals("Bank", uiModel.preferredFolderName)
         assertEquals("BANK", uiModel.analysisType)
         assertEquals("BNP PARIBAS", uiModel.analysisIssuer)

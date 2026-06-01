@@ -343,6 +343,9 @@
     <string name="smart_suggestion_title">BeamDocs heeft dit document voorbereid</string>
     <string name="smart_recognized">Herkend</string>
     <string name="smart_suggested_name">Voorgestelde naam</string>
+    <string name="learned_title_title">Naam geleerd van correcties</string>
+    <string name="learned_title_body">BeamDocs herkende een naamgevingspatroon dat je eerder hebt geaccepteerd. Gebruik het alleen als het bij dit document past.</string>
+    <string name="learned_title_use_name">Naam gebruiken</string>
     <string name="smart_proposed_folder">Voorgestelde map</string>
     <string name="smart_apply">Toepassen</string>
     <string name="smart_edit">Bewerken</string>

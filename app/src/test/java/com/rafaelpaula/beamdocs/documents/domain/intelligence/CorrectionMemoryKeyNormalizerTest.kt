@@ -40,4 +40,22 @@ class CorrectionMemoryKeyNormalizerTest {
     fun `normalizeIssuer - removes special characters`() {
         assertEquals("XYZ 123", CorrectionMemoryKeyNormalizer.normalizeIssuer("XYZ-123!"))
     }
+
+    @Test
+    fun `normalizeIssuer - person like issuer returns no issuer key`() {
+        assertEquals(NO_ISSUER_KEY, CorrectionMemoryKeyNormalizer.normalizeIssuer("Jan Kowalski"))
+    }
+
+    @Test
+    fun `normalizeTitlePattern - strips dates amounts and generic words`() {
+        assertEquals(
+            "ACME",
+            CorrectionMemoryKeyNormalizer.normalizeTitlePattern("Invoice ACME 2026-05-10 123,45 EUR")
+        )
+    }
+
+    @Test
+    fun `normalizeTitlePattern - person like title is not persisted`() {
+        assertEquals(NO_TITLE_KEY, CorrectionMemoryKeyNormalizer.normalizeTitlePattern("Jan Kowalski"))
+    }
 }

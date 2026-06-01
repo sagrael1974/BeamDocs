@@ -308,6 +308,9 @@ fun DocumentDetailScreen(
                     onApplySmartSuggestion = { name, category, folderName ->
                         onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
                     },
+                    onApplySuggestedName = { name ->
+                        onAction(DocumentDetailAction.ApplySuggestedName(name))
+                    },
                     onIgnoreSmartSuggestion = { onAction(DocumentDetailAction.IgnoreSmartSuggestion) }
                 )
             }

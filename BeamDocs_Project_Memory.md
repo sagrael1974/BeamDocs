@@ -506,6 +506,34 @@ Smart Recognition V1 Shadow Slice C closure from 2026-06-01:
   epic remains `In Progress / P1` until QA / Decision Gate decides whether the
   model should ever influence final decisions.
 
+Correction Memory V2 Slice 1/2 closure from 2026-06-01:
+- `Correction Memory V2 - Shadow + Folder` is implemented and marked Done in
+  Notion. It added V2 Room storage/migration, DAO support, privacy-safe
+  normalizers, repository APIs, shadow title-pattern learning, V2 folder
+  ranking, pruning and demotion by memory `sourceRuleId`, while preserving the
+  V4.0 folder-memory fallback.
+- Title learning records only explicit user corrections such as rename,
+  manually changed PostScanReview save and explicit suggestion apply. It does
+  not learn from Save alone when the user did not touch the name.
+- Folder learning records explicit save/move/apply actions only. V2 folder
+  suggestions require a clear winner and fall back to V4.0 memory, category
+  preference, category aliases/defaults or no folder when confidence is weak,
+  tied or demoted.
+- `Correction Memory V2 - Learned Title Proposal` is implemented and marked
+  Done in Notion. Learned title memory is now surfaced only as an explicit
+  proposal to accept in PostScanReview/Detail when the signal is strong
+  (`positiveCount >= 3`, score `>= 80`, score gap `>= 20`, zero negatives and
+  matching safe title pattern). BeamDocs does not automatically overwrite the
+  document name.
+- Localized learned-title strings were added for EN/PL/DE/ES/FR/IT/NL/PT.
+  Screenshot QA was deferred because this was a narrow proposal/string slice;
+  PL/DE label length should still be checked during the next visual QA pass.
+- Verification passed for the combined V2 work: Correction Memory targeted unit
+  tests, `documents.domain.intelligence.*` unit tests, `compileDebugKotlin` and
+  `git diff --check` with only existing CRLF warnings. `Correction Memory V2 -
+  Pro Auto-Prefill` remains a separate Backlog/P2 card and requires a Decision
+  Gate before any automatic naming behavior is allowed.
+
 P6 required screenshot QA still includes broader matrix coverage:
 - Empty Home PL light/dark.
 - Populated Home PL/DE.
@@ -537,17 +565,11 @@ Near-term:
   increase. Options include accepting the size, finding a lighter LiteRT path,
   limiting shadow runtime to debug/benchmark builds, or returning release builds
   to NoOp until the size is justified.
-- New active Notion card: `Smart Recognition Correction Memory V2`
-  (`In Progress / P1`). This should extend existing folder-only correction
-  memory into local title/folder correction learning. Current baseline already
-  records folder corrections from explicit user actions using
-  `analysisType + normalizedIssuerKey`; `normalizedTitleKey` exists but is
-  always `__NONE__`, so title learning is not implemented yet. V2 should keep
-  folder and title learning separate, use support thresholds (1=candidate,
-  2=high-similarity folder suggestion, 3=learned title/folder, 5+=trusted),
-  add similarity scoring, support demotion when users correct learned
-  suggestions, and persist only privacy-safe normalized features/patterns, never
-  raw OCR text or sensitive entity values.
+- Keep `Correction Memory V2 - Pro Auto-Prefill` parked in Backlog/P2 until
+  learned title proposals have enough real/redacted QA evidence. Any automatic
+  title prefill must remain Pro-only, require a separate Decision Gate and avoid
+  increasing title positive count when the user saves without touching the
+  auto-filled name.
 
 Release blockers:
 - Replace fake billing/Pro toggles before release.

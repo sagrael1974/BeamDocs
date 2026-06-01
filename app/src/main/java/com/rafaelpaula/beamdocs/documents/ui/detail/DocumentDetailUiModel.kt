@@ -25,7 +25,10 @@ data class DocumentDetailUiModel(
     val category: String? = null,
     val categoryLabel: Int? = null,
     val suggestedName: String? = null,
+    val learnedTitleProposal: String? = null,
+    val preferredFolderId: Long? = null,
     val preferredFolderName: String? = null,
+    val preferredFolderMemoryRuleId: String? = null,
     val isSignedCopy: Boolean = false,
     val requiresSignature: Boolean = false,
     val sourceType: String = "scan",
@@ -40,6 +43,9 @@ private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDef
 
 fun DocumentItem.toDetailUiModel(
     preferredFolderName: String? = null,
+    preferredFolderId: Long? = null,
+    preferredFolderMemoryRuleId: String? = null,
+    learnedTitleProposal: String? = null,
     folderName: String? = null
 ): DocumentDetailUiModel {
     val smartReady = ocrStatus == OcrStatus.DONE
@@ -59,7 +65,10 @@ fun DocumentItem.toDetailUiModel(
         category = safeCategory,
         categoryLabel = getCategoryLabel(safeCategory),
         suggestedName = suggestedName.takeIf { smartReady },
+        learnedTitleProposal = learnedTitleProposal.takeIf { smartReady },
+        preferredFolderId = preferredFolderId.takeIf { smartReady },
         preferredFolderName = preferredFolderName.takeIf { smartReady },
+        preferredFolderMemoryRuleId = preferredFolderMemoryRuleId.takeIf { smartReady },
         isSignedCopy = signatureSourceDocumentId != null
             || fileName.contains(" - signed", ignoreCase = true)
             || fileName.contains(" - podpisane", ignoreCase = true)

@@ -1,10 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionMemoryRuleEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceEntity
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderEntity
+import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl.Companion.TARGET_KIND_FOLDER
+import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl.Companion.TARGET_KIND_TITLE
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_TITLE_KEY
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -32,6 +36,10 @@ class CorrectionMemoryRepositoryImplTest {
         dao = mock()
         folderDao = mock()
         repository = CorrectionMemoryRepositoryImpl(dao, folderDao)
+        runBlocking {
+            whenever(dao.getRulesForBucket(any(), any())).thenReturn(emptyList())
+            whenever(dao.getRulesForAnalysis(any(), any(), any(), any())).thenReturn(emptyList())
+        }
     }
 
     @Test
@@ -48,6 +56,15 @@ class CorrectionMemoryRepositoryImplTest {
             issuerKey = eq("BNP PARIBAS"),
             titleKey = eq(NO_TITLE_KEY),
             folderId = eq(42L),
+            now = any()
+        )
+        verify(dao).incrementRule(
+            ruleId = eq("BANK|BNP PARIBAS|__NONE__|FOLDER|42"),
+            analysisType = eq("BANK"),
+            issuerKey = eq("BNP PARIBAS"),
+            titleKey = eq(NO_TITLE_KEY),
+            targetKind = eq(TARGET_KIND_FOLDER),
+            targetKey = eq("42"),
             now = any()
         )
     }
@@ -122,8 +139,8 @@ class CorrectionMemoryRepositoryImplTest {
             confidence = 0.8f
         )
 
-        assertEquals(12L, result?.id)
-        assertEquals("Medical", result?.name)
+        assertEquals(12L, result?.folder?.id)
+        assertEquals("Medical", result?.folder?.name)
         verify(dao).getBestPreference(
             analysisType = "MEDICAL",
             issuerKey = "PANDA MED",
@@ -148,6 +165,148 @@ class CorrectionMemoryRepositoryImplTest {
     }
 
     @Test
+    fun `getPreferredFolderForAnalysis returns clear V2 winner before V4 fallback`() = runTest {
+        whenever(dao.getRulesForAnalysis("BANK", "BNP PARIBAS", NO_TITLE_KEY, TARGET_KIND_FOLDER))
+            .thenReturn(
+                listOf(
+                    rule(targetKey = "12", positiveCount = 4, negativeCount = 0, lastUsedAt = 200L),
+                    rule(targetKey = "13", positiveCount = 2, negativeCount = 0, lastUsedAt = 300L)
+                )
+            )
+        whenever(folderDao.findFolderById(12L))
+            .thenReturn(FolderEntity(id = 12L, name = "Bank", createdAt = 100L))
+
+        val result = repository.getPreferredFolderForAnalysis(
+            analysisType = "bank",
+            issuer = "BNP Paribas",
+            confidence = 0.9f
+        )
+
+        assertEquals(12L, result?.folder?.id)
+        assertEquals("BANK|ISSUER|__NONE__|FOLDER|12", result?.sourceRuleId)
+        verify(dao, never()).getBestPreference(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `getPreferredFolderForAnalysis falls back to V4 when V2 conflict is too close`() = runTest {
+        whenever(dao.getRulesForAnalysis("BANK", "BNP PARIBAS", NO_TITLE_KEY, TARGET_KIND_FOLDER))
+            .thenReturn(
+                listOf(
+                    rule(targetKey = "12", positiveCount = 3, negativeCount = 0, lastUsedAt = 200L),
+                    rule(targetKey = "13", positiveCount = 3, negativeCount = 0, lastUsedAt = 300L)
+                )
+            )
+        whenever(dao.getBestPreference("BANK", "BNP PARIBAS", NO_TITLE_KEY, 2))
+            .thenReturn(preference(folderId = 14L, count = 2, lastUsedAt = 400L))
+        whenever(folderDao.findFolderById(14L))
+            .thenReturn(FolderEntity(id = 14L, name = "Fallback", createdAt = 100L))
+
+        val result = repository.getPreferredFolderForAnalysis("bank", "BNP Paribas", 0.9f)
+
+        assertEquals(14L, result?.folder?.id)
+        assertNull(result?.sourceRuleId)
+    }
+
+    @Test
+    fun `getPreferredFolderForAnalysis ignores V2 rule when negative count catches positive count`() = runTest {
+        whenever(dao.getRulesForAnalysis("BANK", "BNP PARIBAS", NO_TITLE_KEY, TARGET_KIND_FOLDER))
+            .thenReturn(listOf(rule(targetKey = "12", positiveCount = 3, negativeCount = 3)))
+        whenever(dao.getBestPreference("BANK", "BNP PARIBAS", NO_TITLE_KEY, 2))
+            .thenReturn(null)
+
+        val result = repository.getPreferredFolderForAnalysis("bank", "BNP Paribas", 0.9f)
+
+        assertNull(result)
+        verifyNoInteractions(folderDao)
+    }
+
+    @Test
+    fun `recordTitleCorrection stores shadow title pattern only for changed safe title`() = runTest {
+        repository.recordTitleCorrection(
+            analysisType = "invoice",
+            issuer = "ACME Corp",
+            title = "Invoice ACME 2026-05-10 123,45 EUR",
+            confidence = 0.8f
+        )
+
+        verify(dao).incrementRule(
+            ruleId = eq("INVOICE|ACME CORP|__NONE__|TITLE|ACME"),
+            analysisType = eq("INVOICE"),
+            issuerKey = eq("ACME CORP"),
+            titleKey = eq(NO_TITLE_KEY),
+            targetKind = eq(TARGET_KIND_TITLE),
+            targetKey = eq("ACME"),
+            now = any()
+        )
+    }
+
+    @Test
+    fun `getTitleMemorySignal is shadow only and requires clear winner`() = runTest {
+        whenever(dao.getRulesForAnalysis("INVOICE", "ACME CORP", NO_TITLE_KEY, TARGET_KIND_TITLE))
+            .thenReturn(
+                listOf(
+                    rule(
+                        targetKind = TARGET_KIND_TITLE,
+                        targetKey = "ACME",
+                        positiveCount = 3,
+                        negativeCount = 0,
+                        lastUsedAt = 300L
+                    ),
+                    rule(
+                        targetKind = TARGET_KIND_TITLE,
+                        targetKey = "OTHER",
+                        positiveCount = 1,
+                        negativeCount = 0,
+                        lastUsedAt = 200L
+                    )
+                )
+            )
+
+        val result = repository.getTitleMemorySignal(
+            analysisType = "invoice",
+            issuer = "ACME Corp",
+            title = "Invoice ACME",
+            confidence = 0.8f
+        )
+
+        assertEquals("ACME", result?.normalizedTitleKey)
+        assertEquals(75, result?.score)
+        assertEquals(50, result?.scoreGap)
+    }
+
+    @Test
+    fun `getTitleMemorySignal ignores learned title when current safe title does not match winner`() = runTest {
+        whenever(dao.getRulesForAnalysis("INVOICE", "ACME CORP", NO_TITLE_KEY, TARGET_KIND_TITLE))
+            .thenReturn(
+                listOf(
+                    rule(
+                        targetKind = TARGET_KIND_TITLE,
+                        targetKey = "ACME MONTHLY",
+                        positiveCount = 4,
+                        negativeCount = 0,
+                        lastUsedAt = 300L
+                    )
+                )
+            )
+
+        val result = repository.getTitleMemorySignal(
+            analysisType = "invoice",
+            issuer = "ACME Corp",
+            title = "Invoice ACME One Off",
+            confidence = 0.8f
+        )
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `demoteRule increments negative count for source rule`() = runTest {
+        repository.demoteRule("rule-1", "folder_corrected")
+
+        verify(dao).incrementRuleNegative(eq("rule-1"), any())
+    }
+
+    @Test
     fun `getPreferredFolderForAnalysis skips unsupported analysis keys`() = runTest {
         assertNull(repository.getPreferredFolderForAnalysis("other", "ACME", 0.9f))
         assertNull(repository.getPreferredFolderForAnalysis("invoice", "ACME", 0.39f))
@@ -168,6 +327,26 @@ class CorrectionMemoryRepositoryImplTest {
             normalizedTitleKey = NO_TITLE_KEY,
             folderId = folderId,
             count = count,
+            createdAt = 100L,
+            lastUsedAt = lastUsedAt
+        )
+
+    private fun rule(
+        targetKind: String = TARGET_KIND_FOLDER,
+        targetKey: String,
+        positiveCount: Int,
+        negativeCount: Int,
+        lastUsedAt: Long = 100L
+    ): DocumentCorrectionMemoryRuleEntity =
+        DocumentCorrectionMemoryRuleEntity(
+            ruleId = "BANK|ISSUER|__NONE__|$targetKind|$targetKey",
+            analysisType = "BANK",
+            normalizedIssuerKey = "ISSUER",
+            normalizedTitleKey = NO_TITLE_KEY,
+            targetKind = targetKind,
+            targetKey = targetKey,
+            positiveCount = positiveCount,
+            negativeCount = negativeCount,
             createdAt = 100L,
             lastUsedAt = lastUsedAt
         )

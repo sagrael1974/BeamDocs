@@ -11,9 +11,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DocumentEntity::class,
         FolderEntity::class,
         FolderPreferenceEntity::class,
-        DocumentCorrectionPreferenceEntity::class
+        DocumentCorrectionPreferenceEntity::class,
+        DocumentCorrectionMemoryRuleEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -128,6 +129,29 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE documents ADD COLUMN isPending INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `document_correction_memory_rules` (
+                        `ruleId` TEXT NOT NULL,
+                        `analysisType` TEXT NOT NULL,
+                        `normalizedIssuerKey` TEXT NOT NULL,
+                        `normalizedTitleKey` TEXT NOT NULL,
+                        `targetKind` TEXT NOT NULL,
+                        `targetKey` TEXT NOT NULL,
+                        `positiveCount` INTEGER NOT NULL,
+                        `negativeCount` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `lastUsedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`ruleId`)
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_document_correction_memory_rules_analysisType_normalizedIssuerKey_normalizedTitleKey_targetKind_targetKey` ON `document_correction_memory_rules` (`analysisType`, `normalizedIssuerKey`, `normalizedTitleKey`, `targetKind`, `targetKey`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_memory_rules_analysisType_normalizedIssuerKey` ON `document_correction_memory_rules` (`analysisType`, `normalizedIssuerKey`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_memory_rules_targetKind` ON `document_correction_memory_rules` (`targetKind`)")
             }
         }
     }

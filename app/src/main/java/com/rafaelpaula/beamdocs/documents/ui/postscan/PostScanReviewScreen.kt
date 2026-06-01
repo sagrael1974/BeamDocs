@@ -326,6 +326,8 @@ private fun PostScanReviewContent(
         ?: document.category?.let { categoryFolderName(it) }
     val suggestedName = document.suggestedName
         ?.takeIf { it.isNotBlank() && it != document.displayName }
+    val learnedTitleProposal = document.learnedTitleProposal
+        ?.takeIf { it.isNotBlank() && it != name }
 
     val analysisSummary = AnalysisSummaryUi.rememberSummary(document)
     val suggestionGate = AnalysisSummaryUi.buildSuggestionGate(
@@ -441,6 +443,7 @@ private fun PostScanReviewContent(
             isPro = isPro,
             ocrStatus = document.ocrStatus,
             suggestedName = smartSuggestedName,
+            learnedTitleProposal = learnedTitleProposal.takeIf { isPro },
             proposedFolderName = smartProposedFolderName,
             categoryLabelRes = smartCategoryLabel,
             analysisSummary = analysisSummary.takeIf {
@@ -465,6 +468,9 @@ private fun PostScanReviewContent(
                         selectedFolderId = matched.id
                     }
                 }
+            },
+            onApplyLearnedTitle = {
+                learnedTitleProposal?.let { name = it }
             },
             onCreateSuggestedFolder = {
                 suggestedFolderName?.let(onCreateFolder)

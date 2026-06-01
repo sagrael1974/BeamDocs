@@ -1,12 +1,15 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionMemoryRuleEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryKeyNormalizer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_ISSUER_KEY
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_TITLE_KEY
+import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitleSignal
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -17,8 +20,55 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
 ) : CorrectionMemoryRepository {
 
     companion object {
+        const val TARGET_KIND_FOLDER = "FOLDER"
+        const val TARGET_KIND_TITLE = "TITLE"
+
         private const val MIN_WRITE_CONFIDENCE = 0.4f
-        private const val MIN_SUGGESTION_COUNT = 2
+        private const val MIN_V4_SUGGESTION_COUNT = 2
+        private const val MIN_V2_FOLDER_SCORE = 70
+        private const val MIN_V2_TITLE_SCORE = 70
+        private const val MIN_SCORE_GAP = 15
+        private const val PRUNE_WEAK_RULE_AGE_MS = 30L * 24L * 60L * 60L * 1000L
+        private const val MAX_RULES_PER_BUCKET = 20
+    }
+
+    override suspend fun recordCorrection(
+        analysisType: String?,
+        issuer: String?,
+        title: String?,
+        targetKind: String,
+        targetKey: String?,
+        confidence: Float?
+    ) {
+        val type = CorrectionMemoryKeyNormalizer.normalizeType(analysisType)
+        val issuerKey = CorrectionMemoryKeyNormalizer.normalizeIssuer(issuer)
+        val titleKey = CorrectionMemoryKeyNormalizer.normalizeTitle(title)
+        val safeTargetKind = targetKind.trim().uppercase()
+        val safeTargetKey = targetKey?.trim()?.takeIf { it.isNotBlank() }
+
+        if (
+            type == null ||
+            type == "OTHER" ||
+            issuerKey == NO_ISSUER_KEY ||
+            safeTargetKey == null ||
+            (confidence ?: 0f) < MIN_WRITE_CONFIDENCE
+        ) {
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        val ruleId = ruleId(type, issuerKey, titleKey, safeTargetKind, safeTargetKey)
+        dao.incrementRule(
+            ruleId = ruleId,
+            analysisType = type,
+            issuerKey = issuerKey,
+            titleKey = titleKey,
+            targetKind = safeTargetKind,
+            targetKey = safeTargetKey,
+            now = now
+        )
+        pruneWeakRules(now)
+        pruneBucket(type, issuerKey)
     }
 
     override suspend fun recordFolderCorrection(
@@ -29,18 +79,51 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
     ) {
         val type = CorrectionMemoryKeyNormalizer.normalizeType(analysisType)
         val issuerKey = CorrectionMemoryKeyNormalizer.normalizeIssuer(issuer)
-        val titleKey = CorrectionMemoryKeyNormalizer.normalizeTitle(null)
 
-        if (type == null || type == "OTHER" || folderId == null || (confidence ?: 0f) < MIN_WRITE_CONFIDENCE || issuerKey == NO_ISSUER_KEY) {
+        if (
+            type == null ||
+            type == "OTHER" ||
+            folderId == null ||
+            (confidence ?: 0f) < MIN_WRITE_CONFIDENCE ||
+            issuerKey == NO_ISSUER_KEY
+        ) {
             return
         }
 
+        val now = System.currentTimeMillis()
         dao.incrementPreference(
             analysisType = type,
             issuerKey = issuerKey,
-            titleKey = titleKey,
+            titleKey = NO_TITLE_KEY,
             folderId = folderId,
-            now = System.currentTimeMillis()
+            now = now
+        )
+        recordCorrection(
+            analysisType = type,
+            issuer = issuer,
+            title = null,
+            targetKind = TARGET_KIND_FOLDER,
+            targetKey = folderId.toString(),
+            confidence = confidence
+        )
+    }
+
+    override suspend fun recordTitleCorrection(
+        analysisType: String?,
+        issuer: String?,
+        title: String?,
+        confidence: Float?
+    ) {
+        val titleKey = CorrectionMemoryKeyNormalizer.normalizeTitlePattern(title)
+        if (titleKey == NO_TITLE_KEY) return
+
+        recordCorrection(
+            analysisType = analysisType,
+            issuer = issuer,
+            title = null,
+            targetKind = TARGET_KIND_TITLE,
+            targetKey = titleKey,
+            confidence = confidence
         )
     }
 
@@ -48,23 +131,131 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
         analysisType: String?,
         issuer: String?,
         confidence: Float?
-    ): FolderItem? {
+    ): CorrectionMemoryFolderSuggestion? {
         val type = CorrectionMemoryKeyNormalizer.normalizeType(analysisType)
         val issuerKey = CorrectionMemoryKeyNormalizer.normalizeIssuer(issuer)
-        val titleKey = CorrectionMemoryKeyNormalizer.normalizeTitle(null)
 
         if (type == null || type == "OTHER" || (confidence ?: 0f) < MIN_WRITE_CONFIDENCE || issuerKey == NO_ISSUER_KEY) {
             return null
         }
 
+        val v2Suggestion = getV2PreferredFolder(type, issuerKey)
+        if (v2Suggestion != null) return v2Suggestion
+
         val best = dao.getBestPreference(
             analysisType = type,
             issuerKey = issuerKey,
-            titleKey = titleKey,
-            minCount = MIN_SUGGESTION_COUNT
+            titleKey = NO_TITLE_KEY,
+            minCount = MIN_V4_SUGGESTION_COUNT
         ) ?: return null
 
-        // Defensive check: does the folder still exist?
-        return folderDao.findFolderById(best.folderId)?.toDomain()
+        return folderDao.findFolderById(best.folderId)
+            ?.toDomain()
+            ?.let { CorrectionMemoryFolderSuggestion(folder = it) }
     }
+
+    override suspend fun getTitleMemorySignal(
+        analysisType: String?,
+        issuer: String?,
+        title: String?,
+        confidence: Float?
+    ): CorrectionMemoryTitleSignal? {
+        val type = CorrectionMemoryKeyNormalizer.normalizeType(analysisType)
+        val issuerKey = CorrectionMemoryKeyNormalizer.normalizeIssuer(issuer)
+        if (type == null || type == "OTHER" || (confidence ?: 0f) < MIN_WRITE_CONFIDENCE || issuerKey == NO_ISSUER_KEY) {
+            return null
+        }
+
+        val currentTitleKey = CorrectionMemoryKeyNormalizer.normalizeTitlePattern(title)
+        if (currentTitleKey == NO_TITLE_KEY) return null
+
+        val ranked = dao.getRulesForAnalysis(
+            analysisType = type,
+            issuerKey = issuerKey,
+            titleKey = NO_TITLE_KEY,
+            targetKind = TARGET_KIND_TITLE
+        ).filter { it.isUsable() }
+            .map { it to it.score() }
+            .sortedWith(compareByDescending<Pair<DocumentCorrectionMemoryRuleEntity, Int>> { it.second }
+                .thenByDescending { it.first.lastUsedAt })
+
+        val best = ranked.firstOrNull() ?: return null
+        val secondScore = ranked.getOrNull(1)?.second ?: 0
+        if (best.first.targetKey != currentTitleKey) return null
+        if (best.second < MIN_V2_TITLE_SCORE || best.second - secondScore < MIN_SCORE_GAP) return null
+
+        return CorrectionMemoryTitleSignal(
+            ruleId = best.first.ruleId,
+            normalizedTitleKey = best.first.targetKey,
+            positiveCount = best.first.positiveCount,
+            negativeCount = best.first.negativeCount,
+            score = best.second,
+            scoreGap = best.second - secondScore
+        )
+    }
+
+    override suspend fun demoteRule(ruleId: String?, reason: String?) {
+        if (ruleId.isNullOrBlank()) return
+        dao.incrementRuleNegative(ruleId, System.currentTimeMillis())
+    }
+
+    override suspend fun pruneWeakRules(now: Long) {
+        dao.pruneWeakRules(now - PRUNE_WEAK_RULE_AGE_MS)
+    }
+
+    private suspend fun getV2PreferredFolder(
+        type: String,
+        issuerKey: String
+    ): CorrectionMemoryFolderSuggestion? {
+        val ranked = dao.getRulesForAnalysis(
+            analysisType = type,
+            issuerKey = issuerKey,
+            titleKey = NO_TITLE_KEY,
+            targetKind = TARGET_KIND_FOLDER
+        ).filter { it.isUsable() }
+            .mapNotNull { rule ->
+                val folderId = rule.targetKey.toLongOrNull() ?: return@mapNotNull null
+                val score = rule.score()
+                Triple(rule, folderId, score)
+            }
+            .sortedWith(compareByDescending<Triple<DocumentCorrectionMemoryRuleEntity, Long, Int>> { it.third }
+                .thenByDescending { it.first.lastUsedAt })
+
+        val best = ranked.firstOrNull() ?: return null
+        val secondScore = ranked.getOrNull(1)?.third ?: 0
+        if (best.third < MIN_V2_FOLDER_SCORE || best.third - secondScore < MIN_SCORE_GAP) return null
+
+        val folder = folderDao.findFolderById(best.second)?.toDomain() ?: return null
+        return CorrectionMemoryFolderSuggestion(
+            folder = folder,
+            sourceRuleId = best.first.ruleId
+        )
+    }
+
+    private suspend fun pruneBucket(type: String, issuerKey: String) {
+        val extraRuleIds = dao.getRulesForBucket(type, issuerKey)
+            .sortedWith(compareByDescending<DocumentCorrectionMemoryRuleEntity> { it.positiveCount - it.negativeCount }
+                .thenByDescending { it.lastUsedAt })
+            .drop(MAX_RULES_PER_BUCKET)
+            .filter { it.positiveCount < 5 }
+            .map { it.ruleId }
+        if (extraRuleIds.isNotEmpty()) {
+            dao.deleteRules(extraRuleIds)
+        }
+    }
+
+    private fun DocumentCorrectionMemoryRuleEntity.isUsable(): Boolean =
+        positiveCount > negativeCount
+
+    private fun DocumentCorrectionMemoryRuleEntity.score(): Int =
+        (positiveCount * 25) - (negativeCount * 30)
+
+    private fun ruleId(
+        type: String,
+        issuerKey: String,
+        titleKey: String,
+        targetKind: String,
+        targetKey: String
+    ): String = listOf(type, issuerKey, titleKey, targetKind, targetKey)
+        .joinToString("|") { it.replace("|", " ") }
 }

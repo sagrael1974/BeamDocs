@@ -8,8 +8,17 @@ const val NO_TITLE_KEY = "__NONE__"
 
 object CorrectionMemoryKeyNormalizer {
 
-    private val SUFFIXES = listOf(
-        "SP Z O O", "S A", "SA", "BANK POLSKA", "SPOŁKA Z O O"
+    private val suffixes = listOf(
+        "SP Z O O", "S A", "SA", "BANK POLSKA", "SPOLKA Z O O"
+    )
+    private val organizationHints = setOf(
+        "BANK", "MED", "MEDICAL", "SP", "ZOO", "CORP", "GMBH", "LTD", "LLC",
+        "INC", "AG", "KG", "BV", "NV", "SAS", "SARL", "GROUP", "INSURANCE"
+    )
+    private val titleStopWords = setOf(
+        "FAKTURA", "INVOICE", "RECEIPT", "PARAGON", "RACHUNEK", "CONTRACT",
+        "UMOWA", "TAX", "PODATEK", "BANK", "STATEMENT", "AUSZUG", "RECHNUNG",
+        "EUR", "PLN", "USD", "GBP"
     )
 
     fun normalizeIssuer(issuer: String?): String {
@@ -26,11 +35,13 @@ object CorrectionMemoryKeyNormalizer {
         if (normalized.contains("BNP PARIBAS")) return "BNP PARIBAS"
         if (normalized.contains("PANDA MED")) return "PANDA MED"
 
-        SUFFIXES.forEach { suffix ->
+        suffixes.forEach { suffix ->
             if (normalized.endsWith(suffix)) {
                 normalized = normalized.removeSuffix(suffix).trim()
             }
         }
+
+        if (looksLikePersonName(normalized)) return NO_ISSUER_KEY
 
         return normalized.takeIf { it.isNotBlank() } ?: NO_ISSUER_KEY
     }
@@ -43,10 +54,47 @@ object CorrectionMemoryKeyNormalizer {
         return NO_TITLE_KEY
     }
 
+    fun normalizeTitlePattern(title: String?): String {
+        val normalized = title
+            ?.trim()
+            ?.uppercase(Locale.ROOT)
+            ?.removeDiacritics()
+            ?.replace(Regex("[A-Z]{2}\\d{2}[A-Z0-9]{10,30}"), " ")
+            ?.replace(Regex("\\b\\d{1,4}([./-]\\d{1,2}){1,2}\\b"), " ")
+            ?.replace(Regex("\\b\\d+([,.]\\d{2})?\\s?(EUR|PLN|USD|GBP)?\\b"), " ")
+            ?.replace(Regex("[^A-Z ]"), " ")
+            ?.replace(Regex("\\s+"), " ")
+            ?.trim()
+            ?: return NO_TITLE_KEY
+
+        val tokens = normalized
+            .split(" ")
+            .filter { token ->
+                token.length >= 3 &&
+                    token !in titleStopWords
+            }
+            .take(4)
+
+        if (looksLikePersonName(tokens.joinToString(" "))) return NO_TITLE_KEY
+
+        return tokens.joinToString(" ").takeIf { it.isNotBlank() } ?: NO_TITLE_KEY
+    }
+
+    private fun looksLikePersonName(value: String): Boolean {
+        val tokens = value.split(" ").filter { it.isNotBlank() }
+        if (tokens.size !in 2..3) return false
+        if (tokens.any { it in organizationHints }) return false
+        if (tokens.any { token -> token.any(Char::isDigit) }) return false
+        return tokens.all { looksLikePersonNameToken(it) }
+    }
+
+    private fun looksLikePersonNameToken(token: String): Boolean =
+        token.length in 3..20 && token.all { it in 'A'..'Z' }
+
     private fun String.removeDiacritics(): String {
         val normalized = Normalizer.normalize(this, Normalizer.Form.NFD)
         return normalized.replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
-            .replace("Ł", "L")
-            .replace("ł", "l")
+            .replace("\u0141", "L")
+            .replace("\u0142", "l")
     }
 }

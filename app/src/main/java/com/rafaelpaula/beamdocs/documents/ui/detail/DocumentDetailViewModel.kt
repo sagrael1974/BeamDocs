@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
+import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryKeyNormalizer
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
@@ -78,19 +81,30 @@ class DocumentDetailViewModel @Inject constructor(
                     return@collect
                 }
 
-                val preferredFolder = correctionMemoryRepository.getPreferredFolderForAnalysis(
+                val memoryFolderSuggestion = correctionMemoryRepository.getPreferredFolderForAnalysis(
                     analysisType = doc.analysisType,
                     issuer = doc.analysisIssuer,
                     confidence = doc.analysisConfidence
-                ) ?: doc.category?.let { foldersRepository.getPreferredFolderForCategory(it) }
+                )
+                val preferredFolder = memoryFolderSuggestion?.folder
+                    ?: doc.category?.let { foldersRepository.getPreferredFolderForCategory(it) }
 
                 val preferredFolderName = preferredFolder?.name
                     ?: doc.category?.let { findExistingCategoryFolderName(it) }
                 val folderName = doc.folderId
                     ?.let { foldersRepository.getFolderById(it) }
                     ?.name
+                val learnedTitleProposal = resolveLearnedTitleProposal(doc)
                 _uiState.value = if (File(doc.fileUri).exists()) {
-                    DocumentDetailUiState.Success(doc.toDetailUiModel(preferredFolderName, folderName))
+                    DocumentDetailUiState.Success(
+                        doc.toDetailUiModel(
+                            preferredFolderName = preferredFolderName,
+                            preferredFolderId = preferredFolder?.id,
+                            preferredFolderMemoryRuleId = memoryFolderSuggestion?.sourceRuleId,
+                            learnedTitleProposal = learnedTitleProposal,
+                            folderName = folderName
+                        )
+                    )
                 } else {
                     DocumentDetailUiState.FileNotFound
                 }
@@ -212,6 +226,7 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.renameDocument(doc.id, newName)
+                recordTitleCorrectionIfChanged(doc, newName)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "rename_document_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_rename_failed))
@@ -225,6 +240,7 @@ class DocumentDetailViewModel @Inject constructor(
             try {
                 if (name.isNotBlank() && name != doc.displayName) {
                     repository.renameDocument(doc.id, name)
+                    recordTitleCorrectionIfChanged(doc, name)
                 }
 
                 val targetFolderId = folderName
@@ -233,6 +249,7 @@ class DocumentDetailViewModel @Inject constructor(
                     ?.let { ensureFolder(category, it) }
 
                 repository.updateSmartMetadata(doc.id, category, null)
+                demoteMemoryFolderIfCorrected(doc, targetFolderId)
                 repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
                 foldersRepository.recordFolderPreference(category, targetFolderId)
 
@@ -276,9 +293,11 @@ class DocumentDetailViewModel @Inject constructor(
                 val trimmedName = name.trim()
                 if (trimmedName.isNotBlank() && trimmedName != doc.displayName) {
                     repository.renameDocument(doc.id, trimmedName)
+                    recordTitleCorrectionIfChanged(doc, trimmedName)
                 }
                 val effectiveFolderId = folderId
                     ?: resolveProposedFolderId(proposedFolderName, doc.category)
+                demoteMemoryFolderIfCorrected(doc, effectiveFolderId)
                 repository.moveDocumentsToFolder(listOf(doc.id), effectiveFolderId)
                 repository.updateRequiresSignature(doc.id, requiresSignature)
                 if (doc.isPending) {
@@ -345,6 +364,7 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.moveDocumentsToFolder(listOf(doc.id), folderId)
+                demoteMemoryFolderIfCorrected(doc, folderId)
                 foldersRepository.recordFolderPreference(doc.category, folderId)
 
                 // Record correction memory (Explicit user action: Move)
@@ -390,6 +410,50 @@ class DocumentDetailViewModel @Inject constructor(
             }
 
         return existing?.id ?: foldersRepository.createFolder(name)
+    }
+
+    private suspend fun recordTitleCorrectionIfChanged(doc: DocumentDetailUiModel, newName: String) {
+        val trimmedName = newName.trim()
+        if (trimmedName.isBlank() || trimmedName == doc.displayName) return
+        correctionMemoryRepository.recordTitleCorrection(
+            analysisType = doc.analysisType,
+            issuer = doc.analysisIssuer,
+            title = trimmedName,
+            confidence = doc.analysisConfidence
+        )
+    }
+
+    private suspend fun demoteMemoryFolderIfCorrected(
+        doc: DocumentDetailUiModel,
+        selectedFolderId: Long?
+    ) {
+        val ruleId = doc.preferredFolderMemoryRuleId ?: return
+        if (doc.preferredFolderId != selectedFolderId) {
+            correctionMemoryRepository.demoteRule(ruleId, "folder_corrected")
+        }
+    }
+
+    private suspend fun resolveLearnedTitleProposal(doc: DocumentItem): String? {
+        val candidate = doc.suggestedName
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+        val candidateKey = CorrectionMemoryKeyNormalizer.normalizeTitlePattern(candidate)
+        val signal = correctionMemoryRepository.getTitleMemorySignal(
+            analysisType = doc.analysisType,
+            issuer = doc.analysisIssuer,
+            title = candidate,
+            confidence = doc.analysisConfidence
+        ) ?: return null
+        val currentName = DisplayNameFormatter.fromPdfFileName(doc.fileName)
+        return candidate.takeIf {
+            signal.positiveCount >= MIN_LEARNED_TITLE_SUPPORT &&
+                signal.score >= MIN_LEARNED_TITLE_SCORE &&
+                signal.scoreGap >= MIN_LEARNED_TITLE_SCORE_GAP &&
+                signal.negativeCount == 0 &&
+                signal.normalizedTitleKey == candidateKey &&
+                !it.equals(currentName, ignoreCase = true)
+        }
     }
 
     private suspend fun findExistingCategoryFolderName(category: String): String? {
@@ -457,5 +521,11 @@ class DocumentDetailViewModel @Inject constructor(
 
     private fun canUsePdfSignatures(): Boolean {
         return featureManager.isFeatureEnabled(FeatureManager.Feature.PDF_SIGNATURES, isPro.value)
+    }
+
+    private companion object {
+        const val MIN_LEARNED_TITLE_SUPPORT = 3
+        const val MIN_LEARNED_TITLE_SCORE = 80
+        const val MIN_LEARNED_TITLE_SCORE_GAP = 20
     }
 }
