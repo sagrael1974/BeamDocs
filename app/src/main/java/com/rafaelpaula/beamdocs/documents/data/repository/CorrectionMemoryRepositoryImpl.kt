@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenc
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryKeyNormalizer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTitlePatternPolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_ISSUER_KEY
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_TITLE_KEY
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
@@ -114,7 +115,7 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
         title: String?,
         confidence: Float?
     ) {
-        val titleKey = CorrectionMemoryKeyNormalizer.normalizeTitlePattern(title)
+        val titleKey = CorrectionMemoryTitlePatternPolicy.targetKeyForTitle(title)
         if (titleKey == NO_TITLE_KEY) return
 
         recordCorrection(
@@ -158,16 +159,15 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
         analysisType: String?,
         issuer: String?,
         title: String?,
-        confidence: Float?
+        confidence: Float?,
+        analysisDate: String?,
+        createdAtMillis: Long?
     ): CorrectionMemoryTitleSignal? {
         val type = CorrectionMemoryKeyNormalizer.normalizeType(analysisType)
         val issuerKey = CorrectionMemoryKeyNormalizer.normalizeIssuer(issuer)
         if (type == null || type == "OTHER" || (confidence ?: 0f) < MIN_WRITE_CONFIDENCE || issuerKey == NO_ISSUER_KEY) {
             return null
         }
-
-        val currentTitleKey = CorrectionMemoryKeyNormalizer.normalizeTitlePattern(title)
-        if (currentTitleKey == NO_TITLE_KEY) return null
 
         val ranked = dao.getRulesForAnalysis(
             analysisType = type,
@@ -181,12 +181,16 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
 
         val best = ranked.firstOrNull() ?: return null
         val secondScore = ranked.getOrNull(1)?.second ?: 0
-        if (best.first.targetKey != currentTitleKey) return null
         if (best.second < MIN_V2_TITLE_SCORE || best.second - secondScore < MIN_SCORE_GAP) return null
 
         return CorrectionMemoryTitleSignal(
             ruleId = best.first.ruleId,
             normalizedTitleKey = best.first.targetKey,
+            suggestedTitle = CorrectionMemoryTitlePatternPolicy.suggestedTitleForTargetKey(
+                targetKey = best.first.targetKey,
+                analysisDate = analysisDate,
+                createdAtMillis = createdAtMillis
+            ),
             positiveCount = best.first.positiveCount,
             negativeCount = best.first.negativeCount,
             score = best.second,

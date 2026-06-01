@@ -29,6 +29,7 @@ class DocumentDetailUiModelTest {
             assertNull(uiModel.categoryLabel)
             assertNull(uiModel.suggestedName)
             assertNull(uiModel.learnedTitleProposal)
+            assertEquals(false, uiModel.canAutoPrefillLearnedTitle)
             assertNull(uiModel.preferredFolderName)
             assertNull(uiModel.analysisType)
             assertNull(uiModel.analysisIssuer)
@@ -42,12 +43,14 @@ class DocumentDetailUiModelTest {
         val uiModel = recognizedDocument(OcrStatus.DONE).toDetailUiModel(
             preferredFolderName = "Bank",
             learnedTitleProposal = "Smart Name",
+            canAutoPrefillLearnedTitle = true,
             folderName = "Archive"
         )
 
         assertEquals("bank", uiModel.category)
         assertEquals("Smart Name", uiModel.suggestedName)
         assertEquals("Smart Name", uiModel.learnedTitleProposal)
+        assertEquals(true, uiModel.canAutoPrefillLearnedTitle)
         assertEquals("Bank", uiModel.preferredFolderName)
         assertEquals("BANK", uiModel.analysisType)
         assertEquals("BNP PARIBAS", uiModel.analysisIssuer)

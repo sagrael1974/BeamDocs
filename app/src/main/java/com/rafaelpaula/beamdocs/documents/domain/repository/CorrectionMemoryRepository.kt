@@ -10,6 +10,7 @@ data class CorrectionMemoryFolderSuggestion(
 data class CorrectionMemoryTitleSignal(
     val ruleId: String,
     val normalizedTitleKey: String,
+    val suggestedTitle: String,
     val positiveCount: Int,
     val negativeCount: Int,
     val score: Int,
@@ -50,7 +51,9 @@ interface CorrectionMemoryRepository {
         analysisType: String?,
         issuer: String?,
         title: String?,
-        confidence: Float?
+        confidence: Float?,
+        analysisDate: String? = null,
+        createdAtMillis: Long? = null
     ): CorrectionMemoryTitleSignal?
 
     suspend fun demoteRule(ruleId: String?, reason: String? = null)

@@ -506,7 +506,7 @@ Smart Recognition V1 Shadow Slice C closure from 2026-06-01:
   epic remains `In Progress / P1` until QA / Decision Gate decides whether the
   model should ever influence final decisions.
 
-Correction Memory V2 Slice 1/2 closure from 2026-06-01:
+Correction Memory V2 closure from 2026-06-01:
 - `Correction Memory V2 - Shadow + Folder` is implemented and marked Done in
   Notion. It added V2 Room storage/migration, DAO support, privacy-safe
   normalizers, repository APIs, shadow title-pattern learning, V2 folder
@@ -528,11 +528,38 @@ Correction Memory V2 Slice 1/2 closure from 2026-06-01:
 - Localized learned-title strings were added for EN/PL/DE/ES/FR/IT/NL/PT.
   Screenshot QA was deferred because this was a narrow proposal/string slice;
   PL/DE label length should still be checked during the next visual QA pass.
+- `Correction Memory V2 - Pro Auto-Prefill` is implemented and marked Done in
+  Notion after Rafael approved the Slice 3 direction. For Pro users only,
+  PostScanReview can auto-fill the pending document name when a learned title
+  signal is very strong: proposal gate passed, positive count >= 5, score >=
+  90, score gap >= 25 and zero negatives. Saving an untouched auto-filled title
+  renames the pending document but does not increase title positive count.
+  Manual typing, Smart name apply and learned-title `Use name` remain explicit
+  title corrections. Free behavior, Detail behavior, folder learning, billing,
+  OCR, Smart final decisions and the data model were not changed.
 - Verification passed for the combined V2 work: Correction Memory targeted unit
-  tests, `documents.domain.intelligence.*` unit tests, `compileDebugKotlin` and
-  `git diff --check` with only existing CRLF warnings. `Correction Memory V2 -
-  Pro Auto-Prefill` remains a separate Backlog/P2 card and requires a Decision
-  Gate before any automatic naming behavior is allowed.
+  tests, `documents.domain.intelligence.*` unit tests, focused
+  `DocumentDetailUiModelTest`, `compileDebugKotlin` and `git diff --check`
+  with only existing CRLF warnings. Screenshot/device QA for Slice 3 was
+  deferred; one Pro PostScanReview smoke with a seeded strong learned-title rule
+  should still verify auto-fill, undo, manual edit and Save learning behavior on
+  device.
+- Follow-up fix from Rafael's repeated-scan test: learned title memory now
+  returns its own safe display title from the winning V2 title rule, so a
+  learned value such as `MANDAT` can surface as `Mandat` even when the current
+  Smart/OCR suggested name is still a generic `Scan 2026...` value. The proposal
+  threshold now matches the intended three explicit corrections: positive count
+  >= 3, score >= 75, score gap >= 20 and zero negatives. Pro auto-prefill still
+  requires the stronger Slice 3 thresholds.
+- Learned title date-pattern shadow logic is implemented. Short allowlisted
+  manual titles such as `Mandat`, `Faktura` and `Kontoauszug` now learn
+  versioned V1 pattern keys such as `TITLE_PATTERN_V1|MANDAT|DATE` or
+  `TITLE_PATTERN_V1|KONTOAUSZUG|MONTH_YEAR` instead of a fixed dated string.
+  Shadow `suggestedTitle` uses best title date order: trusted document date,
+  document period, then scan/save date. UI, PostScanReview, Detail, save flow
+  and Pro auto-prefill intentionally do not consume versioned date-pattern
+  suggestions in this slice, so manual saves still keep exactly the user-entered
+  name.
 
 P6 required screenshot QA still includes broader matrix coverage:
 - Empty Home PL light/dark.
@@ -565,11 +592,9 @@ Near-term:
   increase. Options include accepting the size, finding a lighter LiteRT path,
   limiting shadow runtime to debug/benchmark builds, or returning release builds
   to NoOp until the size is justified.
-- Keep `Correction Memory V2 - Pro Auto-Prefill` parked in Backlog/P2 until
-  learned title proposals have enough real/redacted QA evidence. Any automatic
-  title prefill must remain Pro-only, require a separate Decision Gate and avoid
-  increasing title positive count when the user saves without touching the
-  auto-filled name.
+- Run a focused Pro PostScanReview smoke for Correction Memory V2 auto-prefill
+  with a seeded strong learned-title rule, including undo, manual edit and Save
+  learning behavior.
 
 Release blockers:
 - Replace fake billing/Pro toggles before release.

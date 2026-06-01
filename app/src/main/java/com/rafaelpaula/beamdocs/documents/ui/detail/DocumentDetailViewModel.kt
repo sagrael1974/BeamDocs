@@ -6,7 +6,7 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryKeyNormalizer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTitlePatternPolicy
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
@@ -101,7 +101,8 @@ class DocumentDetailViewModel @Inject constructor(
                             preferredFolderName = preferredFolderName,
                             preferredFolderId = preferredFolder?.id,
                             preferredFolderMemoryRuleId = memoryFolderSuggestion?.sourceRuleId,
-                            learnedTitleProposal = learnedTitleProposal,
+                            learnedTitleProposal = learnedTitleProposal?.name,
+                            canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
                             folderName = folderName
                         )
                     )
@@ -175,6 +176,7 @@ class DocumentDetailViewModel @Inject constructor(
                     folderId = action.folderId,
                     requiresSignature = action.requiresSignature,
                     signNow = action.signNow,
+                    recordTitleCorrection = action.recordTitleCorrection,
                     proposedFolderName = action.proposedFolderName
                 )
 
@@ -285,6 +287,7 @@ class DocumentDetailViewModel @Inject constructor(
         folderId: Long?,
         requiresSignature: Boolean,
         signNow: Boolean,
+        recordTitleCorrection: Boolean,
         proposedFolderName: String?
     ) {
         val doc = currentDoc() ?: return
@@ -293,7 +296,9 @@ class DocumentDetailViewModel @Inject constructor(
                 val trimmedName = name.trim()
                 if (trimmedName.isNotBlank() && trimmedName != doc.displayName) {
                     repository.renameDocument(doc.id, trimmedName)
-                    recordTitleCorrectionIfChanged(doc, trimmedName)
+                    if (recordTitleCorrection) {
+                        recordTitleCorrectionIfChanged(doc, trimmedName)
+                    }
                 }
                 val effectiveFolderId = folderId
                     ?: resolveProposedFolderId(proposedFolderName, doc.category)
@@ -433,28 +438,47 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
-    private suspend fun resolveLearnedTitleProposal(doc: DocumentItem): String? {
-        val candidate = doc.suggestedName
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
-            ?: return null
-        val candidateKey = CorrectionMemoryKeyNormalizer.normalizeTitlePattern(candidate)
+    private suspend fun resolveLearnedTitleProposal(doc: DocumentItem): LearnedTitleProposal? {
         val signal = correctionMemoryRepository.getTitleMemorySignal(
             analysisType = doc.analysisType,
             issuer = doc.analysisIssuer,
-            title = candidate,
-            confidence = doc.analysisConfidence
+            title = doc.suggestedName,
+            confidence = doc.analysisConfidence,
+            analysisDate = doc.analysisDate,
+            createdAtMillis = doc.createdAt
         ) ?: return null
         val currentName = DisplayNameFormatter.fromPdfFileName(doc.fileName)
-        return candidate.takeIf {
-            signal.positiveCount >= MIN_LEARNED_TITLE_SUPPORT &&
-                signal.score >= MIN_LEARNED_TITLE_SCORE &&
-                signal.scoreGap >= MIN_LEARNED_TITLE_SCORE_GAP &&
-                signal.negativeCount == 0 &&
-                signal.normalizedTitleKey == candidateKey &&
-                !it.equals(currentName, ignoreCase = true)
+        if (CorrectionMemoryTitlePatternPolicy.isVersionedPatternKey(signal.normalizedTitleKey)) {
+            return null
         }
+        val learnedName = signal.normalizedTitleKey.toDisplayTitle().takeIf { it.isNotBlank() } ?: return null
+        val canShowProposal = signal.positiveCount >= MIN_LEARNED_TITLE_SUPPORT &&
+            signal.score >= MIN_LEARNED_TITLE_SCORE &&
+            signal.scoreGap >= MIN_LEARNED_TITLE_SCORE_GAP &&
+            signal.negativeCount == 0 &&
+            !learnedName.equals(currentName, ignoreCase = true)
+        if (!canShowProposal) return null
+
+        return LearnedTitleProposal(
+            name = learnedName,
+            canAutoPrefill = signal.positiveCount >= MIN_LEARNED_TITLE_AUTOFILL_SUPPORT &&
+                signal.score >= MIN_LEARNED_TITLE_AUTOFILL_SCORE &&
+                signal.scoreGap >= MIN_LEARNED_TITLE_AUTOFILL_SCORE_GAP
+        )
     }
+
+    private data class LearnedTitleProposal(
+        val name: String,
+        val canAutoPrefill: Boolean
+    )
+
+    private fun String.toDisplayTitle(): String =
+        lowercase()
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .joinToString(" ") { token ->
+                token.replaceFirstChar { first -> first.titlecase() }
+            }
 
     private suspend fun findExistingCategoryFolderName(category: String): String? {
         return foldersRepository.getFolders()
@@ -465,7 +489,7 @@ class DocumentDetailViewModel @Inject constructor(
 
     private fun deleteDocument() {
         val doc = currentDoc() ?: run {
-            // FileNotFound state – delete orphan by id stored in flowId
+            // FileNotFound state - delete orphan by id stored in flowId
             viewModelScope.launch {
                 val id = flowId.removePrefix("doc_").toLongOrNull() ?: return@launch
                 runCatching { repository.deleteDocument(id) }
@@ -525,7 +549,10 @@ class DocumentDetailViewModel @Inject constructor(
 
     private companion object {
         const val MIN_LEARNED_TITLE_SUPPORT = 3
-        const val MIN_LEARNED_TITLE_SCORE = 80
+        const val MIN_LEARNED_TITLE_SCORE = 75
         const val MIN_LEARNED_TITLE_SCORE_GAP = 20
+        const val MIN_LEARNED_TITLE_AUTOFILL_SUPPORT = 5
+        const val MIN_LEARNED_TITLE_AUTOFILL_SCORE = 90
+        const val MIN_LEARNED_TITLE_AUTOFILL_SCORE_GAP = 25
     }
 }

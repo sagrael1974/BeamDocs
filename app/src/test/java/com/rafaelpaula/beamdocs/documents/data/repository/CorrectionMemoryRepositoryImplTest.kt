@@ -241,6 +241,53 @@ class CorrectionMemoryRepositoryImplTest {
     }
 
     @Test
+    fun `recordTitleCorrection stores versioned date pattern for short generic title`() = runTest {
+        repository.recordTitleCorrection(
+            analysisType = "official_letter",
+            issuer = "ACME Corp",
+            title = "  mąndat  ",
+            confidence = 0.8f
+        )
+
+        verify(dao).incrementRule(
+            ruleId = eq("OFFICIAL_LETTER|ACME CORP|__NONE__|TITLE|TITLE_PATTERN_V1 MANDAT DATE"),
+            analysisType = eq("OFFICIAL_LETTER"),
+            issuerKey = eq("ACME CORP"),
+            titleKey = eq(NO_TITLE_KEY),
+            targetKind = eq(TARGET_KIND_TITLE),
+            targetKey = eq("TITLE_PATTERN_V1|MANDAT|DATE"),
+            now = any()
+        )
+    }
+
+    @Test
+    fun `recordTitleCorrection does not add date token for complete manual titles`() = runTest {
+        repository.recordTitleCorrection("invoice", "ACME Corp", "Faktura IKEA 2026-06", 0.8f)
+        repository.recordTitleCorrection("invoice", "ACME Corp", "Faktura 12345", 0.8f)
+        repository.recordTitleCorrection("insurance", "AOK", "AOK Schreiben 12.05.2026", 0.8f)
+        repository.recordTitleCorrection("contract", "ACME Corp", "Umowa Jan", 0.8f)
+
+        verify(dao, never()).incrementRule(
+            ruleId = any(),
+            analysisType = any(),
+            issuerKey = any(),
+            titleKey = any(),
+            targetKind = eq(TARGET_KIND_TITLE),
+            targetKey = eq("TITLE_PATTERN_V1|FAKTURA|DATE"),
+            now = any()
+        )
+        verify(dao, never()).incrementRule(
+            ruleId = any(),
+            analysisType = any(),
+            issuerKey = any(),
+            titleKey = any(),
+            targetKind = eq(TARGET_KIND_TITLE),
+            targetKey = eq("TITLE_PATTERN_V1|UMOWA|DATE"),
+            now = any()
+        )
+    }
+
+    @Test
     fun `getTitleMemorySignal is shadow only and requires clear winner`() = runTest {
         whenever(dao.getRulesForAnalysis("INVOICE", "ACME CORP", NO_TITLE_KEY, TARGET_KIND_TITLE))
             .thenReturn(
@@ -266,23 +313,26 @@ class CorrectionMemoryRepositoryImplTest {
             analysisType = "invoice",
             issuer = "ACME Corp",
             title = "Invoice ACME",
-            confidence = 0.8f
+            confidence = 0.8f,
+            analysisDate = null,
+            createdAtMillis = null
         )
 
         assertEquals("ACME", result?.normalizedTitleKey)
+        assertEquals("Acme", result?.suggestedTitle)
         assertEquals(75, result?.score)
         assertEquals(50, result?.scoreGap)
     }
 
     @Test
-    fun `getTitleMemorySignal ignores learned title when current safe title does not match winner`() = runTest {
+    fun `getTitleMemorySignal returns learned title even when current suggestion is generic scan name`() = runTest {
         whenever(dao.getRulesForAnalysis("INVOICE", "ACME CORP", NO_TITLE_KEY, TARGET_KIND_TITLE))
             .thenReturn(
                 listOf(
                     rule(
                         targetKind = TARGET_KIND_TITLE,
-                        targetKey = "ACME MONTHLY",
-                        positiveCount = 4,
+                        targetKey = "TITLE_PATTERN_V1|MANDAT|DATE",
+                        positiveCount = 3,
                         negativeCount = 0,
                         lastUsedAt = 300L
                     )
@@ -292,11 +342,42 @@ class CorrectionMemoryRepositoryImplTest {
         val result = repository.getTitleMemorySignal(
             analysisType = "invoice",
             issuer = "ACME Corp",
-            title = "Invoice ACME One Off",
-            confidence = 0.8f
+            title = "Scan 2026 06 01",
+            confidence = 0.8f,
+            analysisDate = "2026-06-01",
+            createdAtMillis = 0L
         )
 
-        assertNull(result)
+        assertEquals("TITLE_PATTERN_V1|MANDAT|DATE", result?.normalizedTitleKey)
+        assertEquals("Mandat 2026-06-01", result?.suggestedTitle)
+        assertEquals(75, result?.score)
+    }
+
+    @Test
+    fun `getTitleMemorySignal uses document period for month year title pattern`() = runTest {
+        whenever(dao.getRulesForAnalysis("BANK", "SPARKASSE", NO_TITLE_KEY, TARGET_KIND_TITLE))
+            .thenReturn(
+                listOf(
+                    rule(
+                        targetKind = TARGET_KIND_TITLE,
+                        targetKey = "TITLE_PATTERN_V1|KONTOAUSZUG|MONTH_YEAR",
+                        positiveCount = 3,
+                        negativeCount = 0,
+                        lastUsedAt = 300L
+                    )
+                )
+            )
+
+        val result = repository.getTitleMemorySignal(
+            analysisType = "bank",
+            issuer = "Sparkasse",
+            title = "Scan 2026 06 01",
+            confidence = 0.8f,
+            analysisDate = "2026-05",
+            createdAtMillis = 1_780_000_000_000L
+        )
+
+        assertEquals("Kontoauszug 2026-05", result?.suggestedTitle)
     }
 
     @Test

@@ -26,6 +26,7 @@ data class DocumentDetailUiModel(
     val categoryLabel: Int? = null,
     val suggestedName: String? = null,
     val learnedTitleProposal: String? = null,
+    val canAutoPrefillLearnedTitle: Boolean = false,
     val preferredFolderId: Long? = null,
     val preferredFolderName: String? = null,
     val preferredFolderMemoryRuleId: String? = null,
@@ -46,6 +47,7 @@ fun DocumentItem.toDetailUiModel(
     preferredFolderId: Long? = null,
     preferredFolderMemoryRuleId: String? = null,
     learnedTitleProposal: String? = null,
+    canAutoPrefillLearnedTitle: Boolean = false,
     folderName: String? = null
 ): DocumentDetailUiModel {
     val smartReady = ocrStatus == OcrStatus.DONE
@@ -66,6 +68,7 @@ fun DocumentItem.toDetailUiModel(
         categoryLabel = getCategoryLabel(safeCategory),
         suggestedName = suggestedName.takeIf { smartReady },
         learnedTitleProposal = learnedTitleProposal.takeIf { smartReady },
+        canAutoPrefillLearnedTitle = canAutoPrefillLearnedTitle && smartReady,
         preferredFolderId = preferredFolderId.takeIf { smartReady },
         preferredFolderName = preferredFolderName.takeIf { smartReady },
         preferredFolderMemoryRuleId = preferredFolderMemoryRuleId.takeIf { smartReady },

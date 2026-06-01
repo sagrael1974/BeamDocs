@@ -184,13 +184,14 @@ fun PostScanReviewRoute(
         onShare = { viewModel.onAction(DocumentDetailAction.ShareClick) },
         onPrint = { viewModel.onAction(DocumentDetailAction.PrintClick) },
         onDiscard = { viewModel.onAction(DocumentDetailAction.DiscardPostScanReview) },
-        onSave = { name, folderId, requiresSignature, signNow, proposedFolderName ->
+        onSave = { name, folderId, requiresSignature, signNow, recordTitleCorrection, proposedFolderName ->
             viewModel.onAction(
                 DocumentDetailAction.SavePostScanReview(
                     name = name,
                     folderId = folderId,
                     requiresSignature = requiresSignature,
                     signNow = signNow,
+                    recordTitleCorrection = recordTitleCorrection,
                     proposedFolderName = proposedFolderName
                 )
             )
@@ -219,7 +220,14 @@ private fun PostScanReviewScreen(
     onShare: () -> Unit,
     onPrint: () -> Unit,
     onDiscard: () -> Unit,
-    onSave: (name: String, folderId: Long?, requiresSignature: Boolean, signNow: Boolean, proposedFolderName: String?) -> Unit,
+    onSave: (
+        name: String,
+        folderId: Long?,
+        requiresSignature: Boolean,
+        signNow: Boolean,
+        recordTitleCorrection: Boolean,
+        proposedFolderName: String?
+    ) -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit,
@@ -301,7 +309,14 @@ private fun PostScanReviewContent(
     onShare: () -> Unit,
     onPrint: () -> Unit,
     onDiscard: () -> Unit,
-    onSave: (name: String, folderId: Long?, requiresSignature: Boolean, signNow: Boolean, proposedFolderName: String?) -> Unit,
+    onSave: (
+        name: String,
+        folderId: Long?,
+        requiresSignature: Boolean,
+        signNow: Boolean,
+        recordTitleCorrection: Boolean,
+        proposedFolderName: String?
+    ) -> Unit,
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit,
@@ -313,6 +328,7 @@ private fun PostScanReviewContent(
     var selectedFolderId by remember(document.id, document.folderId) { mutableStateOf(document.folderId) }
     var hasAutoPrefilledSuggestion by remember(document.id) { mutableStateOf(false) }
     var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
+    var titleCorrectionIsExplicit by remember(document.id) { mutableStateOf(false) }
     var autoPrefilledFolder by remember(document.id) { mutableStateOf(false) }
     var showProposedFolder by remember(document.id) { mutableStateOf(true) }
     var showFolderPicker by remember { mutableStateOf(false) }
@@ -339,15 +355,17 @@ private fun PostScanReviewContent(
         hasCategoryLabel = document.categoryLabel != null
     )
 
-    LaunchedEffect(document.id, document.ocrStatus, suggestedName, folders, suggestionGate.canAutoPrefill) {
-        val canAutoPrefill = isPro && suggestionGate.canAutoPrefill && suggestedName != null
+    LaunchedEffect(
+        document.id,
+        document.ocrStatus,
+        learnedTitleProposal,
+        document.canAutoPrefillLearnedTitle
+    ) {
+        val canAutoPrefill = isPro &&
+            document.canAutoPrefillLearnedTitle &&
+            learnedTitleProposal != null
         if (!canAutoPrefill || hasAutoPrefilledSuggestion) return@LaunchedEffect
-        name = suggestedName
-        if (selectedFolderId == null && !proposedFolderName.isNullOrBlank()) {
-            val matchedFolderId = folders.firstOrNull { it.name.equals(proposedFolderName, ignoreCase = true) }?.id
-            selectedFolderId = matchedFolderId
-            autoPrefilledFolder = matchedFolderId != null
-        }
+        name = learnedTitleProposal
         hasAutoPrefilledSuggestion = true
         canUndoAutoPrefill = true
     }
@@ -433,7 +451,11 @@ private fun PostScanReviewContent(
 
         PostScanDetailsCard(
             name = name,
-            onNameChange = { name = it },
+            onNameChange = {
+                name = it
+                titleCorrectionIsExplicit = true
+                canUndoAutoPrefill = false
+            },
             selectedFolderName = selectedFolder?.name,
             proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
             onClick = { showFolderPicker = true }
@@ -457,10 +479,12 @@ private fun PostScanReviewContent(
                 selectedFolderId = document.folderId
                 canUndoAutoPrefill = false
                 autoPrefilledFolder = false
+                titleCorrectionIsExplicit = false
                 showProposedFolder = false
             },
             onApplyManual = {
                 suggestedName?.let { name = it }
+                titleCorrectionIsExplicit = suggestedName != null
                 showProposedFolder = true
                 if (!proposedFolderName.isNullOrBlank()) {
                     val matched = folders.firstOrNull { it.name.equals(proposedFolderName, ignoreCase = true) }
@@ -471,6 +495,7 @@ private fun PostScanReviewContent(
             },
             onApplyLearnedTitle = {
                 learnedTitleProposal?.let { name = it }
+                titleCorrectionIsExplicit = learnedTitleProposal != null
             },
             onCreateSuggestedFolder = {
                 suggestedFolderName?.let(onCreateFolder)
@@ -515,7 +540,14 @@ private fun PostScanReviewContent(
                         isNameValid = name.isNotBlank(),
                         onSave = {
                             val effectiveProposed = suggestedFolderName.takeIf { selectedFolderId == null }
-                            onSave(name.trim(), selectedFolderId, false, false, effectiveProposed)
+                            onSave(
+                                name.trim(),
+                                selectedFolderId,
+                                false,
+                                false,
+                                titleCorrectionIsExplicit,
+                                effectiveProposed
+                            )
                         }
                     )
                 }
