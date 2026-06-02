@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -18,13 +19,15 @@ class DocumentsRepositoryImplTest {
 
     private lateinit var dao: DocumentsDao
     private lateinit var pdfFileManager: PdfFileManager
+    private lateinit var autoBackupScheduler: AutoBackupScheduler
     private lateinit var repository: DocumentsRepositoryImpl
 
     @Before
     fun setup() {
         dao = mock()
         pdfFileManager = mock()
-        repository = DocumentsRepositoryImpl(dao, pdfFileManager)
+        autoBackupScheduler = mock()
+        repository = DocumentsRepositoryImpl(dao, pdfFileManager, autoBackupScheduler)
     }
 
     @Test
@@ -42,6 +45,7 @@ class DocumentsRepositoryImplTest {
             this.thumbnailUri == thumbUri &&
             this.pageCount == pageCount
         })
+        verify(autoBackupScheduler, never()).enqueueNewPdf(any())
     }
 
     @Test
@@ -57,13 +61,49 @@ class DocumentsRepositoryImplTest {
         verify(dao).insert(argThat {
             fileName == "draft.pdf" && isPending
         })
+        verify(autoBackupScheduler, never()).enqueueNewPdf(any())
     }
 
     @Test
-    fun `commitPendingDocument marks document committed`() = runTest {
+    fun `commitPendingDocument marks document committed and enqueues auto backup`() = runTest {
         repository.commitPendingDocument(42L)
 
         verify(dao).markCommitted(42L)
+        verify(autoBackupScheduler).enqueueNewPdf(42L)
+    }
+
+    @Test
+    fun `saveSignedCopy inserts committed copy and enqueues auto backup`() = runTest {
+        whenever(dao.getById(10L)).thenReturn(
+            DocumentEntity(
+                id = 10L,
+                fileName = "source.pdf",
+                fileUri = "path/to/source.pdf",
+                thumbnailUri = null,
+                createdAt = 1L,
+                pageCount = 1,
+                folderId = 5L
+            )
+        )
+        whenever(dao.insert(any())).thenReturn(77L)
+
+        val id = repository.saveSignedCopy(
+            sourceDocumentId = 10L,
+            fileName = "source signed.pdf",
+            fileUri = "path/to/source signed.pdf",
+            thumbnailUri = "path/to/source signed.jpg",
+            pageCount = 1
+        )
+
+        org.junit.Assert.assertEquals(77L, id)
+        verify(dao).insert(argThat {
+            fileName == "source signed.pdf" &&
+                fileUri == "path/to/source signed.pdf" &&
+                signatureSourceDocumentId == 10L &&
+                folderId == 5L &&
+                !isPending
+        })
+        verify(autoBackupScheduler).enqueueNewPdf(77L)
     }
 
     @Test

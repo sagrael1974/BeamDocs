@@ -50,6 +50,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
+import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
@@ -66,6 +69,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.OnSurfaceVariantLight
 import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceVariantDark
 import com.rafaelpaula.beamdocs.core.ui.theme.Teal400
 import com.rafaelpaula.beamdocs.core.ui.theme.Teal600
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsRoute(
@@ -79,6 +83,8 @@ fun SettingsRoute(
     val language by viewModel.language.collectAsStateWithLifecycle()
     val analyticsEnabled by viewModel.analyticsEnabled.collectAsStateWithLifecycle()
     val savedSignature by viewModel.savedSignature.collectAsStateWithLifecycle()
+    val backupSettings by viewModel.backupSettings.collectAsStateWithLifecycle()
+    val isBackupRunning by viewModel.isBackupRunning.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -86,6 +92,7 @@ fun SettingsRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is SettingsEvent.ShowError -> snackbarHostState.showSnackbar(context.getString(event.messageRes))
+                is SettingsEvent.ShowMessage -> snackbarHostState.showSnackbar(context.getString(event.messageRes))
             }
         }
     }
@@ -96,6 +103,8 @@ fun SettingsRoute(
         currentLanguage = language,
         analyticsEnabled = analyticsEnabled,
         savedSignature = savedSignature,
+        backupSettings = backupSettings,
+        isBackupRunning = isBackupRunning,
         snackbarHostState = snackbarHostState,
         onThemeChanged = viewModel::setThemeMode,
         onLanguageChanged = viewModel::setLanguage,
@@ -104,6 +113,10 @@ fun SettingsRoute(
         onDeleteSignature = viewModel::deleteSignature,
         onSignatureFromImage = viewModel::saveSignatureFromImage,
         onSignatureFromPdf = viewModel::saveSignatureFromPdf,
+        onBackupFolderSelected = viewModel::onBackupFolderSelected,
+        onAutoBackupChanged = viewModel::setAutoBackupEnabled,
+        onRefreshBackupFolderAccess = viewModel::refreshBackupFolderAccess,
+        onBackupNow = viewModel::runBackupNow,
         onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
         onSignaturePaywallClick = { onNavigateToPaywall(PaywallSource.PDF_SIGNATURE) },
         onPrivacyClick = onNavigateToPrivacy,
@@ -125,6 +138,8 @@ fun SettingsScreen(
     currentLanguage: String,
     analyticsEnabled: Boolean,
     savedSignature: SignatureItem?,
+    backupSettings: BackupSettings,
+    isBackupRunning: Boolean,
     snackbarHostState: SnackbarHostState,
     onThemeChanged: (ThemeMode) -> Unit,
     onLanguageChanged: (String) -> Unit,
@@ -136,6 +151,10 @@ fun SettingsScreen(
     onDeleteSignature: () -> Unit,
     onSignatureFromImage: (Uri) -> Unit,
     onSignatureFromPdf: (Uri) -> Unit,
+    onBackupFolderSelected: (Uri, Int) -> Unit,
+    onAutoBackupChanged: (Boolean) -> Unit,
+    onRefreshBackupFolderAccess: () -> Unit,
+    onBackupNow: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -144,6 +163,7 @@ fun SettingsScreen(
     var showSignatureSourceSheet by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var versionTapCount by remember { mutableIntStateOf(0) }
+    val coroutineScope = rememberCoroutineScope()
 
     val scannerClient = remember { ScannerClient() }
     val scanLauncher = rememberLauncherForActivityResult(
@@ -158,6 +178,33 @@ fun SettingsScreen(
     val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) onSignatureFromImage(uri)
         showSignatureSourceSheet = false
+    }
+    val backupFolderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data ?: return@rememberLauncherForActivityResult
+        val resultFlags = result.data?.flags ?: 0
+        val persistableFlags = resultFlags and (
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        )
+        val safeFlags = if (persistableFlags == 0) {
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        } else {
+            persistableFlags
+        }
+        val permissionPersisted = runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, safeFlags)
+        }.isSuccess
+        if (permissionPersisted) {
+            onBackupFolderSelected(uri, safeFlags)
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(context.getString(R.string.backup_folder_selected))
+            }
+        } else {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(context.getString(R.string.backup_failed))
+            }
+        }
     }
 
     val palette = settingsPalette()
@@ -256,6 +303,27 @@ fun SettingsScreen(
                             subtitle = stringResource(R.string.privacy_summary_desc),
                             last = true,
                             onClick = onPrivacyClick
+                        )
+                    }
+                }
+
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.settings_data_backup)) {
+                        DataBackupSettingsRows(
+                            backupSettings = backupSettings,
+                            isBackupRunning = isBackupRunning,
+                            onChooseFolder = {
+                                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                                    addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                                    addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+                                }
+                                backupFolderLauncher.launch(intent)
+                            },
+                            onAutoBackupChanged = onAutoBackupChanged,
+                            onBackupNow = onBackupNow,
+                            onRefreshAccess = onRefreshBackupFolderAccess
                         )
                     }
                 }
@@ -683,6 +751,113 @@ private fun SignatureSettingsRow(
         )
     }
 }
+
+@Composable
+private fun DataBackupSettingsRows(
+    backupSettings: BackupSettings,
+    isBackupRunning: Boolean,
+    onChooseFolder: () -> Unit,
+    onAutoBackupChanged: (Boolean) -> Unit,
+    onBackupNow: () -> Unit,
+    onRefreshAccess: () -> Unit
+) {
+    GroupedSettingsRow(
+        icon = Icons.Default.Storage,
+        title = stringResource(R.string.backup_warning_title),
+        subtitle = stringResource(R.string.backup_warning_desc),
+        onClick = onRefreshAccess
+    )
+    GroupedSettingsRow(
+        icon = Icons.Default.Storage,
+        title = stringResource(R.string.backup_choose_folder),
+        subtitle = backupFolderStateText(backupSettings.folderAccessState),
+        trailing = {
+            SettingsSmallAction(
+                label = stringResource(R.string.backup_choose_folder_action),
+                onClick = onChooseFolder
+            )
+        },
+        onClick = onChooseFolder
+    )
+    GroupedSettingsRow(
+        icon = Icons.Default.Security,
+        title = stringResource(R.string.backup_auto_title),
+        subtitle = autoBackupSubtitle(backupSettings),
+        trailing = {
+            Switch(
+                checked = backupSettings.autoBackupEnabled,
+                enabled = backupSettings.treeUri != null &&
+                    backupSettings.folderAccessState == BackupFolderAccessState.AVAILABLE,
+                onCheckedChange = onAutoBackupChanged
+            )
+        },
+        onClick = {
+            if (backupSettings.treeUri != null &&
+                backupSettings.folderAccessState == BackupFolderAccessState.AVAILABLE
+            ) {
+                onAutoBackupChanged(!backupSettings.autoBackupEnabled)
+            }
+        }
+    )
+    GroupedSettingsRow(
+        icon = Icons.Default.Lock,
+        title = stringResource(R.string.backup_now),
+        subtitle = backupLastOutcomeText(backupSettings),
+        trailing = {
+            SettingsSmallAction(
+                label = if (isBackupRunning) {
+                    stringResource(R.string.backup_running)
+                } else {
+                    stringResource(R.string.backup_now_action)
+                },
+                onClick = {
+                    if (!isBackupRunning) onBackupNow()
+                }
+            )
+        },
+        last = true,
+        onClick = {
+            if (!isBackupRunning) onBackupNow()
+        }
+    )
+}
+
+@Composable
+private fun autoBackupSubtitle(settings: BackupSettings): String =
+    when {
+        settings.treeUri == null -> stringResource(R.string.backup_auto_choose_folder_first)
+        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST ->
+            stringResource(R.string.backup_folder_access_lost)
+        settings.autoBackupEnabled && !settings.initialFullBackupCompleted ->
+            stringResource(R.string.backup_auto_incomplete_desc)
+        settings.autoBackupEnabled -> stringResource(R.string.backup_auto_enabled_desc)
+        else -> stringResource(R.string.backup_auto_disabled_desc)
+    }
+
+@Composable
+private fun backupFolderStateText(settings: BackupFolderAccessState): String =
+    when (settings) {
+        BackupFolderAccessState.NOT_SET -> stringResource(R.string.backup_folder_not_set)
+        BackupFolderAccessState.AVAILABLE -> stringResource(R.string.backup_folder_available)
+        BackupFolderAccessState.ACCESS_LOST -> stringResource(R.string.backup_folder_access_lost)
+    }
+
+@Composable
+private fun backupLastOutcomeText(settings: BackupSettings): String =
+    when (settings.lastOutcome) {
+        BackupLastOutcomeState.NEVER_RUN -> stringResource(R.string.backup_last_never)
+        BackupLastOutcomeState.COMPLETED -> stringResource(
+            R.string.backup_last_completed,
+            settings.lastExportedCount
+        )
+        BackupLastOutcomeState.COMPLETED_WITH_ISSUES -> stringResource(
+            R.string.backup_last_completed_with_issues,
+            settings.lastExportedCount,
+            settings.lastSkippedCount,
+            settings.lastFailedCount
+        )
+        BackupLastOutcomeState.FAILED -> stringResource(R.string.backup_last_failed)
+    }
 
 @Composable
 private fun SettingsSmallAction(

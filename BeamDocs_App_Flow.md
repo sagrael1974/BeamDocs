@@ -9,7 +9,7 @@ order in `BeamDocs_Roadmap.md`.
 ```text
 Home -> Scan / Import -> PostScanReview -> Save -> Home
 Home -> Document Detail -> Open / Share / Sign / Organize
-Settings -> Appearance / Language / Privacy / Signature / Pro
+Settings -> Appearance / Language / Privacy / Data & Backup / Signature / Pro
 ```
 
 BeamDocs should feel like a fast local document desk. The primary Home action is
@@ -30,6 +30,7 @@ graph TD
     Sign["Sign Document"]
     SignedCopy["Save signed copy"]
     Settings["Settings"]
+    Backup["Data & Backup"]
     Privacy["Privacy"]
     Paywall["Paywall"]
 
@@ -63,6 +64,7 @@ graph TD
     Sign -->|"Cancel / Back"| Detail
 
     Settings --> Privacy
+    Settings --> Backup
     Settings -->|"Manage saved signature"| Settings
     Settings -->|"Free: upgrade / restore Pro"| Paywall
     Privacy --> Settings
@@ -211,8 +213,8 @@ Settings owns global choices:
 - theme
 - language
 - privacy and data explanations
+- manual restore-ready folder backup through a user-selected SAF folder
 - saved signature management
-- analytics opt-out
 - Free-only Pro upgrade / restore entry; active Pro status is shown on Home, not repeated in Settings
 
 Use bottom sheets for long selectors, especially language.
@@ -244,6 +246,7 @@ sequenceDiagram
     participant OCR as ML Kit Text Recognition
     participant Smart as Document Intelligence
     participant UI as Review / Detail
+    participant Backup as Auto Backup Worker
 
     User->>Scanner: scan or choose PDF
     Scanner->>ScanVM: return PDF Uri
@@ -257,6 +260,7 @@ sequenceDiagram
     Worker->>Smart: classify, suggest name/folder/category
     Worker->>DB: save OCR text, status and smart metadata
     UI->>DB: Save commits pending document
+    DB->>Backup: enqueue new PDF auto-backup if enabled
     DB-->>UI: update visible state
 ```
 
@@ -288,6 +292,12 @@ Background process quality rules:
   than being called directly from UI-facing ViewModels.
 - Detail and PostScanReview observe document updates from Room/Flow instead of
   polling for OCR state.
+- Optional auto-backup is triggered only after new binary PDFs become committed:
+  PostScanReview save for scan/import and signed-copy save. It does not run for
+  rename, move, delete or metadata-only changes. Auto-backup writes to the
+  user-selected SAF folder under `BeamDocs/Auto/<yyyy-MM>/...`, uses deduped
+  WorkManager work per document, serializes SAF writes, and must never block
+  local save success.
 
 ## Security And Privacy Contracts
 
@@ -296,8 +306,12 @@ Background process quality rules:
 - Diagnostics, logs and crash reporting must not include document content, OCR
   text, suggested names, local file paths or user-provided file names.
 - BeamDocs is currently local-first with no Internet permission, cleartext
-  disabled, backup disabled and non-exported FileProvider read grants. Preserve
-  this baseline unless Rafael explicitly approves a product change.
+  disabled and non-exported FileProvider read grants. Manual folder backup is
+  explicit user-chosen SAF export only: it copies committed PDFs into snapshot
+  folders and excludes OCR text, Smart entity values, thumbnails, signatures,
+  billing data and DataStore contents. Optional auto-backup uses the same
+  user-selected folder permission and copies newly created PDFs only; it is not
+  sync, mirror or restore.
 - Decide and document the encrypted-at-rest policy for PDFs, OCR text, Room
   metadata and saved signatures before stronger privacy claims are made.
 - If backup is ever enabled later, backup/data-extraction rules must explicitly

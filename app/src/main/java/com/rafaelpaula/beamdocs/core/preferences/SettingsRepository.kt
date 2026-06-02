@@ -1,8 +1,11 @@
 package com.rafaelpaula.beamdocs.core.preferences
 
 import android.content.Context
+import android.net.Uri
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,6 +28,33 @@ data class ScanPageQuota(
     val remainingPages: Int = (limitPages - usedPages).coerceAtLeast(0)
 }
 
+enum class BackupFolderAccessState {
+    NOT_SET,
+    AVAILABLE,
+    ACCESS_LOST
+}
+
+enum class BackupLastOutcomeState {
+    NEVER_RUN,
+    COMPLETED,
+    COMPLETED_WITH_ISSUES,
+    FAILED
+}
+
+data class BackupSettings(
+    val treeUri: String? = null,
+    val persistedPermissionFlags: Int = 0,
+    val autoBackupEnabled: Boolean = false,
+    val folderAccessState: BackupFolderAccessState = BackupFolderAccessState.NOT_SET,
+    val lastOutcome: BackupLastOutcomeState = BackupLastOutcomeState.NEVER_RUN,
+    val lastOutcomeAt: Long? = null,
+    val lastExportedCount: Int = 0,
+    val lastSkippedCount: Int = 0,
+    val lastFailedCount: Int = 0,
+    val lastErrorType: String? = null,
+    val initialFullBackupCompleted: Boolean = false
+)
+
 @Singleton
 class SettingsRepository @Inject constructor(
     @ApplicationContext private val context: Context
@@ -35,6 +65,17 @@ class SettingsRepository @Inject constructor(
     private val SCAN_COUNT_KEY = intPreferencesKey("scan_count")
     private val SCANNED_PAGES_MONTH_KEY = intPreferencesKey("scanned_pages_month")
     private val SCANNED_PAGES_MONTH_ID_KEY = stringPreferencesKey("scanned_pages_month_key")
+    private val BACKUP_TREE_URI_KEY = stringPreferencesKey("backup_tree_uri")
+    private val BACKUP_PERMISSION_FLAGS_KEY = intPreferencesKey("backup_persisted_permission_flags")
+    private val BACKUP_ENABLED_KEY = booleanPreferencesKey("backup_enabled")
+    private val BACKUP_FOLDER_ACCESS_STATE_KEY = stringPreferencesKey("backup_folder_access_state")
+    private val BACKUP_LAST_OUTCOME_KEY = stringPreferencesKey("backup_last_outcome")
+    private val BACKUP_LAST_OUTCOME_AT_KEY = longPreferencesKey("backup_last_outcome_at")
+    private val BACKUP_LAST_EXPORTED_COUNT_KEY = intPreferencesKey("backup_last_exported_count")
+    private val BACKUP_LAST_SKIPPED_COUNT_KEY = intPreferencesKey("backup_last_skipped_count")
+    private val BACKUP_LAST_FAILED_COUNT_KEY = intPreferencesKey("backup_last_failed_count")
+    private val BACKUP_LAST_ERROR_TYPE_KEY = stringPreferencesKey("backup_last_error_type")
+    private val BACKUP_INITIAL_FULL_COMPLETED_KEY = booleanPreferencesKey("backup_initial_full_completed")
 
     val languageFlow: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[LANGUAGE_KEY] ?: "system"
@@ -107,6 +148,73 @@ class SettingsRepository @Inject constructor(
         }
     }
 
+    val backupSettingsFlow: Flow<BackupSettings> = context.dataStore.data.map { preferences ->
+        BackupSettings(
+            treeUri = preferences[BACKUP_TREE_URI_KEY],
+            persistedPermissionFlags = preferences[BACKUP_PERMISSION_FLAGS_KEY] ?: 0,
+            autoBackupEnabled = preferences[BACKUP_ENABLED_KEY] ?: false,
+            folderAccessState = preferences[BACKUP_FOLDER_ACCESS_STATE_KEY]
+                ?.let { value -> enumValueOrNull<BackupFolderAccessState>(value) }
+                ?: BackupFolderAccessState.NOT_SET,
+            lastOutcome = preferences[BACKUP_LAST_OUTCOME_KEY]
+                ?.let { value -> enumValueOrNull<BackupLastOutcomeState>(value) }
+                ?: BackupLastOutcomeState.NEVER_RUN,
+            lastOutcomeAt = preferences[BACKUP_LAST_OUTCOME_AT_KEY],
+            lastExportedCount = preferences[BACKUP_LAST_EXPORTED_COUNT_KEY] ?: 0,
+            lastSkippedCount = preferences[BACKUP_LAST_SKIPPED_COUNT_KEY] ?: 0,
+            lastFailedCount = preferences[BACKUP_LAST_FAILED_COUNT_KEY] ?: 0,
+            lastErrorType = preferences[BACKUP_LAST_ERROR_TYPE_KEY],
+            initialFullBackupCompleted = preferences[BACKUP_INITIAL_FULL_COMPLETED_KEY] ?: false
+        )
+    }
+
+    suspend fun saveBackupFolder(uri: Uri, persistableFlags: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[BACKUP_TREE_URI_KEY] = uri.toString()
+            preferences[BACKUP_PERMISSION_FLAGS_KEY] = persistableFlags
+            preferences[BACKUP_FOLDER_ACCESS_STATE_KEY] = BackupFolderAccessState.AVAILABLE.name
+            preferences[BACKUP_ENABLED_KEY] = false
+        }
+    }
+
+    suspend fun setAutoBackupEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            val hasFolder = preferences[BACKUP_TREE_URI_KEY]?.isNotBlank() == true
+            preferences[BACKUP_ENABLED_KEY] = enabled && hasFolder
+        }
+    }
+
+    suspend fun updateBackupFolderAccessState(state: BackupFolderAccessState) {
+        context.dataStore.edit { preferences ->
+            preferences[BACKUP_FOLDER_ACCESS_STATE_KEY] = state.name
+        }
+    }
+
+    suspend fun updateBackupOutcome(
+        outcome: BackupLastOutcomeState,
+        exportedCount: Int,
+        skippedCount: Int,
+        failedCount: Int,
+        errorType: String? = null,
+        initialFullBackupCompleted: Boolean = false
+    ) {
+        context.dataStore.edit { preferences ->
+            preferences[BACKUP_LAST_OUTCOME_KEY] = outcome.name
+            preferences[BACKUP_LAST_OUTCOME_AT_KEY] = System.currentTimeMillis()
+            preferences[BACKUP_LAST_EXPORTED_COUNT_KEY] = exportedCount
+            preferences[BACKUP_LAST_SKIPPED_COUNT_KEY] = skippedCount
+            preferences[BACKUP_LAST_FAILED_COUNT_KEY] = failedCount
+            if (errorType == null) {
+                preferences.remove(BACKUP_LAST_ERROR_TYPE_KEY)
+            } else {
+                preferences[BACKUP_LAST_ERROR_TYPE_KEY] = errorType
+            }
+            if (initialFullBackupCompleted) {
+                preferences[BACKUP_INITIAL_FULL_COMPLETED_KEY] = true
+            }
+        }
+    }
+
     private val ANALYTICS_ENABLED_KEY = androidx.datastore.preferences.core.booleanPreferencesKey("analytics_enabled")
 
     val analyticsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -121,4 +229,7 @@ class SettingsRepository @Inject constructor(
 
     private fun currentMonthKey(): String =
         SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+
+    private inline fun <reified T : Enum<T>> enumValueOrNull(value: String): T? =
+        runCatching { enumValueOf<T>(value) }.getOrNull()
 }

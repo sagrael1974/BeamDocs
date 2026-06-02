@@ -181,6 +181,19 @@ Settings:
 - Grouped-card direction from v3.
 - Free users see a Pro upgrade card; Pro users do not.
 - Sections cover appearance, signature, privacy/transparency and about.
+- Data & Backup now supports a V1 manual full backup to a user-selected SAF
+  folder. Backup writes restore-ready snapshots under
+  `BeamDocs/Manual/<backupSessionId>/`, copies committed non-pending PDFs only,
+  groups by BeamDocs folder with `_Unfiled` fallback, and writes a manifest
+  without OCR text, entity values, thumbnails, signatures, billing data or
+  DataStore contents. The backup folder is not a sync mirror and no restore UI,
+  ZIP or encryption is shipped in this V1.
+- Data & Backup V1.1 adds optional auto-backup after a folder is selected.
+  Auto-backup is off by default, can only be enabled with valid SAF folder
+  access, and copies only newly created binary PDFs after committed scan/import
+  or signed-copy save into `BeamDocs/Auto/<yyyy-MM>/...`. It does not run on
+  rename, move, delete or metadata changes, and local save never depends on
+  backup success.
 - No analytics row in current product direction.
 - Theme labels are intentionally short across locales.
 
@@ -628,6 +641,10 @@ Release blockers:
 - Replace fake billing/Pro toggles before release.
 - Keep pending-vs-committed scan/import semantics covered by QA.
 - Add memory/page/file-size guards for large PDFs in import/OCR/signing.
+- Run a final Error States Map re-audit shortly before deployment, after the
+  main workflow is stable. Treat it as release hardening for scan/import/save,
+  OCR partial/failure, share/open/print and signed-copy failures rather than
+  near-term feature work.
 
 Important P1 follow-ups:
 - PDF validation.

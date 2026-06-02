@@ -3,6 +3,8 @@ package com.rafaelpaula.beamdocs.core.di
 import android.content.Context
 import androidx.room.Room
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
+import com.rafaelpaula.beamdocs.backup.data.WorkManagerAutoBackupScheduler
+import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
@@ -126,6 +128,12 @@ abstract class RepositoryModule {
     abstract fun bindOcrScheduler(
         impl: WorkManagerOcrScheduler
     ): OcrScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindAutoBackupScheduler(
+        impl: WorkManagerAutoBackupScheduler
+    ): AutoBackupScheduler
 
     @Binds
     @Singleton

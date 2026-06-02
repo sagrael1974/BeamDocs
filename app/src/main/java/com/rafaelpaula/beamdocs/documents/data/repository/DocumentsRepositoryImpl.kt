@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
@@ -15,7 +16,8 @@ import javax.inject.Inject
 
 class DocumentsRepositoryImpl @Inject constructor(
     private val dao: DocumentsDao,
-    private val pdfFileManager: PdfFileManager
+    private val pdfFileManager: PdfFileManager,
+    private val autoBackupScheduler: AutoBackupScheduler
 ) : DocumentsRepository {
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
@@ -82,7 +84,9 @@ class DocumentsRepositoryImpl @Inject constructor(
             signatureSourceDocumentId = sourceDocumentId,
             sourceType = source?.sourceType ?: SOURCE_TYPE_SCAN
         )
-        return dao.insert(entity)
+        val id = dao.insert(entity)
+        autoBackupScheduler.enqueueNewPdf(id)
+        return id
     }
 
     override suspend fun renameDocument(id: Long, newName: String) {
@@ -119,6 +123,7 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override suspend fun commitPendingDocument(id: Long) {
         dao.markCommitted(id)
+        autoBackupScheduler.enqueueNewPdf(id)
     }
 
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
