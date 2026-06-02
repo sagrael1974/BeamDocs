@@ -84,6 +84,8 @@ fun DocumentsScreen(
     }
 
     val isSelectionMode = selectedIds.isNotEmpty()
+    val hasActiveHomeDrillDown =
+        currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null
     val showHomeDashboard = uiState is DocumentsUiState.Success &&
         !isSearchMode &&
         !isSelectionMode &&
@@ -105,6 +107,13 @@ fun DocumentsScreen(
     BackHandler(enabled = isSelectionMode) {
         moveRequest = null
         onAction(DocumentsAction.ClearSelection)
+    }
+
+    BackHandler(enabled = !isSearchMode && !isSelectionMode && moveRequest == null && hasActiveHomeDrillDown) {
+        onAction(DocumentsAction.SearchQueryChanged(""))
+        onAction(DocumentsAction.SetFilter(FolderFilter.All))
+        onAction(DocumentsAction.SetCategoryFilter(null))
+        onAction(DocumentsAction.SetQuickFilter(null))
     }
 
     val handleAction: (DocumentsAction) -> Unit = { action ->
