@@ -21,8 +21,12 @@ sealed class DocumentsAction {
     // Selection & Folders
     data class ToggleSelection(val id: Long) : DocumentsAction()
     data object ClearSelection : DocumentsAction()
+    data object BulkMoveOpened : DocumentsAction()
+    data class SingleMoveOpened(val documentId: Long) : DocumentsAction()
     data class MoveToFolder(val folderId: Long?) : DocumentsAction()
     data class CreateAndMoveToFolder(val name: String) : DocumentsAction()
+    data class MoveDocumentToFolder(val documentId: Long, val folderId: Long?) : DocumentsAction()
+    data class CreateAndMoveDocumentToFolder(val documentId: Long, val name: String) : DocumentsAction()
     data object DeleteSelected : DocumentsAction()
     data object ShareSelected : DocumentsAction()
     data object MarkSelectedToSign : DocumentsAction()

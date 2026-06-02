@@ -120,6 +120,9 @@
     <string name="cd_clear_selection">Wyczyść zaznaczenie</string>
     <string name="cd_move_to_folder">Przenieś do folderu lub utwórz folder</string>
     <string name="cd_delete_selected">Usuń zaznaczone dokumenty</string>
+    <string name="cd_document_options">Opcje dokumentu</string>
+    <string name="cd_document_selected">Zaznaczony</string>
+    <string name="cd_document_not_selected">Niezaznaczony</string>
     <string name="cd_paywall_close">Zamknij ekran subskrypcji</string>
     <string name="cd_search_clear">Wyczyść wyszukiwanie</string>
     <string name="cd_signature_preview">Podgląd podpisu</string>

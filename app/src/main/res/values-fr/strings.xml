@@ -225,6 +225,9 @@
     <string name="cd_clear_selection">Effacer la sélection</string>
     <string name="cd_move_to_folder">Déplacer vers le dossier</string>
     <string name="cd_delete_selected">Supprimer les documents sélectionnés</string>
+    <string name="cd_document_options">Options du document</string>
+    <string name="cd_document_selected">Sélectionné</string>
+    <string name="cd_document_not_selected">Non sélectionné</string>
     <string name="cd_paywall_close">Fermer l\'écran d\'abonnement</string>
     <string name="cd_search_clear">Effacer la recherche</string>
     <string name="cd_signature_preview">Aperçu de la signature</string>

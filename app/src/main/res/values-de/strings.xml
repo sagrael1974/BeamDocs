@@ -88,6 +88,9 @@
     <string name="cd_clear_selection">Auswahl aufheben</string>
     <string name="cd_move_to_folder">In Ordner verschieben oder Ordner erstellen</string>
     <string name="cd_delete_selected">Ausgewählte Dokumente löschen</string>
+    <string name="cd_document_options">Dokumentoptionen</string>
+    <string name="cd_document_selected">Ausgewählt</string>
+    <string name="cd_document_not_selected">Nicht ausgewählt</string>
     <string name="cd_paywall_close">Paywall schließen</string>
     <string name="cd_search_clear">Suche leeren</string>
     <string name="cd_signature_preview">Unterschriftenvorschau</string>

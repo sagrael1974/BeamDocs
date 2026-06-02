@@ -30,6 +30,7 @@ internal fun RecentDocumentsSection(
     cardSpacing: Dp = BeamUi.space8,
     showViewAll: Boolean = documents.size > 3,
     onViewAllClick: () -> Unit,
+    selectedIds: Set<Long> = emptySet(),
     onDocumentClick: (DocumentUiModel) -> Unit,
     onDocumentLongClick: (DocumentUiModel) -> Unit,
     onAction: (DocumentsAction) -> Unit
@@ -52,7 +53,15 @@ internal fun RecentDocumentsSection(
                     HomeDocumentRow(
                         document = document,
                         thumbnailSize = thumbnailSize,
-                        onClick = { onDocumentClick(document) },
+                        isSelected = document.id in selectedIds,
+                        isSelectionMode = selectedIds.isNotEmpty(),
+                        onClick = {
+                            if (selectedIds.isNotEmpty()) {
+                                onDocumentLongClick(document)
+                            } else {
+                                onDocumentClick(document)
+                            }
+                        },
                         onLongClick = { onDocumentLongClick(document) },
                         onAction = onAction
                     )

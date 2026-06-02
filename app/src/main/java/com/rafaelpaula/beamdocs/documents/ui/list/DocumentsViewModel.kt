@@ -217,8 +217,12 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.DeleteClick -> deleteDocument(action.id)
             is DocumentsAction.ToggleSelection -> toggleSelection(action.id)
             is DocumentsAction.ClearSelection -> clearSelection()
+            is DocumentsAction.BulkMoveOpened -> analytics.trackBulkMoveOpened(_selectedIds.value.size)
+            is DocumentsAction.SingleMoveOpened -> analytics.trackSingleMoveOpened()
             is DocumentsAction.MoveToFolder -> moveSelectedToFolder(action.folderId)
             is DocumentsAction.CreateAndMoveToFolder -> createAndMoveToFolder(action.name)
+            is DocumentsAction.MoveDocumentToFolder -> moveDocumentToFolder(action.documentId, action.folderId)
+            is DocumentsAction.CreateAndMoveDocumentToFolder -> createAndMoveDocumentToFolder(action.documentId, action.name)
             is DocumentsAction.DeleteSelected -> deleteSelected()
             is DocumentsAction.ShareSelected -> shareSelected()
             is DocumentsAction.MarkSelectedToSign -> markSelectedToSign()
@@ -275,15 +279,24 @@ class DocumentsViewModel @Inject constructor(
 
     private fun toggleSelection(id: Long) {
         val current = _selectedIds.value
-        _selectedIds.value = if (current.contains(id)) {
+        val updated = if (current.contains(id)) {
             current - id
         } else {
             current + id
         }
+        _selectedIds.value = updated
+        when {
+            current.isEmpty() && updated.isNotEmpty() -> analytics.trackSelectionStarted(updated.size)
+            current.isNotEmpty() && updated.isEmpty() -> analytics.trackSelectionCleared(current.size)
+        }
     }
 
     private fun clearSelection() {
+        val currentCount = _selectedIds.value.size
         _selectedIds.value = emptySet()
+        if (currentCount > 0) {
+            analytics.trackSelectionCleared(currentCount)
+        }
     }
 
     private fun setFilter(filter: FolderFilter) {
@@ -303,19 +316,12 @@ class DocumentsViewModel @Inject constructor(
         if (ids.isEmpty()) return
 
         viewModelScope.launch {
-            try {
-                repository.moveDocumentsToFolder(ids, folderId)
-                ids.forEach { id ->
-                    val category = repository.getDocument(id)?.category
-                    foldersRepository.recordFolderPreference(category, folderId)
-                }
-                val folderName = foldersRepository.getFolderById(folderId ?: -1L)?.name
-                _events.emit(DocumentsEvent.DocumentsMoved(ids.size, folderName, folderId))
-                clearSelection()
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "move_documents_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_move_failed))
-            }
+            moveDocuments(
+                ids = ids,
+                folderId = folderId,
+                clearSelectionAfterMove = true,
+                analyticsSource = MoveAnalyticsSource.Bulk
+            )
         }
     }
 
@@ -335,13 +341,13 @@ class DocumentsViewModel @Inject constructor(
                 }
 
                 val newId = foldersRepository.createFolder(name)
-                repository.moveDocumentsToFolder(ids, newId)
-                ids.forEach { id ->
-                    val category = repository.getDocument(id)?.category
-                    foldersRepository.recordFolderPreference(category, newId)
-                }
-                _events.emit(DocumentsEvent.DocumentsMoved(ids.size, name, newId))
-                clearSelection()
+                moveDocuments(
+                    ids = ids,
+                    folderId = newId,
+                    clearSelectionAfterMove = true,
+                    analyticsSource = MoveAnalyticsSource.Bulk,
+                    knownFolderName = name
+                )
             } catch (e: FolderException.FolderAlreadyExists) {
                 _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
             } catch (e: FolderException.FolderNameTooLong) {
@@ -440,6 +446,92 @@ class DocumentsViewModel @Inject constructor(
                 _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
             }
         }
+    }
+
+    private fun moveDocumentToFolder(documentId: Long, folderId: Long?) {
+        viewModelScope.launch {
+            moveDocuments(
+                ids = listOf(documentId),
+                folderId = folderId,
+                clearSelectionAfterMove = false,
+                analyticsSource = MoveAnalyticsSource.Single
+            )
+        }
+    }
+
+    private fun createAndMoveDocumentToFolder(documentId: Long, name: String) {
+        viewModelScope.launch {
+            try {
+                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
+                    _events.emit(
+                        DocumentsEvent.FolderLimitReached(
+                            featureManager.getCustomFolderLimit(isPro.value)
+                        )
+                    )
+                    return@launch
+                }
+
+                val newId = foldersRepository.createFolder(name)
+                moveDocuments(
+                    ids = listOf(documentId),
+                    folderId = newId,
+                    clearSelectionAfterMove = false,
+                    analyticsSource = MoveAnalyticsSource.Single,
+                    knownFolderName = name
+                )
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "create_single_move_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
+            }
+        }
+    }
+
+    private suspend fun moveDocuments(
+        ids: List<Long>,
+        folderId: Long?,
+        clearSelectionAfterMove: Boolean,
+        analyticsSource: MoveAnalyticsSource,
+        knownFolderName: String? = null
+    ) {
+        if (ids.isEmpty()) return
+
+        try {
+            val documents = ids.mapNotNull { id -> repository.getDocument(id) }
+            if (documents.isEmpty()) return
+
+            if (documents.all { it.folderId == folderId }) {
+                trackMoveCompleted(analyticsSource, documents.size, MOVE_TARGET_SAME_NOOP)
+                if (clearSelectionAfterMove) clearSelection()
+                return
+            }
+
+            repository.moveDocumentsToFolder(documents.map { it.id }, folderId)
+            documents.forEach { document ->
+                foldersRepository.recordFolderPreference(document.category, folderId)
+            }
+            val folderName = knownFolderName ?: foldersRepository.getFolderById(folderId ?: -1L)?.name
+            trackMoveCompleted(analyticsSource, documents.size, moveTargetType(folderId))
+            _events.emit(DocumentsEvent.DocumentsMoved(documents.size, folderName, folderId))
+            if (clearSelectionAfterMove) clearSelection()
+        } catch (e: Exception) {
+            errorTracker.logNonFatal(e, "move_documents_failed")
+            _events.emit(DocumentsEvent.Error(R.string.error_move_failed))
+        }
+    }
+
+    private fun trackMoveCompleted(source: MoveAnalyticsSource, count: Int, targetType: String) {
+        when (source) {
+            MoveAnalyticsSource.Bulk -> analytics.trackBulkMoveCompleted(count, targetType)
+            MoveAnalyticsSource.Single -> analytics.trackSingleMoveCompleted(targetType)
+        }
+    }
+
+    private fun moveTargetType(folderId: Long?): String {
+        return if (folderId == null) MOVE_TARGET_UNFILED else MOVE_TARGET_FOLDER
     }
 
     private fun requestDeleteFolder(folder: FolderItem) {
@@ -545,6 +637,14 @@ class DocumentsViewModel @Inject constructor(
 }
 
 private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
+private const val MOVE_TARGET_FOLDER = "folder"
+private const val MOVE_TARGET_UNFILED = "unfiled"
+private const val MOVE_TARGET_SAME_NOOP = "same_target_noop"
+
+private enum class MoveAnalyticsSource {
+    Bulk,
+    Single
+}
 
 private data class FilterInputs(
     val folderFilter: FolderFilter,

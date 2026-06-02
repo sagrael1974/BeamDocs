@@ -72,8 +72,7 @@ fun DocumentsScreen(
 
 
     var showSortDialog by remember { mutableStateOf(false) }
-    var showMoveDialog by remember { mutableStateOf(false) }
-    var showBulkActionSheet by remember { mutableStateOf(false) }
+    var moveRequest by remember { mutableStateOf<MoveRequest?>(null) }
     var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
 
     // Scroll-aware FAB collapse
@@ -98,13 +97,24 @@ fun DocumentsScreen(
         is DocumentsUiState.Error -> DocumentsContentState.Error
     }
 
-    LaunchedEffect(selectedIds.size) {
-        showBulkActionSheet = selectedIds.isNotEmpty()
-    }
-
     BackHandler(enabled = isSearchMode) {
         isSearchMode = false
         onAction(DocumentsAction.SearchQueryChanged(""))
+    }
+
+    BackHandler(enabled = isSelectionMode) {
+        moveRequest = null
+        onAction(DocumentsAction.ClearSelection)
+    }
+
+    val handleAction: (DocumentsAction) -> Unit = { action ->
+        when (action) {
+            is DocumentsAction.SingleMoveOpened -> {
+                moveRequest = MoveRequest.Single(action.documentId)
+                onAction(action)
+            }
+            else -> onAction(action)
+        }
     }
 
     Scaffold(
@@ -224,7 +234,8 @@ fun DocumentsScreen(
                             onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                             onDocumentClick = { },
                             onDocumentLongClick = { },
-                            onDocumentMenuAction = onAction,
+                            onDocumentMenuAction = handleAction,
+                            selectedIds = selectedIds,
                             onUnfiledClick = { },
                             onFolderClick = { },
                             onFolderOptionsClick = { },
@@ -241,11 +252,12 @@ fun DocumentsScreen(
                                 documents = state.documents,
                                 folders = folders,
                                 counts = state.homeViewCounts,
+                                selectedIds = selectedIds,
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                                 onDocumentClick = { onAction(DocumentsAction.DocumentClick(it.id)) },
                                 onDocumentLongClick = { onAction(DocumentsAction.ToggleSelection(it.id)) },
-                                onDocumentMenuAction = onAction,
+                                onDocumentMenuAction = handleAction,
                                 onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
                                 onFolderClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name))) },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
@@ -295,7 +307,7 @@ fun DocumentsScreen(
                                     currentFilter = currentFilter,
                                     quickFilter = quickFilter,
                                     hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
-                                    onAction = onAction,
+                                    onAction = handleAction,
                                     onRequestDelete = { onAction(DocumentsAction.DeleteClick(it)) },
                                     showNextStepHint = folders.isEmpty() &&
                                         state.documents.isNotEmpty() &&
@@ -321,44 +333,56 @@ fun DocumentsScreen(
             if (scanState is ScanUiState.Saving) SavingOverlay()
             if (scanState is ScanUiState.Scanning) ScannerLoadingOverlay()
 
-            if (showMoveDialog) {
+            val activeMoveRequest = moveRequest
+            if (activeMoveRequest != null) {
+                val documents = (uiState as? DocumentsUiState.Success)?.documents.orEmpty()
+                val dialogSelection = activeMoveRequest.resolveDialogSelection(
+                    documents = documents,
+                    selectedIds = selectedIds
+                )
                 MoveToFolderDialog(
                     folders = folders,
+                    selectedFolderId = dialogSelection.folderId,
+                    showSelectedFolderCheck = dialogSelection.isKnown,
                     onMove = { folderId ->
-                        onAction(DocumentsAction.MoveToFolder(folderId))
-                        showMoveDialog = false
+                        when (activeMoveRequest) {
+                            MoveRequest.Bulk -> onAction(DocumentsAction.MoveToFolder(folderId))
+                            is MoveRequest.Single -> onAction(
+                                DocumentsAction.MoveDocumentToFolder(activeMoveRequest.documentId, folderId)
+                            )
+                        }
+                        moveRequest = null
                     },
                     onCreateAndMove = { name ->
-                        onAction(DocumentsAction.CreateAndMoveToFolder(name))
-                        showMoveDialog = false
+                        when (activeMoveRequest) {
+                            MoveRequest.Bulk -> onAction(DocumentsAction.CreateAndMoveToFolder(name))
+                            is MoveRequest.Single -> onAction(
+                                DocumentsAction.CreateAndMoveDocumentToFolder(activeMoveRequest.documentId, name)
+                            )
+                        }
+                        moveRequest = null
                     },
-                    onDismiss = { showMoveDialog = false }
+                    onDismiss = { moveRequest = null }
                 )
             }
 
-            if (showBulkActionSheet && isSelectionMode) {
-                BulkActionSheet(
+            if (isSelectionMode) {
+                BulkActionBar(
                     selectedCount = selectedIds.size,
                     onMoveClick = {
-                        showBulkActionSheet = false
-                        showMoveDialog = true
+                        onAction(DocumentsAction.BulkMoveOpened)
+                        moveRequest = MoveRequest.Bulk
                     },
                     onShareClick = {
-                        showBulkActionSheet = false
                         onAction(DocumentsAction.ShareSelected)
                     },
                     onMarkToSignClick = {
-                        showBulkActionSheet = false
                         onAction(DocumentsAction.MarkSelectedToSign)
                     },
                     onDeleteClick = {
-                        showBulkActionSheet = false
                         onAction(DocumentsAction.DeleteSelected)
                     },
-                    onDismiss = {
-                        showBulkActionSheet = false
-                        onAction(DocumentsAction.ClearSelection)
-                    }
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
         }
@@ -386,6 +410,36 @@ private enum class DocumentsContentState {
     Empty,
     Success,
     Error
+}
+
+private sealed class MoveRequest {
+    data object Bulk : MoveRequest()
+    data class Single(val documentId: Long) : MoveRequest()
+}
+
+private data class MoveDialogSelection(
+    val isKnown: Boolean,
+    val folderId: Long?
+)
+
+private fun MoveRequest.resolveDialogSelection(
+    documents: List<DocumentUiModel>,
+    selectedIds: Set<Long>
+): MoveDialogSelection {
+    val moveDocuments = when (this) {
+        MoveRequest.Bulk -> documents.filter { it.id in selectedIds }
+        is MoveRequest.Single -> documents.filter { it.id == documentId }
+    }
+    if (moveDocuments.isEmpty()) {
+        return MoveDialogSelection(isKnown = false, folderId = null)
+    }
+
+    val firstFolderId = moveDocuments.first().folderId
+    val hasSingleTarget = moveDocuments.all { it.folderId == firstFolderId }
+    return MoveDialogSelection(
+        isKnown = hasSingleTarget,
+        folderId = firstFolderId.takeIf { hasSingleTarget }
+    )
 }
 
 @Composable

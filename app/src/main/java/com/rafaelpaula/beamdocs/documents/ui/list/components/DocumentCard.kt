@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
@@ -46,6 +47,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,11 +91,18 @@ internal fun DocumentCard(
     } else {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
     }
+    val selectionState = stringResource(
+        if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
+    )
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(BeamRadius.md))
+            .semantics {
+                selected = isSelected
+                stateDescription = selectionState
+            }
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
@@ -190,7 +201,7 @@ internal fun DocumentCard(
                     IconButton(onClick = { showMenu = true }) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.cd_document_options),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -237,6 +248,14 @@ internal fun DocumentCard(
                             )
                         }
 
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.detail_action_move_short)) },
+                            onClick = {
+                                showMenu = false
+                                onAction(DocumentsAction.SingleMoveOpened(document.id))
+                            },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) }
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_share)) },
                             onClick = {

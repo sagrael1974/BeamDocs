@@ -225,6 +225,9 @@
     <string name="cd_clear_selection">Selectie wissen</string>
     <string name="cd_move_to_folder">Naar map verplaatsen</string>
     <string name="cd_delete_selected">Geselecteerde documenten verwijderen</string>
+    <string name="cd_document_options">Documentopties</string>
+    <string name="cd_document_selected">Geselecteerd</string>
+    <string name="cd_document_not_selected">Niet geselecteerd</string>
     <string name="cd_paywall_close">Abonnementsscherm sluiten</string>
     <string name="cd_search_clear">Zoekopdracht wissen</string>
     <string name="cd_signature_preview">Voorvertoning handtekening</string>

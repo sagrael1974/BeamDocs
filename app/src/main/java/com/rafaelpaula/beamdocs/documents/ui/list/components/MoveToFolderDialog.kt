@@ -9,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +24,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 @Composable
 fun MoveToFolderDialog(
     folders: List<FolderItem>,
+    selectedFolderId: Long?,
+    showSelectedFolderCheck: Boolean,
     onMove: (Long?) -> Unit,
     onCreateAndMove: (String) -> Unit,
     onDismiss: () -> Unit
@@ -62,17 +66,33 @@ fun MoveToFolderDialog(
             HorizontalDivider(modifier = Modifier.padding(vertical = BeamUi.space4), thickness = BeamUi.borderHairline)
             LazyColumn(modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)) {
                 item {
+                    val selected = showSelectedFolderCheck && selectedFolderId == null
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.no_folder)) },
                         leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
-                        modifier = Modifier.clickable { onMove(null) }
+                        trailingContent = {
+                            if (selected) {
+                                Icon(Icons.Default.Check, contentDescription = null)
+                            }
+                        },
+                        modifier = Modifier
+                            .semantics { this.selected = selected }
+                            .clickable { onMove(null) }
                     )
                 }
                 items(folders) { folder ->
+                    val selected = showSelectedFolderCheck && selectedFolderId == folder.id
                     ListItem(
                         headlineContent = { Text(folder.name) },
                         leadingContent = { Icon(Icons.Default.Folder, contentDescription = null) },
-                        modifier = Modifier.clickable { onMove(folder.id) }
+                        trailingContent = {
+                            if (selected) {
+                                Icon(Icons.Default.Check, contentDescription = null)
+                            }
+                        },
+                        modifier = Modifier
+                            .semantics { this.selected = selected }
+                            .clickable { onMove(folder.id) }
                     )
                 }
                 item {

@@ -36,6 +36,7 @@ internal fun HomeDashboardContent(
     documents: List<DocumentUiModel>,
     folders: List<FolderItem>,
     counts: HomeViewCounts,
+    selectedIds: Set<Long>,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onDocumentClick: (DocumentUiModel) -> Unit,
@@ -141,6 +142,7 @@ internal fun HomeDashboardContent(
                         cardSpacing = layout.cardSpacing,
                         showViewAll = recentHomeDocuments.size > 3,
                         onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
+                        selectedIds = selectedIds,
                         onDocumentClick = onDocumentClick,
                         onDocumentLongClick = onDocumentLongClick,
                         onAction = onDocumentMenuAction

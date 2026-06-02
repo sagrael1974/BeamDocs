@@ -19,4 +19,10 @@ class AnalyticsTracker @Inject constructor() {
     fun trackPaywallDismissed(source: String) = Unit
     fun trackUpsellShown(source: String) = Unit
     fun trackUpsellClicked(source: String) = Unit
+    fun trackSelectionStarted(count: Int) = Unit
+    fun trackSelectionCleared(count: Int) = Unit
+    fun trackBulkMoveOpened(count: Int) = Unit
+    fun trackBulkMoveCompleted(count: Int, targetType: String) = Unit
+    fun trackSingleMoveOpened() = Unit
+    fun trackSingleMoveCompleted(targetType: String) = Unit
 }

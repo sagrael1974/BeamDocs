@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
@@ -45,6 +47,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -64,6 +69,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 internal fun HomeDocumentRow(
     document: DocumentUiModel,
     thumbnailSize: Dp = BeamUi.thumbnailCompact, // fallback if not provided
+    isSelected: Boolean = false,
+    isSelectionMode: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onAction: (DocumentsAction) -> Unit
@@ -74,10 +81,17 @@ internal fun HomeDocumentRow(
     )
     val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space4
     val ocrStatusText = ocrStatusLabelRes(document.ocrStatus)?.let { stringResource(it) }
+    val selectionState = stringResource(
+        if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = if (policy.useLargeTextRows) BeamUi.largeTextRowMinHeight else BeamUi.documentRowMinHeight)
+            .semantics {
+                selected = isSelected
+                stateDescription = selectionState
+            }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = BeamUi.space12, vertical = BeamUi.space12)
     ) {
@@ -88,11 +102,30 @@ internal fun HomeDocumentRow(
                     .padding(end = BeamUi.minTouchTarget),
                 verticalAlignment = Alignment.Top
             ) {
-                BeamThumbnail(
-                    thumbnailUri = document.thumbnailUri,
-                    size = thumbnailSize,
-                    hasSignature = document.isSignedCopy
-                )
+                Box(contentAlignment = Alignment.BottomEnd) {
+                    BeamThumbnail(
+                        thumbnailUri = document.thumbnailUri,
+                        size = thumbnailSize,
+                        hasSignature = document.isSignedCopy
+                    )
+                    if (isSelected) {
+                        Surface(
+                            modifier = Modifier
+                                .padding(BeamUi.space4)
+                                .size(BeamUi.iconMd),
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = CircleShape,
+                            border = BorderStroke(BeamUi.borderThin * 2, MaterialTheme.colorScheme.surface)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                modifier = Modifier.padding(BeamUi.space4 / 2),
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.width(BeamUi.space12))
                 Column(
                     modifier = Modifier.weight(1f),
@@ -130,11 +163,13 @@ internal fun HomeDocumentRow(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        HomeDocumentMenu(
-            document = document,
-            onAction = onAction,
-            modifier = Modifier.align(Alignment.TopEnd)
-        )
+        if (!isSelectionMode) {
+            HomeDocumentMenu(
+                document = document,
+                onAction = onAction,
+                modifier = Modifier.align(Alignment.TopEnd)
+            )
+        }
     }
 }
 
@@ -216,7 +251,7 @@ internal fun HomeDocumentMenu(
         IconButton(onClick = { showMenu = true }) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
-                contentDescription = "Document options",
+                contentDescription = stringResource(R.string.cd_document_options),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -265,6 +300,14 @@ internal fun HomeDocumentMenu(
                     color = BeamSurface.borderSubtle
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.detail_action_move_short)) },
+                onClick = {
+                    showMenu = false
+                    onAction(DocumentsAction.SingleMoveOpened(document.id))
+                },
+                leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) }
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_share)) },
                 onClick = {
