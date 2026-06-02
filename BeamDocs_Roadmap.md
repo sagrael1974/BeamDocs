@@ -1,12 +1,12 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-05-30
+Last updated: 2026-06-02
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
 project context; use this file as the practical sequencing guide.
 
-## Current Status - 2026-05-26
+## Current Status - 2026-06-02
 
 - Document Intelligence V4.0 is complete; major DI expansion is frozen.
 - Free users can search saved OCR text after recognition finishes. Pro should
@@ -26,14 +26,22 @@ project context; use this file as the practical sequencing guide.
   Home FAB primary action opens ML Kit directly, while PDF import is exposed as
   a secondary Home action.
 - P0b token cleanup remains incremental: clean touched files as P1/P2/P3/P4/P5
-  work continues instead of doing a separate large sweep first.
+  work continues instead of doing a separate large sweep first. Slices 01-06
+  are implemented and accepted through `26e5988`; the parent P0b card remains
+  open as an ongoing standards tracker.
+- PostScan fresh scan/import QA is closed as of 2026-06-02. Rafael verified
+  normal scan, PDF import, sticky Save, folder picker/create folder,
+  preview/share/print, discard cleanup and relevant PL/DE 150%/200% font-scale
+  behavior on device. Follow-up fixes were limited to large-font Home/Settings
+  layout and localization strings; no PostScan workflow changes were needed.
 - Design audit checkpoint from 2026-05-23: do not redesign BeamDocs from
   scratch. Stabilize the existing v5 design-canvas direction as the target:
   BeamDocs-native teal palette, compact local document desk, outcome-led Pro
   value, shared action/status components, and PL/DE/font-scale resilience.
-  Immediate design priorities are Paywall v6, Home recent-documents
-  correctness, PostScanReview action hierarchy, Detail primary-action
-  hierarchy, Signature first-time flow, and Settings trust/privacy ordering.
+  Paywall v6, Home recent-documents correctness, Signature P1 and the first
+  P6/font-scale baseline are done. Remaining design work should be pulled from
+  targeted Backlog cards, with PostScan fresh-flow QA and main workflow
+  stabilization ahead of broad new visual work.
 - Recent commits:
   - `9cac9d7` - `Improve OCR worker reliability and observation`
   - `7dbc73c` - `Start OCR P0 quality guardrails`
@@ -49,6 +57,7 @@ project context; use this file as the practical sequencing guide.
   - `b0cb6c1` - `Fix search empty state rendering`
   - `cab2b96` - `Complete P2 search filter states`
   - `8e162d2` - `Start P3 direct scan flow`
+  - `26e5988` - `Polish modal and signature UI tokens`
 - Design implementation checkpoint from 2026-05-24:
   - Rafael provided `scanner (1).zip` as the current local mockup/design-canvas
     reference. Do not commit the archive; use the v3 files inside it as the
@@ -775,6 +784,9 @@ Definition of done:
 
 Status: open, incremental. P0b should happen while touching each screen in
 P1/P2/P3/P4/P5. Do not block product flow work on a repo-wide dp sweep.
+Slices 01-06 are implemented and accepted as of 2026-06-01; keep the parent
+P0b card open for future touched-file cleanup instead of reopening completed
+slice work.
 
 Top files by violation count (spacing + radius + icon sizes — not spacers-only):
 
@@ -1337,17 +1349,18 @@ Commercial polish:
    fixture / naming cleanup covers ING bank/FATCA cases without adding a global
    bank list; the next model should compare against rules + entity evidence in
    shadow mode.
-10. Implement Paywall v6 outcome rewrite and Free/Pro copy corrections, using
-   honest OCR/Smart language from the quality pass.
+10. Done: Paywall v6 outcome rewrite and Free/Pro copy corrections.
 11. Done in v3 pass: Home bottom dock cleanup; verify Home recent documents and
    final screenshots before closing the Home polish card.
-12. Continue P4 PostScanReview hierarchy/clipping polish and screenshot QA.
-13. Continue Detail primary/secondary action hierarchy screenshot QA.
-14. Continue translating `scanner (1).zip` v3 mockups screen-by-screen,
-    especially Detail and Signature next.
-15. Implement P3b signature first-time + post-sign success.
+12. Done: P0b Slice 05/06 sheet/dialog and Paywall/Signature token polish;
+    keep future token cleanup scoped to touched files.
+13. Done: Rafael's PostScan fresh scan/import QA for sticky save, folder
+    picker, preview/actions and discard cleanup.
+14. Done: fresh-QA fixes stayed narrow to large-font Home/Settings layout and
+    localization strings; no PostScan workflow changes were needed.
+15. Continue Detail primary/secondary action hierarchy screenshot QA when
+    Detail is touched again.
 16. Implement P3c error states map.
-17. Run P6 screenshot/font-scale QA and commit QA fixes.
-18. Stabilize main workflow (Phase 4).
-19. Plan local backup/export (Phase 5).
+17. Stabilize main workflow (Phase 4).
+18. Plan local backup/export (Phase 5).
 ```

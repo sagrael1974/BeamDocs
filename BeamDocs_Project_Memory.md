@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-01
+Last updated: 2026-06-02
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -12,10 +12,14 @@ repo. It should stay compact. Use:
 - `BeamDocs_App_Flow.md` when navigation or workflow behavior is relevant.
 - Git history for detailed historical implementation notes.
 
-After a meaningful code, design, planning, QA or product decision change,
-update the relevant Notion kanban card. If a fundamental product/design/
-architecture decision changes, update this file and, if sequencing changes,
-also update `BeamDocs_Roadmap.md`.
+Do not write every update everywhere:
+- Small fixes normally need only code changes and a commit when Rafael asks for
+  one.
+- Meaningful product, behavior, UX or technical decisions belong in this file.
+- Workflow/navigation changes belong in `BeamDocs_App_Flow.md`.
+- Sequencing, phase or epic priority changes belong in `BeamDocs_Roadmap.md`.
+- Active task status, QA notes, Definition of Done, ownership, priorities and
+  blockers belong in Notion when the task requires board synchronization.
 
 ## Product Baseline
 
@@ -426,6 +430,18 @@ Design consistency QA from 2026-05-30:
   later; do not mark sticky save / pending-scan QA fully closed from this pass
   alone.
 
+PostScan fresh QA closure from 2026-06-02:
+- Rafael completed fresh device QA for the PostScan scan/import review loop:
+  normal scan, PDF import, sticky `Save document`, folder picker/create folder,
+  preview/share/print, discard confirmation and pending-draft cleanup.
+- PL/DE and 150%/200% font-scale checks passed where layout was relevant.
+- Fixes from this QA stayed narrow: empty Home large-font wrapping/scrolling,
+  Settings signature CTA stacking, shorter signature CTA/local-signature copy
+  across locales, and Dutch apostrophe fixes for `pagina's` / `PDF's`.
+- Verification passed after fixes: `:app:compileDebugKotlin --console=plain`
+  and `git diff --check` on touched files. Rafael confirmed all device checks
+  passed without remaining PostScan blockers.
+
 P0b Slice 03/04 QA from 2026-05-31:
 - Slice 03 Home/list token surfaces were implemented in `BeamUi`,
   `DocumentCard`, `HomeDocumentRow`, `HomeFolderRow` and `HomeQuickFilters`.
@@ -589,8 +605,6 @@ P6 required screenshot QA still includes broader matrix coverage:
 ## Open Follow-Ups
 
 Near-term:
-- Run Rafael's PostScan fresh scan/import QA for sticky save, folder picker,
-  preview/actions and discard cleanup before closing pending-scan polish.
 - Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
 - Re-check Paywall and Signature large-font behavior when those screens are
   touched again, but Slice 06's immediate button/preview regressions are fixed.

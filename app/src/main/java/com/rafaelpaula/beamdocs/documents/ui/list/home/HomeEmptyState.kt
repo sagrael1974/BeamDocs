@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Description
@@ -31,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -54,20 +58,32 @@ internal fun HomeEmptyState(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(
                 top = BeamUi.space8,
                 start = BeamUi.space8,
                 end = BeamUi.space8
             )
     ) {
-        val compactHeight = maxHeight < 560.dp
+        val adaptivePolicy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            height = maxHeight,
+            fontScale = LocalDensity.current.fontScale
+        )
+        val compactHeight = maxHeight < 560.dp || adaptivePolicy.isVeryLargeFontScale
         val illustrationWidth = when {
+            adaptivePolicy.isExtremeFontScale -> 132.dp
             maxHeight < 520.dp -> 132.dp
             maxHeight < 680.dp -> 156.dp
             else -> 184.dp
         }
-        val heroGap = if (compactHeight) BeamUi.space16 else BeamUi.space24
+        val heroGap = if (compactHeight) BeamUi.space12 else BeamUi.space24
         val actionGap = if (compactHeight) BeamUi.space16 else BeamUi.space20
+        val titleMaxLines = when {
+            adaptivePolicy.isExtremeFontScale -> 4
+            adaptivePolicy.isVeryLargeFontScale -> 3
+            else -> 2
+        }
 
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -86,11 +102,15 @@ internal fun HomeEmptyState(
                     }
                 },
                 color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.headlineMedium,
+                style = if (adaptivePolicy.isExtremeFontScale) {
+                    MaterialTheme.typography.headlineSmall
+                } else {
+                    MaterialTheme.typography.headlineMedium
+                },
                 fontWeight = FontWeight.Black,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = titleMaxLines,
+                overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = BeamUi.space12)
@@ -101,8 +121,8 @@ internal fun HomeEmptyState(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = BeamType.cardMeta,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = adaptivePolicy.supportingMaxLines,
+                overflow = TextOverflow.Clip,
                 modifier = Modifier.padding(horizontal = BeamUi.space24)
             )
             Spacer(Modifier.height(actionGap))
@@ -113,8 +133,11 @@ internal fun HomeEmptyState(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = BeamType.caption,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = adaptivePolicy.supportingMaxLines.coerceAtMost(2),
+                overflow = TextOverflow.Clip,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BeamUi.space12)
             )
             Spacer(Modifier.height(BeamUi.space24))
             ImportPdfButton(onClick = onImportClick)
@@ -127,11 +150,11 @@ private fun ImportPdfButton(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(BeamUi.buttonHeight)
+            .heightIn(min = BeamUi.buttonHeight)
             .clip(RoundedCornerShape(BeamRadius.lg))
             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f), RoundedCornerShape(BeamRadius.lg))
             .clickable(onClick = onClick)
-            .padding(horizontal = BeamUi.space20),
+            .padding(horizontal = BeamUi.space20, vertical = BeamUi.space8),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -146,8 +169,9 @@ private fun ImportPdfButton(onClick: () -> Unit) {
             text = stringResource(R.string.empty_import_action),
             style = BeamType.buttonLabel,
             color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Clip
         )
     }
 }
@@ -227,11 +251,11 @@ private fun ScanDocumentButton(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(BeamUi.thumbnailMedium)
+            .heightIn(min = BeamUi.thumbnailMedium)
             .clip(RoundedCornerShape(BeamRadius.xl))
             .background(MaterialTheme.colorScheme.primary)
             .clickable(onClick = onClick)
-            .padding(horizontal = BeamUi.space24),
+            .padding(horizontal = BeamUi.space24, vertical = BeamUi.space8),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -254,8 +278,10 @@ private fun ScanDocumentButton(onClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onPrimary,
             style = BeamType.cardTitle,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.weight(1f)
         )
     }
 }

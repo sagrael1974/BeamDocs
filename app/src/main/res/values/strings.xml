@@ -436,12 +436,12 @@
     <string name="paywall_pro_feature_signatures">Local PDF signatures</string>
     <string name="add_document_title">Add document</string>
     <string name="settings_my_signature">My Signature</string>
-    <string name="settings_my_signature_desc">Add your signature once and reuse it to sign PDFs.</string>
+    <string name="settings_my_signature_desc">Local signature for PDFs.</string>
     <string name="settings_signature_saved_local">Signature saved</string>
     <string name="premium_status_saved_locally">Stored locally on this device</string>
     <string name="settings_delete_signature">Delete signature</string>
     <string name="settings_replace_signature">Replace</string>
-    <string name="settings_add_signature">Add signature</string>
+    <string name="settings_add_signature">Add</string>
     <string name="settings_delete_signature_confirm_title">Delete signature?</string>
     <string name="settings_delete_signature_confirm_body">You can add it again later.</string>
     <string name="signing_trust_original_stays">Original remains unchanged. BeamDocs will create a signed copy.</string>

@@ -403,12 +403,12 @@
     <string name="cd_add_document">Ajouter un document</string>
     <string name="add_document_title">Ajouter un document</string>
     <string name="settings_my_signature">Ma signature</string>
-    <string name="settings_my_signature_desc">Ajoutez votre signature une fois et utilisez-la pour signer des PDF.</string>
+    <string name="settings_my_signature_desc">Signature locale pour PDF.</string>
     <string name="settings_signature_saved_local">Signature enregistrée</string>
     <string name="premium_status_saved_locally">Enregistrée localement sur cet appareil</string>
     <string name="settings_delete_signature">Supprimer la signature</string>
     <string name="settings_replace_signature">Remplacer</string>
-    <string name="settings_add_signature">Ajouter une signature</string>
+    <string name="settings_add_signature">Ajouter</string>
     <string name="settings_delete_signature_confirm_title">Supprimer la signature ?</string>
     <string name="settings_delete_signature_confirm_body">Vous pourrez l\'ajouter à nouveau plus tard.</string>
     <string name="signing_trust_original_stays">L\'original reste inchangé. BeamDocs créera une copie signée.</string>

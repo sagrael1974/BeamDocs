@@ -538,6 +538,7 @@ private fun GroupedSettingsRow(
             adaptivePolicy.isVeryLargeFontScale -> 3
             else -> 2
         }
+        val stackTrailing = trailing != null && adaptivePolicy.useLargeTextRows
 
         Column {
             Row(
@@ -556,7 +557,11 @@ private fun GroupedSettingsRow(
                         }
                     )
                     .padding(horizontal = BeamUi.space16, vertical = BeamUi.settingsRowVerticalPadding),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = if (adaptivePolicy.useLargeTextRows) {
+                    Alignment.Top
+                } else {
+                    Alignment.CenterVertically
+                },
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 val isProIcon = icon == Icons.Default.AutoAwesome
@@ -603,7 +608,7 @@ private fun GroupedSettingsRow(
                             overflow = TextOverflow.Clip
                         )
                     }
-                    if (trailing != null) {
+                    if (trailing != null && !stackTrailing) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -615,12 +620,26 @@ private fun GroupedSettingsRow(
                     }
                 }
                 when {
-                    trailingIcon != null || onClick != null -> Icon(
+                    (trailingIcon != null || onClick != null) && !stackTrailing -> Icon(
                         imageVector = trailingIcon ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
                         tint = palette.textTertiary,
                         modifier = Modifier.size(BeamUi.iconMd)
                     )
+                }
+            }
+            if (stackTrailing) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = BeamUi.space16,
+                            end = BeamUi.space16,
+                            bottom = BeamUi.settingsRowVerticalPadding
+                        ),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    trailing()
                 }
             }
             if (!last) {
@@ -684,7 +703,7 @@ private fun SettingsSmallAction(
                 .fillMaxWidth()
                 .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8, Alignment.CenterHorizontally)
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
@@ -697,7 +716,8 @@ private fun SettingsSmallAction(
                 style = MaterialTheme.typography.labelLarge,
                 color = palette.onPrimary,
                 fontWeight = FontWeight.Bold,
-                maxLines = 2,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
                 overflow = TextOverflow.Clip
             )
         }

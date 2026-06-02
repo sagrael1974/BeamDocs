@@ -427,12 +427,12 @@
     <string name="cd_add_document">Dokument hinzufügen</string>
     <string name="add_document_title">Dokument hinzufügen</string>
     <string name="settings_my_signature">Meine Unterschrift</string>
-    <string name="settings_my_signature_desc">Signatur lokal für PDFs speichern.</string>
+    <string name="settings_my_signature_desc">Lokale Signatur für PDFs.</string>
     <string name="settings_signature_saved_local">Unterschrift gespeichert</string>
     <string name="premium_status_saved_locally">Lokal auf diesem Gerät gespeichert</string>
     <string name="settings_delete_signature">Unterschrift löschen</string>
     <string name="settings_replace_signature">Ersetzen</string>
-    <string name="settings_add_signature">Unterschrift hinzufügen</string>
+    <string name="settings_add_signature">Hinzufügen</string>
     <string name="settings_delete_signature_confirm_title">Unterschrift löschen?</string>
     <string name="settings_delete_signature_confirm_body">Sie können sie später wieder hinzufügen.</string>
     <string name="signing_trust_original_stays">Das Original bleibt unverändert. BeamDocs erstellt eine signierte Kopie.</string>
