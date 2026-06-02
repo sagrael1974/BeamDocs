@@ -297,7 +297,11 @@ Background process quality rules:
   rename, move, delete or metadata-only changes. Auto-backup writes to the
   user-selected SAF folder under `BeamDocs/Auto/<yyyy-MM>/...`, uses deduped
   WorkManager work per document, serializes SAF writes, and must never block
-  local save success.
+  local save success. After each successful PDF copy, auto-backup updates a
+  monthly `auto_manifest_<yyyy-MM>*.json` restore-readiness manifest with only
+  safe metadata and the latest restorable target per document. If the manifest
+  update/readback fails, the PDF copy remains and the backup outcome is completed
+  with issues instead of turning auto-backup into a sync/mirror operation.
 
 ## Security And Privacy Contracts
 
@@ -310,8 +314,10 @@ Background process quality rules:
   explicit user-chosen SAF export only: it copies committed PDFs into snapshot
   folders and excludes OCR text, Smart entity values, thumbnails, signatures,
   billing data and DataStore contents. Optional auto-backup uses the same
-  user-selected folder permission and copies newly created PDFs only; it is not
-  sync, mirror or restore.
+  user-selected folder permission, copies newly created PDFs only and writes
+  restore-readiness manifests without OCR text, entity values, signatures,
+  billing data, DataStore contents or local app paths; it is not sync, mirror or
+  restore.
 - Decide and document the encrypted-at-rest policy for PDFs, OCR text, Room
   metadata and saved signatures before stronger privacy claims are made.
 - If backup is ever enabled later, backup/data-extraction rules must explicitly

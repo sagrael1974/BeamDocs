@@ -50,14 +50,15 @@ class AutoBackupWorker @AssistedInject constructor(
             else -> "unknown"
         }
         Timber.d(
-            "Auto backup worker result documentId=%s outcome=%s exported=%s skipped=%s failed=%s error=%s attempt=%s",
+            "Auto backup worker result documentId=%s outcome=%s exported=%s skipped=%s failed=%s error=%s attempt=%s manifestUpdated=%s",
             documentId,
             outcome,
             result.exported,
             result.skipped,
             result.failed,
             result.errorType?.name ?: "none",
-            runAttemptCount
+            runAttemptCount,
+            result.manifestUpdated?.toString() ?: "n/a"
         )
     }
 

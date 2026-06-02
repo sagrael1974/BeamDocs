@@ -15,6 +15,9 @@ import javax.inject.Singleton
 class ExternalPdfBackupWriter @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    private val autoManifestReader = AutoBackupManifestReader(context.contentResolver)
+    private val autoManifestWriter = AutoBackupManifestWriter(context.contentResolver)
+
     suspend fun validateAccess(treeUri: Uri): Boolean = withContext(Dispatchers.IO) {
         hasPersistedWritePermission(treeUri) && runCatching {
             val root = rootDocumentUri(treeUri)
@@ -58,7 +61,11 @@ class ExternalPdfBackupWriter @Inject constructor(
                 val monthDir = findOrCreateDirectory(autoDir, BackupNamePolicy.monthFolder(backupDocument.createdAt))
                     ?: return@withContext BackupResult(0, 1, 0, BackupErrorType.ROOT_CREATE_FAILED)
 
-                writeAutoSingleDocument(monthDir, backupDocument.document, backupDocument.folderName)
+                writeAutoSingleDocument(
+                    monthDir = monthDir,
+                    month = BackupNamePolicy.monthFolder(backupDocument.createdAt),
+                    backupDocument = backupDocument
+                )
             }.getOrElse {
                 BackupResult(0, 1, 0, BackupErrorType.IO_FAILURE)
             }
@@ -91,12 +98,30 @@ class ExternalPdfBackupWriter @Inject constructor(
     }
 
     private fun writeAutoSingleDocument(
-        sessionDir: Uri,
-        document: com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem,
-        folderName: String?
+        monthDir: Uri,
+        month: String,
+        backupDocument: AutoBackupDocument
     ): BackupResult {
-        return when (writeSingleDocumentInternal(sessionDir, document, folderName)) {
-            is SingleDocumentWriteOutcome.Exported -> BackupResult(exported = 1, skipped = 0, failed = 0)
+        return when (val outcome = writeSingleDocumentInternal(
+            sessionDir = monthDir,
+            document = backupDocument.document,
+            folderName = backupDocument.folderName
+        )) {
+            is SingleDocumentWriteOutcome.Exported -> {
+                val manifestUpdated = updateAutoManifest(
+                    monthDir = monthDir,
+                    month = month,
+                    appVersion = backupDocument.appVersion,
+                    document = outcome.manifestDocument,
+                    nowMillis = outcome.manifestDocument.backedUpAt
+                )
+                BackupResult(
+                    exported = 1,
+                    skipped = 0,
+                    failed = 0,
+                    manifestUpdated = manifestUpdated
+                )
+            }
             SingleDocumentWriteOutcome.Failed -> BackupResult(exported = 0, skipped = 0, failed = 1)
             SingleDocumentWriteOutcome.Skipped -> BackupResult(exported = 0, skipped = 1, failed = 0)
         }
@@ -168,6 +193,24 @@ class ExternalPdfBackupWriter @Inject constructor(
         }.onFailure {
             deleteDocument(manifest)
         }.getOrDefault(false)
+    }
+
+    private fun updateAutoManifest(
+        monthDir: Uri,
+        month: String,
+        appVersion: String,
+        document: BackupManifestDocument,
+        nowMillis: Long
+    ): Boolean {
+        val latestManifest = autoManifestReader.readLatest(monthDir, month)
+        val updatedManifest = AutoBackupManifestCodec.merge(
+            current = latestManifest,
+            appVersion = appVersion,
+            month = month,
+            document = document,
+            nowMillis = nowMillis
+        )
+        return autoManifestWriter.writeVersioned(monthDir, updatedManifest)
     }
 
     private fun hasPersistedWritePermission(treeUri: Uri): Boolean {

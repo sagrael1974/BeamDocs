@@ -194,6 +194,14 @@ Settings:
   or signed-copy save into `BeamDocs/Auto/<yyyy-MM>/...`. It does not run on
   rename, move, delete or metadata changes, and local save never depends on
   backup success.
+- Auto-backup now writes a monthly restore-readiness manifest under
+  `BeamDocs/Auto/<yyyy-MM>/auto_manifest_<yyyy-MM>*.json` after a successful
+  PDF copy. The manifest stores only restore-safe metadata and the latest
+  restorable entry per `documentId`; older physical PDFs remain archival copies
+  on disk. OCR text, entity values, thumbnails, signatures, billing data,
+  DataStore contents and local app paths stay excluded. A failed manifest update
+  is reported as `manifestUpdated=false` / completed with issues, but the copied
+  PDF remains and auto-backup is still not sync or mirror.
 - No analytics row in current product direction.
 - Theme labels are intentionally short across locales.
 

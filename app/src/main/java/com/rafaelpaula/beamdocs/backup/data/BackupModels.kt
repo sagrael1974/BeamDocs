@@ -27,9 +27,10 @@ data class BackupResult(
     val exported: Int,
     val skipped: Int,
     val failed: Int,
-    val errorType: BackupErrorType? = null
+    val errorType: BackupErrorType? = null,
+    val manifestUpdated: Boolean? = null
 ) {
-    val hasIssues: Boolean = skipped > 0 || failed > 0
+    val hasIssues: Boolean = skipped > 0 || failed > 0 || manifestUpdated == false
 }
 
 enum class BackupErrorType {
@@ -49,6 +50,15 @@ internal data class BackupManifestDocument(
     val byteSize: Long,
     val createdAt: Long,
     val backedUpAt: Long
+)
+
+internal data class AutoBackupManifest(
+    val schemaVersion: Int = BACKUP_SCHEMA_VERSION,
+    val appVersion: String,
+    val month: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val latestRestorableEntries: List<BackupManifestDocument>
 )
 
 internal data class BackupWriteDocument(
