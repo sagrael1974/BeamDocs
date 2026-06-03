@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Restore
@@ -1254,7 +1255,7 @@ private fun BackupPlainRow(
             fontScale = LocalDensity.current.fontScale
         )
         val compactRow = maxWidth < 420.dp
-        val stackTrailing = adaptivePolicy.useLargeTextRows || compactRow
+        val stackTrailing = adaptivePolicy.useLargeTextRows
         Column {
             Column(
                 modifier = Modifier
@@ -2028,7 +2029,7 @@ private fun ThemePreviewCard(
 
     Card(
         modifier = modifier
-            .heightIn(min = BeamUi.settingsThemePreviewMinHeight)
+            .heightIn(min = BeamUi.settingsRowMinHeight)
             .selectable(
                 selected = selected,
                 onClick = onClick,
@@ -2047,14 +2048,19 @@ private fun ThemePreviewCard(
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
         )
     ) {
-        Column(
-            modifier = Modifier.padding(BeamUi.space12),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(BeamUi.space12),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(BeamUi.settingsThemePreviewHeight),
+                    .size(
+                        width = BeamUi.settingsThemePreviewHeight,
+                        height = BeamUi.settingsThemePreviewHeight
+                    ),
                 shape = RoundedCornerShape(BeamRadius.md),
                 color = previewBackground,
                 border = BorderStroke(BeamUi.borderHairline, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
@@ -2090,21 +2096,44 @@ private fun ThemePreviewCard(
                 }
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
             ) {
-                RadioButton(selected = selected, onClick = null)
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Clip,
-                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+            ThemeSelectionIndicator(selected = selected)
         }
+    }
+}
+
+@Composable
+private fun ThemeSelectionIndicator(selected: Boolean) {
+    if (selected) {
+        Surface(
+            modifier = Modifier.size(BeamUi.space20),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary
+        ) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.padding(BeamUi.space4)
+            )
+        }
+    } else {
+        Surface(
+            modifier = Modifier.size(BeamUi.space20),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+        ) {}
     }
 }
