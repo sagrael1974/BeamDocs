@@ -401,7 +401,7 @@ object BeamUi {
     val thumbnailSize = 64.dp
 
     object Preview {
-        val documentDetailHeight = 236.dp
+        val documentDetailHeight = 340.dp
         val postScanHeight = 252.dp
         val legacyPdfHeight = 280.dp
     }

@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditOff
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -240,35 +242,53 @@ fun DocumentDetailScreen(
                 },
                 actions = {
                     val doc = (uiState as? DocumentDetailUiState.Success)?.document
-                    if (doc != null && !doc.isSignedCopy) {
+                    if (doc != null) {
+                        IconButton(onClick = { onAction(DocumentDetailAction.ShareClick) }) {
+                            Icon(
+                                Icons.Default.Share,
+                                contentDescription = stringResource(R.string.share)
+                            )
+                        }
                         var showMenu by remember { mutableStateOf(false) }
                         Box {
                             IconButton(onClick = { showMenu = true }) {
                                 Icon(Icons.Default.MoreVert, contentDescription = null)
                             }
                             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                                if (doc.requiresSignature) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.action_sign_now)) },
-                                        onClick = { showMenu = false; onAction(DocumentDetailAction.SignClick) },
-                                        leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.action_remove_to_sign)) },
-                                        onClick = { showMenu = false; onAction(DocumentDetailAction.RemoveRequiresSignature) },
-                                        leadingIcon = { Icon(Icons.Default.EditOff, contentDescription = null) }
-                                    )
-                                } else {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.sign_document_action)) },
-                                        onClick = { showMenu = false; onAction(DocumentDetailAction.SignClick) },
-                                        leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.action_mark_to_sign)) },
-                                        onClick = { showMenu = false; onAction(DocumentDetailAction.MarkRequiresSignature) },
-                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
-                                    )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.rename)) },
+                                    onClick = { showMenu = false; showRenameDialog = true },
+                                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.detail_action_move_short)) },
+                                    onClick = { showMenu = false; showMoveDialog = true },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) }
+                                )
+                                if (!doc.isSignedCopy) {
+                                    if (doc.requiresSignature) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.action_sign_now)) },
+                                            onClick = { showMenu = false; onAction(DocumentDetailAction.SignClick) },
+                                            leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.action_remove_to_sign)) },
+                                            onClick = { showMenu = false; onAction(DocumentDetailAction.RemoveRequiresSignature) },
+                                            leadingIcon = { Icon(Icons.Default.EditOff, contentDescription = null) }
+                                        )
+                                    } else {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.sign_document_action_short)) },
+                                            onClick = { showMenu = false; onAction(DocumentDetailAction.SignClick) },
+                                            leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.action_mark_to_sign)) },
+                                            onClick = { showMenu = false; onAction(DocumentDetailAction.MarkRequiresSignature) },
+                                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -300,9 +320,6 @@ fun DocumentDetailScreen(
                     isPro = isPro,
                     folders = folders,
                     onOpenPdf = { onAction(DocumentDetailAction.OpenPdfClick) },
-                    onShare = { onAction(DocumentDetailAction.ShareClick) },
-                    onRename = { showRenameDialog = true },
-                    onMove = { showMoveDialog = true },
                     onDelete = { showDeleteDialog = true },
                     onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) },
                     onApplySmartSuggestion = { name, category, folderName ->

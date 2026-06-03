@@ -281,6 +281,7 @@
     <string name="ocr_status_no_text">Nie znaleziono czytelnego tekstu</string>
     <string name="ocr_search_hint">Szukanie… niektóre dokumenty są wciąż przetwarzane.</string>
     <string name="ocr_text_show">Pokaż tekst OCR</string>
+    <string name="ocr_text_show_short">Pokaż</string>
     <string name="ocr_text_hide">Ukryj tekst OCR</string>
     <string name="ocr_text_copy">Kopiuj tekst</string>
     <string name="ocr_text_copy_all">Kopiuj cały tekst</string>
@@ -413,6 +414,7 @@
 
     <!-- PDF Signatures -->
     <string name="sign_document_action">Podpisz dokument</string>
+    <string name="sign_document_action_short">Podpisz</string>
     <string name="sign_document_title">Podpisz dokument</string>
     <string name="add_signature_prompt">Dodaj swój podpis, aby podpisać ten PDF lokalnie.</string>
     <string name="signature_first_time_body">Zeskanuj go albo wybierz zdjęcie raz. Podpis i PDF zostają na tym urządzeniu.</string>

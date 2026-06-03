@@ -304,6 +304,7 @@
     <string name="empty_invoices_documents">Nenhuma fatura encontrada.</string>
     <string name="selection_count">%d selecionados</string>
     <string name="ocr_text_show">Mostrar texto OCR</string>
+    <string name="ocr_text_show_short">Mostrar</string>
     <string name="ocr_text_hide">Ocultar texto OCR</string>
     <string name="ocr_text_copy">Copiar texto</string>
     <string name="ocr_text_copied">Texto OCR copiado</string>
@@ -369,6 +370,7 @@
     <string name="suggested_name">Nome sugerido</string>
     <string name="apply_suggestion">Aplicar</string>
     <string name="sign_document_action">Assinar documento</string>
+    <string name="sign_document_action_short">Assinar</string>
     <string name="sign_document_title">Assinar documento</string>
     <string name="add_signature_prompt">Adicione sua assinatura para assinar este PDF localmente.</string>
     <string name="signature_ready">Assinatura pronta. Arraste para ajustar a posição.</string>

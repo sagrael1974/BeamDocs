@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
@@ -31,18 +30,17 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,10 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
-import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -89,9 +84,6 @@ internal fun DetailContent(
     isPro: Boolean,
     folders: List<FolderItem>,
     onOpenPdf: () -> Unit,
-    onShare: () -> Unit,
-    onRename: () -> Unit,
-    onMove: () -> Unit,
     onDelete: () -> Unit,
     onRetryOcr: () -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
@@ -135,12 +127,6 @@ internal fun DetailContent(
                     palette = palette,
                     adaptivePolicy = metrics.adaptivePolicy,
                     onOpenPdf = onOpenPdf
-                )
-
-                DetailActionStrip(
-                    onShare = onShare,
-                    onRename = onRename,
-                    onMove = onMove
                 )
 
                 DetailTextCard(
@@ -318,34 +304,6 @@ private fun DetailPreviewHero(
     }
 }
 
-@Composable
-private fun DetailActionStrip(
-    onShare: () -> Unit,
-    onRename: () -> Unit,
-    onMove: () -> Unit
-) {
-    BeamQuickActions(
-        actions = listOf(
-            BeamQuickAction(
-                label = stringResource(R.string.share),
-                icon = Icons.Default.Share,
-                onClick = onShare
-            ),
-            BeamQuickAction(
-                label = stringResource(R.string.detail_action_rename_short),
-                icon = Icons.Default.Edit,
-                onClick = onRename
-            ),
-            BeamQuickAction(
-                label = stringResource(R.string.detail_action_move_short),
-                icon = Icons.AutoMirrored.Filled.DriveFileMove,
-                onClick = onMove
-            )
-        ),
-        preferredColumns = 3
-    )
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailMetaChips(
@@ -444,191 +402,83 @@ private fun DetailTextCard(
     onRetryOcr: () -> Unit
 ) {
     val hasText = !document.extractedText.isNullOrBlank()
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-        Text(
-            text = stringResource(R.string.detail_section_text),
-            style = MaterialTheme.typography.labelMedium,
-            color = palette.textMuted,
-            fontWeight = FontWeight.SemiBold
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = palette.surface,
-            shape = RoundedCornerShape(BeamRadius.lg),
-            border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-        ) {
-            Column {
-                Column(
-                    modifier = Modifier.padding(BeamUi.space12),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                    ) {
-                        Surface(
-                            color = ocrStatusContainer(document.ocrStatus, palette),
-                            shape = RoundedCornerShape(BeamRadius.sm),
-                            modifier = Modifier.size(BeamUi.smartIconContainer)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = ocrStatusIcon(document.ocrStatus),
-                                    contentDescription = null,
-                                    tint = ocrStatusColor(document.ocrStatus, palette),
-                                    modifier = Modifier.size(BeamUi.iconMd)
-                                )
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(BeamUi.compactPillPaddingVertical)
-                        ) {
-                            Text(
-                                text = stringResource(ocrStatusLabel(document.ocrStatus)),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = palette.text,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = ocrMetaText(document),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.textMuted,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    if (document.ocrStatus.needsRecovery) {
-                        TextButton(onClick = onRetryOcr, modifier = Modifier.fillMaxWidth()) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(BeamUi.iconSm)
-                            )
-                            Spacer(Modifier.width(BeamUi.space4))
-                            Text(
-                                text = stringResource(R.string.ocr_retry),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    } else if (!document.extractedText.isNullOrBlank()) {
-                        DetailPillAction(
-                            label = stringResource(R.string.ocr_text_copy),
-                            icon = Icons.Default.ContentCopy,
-                            palette = palette,
-                            onClick = { onCopyText(document.extractedText) }
-                        )
-                    }
-                }
-
-                if (hasText) {
-                    Surface(
-                        onClick = onOpenText,
-                        color = palette.surfaceVar,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OcrTextCardFooter(
-                            text = stringResource(R.string.ocr_text_show),
-                            textColor = palette.textSub,
-                            iconTint = palette.textMuted,
-                            showOpenIcon = true
-                        )
-                    }
-                } else {
-                    Surface(
-                        color = palette.surfaceVar,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OcrTextCardFooter(
-                            text = stringResource(R.string.ocr_text_empty_body),
-                            textColor = palette.textMuted,
-                            iconTint = palette.textMuted,
-                            showOpenIcon = false
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OcrTextCardFooter(
-    text: String,
-    textColor: Color,
-    iconTint: Color,
-    showOpenIcon: Boolean
-) {
-    Row(
-        modifier = Modifier.padding(
-            horizontal = BeamUi.space16,
-            vertical = BeamUi.chipPaddingHorizontal
-        ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.labelMedium,
-            color = textColor,
-            fontWeight = FontWeight.Medium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (showOpenIcon) {
-            Icon(
-                imageVector = Icons.Default.OpenInFull,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
-        }
-    }
-}
-
-@Composable
-private fun DetailPillAction(
-    label: String,
-    icon: ImageVector,
-    palette: PostScanPalette,
-    onClick: () -> Unit
-) {
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(BeamRadius.pill),
-        color = palette.surface,
-        border = BorderStroke(BeamUi.borderThin, palette.primary),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = BeamUi.minTouchTarget)
+            .clickable(enabled = hasText, onClick = onOpenText),
+        color = palette.surface,
+        shape = RoundedCornerShape(BeamRadius.lg),
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
-            Spacer(Modifier.width(BeamUi.space4))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.primary,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            Surface(
+                color = ocrStatusContainer(document.ocrStatus, palette),
+                shape = RoundedCornerShape(BeamRadius.sm),
+                modifier = Modifier.size(BeamUi.smartIconContainer)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = ocrStatusIcon(document.ocrStatus),
+                        contentDescription = null,
+                        tint = ocrStatusColor(document.ocrStatus, palette),
+                        modifier = Modifier.size(BeamUi.iconMd)
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.compactPillPaddingVertical)
+            ) {
+                Text(
+                    text = stringResource(ocrStatusLabel(document.ocrStatus)),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.text,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = ocrMetaText(document),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (document.ocrStatus.needsRecovery) {
+                TextButton(onClick = onRetryOcr) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(BeamUi.iconSm)
+                    )
+                    Spacer(Modifier.width(BeamUi.space4))
+                    Text(
+                        text = stringResource(R.string.ocr_retry),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else if (hasText) {
+                TextButton(onClick = onOpenText) {
+                    Text(
+                        text = stringResource(R.string.ocr_text_show_short),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(onClick = { onCopyText(document.extractedText.orEmpty()) }) {
+                    Icon(
+                        imageVector = Icons.Default.ContentCopy,
+                        contentDescription = stringResource(R.string.ocr_text_copy),
+                        tint = palette.primary
+                    )
+                }
+            }
         }
     }
 }

@@ -171,6 +171,10 @@ PostScanReview:
 
 Document Detail:
 - Larger preview, primary Open/Sign path, compact secondary actions.
+- Current detail polish keeps the PDF preview as the dominant surface, moves
+  share to the top bar, keeps rename/move/sign in the overflow menu, shows OCR
+  as a compact row with show/copy actions, and keeps delete visible as a
+  separated destructive footer.
 - OCR section supports opening full-screen OCR text and copy-all feedback.
 - Stale Smart metadata must be hidden when OCR is not `DONE`.
 - Detail action hierarchy must stay resilient at large font scale. At high font
