@@ -408,7 +408,14 @@
     <string name="add_document_title">Adicionar documento</string>
     <string name="settings_my_signature">Minha assinatura</string>
     <string name="settings_my_signature_desc">Assinatura local para PDFs.</string>
+    <string name="settings_documents_section">Documentos</string>
+    <string name="settings_privacy_security_section">Privacidade e segurança</string>
+    <string name="settings_document_protection">Proteção de documentos</string>
+    <string name="settings_data_backup_desc">Backups e recuperação de dados</string>
+    <string name="settings_signature_section_title">Assinatura salva</string>
+    <string name="settings_signature_private_title">Local e privada</string>
     <string name="settings_signature_saved_local">Assinatura salva</string>
+    <string name="signature_local_private_note">O BeamDocs mantém a assinatura local e cria uma nova cópia assinada.</string>
     <string name="premium_status_saved_locally">Salva localmente neste dispositivo</string>
     <string name="settings_delete_signature">Excluir assinatura</string>
     <string name="settings_replace_signature">Substituir</string>
@@ -428,6 +435,10 @@
     <string name="backup_now">Backup manual</string>
     <string name="backup_now_action">Fazer backup</string>
     <string name="backup_running">Backup em andamento</string>
+    <string name="backup_status_title">Backup atual</string>
+    <string name="backup_auto_enable_title">Ativar backup automático</string>
+    <string name="backup_folder_title">Pasta de backup</string>
+    <string name="backup_android_folder_note">O Android pode bloquear gravações em pastas do Google Drive. Escolha uma pasta local para backups mais confiáveis.</string>
     <string name="backup_folder_display_fallback">Pasta selecionada</string>
     <string name="backup_change_folder">Alterar pasta</string>
     <string name="backup_choose_folder_again">Escolher novamente</string>
@@ -442,7 +453,7 @@
     <string name="backup_auto_disabled_folder_desc">Desativado. Pasta: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Ativado. Pasta: %1$s.</string>
     <string name="backup_auto_title">Backup automático</string>
-    <string name="backup_auto_choose_folder_first">Escolha uma pasta de backup antes de ativar cópias automáticas.</string>
+    <string name="backup_auto_choose_folder_first">Escolha uma pasta para cópias automáticas.</string>
     <string name="backup_auto_disabled_desc">Desativado. Novos PDFs não são copiados automaticamente.</string>
     <string name="backup_auto_enabled_desc">Ativado. Novos scans, importações e cópias assinadas são copiados automaticamente.</string>
     <string name="backup_auto_incomplete_desc">Ativado, mas execute o primeiro backup completo para proteger documentos existentes.</string>

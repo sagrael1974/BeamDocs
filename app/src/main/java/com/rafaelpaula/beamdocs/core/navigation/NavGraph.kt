@@ -12,6 +12,8 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
+import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsRoute
+import com.rafaelpaula.beamdocs.settings.ui.SignatureSettingsRoute
 import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
 import com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute
 
@@ -144,8 +146,35 @@ fun NavGraph() {
                         launchSingleTop = true
                     }
                 },
+                onNavigateToBackup = {
+                    navController.navigate(Routes.SETTINGS_BACKUP) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToSignature = {
+                    navController.navigate(Routes.SETTINGS_SIGNATURE) {
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToPaywall = { source ->
                     navController.navigate(Routes.paywall(source))
+                }
+            )
+        }
+
+        composable(Routes.SETTINGS_BACKUP) {
+            BackupSettingsRoute(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.SETTINGS_SIGNATURE) {
+            SignatureSettingsRoute(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToPaywall = { source ->
+                    navController.navigate(Routes.paywall(source)) {
+                        launchSingleTop = true
+                    }
                 }
             )
         }

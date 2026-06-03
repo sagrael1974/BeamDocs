@@ -31,6 +31,8 @@ graph TD
     SignedCopy["Save signed copy"]
     Settings["Settings"]
     Backup["Data & Backup"]
+    SignatureSettings["Signature Settings"]
+    SignatureSource["Signature scan / photo picker"]
     Privacy["Privacy"]
     Paywall["Paywall"]
 
@@ -65,9 +67,13 @@ graph TD
 
     Settings --> Privacy
     Settings --> Backup
-    Settings -->|"Manage saved signature"| Settings
+    Settings --> SignatureSettings
+    SignatureSettings -->|"Free: add / replace signature"| Paywall
+    SignatureSettings -->|"Pro: scan or pick signature"| SignatureSource
     Settings -->|"Free: upgrade / restore Pro"| Paywall
     Privacy --> Settings
+    Backup --> Settings
+    SignatureSettings --> Settings
 ```
 
 ## Screen Roles
@@ -213,9 +219,11 @@ Settings owns global choices:
 - theme
 - language
 - privacy and data explanations
-- manual restore-ready folder backup through a user-selected SAF folder
-- restore from manual or auto backup manifest, reusing the configured backup folder when available
-- saved signature management
+- navigation into Data & Backup for manual restore-ready folder backup through
+  a user-selected SAF folder
+- navigation into Data & Backup for restore from manual or auto backup manifest,
+  reusing the configured backup folder when available
+- navigation into Signature Settings for saved signature management
 - Free-only Pro upgrade / restore entry; active Pro status is shown on Home, not repeated in Settings
 
 Use bottom sheets for long selectors, especially language.

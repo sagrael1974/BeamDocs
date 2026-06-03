@@ -408,7 +408,14 @@
     <string name="add_document_title">Aggiungi documento</string>
     <string name="settings_my_signature">La mia firma</string>
     <string name="settings_my_signature_desc">Firma locale per PDF.</string>
+    <string name="settings_documents_section">Documenti</string>
+    <string name="settings_privacy_security_section">Privacy e sicurezza</string>
+    <string name="settings_document_protection">Protezione documenti</string>
+    <string name="settings_data_backup_desc">Backup e recupero dati</string>
+    <string name="settings_signature_section_title">Firma salvata</string>
+    <string name="settings_signature_private_title">Locale e privata</string>
     <string name="settings_signature_saved_local">Firma salvata</string>
+    <string name="signature_local_private_note">BeamDocs conserva la firma localmente e crea una nuova copia firmata.</string>
     <string name="premium_status_saved_locally">Salvata localmente su questo dispositivo</string>
     <string name="settings_delete_signature">Elimina firma</string>
     <string name="settings_replace_signature">Sostituisci</string>
@@ -428,6 +435,10 @@
     <string name="backup_now">Backup manuale</string>
     <string name="backup_now_action">Esegui backup</string>
     <string name="backup_running">Backup in corso</string>
+    <string name="backup_status_title">Backup attuale</string>
+    <string name="backup_auto_enable_title">Attiva backup automatico</string>
+    <string name="backup_folder_title">Cartella backup</string>
+    <string name="backup_android_folder_note">Android può bloccare la scrittura nelle cartelle Google Drive. Scegli una cartella locale per backup più affidabili.</string>
     <string name="backup_folder_display_fallback">Cartella selezionata</string>
     <string name="backup_change_folder">Cambia cartella</string>
     <string name="backup_choose_folder_again">Scegli di nuovo</string>
@@ -442,7 +453,7 @@
     <string name="backup_auto_disabled_folder_desc">Disattivato. Cartella: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Attivato. Cartella: %1$s.</string>
     <string name="backup_auto_title">Backup automatico</string>
-    <string name="backup_auto_choose_folder_first">Scegli una cartella di backup prima di attivare le copie automatiche.</string>
+    <string name="backup_auto_choose_folder_first">Scegli una cartella per le copie automatiche.</string>
     <string name="backup_auto_disabled_desc">Disattivato. I nuovi PDF non vengono copiati automaticamente.</string>
     <string name="backup_auto_enabled_desc">Attivato. Nuove scansioni, importazioni e copie firmate vengono copiate automaticamente.</string>
     <string name="backup_auto_incomplete_desc">Attivato, ma esegui il primo backup completo per proteggere i documenti esistenti.</string>

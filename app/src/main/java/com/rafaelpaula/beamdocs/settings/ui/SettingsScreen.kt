@@ -62,6 +62,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmationDialog
+import com.rafaelpaula.beamdocs.settings.ui.components.MySignatureSection
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
@@ -80,14 +81,35 @@ import java.util.Date
 fun SettingsRoute(
     onNavigateBack: () -> Unit,
     onNavigateToPrivacy: () -> Unit,
+    onNavigateToBackup: () -> Unit,
+    onNavigateToSignature: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
-    val analyticsEnabled by viewModel.analyticsEnabled.collectAsStateWithLifecycle()
-    val savedSignature by viewModel.savedSignature.collectAsStateWithLifecycle()
+
+    SettingsScreen(
+        themeMode = themeMode,
+        isPro = isPro,
+        currentLanguage = language,
+        onThemeChanged = viewModel::setThemeMode,
+        onLanguageChanged = viewModel::setLanguage,
+        onProStatusChanged = viewModel::setProStatus,
+        onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
+        onBackupClick = onNavigateToBackup,
+        onSignatureClick = onNavigateToSignature,
+        onPrivacyClick = onNavigateToPrivacy,
+        onNavigateBack = onNavigateBack
+    )
+}
+
+@Composable
+fun BackupSettingsRoute(
+    onNavigateBack: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
     val backupSettings by viewModel.backupSettings.collectAsStateWithLifecycle()
     val isBackupRunning by viewModel.isBackupRunning.collectAsStateWithLifecycle()
     val autoRestoreState by viewModel.autoRestoreState.collectAsStateWithLifecycle()
@@ -104,27 +126,15 @@ fun SettingsRoute(
             }
         }
     }
-    
-    SettingsScreen(
-        themeMode = themeMode,
-        isPro = isPro,
-        currentLanguage = language,
-        analyticsEnabled = analyticsEnabled,
-        savedSignature = savedSignature,
+
+    BackupSettingsScreen(
         backupSettings = backupSettings,
         isBackupRunning = isBackupRunning,
         autoRestoreState = autoRestoreState,
         snackbarHostState = snackbarHostState,
-        onThemeChanged = viewModel::setThemeMode,
-        onLanguageChanged = viewModel::setLanguage,
-        onAnalyticsChanged = viewModel::setAnalyticsEnabled,
-        onProStatusChanged = viewModel::setProStatus,
-        onDeleteSignature = viewModel::deleteSignature,
-        onSignatureFromImage = viewModel::saveSignatureFromImage,
-        onSignatureFromPdf = viewModel::saveSignatureFromPdf,
-        onBackupFolderSelected = viewModel::onBackupFolderSelected,
         pendingBackupFolderIntent = pendingBackupFolderIntent,
         onBackupFolderPickerConsumed = { pendingBackupFolderIntent = null },
+        onBackupFolderSelected = viewModel::onBackupFolderSelected,
         onAutoBackupToggleRequested = viewModel::requestAutoBackupToggle,
         onRefreshBackupFolderAccess = viewModel::refreshBackupFolderAccess,
         onBackupNow = viewModel::requestManualBackup,
@@ -134,9 +144,39 @@ fun SettingsRoute(
         onAutoRestorePreviewSelected = viewModel::selectAutoRestorePreview,
         onDismissAutoRestore = viewModel::dismissAutoRestorePreview,
         onRunAutoRestore = viewModel::runAutoRestore,
-        onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
+        onNavigateBack = onNavigateBack
+    )
+}
+
+@Composable
+fun SignatureSettingsRoute(
+    onNavigateBack: () -> Unit,
+    onNavigateToPaywall: (String) -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val savedSignature by viewModel.savedSignature.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is SettingsEvent.ShowError -> snackbarHostState.showSnackbar(context.getString(event.messageRes))
+                is SettingsEvent.ShowMessage -> snackbarHostState.showSnackbar(context.getString(event.messageRes))
+                is SettingsEvent.OpenBackupFolderPicker -> Unit
+            }
+        }
+    }
+
+    SignatureSettingsScreen(
+        isPro = isPro,
+        savedSignature = savedSignature,
+        snackbarHostState = snackbarHostState,
+        onDeleteSignature = viewModel::deleteSignature,
+        onSignatureFromImage = viewModel::saveSignatureFromImage,
+        onSignatureFromPdf = viewModel::saveSignatureFromPdf,
         onSignaturePaywallClick = { onNavigateToPaywall(PaywallSource.PDF_SIGNATURE) },
-        onPrivacyClick = onNavigateToPrivacy,
         onNavigateBack = onNavigateBack
     )
 }
@@ -153,25 +193,224 @@ fun SettingsScreen(
     themeMode: ThemeMode,
     isPro: Boolean,
     currentLanguage: String,
-    analyticsEnabled: Boolean,
-    savedSignature: SignatureItem?,
+    onThemeChanged: (ThemeMode) -> Unit,
+    onLanguageChanged: (String) -> Unit,
+    onProStatusChanged: (Boolean) -> Unit,
+    onUpgradeClick: () -> Unit,
+    onBackupClick: () -> Unit,
+    onSignatureClick: () -> Unit,
+    onPrivacyClick: () -> Unit,
+    onNavigateBack: () -> Unit
+) {
+    val context = LocalContext.current
+    var showThemeSheet by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
+    var versionTapCount by remember { mutableIntStateOf(0) }
+
+    val palette = settingsPalette()
+
+    Scaffold(
+        containerColor = palette.bg,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings)) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.bg)
+            )
+        }
+    ) { padding ->
+        BeamAdaptiveContent(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) { metrics ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(palette.bg),
+                contentPadding = PaddingValues(
+                    start = metrics.screenPaddingHorizontal,
+                    end = metrics.screenPaddingHorizontal,
+                    top = BeamUi.space16,
+                    bottom = metrics.adaptivePolicy.bottomBarContentPadding
+                ),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+            ) {
+                if (!isPro) {
+                    item {
+                        SettingsProCard(
+                            adaptivePolicy = metrics.adaptivePolicy,
+                            onUpgradeClick = onUpgradeClick
+                        )
+                    }
+                }
+
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.appearance)) {
+                        GroupedSettingsRow(
+                            icon = Icons.Default.BrightnessMedium,
+                            title = stringResource(R.string.theme),
+                            subtitle = when (themeMode) {
+                                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+                                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                                ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                            },
+                            onClick = { showThemeSheet = true }
+                        )
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Translate,
+                            title = stringResource(R.string.language),
+                            subtitle = when (currentLanguage) {
+                                "en" -> stringResource(R.string.language_en)
+                                "de" -> stringResource(R.string.language_de)
+                                "pl" -> stringResource(R.string.language_pl)
+                                "fr" -> stringResource(R.string.language_fr)
+                                "es" -> stringResource(R.string.language_es)
+                                "it" -> stringResource(R.string.language_it)
+                                "pt" -> stringResource(R.string.language_pt)
+                                "nl" -> stringResource(R.string.language_nl)
+                                else -> stringResource(R.string.language_system)
+                            },
+                            last = true,
+                            onClick = { showLanguageSheet = true }
+                        )
+                    }
+                }
+
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.settings_documents_section)) {
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Draw,
+                            title = stringResource(R.string.settings_my_signature),
+                            subtitle = stringResource(R.string.settings_my_signature_desc),
+                            onClick = onSignatureClick
+                        )
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Storage,
+                            title = stringResource(R.string.settings_data_backup),
+                            subtitle = stringResource(R.string.settings_data_backup_desc),
+                            last = true,
+                            onClick = onBackupClick
+                        )
+                    }
+                }
+
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.settings_privacy_security_section)) {
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Security,
+                            title = stringResource(R.string.settings_document_protection),
+                            subtitle = stringResource(R.string.privacy_summary_desc),
+                            last = true,
+                            onClick = onPrivacyClick
+                        )
+                    }
+                }
+
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.about)) {
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Info,
+                            title = stringResource(R.string.version),
+                            subtitle = "1.0.0",
+                            trailing = {
+                                Text(
+                                    text = "build 142",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.textMuted
+                                )
+                            },
+                            onClick = {
+                                versionTapCount++
+                                if (versionTapCount >= 5) {
+                                    onProStatusChanged(!isPro)
+                                    versionTapCount = 0
+                                }
+                            }
+                        )
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Policy,
+                            title = stringResource(R.string.privacy_policy),
+                            subtitle = stringResource(R.string.privacy_policy_desc),
+                            trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sagrael1974.github.io/beamdocs-privacy/"))
+                                context.startActivity(intent)
+                            }
+                        )
+                        GroupedSettingsRow(
+                            icon = Icons.Default.StarRate,
+                            title = stringResource(R.string.rate_app),
+                            subtitle = stringResource(R.string.rate_app_desc),
+                            trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                            last = true,
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
+                                try {
+                                    context.startActivity(intent)
+                                } catch (e: Exception) {
+                                    val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}"))
+                                    context.startActivity(webIntent)
+                                }
+                            }
+                        )
+                    }
+                }
+
+                item {
+                    SettingsTrustFooterLargeText()
+                }
+                item {
+                    Spacer(Modifier.height(BeamUi.space12))
+                }
+            }
+        } // close BeamAdaptiveContent
+
+        if (showThemeSheet) {
+            ThemeSelectionSheet(
+                currentTheme = themeMode,
+                onThemeSelected = {
+                    onThemeChanged(it)
+                    showThemeSheet = false
+                },
+                onDismiss = { showThemeSheet = false }
+            )
+        }
+
+        if (showLanguageSheet) {
+            LanguageSelectionSheet(
+                currentLanguage = currentLanguage,
+                onLanguageSelected = { lang ->
+                    onLanguageChanged(lang)
+                    val appLocale: LocaleListCompat = if (lang == "system") {
+                        LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        LocaleListCompat.forLanguageTags(lang)
+                    }
+                    AppCompatDelegate.setApplicationLocales(appLocale)
+                    (context as? Activity)?.recreate()
+                    showLanguageSheet = false
+                },
+                onDismiss = { showLanguageSheet = false }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BackupSettingsScreen(
     backupSettings: BackupSettings,
     isBackupRunning: Boolean,
     autoRestoreState: AutoRestoreUiState,
     snackbarHostState: SnackbarHostState,
-    onThemeChanged: (ThemeMode) -> Unit,
-    onLanguageChanged: (String) -> Unit,
-    onAnalyticsChanged: (Boolean) -> Unit,
-    onProStatusChanged: (Boolean) -> Unit,
-    onUpgradeClick: () -> Unit,
-    onSignaturePaywallClick: () -> Unit,
-    onPrivacyClick: () -> Unit,
-    onDeleteSignature: () -> Unit,
-    onSignatureFromImage: (Uri) -> Unit,
-    onSignatureFromPdf: (Uri) -> Unit,
-    onBackupFolderSelected: (Uri, Int, String?, BackupFolderSelectionIntent) -> Unit,
     pendingBackupFolderIntent: BackupFolderSelectionIntent?,
     onBackupFolderPickerConsumed: () -> Unit,
+    onBackupFolderSelected: (Uri, Int, String?, BackupFolderSelectionIntent) -> Unit,
     onAutoBackupToggleRequested: (Boolean) -> Unit,
     onRefreshBackupFolderAccess: () -> Unit,
     onBackupNow: () -> Unit,
@@ -184,28 +423,10 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
-    var showThemeSheet by remember { mutableStateOf(false) }
-    var showLanguageSheet by remember { mutableStateOf(false) }
-    var showSignatureSourceSheet by remember { mutableStateOf(false) }
-    var showDeleteConfirmation by remember { mutableStateOf(false) }
-    var versionTapCount by remember { mutableIntStateOf(0) }
-    var activeBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
     val coroutineScope = rememberCoroutineScope()
+    var activeBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
+    val palette = settingsPalette()
 
-    val scannerClient = remember { ScannerClient() }
-    val scanLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        scannerClient.parseResult(result.resultCode, result.data)
-            .onSuccess { onSignatureFromPdf(it.pdfUri) }
-            .onFailure { }
-        showSignatureSourceSheet = false
-    }
-
-    val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) onSignatureFromImage(uri)
-        showSignatureSourceSheet = false
-    }
     val backupFolderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -268,15 +489,26 @@ fun SettingsScreen(
         onBackupFolderPickerConsumed()
         backupFolderLauncher.launch(createBackupFolderPickerIntent())
     }
-
-    val palette = settingsPalette()
+    val chooseBackupFolder = {
+        activeBackupFolderIntent = BackupFolderSelectionIntent.Neutral
+        backupFolderLauncher.launch(createBackupFolderPickerIntent())
+    }
+    val openRestorePreview = {
+        if (backupSettings.treeUri != null &&
+            backupSettings.folderAccessState == BackupFolderAccessState.AVAILABLE
+        ) {
+            onAutoRestoreFromBackupFolder()
+        } else {
+            restoreFolderLauncher.launch(createBackupFolderPickerIntent())
+        }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = palette.bg,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
+                title = { Text(stringResource(R.string.settings_data_backup)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
@@ -296,194 +528,164 @@ fun SettingsScreen(
                     .fillMaxSize()
                     .background(palette.bg),
                 contentPadding = PaddingValues(
-                    horizontal = metrics.screenPaddingHorizontal,
-                    vertical = BeamUi.space16
+                    start = metrics.screenPaddingHorizontal,
+                    end = metrics.screenPaddingHorizontal,
+                    top = BeamUi.space16,
+                    bottom = metrics.adaptivePolicy.bottomBarContentPadding
                 ),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
             ) {
-                if (!isPro) {
-                    item {
-                        SettingsProCard(
-                            adaptivePolicy = metrics.adaptivePolicy,
-                            onUpgradeClick = onUpgradeClick
+                item {
+                    BackupStatusCard(
+                        backupSettings = backupSettings,
+                        isBackupRunning = isBackupRunning,
+                        onBackupNow = onBackupNow
+                    )
+                }
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.backup_auto_title)) {
+                        BackupToggleRow(
+                            title = stringResource(R.string.backup_auto_enable_title),
+                            subtitle = autoBackupSubtitle(backupSettings),
+                            checked = backupSettings.autoBackupEnabled,
+                            onCheckedChange = onAutoBackupToggleRequested,
+                            onClick = {
+                                onAutoBackupToggleRequested(!backupSettings.autoBackupEnabled)
+                            }
+                        )
+                        BackupFolderRow(
+                            title = stringResource(R.string.backup_folder_title),
+                            subtitle = backupFolderDisplayName(backupSettings),
+                            actionLabel = backupChangeFolderLabel(backupSettings),
+                            last = true,
+                            onClick = {
+                                if (backupSettings.treeUri == null) {
+                                    chooseBackupFolder()
+                                } else {
+                                    onChangeBackupFolder()
+                                }
+                            }
                         )
                     }
                 }
-
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.appearance)) {
+                    SettingsSectionCard(title = stringResource(R.string.restore_auto_title)) {
                         GroupedSettingsRow(
-                            icon = Icons.Default.BrightnessMedium,
-                            title = stringResource(R.string.theme),
-                            subtitle = when (themeMode) {
-                                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-                                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                                ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                            },
-                            onClick = { showThemeSheet = true }
-                        )
-                        GroupedSettingsRow(
-                            icon = Icons.Default.Translate,
-                            title = stringResource(R.string.language),
-                            subtitle = when (currentLanguage) {
-                                "en" -> stringResource(R.string.language_en)
-                                "de" -> stringResource(R.string.language_de)
-                                "pl" -> stringResource(R.string.language_pl)
-                                "fr" -> stringResource(R.string.language_fr)
-                                "es" -> stringResource(R.string.language_es)
-                                "it" -> stringResource(R.string.language_it)
-                                "pt" -> stringResource(R.string.language_pt)
-                                "nl" -> stringResource(R.string.language_nl)
-                                else -> stringResource(R.string.language_system)
+                            icon = Icons.Default.Restore,
+                            title = stringResource(R.string.restore_auto_title),
+                            subtitle = stringResource(R.string.restore_auto_desc),
+                            forceExpandedText = true,
+                            trailing = {
+                                SettingsSmallAction(
+                                    label = stringResource(R.string.restore_auto_choose_folder),
+                                    onClick = openRestorePreview
+                                )
                             },
                             last = true,
-                            onClick = { showLanguageSheet = true }
+                            onClick = openRestorePreview
                         )
                     }
                 }
-
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.settings_my_signature)) {
-                        SignatureSettingsRow(
+                    BackupSafetyNote()
+                }
+            }
+        }
+
+        if (autoRestoreState.isLoading || autoRestoreState.previews.isNotEmpty()) {
+            AutoRestorePreviewSheet(
+                state = autoRestoreState,
+                onSelected = onAutoRestorePreviewSelected,
+                onRunRestore = onRunAutoRestore,
+                onDismiss = onDismissAutoRestore
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SignatureSettingsScreen(
+    isPro: Boolean,
+    savedSignature: SignatureItem?,
+    snackbarHostState: SnackbarHostState,
+    onDeleteSignature: () -> Unit,
+    onSignatureFromImage: (Uri) -> Unit,
+    onSignatureFromPdf: (Uri) -> Unit,
+    onSignaturePaywallClick: () -> Unit,
+    onNavigateBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val palette = settingsPalette()
+    var showSignatureSourceSheet by remember { mutableStateOf(false) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    val scannerClient = remember { ScannerClient() }
+    val scanLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        scannerClient.parseResult(result.resultCode, result.data)
+            .onSuccess { onSignatureFromPdf(it.pdfUri) }
+            .onFailure { }
+        showSignatureSourceSheet = false
+    }
+    val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) onSignatureFromImage(uri)
+        showSignatureSourceSheet = false
+    }
+    val requestSignatureSource = {
+        if (isPro) {
+            showSignatureSourceSheet = true
+        } else {
+            onSignaturePaywallClick()
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = palette.bg,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_my_signature)) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.bg)
+            )
+        }
+    ) { padding ->
+        BeamAdaptiveContent(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) { metrics ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(palette.bg),
+                contentPadding = PaddingValues(
+                    start = metrics.screenPaddingHorizontal,
+                    end = metrics.screenPaddingHorizontal,
+                    top = BeamUi.space16,
+                    bottom = metrics.adaptivePolicy.bottomBarContentPadding
+                ),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
+            ) {
+                item {
+                    SettingsSectionCard(title = stringResource(R.string.settings_signature_section_title)) {
+                        MySignatureSection(
                             savedSignature = savedSignature,
-                            onAddClick = {
-                                if (isPro) showSignatureSourceSheet = true else onSignaturePaywallClick()
-                            },
-                            onReplaceClick = {
-                                if (isPro) showSignatureSourceSheet = true else onSignaturePaywallClick()
-                            },
+                            onAddClick = requestSignatureSource,
+                            onReplaceClick = requestSignatureSource,
                             onDeleteClick = { showDeleteConfirmation = true }
                         )
                     }
                 }
-
                 item {
-                    SettingsSectionCard(title = stringResource(R.string.privacy_transparency)) {
-                        GroupedSettingsRow(
-                            icon = Icons.Default.Security,
-                            title = stringResource(R.string.privacy),
-                            subtitle = stringResource(R.string.privacy_summary_desc),
-                            last = true,
-                            onClick = onPrivacyClick
-                        )
-                    }
+                    SignatureTrustCard()
                 }
-
-                item {
-                    SettingsSectionCard(title = stringResource(R.string.settings_data_backup)) {
-                        DataBackupSettingsRows(
-                            backupSettings = backupSettings,
-                            isBackupRunning = isBackupRunning,
-                            onAutoBackupToggleRequested = onAutoBackupToggleRequested,
-                            onBackupNow = onBackupNow,
-                            onChangeFolder = onChangeBackupFolder,
-                            onRefreshAccess = onRefreshBackupFolderAccess,
-                            onRestoreAutoBackup = {
-                                if (backupSettings.treeUri != null &&
-                                    backupSettings.folderAccessState == BackupFolderAccessState.AVAILABLE
-                                ) {
-                                    onAutoRestoreFromBackupFolder()
-                                } else {
-                                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                                        addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                                        addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
-                                    }
-                                    restoreFolderLauncher.launch(intent)
-                                }
-                            }
-                        )
-                    }
-                }
-
-                item {
-                    SettingsSectionCard(title = stringResource(R.string.about)) {
-                        GroupedSettingsRow(
-                            icon = Icons.Default.Info,
-                            title = stringResource(R.string.version),
-                            subtitle = "1.0.0",
-                            trailing = {
-                                Text(
-                                    text = "build 142",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = palette.textMuted
-                                )
-                            },
-                            onClick = {
-                                versionTapCount++
-                                if (versionTapCount >= 5) {
-                                    onProStatusChanged(!isPro)
-                                    versionTapCount = 0
-                                }
-                            }
-                        )
-                        GroupedSettingsRow(
-                            icon = Icons.Default.Policy,
-                            title = stringResource(R.string.privacy_policy),
-                            subtitle = stringResource(R.string.privacy_policy_desc),
-                            trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sagrael1974.github.io/beamdocs-privacy/"))
-                                context.startActivity(intent)
-                            }
-                        )
-                        GroupedSettingsRow(
-                            icon = Icons.Default.StarRate,
-                            title = stringResource(R.string.rate_app),
-                            subtitle = stringResource(R.string.rate_app_desc),
-                            trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
-                            last = true,
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
-                                try {
-                                    context.startActivity(intent)
-                                } catch (e: Exception) {
-                                    val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}"))
-                                    context.startActivity(webIntent)
-                                }
-                            }
-                        )
-                    }
-                }
-
-                item {
-                    SettingsTrustFooterLargeText()
-                }
-                item {
-                    Spacer(Modifier.height(BeamUi.space12))
-                        }
             }
-        } // close BeamAdaptiveContent
-
-        if (showThemeSheet) {
-            ThemeSelectionSheet(
-                currentTheme = themeMode,
-                onThemeSelected = {
-                    onThemeChanged(it)
-                    showThemeSheet = false
-                },
-                onDismiss = { showThemeSheet = false }
-            )
-        }
-
-        if (showLanguageSheet) {
-            LanguageSelectionSheet(
-                currentLanguage = currentLanguage,
-                onLanguageSelected = { lang ->
-                    onLanguageChanged(lang)
-                    val appLocale: LocaleListCompat = if (lang == "system") {
-                        LocaleListCompat.getEmptyLocaleList()
-                    } else {
-                        LocaleListCompat.forLanguageTags(lang)
-                    }
-                    AppCompatDelegate.setApplicationLocales(appLocale)
-                    // Force recreate for immediate feedback
-                    (context as? Activity)?.recreate()
-                    showLanguageSheet = false
-                },
-                onDismiss = { showLanguageSheet = false }
-            )
         }
 
         if (showSignatureSourceSheet) {
@@ -506,15 +708,6 @@ fun SettingsScreen(
             DeleteSignatureConfirmationDialog(
                 onConfirm = onDeleteSignature,
                 onDismiss = { showDeleteConfirmation = false }
-            )
-        }
-
-        if (autoRestoreState.isLoading || autoRestoreState.previews.isNotEmpty()) {
-            AutoRestorePreviewSheet(
-                state = autoRestoreState,
-                onSelected = onAutoRestorePreviewSelected,
-                onRunRestore = onRunAutoRestore,
-                onDismiss = onDismissAutoRestore
             )
         }
     }
@@ -664,6 +857,7 @@ private fun GroupedSettingsRow(
     subtitle: String? = null,
     trailingIcon: ImageVector? = null,
     trailing: (@Composable () -> Unit)? = null,
+    forceExpandedText: Boolean = false,
     last: Boolean = false,
     danger: Boolean = false,
     onClick: (() -> Unit)? = null
@@ -679,13 +873,20 @@ private fun GroupedSettingsRow(
         } else {
             BeamUi.settingsRowMinHeight
         }
-        val titleMaxLines = if (adaptivePolicy.useLargeTextRows) 2 else 1
+        val compactRow = maxWidth < 420.dp || forceExpandedText
+        val titleMaxLines = if (compactRow || adaptivePolicy.useLargeTextRows) 3 else 2
         val subtitleMaxLines = when {
-            adaptivePolicy.isExtremeFontScale -> 4
+            forceExpandedText -> 5
+            compactRow -> 3
+            adaptivePolicy.isExtremeFontScale -> 3
             adaptivePolicy.isVeryLargeFontScale -> 3
             else -> 2
         }
         val stackTrailing = trailing != null && adaptivePolicy.useLargeTextRows
+        val showChevron = (trailingIcon != null || onClick != null) &&
+            !adaptivePolicy.useLargeTextRows &&
+            !compactRow
+        val showLeadingIcon = !compactRow
 
         Column {
             Row(
@@ -712,26 +913,28 @@ private fun GroupedSettingsRow(
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 val isProIcon = icon == Icons.Default.AutoAwesome
-                Surface(
-                    modifier = Modifier.size(BeamUi.settingsRowIconContainer),
-                    shape = RoundedCornerShape(BeamRadius.md),
-                    color = when {
-                        danger -> palette.dangerCont
-                        isProIcon -> palette.proCont
-                        else -> palette.surfaceVar
-                    }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = when {
-                                danger -> palette.danger
-                                isProIcon -> palette.pro
-                                else -> palette.primary
-                            },
-                            modifier = Modifier.size(BeamUi.iconMd)
-                        )
+                if (showLeadingIcon) {
+                    Surface(
+                        modifier = Modifier.size(BeamUi.settingsRowIconContainer),
+                        shape = RoundedCornerShape(BeamRadius.md),
+                        color = when {
+                            danger -> palette.dangerCont
+                            isProIcon -> palette.proCont
+                            else -> palette.surfaceVar
+                        }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = when {
+                                    danger -> palette.danger
+                                    isProIcon -> palette.pro
+                                    else -> palette.primary
+                                },
+                                modifier = Modifier.size(BeamUi.iconMd)
+                            )
+                        }
                     }
                 }
                 Column(
@@ -752,7 +955,7 @@ private fun GroupedSettingsRow(
                             style = MaterialTheme.typography.bodyMedium,
                             color = palette.textMuted,
                             maxLines = subtitleMaxLines,
-                            overflow = TextOverflow.Clip
+                            overflow = if (compactRow) TextOverflow.Clip else TextOverflow.Ellipsis
                         )
                     }
                     if (trailing != null && !stackTrailing) {
@@ -767,7 +970,7 @@ private fun GroupedSettingsRow(
                     }
                 }
                 when {
-                    (trailingIcon != null || onClick != null) && !stackTrailing -> Icon(
+                    showChevron && !stackTrailing -> Icon(
                         imageVector = trailingIcon ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
                         tint = palette.textTertiary,
@@ -906,6 +1109,277 @@ private fun DataBackupSettingsRows(
         last = true,
         onClick = onRestoreAutoBackup
     )
+}
+
+@Composable
+private fun BackupStatusCard(
+    backupSettings: BackupSettings,
+    isBackupRunning: Boolean,
+    onBackupNow: () -> Unit
+) {
+    val palette = settingsPalette()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BeamRadius.xl),
+        color = palette.primary.copy(alpha = 0.18f),
+        border = BorderStroke(BeamUi.borderThin, palette.primary.copy(alpha = 0.28f))
+    ) {
+        Column(
+            modifier = Modifier.padding(BeamUi.space20),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
+            ) {
+                Surface(
+                    modifier = Modifier.size(BeamUi.settingsProIconContainer),
+                    shape = RoundedCornerShape(BeamUi.settingsProIconRadius),
+                    color = palette.primary
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Security,
+                            contentDescription = null,
+                            tint = palette.onPrimary,
+                            modifier = Modifier.size(BeamUi.iconLg)
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                ) {
+                    Text(
+                        text = stringResource(R.string.backup_status_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.text,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Clip
+                    )
+                    Text(
+                        text = manualBackupSubtitle(backupSettings),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 4,
+                        overflow = TextOverflow.Clip
+                    )
+                }
+            }
+            SettingsSmallAction(
+                label = if (isBackupRunning) {
+                    stringResource(R.string.backup_running)
+                } else {
+                    stringResource(R.string.backup_now_action)
+                },
+                onClick = {
+                    if (!isBackupRunning) onBackupNow()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun BackupToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onClick: () -> Unit
+) {
+    val palette = settingsPalette()
+    BackupPlainRow(
+        title = title,
+        subtitle = subtitle,
+        trailing = {
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = palette.onPrimary,
+                    checkedTrackColor = palette.primary,
+                    uncheckedThumbColor = palette.textMuted,
+                    uncheckedTrackColor = palette.surfaceVar,
+                    uncheckedBorderColor = palette.borderSoft
+                )
+            )
+        },
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun BackupFolderRow(
+    title: String,
+    subtitle: String,
+    actionLabel: String,
+    last: Boolean,
+    onClick: () -> Unit
+) {
+    val palette = settingsPalette()
+    BackupPlainRow(
+        title = title,
+        subtitle = subtitle,
+        trailing = {
+            Text(
+                text = actionLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.primary,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        last = last,
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun BackupPlainRow(
+    title: String,
+    subtitle: String,
+    trailing: @Composable () -> Unit,
+    last: Boolean = false,
+    onClick: () -> Unit
+) {
+    val palette = settingsPalette()
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val adaptivePolicy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            fontScale = LocalDensity.current.fontScale
+        )
+        val compactRow = maxWidth < 420.dp
+        val stackTrailing = adaptivePolicy.useLargeTextRows || compactRow
+        Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = if (stackTrailing) BeamUi.largeTextRowMinHeight else BeamUi.settingsRowMinHeight)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = title,
+                        onClick = onClick
+                    )
+                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.settingsRowVerticalPadding),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = if (stackTrailing) Alignment.Top else Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = palette.text,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = if (stackTrailing) 3 else 2,
+                            overflow = TextOverflow.Clip
+                        )
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textMuted,
+                            maxLines = when {
+                                adaptivePolicy.isExtremeFontScale -> 5
+                                adaptivePolicy.isVeryLargeFontScale || compactRow -> 4
+                                else -> 3
+                            },
+                            overflow = TextOverflow.Clip
+                        )
+                    }
+                    if (!stackTrailing) {
+                        trailing()
+                    }
+                }
+                if (stackTrailing) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        trailing()
+                    }
+                }
+            }
+            if (!last) {
+                HorizontalDivider(color = palette.borderSoft)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupSafetyNote() {
+    val palette = settingsPalette()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Info,
+            contentDescription = null,
+            tint = palette.textTertiary,
+            modifier = Modifier.size(BeamUi.iconSm)
+        )
+        Text(
+            text = stringResource(R.string.backup_android_folder_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = palette.textTertiary,
+            maxLines = 4,
+            overflow = TextOverflow.Clip
+        )
+    }
+}
+
+@Composable
+private fun SignatureTrustCard() {
+    val palette = settingsPalette()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BeamRadius.lg),
+        color = palette.surface,
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
+    ) {
+        Row(
+            modifier = Modifier.padding(BeamUi.space16),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Security,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
+                Text(
+                    text = stringResource(R.string.settings_signature_private_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = palette.text,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.signature_local_private_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textSub,
+                    maxLines = 4,
+                    overflow = TextOverflow.Clip
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -1123,10 +1597,11 @@ private fun manualBackupSubtitle(settings: BackupSettings): String =
 
 @Composable
 private fun backupChangeFolderLabel(settings: BackupSettings): String =
-    if (settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST) {
-        stringResource(R.string.backup_choose_folder_again)
-    } else {
-        stringResource(R.string.backup_change_folder)
+    when {
+        settings.treeUri == null -> stringResource(R.string.backup_choose_folder_action)
+        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST ->
+            stringResource(R.string.backup_choose_folder_again)
+        else -> stringResource(R.string.backup_change_folder)
     }
 
 @Composable

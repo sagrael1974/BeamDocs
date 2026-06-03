@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-02
+Last updated: 2026-06-03
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -180,7 +180,22 @@ Document Detail:
 Settings:
 - Grouped-card direction from v3.
 - Free users see a Pro upgrade card; Pro users do not.
-- Sections cover appearance, signature, privacy/transparency and about.
+- Main Settings is a compact grouped menu. Sections cover appearance,
+  documents, privacy/security and about. Document-specific settings open
+  separate screens instead of embedding all controls in the main menu.
+- Data & Backup lives under `settings/backup` with its own top bar/back
+  navigation. It owns the SAF folder launcher, restore folder launcher, manual
+  backup, auto-backup toggle, folder change, restore preview sheet and restore
+  run UI while preserving the backup/restore domain behavior below.
+- Signature settings live under `settings/signature` with its own top bar/back
+  navigation. It owns no-signature and saved-signature states, preview, add/
+  replace/delete actions, scan/photo source sheet and delete confirmation. Free
+  users hit the PDF-signature paywall before add/replace; Pro users can manage
+  the saved signature locally.
+- Settings redesign slice QA passed on Rafael's device for the reported PL/DE
+  200% backup text, saved-signature preview contrast, and signature locale
+  fallback issues. Keep future touched Settings copy/layout resilient for
+  150%/200% font scale and long PL/DE labels.
 - Data & Backup now supports a V1 manual full backup to a user-selected SAF
   folder. Backup writes restore-ready snapshots under
   `BeamDocs/Manual/<backupSessionId>/`, copies committed non-pending PDFs only,
@@ -244,6 +259,9 @@ Signatures:
 - Pro feature.
 - If no saved signature, first-time flow should guide scan/gallery selection.
 - Do not use finger drawing as the signature creation model.
+- Saved signature management is available from Settings -> Signature. The saved
+  signature preview uses a light paper-like background so dark scanned ink
+  remains visible in dark theme.
 - After saving signed copy, communicate that original stays unchanged and offer
   Open/Share where appropriate.
 - The sign editor keeps scrollable content separate from bottom actions so

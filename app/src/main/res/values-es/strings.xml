@@ -408,7 +408,14 @@
     <string name="add_document_title">Añadir documento</string>
     <string name="settings_my_signature">Mi firma</string>
     <string name="settings_my_signature_desc">Firma local para PDFs.</string>
+    <string name="settings_documents_section">Documentos</string>
+    <string name="settings_privacy_security_section">Privacidad y seguridad</string>
+    <string name="settings_document_protection">Protección de documentos</string>
+    <string name="settings_data_backup_desc">Copias de seguridad y recuperación de datos</string>
+    <string name="settings_signature_section_title">Firma guardada</string>
+    <string name="settings_signature_private_title">Local y privada</string>
     <string name="settings_signature_saved_local">Firma guardada</string>
+    <string name="signature_local_private_note">BeamDocs guarda la firma localmente y crea una nueva copia firmada.</string>
     <string name="premium_status_saved_locally">Guardada localmente en este dispositivo</string>
     <string name="settings_delete_signature">Eliminar firma</string>
     <string name="settings_replace_signature">Reemplazar</string>
@@ -435,6 +442,10 @@
     <string name="backup_now">Copia manual</string>
     <string name="backup_now_action">Copiar ahora</string>
     <string name="backup_running">Copiando</string>
+    <string name="backup_status_title">Copia actual</string>
+    <string name="backup_auto_enable_title">Activar copia automática</string>
+    <string name="backup_folder_title">Carpeta de copia</string>
+    <string name="backup_android_folder_note">Android puede bloquear escrituras en carpetas de Google Drive. Elige una carpeta local para copias más seguras.</string>
     <string name="backup_manual_choose_folder_desc">Elige una carpeta y haz una copia.</string>
     <string name="backup_manual_access_lost_desc">Se perdió el acceso a %1$s. Elige la carpeta de nuevo.</string>
     <string name="backup_manual_folder_desc">Carpeta: %1$s. Última: %2$s</string>
@@ -442,7 +453,7 @@
     <string name="backup_auto_disabled_folder_desc">Desactivada. Carpeta: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Activada. Carpeta: %1$s.</string>
     <string name="backup_auto_title">Copia automática</string>
-    <string name="backup_auto_choose_folder_first">Elige una carpeta de copia antes de activar las copias automáticas.</string>
+    <string name="backup_auto_choose_folder_first">Elige una carpeta para copias automáticas.</string>
     <string name="backup_auto_disabled_desc">Desactivada. Los PDF nuevos no se copian automáticamente.</string>
     <string name="backup_auto_enabled_desc">Activada. Los escaneos, importaciones y copias firmadas nuevas se copian automáticamente.</string>
     <string name="backup_auto_incomplete_desc">Activada, pero ejecuta la primera copia completa para proteger los documentos existentes.</string>

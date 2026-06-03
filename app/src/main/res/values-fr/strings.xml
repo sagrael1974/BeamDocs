@@ -408,7 +408,14 @@
     <string name="add_document_title">Ajouter un document</string>
     <string name="settings_my_signature">Ma signature</string>
     <string name="settings_my_signature_desc">Signature locale pour PDF.</string>
+    <string name="settings_documents_section">Documents</string>
+    <string name="settings_privacy_security_section">Confidentialité et sécurité</string>
+    <string name="settings_document_protection">Protection des documents</string>
+    <string name="settings_data_backup_desc">Sauvegardes et récupération des données</string>
+    <string name="settings_signature_section_title">Signature enregistrée</string>
+    <string name="settings_signature_private_title">Local et privé</string>
     <string name="settings_signature_saved_local">Signature enregistrée</string>
+    <string name="signature_local_private_note">BeamDocs conserve la signature localement et crée une nouvelle copie signée.</string>
     <string name="premium_status_saved_locally">Enregistrée localement sur cet appareil</string>
     <string name="settings_delete_signature">Supprimer la signature</string>
     <string name="settings_replace_signature">Remplacer</string>
@@ -428,6 +435,10 @@
     <string name="backup_now">Sauvegarde manuelle</string>
     <string name="backup_now_action">Sauvegarder</string>
     <string name="backup_running">Sauvegarde</string>
+    <string name="backup_status_title">Sauvegarde actuelle</string>
+    <string name="backup_auto_enable_title">Activer la sauvegarde auto</string>
+    <string name="backup_folder_title">Dossier de sauvegarde</string>
+    <string name="backup_android_folder_note">Android peut bloquer l’écriture dans les dossiers Google Drive. Choisissez un dossier local pour des sauvegardes plus fiables.</string>
     <string name="backup_folder_display_fallback">Dossier sélectionné</string>
     <string name="backup_change_folder">Changer de dossier</string>
     <string name="backup_choose_folder_again">Choisir à nouveau</string>
@@ -442,7 +453,7 @@
     <string name="backup_auto_disabled_folder_desc">Désactivée. Dossier : %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Activée. Dossier : %1$s.</string>
     <string name="backup_auto_title">Sauvegarde automatique</string>
-    <string name="backup_auto_choose_folder_first">Choisissez un dossier de sauvegarde avant d\'activer les copies automatiques.</string>
+    <string name="backup_auto_choose_folder_first">Choisissez un dossier pour les copies auto.</string>
     <string name="backup_auto_disabled_desc">Désactivée. Les nouveaux PDF ne sont pas copiés automatiquement.</string>
     <string name="backup_auto_enabled_desc">Activée. Les nouveaux scans, imports et copies signées sont copiés automatiquement.</string>
     <string name="backup_auto_incomplete_desc">Activée, mais lancez la première sauvegarde complète pour protéger les documents existants.</string>

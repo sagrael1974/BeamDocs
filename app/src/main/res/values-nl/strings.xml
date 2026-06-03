@@ -408,7 +408,14 @@
     <string name="add_document_title">Document toevoegen</string>
     <string name="settings_my_signature">Mijn handtekening</string>
     <string name="settings_my_signature_desc">Lokale handtekening voor PDF\'s.</string>
+    <string name="settings_documents_section">Documenten</string>
+    <string name="settings_privacy_security_section">Privacy en beveiliging</string>
+    <string name="settings_document_protection">Documentbescherming</string>
+    <string name="settings_data_backup_desc">Back-ups en gegevensherstel</string>
+    <string name="settings_signature_section_title">Opgeslagen handtekening</string>
+    <string name="settings_signature_private_title">Lokaal en privé</string>
     <string name="settings_signature_saved_local">Handtekening opgeslagen</string>
+    <string name="signature_local_private_note">BeamDocs bewaart de handtekening lokaal en maakt een nieuwe ondertekende kopie.</string>
     <string name="premium_status_saved_locally">Lokaal opgeslagen op dit apparaat</string>
     <string name="settings_delete_signature">Handtekening verwijderen</string>
     <string name="settings_replace_signature">Vervangen</string>
@@ -428,6 +435,10 @@
     <string name="backup_now">Handmatige back-up</string>
     <string name="backup_now_action">Back-up maken</string>
     <string name="backup_running">Back-up loopt</string>
+    <string name="backup_status_title">Actuele back-up</string>
+    <string name="backup_auto_enable_title">Auto-back-up inschakelen</string>
+    <string name="backup_folder_title">Back-upmap</string>
+    <string name="backup_android_folder_note">Android kan schrijven in Google Drive-mappen blokkeren. Kies een lokale map voor betrouwbaardere back-ups.</string>
     <string name="backup_folder_display_fallback">Geselecteerde map</string>
     <string name="backup_change_folder">Map wijzigen</string>
     <string name="backup_choose_folder_again">Opnieuw kiezen</string>
@@ -442,7 +453,7 @@
     <string name="backup_auto_disabled_folder_desc">Uit. Map: %1$s.</string>
     <string name="backup_auto_enabled_folder_desc">Aan. Map: %1$s.</string>
     <string name="backup_auto_title">Automatische back-up</string>
-    <string name="backup_auto_choose_folder_first">Kies een back-upmap voordat je automatische kopieën inschakelt.</string>
+    <string name="backup_auto_choose_folder_first">Kies een map voor automatische kopieën.</string>
     <string name="backup_auto_disabled_desc">Uit. Nieuwe PDF\'s worden niet automatisch gekopieerd.</string>
     <string name="backup_auto_enabled_desc">Aan. Nieuwe scans, imports en ondertekende kopieën worden automatisch gekopieerd.</string>
     <string name="backup_auto_incomplete_desc">Aan, maar voer de eerste volledige back-up uit om bestaande documenten te beschermen.</string>
