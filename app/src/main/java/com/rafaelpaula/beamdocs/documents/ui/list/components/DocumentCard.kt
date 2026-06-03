@@ -121,7 +121,7 @@ internal fun DocumentCard(
                     .fillMaxWidth()
                     .padding(end = if (isSelectionMode) 0.dp else BeamUi.minTouchTarget)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.Top) {
                     Box(contentAlignment = Alignment.BottomEnd) {
                         BeamThumbnail(
                             thumbnailUri = document.thumbnailUri,
@@ -186,14 +186,14 @@ internal fun DocumentCard(
                             overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
+                        DocumentCardStatusRow(
+                            document = document,
+                            isPro = isPro,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
-
-                DocumentCardStatusRow(
-                    document = document,
-                    isPro = isPro,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
             if (!isSelectionMode) {
                 var showMenu by remember { mutableStateOf(false) }

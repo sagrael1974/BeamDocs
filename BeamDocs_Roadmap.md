@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-06-02
+Last updated: 2026-06-03
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -1316,6 +1316,12 @@ Performance:
 - OCR retry/queue polish
 - thumbnail/cache rebuild jobs
 - memory profiling for large PDFs
+
+UI architecture/design debt:
+- Consider extracting a shared document row/card metadata component for the
+  thumbnail + title + date/page metadata + status/folder chips layout. Today
+  `DocumentCard` and `HomeDocumentRow` are separate implementations, so visual
+  fixes for document chips and large-font behavior must be applied twice.
 
 Commercial polish:
 - onboarding

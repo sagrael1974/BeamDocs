@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -59,30 +58,33 @@ internal fun DocumentsHeaderToolbar(
 ) {
     var showViewSheet by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
+    val visibleDocumentCountLabel = pluralStringResource(
+        R.plurals.folder_document_count,
+        selectedDocumentCount,
+        selectedDocumentCount
+    )
+    val documentCountLabel = if (selectedDocumentCount == counts.all) {
+        visibleDocumentCountLabel
+    } else {
+        "$visibleDocumentCountLabel / ${
+            pluralStringResource(
+                R.plurals.folder_document_count,
+                counts.all,
+                counts.all
+            )
+        }"
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-            Text(
-                text = stringResource(R.string.documents_header),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "${pluralStringResource(R.plurals.folder_document_count, selectedDocumentCount, selectedDocumentCount)} / ${
-                    pluralStringResource(
-                        R.plurals.folder_document_count,
-                        counts.all,
-                        counts.all
-                    )
-                }",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Text(
+            text = documentCountLabel,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),

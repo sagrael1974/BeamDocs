@@ -154,14 +154,13 @@ internal fun HomeDocumentRow(
                         maxLines = if (policy.useLargeTextRows) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    DocumentInfoPills(
+                        organizationLabel = document.folderName ?: stringResource(R.string.unfiled_documents),
+                        ocrStatusText = ocrStatusText,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
-            Spacer(Modifier.height(BeamUi.space8))
-            DocumentInfoPills(
-                organizationLabel = document.folderName ?: stringResource(R.string.unfiled_documents),
-                ocrStatusText = ocrStatusText,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
         if (!isSelectionMode) {
             HomeDocumentMenu(
