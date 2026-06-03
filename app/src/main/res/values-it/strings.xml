@@ -52,6 +52,7 @@
 
     <!-- Actions -->
     <string name="cancel">Annulla</string>
+    <string name="close">Chiudi</string>
     <string name="ocr_status_failed">OCR fallito</string>
     <string name="ocr_status_failed_short">OCR fallito</string>
     <string name="ocr_status_running">OCR in corso</string>
@@ -416,7 +417,7 @@
     <string name="settings_delete_signature_confirm_body">Puoi aggiungerla di nuovo in seguito.</string>
     <string name="settings_data_backup">Dati e backup</string>
     <string name="backup_warning_title">Mantieni un backup in una cartella</string>
-    <string name="backup_warning_desc">I documenti salvati solo in BeamDocs possono essere rimossi se disinstalli l\'app.</string>
+    <string name="backup_warning_desc">Scegli una cartella locale o una sottocartella. Android può bloccare le cartelle Google Drive in questo selettore.</string>
     <string name="backup_choose_folder">Cartella di backup</string>
     <string name="backup_choose_folder_action">Scegli</string>
     <string name="backup_folder_selected">Cartella di backup salvata. Esegui ora il primo backup.</string>
@@ -427,6 +428,19 @@
     <string name="backup_now">Backup manuale</string>
     <string name="backup_now_action">Esegui backup</string>
     <string name="backup_running">Backup in corso</string>
+    <string name="backup_folder_display_fallback">Cartella selezionata</string>
+    <string name="backup_change_folder">Cambia cartella</string>
+    <string name="backup_choose_folder_again">Scegli di nuovo</string>
+    <string name="backup_change_folder_failed">Impossibile cambiare la cartella di backup.</string>
+    <string name="backup_folder_changed">Cartella di backup cambiata.</string>
+    <string name="backup_folder_saved_backup_started">Cartella salvata. Backup avviato.</string>
+    <string name="backup_folder_saved_auto_enabled">Cartella salvata. Backup automatico attivato.</string>
+    <string name="backup_manual_choose_folder_desc">Scegli una cartella ed esegui il backup.</string>
+    <string name="backup_manual_access_lost_desc">Accesso a %1$s perso. Scegli di nuovo la cartella.</string>
+    <string name="backup_manual_folder_desc">Cartella: %1$s. Ultimo: %2$s</string>
+    <string name="backup_auto_access_lost_desc">Accesso perso. Scegli di nuovo la cartella per attivare.</string>
+    <string name="backup_auto_disabled_folder_desc">Disattivato. Cartella: %1$s.</string>
+    <string name="backup_auto_enabled_folder_desc">Attivato. Cartella: %1$s.</string>
     <string name="backup_auto_title">Backup automatico</string>
     <string name="backup_auto_choose_folder_first">Scegli una cartella di backup prima di attivare le copie automatiche.</string>
     <string name="backup_auto_disabled_desc">Disattivato. I nuovi PDF non vengono copiati automaticamente.</string>
@@ -438,6 +452,24 @@
     <string name="backup_last_completed">Completato: %1$d PDF copiati</string>
     <string name="backup_last_completed_with_issues">Completato con problemi: %1$d copiati, %2$d saltati, %3$d non riusciti</string>
     <string name="backup_last_failed">Non riuscito</string>
+    <string name="restore_auto_title">Ripristina da backup</string>
+    <string name="restore_auto_desc">Ripristina i PDF da un backup manuale o automatico come nuove copie.</string>
+    <string name="restore_auto_choose_folder">Ripristina</string>
+    <string name="restore_auto_preview_title">Anteprima backup</string>
+    <string name="restore_auto_preview_loading">Controllo dei manifest del backup…</string>
+    <string name="restore_auto_copy_notice">Il ripristino crea nuove copie e non modifica la libreria attuale.</string>
+    <string name="restore_auto_source">Origine: %1$s</string>
+    <string name="restore_auto_preview_counts">%1$d PDF ripristinabili, %2$d saltati o mancanti</string>
+    <string name="restore_auto_updated_at">Manifest aggiornato: %1$s</string>
+    <string name="restore_auto_folders">Cartelle: %1$s</string>
+    <string name="restore_auto_run">Ripristina copie</string>
+    <string name="restore_auto_running">Ripristino</string>
+    <string name="restore_auto_finished">Ripristino completato.</string>
+    <string name="restore_auto_finished_with_issues">Ripristino completato con alcuni PDF saltati o non riusciti.</string>
+    <string name="restore_auto_failed">Ripristino non riuscito. Controlla l’accesso alla cartella e riprova.</string>
+    <string name="restore_auto_no_manifest">Nessun manifest di backup trovato. Scegli la cartella principale, una sessione Manual o una cartella mensile Auto, non solo una cartella con PDF.</string>
+    <string name="restore_auto_refresh_required">Il manifest è cambiato. Aggiorna l’anteprima prima del ripristino.</string>
+    <string name="restore_auto_result_summary">Ripristinati %1$d, saltati %2$d, non riusciti %3$d</string>
     <string name="signing_trust_original_stays">L\'originale rimane invariato. BeamDocs creerà una copia firmata.</string>
     <string name="scan_paper_document">Scansiona documento</string>
     <string name="scan_paper_document_hint">Acquisisci un documento e salvalo come PDF locale.</string>

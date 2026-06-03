@@ -3,8 +3,15 @@ package com.rafaelpaula.beamdocs.settings.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.backup.data.AutoRestoreErrorType
+import com.rafaelpaula.beamdocs.backup.data.AutoRestorePreview
+import com.rafaelpaula.beamdocs.backup.data.AutoRestoreResult
+import com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.data.BackupErrorType
 import com.rafaelpaula.beamdocs.backup.data.BackupResult
+import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
+import com.rafaelpaula.beamdocs.backup.domain.PreviewAutoRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.domain.RunAutoRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.domain.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
@@ -33,12 +40,17 @@ class SettingsViewModel @Inject constructor(
     private val purchaseManager: PurchaseManager,
     private val signatureRepository: SignatureRepository,
     private val runManualBackup: RunManualBackupUseCase,
+    private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
+    private val previewAutoRestoreUseCase: PreviewAutoRestoreUseCase,
+    private val runAutoRestoreUseCase: RunAutoRestoreUseCase,
     private val externalPdfBackupWriter: ExternalPdfBackupWriter
 ) : ViewModel() {
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
     private val _isBackupRunning = MutableStateFlow(false)
     val isBackupRunning = _isBackupRunning.asStateFlow()
+    private val _autoRestoreState = MutableStateFlow(AutoRestoreUiState())
+    val autoRestoreState = _autoRestoreState.asStateFlow()
 
     val themeMode: StateFlow<ThemeMode> = repository.themeModeFlow
         .stateIn(
@@ -130,15 +142,87 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun onBackupFolderSelected(uri: Uri, flags: Int) {
+    fun onBackupFolderSelected(
+        uri: Uri,
+        flags: Int,
+        folderDisplayName: String?,
+        intent: BackupFolderSelectionIntent
+    ) {
         viewModelScope.launch {
-            repository.saveBackupFolder(uri, flags)
+            val saveSucceeded = runCatching {
+                repository.saveBackupFolder(
+                    uri = uri,
+                    persistableFlags = flags,
+                    folderDisplayName = folderDisplayName,
+                    releasePreviousPermission = intent == BackupFolderSelectionIntent.ChangeFolder
+                )
+            }.isSuccess
+            if (!saveSucceeded) {
+                _events.send(
+                    SettingsEvent.ShowError(
+                        if (intent == BackupFolderSelectionIntent.ChangeFolder) {
+                            R.string.backup_change_folder_failed
+                        } else {
+                            R.string.backup_failed
+                        }
+                    )
+                )
+                return@launch
+            }
+            when (intent) {
+                BackupFolderSelectionIntent.ManualBackup -> {
+                    startManualBackup(uri, R.string.backup_folder_saved_backup_started)
+                }
+                BackupFolderSelectionIntent.AutoBackupEnable -> {
+                    repository.setAutoBackupEnabled(true)
+                    enqueueAutoBackupCatchUp()
+                    _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_saved_auto_enabled))
+                }
+                BackupFolderSelectionIntent.ChangeFolder -> {
+                    _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_changed))
+                }
+                BackupFolderSelectionIntent.Neutral -> {
+                    _events.send(SettingsEvent.ShowMessage(R.string.backup_folder_selected))
+                }
+            }
         }
     }
 
-    fun setAutoBackupEnabled(enabled: Boolean) {
+    fun requestChangeBackupFolder() {
+        viewModelScope.launch {
+            _events.send(SettingsEvent.OpenBackupFolderPicker(BackupFolderSelectionIntent.ChangeFolder))
+        }
+    }
+
+    fun requestManualBackup() {
+        when (val action = BackupFolderSelectionPolicy.manualBackupAction(backupSettings.value)) {
+            is BackupFolderAction.OpenPicker -> viewModelScope.launch {
+                _events.send(SettingsEvent.OpenBackupFolderPicker(action.intent))
+            }
+            BackupFolderAction.RunManualBackup -> runBackupNow()
+            is BackupFolderAction.SetAutoBackup -> Unit
+        }
+    }
+
+    fun requestAutoBackupToggle(enabled: Boolean) {
+        when (val action = BackupFolderSelectionPolicy.autoBackupToggleAction(backupSettings.value, enabled)) {
+            is BackupFolderAction.OpenPicker -> viewModelScope.launch {
+                _events.send(SettingsEvent.OpenBackupFolderPicker(action.intent))
+            }
+            is BackupFolderAction.SetAutoBackup -> setAutoBackupEnabled(action.enabled)
+            BackupFolderAction.RunManualBackup -> Unit
+        }
+    }
+
+    private fun setAutoBackupEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setAutoBackupEnabled(enabled)
+            if (enabled &&
+                backupSettings.value.treeUri != null &&
+                backupSettings.value.folderAccessState == BackupFolderAccessState.AVAILABLE
+            ) {
+                enqueueAutoBackupCatchUp()
+            }
         }
     }
 
@@ -164,9 +248,17 @@ class SettingsViewModel @Inject constructor(
         }
         if (_isBackupRunning.value) return
 
+        startManualBackup(Uri.parse(uriString))
+    }
+
+    private fun startManualBackup(treeUri: Uri, startedMessageRes: Int? = null) {
+        if (_isBackupRunning.value) return
         viewModelScope.launch {
             _isBackupRunning.value = true
-            val result = runCatching { runManualBackup(Uri.parse(uriString)) }
+            if (startedMessageRes != null) {
+                _events.send(SettingsEvent.ShowMessage(startedMessageRes))
+            }
+            val result = runCatching { runManualBackup(treeUri) }
                 .getOrElse { BackupResult(0, 0, 0, BackupErrorType.IO_FAILURE) }
             val outcome = when {
                 result.errorType != null && result.exported == 0 -> BackupLastOutcomeState.FAILED
@@ -196,9 +288,95 @@ class SettingsViewModel @Inject constructor(
             )
         }
     }
+
+    fun previewAutoRestore(uri: Uri, flags: Int, folderDisplayName: String? = null) {
+        viewModelScope.launch {
+            _autoRestoreState.value = AutoRestoreUiState(isLoading = true)
+            val previews = runCatching { previewAutoRestoreUseCase(uri) }.getOrDefault(emptyList())
+            if (previews.isNotEmpty() && flags != 0) {
+                runCatching {
+                    repository.saveBackupFolder(
+                        uri = uri,
+                        persistableFlags = flags,
+                        folderDisplayName = folderDisplayName,
+                        releasePreviousPermission = false
+                    )
+                }
+            }
+            _autoRestoreState.value = AutoRestoreUiState(
+                isLoading = false,
+                previews = previews,
+                selectedRef = previews.firstOrNull()?.selectedRef
+            )
+            if (previews.isEmpty()) {
+                _events.send(SettingsEvent.ShowError(R.string.restore_auto_no_manifest))
+            }
+        }
+    }
+
+    fun previewAutoRestoreFromBackupFolder() {
+        val settings = backupSettings.value
+        val uriString = settings.treeUri
+        if (uriString.isNullOrBlank()) {
+            viewModelScope.launch {
+                _events.send(SettingsEvent.ShowError(R.string.backup_choose_folder_first))
+            }
+            return
+        }
+        if (settings.folderAccessState != BackupFolderAccessState.AVAILABLE) {
+            viewModelScope.launch {
+                _events.send(SettingsEvent.ShowError(R.string.backup_folder_access_lost))
+            }
+            return
+        }
+        previewAutoRestore(Uri.parse(uriString), 0)
+    }
+
+    fun selectAutoRestorePreview(ref: AutoRestoreSelectedRef) {
+        _autoRestoreState.value = _autoRestoreState.value.copy(selectedRef = ref)
+    }
+
+    fun dismissAutoRestorePreview() {
+        _autoRestoreState.value = AutoRestoreUiState()
+    }
+
+    fun runAutoRestore() {
+        val selected = autoRestoreState.value.selectedRef ?: return
+        if (autoRestoreState.value.isRunning) return
+        viewModelScope.launch {
+            _autoRestoreState.value = _autoRestoreState.value.copy(isRunning = true)
+            val result = runCatching { runAutoRestoreUseCase(selected) }
+                .getOrElse { AutoRestoreResult(0, selected.entries.size, 0, AutoRestoreErrorType.IO_FAILURE) }
+            _autoRestoreState.value = _autoRestoreState.value.copy(isRunning = false, lastResult = result)
+            _events.send(
+                SettingsEvent.ShowMessage(
+                    when (result.errorType) {
+                        AutoRestoreErrorType.MANIFEST_CHANGED -> R.string.restore_auto_refresh_required
+                        AutoRestoreErrorType.NO_MANIFEST -> R.string.restore_auto_no_manifest
+                        AutoRestoreErrorType.ACCESS_LOST -> R.string.backup_folder_access_lost
+                        AutoRestoreErrorType.IO_FAILURE -> R.string.restore_auto_failed
+                        null -> if (result.hasIssues) {
+                            R.string.restore_auto_finished_with_issues
+                        } else {
+                            R.string.restore_auto_finished
+                        }
+                    }
+                )
+            )
+        }
+    }
 }
+
+data class AutoRestoreUiState(
+    val isLoading: Boolean = false,
+    val isRunning: Boolean = false,
+    val previews: List<AutoRestorePreview> = emptyList(),
+    val selectedRef: AutoRestoreSelectedRef? = null,
+    val lastResult: AutoRestoreResult? = null
+)
 
 sealed interface SettingsEvent {
     data class ShowError(val messageRes: Int) : SettingsEvent
     data class ShowMessage(val messageRes: Int) : SettingsEvent
+    data class OpenBackupFolderPicker(val intent: BackupFolderSelectionIntent) : SettingsEvent
 }

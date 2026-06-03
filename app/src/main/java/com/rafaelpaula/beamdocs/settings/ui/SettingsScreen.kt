@@ -1,8 +1,10 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Policy
@@ -70,6 +73,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceVariantDark
 import com.rafaelpaula.beamdocs.core.ui.theme.Teal400
 import com.rafaelpaula.beamdocs.core.ui.theme.Teal600
 import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun SettingsRoute(
@@ -85,14 +90,17 @@ fun SettingsRoute(
     val savedSignature by viewModel.savedSignature.collectAsStateWithLifecycle()
     val backupSettings by viewModel.backupSettings.collectAsStateWithLifecycle()
     val isBackupRunning by viewModel.isBackupRunning.collectAsStateWithLifecycle()
+    val autoRestoreState by viewModel.autoRestoreState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var pendingBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is SettingsEvent.ShowError -> snackbarHostState.showSnackbar(context.getString(event.messageRes))
                 is SettingsEvent.ShowMessage -> snackbarHostState.showSnackbar(context.getString(event.messageRes))
+                is SettingsEvent.OpenBackupFolderPicker -> pendingBackupFolderIntent = event.intent
             }
         }
     }
@@ -105,6 +113,7 @@ fun SettingsRoute(
         savedSignature = savedSignature,
         backupSettings = backupSettings,
         isBackupRunning = isBackupRunning,
+        autoRestoreState = autoRestoreState,
         snackbarHostState = snackbarHostState,
         onThemeChanged = viewModel::setThemeMode,
         onLanguageChanged = viewModel::setLanguage,
@@ -114,9 +123,17 @@ fun SettingsRoute(
         onSignatureFromImage = viewModel::saveSignatureFromImage,
         onSignatureFromPdf = viewModel::saveSignatureFromPdf,
         onBackupFolderSelected = viewModel::onBackupFolderSelected,
-        onAutoBackupChanged = viewModel::setAutoBackupEnabled,
+        pendingBackupFolderIntent = pendingBackupFolderIntent,
+        onBackupFolderPickerConsumed = { pendingBackupFolderIntent = null },
+        onAutoBackupToggleRequested = viewModel::requestAutoBackupToggle,
         onRefreshBackupFolderAccess = viewModel::refreshBackupFolderAccess,
-        onBackupNow = viewModel::runBackupNow,
+        onBackupNow = viewModel::requestManualBackup,
+        onChangeBackupFolder = viewModel::requestChangeBackupFolder,
+        onAutoRestoreFromBackupFolder = viewModel::previewAutoRestoreFromBackupFolder,
+        onAutoRestoreFolderSelected = viewModel::previewAutoRestore,
+        onAutoRestorePreviewSelected = viewModel::selectAutoRestorePreview,
+        onDismissAutoRestore = viewModel::dismissAutoRestorePreview,
+        onRunAutoRestore = viewModel::runAutoRestore,
         onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
         onSignaturePaywallClick = { onNavigateToPaywall(PaywallSource.PDF_SIGNATURE) },
         onPrivacyClick = onNavigateToPrivacy,
@@ -140,6 +157,7 @@ fun SettingsScreen(
     savedSignature: SignatureItem?,
     backupSettings: BackupSettings,
     isBackupRunning: Boolean,
+    autoRestoreState: AutoRestoreUiState,
     snackbarHostState: SnackbarHostState,
     onThemeChanged: (ThemeMode) -> Unit,
     onLanguageChanged: (String) -> Unit,
@@ -151,10 +169,18 @@ fun SettingsScreen(
     onDeleteSignature: () -> Unit,
     onSignatureFromImage: (Uri) -> Unit,
     onSignatureFromPdf: (Uri) -> Unit,
-    onBackupFolderSelected: (Uri, Int) -> Unit,
-    onAutoBackupChanged: (Boolean) -> Unit,
+    onBackupFolderSelected: (Uri, Int, String?, BackupFolderSelectionIntent) -> Unit,
+    pendingBackupFolderIntent: BackupFolderSelectionIntent?,
+    onBackupFolderPickerConsumed: () -> Unit,
+    onAutoBackupToggleRequested: (Boolean) -> Unit,
     onRefreshBackupFolderAccess: () -> Unit,
     onBackupNow: () -> Unit,
+    onChangeBackupFolder: () -> Unit,
+    onAutoRestoreFromBackupFolder: () -> Unit,
+    onAutoRestoreFolderSelected: (Uri, Int, String?) -> Unit,
+    onAutoRestorePreviewSelected: (com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef) -> Unit,
+    onDismissAutoRestore: () -> Unit,
+    onRunAutoRestore: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -163,6 +189,7 @@ fun SettingsScreen(
     var showSignatureSourceSheet by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var versionTapCount by remember { mutableIntStateOf(0) }
+    var activeBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
     val scannerClient = remember { ScannerClient() }
@@ -182,6 +209,8 @@ fun SettingsScreen(
     val backupFolderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        val selectionIntent = activeBackupFolderIntent ?: BackupFolderSelectionIntent.Neutral
+        activeBackupFolderIntent = null
         val uri = result.data?.data ?: return@rememberLauncherForActivityResult
         val resultFlags = result.data?.flags ?: 0
         val persistableFlags = resultFlags and (
@@ -196,15 +225,48 @@ fun SettingsScreen(
             context.contentResolver.takePersistableUriPermission(uri, safeFlags)
         }.isSuccess
         if (permissionPersisted) {
-            onBackupFolderSelected(uri, safeFlags)
-            coroutineScope.launch {
-                snackbarHostState.showSnackbar(context.getString(R.string.backup_folder_selected))
-            }
+            onBackupFolderSelected(
+                uri,
+                safeFlags,
+                resolveBackupFolderDisplayName(context, uri),
+                selectionIntent
+            )
         } else {
             coroutineScope.launch {
                 snackbarHostState.showSnackbar(context.getString(R.string.backup_failed))
             }
         }
+    }
+    val restoreFolderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data ?: return@rememberLauncherForActivityResult
+        val resultFlags = result.data?.flags ?: 0
+        val persistableFlags = resultFlags and (
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        )
+        val safeFlags = if (persistableFlags == 0) {
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        } else {
+            persistableFlags
+        }
+        val permissionPersisted = runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, safeFlags)
+        }.isSuccess
+        if (permissionPersisted) {
+            onAutoRestoreFolderSelected(uri, safeFlags, resolveBackupFolderDisplayName(context, uri))
+        } else {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(context.getString(R.string.restore_auto_failed))
+            }
+        }
+    }
+
+    LaunchedEffect(pendingBackupFolderIntent) {
+        val intent = pendingBackupFolderIntent ?: return@LaunchedEffect
+        activeBackupFolderIntent = intent
+        onBackupFolderPickerConsumed()
+        backupFolderLauncher.launch(createBackupFolderPickerIntent())
     }
 
     val palette = settingsPalette()
@@ -312,18 +374,25 @@ fun SettingsScreen(
                         DataBackupSettingsRows(
                             backupSettings = backupSettings,
                             isBackupRunning = isBackupRunning,
-                            onChooseFolder = {
-                                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                                    addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                                    addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
-                                }
-                                backupFolderLauncher.launch(intent)
-                            },
-                            onAutoBackupChanged = onAutoBackupChanged,
+                            onAutoBackupToggleRequested = onAutoBackupToggleRequested,
                             onBackupNow = onBackupNow,
-                            onRefreshAccess = onRefreshBackupFolderAccess
+                            onChangeFolder = onChangeBackupFolder,
+                            onRefreshAccess = onRefreshBackupFolderAccess,
+                            onRestoreAutoBackup = {
+                                if (backupSettings.treeUri != null &&
+                                    backupSettings.folderAccessState == BackupFolderAccessState.AVAILABLE
+                                ) {
+                                    onAutoRestoreFromBackupFolder()
+                                } else {
+                                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                                        addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                                        addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+                                    }
+                                    restoreFolderLauncher.launch(intent)
+                                }
+                            }
                         )
                     }
                 }
@@ -439,6 +508,15 @@ fun SettingsScreen(
                 onDismiss = { showDeleteConfirmation = false }
             )
         }
+
+        if (autoRestoreState.isLoading || autoRestoreState.previews.isNotEmpty()) {
+            AutoRestorePreviewSheet(
+                state = autoRestoreState,
+                onSelected = onAutoRestorePreviewSelected,
+                onRunRestore = onRunAutoRestore,
+                onDismiss = onDismissAutoRestore
+            )
+        }
     }
 }
 @Composable
@@ -518,6 +596,7 @@ private fun SettingsProCard(
                 )
             }
         }
+
     }
 }
 
@@ -756,10 +835,11 @@ private fun SignatureSettingsRow(
 private fun DataBackupSettingsRows(
     backupSettings: BackupSettings,
     isBackupRunning: Boolean,
-    onChooseFolder: () -> Unit,
-    onAutoBackupChanged: (Boolean) -> Unit,
+    onAutoBackupToggleRequested: (Boolean) -> Unit,
     onBackupNow: () -> Unit,
-    onRefreshAccess: () -> Unit
+    onChangeFolder: () -> Unit,
+    onRefreshAccess: () -> Unit,
+    onRestoreAutoBackup: () -> Unit
 ) {
     GroupedSettingsRow(
         icon = Icons.Default.Storage,
@@ -768,58 +848,246 @@ private fun DataBackupSettingsRows(
         onClick = onRefreshAccess
     )
     GroupedSettingsRow(
-        icon = Icons.Default.Storage,
-        title = stringResource(R.string.backup_choose_folder),
-        subtitle = backupFolderStateText(backupSettings.folderAccessState),
-        trailing = {
-            SettingsSmallAction(
-                label = stringResource(R.string.backup_choose_folder_action),
-                onClick = onChooseFolder
-            )
-        },
-        onClick = onChooseFolder
-    )
-    GroupedSettingsRow(
         icon = Icons.Default.Security,
         title = stringResource(R.string.backup_auto_title),
         subtitle = autoBackupSubtitle(backupSettings),
         trailing = {
-            Switch(
-                checked = backupSettings.autoBackupEnabled,
-                enabled = backupSettings.treeUri != null &&
-                    backupSettings.folderAccessState == BackupFolderAccessState.AVAILABLE,
-                onCheckedChange = onAutoBackupChanged
-            )
+            BackupRowActions(
+                showChangeFolder = backupSettings.treeUri != null,
+                changeFolderLabel = backupChangeFolderLabel(backupSettings),
+                onChangeFolder = onChangeFolder
+            ) {
+                Switch(
+                    checked = backupSettings.autoBackupEnabled,
+                    onCheckedChange = onAutoBackupToggleRequested
+                )
+            }
         },
         onClick = {
-            if (backupSettings.treeUri != null &&
-                backupSettings.folderAccessState == BackupFolderAccessState.AVAILABLE
-            ) {
-                onAutoBackupChanged(!backupSettings.autoBackupEnabled)
-            }
+            onAutoBackupToggleRequested(!backupSettings.autoBackupEnabled)
         }
     )
     GroupedSettingsRow(
         icon = Icons.Default.Lock,
         title = stringResource(R.string.backup_now),
-        subtitle = backupLastOutcomeText(backupSettings),
+        subtitle = manualBackupSubtitle(backupSettings),
         trailing = {
-            SettingsSmallAction(
-                label = if (isBackupRunning) {
-                    stringResource(R.string.backup_running)
-                } else {
-                    stringResource(R.string.backup_now_action)
-                },
-                onClick = {
-                    if (!isBackupRunning) onBackupNow()
-                }
-            )
+            BackupRowActions(
+                showChangeFolder = backupSettings.treeUri != null,
+                changeFolderLabel = backupChangeFolderLabel(backupSettings),
+                onChangeFolder = onChangeFolder
+            ) {
+                SettingsSmallAction(
+                    label = if (isBackupRunning) {
+                        stringResource(R.string.backup_running)
+                    } else {
+                        stringResource(R.string.backup_now_action)
+                    },
+                    onClick = {
+                        if (!isBackupRunning) onBackupNow()
+                    }
+                )
+            }
         },
-        last = true,
         onClick = {
             if (!isBackupRunning) onBackupNow()
         }
     )
+    GroupedSettingsRow(
+        icon = Icons.Default.Restore,
+        title = stringResource(R.string.restore_auto_title),
+        subtitle = stringResource(R.string.restore_auto_desc),
+        trailing = {
+            SettingsSmallAction(
+                label = stringResource(R.string.restore_auto_choose_folder),
+                onClick = onRestoreAutoBackup
+            )
+        },
+        last = true,
+        onClick = onRestoreAutoBackup
+    )
+}
+
+@Composable
+private fun BackupRowActions(
+    showChangeFolder: Boolean,
+    changeFolderLabel: String,
+    onChangeFolder: () -> Unit,
+    primary: @Composable () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        horizontalAlignment = Alignment.Start
+    ) {
+        primary()
+        if (showChangeFolder) {
+            SettingsSmallAction(
+                label = changeFolderLabel,
+                onClick = onChangeFolder
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AutoRestorePreviewSheet(
+    state: AutoRestoreUiState,
+    onSelected: (com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef) -> Unit,
+    onRunRestore: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val restoreFinished = state.lastResult != null && !state.isRunning
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = BeamUi.sheetMaxHeight)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Text(
+                text = stringResource(R.string.restore_auto_preview_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            if (state.isLoading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(
+                    text = stringResource(R.string.restore_auto_preview_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.restore_auto_copy_notice),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                state.previews.forEach { preview ->
+                    val selected = preview.selectedRef == state.selectedRef
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(BeamRadius.md),
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                        },
+                        border = BorderStroke(
+                            width = if (selected) BeamUi.borderThin else BeamUi.borderHairline,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                            }
+                        ),
+                        onClick = { onSelected(preview.selectedRef) }
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(BeamUi.space12),
+                            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(selected = selected, onClick = { onSelected(preview.selectedRef) })
+                                Spacer(Modifier.width(BeamUi.space8))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.restore_auto_source,
+                                            preview.selectedRef.sourceLabel
+                                        ),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = preview.selectedRef.manifestIdentity,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stringResource(
+                                    R.string.restore_auto_preview_counts,
+                                    preview.restorableCount,
+                                    preview.skippedCount
+                                ),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.restore_auto_updated_at,
+                                    formatBackupTimestamp(preview.selectedRef.backupUpdatedAt)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (preview.folderNames.isNotEmpty()) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.restore_auto_folders,
+                                        preview.folderNames.joinToString()
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+                state.lastResult?.let { result ->
+                    Text(
+                        text = stringResource(
+                            R.string.restore_auto_result_summary,
+                            result.restored,
+                            result.skipped,
+                            result.failed
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Button(
+                    onClick = {
+                        if (restoreFinished) {
+                            onDismiss()
+                        } else {
+                            onRunRestore()
+                        }
+                    },
+                    enabled = restoreFinished || (state.selectedRef != null && !state.isRunning),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = BeamUi.buttonHeight)
+                ) {
+                    Text(
+                        text = when {
+                            state.isRunning -> stringResource(R.string.restore_auto_running)
+                            restoreFinished -> stringResource(R.string.close)
+                            else -> stringResource(R.string.restore_auto_run)
+                        },
+                        maxLines = 2,
+                        overflow = TextOverflow.Clip,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            Spacer(Modifier.height(BeamUi.space12))
+        }
+    }
 }
 
 @Composable
@@ -827,20 +1095,44 @@ private fun autoBackupSubtitle(settings: BackupSettings): String =
     when {
         settings.treeUri == null -> stringResource(R.string.backup_auto_choose_folder_first)
         settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST ->
-            stringResource(R.string.backup_folder_access_lost)
-        settings.autoBackupEnabled && !settings.initialFullBackupCompleted ->
-            stringResource(R.string.backup_auto_incomplete_desc)
-        settings.autoBackupEnabled -> stringResource(R.string.backup_auto_enabled_desc)
-        else -> stringResource(R.string.backup_auto_disabled_desc)
+            stringResource(R.string.backup_auto_access_lost_desc)
+        settings.autoBackupEnabled -> stringResource(
+            R.string.backup_auto_enabled_folder_desc,
+            backupFolderDisplayName(settings)
+        )
+        else -> stringResource(
+            R.string.backup_auto_disabled_folder_desc,
+            backupFolderDisplayName(settings)
+        )
     }
 
 @Composable
-private fun backupFolderStateText(settings: BackupFolderAccessState): String =
-    when (settings) {
-        BackupFolderAccessState.NOT_SET -> stringResource(R.string.backup_folder_not_set)
-        BackupFolderAccessState.AVAILABLE -> stringResource(R.string.backup_folder_available)
-        BackupFolderAccessState.ACCESS_LOST -> stringResource(R.string.backup_folder_access_lost)
+private fun manualBackupSubtitle(settings: BackupSettings): String =
+    when {
+        settings.treeUri == null -> stringResource(R.string.backup_manual_choose_folder_desc)
+        settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST -> stringResource(
+            R.string.backup_manual_access_lost_desc,
+            backupFolderDisplayName(settings)
+        )
+        else -> stringResource(
+            R.string.backup_manual_folder_desc,
+            backupFolderDisplayName(settings),
+            backupLastOutcomeText(settings)
+        )
     }
+
+@Composable
+private fun backupChangeFolderLabel(settings: BackupSettings): String =
+    if (settings.folderAccessState == BackupFolderAccessState.ACCESS_LOST) {
+        stringResource(R.string.backup_choose_folder_again)
+    } else {
+        stringResource(R.string.backup_change_folder)
+    }
+
+@Composable
+private fun backupFolderDisplayName(settings: BackupSettings): String =
+    settings.folderDisplayName?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.backup_folder_display_fallback)
 
 @Composable
 private fun backupLastOutcomeText(settings: BackupSettings): String =
@@ -858,6 +1150,36 @@ private fun backupLastOutcomeText(settings: BackupSettings): String =
         )
         BackupLastOutcomeState.FAILED -> stringResource(R.string.backup_last_failed)
     }
+
+private fun formatBackupTimestamp(timestampMillis: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timestampMillis))
+
+private fun createBackupFolderPickerIntent(): Intent =
+    Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+    }
+
+private fun resolveBackupFolderDisplayName(context: Context, treeUri: Uri): String {
+    val documentUri = runCatching {
+        DocumentsContract.buildDocumentUriUsingTree(
+            treeUri,
+            DocumentsContract.getTreeDocumentId(treeUri)
+        )
+    }.getOrNull() ?: return context.getString(R.string.backup_folder_display_fallback)
+    val projection = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+    return runCatching {
+        context.contentResolver.query(documentUri, projection, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                cursor.getString(0)?.takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
+        }
+    }.getOrNull() ?: context.getString(R.string.backup_folder_display_fallback)
+}
 
 @Composable
 private fun SettingsSmallAction(

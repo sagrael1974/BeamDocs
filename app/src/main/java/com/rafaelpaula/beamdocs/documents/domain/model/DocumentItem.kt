@@ -28,3 +28,4 @@ data class DocumentItem(
 
 const val SOURCE_TYPE_SCAN = "scan"
 const val SOURCE_TYPE_IMPORT = "import"
+const val SOURCE_TYPE_RESTORE = "restore"

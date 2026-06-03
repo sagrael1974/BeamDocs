@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.kotlin.mock
 
 class AutoBackupManifestCodecTest {
     @Test
@@ -110,6 +111,41 @@ class AutoBackupManifestCodecTest {
         assertNotNull(parsed)
         assertEquals("Bills \"June\"", parsed!!.latestRestorableEntries.single().folderName)
         assertEquals("Bills \"June\"/Invoice.pdf", parsed.latestRestorableEntries.single().relativePath)
+    }
+
+    @Test
+    fun backupSingleDocumentManifest_canBeParsedAndPreviewedByRestorePolicy() {
+        val existingPdfUri = mock<android.net.Uri>()
+        val exportedDocument = manifestDocument(
+            documentId = 7L,
+            relativePath = "Bills/Invoice_1000_7.pdf",
+            backupFileName = "Invoice_1000_7.pdf",
+            backedUpAt = 1000L
+        )
+        val writtenManifestJson = AutoBackupManifestCodec.build(
+            AutoBackupManifestCodec.merge(
+                current = null,
+                appVersion = "1.0.0",
+                month = "2026-06",
+                document = exportedDocument,
+                nowMillis = 1000L
+            )
+        )
+
+        val restoredManifest = AutoBackupManifestCodec.parse(writtenManifestJson)
+        val preview = AutoRestorePreviewPolicy.buildPreviewEntries(
+            sourceLabel = "2026-06",
+            expectedAutoMonth = "2026-06",
+            entries = restoredManifest?.latestRestorableEntries.orEmpty(),
+            resolvePdfUri = { path ->
+                if (path == exportedDocument.relativePath) existingPdfUri else null
+            }
+        )
+
+        assertNotNull(restoredManifest)
+        assertEquals(1, restoredManifest!!.latestRestorableEntries.size)
+        assertEquals(1, preview.validEntries.size)
+        assertEquals(7L, preview.validEntries.single().manifestDocument.documentId)
     }
 
     private fun manifestDocument(

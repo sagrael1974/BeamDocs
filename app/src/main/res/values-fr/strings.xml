@@ -52,6 +52,7 @@
 
     <!-- Actions -->
     <string name="cancel">Annuler</string>
+    <string name="close">Fermer</string>
     <string name="ocr_status_failed">OCR échoué</string>
     <string name="ocr_status_failed_short">OCR échoué</string>
     <string name="ocr_status_running">OCR en cours</string>
@@ -416,7 +417,7 @@
     <string name="settings_delete_signature_confirm_body">Vous pourrez l\'ajouter à nouveau plus tard.</string>
     <string name="settings_data_backup">Données et sauvegarde</string>
     <string name="backup_warning_title">Gardez une sauvegarde dans un dossier</string>
-    <string name="backup_warning_desc">Les documents stockés uniquement dans BeamDocs peuvent être supprimés si l\'application est désinstallée.</string>
+    <string name="backup_warning_desc">Choisissez un dossier local ou un sous-dossier. Android peut bloquer les dossiers Google Drive dans ce sélecteur.</string>
     <string name="backup_choose_folder">Dossier de sauvegarde</string>
     <string name="backup_choose_folder_action">Choisir</string>
     <string name="backup_folder_selected">Dossier de sauvegarde enregistré. Lancez maintenant la première sauvegarde.</string>
@@ -427,6 +428,19 @@
     <string name="backup_now">Sauvegarde manuelle</string>
     <string name="backup_now_action">Sauvegarder</string>
     <string name="backup_running">Sauvegarde</string>
+    <string name="backup_folder_display_fallback">Dossier sélectionné</string>
+    <string name="backup_change_folder">Changer de dossier</string>
+    <string name="backup_choose_folder_again">Choisir à nouveau</string>
+    <string name="backup_change_folder_failed">Impossible de changer le dossier de sauvegarde.</string>
+    <string name="backup_folder_changed">Dossier de sauvegarde changé.</string>
+    <string name="backup_folder_saved_backup_started">Dossier enregistré. Sauvegarde lancée.</string>
+    <string name="backup_folder_saved_auto_enabled">Dossier enregistré. Sauvegarde automatique activée.</string>
+    <string name="backup_manual_choose_folder_desc">Choisissez un dossier et lancez une sauvegarde.</string>
+    <string name="backup_manual_access_lost_desc">Accès à %1$s perdu. Choisissez à nouveau le dossier.</string>
+    <string name="backup_manual_folder_desc">Dossier : %1$s. Dernière : %2$s</string>
+    <string name="backup_auto_access_lost_desc">Accès perdu. Choisissez à nouveau le dossier pour activer.</string>
+    <string name="backup_auto_disabled_folder_desc">Désactivée. Dossier : %1$s.</string>
+    <string name="backup_auto_enabled_folder_desc">Activée. Dossier : %1$s.</string>
     <string name="backup_auto_title">Sauvegarde automatique</string>
     <string name="backup_auto_choose_folder_first">Choisissez un dossier de sauvegarde avant d\'activer les copies automatiques.</string>
     <string name="backup_auto_disabled_desc">Désactivée. Les nouveaux PDF ne sont pas copiés automatiquement.</string>
@@ -438,6 +452,24 @@
     <string name="backup_last_completed">Terminée : %1$d PDF copiés</string>
     <string name="backup_last_completed_with_issues">Terminée avec problèmes : %1$d copiés, %2$d ignorés, %3$d en échec</string>
     <string name="backup_last_failed">Échec</string>
+    <string name="restore_auto_title">Restaurer depuis une sauvegarde</string>
+    <string name="restore_auto_desc">Restaure les PDF depuis une sauvegarde manuelle ou automatique comme nouvelles copies.</string>
+    <string name="restore_auto_choose_folder">Restaurer</string>
+    <string name="restore_auto_preview_title">Aperçu de la sauvegarde</string>
+    <string name="restore_auto_preview_loading">Vérification des manifestes de sauvegarde…</string>
+    <string name="restore_auto_copy_notice">La restauration crée de nouvelles copies et ne modifie pas ta bibliothèque actuelle.</string>
+    <string name="restore_auto_source">Source : %1$s</string>
+    <string name="restore_auto_preview_counts">%1$d PDF restaurables, %2$d ignorés ou manquants</string>
+    <string name="restore_auto_updated_at">Manifeste mis à jour : %1$s</string>
+    <string name="restore_auto_folders">Dossiers : %1$s</string>
+    <string name="restore_auto_run">Restaurer les copies</string>
+    <string name="restore_auto_running">Restauration</string>
+    <string name="restore_auto_finished">Restauration terminée.</string>
+    <string name="restore_auto_finished_with_issues">Restauration terminée avec certains PDF ignorés ou échoués.</string>
+    <string name="restore_auto_failed">La restauration a échoué. Vérifie l’accès au dossier et réessaie.</string>
+    <string name="restore_auto_no_manifest">Aucun manifeste de sauvegarde trouvé. Choisis le dossier principal, une session Manual ou un dossier mensuel Auto, pas seulement un dossier avec des PDF.</string>
+    <string name="restore_auto_refresh_required">Le manifeste a changé. Actualise l’aperçu avant de restaurer.</string>
+    <string name="restore_auto_result_summary">%1$d restaurés, %2$d ignorés, %3$d échoués</string>
     <string name="signing_trust_original_stays">L\'original reste inchangé. BeamDocs créera une copie signée.</string>
     <string name="scan_paper_document">Scanner un document</string>
     <string name="scan_paper_document_hint">Capturez un document et enregistrez-le en PDF local.</string>

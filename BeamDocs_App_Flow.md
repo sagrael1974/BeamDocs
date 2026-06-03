@@ -214,6 +214,7 @@ Settings owns global choices:
 - language
 - privacy and data explanations
 - manual restore-ready folder backup through a user-selected SAF folder
+- restore from manual or auto backup manifest, reusing the configured backup folder when available
 - saved signature management
 - Free-only Pro upgrade / restore entry; active Pro status is shown on Home, not repeated in Settings
 
@@ -318,6 +319,33 @@ Background process quality rules:
   restore-readiness manifests without OCR text, entity values, signatures,
   billing data, DataStore contents or local app paths; it is not sync, mirror or
   restore.
+- Restore reuses the configured backup folder when it is already set and
+  accessible; otherwise the user must choose a SAF folder. It reads valid
+  manifests from the known `BeamDocs/Auto/<yyyy-MM>/` and
+  `BeamDocs/Manual/<backupSessionId>/` structures or from directly selected
+  Auto month / Manual session folders, then previews the selected source,
+  manifest identity, updated timestamp, restorable PDFs, skipped/missing/invalid
+  entries and folders before running. Restore uses the same validated manifest
+  identity shown in preview; if the manifest changes before execution, the user
+  must refresh preview. Restored documents are new committed copies, validated
+  as PDFs, optionally assigned to recreated/matched folders, and queued for OCR.
+  Restore never merges, overwrites, syncs, imports loose PDFs outside the
+  manifest, or restores OCR text, Smart metadata, signatures, settings/DataStore,
+  billing/Pro data or local app paths. When restore succeeds in finding valid
+  manifests from a user-selected folder, Settings saves that folder as the
+  current backup folder so manual backup and auto-backup can run from the same
+  folder without another picker. Enabling auto-backup also enqueues WorkManager
+  catch-up jobs for all existing committed documents when the backup folder is
+  accessible.
+- Backup folder selection in Settings is contextual, not a separate primary row:
+  manual backup opens the SAF picker only when no folder is set or folder access
+  is lost; auto-backup opens the picker only when enabling without an accessible
+  folder; changing an existing folder uses a lightweight action. The old folder
+  permission stays active until the new SAF permission is persisted, access is
+  confirmed and DataStore has been updated. Auto-backup manifests are written as
+  validated `auto_manifest_<yyyy-MM>*.json` files; if a PDF is exported but the
+  manifest write fails, the worker retries/fails instead of reporting a clean
+  success.
 - Decide and document the encrypted-at-rest policy for PDFs, OCR text, Room
   metadata and saved signatures before stronger privacy claims are made.
 - If backup is ever enabled later, backup/data-extraction rules must explicitly

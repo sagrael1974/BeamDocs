@@ -30,6 +30,8 @@ class AutoBackupWorker @AssistedInject constructor(
             result.errorType == BackupErrorType.ACCESS_LOST -> Result.failure()
             result.errorType != null && runAttemptCount < MAX_RETRY_ATTEMPTS -> Result.retry()
             result.errorType != null -> Result.failure()
+            result.exported > 0 && result.manifestUpdated == false && runAttemptCount < MAX_RETRY_ATTEMPTS -> Result.retry()
+            result.exported > 0 && result.manifestUpdated == false -> Result.failure()
             result.failed > 0 && runAttemptCount < MAX_RETRY_ATTEMPTS -> Result.retry()
             result.failed > 0 -> Result.failure()
             else -> Result.success()

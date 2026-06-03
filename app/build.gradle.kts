@@ -92,6 +92,9 @@ dependencies {
     // Coroutines
     implementation(libs.coroutines.android)
 
+    // JSON
+    implementation(libs.kotlinx.serialization.json)
+
     // ML Kit Document Scanner
     implementation(libs.mlkit.document.scanner)
     implementation(libs.mlkit.text.recognition)

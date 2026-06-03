@@ -70,6 +70,7 @@
 
     <!-- Actions -->
     <string name="cancel">Cancelar</string>
+    <string name="close">Fechar</string>
     <string name="confirm">Confirmar</string>
     <string name="retry">Tentar novamente</string>
     <string name="back">Voltar</string>
@@ -416,7 +417,7 @@
     <string name="settings_delete_signature_confirm_body">Você pode adicioná-la novamente mais tarde.</string>
     <string name="settings_data_backup">Dados e backup</string>
     <string name="backup_warning_title">Mantenha um backup em pasta</string>
-    <string name="backup_warning_desc">Documentos salvos apenas no BeamDocs podem ser removidos se o app for desinstalado.</string>
+    <string name="backup_warning_desc">Escolha uma pasta local ou subpasta. O Android pode bloquear pastas do Google Drive neste seletor.</string>
     <string name="backup_choose_folder">Pasta de backup</string>
     <string name="backup_choose_folder_action">Escolher</string>
     <string name="backup_folder_selected">Pasta de backup salva. Execute agora o primeiro backup.</string>
@@ -427,6 +428,19 @@
     <string name="backup_now">Backup manual</string>
     <string name="backup_now_action">Fazer backup</string>
     <string name="backup_running">Backup em andamento</string>
+    <string name="backup_folder_display_fallback">Pasta selecionada</string>
+    <string name="backup_change_folder">Alterar pasta</string>
+    <string name="backup_choose_folder_again">Escolher novamente</string>
+    <string name="backup_change_folder_failed">Não foi possível alterar a pasta de backup.</string>
+    <string name="backup_folder_changed">Pasta de backup alterada.</string>
+    <string name="backup_folder_saved_backup_started">Pasta salva. Backup iniciado.</string>
+    <string name="backup_folder_saved_auto_enabled">Pasta salva. Backup automático ativado.</string>
+    <string name="backup_manual_choose_folder_desc">Escolha uma pasta e faça backup.</string>
+    <string name="backup_manual_access_lost_desc">Acesso a %1$s perdido. Escolha a pasta novamente.</string>
+    <string name="backup_manual_folder_desc">Pasta: %1$s. Último: %2$s</string>
+    <string name="backup_auto_access_lost_desc">Acesso perdido. Escolha a pasta novamente para ativar.</string>
+    <string name="backup_auto_disabled_folder_desc">Desativado. Pasta: %1$s.</string>
+    <string name="backup_auto_enabled_folder_desc">Ativado. Pasta: %1$s.</string>
     <string name="backup_auto_title">Backup automático</string>
     <string name="backup_auto_choose_folder_first">Escolha uma pasta de backup antes de ativar cópias automáticas.</string>
     <string name="backup_auto_disabled_desc">Desativado. Novos PDFs não são copiados automaticamente.</string>
@@ -438,6 +452,24 @@
     <string name="backup_last_completed">Concluído: %1$d PDF(s) copiado(s)</string>
     <string name="backup_last_completed_with_issues">Concluído com problemas: %1$d copiados, %2$d ignorados, %3$d falharam</string>
     <string name="backup_last_failed">Falhou</string>
+    <string name="restore_auto_title">Restaurar do backup</string>
+    <string name="restore_auto_desc">Restaure PDFs de um backup manual ou automático como novas cópias.</string>
+    <string name="restore_auto_choose_folder">Restaurar</string>
+    <string name="restore_auto_preview_title">Prévia do backup</string>
+    <string name="restore_auto_preview_loading">Verificando manifestos do backup…</string>
+    <string name="restore_auto_copy_notice">A restauração cria novas cópias e não altera sua biblioteca atual.</string>
+    <string name="restore_auto_source">Origem: %1$s</string>
+    <string name="restore_auto_preview_counts">%1$d PDFs restauráveis, %2$d ignorados ou ausentes</string>
+    <string name="restore_auto_updated_at">Manifesto atualizado: %1$s</string>
+    <string name="restore_auto_folders">Pastas: %1$s</string>
+    <string name="restore_auto_run">Restaurar cópias</string>
+    <string name="restore_auto_running">Restaurando</string>
+    <string name="restore_auto_finished">Restauração concluída.</string>
+    <string name="restore_auto_finished_with_issues">Restauração concluída com alguns PDFs ignorados ou com falha.</string>
+    <string name="restore_auto_failed">A restauração falhou. Verifique o acesso à pasta e tente novamente.</string>
+    <string name="restore_auto_no_manifest">Nenhum manifesto de backup encontrado. Escolha a pasta principal, uma sessão Manual ou uma pasta mensal Auto, não apenas uma pasta com PDFs.</string>
+    <string name="restore_auto_refresh_required">O manifesto mudou. Atualize a prévia antes de restaurar.</string>
+    <string name="restore_auto_result_summary">Restaurados %1$d, ignorados %2$d, falharam %3$d</string>
     <string name="signing_trust_original_stays">O original permanece inalterado. BeamDocs criará uma cópia assinada.</string>
     <string name="scan_paper_document">Digitalizar documento</string>
     <string name="scan_paper_document_hint">Capture um documento e salve como PDF local.</string>

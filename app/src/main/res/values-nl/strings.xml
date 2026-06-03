@@ -52,6 +52,7 @@
 
     <!-- Actions -->
     <string name="cancel">Annuleren</string>
+    <string name="close">Sluiten</string>
     <string name="ocr_status_failed">OCR mislukt</string>
     <string name="ocr_status_failed_short">OCR mislukt</string>
     <string name="ocr_status_running">OCR loopt</string>
@@ -416,7 +417,7 @@
     <string name="settings_delete_signature_confirm_body">Je kunt deze later opnieuw toevoegen.</string>
     <string name="settings_data_backup">Gegevens en back-up</string>
     <string name="backup_warning_title">Bewaar een mapback-up</string>
-    <string name="backup_warning_desc">Documenten die alleen in BeamDocs staan, kunnen worden verwijderd als je de app verwijdert.</string>
+    <string name="backup_warning_desc">Kies een lokale map of submap. Android kan Google Drive-mappen in deze kiezer blokkeren.</string>
     <string name="backup_choose_folder">Back-upmap</string>
     <string name="backup_choose_folder_action">Kiezen</string>
     <string name="backup_folder_selected">Back-upmap opgeslagen. Voer nu de eerste back-up uit.</string>
@@ -427,6 +428,19 @@
     <string name="backup_now">Handmatige back-up</string>
     <string name="backup_now_action">Back-up maken</string>
     <string name="backup_running">Back-up loopt</string>
+    <string name="backup_folder_display_fallback">Geselecteerde map</string>
+    <string name="backup_change_folder">Map wijzigen</string>
+    <string name="backup_choose_folder_again">Opnieuw kiezen</string>
+    <string name="backup_change_folder_failed">Kan de back-upmap niet wijzigen.</string>
+    <string name="backup_folder_changed">Back-upmap gewijzigd.</string>
+    <string name="backup_folder_saved_backup_started">Map opgeslagen. Back-up gestart.</string>
+    <string name="backup_folder_saved_auto_enabled">Map opgeslagen. Automatische back-up ingeschakeld.</string>
+    <string name="backup_manual_choose_folder_desc">Kies een map en maak een back-up.</string>
+    <string name="backup_manual_access_lost_desc">Toegang tot %1$s verloren. Kies de map opnieuw.</string>
+    <string name="backup_manual_folder_desc">Map: %1$s. Laatste: %2$s</string>
+    <string name="backup_auto_access_lost_desc">Toegang verloren. Kies de map opnieuw om in te schakelen.</string>
+    <string name="backup_auto_disabled_folder_desc">Uit. Map: %1$s.</string>
+    <string name="backup_auto_enabled_folder_desc">Aan. Map: %1$s.</string>
     <string name="backup_auto_title">Automatische back-up</string>
     <string name="backup_auto_choose_folder_first">Kies een back-upmap voordat je automatische kopieën inschakelt.</string>
     <string name="backup_auto_disabled_desc">Uit. Nieuwe PDF\'s worden niet automatisch gekopieerd.</string>
@@ -438,6 +452,24 @@
     <string name="backup_last_completed">Voltooid: %1$d PDF\'s gekopieerd</string>
     <string name="backup_last_completed_with_issues">Voltooid met problemen: %1$d gekopieerd, %2$d overgeslagen, %3$d mislukt</string>
     <string name="backup_last_failed">Mislukt</string>
+    <string name="restore_auto_title">Herstellen uit back-up</string>
+    <string name="restore_auto_desc">Herstel PDF\'s uit een handmatige of automatische back-up als nieuwe kopieën.</string>
+    <string name="restore_auto_choose_folder">Herstellen</string>
+    <string name="restore_auto_preview_title">Back-upvoorbeeld</string>
+    <string name="restore_auto_preview_loading">Back-upmanifesten controleren…</string>
+    <string name="restore_auto_copy_notice">Herstellen maakt nieuwe documentkopieën en wijzigt je huidige bibliotheek niet.</string>
+    <string name="restore_auto_source">Bron: %1$s</string>
+    <string name="restore_auto_preview_counts">%1$d herstelbare PDF\'s, %2$d overgeslagen of ontbrekend</string>
+    <string name="restore_auto_updated_at">Manifest bijgewerkt: %1$s</string>
+    <string name="restore_auto_folders">Mappen: %1$s</string>
+    <string name="restore_auto_run">Kopieën herstellen</string>
+    <string name="restore_auto_running">Herstellen</string>
+    <string name="restore_auto_finished">Herstellen voltooid.</string>
+    <string name="restore_auto_finished_with_issues">Herstellen voltooid met enkele overgeslagen of mislukte PDF\'s.</string>
+    <string name="restore_auto_failed">Herstellen mislukt. Controleer de maptoegang en probeer opnieuw.</string>
+    <string name="restore_auto_no_manifest">Geen back-upmanifest gevonden. Kies de hoofdmap, een Manual-sessiemap of een Auto-maandmap, niet alleen een map met PDF\'s.</string>
+    <string name="restore_auto_refresh_required">Het manifest is gewijzigd. Vernieuw het voorbeeld voordat je herstelt.</string>
+    <string name="restore_auto_result_summary">%1$d hersteld, %2$d overgeslagen, %3$d mislukt</string>
     <string name="signing_trust_original_stays">Het origineel blijft ongewijzigd. BeamDocs maakt een ondertekende kopie.</string>
     <string name="scan_paper_document">Document scannen</string>
     <string name="scan_paper_document_hint">Leg een document vast en sla het lokaal op als PDF.</string>

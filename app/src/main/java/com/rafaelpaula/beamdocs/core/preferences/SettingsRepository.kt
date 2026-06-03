@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -43,6 +44,7 @@ enum class BackupLastOutcomeState {
 
 data class BackupSettings(
     val treeUri: String? = null,
+    val folderDisplayName: String? = null,
     val persistedPermissionFlags: Int = 0,
     val autoBackupEnabled: Boolean = false,
     val folderAccessState: BackupFolderAccessState = BackupFolderAccessState.NOT_SET,
@@ -66,6 +68,7 @@ class SettingsRepository @Inject constructor(
     private val SCANNED_PAGES_MONTH_KEY = intPreferencesKey("scanned_pages_month")
     private val SCANNED_PAGES_MONTH_ID_KEY = stringPreferencesKey("scanned_pages_month_key")
     private val BACKUP_TREE_URI_KEY = stringPreferencesKey("backup_tree_uri")
+    private val BACKUP_FOLDER_DISPLAY_NAME_KEY = stringPreferencesKey("backup_folder_display_name")
     private val BACKUP_PERMISSION_FLAGS_KEY = intPreferencesKey("backup_persisted_permission_flags")
     private val BACKUP_ENABLED_KEY = booleanPreferencesKey("backup_enabled")
     private val BACKUP_FOLDER_ACCESS_STATE_KEY = stringPreferencesKey("backup_folder_access_state")
@@ -151,6 +154,7 @@ class SettingsRepository @Inject constructor(
     val backupSettingsFlow: Flow<BackupSettings> = context.dataStore.data.map { preferences ->
         BackupSettings(
             treeUri = preferences[BACKUP_TREE_URI_KEY],
+            folderDisplayName = preferences[BACKUP_FOLDER_DISPLAY_NAME_KEY],
             persistedPermissionFlags = preferences[BACKUP_PERMISSION_FLAGS_KEY] ?: 0,
             autoBackupEnabled = preferences[BACKUP_ENABLED_KEY] ?: false,
             folderAccessState = preferences[BACKUP_FOLDER_ACCESS_STATE_KEY]
@@ -168,12 +172,25 @@ class SettingsRepository @Inject constructor(
         )
     }
 
-    suspend fun saveBackupFolder(uri: Uri, persistableFlags: Int) {
+    suspend fun saveBackupFolder(
+        uri: Uri,
+        persistableFlags: Int,
+        folderDisplayName: String? = null,
+        releasePreviousPermission: Boolean = false
+    ) {
+        val previousUri = backupSettingsFlow.first().treeUri
         context.dataStore.edit { preferences ->
             preferences[BACKUP_TREE_URI_KEY] = uri.toString()
+            if (folderDisplayName.isNullOrBlank()) {
+                preferences.remove(BACKUP_FOLDER_DISPLAY_NAME_KEY)
+            } else {
+                preferences[BACKUP_FOLDER_DISPLAY_NAME_KEY] = folderDisplayName
+            }
             preferences[BACKUP_PERMISSION_FLAGS_KEY] = persistableFlags
             preferences[BACKUP_FOLDER_ACCESS_STATE_KEY] = BackupFolderAccessState.AVAILABLE.name
-            preferences[BACKUP_ENABLED_KEY] = false
+        }
+        if (releasePreviousPermission && previousUri != null && previousUri != uri.toString()) {
+            releasePersistedPermission(previousUri)
         }
     }
 
@@ -229,6 +246,22 @@ class SettingsRepository @Inject constructor(
 
     private fun currentMonthKey(): String =
         SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+
+    private fun releasePersistedPermission(uriString: String) {
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return
+        val permission = context.contentResolver.persistedUriPermissions
+            .firstOrNull { permission -> permission.uri == uri }
+            ?: return
+        val flags = buildList {
+            if (permission.isReadPermission) add(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (permission.isWritePermission) add(android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }.fold(0) { acc, flag -> acc or flag }
+        if (flags != 0) {
+            runCatching {
+                context.contentResolver.releasePersistableUriPermission(uri, flags)
+            }
+        }
+    }
 
     private inline fun <reified T : Enum<T>> enumValueOrNull(value: String): T? =
         runCatching { enumValueOf<T>(value) }.getOrNull()

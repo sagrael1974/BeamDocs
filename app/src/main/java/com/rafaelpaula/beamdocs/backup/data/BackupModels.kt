@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import android.net.Uri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 
@@ -40,6 +41,62 @@ enum class BackupErrorType {
     IO_FAILURE
 }
 
+data class AutoRestorePreview(
+    val selectedRef: AutoRestoreSelectedRef,
+    val restorableCount: Int,
+    val missingCount: Int,
+    val invalidCount: Int,
+    val conflictCount: Int,
+    val folderNames: List<String>
+) {
+    val skippedCount: Int = missingCount + invalidCount + conflictCount
+}
+
+class AutoRestoreSelectedRef internal constructor(
+    val sourceLabel: String,
+    val sourceType: RestoreBackupSourceType,
+    val manifestIdentity: String,
+    val manifestUri: Uri,
+    val sourceFolderUri: Uri,
+    val backupUpdatedAt: Long,
+    internal val entries: List<AutoRestoreValidEntry>
+)
+
+enum class RestoreBackupSourceType {
+    AUTO,
+    MANUAL
+}
+
+data class AutoRestoreResult(
+    val restored: Int,
+    val skipped: Int,
+    val failed: Int,
+    val errorType: AutoRestoreErrorType? = null
+) {
+    val hasIssues: Boolean = skipped > 0 || failed > 0 || errorType != null
+}
+
+enum class AutoRestoreErrorType {
+    NO_MANIFEST,
+    ACCESS_LOST,
+    MANIFEST_CHANGED,
+    IO_FAILURE
+}
+
+internal data class AutoRestoreManifestCandidate(
+    val sourceType: RestoreBackupSourceType,
+    val sourceLabel: String,
+    val updatedAt: Long,
+    val entries: List<BackupManifestDocument>,
+    val manifestUri: Uri,
+    val identity: String
+)
+
+internal data class AutoRestoreValidEntry(
+    val manifestDocument: BackupManifestDocument,
+    val pdfUri: Uri
+)
+
 internal data class BackupManifestDocument(
     val documentId: Long,
     val folderId: Long?,
@@ -59,6 +116,12 @@ internal data class AutoBackupManifest(
     val createdAt: Long,
     val updatedAt: Long,
     val latestRestorableEntries: List<BackupManifestDocument>
+)
+
+internal data class AutoBackupManifestWriteResult(
+    val writeSuccess: Boolean,
+    val displayName: String,
+    val manifestUri: Uri?
 )
 
 internal data class BackupWriteDocument(

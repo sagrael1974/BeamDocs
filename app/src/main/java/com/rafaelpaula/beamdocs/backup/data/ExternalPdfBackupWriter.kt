@@ -7,6 +7,7 @@ import android.provider.DocumentsContract
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -183,7 +184,7 @@ class ExternalPdfBackupWriter @Inject constructor(
         snapshot: BackupSnapshot,
         documents: List<BackupManifestDocument>
     ): Boolean {
-        val manifest = createFile(sessionDir, BACKUP_MIME_TYPE_JSON, "manifest_${snapshot.sessionId}")
+        val manifest = createFile(sessionDir, BACKUP_MIME_TYPE_JSON, "manifest_${snapshot.sessionId}.json")
             ?: return false
         return runCatching {
             context.contentResolver.openOutputStream(manifest, "w")?.use { output ->
@@ -203,6 +204,8 @@ class ExternalPdfBackupWriter @Inject constructor(
         nowMillis: Long
     ): Boolean {
         val latestManifest = autoManifestReader.readLatest(monthDir, month)
+        val existsBefore = latestManifest != null
+        val entriesBefore = latestManifest?.latestRestorableEntries?.size ?: 0
         val updatedManifest = AutoBackupManifestCodec.merge(
             current = latestManifest,
             appVersion = appVersion,
@@ -210,7 +213,17 @@ class ExternalPdfBackupWriter @Inject constructor(
             document = document,
             nowMillis = nowMillis
         )
-        return autoManifestWriter.writeVersioned(monthDir, updatedManifest)
+        val writeResult = autoManifestWriter.writeVersioned(monthDir, updatedManifest)
+        Timber.d(
+            "Auto backup manifest update manifestPath=%s manifestUri=%s existsBefore=%s entriesBefore=%s entriesAfter=%s writeSuccess=%s",
+            writeResult.displayName,
+            writeResult.manifestUri?.toString() ?: "none",
+            existsBefore,
+            entriesBefore,
+            updatedManifest.latestRestorableEntries.size,
+            writeResult.writeSuccess
+        )
+        return writeResult.writeSuccess
     }
 
     private fun hasPersistedWritePermission(treeUri: Uri): Boolean {

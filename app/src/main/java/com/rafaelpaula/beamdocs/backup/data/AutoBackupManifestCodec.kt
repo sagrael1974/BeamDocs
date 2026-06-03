@@ -1,6 +1,23 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+
 internal object AutoBackupManifestCodec {
+    private val json = Json {
+        prettyPrint = true
+        encodeDefaults = true
+    }
+
     fun empty(appVersion: String, month: String, nowMillis: Long): AutoBackupManifest =
         AutoBackupManifest(
             appVersion = appVersion,
@@ -28,40 +45,33 @@ internal object AutoBackupManifestCodec {
         )
     }
 
-    fun build(manifest: AutoBackupManifest): String {
-        val entries = manifest.latestRestorableEntries.joinToString(separator = ",\n") { it.toManifestJson() }
-        return """
-        {
-          "schemaVersion": ${manifest.schemaVersion},
-          "appVersion": ${manifest.appVersion.toJsonString()},
-          "backupType": "auto",
-          "month": ${manifest.month.toJsonString()},
-          "createdAt": ${manifest.createdAt},
-          "updatedAt": ${manifest.updatedAt},
-          "latestRestorableEntries": [
-        $entries
-          ]
-        }
-        """.trimIndent()
-    }
+    fun build(manifest: AutoBackupManifest): String =
+        json.encodeToString(JsonObject.serializer(), manifest.toJsonObject())
 
-    fun parse(json: String): AutoBackupManifest? = runCatching {
-        val schemaVersion = json.longField("schemaVersion")?.toInt()
+    fun validate(jsonDocument: String): Result<JsonElement> =
+        runCatching { json.parseToJsonElement(jsonDocument) }
+
+    fun parse(jsonDocument: String): AutoBackupManifest? = runCatching {
+        val root = json.parseToJsonElement(jsonDocument).jsonObject
+        val schemaVersion = root.longField("schemaVersion")?.toInt()
             ?: return@runCatching null
         if (schemaVersion != BACKUP_SCHEMA_VERSION) return@runCatching null
-        val backupType = json.stringField("backupType") ?: return@runCatching null
+        val backupType = root.stringField("backupType") ?: return@runCatching null
         if (backupType != "auto") return@runCatching null
-        val appVersion = json.stringField("appVersion") ?: return@runCatching null
-        val month = json.stringField("month") ?: return@runCatching null
-        val createdAt = json.longField("createdAt") ?: return@runCatching null
-        val updatedAt = json.longField("updatedAt") ?: return@runCatching null
+        val appVersion = root.stringField("appVersion") ?: return@runCatching null
+        val month = root.stringField("month") ?: return@runCatching null
+        val createdAt = root.longField("createdAt") ?: return@runCatching null
+        val updatedAt = root.longField("updatedAt") ?: return@runCatching null
         AutoBackupManifest(
             schemaVersion = schemaVersion,
             appVersion = appVersion,
             month = month,
             createdAt = createdAt,
             updatedAt = updatedAt,
-            latestRestorableEntries = parseEntries(json)
+            latestRestorableEntries = root["latestRestorableEntries"]
+                ?.jsonArray
+                ?.mapNotNull(::parseEntry)
+                .orEmpty()
         )
     }.getOrNull()
 
@@ -70,27 +80,47 @@ internal object AutoBackupManifestCodec {
             .mapNotNull(::parse)
             .maxByOrNull { it.updatedAt }
 
-    private fun parseEntries(json: String): List<BackupManifestDocument> {
-        val arrayBody = Regex(
-            """"latestRestorableEntries"\s*:\s*\[(.*)]""",
-            setOf(RegexOption.DOT_MATCHES_ALL)
-        ).find(json)?.groupValues?.get(1) ?: return emptyList()
-        return Regex("""\{[^{}]*}""", setOf(RegexOption.DOT_MATCHES_ALL))
-            .findAll(arrayBody)
-            .mapNotNull { match -> parseEntry(match.value) }
-            .toList()
-    }
+    private fun AutoBackupManifest.toJsonObject(): JsonObject =
+        JsonObject(
+            mapOf(
+                "schemaVersion" to JsonPrimitive(schemaVersion),
+                "appVersion" to JsonPrimitive(appVersion),
+                "backupType" to JsonPrimitive("auto"),
+                "month" to JsonPrimitive(month),
+                "createdAt" to JsonPrimitive(createdAt),
+                "updatedAt" to JsonPrimitive(updatedAt),
+                "latestRestorableEntries" to JsonArray(
+                    latestRestorableEntries.map { document -> document.toJsonEntryObject() }
+                )
+            )
+        )
 
-    private fun parseEntry(json: String): BackupManifestDocument? {
-        val documentId = json.longField("documentId") ?: return null
-        val folderId = json.longField("folderId")
-        val folderName = json.stringField("folderName")
-        val relativePath = json.stringField("relativePath") ?: return null
-        val backupFileName = json.stringField("backupFileName") ?: return null
-        val mimeType = json.stringField("mimeType") ?: return null
-        val byteSize = json.longField("byteSize") ?: return null
-        val createdAt = json.longField("createdAt") ?: return null
-        val backedUpAt = json.longField("backedUpAt") ?: return null
+    private fun BackupManifestDocument.toJsonEntryObject(): JsonObject =
+        JsonObject(
+            mapOf(
+                "documentId" to JsonPrimitive(documentId),
+                "folderId" to (folderId?.let { JsonPrimitive(it) } ?: JsonNull),
+                "folderName" to (folderName?.let { JsonPrimitive(it) } ?: JsonNull),
+                "relativePath" to JsonPrimitive(relativePath),
+                "backupFileName" to JsonPrimitive(backupFileName),
+                "mimeType" to JsonPrimitive(mimeType),
+                "byteSize" to JsonPrimitive(byteSize),
+                "createdAt" to JsonPrimitive(createdAt),
+                "backedUpAt" to JsonPrimitive(backedUpAt)
+            )
+        )
+
+    private fun parseEntry(element: JsonElement): BackupManifestDocument? {
+        val jsonObject = element.jsonObject
+        val documentId = jsonObject.longField("documentId") ?: return null
+        val folderId = jsonObject.longField("folderId")
+        val folderName = jsonObject.stringField("folderName")
+        val relativePath = jsonObject.stringField("relativePath") ?: return null
+        val backupFileName = jsonObject.stringField("backupFileName") ?: return null
+        val mimeType = jsonObject.stringField("mimeType") ?: return null
+        val byteSize = jsonObject.longField("byteSize") ?: return null
+        val createdAt = jsonObject.longField("createdAt") ?: return null
+        val backedUpAt = jsonObject.longField("backedUpAt") ?: return null
         return BackupManifestDocument(
             documentId = documentId,
             folderId = folderId,
@@ -104,57 +134,9 @@ internal object AutoBackupManifestCodec {
         )
     }
 
-    private fun String.longField(name: String): Long? =
-        Regex(""""$name"\s*:\s*(-?\d+|null)""")
-            .find(this)
-            ?.groupValues
-            ?.get(1)
-            ?.takeUnless { it == "null" }
-            ?.toLongOrNull()
+    private fun JsonObject.longField(name: String): Long? =
+        this[name]?.jsonPrimitive?.longOrNull
 
-    private fun String.stringField(name: String): String? {
-        val encoded = Regex(""""$name"\s*:\s*("(?:\\.|[^"\\])*"|null)""")
-            .find(this)
-            ?.groupValues
-            ?.get(1)
-            ?: return null
-        if (encoded == "null") return null
-        return decodeJsonString(encoded)
-    }
-
-    private fun decodeJsonString(encoded: String): String? {
-        if (encoded.length < 2 || encoded.first() != '"' || encoded.last() != '"') return null
-        val body = encoded.substring(1, encoded.lastIndex)
-        val result = StringBuilder()
-        var index = 0
-        while (index < body.length) {
-            val char = body[index]
-            if (char != '\\') {
-                result.append(char)
-                index += 1
-                continue
-            }
-            if (index + 1 >= body.length) return null
-            when (val escaped = body[index + 1]) {
-                '\\' -> result.append('\\')
-                '"' -> result.append('"')
-                'b' -> result.append('\b')
-                'f' -> result.append('\u000C')
-                'n' -> result.append('\n')
-                'r' -> result.append('\r')
-                't' -> result.append('\t')
-                'u' -> {
-                    val hexStart = index + 2
-                    val hexEnd = hexStart + 4
-                    if (hexEnd > body.length) return null
-                    val code = body.substring(hexStart, hexEnd).toIntOrNull(16) ?: return null
-                    result.append(code.toChar())
-                    index += 4
-                }
-                else -> return null
-            }
-            index += 2
-        }
-        return result.toString()
-    }
+    private fun JsonObject.stringField(name: String): String? =
+        this[name]?.jsonPrimitive?.contentOrNull
 }

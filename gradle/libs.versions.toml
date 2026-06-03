@@ -12,6 +12,7 @@ hiltNavigationCompose = "1.2.0"
 room = "2.6.1"
 navigationCompose = "2.8.5"
 coroutines = "1.9.0"
+kotlinxSerializationJson = "1.7.3"
 mlkitDocumentScanner = "16.0.0-beta1"
 firebaseBom = "33.7.0"
 coil = "2.7.0"
@@ -93,6 +94,7 @@ androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-co
 mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockito" }
 mockito-kotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", version.ref = "mockitoKotlin" }
 coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

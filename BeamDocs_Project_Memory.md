@@ -199,9 +199,35 @@ Settings:
   PDF copy. The manifest stores only restore-safe metadata and the latest
   restorable entry per `documentId`; older physical PDFs remain archival copies
   on disk. OCR text, entity values, thumbnails, signatures, billing data,
-  DataStore contents and local app paths stay excluded. A failed manifest update
-  is reported as `manifestUpdated=false` / completed with issues, but the copied
-  PDF remains and auto-backup is still not sync or mirror.
+  DataStore contents and local app paths stay excluded. Auto manifest JSON is
+  built with stable JSON serialization and validated before SAF write. If a PDF
+  export succeeds but the manifest update fails, `AutoBackupWorker` retries or
+  fails instead of reporting a clean success; the copied PDF remains and
+  auto-backup is still not sync or mirror.
+- Restore V1.1 is implemented in Settings -> Data & Backup. Restore uses the
+  configured backup folder when it is already set and accessible; otherwise the
+  user is asked to choose a SAF folder. BeamDocs scans the known
+  `BeamDocs/Auto/<yyyy-MM>/` and `BeamDocs/Manual/<backupSessionId>/`
+  structures, plus directly selected Auto month or Manual session folders,
+  previews valid manifests, and restores manifest entries as new committed PDF
+  copies. Restore validates copied PDFs, generates thumbnails when possible,
+  recreates/matches folders by manifest folder name, enqueues OCR for restored
+  copies, and never overwrites the current library. OCR text, Smart metadata,
+  signatures, settings/DataStore, billing/Pro data, local paths and loose PDFs
+  outside the selected manifest remain excluded. When a user chooses a restore
+  folder and valid manifests are found, that folder is saved as the current
+  backup folder so manual backup and auto-backup can use it without asking for
+  another folder.
+- Enabling auto-backup now enqueues a catch-up backup for all existing committed
+  documents after the backup folder is set and accessible. Work still runs in
+  WorkManager and local save never depends on backup success.
+- Settings no longer has a separate primary `Backup folder` row. Folder choice
+  is contextual: manual backup asks for a folder only when none is set or access
+  is lost, auto-backup asks when enabling without a valid folder, and existing
+  folders can be changed through a lightweight row action. The displayed folder
+  name is UI metadata only; the SAF URI and Android persisted permission remain
+  the source of truth. Changing the folder preserves the old working permission
+  until the new folder permission is successfully persisted and saved.
 - No analytics row in current product direction.
 - Theme labels are intentionally short across locales.
 
