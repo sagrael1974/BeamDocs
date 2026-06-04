@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -21,6 +22,7 @@ import java.io.File
 class DocumentsRepositoryImplTest {
 
     private lateinit var dao: DocumentsDao
+    private lateinit var artifactDao: DocumentOcrArtifactDao
     private lateinit var pdfFileManager: PdfFileManager
     private lateinit var autoBackupScheduler: AutoBackupScheduler
     private lateinit var repository: DocumentsRepositoryImpl
@@ -28,9 +30,10 @@ class DocumentsRepositoryImplTest {
     @Before
     fun setup() {
         dao = mock()
+        artifactDao = mock()
         pdfFileManager = mock()
         autoBackupScheduler = mock()
-        repository = DocumentsRepositoryImpl(dao, pdfFileManager, autoBackupScheduler)
+        repository = DocumentsRepositoryImpl(dao, artifactDao, pdfFileManager, autoBackupScheduler)
     }
 
     @Test

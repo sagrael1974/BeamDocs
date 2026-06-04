@@ -5,6 +5,8 @@ import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -20,6 +22,7 @@ import javax.inject.Inject
 
 class DocumentsRepositoryImpl @Inject constructor(
     private val dao: DocumentsDao,
+    private val artifactDao: DocumentOcrArtifactDao,
     private val pdfFileManager: PdfFileManager,
     private val autoBackupScheduler: AutoBackupScheduler
 ) : DocumentsRepository {
@@ -32,6 +35,12 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override fun getDocumentFlow(id: Long): Flow<DocumentItem?> =
         dao.observeById(id).map { entity -> entity?.toDomain() }
+
+    override suspend fun getReadyOcrLayoutJson(id: Long): String? =
+        artifactDao.getByDocumentId(id)
+            ?.takeIf { it.status == DocumentOcrArtifactStatus.READY }
+            ?.layoutJson
+            ?.takeIf { it.isNotBlank() }
 
     override suspend fun repairThumbnails(): Int {
         var repairCount = 0

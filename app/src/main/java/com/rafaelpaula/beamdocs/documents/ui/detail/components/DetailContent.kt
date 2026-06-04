@@ -207,6 +207,7 @@ internal fun DetailContent(
         OcrTextViewerDialog(
             title = stringResource(R.string.ocr_text_title),
             text = ocrText,
+            layoutJson = document.ocrLayoutJson,
             onDismiss = { showOcrTextViewer = false },
             onCopyAll = { text ->
                 clipboardManager.setText(AnnotatedString(text))

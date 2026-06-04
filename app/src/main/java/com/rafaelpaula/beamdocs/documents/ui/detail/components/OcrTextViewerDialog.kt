@@ -37,10 +37,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextBlock
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
+import com.rafaelpaula.beamdocs.documents.domain.ocr.formatting.CanonicalOcrTextLayoutMapper
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,14 +50,26 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 internal fun OcrTextViewerDialog(
     title: String,
     text: String,
+    layoutJson: String? = null,
     onDismiss: () -> Unit,
     onCopyAll: (String) -> Unit
 ) {
     val palette = postScanPalette()
     val entityReader = remember { OcrTextEntityReader.default() }
-    val entityReadResult = remember(text, entityReader) { entityReader.read(text) }
-    val layout = entityReadResult.layout
-    val entitySpans = entityReadResult.entities
+    val fallbackReadResult = remember(text, entityReader) { entityReader.read(text) }
+    val layout = remember(layoutJson, fallbackReadResult.layout) {
+        layoutJson
+            ?.let { json -> runCatching { CanonicalOcrLayoutCodec.decode(json) }.getOrNull() }
+            ?.let { canonical -> CanonicalOcrTextLayoutMapper.toLayout(canonical) }
+            ?.takeIf { it.blocks.isNotEmpty() && it.plainText.isNotBlank() }
+            ?: fallbackReadResult.layout
+    }
+    val entitySpans = remember(layout.plainText, entityReader) {
+        entityReader.read(layout.plainText).entities
+    }
+    val readableBlocks = remember(layout) {
+        layout.blocks.filter { block -> block.lines.any { it.text.isNotBlank() } }
+    }
     val wordCount = remember(layout.plainText) {
         layout.plainText
             .trim()
@@ -125,21 +139,26 @@ internal fun OcrTextViewerDialog(
                         .padding(padding)
                         .background(palette.bg)
                 ) {
-                    SelectionContainer {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
-                            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-                        ) {
-                            layout.blocks.forEach { block ->
-                                OcrTextBlockView(
-                                    block = block,
-                                    entitySpans = entitySpans,
-                                    textColor = palette.textSub,
-                                    highlightColor = palette.primary.copy(alpha = 0.24f)
-                                )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                    ) {
+                        SelectionContainer {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                            ) {
+                                readableBlocks.forEach { block ->
+                                    OcrTextBlockView(
+                                        block = block,
+                                        entitySpans = entitySpans,
+                                        textColor = palette.textSub,
+                                        highlightColor = palette.primary.copy(alpha = 0.24f)
+                                    )
+                                }
                             }
                         }
                     }
@@ -185,11 +204,11 @@ internal fun buildHighlightedBlockText(
     return buildAnnotatedString {
         append(blockText)
         entitySpans
-            .filter { it.startOffset < block.endOffset && it.endOffset > block.startOffset }
+            .filter { it.startOffset >= block.startOffset && it.endOffset <= block.endOffset }
             .forEach { span ->
-                val localStart = (span.startOffset - block.startOffset).coerceAtLeast(0)
-                val localEnd = (span.endOffset - block.startOffset).coerceAtMost(blockText.length)
-                if (localStart < localEnd) {
+                val localStart = span.startOffset - block.startOffset
+                val localEnd = span.endOffset - block.startOffset
+                if (localStart >= 0 && localStart < localEnd && localEnd <= blockText.length) {
                     addStyle(highlightStyle, localStart, localEnd)
                 }
             }

@@ -8,6 +8,7 @@ interface DocumentsRepository {
     fun getDocuments(): Flow<List<DocumentItem>>
     suspend fun getDocument(id: Long): DocumentItem?
     fun getDocumentFlow(id: Long): Flow<DocumentItem?>
+    suspend fun getReadyOcrLayoutJson(id: Long): String?
     suspend fun repairThumbnails(): Int
     suspend fun saveDocument(
         fileName: String,

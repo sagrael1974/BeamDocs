@@ -95,6 +95,11 @@ class DocumentDetailViewModel @Inject constructor(
                     ?.let { foldersRepository.getFolderById(it) }
                     ?.name
                 val learnedTitleProposal = resolveLearnedTitleProposal(doc)
+                val ocrLayoutJson = if (doc.ocrStatus == OcrStatus.DONE) {
+                    repository.getReadyOcrLayoutJson(doc.id)
+                } else {
+                    null
+                }
                 _uiState.value = if (File(doc.fileUri).exists()) {
                     DocumentDetailUiState.Success(
                         doc.toDetailUiModel(
@@ -103,7 +108,8 @@ class DocumentDetailViewModel @Inject constructor(
                             preferredFolderMemoryRuleId = memoryFolderSuggestion?.sourceRuleId,
                             learnedTitleProposal = learnedTitleProposal?.name,
                             canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
-                            folderName = folderName
+                            folderName = folderName,
+                            ocrLayoutJson = ocrLayoutJson
                         )
                     )
                 } else {

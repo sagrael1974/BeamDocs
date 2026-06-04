@@ -20,6 +20,7 @@ data class DocumentDetailUiModel(
     val fileUri: String,
     val ocrStatus: OcrStatus,
     val extractedText: String?,
+    val ocrLayoutJson: String? = null,
     val folderId: Long? = null,
     val folderName: String? = null,
     val category: String? = null,
@@ -48,7 +49,8 @@ fun DocumentItem.toDetailUiModel(
     preferredFolderMemoryRuleId: String? = null,
     learnedTitleProposal: String? = null,
     canAutoPrefillLearnedTitle: Boolean = false,
-    folderName: String? = null
+    folderName: String? = null,
+    ocrLayoutJson: String? = null
 ): DocumentDetailUiModel {
     val smartReady = ocrStatus == OcrStatus.DONE
     val safeCategory = category.takeIf { smartReady }
@@ -62,6 +64,7 @@ fun DocumentItem.toDetailUiModel(
         fileUri = fileUri,
         ocrStatus = ocrStatus,
         extractedText = extractedText,
+        ocrLayoutJson = ocrLayoutJson,
         folderId = folderId,
         folderName = folderName,
         category = safeCategory,

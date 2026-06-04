@@ -176,6 +176,12 @@ Document Detail:
   as a compact row with show/copy actions, and keeps delete visible as a
   separated destructive footer.
 - OCR section supports opening full-screen OCR text and copy-all feedback.
+- OCR text viewer now preserves canonical OCR block rhythm for readability:
+  Detail feeds it the READY canonical OCR artifact layout JSON when available
+  and falls back to the extracted text snapshot when no artifact layout exists.
+  The viewer renders neutral OCR text blocks with spacing only; it does not add
+  semantic section labels, affect OCR extraction, Smart Organization, suggested
+  names/folders or copy-all behavior.
 - Stale Smart metadata must be hidden when OCR is not `DONE`.
 - Detail action hierarchy must stay resilient at large font scale. At high font
   scale, secondary actions should stack vertically instead of forcing narrow

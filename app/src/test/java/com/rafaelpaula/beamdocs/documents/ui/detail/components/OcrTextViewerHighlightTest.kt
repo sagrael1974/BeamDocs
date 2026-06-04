@@ -36,7 +36,7 @@ class OcrTextViewerHighlightTest {
     }
 
     @Test
-    fun `clips highlight ranges to the rendered block text`() {
+    fun `ignores highlight ranges that cross rendered block boundaries`() {
         val layout = OcrTextLayoutFormatter().format("IBAN PL61 1090\n\nFooter")
         val block = layout.blocks.first()
         val span = OcrTextEntitySpan(
@@ -52,8 +52,7 @@ class OcrTextViewerHighlightTest {
         )
 
         assertEquals("IBAN PL61 1090", highlighted.text)
-        assertEquals("IBAN ".length, highlighted.spanStyles.single().start)
-        assertEquals(highlighted.text.length, highlighted.spanStyles.single().end)
+        assertEquals(0, highlighted.spanStyles.size)
     }
 
 }
