@@ -176,7 +176,7 @@ private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
     OcrStatus.NONE -> null
     OcrStatus.PENDING -> R.string.ocr_status_pending
     OcrStatus.PROCESSING -> R.string.ocr_status_running
-    OcrStatus.DONE -> R.string.ocr_status_done
+    OcrStatus.DONE -> null
     OcrStatus.NO_TEXT,
     OcrStatus.FAILED -> null
 }

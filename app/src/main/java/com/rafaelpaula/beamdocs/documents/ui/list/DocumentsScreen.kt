@@ -198,7 +198,7 @@ fun DocumentsScreen(
                 }
             }
         },
-        floatingActionButtonPosition = if (showHomeDashboard) FabPosition.Center else FabPosition.End,
+        floatingActionButtonPosition = FabPosition.End,
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->

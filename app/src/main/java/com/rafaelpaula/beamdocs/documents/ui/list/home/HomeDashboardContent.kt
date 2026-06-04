@@ -118,7 +118,7 @@ internal fun HomeDashboardContent(
                         HomeSearchRow(
                             onSearchClick = onSearchClick,
                             onSortClick = onSortClick,
-                            horizontalPadding = 0.dp // Padding is handled by LazyColumn contentPadding now
+                            horizontalPadding = 0.dp // Padding is handled by LazyColumn contentPadding.
                         )
                         HomeQuickFilters(
                             counts = counts,
