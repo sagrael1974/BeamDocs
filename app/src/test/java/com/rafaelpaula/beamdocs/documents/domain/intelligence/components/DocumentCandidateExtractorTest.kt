@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegment
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegmentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntityScope
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntityType
@@ -90,6 +92,34 @@ class DocumentCandidateExtractorTest {
     }
 
     @Test
+    fun `should attach structural segments as conservative candidate evidence`() {
+        val text = textCleaner.cleanToDocumentText(
+            """
+                Faktura VAT
+                Pozycja Ilosc Kwota
+                Papier 1 746,12 PLN
+            """.trimIndent()
+        ).copy(
+            structuralSegments = listOf(
+                segment(OcrTextStructuralSegmentType.TABLE_LIKE),
+                segment(OcrTextStructuralSegmentType.PAYMENT)
+            )
+        )
+
+        val result = extractor.extract(text, detectedEntities = emptyList())
+
+        assertEquals(text.structuralSegments, result.structuralSegments)
+        assertTrue(
+            "Invoice candidate should carry typed structure evidence without raw values",
+            result.selected.evidence.any {
+                it.evidenceType == EvidenceType.STRUCTURE &&
+                    it.text == OcrTextStructuralSegmentType.TABLE_LIKE.name &&
+                    it.documentType == DocumentType.INVOICE
+            }
+        )
+    }
+
+    @Test
     fun `entity evidence should not promote generic document into bank or invoice`() {
         val text = textCleaner.cleanToDocumentText(
             """
@@ -112,6 +142,30 @@ class DocumentCandidateExtractorTest {
         )
         assertTrue(
             "Entity evidence may support alternates, but must not select INVOICE",
+            result.selected.type != DocumentType.INVOICE
+        )
+    }
+
+    @Test
+    fun `structural segments should not promote generic document into invoice`() {
+        val text = textCleaner.cleanToDocumentText(
+            """
+                Informacja dla klienta
+                Tabela danych technicznych
+                100 200 300
+            """.trimIndent()
+        ).copy(
+            structuralSegments = listOf(
+                segment(OcrTextStructuralSegmentType.TABLE_LIKE),
+                segment(OcrTextStructuralSegmentType.PAYMENT)
+            )
+        )
+
+        val result = extractor.extract(text)
+
+        assertEquals(DocumentType.OTHER, result.selected.type)
+        assertTrue(
+            "Structure evidence may support existing candidates, but must not create invoice selection",
             result.selected.type != DocumentType.INVOICE
         )
     }
@@ -147,4 +201,16 @@ class DocumentCandidateExtractorTest {
         assertNotNull("Fixture not found: $name", stream)
         return stream!!.bufferedReader().use { it.readText() }
     }
+
+    private fun segment(type: OcrTextStructuralSegmentType): OcrTextStructuralSegment =
+        OcrTextStructuralSegment(
+            type = type,
+            pageIndex = 0,
+            startBlockIndex = 0,
+            endBlockIndex = 0,
+            startOffset = 0,
+            endOffset = 10,
+            confidence = 80,
+            reason = "TEST"
+        )
 }

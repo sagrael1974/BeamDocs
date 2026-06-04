@@ -1,0 +1,44 @@
+Zahnarztpraxis Dr. med. dent. Christoph T. Sliwowski
+Schlossstrasse REDACTED_ADDRESS
+40477 Dusseldorf
+
+Frau
+REDACTED_PERSON
+REDACTED_ADDRESS
+40470 Dusseldorf
+
+Rechnung
+Rechnungsnummer: 5981
+Behandelte Person: REDACTED_PERSON
+Geburtsdatum: REDACTED_DATE
+
+Sehr geehrte Frau REDACTED_PERSON,
+fur zahnarztliche Leistungen erlaube ich mir zu berechnen:
+EUR 79,80
+
+Datum Region Nr.
+18.09.24 11-18, 21-23, 25-28, 31-36, 41-47
+1040 Professionelle Zahnreinigung
+Leistungsbeschreibung / Auslagen
+
+Bitte zahlen Sie den Rechnungsbetrag bis spatestens zum 26.10.2024
+Bankverbindung:
+apoBank Dusseldorf / BIC: REDACTED_BIC / IBAN: REDACTED_IBAN
+
+Tel. REDACTED_NUMBER
+Fax. REDACTED_NUMBER
+Bankverbindung apoBank Dusseldorf
+Konto REDACTED_NUMBER
+BLZ REDACTED_NUMBER
+IBAN REDACTED_IBAN
+SWIFT REDACTED_BIC
+Steuernummer REDACTED_NUMBER
+
+Rechnungsdatum: 26.09.2024
+Steuernummer: REDACTED_NUMBER
+Faktor Anz.
+1,8098 28
+Zwischensumme Honorar: EUR 79,80
+Rechnungsbetrag: EUR 79,80
+umsatzsteuerfrei nach 4 Nr.14a UStG
+Seite 1 von 1

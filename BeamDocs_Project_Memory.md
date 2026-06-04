@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-03
+Last updated: 2026-06-04
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -247,6 +247,9 @@ Settings:
   name is UI metadata only; the SAF URI and Android persisted permission remain
   the source of truth. Changing the folder preserves the old working permission
   until the new folder permission is successfully persisted and saved.
+- Product copy rule: call this feature local backup / auto-backup, not sync,
+  unless BeamDocs later ships real cloud/device synchronization. `Sync` implies
+  a cloud mirror and conflicts with the current local-first SAF backup model.
 - No analytics row in current product direction.
 - Theme labels are intentionally short across locales.
 
@@ -317,6 +320,80 @@ Quality principle:
   diagnostics.
 
 Current Smart/OCR baseline:
+- OCR v1 Foundation is now being implemented in gated slices. Slice 01 adds the
+  passive `document_ocr_artifacts` Room table, DAO and database migration v12
+  as the future 1:1 canonical OCR artifact store. Existing runtime behavior is
+  unchanged for now: Review, Detail, list/search and Smart still consume the
+  current document snapshot until the canonical layout and atomic worker write
+  slices are implemented.
+- Slice 02 adds the passive canonical OCR layout contract in `core/ocr`:
+  pages, blocks, lines, optional geometry placeholders, stable reading-order
+  versions, JSON encode/decode, extracted text snapshot and SHA-256 layout/text
+  hashes. The builder normalizes current structured OCR/native extraction and
+  falls back to flat paragraph text when blocks are missing. It is covered by
+  round-trip, reading-order, fallback and hash stability tests.
+- Slice 03 wires the full-success OCR worker write path to the artifact store:
+  `OcrWorkProcessor` builds canonical layout JSON/hash data from
+  `OcrExtractionResult`, then `DocumentsRepository.updateOcrSuccessWithArtifact`
+  writes the `documents.extractedText`/Smart snapshot and
+  `document_ocr_artifacts` row through one Room transaction. Runtime UI/search
+  behavior is intentionally unchanged: `documents.extractedText` remains the
+  existing normalized snapshot, while the artifact keeps the layout-preserving
+  extracted text snapshot. Failed/no-text/partial OCR artifact statuses and
+  debug bundles remain future slices.
+- Slice 04 makes source triage explicit: `OcrSourceTriagePolicy` evaluates
+  native PDF text before OCR, accepts meaningful born-digital text, and falls
+  back to OCR when native text is unavailable, too short, missing on a page or
+  extraction fails. `OcrExtractionResult` now carries a source report, and
+  `OcrFlowObserver` receives sanitized `SOURCE_TRIAGE_DONE` metadata such as
+  selected source, fallback reason and native/OCR page counts. This is reporting
+  only; no UI, Smart weighting, scorer or debug bundle behavior changed.
+- Slice 05 adds deterministic OCR quality scoring. `OcrQualityScorer` produces
+  page-level score/band/reason metrics and an artifact-safe JSON quality
+  summary with no raw OCR text. `OcrManager` now recognizes each OCR page once
+  as the baseline and runs high-contrast preprocessing only when the baseline
+  page score is `LOW`, keeping the better page result. Full-success artifacts
+  persist `qualitySummaryJson`. The local debug bundle remains a separate
+  future slice.
+- Slice 06 adds a derived OCR entity cache tied to the canonical
+  `sourceLayoutHash`. Full-success OCR now writes safe typed entity spans into
+  `document_ocr_derived_caches` in the same transaction as the document/artifact
+  success update. The cache stores entity type, offsets and scope only
+  (`containsRawValues=false`); segmenter and Smart/intelligence cache versions
+  stay at `0` until later slices. UI, search, OCR viewer behavior and Smart
+  weighting are intentionally unchanged.
+- Slice 07 adds deterministic structural segmentation over canonical OCR layout.
+  Full-success OCR now persists privacy-safe `segmentsJson` in the existing
+  derived cache row with segment types such as `HEADER`, `ADDRESS`, `PAYMENT`,
+  `TABLE_LIKE`, `BODY` and `FOOTER`. Segment JSON stores type, page/block
+  ranges, offsets, confidence and reason only (`containsRawValues=false`), and
+  sets `segmenterVersion=1`. The segments are not consumed by Smart weighting,
+  UI, search or debug export yet; Slice 08 owns that integration boundary.
+- Slice 08 feeds OCR entities and structural segments into the existing
+  `DocumentUnderstandingEngine` boundary with defensive guards. Entity and
+  structure evidence remain low-weight, typed-only signals; they cannot create
+  a new selected document type when classifier rules do not already expose that
+  candidate. Structural confidence can add only a tiny boost for already strong
+  invoice/receipt/housing-fee classifications and still obeys the existing
+  weak-type/`OTHER` caps, so weak OCR/classification cannot become high
+  confidence. The model feature contract remains length 60 and excludes the new
+  structure evidence from V1 model inputs. UI, search and OCR viewer behavior
+  are unchanged.
+- Slice 09 adds the corpus regression gate for OCR v1 Foundation. The JVM test
+  `DocumentIntelligenceCorpusGateTest` checks approved PL/DE/EN manifest cases,
+  including redacted real and monitor OCR fixtures, for language/source
+  coverage, word count, typed entity hit coverage, artifact-style quality score,
+  expected Smart type/category/confidence bounds and Smart pipeline p95 latency
+  (`<=25 ms`). The gate reports only aggregate/sanitized metrics through test
+  failures and does not write raw OCR text or entity values.
+- Slice 10 completed the local OCR v1 Go/No-Go audit. Migration/entity SQL,
+  atomic document+artifact+derived-cache writes, source triage metadata,
+  layout-hash cache linkage, privacy-safe derived payloads and redacted QA
+  export behavior were rechecked. `OcrWorkProcessorTest` now asserts artifact
+  and derived-cache versions plus absence of raw values in cached
+  entities/segments. Local verification is green; keep one real-phone smoke
+  pass as the remaining release-confidence check before treating OCR v1 as
+  fully device-validated.
 - `OcrRenderPolicy` centralizes OCR bitmap sizing with adaptive long-edge
   targets and max-pixel guards.
 - Imported PDFs on Android 15/API 35+ try native `PdfRenderer` text extraction
@@ -360,9 +437,14 @@ Current Smart/OCR baseline:
   heavy documents and degraded monitor scans. The P1 multilingual closure also
   adds synthetic FR/ES/IT/PT/NL smoke coverage for invoice, receipt, bank, tax,
   insurance and silent OTHER negatives.
-- Current approved benchmark set has 71 fixtures, with `DocumentIntelligence`
+- Current approved benchmark set has 74 fixtures, with `DocumentIntelligence`
   gates requiring FR/ES/IT/PT/NL coverage, silent OTHER behavior and p95 <= 25
-  ms.
+  ms. The latest added real DE monitor fixtures are redacted dental invoice
+  phone-smoke cases; they guard invoice-vs-bank classification, invoice-date
+  extraction and prevent redacted address/person/payment-bank lines from
+  becoming the issuer or suggested-name core. Phone DB QA also added a redacted
+  German `Agentur fur Arbeit` job-proposal fixture so employment-agency letters
+  do not become bank documents because of footer bank details.
 
 Naming policy:
 - Suggested names should avoid raw noisy OCR titles, table rows and personal

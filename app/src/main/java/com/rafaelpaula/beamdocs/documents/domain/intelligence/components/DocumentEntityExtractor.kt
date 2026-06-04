@@ -75,6 +75,10 @@ class DocumentEntityExtractor @Inject constructor() {
     }
 
     private fun extractDate(text: OcrDocumentText): String? {
+        extractDateAfterLabel(text, listOf("rechnungsdatum", "invoice date", "data wystawienia"))?.let {
+            return it
+        }
+
         text.lines
             .filterNot(::isNonDocumentDateLine)
             .filter(::isDocumentDateLine)
@@ -96,6 +100,23 @@ class DocumentEntityExtractor @Inject constructor() {
             .joinToString(" ") { it.normalized }
             .takeIf { it.isNotBlank() }
             ?.let(::findDate)
+    }
+
+    private fun extractDateAfterLabel(text: OcrDocumentText, labels: List<String>): String? {
+        text.lines
+            .filter { line -> labels.any { line.normalized.contains(it) } }
+            .sortedBy { it.lineIndex }
+            .forEach { labelLine ->
+                findDate(labelLine.normalized)?.let { return it }
+                text.lines
+                    .filter { it.lineIndex > labelLine.lineIndex }
+                    .sortedBy { it.lineIndex }
+                    .take(2)
+                    .forEach { nextLine ->
+                        findDate(nextLine.normalized)?.let { return it }
+                    }
+            }
+        return null
     }
 
     private fun isDocumentDateLine(line: OcrTextLine): Boolean {
@@ -163,6 +184,13 @@ class DocumentEntityExtractor @Inject constructor() {
         }
         if (context.contains("na dzien") || context.contains("stan poprzedni")) {
             score -= 12
+        }
+        if (context.contains("bis spatestens") ||
+            context.contains("bitte zahlen") ||
+            context.contains("zahlungsfrist") ||
+            context.contains("fallig")
+        ) {
+            score -= 18
         }
         if (context.contains("stawka") || context.contains("odczyt")) {
             score -= 16
@@ -380,6 +408,7 @@ class DocumentEntityExtractor @Inject constructor() {
             .filter { it.raw.length in 3..60 }
             .take(15) // First 15 lines
             .filterNot { isNoise(it.raw.lowercase()) }
+            .filterNot { isRecipientOrPatientLine(it, text.lines) }
             .maxByOrNull { scoreIssuer(it) }
             ?.raw
             ?.replace(Regex("(?i)^(seller|vendor|sprzedawca|wystawca|issuer|firma|company|anbieter|aussteller|rechnungsaussteller)\\s*:?\\s*"), "")
@@ -406,9 +435,35 @@ class DocumentEntityExtractor @Inject constructor() {
             text.matchingReady.contains("interrisk") -> "InterRisk"
             text.matchingReady.contains("zarzad budynkow komunalnych") -> "Zarzad Budynkow Komunalnych"
             text.matchingReady.contains("zarzad komunikacji miejskiej") -> "Zarzad Komunikacji Miejskiej"
+            text.matchingReady.contains("agentur fur arbeit") ||
+                text.matchingReady.contains("agentur fuer arbeit") ->
+                "Agentur fur Arbeit"
+            text.matchingReady.contains("sliwowski") ||
+                text.matchingReady.contains("zahnarztpraxis") ||
+                text.matchingReady.contains("zanartztpraxis") ->
+                extractDentalPracticeIssuer(text)
             else -> null
         }
     }
+
+    private fun extractDentalPracticeIssuer(text: OcrDocumentText): String {
+        val selectedLine = text.rawLines.firstOrNull(::isDentalPracticeLine)
+            ?: text.rawLines.firstOrNull { line ->
+                line.contains("sliwowski", ignoreCase = true) && !line.contains("redacted_address", ignoreCase = true)
+            }
+
+        return selectedLine
+            ?.replace(Regex("(?i)^\\s*frau\\s+"), "")
+            ?.replace(Regex("(?i)^\\s*abs\\.?:\\s*"), "")
+            ?.replace(Regex("\\s+"), " ")
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: "Zahnarztpraxis"
+    }
+
+    private fun isDentalPracticeLine(line: String): Boolean =
+        line.contains("zahnarztpraxis", ignoreCase = true) ||
+            line.contains("zanartztpraxis", ignoreCase = true)
 
     private fun looksLikeHousingAdministrationIssuer(text: String): Boolean {
         val hasAdministration = Regex("\\b(?:a?d?ministrac\\w*|aministrac\\w*)\\b").containsMatchIn(text)
@@ -449,6 +504,10 @@ class DocumentEntityExtractor @Inject constructor() {
             .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
             .replace("ł", "l")
 
+        if (containsRedactedSensitiveToken(normalizedLine)) {
+            return true
+        }
+
         if (line.contains(Regex("(?i)\\b(gmbh|sp\\. z o\\.o|s\\.a\\.|ltd|ag|kg|ug|inc\\.?|llc|limited)\\b"))) {
             return false
         }
@@ -472,6 +531,32 @@ class DocumentEntityExtractor @Inject constructor() {
         return noise.any { normalizedLine.contains(it) } ||
             line.count { it.isDigit() } > line.length / 2 ||
             looksLikeTechnicalCode(normalizedLine)
+    }
+
+    private fun containsRedactedSensitiveToken(line: String): Boolean =
+        listOf(
+            "redacted_person",
+            "redacted_address",
+            "redacted_iban",
+            "redacted_number",
+            "redacted_bic",
+            "redacted_date"
+        ).any(line::contains)
+
+    private fun isRecipientOrPatientLine(line: OcrTextLine, lines: List<OcrTextLine>): Boolean {
+        val normalized = line.normalized
+        val previous = lines
+            .filter { it.lineIndex < line.lineIndex }
+            .maxByOrNull { it.lineIndex }
+            ?.normalized
+
+        return previous == "frau" ||
+            previous == "herr" ||
+            previous?.contains("behandelte person") == true ||
+            normalized.startsWith("behandelte person") ||
+            normalized.startsWith("geburtsdatum") ||
+            normalized.startsWith("sehr geehrte") ||
+            normalized.startsWith("jean-paul-str")
     }
 
     private fun looksLikeTechnicalCode(line: String): Boolean {

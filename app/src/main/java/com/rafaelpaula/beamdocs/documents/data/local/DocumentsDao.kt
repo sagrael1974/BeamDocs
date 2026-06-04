@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -87,6 +88,41 @@ interface DocumentsDao {
         analysisDate: String?,
         analysisConfidence: Float?
     )
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertOcrArtifact(entity: DocumentOcrArtifactEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertOcrDerivedCache(entity: DocumentOcrDerivedCacheEntity)
+
+    @Transaction
+    suspend fun updateOcrSuccessWithArtifact(
+        id: Long,
+        text: String,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?,
+        artifact: DocumentOcrArtifactEntity,
+        derivedCache: DocumentOcrDerivedCacheEntity?
+    ) {
+        updateOcrSuccessWithAnalysis(
+            id = id,
+            text = text,
+            category = category,
+            suggestedName = suggestedName,
+            analysisType = analysisType,
+            analysisIssuer = analysisIssuer,
+            analysisDate = analysisDate,
+            analysisConfidence = analysisConfidence
+        )
+        upsertOcrArtifact(artifact)
+        if (derivedCache != null) {
+            upsertOcrDerivedCache(derivedCache)
+        }
+    }
 
     @Query("""
         UPDATE documents 

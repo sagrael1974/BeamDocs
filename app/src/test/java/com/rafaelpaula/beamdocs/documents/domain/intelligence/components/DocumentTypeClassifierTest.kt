@@ -152,6 +152,30 @@ class DocumentTypeClassifierTest {
         assertTrue("Ignored line must not add bank evidence", result.evidence.none { it.documentType == DocumentType.BANK })
     }
 
+    @Test
+    fun `invoice payment bank details should not classify German dental invoice as bank`() {
+        val text = cleaner.clean(readResource("de_dental_invoice_phone_smoke_redacted.txt"))
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.INVOICE, result.type)
+        assertTrue(
+            "Payment-only bank evidence should stay below invoice score",
+            result.secondBestType != DocumentType.BANK || result.secondBestScore < result.score
+        )
+    }
+
+    @Test
+    fun `employment agency job proposal should not classify as bank from footer bank details`() {
+        val text = cleaner.clean(readResource("de_job_proposal_phone_smoke_redacted.txt"))
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.WORK, result.type)
+        assertTrue(
+            "Payment-only bank evidence should stay below work score",
+            result.secondBestType != DocumentType.BANK || result.secondBestScore < result.score
+        )
+    }
+
     private fun readResource(name: String): String {
         val stream = javaClass.classLoader?.getResourceAsStream("document_intelligence/$name")
         assertNotNull("Resource $name not found", stream)

@@ -8,6 +8,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceItem
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidencePenalty
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegment
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegmentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntityType
 import javax.inject.Inject
@@ -26,14 +28,19 @@ class DocumentCandidateExtractor @Inject constructor(
             .filter { it.documentType != null && it.weight > 0f }
             .groupBy { requireNotNull(it.documentType) }
         val entityEvidenceByType = detectedEntities
-            .toCandidateEvidence()
+            .toEntityCandidateEvidence()
+            .groupBy { requireNotNull(it.documentType) }
+        val structureEvidenceByType = text.structuralSegments
+            .toStructureCandidateEvidence()
             .groupBy { requireNotNull(it.documentType) }
 
         val candidateTypes = (positiveEvidenceByType.keys + classification.type)
             .distinct()
 
         val rawCandidates = candidateTypes.map { type ->
-            val evidence = positiveEvidenceByType[type].orEmpty() + entityEvidenceByType[type].orEmpty()
+            val evidence = positiveEvidenceByType[type].orEmpty() +
+                entityEvidenceByType[type].orEmpty() +
+                structureEvidenceByType[type].orEmpty()
             val score = evidence.sumOf { it.weight.toDouble() }.toFloat()
             val selected = type == classification.type
 
@@ -63,11 +70,12 @@ class DocumentCandidateExtractor @Inject constructor(
             selected = selected,
             candidates = candidates,
             classification = classification,
-            detectedEntities = detectedEntities
+            detectedEntities = detectedEntities,
+            structuralSegments = text.structuralSegments
         )
     }
 
-    private fun List<OcrTextEntitySpan>.toCandidateEvidence(): List<EvidenceItem> =
+    private fun List<OcrTextEntitySpan>.toEntityCandidateEvidence(): List<EvidenceItem> =
         flatMap { entity ->
             entity.type.supportedDocumentTypes().map { type ->
                 EvidenceItem(
@@ -98,6 +106,33 @@ class DocumentCandidateExtractor @Inject constructor(
             OcrTextEntityType.EMAIL,
             OcrTextEntityType.PHONE,
             OcrTextEntityType.URL -> emptyList()
+        }
+
+    private fun List<OcrTextStructuralSegment>.toStructureCandidateEvidence(): List<EvidenceItem> =
+        flatMap { segment ->
+            segment.type.supportedDocumentTypes().map { type ->
+                EvidenceItem(
+                    documentType = type,
+                    evidenceType = EvidenceType.STRUCTURE,
+                    text = segment.type.name,
+                    weight = STRUCTURE_EVIDENCE_WEIGHT * segment.confidence.coerceIn(0, 100) / 100f,
+                    reason = "Detected OCR structure: ${segment.type.name}"
+                )
+            }
+        }
+
+    private fun OcrTextStructuralSegmentType.supportedDocumentTypes(): List<DocumentType> =
+        when (this) {
+            OcrTextStructuralSegmentType.PAYMENT,
+            OcrTextStructuralSegmentType.TABLE_LIKE -> listOf(
+                DocumentType.INVOICE,
+                DocumentType.RECEIPT,
+                DocumentType.HOUSING_FEES
+            )
+            OcrTextStructuralSegmentType.HEADER,
+            OcrTextStructuralSegmentType.ADDRESS,
+            OcrTextStructuralSegmentType.BODY,
+            OcrTextStructuralSegmentType.FOOTER -> emptyList()
         }
 
     private fun alternateConfidence(score: Float, selectedScore: Float): Float {
@@ -140,5 +175,6 @@ class DocumentCandidateExtractor @Inject constructor(
 
     private companion object {
         private const val ENTITY_EVIDENCE_WEIGHT = 0.2f
+        private const val STRUCTURE_EVIDENCE_WEIGHT = 0.15f
     }
 }

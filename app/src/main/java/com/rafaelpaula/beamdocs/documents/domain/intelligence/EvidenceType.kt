@@ -9,5 +9,6 @@ enum class EvidenceType {
     REGEX,
     ISSUER_MATCH,
     ENTITY,
+    STRUCTURE,
     IGNORED
 }

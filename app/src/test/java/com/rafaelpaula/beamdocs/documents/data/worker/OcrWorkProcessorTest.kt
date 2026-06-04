@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
+import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
@@ -8,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextBlock
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
@@ -19,6 +21,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCle
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
@@ -59,10 +63,45 @@ class OcrWorkProcessorTest {
                 analysisType = "INVOICE",
                 analysisIssuer = "Acme",
                 analysisDate = "2026-05-26",
-                analysisConfidence = 0.82f
+                analysisConfidence = 0.82f,
+                artifact = repository.successUpdate?.artifact,
+                derivedCache = repository.successUpdate?.derivedCache
             ),
             repository.successUpdate
         )
+        val artifact = repository.successUpdate?.artifact
+        requireNotNull(artifact)
+        assertEquals(DocumentOcrArtifactStatus.READY, artifact.status)
+        assertEquals("OCR", artifact.sourceKind)
+        assertEquals("ML_KIT_TEXT_RECOGNITION_LATIN", artifact.engine)
+        assertEquals(1, artifact.artifactVersion)
+        assertEquals(1, artifact.layoutVersion)
+        assertEquals(1, artifact.readingOrderVersion)
+        assertEquals(1, artifact.derivedTextVersion)
+        assertEquals("Invoice\n\nTotal 123 PLN", artifact.extractedTextSnapshot)
+        assertEquals(
+            CanonicalOcrLayoutCodec.extractedTextHash("Invoice\n\nTotal 123 PLN"),
+            artifact.extractedTextHash
+        )
+        assertEquals(
+            "Invoice\n\nTotal 123 PLN",
+            CanonicalOcrLayoutCodec.decode(requireNotNull(artifact.layoutJson)).extractedTextSnapshot
+        )
+        assertEquals(true, artifact.qualitySummaryJson?.contains("\"overallBand\""))
+        val derivedCache = repository.successUpdate?.derivedCache
+        requireNotNull(derivedCache)
+        assertEquals(artifact.layoutHash, derivedCache.sourceLayoutHash)
+        assertEquals(1, derivedCache.entityExtractorVersion)
+        assertEquals(0, derivedCache.intelligenceVersion)
+        assertNull(derivedCache.smartSummaryJson)
+        assertEquals(true, derivedCache.entitiesJson?.contains("\"containsRawValues\":false"))
+        assertEquals(false, derivedCache.entitiesJson?.contains("Invoice") == true)
+        assertEquals(false, derivedCache.entitiesJson?.contains("123 PLN") == true)
+        assertEquals(1, derivedCache.segmenterVersion)
+        assertEquals(true, derivedCache.segmentsJson?.contains("\"containsRawValues\":false"))
+        assertEquals(true, derivedCache.segmentsJson?.contains("\"type\":\"BODY\""))
+        assertEquals(false, derivedCache.segmentsJson?.contains("Invoice") == true)
+        assertEquals(false, derivedCache.segmentsJson?.contains("123 PLN") == true)
         assertEquals("Invoice\n\nTotal 123 PLN", analyzer.receivedText)
         assertEquals(
             listOf(
@@ -229,6 +268,15 @@ class OcrWorkProcessorTest {
             ),
             extractionEvents = listOf(
                 OcrExtractionEvent(
+                    stage = OcrExtractionStage.SOURCE_TRIAGE_DONE,
+                    pageCount = 1,
+                    selectedSource = OcrExtractionSource.OCR.name,
+                    fallbackReason = "NATIVE_TEXT_UNAVAILABLE",
+                    nativeTextAttempted = false,
+                    nativeTextPages = 0,
+                    ocrPages = 1
+                ),
+                OcrExtractionEvent(
                     stage = OcrExtractionStage.PAGE_RENDER_STARTED,
                     pageIndex = 0,
                     pageCount = 1,
@@ -252,11 +300,23 @@ class OcrWorkProcessorTest {
 
         val events = repository.flowObserver.events
         assertEquals(true, events.any { it.event == OcrFlowEvent.PAGE_RENDER_STARTED })
+        assertEquals(true, events.any { it.event == OcrFlowEvent.SOURCE_TRIAGE_DONE })
         assertEquals(true, events.any { it.event == OcrFlowEvent.PAGE_PREPROCESS_DONE })
         assertEquals(true, events.any { it.event == OcrFlowEvent.PAGE_RECOGNITION_DONE })
         assertEquals(
             mapOf("pageIndex" to "0", "pageCount" to "1", "width" to "1350", "height" to "1800"),
             events.first { it.event == OcrFlowEvent.PAGE_RENDER_STARTED }.metadata
+        )
+        assertEquals(
+            mapOf(
+                "pageCount" to "1",
+                "selectedSource" to "OCR",
+                "fallbackReason" to "NATIVE_TEXT_UNAVAILABLE",
+                "nativeTextAttempted" to "false",
+                "nativeTextPages" to "0",
+                "ocrPages" to "1"
+            ),
+            events.first { it.event == OcrFlowEvent.SOURCE_TRIAGE_DONE }.metadata
         )
     }
 
@@ -288,6 +348,10 @@ class OcrWorkProcessorTest {
         assertEquals(listOf("Invoice", "Total 123 PLN"), analyzer.receivedDocumentText?.rawLines)
         assertEquals(0, analyzer.receivedDocumentText?.lines?.get(0)?.pageIndex)
         assertEquals(2, analyzer.receivedDocumentText?.lines?.get(0)?.blockIndex)
+        assertEquals(
+            "Invoice\nTotal 123 PLN",
+            repository.successUpdate?.artifact?.extractedTextSnapshot
+        )
     }
 
     @Test
@@ -307,6 +371,8 @@ class OcrWorkProcessorTest {
         processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
 
         assertEquals(OcrTextSource.NATIVE_PDF_TEXT, analyzer.receivedDocumentText?.source)
+        assertEquals(OcrExtractionSource.NATIVE_PDF_TEXT.name, repository.successUpdate?.artifact?.sourceKind)
+        assertEquals("ANDROID_NATIVE_PDF_TEXT", repository.successUpdate?.artifact?.engine)
     }
 
     private fun processor(
@@ -432,6 +498,32 @@ class OcrWorkProcessorTest {
             )
         }
 
+        override suspend fun updateOcrSuccessWithArtifact(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            artifact: OcrArtifactWrite,
+            derivedCache: OcrDerivedCacheWrite?
+        ) {
+            successUpdate = SuccessUpdate(
+                id = id,
+                text = text,
+                category = category,
+                suggestedName = suggestedName,
+                analysisType = analysisType,
+                analysisIssuer = analysisIssuer,
+                analysisDate = analysisDate,
+                analysisConfidence = analysisConfidence,
+                artifact = artifact,
+                derivedCache = derivedCache
+            )
+        }
+
         override suspend fun saveDocument(
             fileName: String,
             fileUri: String,
@@ -488,7 +580,9 @@ class OcrWorkProcessorTest {
         val analysisType: String?,
         val analysisIssuer: String?,
         val analysisDate: String?,
-        val analysisConfidence: Float?
+        val analysisConfidence: Float?,
+        val artifact: OcrArtifactWrite? = null,
+        val derivedCache: OcrDerivedCacheWrite? = null
     )
 
     private class FakeOcrFlowObserver : OcrFlowObserver {

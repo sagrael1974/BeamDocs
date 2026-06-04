@@ -13,7 +13,8 @@ data class OcrDocumentText(
     val matchingReady: String,
     val lines: List<OcrTextLine>,
     val source: OcrTextSource = OcrTextSource.OCR,
-    val quality: OcrTextQuality = OcrTextQuality.UNKNOWN
+    val quality: OcrTextQuality = OcrTextQuality.UNKNOWN,
+    val structuralSegments: List<OcrTextStructuralSegment> = emptyList()
 ) {
     val rawLines: List<String> = lines.map { it.raw }
     val normalizedLines: List<String> = lines.map { it.normalized }
@@ -39,4 +40,24 @@ enum class OcrTextQuality {
     DEGRADED_OCR,
     SYNTHETIC_OCR,
     NATIVE_PDF_TEXT
+}
+
+data class OcrTextStructuralSegment(
+    val type: OcrTextStructuralSegmentType,
+    val pageIndex: Int,
+    val startBlockIndex: Int,
+    val endBlockIndex: Int,
+    val startOffset: Int,
+    val endOffset: Int,
+    val confidence: Int,
+    val reason: String
+)
+
+enum class OcrTextStructuralSegmentType {
+    HEADER,
+    ADDRESS,
+    PAYMENT,
+    BODY,
+    FOOTER,
+    TABLE_LIKE
 }

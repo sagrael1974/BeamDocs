@@ -106,6 +106,51 @@ class DocumentEntityExtractorTest {
     }
 
     @Test
+    fun `issuer extraction ignores redacted sensitive address lines`() {
+        val text = documentText(
+            line("Zahnarztpraxis Dr. med. dent. Christoph T. Sliwowski", page = 0, block = 0, index = 0),
+            line("Schlossstrasse REDACTED_ADDRESS", page = 0, block = 1, index = 1),
+            line("REDACTED_PERSON", page = 0, block = 2, index = 2),
+            line("Rechnung", page = 0, block = 3, index = 3),
+            line("Rechnungsnummer: 5981", page = 0, block = 3, index = 4)
+        )
+
+        val entities = extractor.extract(text, DocumentType.INVOICE)
+
+        assertEquals("Zahnarztpraxis Dr. med. dent. Christoph T. Sliwowski", entities.issuer)
+    }
+
+    @Test
+    fun `issuer extraction prefers dental practice over patient recipient`() {
+        val text = cleaner.clean(
+            "Frau\n" +
+                "Zahnarztpraxis Dr. med. dent. Christoph T. Sliwowski\n" +
+                "Anna Musterfrau\n" +
+                "Jean-Paul-Str. 3\n" +
+                "Rechnung\n" +
+                "Behandelte Person: Anna Musterfrau"
+        )
+
+        val entities = extractor.extract(text, DocumentType.INVOICE)
+
+        assertEquals("Zahnarztpraxis Dr. med. dent. Christoph T. Sliwowski", entities.issuer)
+    }
+
+    @Test
+    fun `issuer extraction prefers employment agency over postal header`() {
+        val text = cleaner.clean(
+            "Agentur fur Arbeit Dusseldorf, Grafenberger Allee 300, 40237 Dusseldorf\n" +
+                "Deutsche Post\n" +
+                "Vermittlungsvorschlag\n" +
+                "Bankverbindung BA-Service-Haus Bundesbank"
+        )
+
+        val entities = extractor.extract(text, DocumentType.WORK)
+
+        assertEquals("Agentur fur Arbeit", entities.issuer)
+    }
+
+    @Test
     fun `layout ranking should prefer labelled date in top block over later table date`() {
         val text = documentText(
             line("ACME Energy GmbH", page = 0, block = 0, index = 0),
@@ -116,6 +161,19 @@ class DocumentEntityExtractorTest {
         val entities = extractor.extract(text, DocumentType.INVOICE)
 
         assertEquals("2026-05-14", entities.date)
+    }
+
+    @Test
+    fun `invoice date label should prefer following line over payment due date`() {
+        val text = cleaner.clean(
+            "Bitte zahlen Sie den Rechnungsbetrag bis spatestens zum 26.10.2024\n" +
+                "Rechnungsdatum: Steuernummer: Faktor Anz. EUR\n" +
+                "26.09.2024 DE270386720 1,8098 28"
+        )
+
+        val entities = extractor.extract(text, DocumentType.INVOICE)
+
+        assertEquals("2024-09-26", entities.date)
     }
 
     @Test

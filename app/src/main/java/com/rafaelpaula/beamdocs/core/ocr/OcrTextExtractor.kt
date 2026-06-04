@@ -13,14 +13,78 @@ data class OcrExtractionResult(
     val successfulPages: Int,
     val failedPages: Int,
     val blocks: List<OcrExtractedTextBlock> = emptyList(),
-    val source: OcrExtractionSource = OcrExtractionSource.OCR
+    val source: OcrExtractionSource = OcrExtractionSource.OCR,
+    val sourceReport: OcrSourceTriageReport = defaultSourceReport(source = source, pageCount = pageCount),
+    val qualitySummary: OcrQualitySummary = defaultQualitySummary(
+        source = source,
+        pageCount = pageCount,
+        text = text,
+        blocks = blocks
+    )
 ) {
     val hasText: Boolean = text.isNotBlank()
+}
+
+private fun defaultQualitySummary(
+    source: OcrExtractionSource,
+    pageCount: Int,
+    text: String,
+    blocks: List<OcrExtractedTextBlock>
+): OcrQualitySummary {
+    val pages = if (blocks.isEmpty()) {
+        (0 until pageCount).map { pageIndex ->
+            OcrQualityScorer.scorePage(
+                pageIndex = pageIndex,
+                source = source,
+                text = if (pageIndex == 0) text else "",
+                blockCount = 0,
+                lineCount = text.lines().count { it.isNotBlank() },
+                usedPreprocessFallback = false
+            )
+        }
+    } else {
+        blocks.groupBy { it.pageIndex }.map { (pageIndex, pageBlocks) ->
+            val pageText = pageBlocks.joinToString(separator = "\n\n") { block ->
+                block.lines.joinToString(separator = "\n") { it.text }
+            }
+            OcrQualityScorer.scorePage(
+                pageIndex = pageIndex,
+                source = source,
+                text = pageText,
+                blockCount = pageBlocks.size,
+                lineCount = pageBlocks.sumOf { it.lines.size },
+                usedPreprocessFallback = false
+            )
+        }
+    }
+    return OcrQualityScorer.summarize(pages)
 }
 
 enum class OcrExtractionSource {
     OCR,
     NATIVE_PDF_TEXT
+}
+
+private fun defaultSourceReport(
+    source: OcrExtractionSource,
+    pageCount: Int
+): OcrSourceTriageReport {
+    val reason = when (source) {
+        OcrExtractionSource.OCR -> OcrSourceFallbackReason.NATIVE_TEXT_UNAVAILABLE
+        OcrExtractionSource.NATIVE_PDF_TEXT -> OcrSourceFallbackReason.NATIVE_TEXT_ACCEPTED
+    }
+    return OcrSourceTriageReport(
+        nativeTextAttempted = false,
+        selectedSource = source,
+        fallbackReason = if (source == OcrExtractionSource.OCR) reason else null,
+        pageDecisions = (0 until pageCount).map { pageIndex ->
+            OcrPageSourceDecision(
+                pageIndex = pageIndex,
+                selectedSource = source,
+                reason = reason
+            )
+        }
+    )
 }
 
 data class OcrExtractedTextBlock(
@@ -51,7 +115,12 @@ data class OcrExtractionEvent(
     val width: Int? = null,
     val height: Int? = null,
     val successfulPages: Int? = null,
-    val failedPages: Int? = null
+    val failedPages: Int? = null,
+    val selectedSource: String? = null,
+    val fallbackReason: String? = null,
+    val nativeTextAttempted: Boolean? = null,
+    val nativeTextPages: Int? = null,
+    val ocrPages: Int? = null
 )
 
 enum class OcrExtractionStage {
@@ -59,6 +128,7 @@ enum class OcrExtractionStage {
     PDF_OPEN_FAILED,
     PDF_REJECTED_FILE_SIZE,
     PDF_REJECTED_PAGE_COUNT,
+    SOURCE_TRIAGE_DONE,
     PAGE_RENDER_STARTED,
     PAGE_RENDER_DONE,
     PAGE_PREPROCESS_STARTED,

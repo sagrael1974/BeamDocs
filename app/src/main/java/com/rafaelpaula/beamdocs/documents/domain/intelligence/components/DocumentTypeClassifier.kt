@@ -15,6 +15,17 @@ class DocumentTypeClassifier @Inject constructor() {
             "dane posiadacza", "adres zamieszkania", "data urodzenia",
             "postanowienia", "oswiadczam", "dane pacjenta", "adres pacjenta"
         )
+        private val GENERIC_PAYMENT_BANK_RULES = setOf("bank", "konto", "iban", "swift")
+        private val PAYMENT_BANK_SECTION_HINTS = listOf(
+            "bankverbindung",
+            "iban",
+            "swift",
+            "bic",
+            "blz",
+            "konto",
+            "bitte zahlen",
+            "rechnungsbetrag"
+        )
 
         private val WEIGHTED_RULES = listOf(
             // Invoices
@@ -23,6 +34,9 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "invoice", 2.0f, "English invoice mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "rechnung", 2.0f, "German invoice mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "rechnungsnummer", 3.0f, "German invoice number mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "rechnungsdatum", 4.0f, "German invoice date mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "rechnungsbetrag", 4.0f, "German invoice amount mention"),
+            WeightedRule(DocumentType.INVOICE, EvidenceType.PHRASE, "bitte zahlen", 2.0f, "German invoice payment request"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.PHRASE, "invoice no", 3.0f, "English invoice number mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "facture", 3.0f, "French invoice mention"),
             WeightedRule(DocumentType.INVOICE, EvidenceType.KEYWORD, "factura", 3.0f, "Spanish invoice mention"),
@@ -189,7 +203,13 @@ class DocumentTypeClassifier @Inject constructor() {
             
             // Work
             WeightedRule(DocumentType.WORK, EvidenceType.KEYWORD, "zatrudnienie", 4.0f, "Employment mention"),
-            WeightedRule(DocumentType.WORK, EvidenceType.KEYWORD, "pracodawca", 3.0f, "Employer mention")
+            WeightedRule(DocumentType.WORK, EvidenceType.KEYWORD, "pracodawca", 3.0f, "Employer mention"),
+            WeightedRule(DocumentType.WORK, EvidenceType.KEYWORD, "vermittlungsvorschlag", 6.0f, "German job proposal mention"),
+            WeightedRule(DocumentType.WORK, EvidenceType.PHRASE, "agentur fur arbeit", 6.0f, "German employment agency issuer"),
+            WeightedRule(DocumentType.WORK, EvidenceType.PHRASE, "agentur fuer arbeit", 6.0f, "German employment agency issuer"),
+            WeightedRule(DocumentType.WORK, EvidenceType.KEYWORD, "stellenangebot", 4.0f, "German job offer mention"),
+            WeightedRule(DocumentType.WORK, EvidenceType.KEYWORD, "arbeitgeber", 3.0f, "German employer mention"),
+            WeightedRule(DocumentType.WORK, EvidenceType.KEYWORD, "arbeitsplatz", 3.0f, "German workplace mention")
         )
     }
 
@@ -249,7 +269,7 @@ class DocumentTypeClassifier @Inject constructor() {
                     else -> line.contains(rule.pattern)
                 }
 
-                if (isMatch) {
+                if (isMatch && !isPaymentBankNoise(rule, line, text.matchingReady)) {
                     val finalWeight = rule.weight * positionWeight
                     scores[rule.documentType] = (scores[rule.documentType] ?: 0f) + finalWeight
                     evidence.add(EvidenceItem(
@@ -312,4 +332,38 @@ class DocumentTypeClassifier @Inject constructor() {
         )
         return classify(documentText)
     }
+
+    private fun isPaymentBankNoise(
+        rule: WeightedRule,
+        line: String,
+        documentText: String
+    ): Boolean {
+        if (rule.documentType != DocumentType.BANK) return false
+        if (rule.pattern !in GENERIC_PAYMENT_BANK_RULES) return false
+        if (!hasInvoiceContext(documentText) && !hasWorkContext(documentText)) return false
+        if (line.contains("kontoauszug") || line.contains("umsatzdetails") || line.contains("kundendaten")) return false
+
+        return PAYMENT_BANK_SECTION_HINTS.any(line::contains)
+    }
+
+    private fun hasInvoiceContext(text: String): Boolean =
+        listOf(
+            "rechnung",
+            "rechnungsnummer",
+            "rechnungsdatum",
+            "rechnungsbetrag",
+            "invoice",
+            "faktura"
+        ).any(text::contains)
+
+    private fun hasWorkContext(text: String): Boolean =
+        listOf(
+            "vermittlungsvorschlag",
+            "agentur fur arbeit",
+            "agentur fuer arbeit",
+            "stellenangebot",
+            "arbeitgeber",
+            "arbeitsplatz"
+        ).any(text::contains)
+
 }

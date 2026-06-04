@@ -9,17 +9,20 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         DocumentEntity::class,
+        DocumentOcrArtifactEntity::class,
+        DocumentOcrDerivedCacheEntity::class,
         FolderEntity::class,
         FolderPreferenceEntity::class,
         DocumentCorrectionPreferenceEntity::class,
         DocumentCorrectionMemoryRuleEntity::class
     ],
-    version = 11,
+    version = 13,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun documentsDao(): DocumentsDao
+    abstract fun documentOcrArtifactDao(): DocumentOcrArtifactDao
     abstract fun folderDao(): FolderDao
     abstract fun folderPreferenceDao(): FolderPreferenceDao
     abstract fun documentCorrectionPreferenceDao(): DocumentCorrectionPreferenceDao
@@ -152,6 +155,62 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_document_correction_memory_rules_analysisType_normalizedIssuerKey_normalizedTitleKey_targetKind_targetKey` ON `document_correction_memory_rules` (`analysisType`, `normalizedIssuerKey`, `normalizedTitleKey`, `targetKind`, `targetKey`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_memory_rules_analysisType_normalizedIssuerKey` ON `document_correction_memory_rules` (`analysisType`, `normalizedIssuerKey`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_memory_rules_targetKind` ON `document_correction_memory_rules` (`targetKind`)")
+            }
+        }
+
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `document_ocr_artifacts` (
+                        `documentId` INTEGER NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `errorCode` TEXT DEFAULT NULL,
+                        `needsReprocess` INTEGER NOT NULL DEFAULT 0,
+                        `lastProcessedAt` INTEGER DEFAULT NULL,
+                        `sourceKind` TEXT DEFAULT NULL,
+                        `engine` TEXT DEFAULT NULL,
+                        `engineVersion` TEXT DEFAULT NULL,
+                        `artifactVersion` INTEGER NOT NULL,
+                        `layoutVersion` INTEGER NOT NULL,
+                        `readingOrderVersion` INTEGER NOT NULL,
+                        `derivedTextVersion` INTEGER NOT NULL,
+                        `layoutHash` TEXT DEFAULT NULL,
+                        `extractedTextHash` TEXT DEFAULT NULL,
+                        `qualitySummaryJson` TEXT DEFAULT NULL,
+                        `layoutJson` TEXT DEFAULT NULL,
+                        `extractedTextSnapshot` TEXT DEFAULT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`documentId`),
+                        FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_artifacts_documentId` ON `document_ocr_artifacts` (`documentId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_artifacts_status` ON `document_ocr_artifacts` (`status`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_artifacts_layoutHash` ON `document_ocr_artifacts` (`layoutHash`)")
+            }
+        }
+
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `document_ocr_derived_caches` (
+                        `documentId` INTEGER NOT NULL,
+                        `sourceLayoutHash` TEXT NOT NULL,
+                        `entityExtractorVersion` INTEGER NOT NULL,
+                        `segmenterVersion` INTEGER NOT NULL,
+                        `intelligenceVersion` INTEGER NOT NULL,
+                        `entitiesJson` TEXT DEFAULT NULL,
+                        `segmentsJson` TEXT DEFAULT NULL,
+                        `smartSummaryJson` TEXT DEFAULT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`documentId`),
+                        FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_derived_caches_documentId` ON `document_ocr_derived_caches` (`documentId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_derived_caches_sourceLayoutHash` ON `document_ocr_derived_caches` (`sourceLayoutHash`)")
             }
         }
     }

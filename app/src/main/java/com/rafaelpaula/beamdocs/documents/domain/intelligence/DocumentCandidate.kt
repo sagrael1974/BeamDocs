@@ -30,5 +30,6 @@ data class DocumentCandidateSet(
     val selected: DocumentCandidate,
     val candidates: List<DocumentCandidate>,
     val classification: DocumentTypeClassifier.ClassificationResult,
-    val detectedEntities: List<OcrTextEntitySpan> = emptyList()
+    val detectedEntities: List<OcrTextEntitySpan> = emptyList(),
+    val structuralSegments: List<OcrTextStructuralSegment> = emptyList()
 )

@@ -36,7 +36,7 @@ class DocumentTypeModelFeatureExtractor @Inject constructor() {
             features += normalizedCount(candidateSet.detectedEntities.count { it.type == type })
         }
 
-        EvidenceType.entries.forEach { type ->
+        MODEL_EVIDENCE_TYPES.forEach { type ->
             features += normalizedCount(candidateSet.candidates.sumOf { candidate ->
                 candidate.evidence.count { it.evidenceType == type }
             })
@@ -75,5 +75,13 @@ class DocumentTypeModelFeatureExtractor @Inject constructor() {
         private const val MAX_COUNT_LOG_BASE = 16f
         private const val MAX_PENALTY_WEIGHT = 12f
         private const val MAX_LENGTH_LOG_BASE = 20_000f
+        private val MODEL_EVIDENCE_TYPES = listOf(
+            EvidenceType.KEYWORD,
+            EvidenceType.PHRASE,
+            EvidenceType.REGEX,
+            EvidenceType.ISSUER_MATCH,
+            EvidenceType.ENTITY,
+            EvidenceType.IGNORED
+        )
     }
 }

@@ -3,8 +3,11 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -352,6 +355,127 @@ class DocumentsRepositoryImplTest {
             analysisIssuer = "BNP PARIBAS",
             analysisDate = "2026-05-10",
             analysisConfidence = 0.91f
+        )
+    }
+
+    @Test
+    fun `updateOcrSuccessWithArtifact delegates document and artifact write atomically to dao`() = runTest {
+        val artifact = OcrArtifactWrite(
+            status = DocumentOcrArtifactStatus.READY,
+            errorCode = null,
+            needsReprocess = false,
+            lastProcessedAt = 456L,
+            sourceKind = "OCR",
+            engine = "ML_KIT_TEXT_RECOGNITION_LATIN",
+            engineVersion = "bundled-latin-v1",
+            artifactVersion = 1,
+            layoutVersion = 1,
+            readingOrderVersion = 1,
+            derivedTextVersion = 1,
+            layoutHash = "layout-hash",
+            extractedTextHash = "text-hash",
+            qualitySummaryJson = null,
+            layoutJson = """{"layoutVersion":1}""",
+            extractedTextSnapshot = "recognized\ntext"
+        )
+
+        repository.updateOcrSuccessWithArtifact(
+            id = 7L,
+            text = "recognized text",
+            category = "bank",
+            suggestedName = "BNP PARIBAS Dyspozycja 2026-05-10",
+            analysisType = "BANK",
+            analysisIssuer = "BNP PARIBAS",
+            analysisDate = "2026-05-10",
+            analysisConfidence = 0.91f,
+            artifact = artifact
+        )
+
+        verify(dao).updateOcrSuccessWithArtifact(
+            id = eq(7L),
+            text = eq("recognized text"),
+            category = eq("bank"),
+            suggestedName = eq("BNP PARIBAS Dyspozycja 2026-05-10"),
+            analysisType = eq("BANK"),
+            analysisIssuer = eq("BNP PARIBAS"),
+            analysisDate = eq("2026-05-10"),
+            analysisConfidence = eq(0.91f),
+            artifact = argThat {
+                documentId == 7L &&
+                    status == DocumentOcrArtifactStatus.READY &&
+                    sourceKind == "OCR" &&
+                    engine == "ML_KIT_TEXT_RECOGNITION_LATIN" &&
+                    layoutHash == "layout-hash" &&
+                    extractedTextHash == "text-hash" &&
+                    layoutJson == """{"layoutVersion":1}""" &&
+                    extractedTextSnapshot == "recognized\ntext" &&
+                    createdAt > 0L &&
+                    updatedAt == createdAt
+            },
+            derivedCache = isNull()
+        )
+    }
+
+    @Test
+    fun `updateOcrSuccessWithArtifact can include derived cache in the same dao call`() = runTest {
+        repository.updateOcrSuccessWithArtifact(
+            id = 7L,
+            text = "recognized text",
+            category = "bank",
+            suggestedName = null,
+            analysisType = "BANK",
+            analysisIssuer = null,
+            analysisDate = null,
+            analysisConfidence = 0.7f,
+            artifact = OcrArtifactWrite(
+                status = DocumentOcrArtifactStatus.READY,
+                errorCode = null,
+                needsReprocess = false,
+                lastProcessedAt = 456L,
+                sourceKind = "OCR",
+                engine = "ML_KIT_TEXT_RECOGNITION_LATIN",
+                engineVersion = "bundled-latin-v1",
+                artifactVersion = 1,
+                layoutVersion = 1,
+                readingOrderVersion = 1,
+                derivedTextVersion = 1,
+                layoutHash = "layout-hash",
+                extractedTextHash = "text-hash",
+                qualitySummaryJson = null,
+                layoutJson = "{}",
+                extractedTextSnapshot = "recognized text"
+            ),
+            derivedCache = OcrDerivedCacheWrite(
+                sourceLayoutHash = "layout-hash",
+                entityExtractorVersion = 1,
+                segmenterVersion = 0,
+                intelligenceVersion = 0,
+                entitiesJson = """{"containsRawValues":false}""",
+                segmentsJson = null,
+                smartSummaryJson = null
+            )
+        )
+
+        verify(dao).updateOcrSuccessWithArtifact(
+            id = eq(7L),
+            text = eq("recognized text"),
+            category = eq("bank"),
+            suggestedName = isNull(),
+            analysisType = eq("BANK"),
+            analysisIssuer = isNull(),
+            analysisDate = isNull(),
+            analysisConfidence = eq(0.7f),
+            artifact = any(),
+            derivedCache = argThat {
+                documentId == 7L &&
+                    sourceLayoutHash == "layout-hash" &&
+                    entityExtractorVersion == 1 &&
+                    segmenterVersion == 0 &&
+                    intelligenceVersion == 0 &&
+                    entitiesJson == """{"containsRawValues":false}""" &&
+                    createdAt > 0L &&
+                    updatedAt == createdAt
+            }
         )
     }
 

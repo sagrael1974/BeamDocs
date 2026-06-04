@@ -1,10 +1,21 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
+import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutBuilder
+import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
+import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutContract
+import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayout
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
+import com.rafaelpaula.beamdocs.core.ocr.OcrQualityScorer
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrDerivedEntityCacheBuilder
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrStructuralSegmenter
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import javax.inject.Inject
 import timber.log.Timber
 
@@ -13,7 +24,9 @@ class OcrWorkProcessor @Inject constructor(
     private val ocrTextExtractor: OcrTextExtractor,
     private val analyzer: DocumentIntelligenceAnalyzer,
     private val textCleaner: TextCleaner,
-    private val flowObserver: OcrFlowObserver
+    private val flowObserver: OcrFlowObserver,
+    private val derivedEntityCacheBuilder: OcrDerivedEntityCacheBuilder = OcrDerivedEntityCacheBuilder.default(),
+    private val structuralSegmenter: OcrStructuralSegmenter = OcrStructuralSegmenter()
 ) {
 
     suspend fun process(documentId: Long, runAttemptCount: Int): OcrWorkOutcome {
@@ -74,9 +87,13 @@ class OcrWorkProcessor @Inject constructor(
                     return OcrWorkOutcome.SUCCESS
                 }
 
+                val layout = CanonicalOcrLayoutBuilder.fromExtraction(extraction)
+                val documentText = textCleaner.cleanToDocumentText(extraction).copy(
+                    structuralSegments = structuralSegmenter.analyze(layout).segments
+                )
                 val analysis = try {
                     flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_STARTED)
-                    analyzer.analyze(textCleaner.cleanToDocumentText(extraction), document.createdAt)
+                    analyzer.analyze(documentText, document.createdAt)
                 } catch (e: Exception) {
                     Timber.e(e, "Document Intelligence analysis failed for document: $documentId")
                     repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
@@ -92,7 +109,18 @@ class OcrWorkProcessor @Inject constructor(
                     )
                 )
 
-                repository.updateOcrSuccessWithAnalysis(
+                val artifactWrite = extraction.toReadyArtifact(layout)
+                val derivedCache = artifactWrite.layoutHash?.let { layoutHash ->
+                    artifactWrite.extractedTextSnapshot?.let { snapshot ->
+                        derivedEntityCacheBuilder.build(
+                            extractedTextSnapshot = snapshot,
+                            sourceLayoutHash = layoutHash,
+                            layout = layout
+                        )
+                    }
+                }
+
+                repository.updateOcrSuccessWithArtifact(
                     id = documentId,
                     text = normalizedText,
                     category = analysis.documentType.categoryKey,
@@ -100,7 +128,9 @@ class OcrWorkProcessor @Inject constructor(
                     analysisType = analysis.documentType.name,
                     analysisIssuer = analysis.entities.issuer,
                     analysisDate = analysis.entities.date,
-                    analysisConfidence = analysis.confidence.overall
+                    analysisConfidence = analysis.confidence.overall,
+                    artifact = artifactWrite,
+                    derivedCache = derivedCache
                 )
                 flowObserver.record(documentId, OcrFlowEvent.SUCCESS_WRITTEN)
 
@@ -139,8 +169,46 @@ class OcrWorkProcessor @Inject constructor(
         else -> "LOW"
     }
 
+    private fun OcrExtractionResult.toReadyArtifact(layout: CanonicalOcrLayout): OcrArtifactWrite {
+        val layoutJson = CanonicalOcrLayoutCodec.encode(layout)
+        val extractedSnapshot = layout.extractedTextSnapshot
+        return OcrArtifactWrite(
+            status = DocumentOcrArtifactStatus.READY,
+            errorCode = null,
+            needsReprocess = false,
+            lastProcessedAt = System.currentTimeMillis(),
+            sourceKind = source.name,
+            engine = source.engineName(),
+            engineVersion = source.engineVersion(),
+            artifactVersion = ARTIFACT_VERSION,
+            layoutVersion = CanonicalOcrLayoutContract.LAYOUT_VERSION,
+            readingOrderVersion = CanonicalOcrLayoutContract.READING_ORDER_VERSION,
+            derivedTextVersion = CanonicalOcrLayoutContract.DERIVED_TEXT_VERSION,
+            layoutHash = CanonicalOcrLayoutCodec.layoutHash(layout),
+            extractedTextHash = CanonicalOcrLayoutCodec.extractedTextHash(extractedSnapshot),
+            qualitySummaryJson = OcrQualityScorer.encode(qualitySummary),
+            layoutJson = layoutJson,
+            extractedTextSnapshot = extractedSnapshot
+        )
+    }
+
+    private fun OcrExtractionSource.engineName(): String = when (this) {
+        OcrExtractionSource.OCR -> ENGINE_ML_KIT_LATIN
+        OcrExtractionSource.NATIVE_PDF_TEXT -> ENGINE_ANDROID_NATIVE_PDF_TEXT
+    }
+
+    private fun OcrExtractionSource.engineVersion(): String = when (this) {
+        OcrExtractionSource.OCR -> ENGINE_VERSION_ML_KIT_BUNDLED_LATIN
+        OcrExtractionSource.NATIVE_PDF_TEXT -> ENGINE_VERSION_ANDROID_PLATFORM
+    }
+
     private companion object {
         private const val MAX_RETRY_ATTEMPTS = 2
+        private const val ARTIFACT_VERSION = 1
+        private const val ENGINE_ML_KIT_LATIN = "ML_KIT_TEXT_RECOGNITION_LATIN"
+        private const val ENGINE_ANDROID_NATIVE_PDF_TEXT = "ANDROID_NATIVE_PDF_TEXT"
+        private const val ENGINE_VERSION_ML_KIT_BUNDLED_LATIN = "bundled-latin-v1"
+        private const val ENGINE_VERSION_ANDROID_PLATFORM = "android-platform"
     }
 }
 

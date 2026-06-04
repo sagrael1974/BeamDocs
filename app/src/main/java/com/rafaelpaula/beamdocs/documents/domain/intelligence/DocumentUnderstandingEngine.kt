@@ -24,7 +24,7 @@ class DocumentUnderstandingEngine @Inject constructor(
         val selected = candidateSet.selected
         val typeResult = candidateSet.classification
         val entities = selected.entities
-        val confidence = confidenceScorer.score(typeResult, entities)
+        val confidence = confidenceScorer.score(typeResult, entities, candidateSet)
         val suggestedName = nameGenerator.generate(
             type = selected.type,
             entities = entities,
@@ -42,6 +42,7 @@ class DocumentUnderstandingEngine @Inject constructor(
             selectedCandidate = selected,
             candidates = candidateSet.candidates,
             detectedEntities = candidateSet.detectedEntities,
+            structuralSegments = candidateSet.structuralSegments,
             modelSignal = modelSignal
         )
     }

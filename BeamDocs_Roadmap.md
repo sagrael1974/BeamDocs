@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-06-03
+Last updated: 2026-06-04
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -34,6 +34,51 @@ project context; use this file as the practical sequencing guide.
   preview/share/print, discard cleanup and relevant PL/DE 150%/200% font-scale
   behavior on device. Follow-up fixes were limited to large-font Home/Settings
   layout and localization strings; no PostScan workflow changes were needed.
+- Next UI consistency topic from 2026-06-04: run a focused
+  Sheet/Dialog/Menu consistency pass. Scope should cover overflow menus,
+  folder move/picker sheets, create/rename folder dialogs and destructive
+  confirmation surfaces, aligning them to one BeamDocs surface/spacing/action
+  pattern without changing underlying folder/document behavior.
+- OCR v1 Foundation execution is now split into gated slices. Treat it as
+  production hardening, not a UI redesign:
+  - [x] Slice 00 - plan and scope: define `DocumentOcrArtifact` as the OCR
+    layout source of truth, keep `documents.extractedText` as a derived
+    snapshot, and keep existing UI/Smart behavior unchanged until each gate
+    passes.
+  - [x] Slice 01 - persistence foundation: add the 1:1 Room artifact table,
+    DAO and migration path without switching worker behavior.
+  - [x] Slice 02 - canonical layout contract: normalize existing OCR/native
+    extraction into a stable pages/blocks/lines JSON artifact with hashes and
+    round-trip/hash tests.
+  - [x] Slice 03 - worker write path: update OCR success to write artifact and
+    derived `documents.extractedText` atomically, while old documents still
+    fall back to the document snapshot.
+  - [x] Slice 04 - source triage: keep API 35 native PDF text as an
+    opportunistic path, add per-page source decision reporting and ensure
+    born-digital PDFs do not regress.
+  - [x] Slice 05 - page quality scoring: add deterministic page-level quality
+    summary and use high-contrast fallback only for low-quality OCR pages.
+  - [x] Slice 06 - derived entities cache: derive safe typed entities from
+    canonical layout, never from localized UI text, and keep raw values out of
+    logs/debug exports.
+  - [x] Slice 07 - structural segmentation: add conservative deterministic
+    segments such as header, address, payment, body, footer and table-like.
+  - [x] Slice 08 - Smart weighting: feed entities/segments into the existing
+    understanding boundary with guards so weak OCR/classification cannot become
+    high confidence.
+  - [x] Slice 09 - corpus regression gate: run PL/DE/EN redacted corpus checks
+    for source choice, word count, entity hits, quality score, Smart confidence
+    and performance.
+  - [x] Slice 10 - Go/No-Go: close migration safety, atomic writes, source
+    triage, cache invalidation, privacy-safe debug and real-device performance
+    before calling OCR v1 ready. Local code/test audit is green as of
+    2026-06-04; final release confidence still needs one phone smoke pass on a
+    real device with OCR fixtures.
+- QA sequencing decision from 2026-06-02: full screenshot/device/accessibility
+  QA moves to the final pre-release hardening pass. During feature work, run
+  only focused smoke checks after risky changes plus compile/unit verification;
+  do not pull the full PL/DE, 150%/200%, light/dark QA matrix forward unless a
+  specific regression needs it.
 - Design audit checkpoint from 2026-05-23: do not redesign BeamDocs from
   scratch. Stabilize the existing v5 design-canvas direction as the target:
   BeamDocs-native teal palette, compact local document desk, outcome-led Pro
@@ -246,8 +291,13 @@ project context; use this file as the practical sequencing guide.
     tax, insurance and silent OTHER negatives for each new language. The
     benchmark gates require each new language to cover all six expected types,
     keep OTHER below visible Smart suggestion, and keep p95 <= 25 ms. Current
-    baseline: 71/71 approved fixtures passing with by_language={de=9, en=11,
+    baseline: 74/74 approved fixtures passing with by_language={de=12, en=11,
     es=6, fr=6, it=6, nl=6, pl=21, pt=6}.
+    The newest DE real fixtures are redacted dental invoices from phone smoke
+    QA, covering invoice-vs-medical/bank context, invoice-date selection and
+    redacted address/person issuer noise. Phone DB QA also added a redacted
+    Agentur-fur-Arbeit job-proposal fixture so footer bank details do not turn
+    work letters into bank documents.
   - Follow-up: harden QA exporter redaction. The current report redacts some
     long uppercase/address fragments as `REDACTED_IBAN`; app-side entity
     detection is stricter, but QA artifacts should align with it.
@@ -1141,6 +1191,10 @@ Definition of done:
 
 ### P3c - Error States Map
 
+Status: implementation baseline is done. Do not pull this forward as near-term
+feature work. Rafael moved the remaining Error States Map verification to the
+final pre-release hardening pass, after the main workflow has stabilized.
+
 Scope:
 - Document and verify UX for:
   - scan cancelled
@@ -1170,11 +1224,21 @@ Definition of done:
 - Each failure has a clear message and at least one recovery or dismiss path.
 - No silent failures in the main loop.
 
-### P6 - QA Matrix
+### P6 - Final QA Matrix
 
 Device QA reference: `7280e13d` (Test Android Apps workflow, 2026-05-17).
 Screenshot and UI-audit conclusions are captured in this roadmap and
 `BeamDocs_Project_Memory.md`; raw research dumps are not canonical repo docs.
+
+Status: deferred to the final pre-release hardening pass. Do not treat this as
+the next active implementation slice while core workflow work is still moving.
+During feature work, use focused smoke checks only:
+
+```text
+compileDebugKotlin
+targeted unit tests when logic changes
+small manual smoke for the changed workflow
+```
 
 Verification order:
 
@@ -1241,12 +1305,12 @@ Suggested commit strategy from current branch state:
    corrections.
 7. Done in the 2026-05-24 v3 pass: Home bottom dock cleanup; the dock now only
    contains Scan, with Import in top navigation and Folder/Sign contextual.
-8. Continue P4 PostScanReview clipping/font-scale resilience and screenshot QA.
-9. Continue Detail primary/secondary action hierarchy screenshot QA.
-10. Then: Signature first-time + post-sign success.
+8. Continue P4/PostScan or Detail polish only when a specific product issue is
+   found; do not run broad screenshot QA until final hardening.
+9. Then: Signature first-time + post-sign success.
 11. Then: Settings trust/privacy ordering.
-12. Then: Error states map + strings.
-13. Then: QA fixes.
+12. Then: Error states map + strings, kept focused to concrete failure paths.
+13. Last before release: full P6 QA Matrix and QA fixes.
 
 ## Phase 4 - Core Workflow Stabilization
 
@@ -1259,18 +1323,20 @@ Scan/import -> OCR -> PostScanReview -> save/folder/sign -> list/detail
 ```
 
 Work items:
-- QA scan-to-save flow on device.
-- QA imported PDF flow.
-- QA document open/share.
-- QA folder creation, rename, delete and move.
-- QA signature-required documents.
-- QA signed copy handling.
-- QA Free/Pro gates.
+- Stabilize scan-to-save and imported PDF behavior when concrete issues are
+  found.
+- Stabilize document open/share, folder move/rename/delete and signed-copy
+  handling when concrete issues are found.
+- Keep Free/Pro gates unchanged unless a specific gate bug is identified.
 - Improve error states and empty states where needed.
+- Run only focused smoke checks for touched workflows; full device/screenshot
+  QA belongs to P6 final hardening.
 
 Definition of done:
 - The everyday document workflow is smooth without needing developer knowledge.
 - Failed OCR/import/signature states are understandable and recoverable.
+- Full matrix QA is ready to run as the final release-hardening pass, not as a
+  prerequisite for every intermediate feature slice.
 
 ## Phase 5 - Local Backup / Export
 
@@ -1318,10 +1384,23 @@ Performance:
 - memory profiling for large PDFs
 
 UI architecture/design debt:
+- Next slice candidate: Sheet/Dialog/Menu consistency pass. Standardize
+  `DropdownMenu` floating surfaces, bottom-sheet picker rows, create/rename
+  folder dialogs, folder move UI and destructive confirmation styling. Prefer
+  shared BeamDocs primitives such as `BeamSheetActionRow`, `BeamPickerRow` or a
+  shared folder-name dialog only if they reduce real duplication. Keep behavior,
+  validation, destructive confirmations and navigation unchanged.
 - Consider extracting a shared document row/card metadata component for the
   thumbnail + title + date/page metadata + status/folder chips layout. Today
   `DocumentCard` and `HomeDocumentRow` are separate implementations, so visual
   fixes for document chips and large-font behavior must be applied twice.
+- Detail metadata chips follow-up: make `Folder` and `Category` chips
+  actionable on Document Detail. `Folder` should open the existing move/folder
+  picker. `Category` should open a controlled document-type picker with stable
+  category keys, not arbitrary user-created categories. Categories remain the
+  Smart/document-type layer; folders remain the user's flexible organization
+  layer. Manual category changes must win for the document and should later feed
+  explicit correction/learning only through stable model keys.
 
 Commercial polish:
 - onboarding
@@ -1364,9 +1443,9 @@ Commercial polish:
     picker, preview/actions and discard cleanup.
 14. Done: fresh-QA fixes stayed narrow to large-font Home/Settings layout and
     localization strings; no PostScan workflow changes were needed.
-15. Continue Detail primary/secondary action hierarchy screenshot QA when
-    Detail is touched again.
-16. Implement P3c error states map.
-17. Stabilize main workflow (Phase 4).
+15. Stabilize main workflow (Phase 4) with focused smoke checks only.
+16. Continue Signature first-time + post-sign success if not already complete.
+17. Run final Error States Map re-audit and full P6 QA Matrix shortly before
+    deployment, after the main workflow is stable.
 18. Plan local backup/export (Phase 5).
 ```

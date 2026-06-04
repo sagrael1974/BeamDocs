@@ -47,6 +47,18 @@ interface DocumentsRepository {
         analysisDate: String?,
         analysisConfidence: Float?
     )
+    suspend fun updateOcrSuccessWithArtifact(
+        id: Long,
+        text: String,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?,
+        artifact: OcrArtifactWrite,
+        derivedCache: OcrDerivedCacheWrite? = null
+    )
     suspend fun updateDocumentAnalysis(
         id: Long,
         category: String?,

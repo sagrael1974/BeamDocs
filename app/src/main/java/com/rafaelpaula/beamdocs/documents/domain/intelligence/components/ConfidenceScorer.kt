@@ -1,8 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentCandidateSet
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegmentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import javax.inject.Inject
 
@@ -10,7 +12,8 @@ class ConfidenceScorer @Inject constructor() {
 
     fun score(
         typeResult: DocumentTypeClassifier.ClassificationResult,
-        entities: DocumentEntities
+        entities: DocumentEntities,
+        candidateSet: DocumentCandidateSet? = null
     ): ConfidenceBreakdown {
         val typeScore = typeResult.confidence
         val issuerScore = if (entities.issuer != null) 0.8f else 0.0f
@@ -31,7 +34,8 @@ class ConfidenceScorer @Inject constructor() {
             typeScore < RecognitionThresholds.MIN_DETECTED_CONFIDENCE -> 0.69f
             else -> 1.0f
         }
-        val overall = rawOverall.coerceAtMost(maxOverallFromType)
+        val structureBoost = candidateSet?.selectedStructureBoost(typeResult) ?: 0f
+        val overall = (rawOverall + structureBoost).coerceAtMost(maxOverallFromType)
         
         return ConfidenceBreakdown(
             overall = overall,
@@ -44,3 +48,24 @@ class ConfidenceScorer @Inject constructor() {
     }
 
 }
+
+private fun DocumentCandidateSet.selectedStructureBoost(
+    typeResult: DocumentTypeClassifier.ClassificationResult
+): Float {
+    if (typeResult.confidence < RecognitionThresholds.MIN_DETECTED_CONFIDENCE) return 0f
+    if (typeResult.type == DocumentType.OTHER) return 0f
+
+    val structuralTypes = structuralSegments.map { it.type }.toSet()
+    val hasSupportingStructure = when (selected.type) {
+        DocumentType.INVOICE,
+        DocumentType.RECEIPT,
+        DocumentType.HOUSING_FEES -> structuralTypes.any {
+            it == OcrTextStructuralSegmentType.PAYMENT ||
+                it == OcrTextStructuralSegmentType.TABLE_LIKE
+        }
+        else -> false
+    }
+    return if (hasSupportingStructure) STRUCTURE_CONFIDENCE_BOOST else 0f
+}
+
+private const val STRUCTURE_CONFIDENCE_BOOST = 0.03f

@@ -3,12 +3,16 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.io.File
@@ -205,6 +209,39 @@ class DocumentsRepositoryImpl @Inject constructor(
         )
     }
 
+    override suspend fun updateOcrSuccessWithArtifact(
+        id: Long,
+        text: String,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?,
+        artifact: OcrArtifactWrite,
+        derivedCache: OcrDerivedCacheWrite?
+    ) {
+        val now = System.currentTimeMillis()
+        dao.updateOcrSuccessWithArtifact(
+            id = id,
+            text = text,
+            category = category,
+            suggestedName = suggestedName,
+            analysisType = analysisType,
+            analysisIssuer = analysisIssuer,
+            analysisDate = analysisDate,
+            analysisConfidence = analysisConfidence,
+            artifact = artifact.toEntity(
+                documentId = id,
+                now = now
+            ),
+            derivedCache = derivedCache?.toEntity(
+                documentId = id,
+                now = now
+            )
+        )
+    }
+
     override suspend fun updateDocumentAnalysis(
         id: Long,
         category: String?,
@@ -224,6 +261,43 @@ class DocumentsRepositoryImpl @Inject constructor(
             analysisConfidence = analysisConfidence
         )
     }
+
+    private fun OcrArtifactWrite.toEntity(documentId: Long, now: Long): DocumentOcrArtifactEntity =
+        DocumentOcrArtifactEntity(
+            documentId = documentId,
+            status = status,
+            errorCode = errorCode,
+            needsReprocess = needsReprocess,
+            lastProcessedAt = lastProcessedAt,
+            sourceKind = sourceKind,
+            engine = engine,
+            engineVersion = engineVersion,
+            artifactVersion = artifactVersion,
+            layoutVersion = layoutVersion,
+            readingOrderVersion = readingOrderVersion,
+            derivedTextVersion = derivedTextVersion,
+            layoutHash = layoutHash,
+            extractedTextHash = extractedTextHash,
+            qualitySummaryJson = qualitySummaryJson,
+            layoutJson = layoutJson,
+            extractedTextSnapshot = extractedTextSnapshot,
+            createdAt = now,
+            updatedAt = now
+        )
+
+    private fun OcrDerivedCacheWrite.toEntity(documentId: Long, now: Long): DocumentOcrDerivedCacheEntity =
+        DocumentOcrDerivedCacheEntity(
+            documentId = documentId,
+            sourceLayoutHash = sourceLayoutHash,
+            entityExtractorVersion = entityExtractorVersion,
+            segmenterVersion = segmenterVersion,
+            intelligenceVersion = intelligenceVersion,
+            entitiesJson = entitiesJson,
+            segmentsJson = segmentsJson,
+            smartSummaryJson = smartSummaryJson,
+            createdAt = now,
+            updatedAt = now
+        )
 
     private suspend fun repairMissingThumbnail(entity: DocumentEntity): DocumentEntity {
         val thumbnailPath = entity.thumbnailUri

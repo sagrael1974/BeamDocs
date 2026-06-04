@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.backup.data.WorkManagerAutoBackupScheduler
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
@@ -56,11 +57,17 @@ object DatabaseModule {
             AppDatabase.MIGRATION_7_8,
             AppDatabase.MIGRATION_8_9,
             AppDatabase.MIGRATION_9_10,
-            AppDatabase.MIGRATION_10_11
+            AppDatabase.MIGRATION_10_11,
+            AppDatabase.MIGRATION_11_12,
+            AppDatabase.MIGRATION_12_13
         ).build()
 
     @Provides
     fun provideDocumentsDao(db: AppDatabase): DocumentsDao = db.documentsDao()
+
+    @Provides
+    fun provideDocumentOcrArtifactDao(db: AppDatabase): DocumentOcrArtifactDao =
+        db.documentOcrArtifactDao()
 
     @Provides
     fun provideFolderDao(db: AppDatabase): FolderDao = db.folderDao()

@@ -12,6 +12,7 @@ data class DocumentUnderstandingResult(
     val selectedCandidate: DocumentCandidate,
     val candidates: List<DocumentCandidate>,
     val detectedEntities: List<OcrTextEntitySpan> = emptyList(),
+    val structuralSegments: List<OcrTextStructuralSegment> = emptyList(),
     val modelSignal: ModelUnderstandingSignal? = null
 )
 

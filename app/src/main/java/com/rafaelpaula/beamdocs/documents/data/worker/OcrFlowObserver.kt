@@ -17,6 +17,7 @@ enum class OcrFlowEvent {
     PDF_OPEN_FAILED,
     PDF_REJECTED_FILE_SIZE,
     PDF_REJECTED_PAGE_COUNT,
+    SOURCE_TRIAGE_DONE,
     PAGE_RENDER_STARTED,
     PAGE_RENDER_DONE,
     PAGE_PREPROCESS_STARTED,
@@ -55,6 +56,7 @@ private fun OcrExtractionStage.toFlowEvent(): OcrFlowEvent = when (this) {
     OcrExtractionStage.PDF_OPEN_FAILED -> OcrFlowEvent.PDF_OPEN_FAILED
     OcrExtractionStage.PDF_REJECTED_FILE_SIZE -> OcrFlowEvent.PDF_REJECTED_FILE_SIZE
     OcrExtractionStage.PDF_REJECTED_PAGE_COUNT -> OcrFlowEvent.PDF_REJECTED_PAGE_COUNT
+    OcrExtractionStage.SOURCE_TRIAGE_DONE -> OcrFlowEvent.SOURCE_TRIAGE_DONE
     OcrExtractionStage.PAGE_RENDER_STARTED -> OcrFlowEvent.PAGE_RENDER_STARTED
     OcrExtractionStage.PAGE_RENDER_DONE -> OcrFlowEvent.PAGE_RENDER_DONE
     OcrExtractionStage.PAGE_PREPROCESS_STARTED -> OcrFlowEvent.PAGE_PREPROCESS_STARTED
@@ -72,4 +74,9 @@ private fun OcrExtractionEvent.toMetadata(): Map<String, String> = buildMap {
     height?.let { put("height", it.toString()) }
     successfulPages?.let { put("successfulPages", it.toString()) }
     failedPages?.let { put("failedPages", it.toString()) }
+    selectedSource?.let { put("selectedSource", it) }
+    fallbackReason?.let { put("fallbackReason", it) }
+    nativeTextAttempted?.let { put("nativeTextAttempted", it.toString()) }
+    nativeTextPages?.let { put("nativeTextPages", it.toString()) }
+    ocrPages?.let { put("ocrPages", it.toString()) }
 }
