@@ -1,6 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,10 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -58,6 +62,7 @@ internal fun DocumentsHeaderToolbar(
 ) {
     var showViewSheet by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
+    val palette = BeamColors.current
     val visibleDocumentCountLabel = pluralStringResource(
         R.plurals.folder_document_count,
         selectedDocumentCount,
@@ -96,23 +101,9 @@ internal fun DocumentsHeaderToolbar(
                 onClick = { showViewSheet = true },
                 modifier = Modifier.weight(1f)
             )
-            AssistChip(
+            SortPill(
+                label = stringResource(sortOrder.labelRes()),
                 onClick = onSortClick,
-                label = {
-                    Text(
-                        text = stringResource(sortOrder.labelRes()),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.FilterList,
-                        contentDescription = null,
-                        modifier = Modifier.size(BeamUi.iconMd)
-                    )
-                },
-                shape = RoundedCornerShape(BeamRadius.lg),
                 modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
             )
         }
@@ -145,5 +136,45 @@ internal fun DocumentsHeaderToolbar(
                 showCreateFolderDialog = false
             }
         )
+    }
+}
+
+@Composable
+private fun SortPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = palette.surfaceMuted,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.FilterList,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }

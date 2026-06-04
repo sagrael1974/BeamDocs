@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -82,14 +83,15 @@ internal fun ViewSelectorPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = BeamColors.current
     Surface(
         modifier = modifier
             .heightIn(min = BeamUi.minTouchTarget)
             .clip(RoundedCornerShape(BeamRadius.pill))
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(BeamRadius.pill),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+        color = palette.surfaceMuted,
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -287,7 +289,7 @@ private fun ViewSelectorRow(
                 }
             )
             .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                if (selected) MaterialTheme.colorScheme.primaryContainer
                 else Color.Transparent
             )
             .padding(horizontal = 12.dp, vertical = 12.dp),

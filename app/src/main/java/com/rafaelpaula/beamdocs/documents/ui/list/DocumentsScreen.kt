@@ -38,6 +38,7 @@ import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamPrimaryFab
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -459,6 +460,7 @@ private fun SearchTopAppBar(
     onClose: () -> Unit
 ) {
     val focusRequester = remember { FocusRequester() }
+    val palette = BeamColors.current
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -493,7 +495,7 @@ private fun SearchTopAppBar(
                     .weight(1f)
                     .height(BeamUi.minTouchTarget)
                     .clip(RoundedCornerShape(BeamRadius.pill))
-                    .background(BeamSurface.surfaceRaised)
+                    .background(palette.surfaceMuted)
                     .padding(start = BeamUi.space16, end = BeamUi.space4),
                 verticalAlignment = Alignment.CenterVertically
             ) {

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -93,7 +94,7 @@ internal fun DocumentsList(
         state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = BeamUi.listBottomActionPadding, top = BeamUi.space8),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
         items(documents, key = { it.id }) { doc ->
             val isSelected = selectedIds.contains(doc.id)
@@ -148,6 +149,7 @@ internal fun DocumentsList(
 private fun OrganizationHint(
     modifier: Modifier = Modifier
 ) {
+    val palette = BeamColors.current
     val infiniteTransition = rememberInfiniteTransition(label = "folder_hint")
     val iconAlpha by infiniteTransition.animateFloat(
         initialValue = 0.45f,
@@ -161,9 +163,9 @@ private fun OrganizationHint(
 
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+        color = palette.surfaceMuted,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)),
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft),
         shape = RoundedCornerShape(BeamRadius.md)
     ) {
         Row(

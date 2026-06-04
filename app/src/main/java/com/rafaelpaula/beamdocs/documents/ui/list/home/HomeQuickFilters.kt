@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -112,6 +113,7 @@ private fun HomeNavChip(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val palette = BeamColors.current
     val containerColor = if (selected) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
@@ -123,7 +125,7 @@ private fun HomeNavChip(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val borderColor = if (selected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+        palette.outlineStrong
     } else {
         BeamSurface.borderSubtle
     }

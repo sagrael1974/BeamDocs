@@ -71,7 +71,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.OnSurfaceVariantLight
-import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceVariantDark
+import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceAltDark
 import com.rafaelpaula.beamdocs.core.ui.theme.Teal400
 import com.rafaelpaula.beamdocs.core.ui.theme.Teal600
 import kotlinx.coroutines.launch
@@ -236,10 +236,10 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(
                     start = metrics.screenPaddingHorizontal,
                     end = metrics.screenPaddingHorizontal,
-                    top = BeamUi.space16,
+                    top = BeamUi.space8,
                     bottom = metrics.adaptivePolicy.bottomBarContentPadding
                 ),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 if (!isPro) {
                     item {
@@ -832,18 +832,18 @@ private fun SettingsSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = settingsPalette()
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
-            color = palette.primary,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space4)
+            color = palette.textMuted,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = BeamUi.space4)
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(BeamRadius.lg),
-            color = palette.surface,
+            color = palette.surfaceMuted,
             border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
         ) {
             Column(content = content)
@@ -874,7 +874,7 @@ private fun GroupedSettingsRow(
         } else {
             BeamUi.settingsRowMinHeight
         }
-        val compactRow = maxWidth < 420.dp || forceExpandedText
+        val compactRow = maxWidth < 340.dp || forceExpandedText
         val titleMaxLines = if (compactRow || adaptivePolicy.useLargeTextRows) 3 else 2
         val subtitleMaxLines = when {
             forceExpandedText -> 5
@@ -887,7 +887,7 @@ private fun GroupedSettingsRow(
         val showChevron = (trailingIcon != null || onClick != null) &&
             !adaptivePolicy.useLargeTextRows &&
             !compactRow
-        val showLeadingIcon = !compactRow
+        val showLeadingIcon = !adaptivePolicy.isVeryLargeFontScale
 
         Column {
             Row(
@@ -905,7 +905,7 @@ private fun GroupedSettingsRow(
                             Modifier
                         }
                     )
-                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.settingsRowVerticalPadding),
+                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
                 verticalAlignment = if (adaptivePolicy.useLargeTextRows) {
                     Alignment.Top
                 } else {
@@ -921,7 +921,7 @@ private fun GroupedSettingsRow(
                         color = when {
                             danger -> palette.dangerCont
                             isProIcon -> palette.proCont
-                            else -> palette.surfaceVar
+                            else -> palette.surface
                         }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -931,7 +931,7 @@ private fun GroupedSettingsRow(
                                 tint = when {
                                     danger -> palette.danger
                                     isProIcon -> palette.pro
-                                    else -> palette.primary
+                                    else -> palette.textMuted
                                 },
                                 modifier = Modifier.size(BeamUi.iconMd)
                             )
@@ -944,7 +944,7 @@ private fun GroupedSettingsRow(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.titleSmall,
                         color = palette.text,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = titleMaxLines,
@@ -986,7 +986,7 @@ private fun GroupedSettingsRow(
                         .padding(
                             start = BeamUi.space16,
                             end = BeamUi.space16,
-                            bottom = BeamUi.settingsRowVerticalPadding
+                            bottom = BeamUi.space12
                         ),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -1122,8 +1122,8 @@ private fun BackupStatusCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.xl),
-        color = palette.primary.copy(alpha = 0.18f),
-        border = BorderStroke(BeamUi.borderThin, palette.primary.copy(alpha = 0.28f))
+        color = palette.primaryCont,
+        border = BorderStroke(BeamUi.borderThin, palette.outlineStrong)
     ) {
         Column(
             modifier = Modifier.padding(BeamUi.space20),
@@ -2022,7 +2022,7 @@ private fun ThemePreviewCard(
         ThemeMode.SYSTEM -> MaterialTheme.colorScheme.secondary
     }
     val previewMuted = when (mode) {
-        ThemeMode.DARK -> SurfaceVariantDark
+        ThemeMode.DARK -> SurfaceAltDark
         ThemeMode.LIGHT -> OnSurfaceVariantLight.copy(alpha = 0.35f)
         ThemeMode.SYSTEM -> MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
     }

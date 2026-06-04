@@ -14,37 +14,49 @@ import androidx.core.view.WindowCompat
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Teal400,
-    onPrimary = Teal900,
-    primaryContainer = Teal600,
-    onPrimaryContainer = TealContainer,
+    primary = PrimaryDark,
+    onPrimary = BackgroundDark,
+    primaryContainer = SelectedContainerDark,
+    onPrimaryContainer = OnSelectedContainerDark,
+    secondary = SuccessDark,
+    onSecondary = BackgroundDark,
+    tertiary = PremiumDark,
+    onTertiary = BackgroundDark,
     background = BackgroundDark,
     onBackground = OnSurfaceDark,
     surface = SurfaceDark,
     onSurface = OnSurfaceDark,
-    surfaceVariant = SurfaceVariantDark,
+    surfaceVariant = SurfaceAltDark,
     onSurfaceVariant = OnSurfaceVariantDark,
-    outline = OutlineDark,
-    outlineVariant = OutlineDark,
-    error = ErrorRed,
-    onError = Color.White
+    outline = OutlineStrongDark,
+    outlineVariant = BorderSoftDark,
+    error = ErrorDark,
+    onError = BackgroundDark,
+    errorContainer = ErrorDark,
+    onErrorContainer = BackgroundDark
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = PrimaryLight,
     onPrimary = OnPrimaryLight,
-    primaryContainer = TealContainer,
-    onPrimaryContainer = PrimaryLight,
+    primaryContainer = SelectedContainerLight,
+    onPrimaryContainer = OnSelectedContainerLight,
+    secondary = SuccessLight,
+    onSecondary = Color.White,
+    tertiary = WarningLight,
+    onTertiary = Color.White,
     background = BackgroundLight,
     onBackground = OnSurfaceLight,
     surface = SurfaceLight,
     onSurface = OnSurfaceLight,
-    surfaceVariant = SurfaceVariantLight,
+    surfaceVariant = SurfaceAltLight,
     onSurfaceVariant = OnSurfaceVariantLight,
-    outline = OutlineLight,
+    outline = OutlineStrongLight,
     outlineVariant = OutlineLight,
     error = ErrorLight,
-    onError = Color.White
+    onError = Color.White,
+    errorContainer = ErrorContainerLight,
+    onErrorContainer = ErrorLight
 )
 
 @Composable

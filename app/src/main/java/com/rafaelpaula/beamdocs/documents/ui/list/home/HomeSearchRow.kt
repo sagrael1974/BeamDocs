@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSearchBar
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -28,6 +29,7 @@ internal fun HomeSearchRow(
     horizontalPadding: Dp = BeamUi.space16,
     modifier: Modifier = Modifier
 ) {
+    val palette = BeamColors.current
     BeamSearchBar(
         query = "",
         onQueryChange = {},
@@ -50,7 +52,7 @@ internal fun HomeSearchRow(
                     modifier = Modifier
                         .size(BeamUi.space32)
                         .clip(RoundedCornerShape(BeamRadius.pill))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        .background(palette.primaryCont),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

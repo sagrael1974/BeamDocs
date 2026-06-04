@@ -51,17 +51,17 @@ object BeamSurface {
     val surfaceFloating: Color
         @Composable
         @ReadOnlyComposable
-        get() = MaterialTheme.colorScheme.surfaceVariant // Using surfaceVariant as fallback for floating
+        get() = BeamColors.current.surfaceRaised
 
     val surfacePressed: Color
         @Composable
         @ReadOnlyComposable
-        get() = MaterialTheme.colorScheme.outlineVariant
+        get() = BeamColors.current.primaryPressed
 
     val borderSubtle: Color
         @Composable
         @ReadOnlyComposable
-        get() = MaterialTheme.colorScheme.outlineVariant
+        get() = BeamColors.current.borderSoft
 }
 
 object BeamType {
@@ -133,12 +133,16 @@ data class BeamPalette(
     val bg: Color,
     val surface: Color,
     val surfaceVar: Color,
+    val surfaceRaised: Color,
+    val surfaceMuted: Color,
     val borderSoft: Color,
+    val outlineStrong: Color,
     val text: Color,
     val textSub: Color,
     val textMuted: Color,
     val textTertiary: Color,
     val primary: Color,
+    val primaryPressed: Color,
     val onPrimary: Color,
     val primaryCont: Color,
     val onPrimaryCont: Color,
@@ -175,16 +179,20 @@ object BeamColors {
                     isDark = true,
                     bg = BackgroundDark,
                     surface = SurfaceDark,
-                    surfaceVar = SurfaceVariantDark,
+                    surfaceVar = SurfaceAltDark,
+                    surfaceRaised = SurfaceRaisedDark,
+                    surfaceMuted = SurfaceAltDark,
                     borderSoft = BorderSoftDark,
+                    outlineStrong = OutlineStrongDark,
                     text = OnSurfaceDark,
                     textSub = TextSubDark,
                     textMuted = OnSurfaceVariantDark,
                     textTertiary = TextTertiaryDark,
-                    primary = Teal400,
-                    onPrimary = Teal900,
-                    primaryCont = Teal400.copy(alpha = 0.18f),
-                    onPrimaryCont = TealContainer,
+                    primary = PrimaryDark,
+                    primaryPressed = PrimaryPressedDark,
+                    onPrimary = BackgroundDark,
+                    primaryCont = SelectedContainerDark,
+                    onPrimaryCont = OnSelectedContainerDark,
                     success = SuccessDark,
                     successCont = SuccessDark.copy(alpha = 0.18f),
                     premium = PremiumDark,
@@ -194,14 +202,14 @@ object BeamColors {
                     dangerCont = ErrorDark.copy(alpha = 0.16f),
                     previewOverlay = PreviewOverlayBase.copy(alpha = 0.65f),
                     onPreviewOverlay = Color.White,
-                    actionDefaultContainer = SurfaceVariantDark.copy(alpha = 0.58f),
-                    actionEmphasizedContainer = Teal400.copy(alpha = 0.22f),
+                    actionDefaultContainer = SurfaceRaisedDark,
+                    actionEmphasizedContainer = SelectedContainerDark,
                     actionDestructiveContainer = ErrorDark.copy(alpha = 0.18f),
-                    documentPillContainer = SurfaceDark.copy(alpha = 0.42f),
+                    documentPillContainer = SurfaceRaisedDark,
                     documentPillBorder = BorderSoftDark,
-                    compactBadgeBorder = Teal400.copy(alpha = 0.42f),
-                    compactBadgeContent = Teal400.copy(alpha = 0.86f),
-                    smartSuggestionBorder = Teal400.copy(alpha = 0.2f),
+                    compactBadgeBorder = OutlineStrongDark,
+                    compactBadgeContent = PrimaryDark,
+                    smartSuggestionBorder = OutlineStrongDark,
                     premiumBorder = PremiumDark.copy(alpha = 0.2f),
                     disabledContent = OnSurfaceDark.copy(alpha = 0.38f)
                 )
@@ -210,16 +218,20 @@ object BeamColors {
                     isDark = false,
                     bg = BackgroundLight,
                     surface = SurfaceLight,
-                    surfaceVar = SurfaceVariantLight,
+                    surfaceVar = SurfaceAltLight,
+                    surfaceRaised = SurfaceLight,
+                    surfaceMuted = SurfaceMutedLight,
                     borderSoft = BorderSoftLight,
+                    outlineStrong = OutlineStrongLight,
                     text = OnSurfaceLight,
                     textSub = TextSubLight,
                     textMuted = OnSurfaceVariantLight,
                     textTertiary = TextTertiaryLight,
                     primary = PrimaryLight,
+                    primaryPressed = PrimaryPressedLight,
                     onPrimary = OnPrimaryLight,
-                    primaryCont = TealContainer,
-                    onPrimaryCont = PrimaryContainerTextLight,
+                    primaryCont = SelectedContainerLight,
+                    onPrimaryCont = OnSelectedContainerLight,
                     success = SuccessLight,
                     successCont = SuccessContainerLight,
                     premium = PremiumLight,
@@ -229,14 +241,14 @@ object BeamColors {
                     dangerCont = ErrorContainerLight,
                     previewOverlay = PreviewOverlayBase.copy(alpha = 0.65f),
                     onPreviewOverlay = Color.White,
-                    actionDefaultContainer = SurfaceVariantLight.copy(alpha = 0.58f),
-                    actionEmphasizedContainer = TealContainer.copy(alpha = 0.7f),
+                    actionDefaultContainer = SurfaceMutedLight,
+                    actionEmphasizedContainer = SelectedContainerLight,
                     actionDestructiveContainer = ErrorContainerLight.copy(alpha = 0.6f),
-                    documentPillContainer = SurfaceLight.copy(alpha = 0.28f),
+                    documentPillContainer = SurfaceLight,
                     documentPillBorder = BorderSoftLight,
-                    compactBadgeBorder = PrimaryLight.copy(alpha = 0.42f),
-                    compactBadgeContent = PrimaryLight.copy(alpha = 0.86f),
-                    smartSuggestionBorder = PrimaryLight.copy(alpha = 0.2f),
+                    compactBadgeBorder = OutlineStrongLight,
+                    compactBadgeContent = PrimaryLight,
+                    smartSuggestionBorder = OutlineLight,
                     premiumBorder = PremiumLight.copy(alpha = 0.2f),
                     disabledContent = OnSurfaceLight.copy(alpha = 0.38f)
                 )

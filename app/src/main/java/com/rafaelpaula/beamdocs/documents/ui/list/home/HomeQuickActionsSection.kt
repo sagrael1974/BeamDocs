@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -88,14 +88,15 @@ private fun QuickActionChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = BeamColors.current
     Surface(
         modifier = modifier
             .height(BeamUi.minTouchTarget)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(BeamRadius.pill),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.86f),
+        color = palette.surfaceMuted,
         contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f))
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
         Row(
             modifier = Modifier
@@ -107,7 +108,7 @@ private fun QuickActionChip(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.96f),
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(14.dp)
             )
             Spacer(Modifier.width(BeamUi.space8))

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditOff
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
@@ -44,7 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -56,6 +60,9 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -75,21 +82,22 @@ internal fun DocumentCard(
     onAction: (DocumentsAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = BeamColors.current
+    val policy = BeamUi.adaptivePolicyFor(
+        width = androidx.compose.ui.unit.Dp.Unspecified,
+        fontScale = LocalDensity.current.fontScale
+    )
+    val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space4
     val backgroundColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-    } else if (isDark) {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+        MaterialTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.surface
+        BeamSurface.surfaceRaised
     }
 
     val borderColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-    } else if (isDark) {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+        palette.outlineStrong
     } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        BeamSurface.borderSubtle
     }
     val selectionState = stringResource(
         if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
@@ -110,12 +118,17 @@ internal fun DocumentCard(
         shape = RoundedCornerShape(BeamRadius.lg),
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
         border = BorderStroke(
-            if (isSelected) BeamUi.documentCardSelectedBorderWidth else BeamUi.borderHairline,
+            if (isSelected) BeamUi.documentCardSelectedBorderWidth else BeamUi.borderThin,
             borderColor
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Box(modifier = Modifier.padding(BeamUi.space12)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (policy.useLargeTextRows) BeamUi.largeTextRowMinHeight else BeamUi.documentRowMinHeight)
+                .padding(BeamUi.space12)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -125,7 +138,7 @@ internal fun DocumentCard(
                     Box(contentAlignment = Alignment.BottomEnd) {
                         BeamThumbnail(
                             thumbnailUri = document.thumbnailUri,
-                            size = BeamUi.thumbnailMedium,
+                            size = BeamUi.thumbnailCompact,
                             hasSignature = document.isSignedCopy
                         )
                         if (isSelected) {
@@ -162,27 +175,36 @@ internal fun DocumentCard(
                             }
                         }
                     }
-                    Spacer(Modifier.width(BeamUi.space16))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = document.displayName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                    Spacer(Modifier.width(BeamUi.space12))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(rowSpacing)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            DocumentPdfBadge()
+                            Spacer(Modifier.width(BeamUi.space8))
+                            Text(
+                                text = document.displayName,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = if (policy.useLargeTextRows) 2 else 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
 
                         Text(
-                            text = "${document.formattedDate} \u2022 ${
+                            text = listOfNotNull(
+                                document.formattedDate,
                                 pluralStringResource(
                                     R.plurals.page_count,
                                     document.pageCount,
                                     document.pageCount
                                 )
-                            }",
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 2,
+                            ).joinToString(" - "),
+                            style = BeamType.cardMeta,
+                            maxLines = if (policy.useLargeTextRows) 2 else 1,
                             overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -289,7 +311,7 @@ private fun DocumentCardStatusRow(
     val chips = buildList {
         val organizationLabel = document.folderName
             ?: document.categoryLabel?.takeIf { isPro }?.let { stringResource(it) }
-        organizationLabel?.let { add(StatusChipData(it, StatusChipTone.Neutral)) }
+        organizationLabel?.let { add(StatusChipData(it, StatusChipTone.Neutral, Icons.Default.Folder)) }
         if (document.requiresSignature && !document.isSignedCopy) {
             add(StatusChipData(stringResource(R.string.pending_signature_status), StatusChipTone.Attention))
         } else if (document.isSignedCopy) {
@@ -306,7 +328,6 @@ private fun DocumentCardStatusRow(
 
     if (chips.isEmpty()) return
 
-    Spacer(Modifier.height(BeamUi.space8))
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
@@ -320,6 +341,7 @@ private fun DocumentCardStatusRow(
 
 @Composable
 private fun DocumentStatusChip(chip: StatusChipData) {
+    val palette = BeamColors.current
     val color = when (chip.tone) {
         StatusChipTone.Neutral -> MaterialTheme.colorScheme.onSurfaceVariant
         StatusChipTone.Primary -> MaterialTheme.colorScheme.primary
@@ -328,26 +350,82 @@ private fun DocumentStatusChip(chip: StatusChipData) {
         StatusChipTone.Error -> MaterialTheme.colorScheme.error
     }
 
+    if (chip.tone == StatusChipTone.Neutral) {
+        Surface(
+            color = palette.documentPillContainer,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            shape = RoundedCornerShape(BeamRadius.pill),
+            border = BorderStroke(BeamUi.borderHairline, palette.documentPillBorder)
+        ) {
+            DocumentStatusChipText(
+                label = chip.label,
+                leadingIcon = chip.leadingIcon
+            )
+        }
+        return
+    }
+
     Surface(
         color = color.copy(alpha = 0.08f),
         contentColor = color,
-        shape = RoundedCornerShape(BeamRadius.xs),
+        shape = RoundedCornerShape(BeamRadius.pill),
         border = BorderStroke(BeamUi.borderHairline, color.copy(alpha = 0.12f))
     ) {
+        DocumentStatusChipText(chip.label)
+    }
+}
+
+@Composable
+private fun DocumentStatusChipText(
+    label: String,
+    leadingIcon: ImageVector? = null
+) {
+    Row(
+        modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+            Spacer(Modifier.width(BeamUi.space4))
+        }
         Text(
-            text = chip.label,
-            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.documentStatusChipPaddingVertical),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
+            text = label,
+            style = BeamType.caption,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false
         )
     }
 }
 
+@Composable
+private fun DocumentPdfBadge() {
+    val palette = BeamColors.current
+    Text(
+        text = "PDF",
+        modifier = Modifier
+            .border(
+                width = BeamUi.borderThin,
+                color = palette.compactBadgeBorder,
+                shape = RoundedCornerShape(BeamRadius.xs)
+            )
+            .padding(horizontal = BeamUi.space4, vertical = BeamUi.compactBadgePaddingVertical),
+        color = palette.compactBadgeContent,
+        style = BeamType.caption,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1
+    )
+}
+
 private data class StatusChipData(
     val label: String,
-    val tone: StatusChipTone
+    val tone: StatusChipTone,
+    val leadingIcon: ImageVector? = null
 )
 
 private enum class StatusChipTone {
