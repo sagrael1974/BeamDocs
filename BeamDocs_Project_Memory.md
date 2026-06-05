@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-04
+Last updated: 2026-06-05
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -159,6 +159,9 @@ Home:
 PostScanReview:
 - Product role: check scan/import, decide, save intentionally.
 - Preview is clickable and opens an in-app full-screen preview.
+- Long pending document names should remain readable: the review name field and
+  full-screen preview title wrap to two lines with calmer typography instead of
+  forcing a single clipped line.
 - Quick actions: Preview, Share, Print, Discard.
 - Discard is protected/destructive and deletes the pending draft.
 - Save document is the only sticky primary CTA.
@@ -171,6 +174,8 @@ PostScanReview:
 
 Document Detail:
 - Larger preview, primary Open/Sign path, compact secondary actions.
+- Long document names above the PDF preview should use calmer title typography
+  and wrap to two lines before ellipsizing.
 - Current detail polish keeps the PDF preview as the dominant surface, moves
   share to the top bar, keeps rename/move/sign in the overflow menu, shows OCR
   as a compact row with show/copy actions, and keeps delete visible as a

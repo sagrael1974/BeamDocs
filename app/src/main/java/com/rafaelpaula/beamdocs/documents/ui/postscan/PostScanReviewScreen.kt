@@ -662,9 +662,9 @@ private fun PostScanDetailsCard(
                         BasicTextField(
                             value = name,
                             onValueChange = onNameChange,
-                            singleLine = !policy.allowFunctionalTextWrap,
-                            maxLines = policy.titleMaxLines,
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            singleLine = false,
+                            maxLines = 2,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
                                 color = palette.text,
                                 fontWeight = FontWeight.SemiBold
                             ),
@@ -674,9 +674,9 @@ private fun PostScanDetailsCard(
                                     if (name.isBlank()) {
                                         Text(
                                             text = stringResource(R.string.rename_empty_error),
-                                            style = MaterialTheme.typography.bodyLarge,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = palette.danger,
-                                            maxLines = policy.titleMaxLines,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }

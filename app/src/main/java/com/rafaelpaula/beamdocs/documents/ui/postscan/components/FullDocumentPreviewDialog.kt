@@ -69,7 +69,8 @@ internal fun FullDocumentPreviewDialog(
                     title = {
                         Text(
                             text = title,
-                            maxLines = 1,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     },

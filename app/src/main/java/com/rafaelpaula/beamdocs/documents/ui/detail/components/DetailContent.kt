@@ -230,10 +230,10 @@ private fun DetailPreviewSection(
     ) {
         Text(
             text = document.displayName,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             color = palette.text,
             fontWeight = FontWeight.Bold,
-            maxLines = adaptivePolicy.titleMaxLines,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         Text(
