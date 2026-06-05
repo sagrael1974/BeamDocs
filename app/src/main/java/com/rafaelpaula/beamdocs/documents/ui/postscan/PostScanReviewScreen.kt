@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
@@ -41,13 +42,18 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.HourglassEmpty
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -180,7 +186,6 @@ fun PostScanReviewRoute(
         snackbarHostState = snackbarHostState,
         onBack = requestBack,
         onRetryOcr = { viewModel.onAction(DocumentDetailAction.RetryOcr) },
-        onPreview = { viewModel.onAction(DocumentDetailAction.OpenPdfClick) },
         onShare = { viewModel.onAction(DocumentDetailAction.ShareClick) },
         onPrint = { viewModel.onAction(DocumentDetailAction.PrintClick) },
         onDiscard = { viewModel.onAction(DocumentDetailAction.DiscardPostScanReview) },
@@ -216,7 +221,6 @@ private fun PostScanReviewScreen(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onRetryOcr: () -> Unit,
-    onPreview: () -> Unit,
     onShare: () -> Unit,
     onPrint: () -> Unit,
     onDiscard: () -> Unit,
@@ -255,6 +259,15 @@ private fun PostScanReviewScreen(
                         )
                     }
                 },
+                actions = {
+                    if (uiState is DocumentDetailUiState.Success) {
+                        PostScanOverflowMenu(
+                            onShare = onShare,
+                            onPrint = onPrint,
+                            onDiscard = onRequestDiscardConfirmation
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = palette.bg,
                     titleContentColor = palette.text,
@@ -280,7 +293,6 @@ private fun PostScanReviewScreen(
                     scanPageLimit = scanPageLimit,
                     folders = folders,
                     onRetryOcr = onRetryOcr,
-                    onPreview = onPreview,
                     onShare = onShare,
                     onPrint = onPrint,
                     onDiscard = onDiscard,
@@ -305,7 +317,6 @@ private fun PostScanReviewContent(
     scanPageLimit: Int,
     folders: List<FolderItem>,
     onRetryOcr: () -> Unit,
-    onPreview: () -> Unit,
     onShare: () -> Unit,
     onPrint: () -> Unit,
     onDiscard: () -> Unit,
@@ -404,6 +415,9 @@ private fun PostScanReviewContent(
     }
 
     BeamAdaptiveContent { metrics ->
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val previewHeight = (maxHeight * 0.52f).coerceAtLeast(BeamUi.Preview.postScanHeight)
+
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -420,22 +434,26 @@ private fun PostScanReviewContent(
             ) {
             PreviewBox(
                 document = document,
+                height = previewHeight,
                 onClick = { showFullPreview = true }
             )
 
         val metadataText = "${document.formattedDate} · ${
             pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)
         }"
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             OcrStatusPill(document.ocrStatus)
+            Spacer(Modifier.weight(1f))
             Text(
                 text = metadataText,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = metrics.adaptivePolicy.supportingMaxLines,
+                textAlign = TextAlign.End,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -502,13 +520,6 @@ private fun PostScanReviewContent(
             }
         )
 
-        PostScanQuickActionsRow(
-            onPreview = { showFullPreview = true },
-            onShare = onShare,
-            onPrint = onPrint,
-            onDiscard = onRequestDiscardConfirmation
-        )
-
         if (document.sourceType == SOURCE_TYPE_SCAN && !isPro) {
             Text(
                 text = stringResource(R.string.scan_pages_remaining, remainingScanPages, scanPageLimit),
@@ -553,6 +564,7 @@ private fun PostScanReviewContent(
                 }
             }
         }
+    }
     }
 
     if (showFolderPicker) {
@@ -607,6 +619,72 @@ private fun PostScanReviewContent(
 }
 
 @Composable
+private fun PostScanOverflowMenu(
+    onShare: () -> Unit,
+    onPrint: () -> Unit,
+    onDiscard: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    IconButton(onClick = { expanded = true }) {
+        Icon(
+            imageVector = Icons.Default.MoreVert,
+            contentDescription = stringResource(R.string.post_scan_more_actions)
+        )
+    }
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { expanded = false }
+    ) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.post_scan_action_share)) },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = null
+                )
+            },
+            onClick = {
+                expanded = false
+                onShare()
+            }
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.post_scan_action_print)) },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Print,
+                    contentDescription = null
+                )
+            },
+            onClick = {
+                expanded = false
+                onPrint()
+            }
+        )
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = stringResource(R.string.post_scan_action_discard),
+                    color = MaterialTheme.colorScheme.error
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.DeleteOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            onClick = {
+                expanded = false
+                onDiscard()
+            }
+        )
+    }
+}
+
+@Composable
 private fun PostScanDetailsCard(
     name: String,
     onNameChange: (String) -> Unit,
@@ -637,7 +715,7 @@ private fun PostScanDetailsCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = rowMinHeight)
-                        .padding(BeamUi.space16),
+                        .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
@@ -645,7 +723,7 @@ private fun PostScanDetailsCard(
                         imageVector = Icons.Default.Description,
                         contentDescription = null,
                         tint = palette.textMuted,
-                        modifier = Modifier.size(BeamUi.iconMd)
+                        modifier = Modifier.size(BeamUi.iconSm)
                     )
                     Column(
                         modifier = Modifier.weight(1f),
@@ -703,7 +781,7 @@ private fun PostScanDetailsCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = rowMinHeight)
-                            .padding(BeamUi.space16),
+                            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                     ) {
@@ -711,7 +789,7 @@ private fun PostScanDetailsCard(
                             imageVector = Icons.Default.Folder,
                             contentDescription = null,
                             tint = palette.textMuted,
-                            modifier = Modifier.size(BeamUi.iconMd)
+                            modifier = Modifier.size(BeamUi.iconSm)
                         )
                         Column(
                             modifier = Modifier.weight(1f),
@@ -727,13 +805,14 @@ private fun PostScanDetailsCard(
                             )
                             Text(
                                 text = folderValue,
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
                                 color = if (selectedFolderName == null && !hasProposedFolder) {
                                     palette.textMuted
                                 } else {
                                     palette.text
                                 },
-                                maxLines = policy.titleMaxLines,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (hasProposedFolder) {

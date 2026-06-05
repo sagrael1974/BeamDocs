@@ -552,4 +552,6 @@
     <string name="analysis_type_housing_fees">spese abitative</string>
     <string name="analysis_type_note">nota</string>
     <string name="analysis_type_other">documento</string>
+    <string name="smart_postscan_title">Suggerito da BeamDocs</string>
+    <string name="post_scan_more_actions">Altre azioni</string>
 </resources>

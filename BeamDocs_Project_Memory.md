@@ -158,6 +158,10 @@ Home:
 
 PostScanReview:
 - Product role: check scan/import, decide, save intentionally.
+- Current direction is preview-first without forcing scroll on normal scans:
+  the PDF preview should dominate roughly half of the review screen, with
+  preview opened by tapping the PDF and share/print/discard living in the
+  top-right overflow menu.
 - Preview is clickable and opens an in-app full-screen preview.
 - Long pending document names should remain readable: the review name field and
   full-screen preview title wrap to two lines with calmer typography instead of

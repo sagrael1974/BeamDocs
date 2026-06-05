@@ -549,6 +549,7 @@
     <string name="post_scan_action_share">Teilen</string>
     <string name="post_scan_action_print">Drucken</string>
     <string name="post_scan_action_discard">Verwerfen</string>
+    <string name="post_scan_more_actions">Weitere Aktionen</string>
     <string name="post_scan_preview_hint">Tippen, um die Vorschau zu öffnen</string>
     <string name="post_scan_discard_title">Scan verwerfen?</string>
     <string name="post_scan_discard_body">Dieser Scan wird nicht in BeamDocs gespeichert.</string>
@@ -562,7 +563,7 @@
     <string name="smart_auto_prefill_title">Automatisch vorgeschlagen</string>
     <string name="smart_auto_prefill_body">BeamDocs hat Name und Ordner aus OCR vorgeschlagen. Prüfe sie vor dem Speichern.</string>
     <string name="smart_auto_prefill_name_body">BeamDocs hat einen Namen aus OCR vorgeschlagen. Prüfe ihn vor dem Speichern.</string>
-    <string name="smart_postscan_title">BeamDocs-Vorschläge</string>
+    <string name="smart_postscan_title">Von BeamDocs vorgeschlagen</string>
     <string name="smart_suggestion_inline">Vorschlag: %1$s</string>
     <string name="smart_create_folder">Ordner erstellen</string>
     <string name="signature_optional_title">Könnte Unterschrift benötigen?</string>

@@ -552,4 +552,6 @@
     <string name="analysis_type_housing_fees">despesas de habitação</string>
     <string name="analysis_type_note">nota</string>
     <string name="analysis_type_other">documento</string>
+    <string name="smart_postscan_title">Sugerido pelo BeamDocs</string>
+    <string name="post_scan_more_actions">Mais a&#231;&#245;es</string>
 </resources>

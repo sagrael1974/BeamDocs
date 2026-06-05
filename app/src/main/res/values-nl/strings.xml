@@ -552,4 +552,6 @@
     <string name="analysis_type_housing_fees">woonlasten</string>
     <string name="analysis_type_note">notitie</string>
     <string name="analysis_type_other">document</string>
+    <string name="smart_postscan_title">Voorgesteld door BeamDocs</string>
+    <string name="post_scan_more_actions">Meer acties</string>
 </resources>

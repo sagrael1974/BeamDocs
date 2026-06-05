@@ -81,11 +81,10 @@ internal fun SmartHintRow(
         isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> onCreateSuggestedFolder
         else -> null
     }
-    val headerText = when {
-        ocrInProgress -> stringResource(R.string.smart_analyzing_title)
-        canUndoAutoPrefill -> stringResource(R.string.smart_auto_prefill_title)
-        learnedTitleProposal != null -> stringResource(R.string.learned_title_title)
-        else -> stringResource(R.string.smart_postscan_title)
+    val headerText = if (ocrInProgress) {
+        stringResource(R.string.smart_analyzing_title)
+    } else {
+        stringResource(R.string.smart_postscan_title)
     }
     val titleValue = when {
         ocrInProgress -> stringResource(R.string.smart_analyzing_body)
@@ -118,7 +117,7 @@ internal fun SmartHintRow(
             fontScale = LocalDensity.current.fontScale
         )
         val stackAction = policy.useStackedActionCta
-        val cardPadding = if (policy.useLargeTextRows) BeamUi.smartCardLargeTextPadding else BeamUi.space12
+        val cardPadding = if (policy.useLargeTextRows) BeamUi.space12 else BeamUi.space8
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -128,11 +127,11 @@ internal fun SmartHintRow(
         ) {
             Column(
                 modifier = Modifier.padding(cardPadding),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
                 ) {
                     Surface(
                         color = palette.primary,
@@ -167,13 +166,6 @@ internal fun SmartHintRow(
                             color = palette.text,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = if (ocrInProgress) policy.supportingMaxLines else policy.titleMaxLines,
-                            overflow = TextOverflow.Clip
-                        )
-                        Text(
-                            text = detailText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = palette.textMuted,
-                            maxLines = policy.supportingMaxLines,
                             overflow = TextOverflow.Clip
                         )
                     }
