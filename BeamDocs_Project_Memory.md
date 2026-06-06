@@ -51,11 +51,14 @@ Current product decisions:
 - PDF import is secondary but discoverable.
 - PostScanReview is a check/decide/save screen. OCR runs in the background and
   must not block preview, share, print, discard or save.
-- Normal scans run through local Auto Clean V1 before validation, thumbnail,
-  pending Room row and OCR. Auto Clean is fail-safe and gentle: it uses Android
-  `PdfRenderer`/`PdfDocument`, per-page render sizing, grayscale tone cleanup,
-  privacy-safe reason-code logs and falls back to the original ML Kit PDF on
-  skip/failure. Imported PDFs are not rasterized by Auto Clean.
+- Normal scans run through local Auto Clean before validation, thumbnail,
+  pending Room row and OCR. Auto Clean is fail-safe and image-based: it uses
+  Android `PdfRenderer`/`PdfDocument`, per-page render sizing, adaptive local
+  background cleanup for shadows/uneven paper, grayscale contrast mapping,
+  modest dark-edge text strengthening, conservative per-page quality guards,
+  privacy-safe reason-code logs and fallback to the original ML Kit PDF on
+  skip/failure. If any page fails cleanup/guard/output validation, the whole
+  cleaned output is discarded. Imported PDFs are not rasterized by Auto Clean.
 - New local PDFs and thumbnails are stored in internal app storage
   (`filesDir/Documents` and `filesDir/Thumbnails`) by default. Legacy
   external app-specific paths remain only as a dev/test fallback for records
@@ -335,6 +338,13 @@ Important decision from 2026-05-28:
 
 OCR engine:
 - BeamDocs uses on-device Google ML Kit Text Recognition for raw OCR.
+- Bitmap OCR now has a fail-safe high-resolution retry slice: if a page's
+  baseline OCR quality is `LOW`, BeamDocs may render that same page once at a
+  capped 3000px long-edge target, only when the capped render size is
+  meaningfully larger than baseline. Baseline OCR wins ties and remains the
+  fallback on retry failure. This improves small-text recognition without
+  changing the saved PDF, Auto Clean output, OCR persistence contract or
+  `OcrQualityScorer` thresholds.
 - BeamDocs-specific intelligence is the local post-OCR layer:
   classification, suggested names, folder suggestions, confidence scoring,
   correction memory and entity evidence.

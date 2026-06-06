@@ -84,7 +84,7 @@ class ScanViewModelTest {
         whenever(featureManager.getScanPageLimitPerSession(any(), any())).thenReturn(1)
         runBlocking {
             whenever(pdfScanEnhancer.enhanceScannedPdf(any())).thenReturn(
-                ScanCleanupResult.Skipped(ScanCleanupReason.PolicyLimitExceeded)
+                ScanCleanupResult.Skipped(ScanCleanupReason.BitmapTooLarge)
             )
         }
     }
@@ -247,6 +247,66 @@ class ScanViewModelTest {
             fileName = "Scan.pdf",
             fileUri = "cleaned.pdf",
             thumbnailUri = "cleaned.jpg",
+            pageCount = 1,
+            requiresSignature = false,
+            sourceType = "scan",
+            isPending = true
+        )
+    }
+
+    @Test
+    fun `scan source uses original pdf path when cleanup is skipped`() = runViewModelTest {
+        val uri = mock<Uri>()
+        val viewModel = createViewModel()
+        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
+        whenever(pdfFileManager.generateFileName(false)).thenReturn("Scan.pdf")
+        whenever(pdfFileManager.savePdf(uri, "Scan.pdf")).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Skipped(ScanCleanupReason.QualityGuardFailed)
+        )
+        whenever(pdfFileManager.validatePdfFile("saved.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
+        whenever(pdfFileManager.generateThumbnail("saved.pdf")).thenReturn(null)
+        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
+
+        viewModel.startScan(activity, launcher)
+        viewModel.handleScanResult(Activity.RESULT_OK, null)
+        advanceUntilIdle()
+
+        assertEquals(ScanUiState.Success(42L), viewModel.uiState.value)
+        verify(repository).saveDocument(
+            fileName = "Scan.pdf",
+            fileUri = "saved.pdf",
+            thumbnailUri = null,
+            pageCount = 1,
+            requiresSignature = false,
+            sourceType = "scan",
+            isPending = true
+        )
+    }
+
+    @Test
+    fun `scan source uses original pdf path when cleanup fails`() = runViewModelTest {
+        val uri = mock<Uri>()
+        val viewModel = createViewModel()
+        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
+        whenever(pdfFileManager.generateFileName(false)).thenReturn("Scan.pdf")
+        whenever(pdfFileManager.savePdf(uri, "Scan.pdf")).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Failed(ScanCleanupReason.WriteFailed)
+        )
+        whenever(pdfFileManager.validatePdfFile("saved.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
+        whenever(pdfFileManager.generateThumbnail("saved.pdf")).thenReturn(null)
+        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
+
+        viewModel.startScan(activity, launcher)
+        viewModel.handleScanResult(Activity.RESULT_OK, null)
+        advanceUntilIdle()
+
+        assertEquals(ScanUiState.Success(42L), viewModel.uiState.value)
+        verify(repository).saveDocument(
+            fileName = "Scan.pdf",
+            fileUri = "saved.pdf",
+            thumbnailUri = null,
             pageCount = 1,
             requiresSignature = false,
             sourceType = "scan",

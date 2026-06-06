@@ -2,13 +2,12 @@ package com.rafaelpaula.beamdocs.scanner.cleanup
 
 enum class ScanCleanupReason {
     InputOpenFailed,
-    PageCountInvalid,
-    RendererOpenFailed,
-    PageOpenFailed,
-    PolicyLimitExceeded,
-    RenderSizeTooSmall,
+    RenderFailed,
     WriteFailed,
-    ValidationFailed,
+    QualityGuardFailed,
+    OutputValidationFailed,
+    BitmapTooLarge,
+    NoPages,
     OutOfMemory,
     TempFileCleanupFailed
 }

@@ -25,6 +25,7 @@ import javax.inject.Singleton
 class OcrManager @Inject constructor() : OcrTextExtractor {
 
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private val retryPolicy = OcrRetryPolicy()
 
     /**
      * Extracts text from all pages of a PDF file.
@@ -80,75 +81,17 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                 coroutineContext.ensureActive()
                 val page = renderer.openPage(i)
                 try {
-                    val size = calculateOcrBitmapSize(page.width, page.height)
-                    observer.record(
-                        OcrExtractionEvent(
-                            stage = OcrExtractionStage.PAGE_RENDER_STARTED,
-                            pageIndex = i,
-                            pageCount = renderer.pageCount,
-                            width = size.width,
-                            height = size.height
-                        )
+                    val finalPage = runBitmapOcrWithOptionalHighResRetry(
+                        page = page,
+                        pageIndex = i,
+                        pageCount = renderer.pageCount,
+                        observer = observer
                     )
-                    val bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
-                    Canvas(bitmap).drawColor(Color.WHITE)
-                    try {
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                        observer.record(
-                            OcrExtractionEvent(
-                                stage = OcrExtractionStage.PAGE_RENDER_DONE,
-                                pageIndex = i,
-                                pageCount = renderer.pageCount,
-                                width = size.width,
-                                height = size.height
-                            )
-                        )
-                        val baselinePage = recognizePage(
-                            bitmap = bitmap,
-                            pageIndex = i,
-                            pageCount = renderer.pageCount,
-                            usedPreprocessFallback = false,
-                            observer = observer
-                        )
-                        val finalPage = if (baselinePage.quality.band == OcrQualityBand.LOW) {
-                            observer.record(
-                                OcrExtractionEvent(
-                                    stage = OcrExtractionStage.PAGE_PREPROCESS_STARTED,
-                                    pageIndex = i,
-                                    pageCount = renderer.pageCount
-                                )
-                            )
-                            OcrImagePreprocessor.preprocess(bitmap)
-                            observer.record(
-                                OcrExtractionEvent(
-                                    stage = OcrExtractionStage.PAGE_PREPROCESS_DONE,
-                                    pageIndex = i,
-                                    pageCount = renderer.pageCount
-                                )
-                            )
-                            val fallbackPage = recognizePage(
-                                bitmap = bitmap,
-                                pageIndex = i,
-                                pageCount = renderer.pageCount,
-                                usedPreprocessFallback = true,
-                                observer = observer
-                            )
-                            if (fallbackPage.quality.score >= baselinePage.quality.score) {
-                                fallbackPage
-                            } else {
-                                baselinePage
-                            }
-                        } else {
-                            baselinePage
-                        }
 
-                        fullText.append(finalPage.text).append("\n\n")
-                        blocks += finalPage.blocks
-                        pageQuality += finalPage.quality
-                        successfulPages++
-                    } finally {
-                        bitmap.recycle()
-                    }
+                    fullText.append(finalPage.text).append("\n\n")
+                    blocks += finalPage.blocks
+                    pageQuality += finalPage.quality
+                    successfulPages++
                 } catch (e: Exception) {
                     failedPages++
                     observer.record(
@@ -194,6 +137,13 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
 
     internal fun calculateOcrBitmapSize(pageWidth: Int, pageHeight: Int): OcrRenderPolicy.BitmapSize =
         OcrRenderPolicy.calculateBitmapSize(pageWidth, pageHeight)
+
+    internal fun calculateOcrBitmapSize(
+        pageWidth: Int,
+        pageHeight: Int,
+        mode: OcrRenderMode
+    ): OcrRenderPolicy.BitmapSize =
+        OcrRenderPolicy.calculateBitmapSize(pageWidth, pageHeight, mode)
 
     private fun extractNativePdfTextIfUsable(
         renderer: PdfRenderer,
@@ -323,6 +273,149 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
             blocks = blocks,
             quality = quality
         )
+    }
+
+    private suspend fun runBitmapOcrWithOptionalHighResRetry(
+        page: PdfRenderer.Page,
+        pageIndex: Int,
+        pageCount: Int,
+        observer: OcrExtractionObserver
+    ): RecognizedOcrPage {
+        val baselineSize = calculateOcrBitmapSize(
+            pageWidth = page.width,
+            pageHeight = page.height,
+            mode = OcrRenderMode.BASELINE
+        )
+        val baselinePage = renderAndRecognizePage(
+            page = page,
+            pageIndex = pageIndex,
+            pageCount = pageCount,
+            size = baselineSize,
+            observer = observer
+        )
+
+        if (!retryPolicy.shouldRetryForBand(baselinePage.quality.band)) {
+            return baselinePage
+        }
+
+        val highResSize = calculateOcrBitmapSize(
+            pageWidth = page.width,
+            pageHeight = page.height,
+            mode = OcrRenderMode.HIGH_RES_RETRY
+        )
+        if (!retryPolicy.isMeaningfullyLarger(baseline = baselineSize, highRes = highResSize)) {
+            return baselinePage
+        }
+
+        val highResPage = runCatching {
+            renderAndRecognizePage(
+                page = page,
+                pageIndex = pageIndex,
+                pageCount = pageCount,
+                size = highResSize,
+                observer = observer
+            )
+        }.getOrElse {
+            Timber.d(it, "High-resolution OCR retry failed; keeping baseline OCR result")
+            return baselinePage
+        }
+
+        return if (
+            retryPolicy.shouldUseRetryResult(
+                baselineScore = baselinePage.quality.score,
+                retryScore = highResPage.quality.score
+            )
+        ) {
+            highResPage
+        } else {
+            baselinePage
+        }
+    }
+
+    private suspend fun renderAndRecognizePage(
+        page: PdfRenderer.Page,
+        pageIndex: Int,
+        pageCount: Int,
+        size: OcrRenderPolicy.BitmapSize,
+        observer: OcrExtractionObserver
+    ): RecognizedOcrPage {
+        observer.record(
+            OcrExtractionEvent(
+                stage = OcrExtractionStage.PAGE_RENDER_STARTED,
+                pageIndex = pageIndex,
+                pageCount = pageCount,
+                width = size.width,
+                height = size.height
+            )
+        )
+        val bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawColor(Color.WHITE)
+        try {
+            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+            observer.record(
+                OcrExtractionEvent(
+                    stage = OcrExtractionStage.PAGE_RENDER_DONE,
+                    pageIndex = pageIndex,
+                    pageCount = pageCount,
+                    width = size.width,
+                    height = size.height
+                )
+            )
+            return recognizeWithOptionalPreprocessFallback(
+                bitmap = bitmap,
+                pageIndex = pageIndex,
+                pageCount = pageCount,
+                observer = observer
+            )
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    private suspend fun recognizeWithOptionalPreprocessFallback(
+        bitmap: Bitmap,
+        pageIndex: Int,
+        pageCount: Int,
+        observer: OcrExtractionObserver
+    ): RecognizedOcrPage {
+        val baselinePage = recognizePage(
+            bitmap = bitmap,
+            pageIndex = pageIndex,
+            pageCount = pageCount,
+            usedPreprocessFallback = false,
+            observer = observer
+        )
+        if (baselinePage.quality.band != OcrQualityBand.LOW) {
+            return baselinePage
+        }
+
+        observer.record(
+            OcrExtractionEvent(
+                stage = OcrExtractionStage.PAGE_PREPROCESS_STARTED,
+                pageIndex = pageIndex,
+                pageCount = pageCount
+            )
+        )
+        OcrImagePreprocessor.preprocess(bitmap)
+        observer.record(
+            OcrExtractionEvent(
+                stage = OcrExtractionStage.PAGE_PREPROCESS_DONE,
+                pageIndex = pageIndex,
+                pageCount = pageCount
+            )
+        )
+        val fallbackPage = recognizePage(
+            bitmap = bitmap,
+            pageIndex = pageIndex,
+            pageCount = pageCount,
+            usedPreprocessFallback = true,
+            observer = observer
+        )
+        return if (fallbackPage.quality.score >= baselinePage.quality.score) {
+            fallbackPage
+        } else {
+            baselinePage
+        }
     }
 
     private fun Text.toExtractedBlocks(pageIndex: Int): List<OcrExtractedTextBlock> =

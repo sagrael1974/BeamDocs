@@ -136,11 +136,13 @@ PDF import uses Android file picker and then follows the same save/review path.
 On Home, import should stay discoverable from the top navigation and empty-state
 secondary CTA rather than competing with the primary bottom Scan action.
 
-Auto Clean V1 applies only to normal scan PDFs after ML Kit output has been
-copied into app storage. It renders pages sequentially with
-`RENDER_MODE_FOR_PRINT`, applies gentle grayscale cleanup with per-page memory
-guards, validates the cleaned PDF, then lets validation, thumbnail generation,
-Room and OCR use the effective path. Skip/failure silently falls back to the
+Auto Clean applies only to normal scan PDFs after ML Kit output has been copied
+into app storage. It renders pages sequentially with `RENDER_MODE_FOR_PRINT`,
+uses named bitmap/page limits, normalizes local background/shadows, applies
+gentle contrast, runs a conservative per-page quality guard, validates the
+cleaned PDF and then lets validation, thumbnail generation, Room and OCR use the
+effective path. If any page fails render, cleanup, guard or output validation,
+the whole cleaned output is discarded and BeamDocs silently falls back to the
 original saved PDF without user-facing errors. Imported PDFs bypass Auto Clean
 and keep their original quality/path.
 
@@ -290,7 +292,10 @@ Background process quality rules:
   updates clear stale Smart metadata, while partial failures may keep readable
   OCR text without keeping invalid analysis.
 - OCR bitmap sizing is owned by `OcrRenderPolicy`, with unit coverage for
-  low-resolution upscaling, normal document sizing and memory caps.
+  low-resolution upscaling, normal document sizing, capped high-resolution
+  retry sizing and memory caps. High-resolution retry is limited to `LOW`
+  baseline OCR pages, compares real capped render sizes, runs at most once per
+  page and keeps the baseline result on ties or retry failure.
 - WorkManager-specific `OcrWorker` is intentionally thin. OCR status/retry
   decisions live in `OcrWorkProcessor`, with unit coverage for success, no text,
   extraction failure, partial page failure, analyzer failure, retry and final
