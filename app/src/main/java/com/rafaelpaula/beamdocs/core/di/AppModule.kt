@@ -28,6 +28,8 @@ import com.rafaelpaula.beamdocs.documents.data.worker.TimberOcrFlowObserver
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerOcrScheduler
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.scanner.cleanup.AndroidPdfScanEnhancer
+import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -147,6 +149,12 @@ abstract class RepositoryModule {
     abstract fun bindOcrTextExtractor(
         impl: OcrManager
     ): OcrTextExtractor
+
+    @Binds
+    @Singleton
+    abstract fun bindPdfScanEnhancer(
+        impl: AndroidPdfScanEnhancer
+    ): PdfScanEnhancer
 
     @Binds
     @Singleton

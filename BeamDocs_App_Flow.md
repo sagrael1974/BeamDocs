@@ -107,7 +107,7 @@ Scan uses Google ML Kit Document Scanner through `ScannerClient`.
 Flow:
 
 ```text
-check quota -> open ML Kit -> receive PDF -> save local file -> create pending document row -> enqueue OCR -> PostScanReview
+check quota -> open ML Kit -> receive PDF -> save local file -> Auto Clean scan PDF -> create pending document row -> enqueue OCR -> PostScanReview
 ```
 
 Current contract after the 2026-05-25 Flow P0 pass: scan/import creates a
@@ -135,6 +135,14 @@ limits and no monthly page limit.
 PDF import uses Android file picker and then follows the same save/review path.
 On Home, import should stay discoverable from the top navigation and empty-state
 secondary CTA rather than competing with the primary bottom Scan action.
+
+Auto Clean V1 applies only to normal scan PDFs after ML Kit output has been
+copied into app storage. It renders pages sequentially with
+`RENDER_MODE_FOR_PRINT`, applies gentle grayscale cleanup with per-page memory
+guards, validates the cleaned PDF, then lets validation, thumbnail generation,
+Room and OCR use the effective path. Skip/failure silently falls back to the
+original saved PDF without user-facing errors. Imported PDFs bypass Auto Clean
+and keep their original quality/path.
 
 Imported PDFs must be validated before deep processing: readable PDF structure,
 reasonable size/page limits, corrupted/encrypted/0-page handling and a clean

@@ -1,10 +1,9 @@
 package com.rafaelpaula.beamdocs.scanner.scannerapi
 
 import android.app.Activity
-import android.net.Uri
+import android.content.Intent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
-import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import timber.log.Timber
@@ -20,7 +19,9 @@ import javax.inject.Singleton
  * 2. The result (PDF URI + page count) is delivered through the launcher callback in the ViewModel.
  */
 @Singleton
-class ScannerClient @Inject constructor() {
+class ScannerClient @Inject constructor(
+    private val optionsFactory: ScannerOptionsFactory
+) {
 
     /**
      * Launch the ML Kit document scanner flow.
@@ -30,50 +31,38 @@ class ScannerClient @Inject constructor() {
         activity: Activity,
         launcher: ActivityResultLauncher<IntentSenderRequest>,
         pageLimit: Int,
-        onFailure: (Throwable) -> Unit
+        onFailure: (ScannerResult.ScannerUnavailable, Throwable) -> Unit
     ) {
-        val options = GmsDocumentScannerOptions.Builder()
-            .setGalleryImportAllowed(false)
-            .setPageLimit(pageLimit.coerceAtLeast(1))
-            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_PDF)
-            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
-            .build()
-
-        GmsDocumentScanning.getClient(options)
+        GmsDocumentScanning.getClient(optionsFactory.build(pageLimit))
             .getStartScanIntent(activity)
             .addOnSuccessListener { intentSender ->
                 launcher.launch(IntentSenderRequest.Builder(intentSender).build())
             }
             .addOnFailureListener { e ->
                 Timber.e(e, "ScannerClient: failed to get scan intent")
-                onFailure(e)
+                onFailure(ScannerResultMapper.fromStartFailure(), e)
             }
     }
 
     /**
-     * Parse the raw ActivityResult into a [ScanResult].
+     * Parse the raw ActivityResult into a [ScannerResult].
      * Call this inside the launcher callback.
      */
     fun parseResult(
         resultCode: Int,
-        data: android.content.Intent?
-    ): kotlin.Result<ScanSuccess> {
-        if (resultCode != Activity.RESULT_OK) {
-            return kotlin.Result.failure(ScanCancelledException())
-        }
+        data: Intent?
+    ): ScannerResult {
         return try {
             val result = GmsDocumentScanningResult.fromActivityResultIntent(data)
             val pdf = result?.pdf
-            if (pdf != null) {
-                kotlin.Result.success(ScanSuccess(pdfUri = pdf.uri, pageCount = pdf.pageCount))
-            } else {
-                kotlin.Result.failure(Exception("No PDF in scan result"))
-            }
+            ScannerResultMapper.fromParsedResult(
+                resultCode = resultCode,
+                pdfUri = pdf?.uri,
+                pageCount = pdf?.pageCount
+            )
         } catch (e: Exception) {
-            kotlin.Result.failure(e)
+            Timber.e(e, "ScannerClient: failed to parse scan result")
+            ScannerResult.ScanFailed
         }
     }
-
-    data class ScanSuccess(val pdfUri: Uri, val pageCount: Int)
-    class ScanCancelledException : Exception("Scan was cancelled by user")
 }

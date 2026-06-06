@@ -31,11 +31,11 @@ sealed interface PdfValidationResult {
 
 class PdfFileManager(private val context: Context) {
 
-    private val documentsDir: File
-        get() = File(context.getExternalFilesDir(null), DOCUMENTS_DIR).also { it.mkdirs() }
+    val documentsDir: File
+        get() = File(context.filesDir, DOCUMENTS_DIR).also { it.mkdirs() }
 
-    private val thumbnailsDir: File
-        get() = File(context.getExternalFilesDir(null), THUMBNAILS_DIR).also { it.mkdirs() }
+    val thumbnailsDir: File
+        get() = File(context.filesDir, THUMBNAILS_DIR).also { it.mkdirs() }
 
     /** Generate a default file name based on current timestamp and tier. */
     fun generateFileName(isPro: Boolean = false): String {
@@ -47,11 +47,7 @@ class PdfFileManager(private val context: Context) {
      * Returns the destination file URI string or null on failure.
      */
     fun savePdf(sourceUri: Uri, fileName: String): String? {
-        val safeFileName = FileNamingUtils.sanitizePdfFileName(fileName)
-        val uniqueName = FileNamingUtils.getUniqueName(safeFileName) { name ->
-            File(documentsDir, name).exists()
-        }
-        val destFile = File(documentsDir, uniqueName)
+        val destFile = createDocumentFile(fileName)
         return try {
 
             // Check available space
@@ -123,12 +119,7 @@ class PdfFileManager(private val context: Context) {
     fun generateThumbnail(pdfPath: String): String? {
         return try {
             val pdfFile = File(pdfPath)
-            val thumbName = FileNamingUtils.getUniqueName(
-                fileName = pdfFile.nameWithoutExtension + THUMBNAIL_EXTENSION
-            ) { name ->
-                File(thumbnailsDir, name).exists()
-            }
-            val thumbFile = File(thumbnailsDir, thumbName)
+            val thumbFile = createThumbnailFile(pdfFile.nameWithoutExtension + THUMBNAIL_EXTENSION)
             val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
             val renderer = PdfRenderer(pfd)
             val page = renderer.openPage(0)
@@ -151,6 +142,21 @@ class PdfFileManager(private val context: Context) {
             Timber.e(e, "Failed to generate thumbnail for: $pdfPath")
             null
         }
+    }
+
+    fun createDocumentFile(fileName: String): File {
+        val safeFileName = FileNamingUtils.sanitizePdfFileName(fileName)
+        val uniqueName = FileNamingUtils.getUniqueName(safeFileName) { name ->
+            File(documentsDir, name).exists()
+        }
+        return File(documentsDir, uniqueName)
+    }
+
+    fun createThumbnailFile(fileName: String): File {
+        val uniqueName = FileNamingUtils.getUniqueName(fileName) { name ->
+            File(thumbnailsDir, name).exists()
+        }
+        return File(thumbnailsDir, uniqueName)
     }
 
     fun getPageCount(pdfPath: String): Int {

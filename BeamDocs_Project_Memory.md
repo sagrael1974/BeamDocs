@@ -44,9 +44,23 @@ Home -> Scan/Import -> PostScanReview -> Save -> List/Detail/Sign
 
 Current product decisions:
 - Primary Home action opens ML Kit Scanner directly.
+- ML Kit Document Scanner is the default scanner engine. BeamDocs requests
+  `SCANNER_MODE_FULL` for on-device crop/rotate/cleanup, but quality still
+  requires real-device QA and is not a pixel-perfect guarantee for every
+  document, shadow or stain.
 - PDF import is secondary but discoverable.
 - PostScanReview is a check/decide/save screen. OCR runs in the background and
   must not block preview, share, print, discard or save.
+- Normal scans run through local Auto Clean V1 before validation, thumbnail,
+  pending Room row and OCR. Auto Clean is fail-safe and gentle: it uses Android
+  `PdfRenderer`/`PdfDocument`, per-page render sizing, grayscale tone cleanup,
+  privacy-safe reason-code logs and falls back to the original ML Kit PDF on
+  skip/failure. Imported PDFs are not rasterized by Auto Clean.
+- New local PDFs and thumbnails are stored in internal app storage
+  (`filesDir/Documents` and `filesDir/Thumbnails`) by default. Legacy
+  external app-specific paths remain only as a dev/test fallback for records
+  created before this storage hardening; BeamDocs does not migrate old test
+  scans in the current phase.
 - Normal scan does not ask about signing. Signing belongs after save through
   document actions/detail.
 - Paywall should appear before blocked Pro actions where possible.

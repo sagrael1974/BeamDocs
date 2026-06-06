@@ -16,7 +16,10 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
+import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
@@ -41,6 +44,7 @@ import timber.log.Timber
 class ScanViewModel @Inject constructor(
     private val scannerClient: ScannerClient,
     private val pdfFileManager: PdfFileManager,
+    private val pdfScanEnhancer: PdfScanEnhancer,
     private val repository: DocumentsRepository,
     private val settingsRepository: SettingsRepository,
     private val purchaseManager: PurchaseManager,
@@ -75,6 +79,7 @@ class ScanViewModel @Inject constructor(
 
     private var currentFlowId: String = ""
     private var scanRequiresSignature: Boolean = false
+    private var scanInFlight: Boolean = false
 
     /** Start the ML Kit scanner flow. */
     fun startScan(
@@ -82,6 +87,7 @@ class ScanViewModel @Inject constructor(
         launcher: ActivityResultLauncher<IntentSenderRequest>,
         requiresSignature: Boolean = false
     ) {
+        if (isScanStartBlocked()) return
         if (!isProUnlocked && scanQuota.remainingPages <= 0) {
             analytics.trackPdfSaveFailed(currentFlowId, "free_monthly_page_limit_exceeded")
             _uiState.value = ScanUiState.Error(ScanError.FreePageLimitReached)
@@ -89,15 +95,17 @@ class ScanViewModel @Inject constructor(
         }
         currentFlowId = UUID.randomUUID().toString()
         scanRequiresSignature = requiresSignature
+        scanInFlight = true
         analytics.trackScanStarted(currentFlowId)
         _uiState.value = ScanUiState.Scanning
         val pageLimit = featureManager.getScanPageLimitPerSession(
             remainingPages = scanQuota.remainingPages,
             isPro = isProUnlocked
         )
-        scannerClient.startScan(activity, launcher, pageLimit) { e ->
+        scannerClient.startScan(activity, launcher, pageLimit) { _, e ->
             analytics.trackPdfSaveFailed(currentFlowId, "intent_failed")
             errorTracker.logNonFatal(e, "scan_start_failed")
+            resetScanInFlight()
             _uiState.value = ScanUiState.Error(ScanError.ScannerUnavailable)
         }
     }
@@ -106,24 +114,33 @@ class ScanViewModel @Inject constructor(
     fun handleScanResult(resultCode: Int, data: Intent?) {
         viewModelScope.launch {
             val result = scannerClient.parseResult(resultCode, data)
-
-            result.onFailure { throwable ->
-                if (throwable is ScannerClient.ScanCancelledException) {
+            when (result) {
+                ScannerResult.Cancelled -> {
                     analytics.trackScanCancelled(currentFlowId)
+                    resetScanInFlight()
                     _uiState.value = ScanUiState.Cancelled
-                } else {
-                    analytics.trackPdfSaveFailed(currentFlowId, throwable.javaClass.simpleName)
-                    errorTracker.logNonFatal(throwable, "scan_failed")
-                    _uiState.value = ScanUiState.Error(ScanError.ScanFailed)
+                    return@launch
                 }
-                return@launch
+                ScannerResult.ScannerUnavailable -> {
+                    analytics.trackPdfSaveFailed(currentFlowId, "scanner_unavailable")
+                    resetScanInFlight()
+                    _uiState.value = ScanUiState.Error(ScanError.ScannerUnavailable)
+                    return@launch
+                }
+                ScannerResult.ScanFailed -> {
+                    analytics.trackPdfSaveFailed(currentFlowId, "scan_failed")
+                    resetScanInFlight()
+                    _uiState.value = ScanUiState.Error(ScanError.ScanFailed)
+                    return@launch
+                }
+                is ScannerResult.PdfReady -> Unit
             }
 
-            val scanSuccess = result.getOrNull() ?: return@launch
             analytics.trackScanCompleted(currentFlowId)
 
-            if (!isProUnlocked && scanSuccess.pageCount > scanQuota.remainingPages) {
+            if (!isProUnlocked && result.pageCount > scanQuota.remainingPages) {
                 analytics.trackPdfSaveFailed(currentFlowId, "free_monthly_page_limit_exceeded")
+                resetScanInFlight()
                 _uiState.value = ScanUiState.Error(ScanError.FreePageLimitReached)
                 return@launch
             }
@@ -131,8 +148,8 @@ class ScanViewModel @Inject constructor(
             val defaultName = pdfFileManager.generateFileName(isProUnlocked).removeSuffix(".pdf")
             saveDocument(
                 name = defaultName,
-                uri = scanSuccess.pdfUri,
-                pageCount = scanSuccess.pageCount,
+                uri = result.uri,
+                pageCount = result.pageCount,
                 sourceType = SOURCE_TYPE_SCAN,
                 requiresSignature = scanRequiresSignature
             )
@@ -172,20 +189,28 @@ class ScanViewModel @Inject constructor(
             pdfFileManager.savePdf(uri, fileName)
         } catch (e: NotEnoughSpaceException) {
             analytics.trackPdfSaveFailed(currentFlowId, "no_storage")
+            resetScanInFlight()
             _uiState.value = ScanUiState.Error(ScanError.NoStorage)
             return
         }
 
         if (savedPath == null) {
             analytics.trackPdfSaveFailed(currentFlowId, "save_io_error")
+            resetScanInFlight()
             _uiState.value = ScanUiState.Error(ScanError.SaveFailed)
             return
         }
 
-        val validation = pdfFileManager.validatePdfFile(savedPath)
+        val effectivePath = resolveEffectivePdfPath(savedPath, sourceType)
+
+        val validation = pdfFileManager.validatePdfFile(effectivePath)
         if (validation is PdfValidationResult.Invalid) {
-            pdfFileManager.deleteFile(savedPath)
+            pdfFileManager.deleteFile(effectivePath)
+            if (effectivePath != savedPath) {
+                pdfFileManager.deleteFile(savedPath)
+            }
             analytics.trackPdfSaveFailed(currentFlowId, "pdf_validation_${validation.error.analyticsKey}")
+            resetScanInFlight()
             _uiState.value = ScanUiState.Error(validation.error.toScanError())
             return
         }
@@ -193,12 +218,12 @@ class ScanViewModel @Inject constructor(
         if (pageCount != null && pageCount != resolvedPageCount) {
             Timber.d("ScanViewModel: ML Kit page count $pageCount corrected to $resolvedPageCount after PDF validation")
         }
-        val thumbnailPath = pdfFileManager.generateThumbnail(savedPath)
+        val thumbnailPath = pdfFileManager.generateThumbnail(effectivePath)
 
         val docId = try {
             repository.saveDocument(
                 fileName = fileName,
-                fileUri = savedPath,
+                fileUri = effectivePath,
                 thumbnailUri = thumbnailPath,
                 pageCount = resolvedPageCount,
                 requiresSignature = requiresSignature,
@@ -208,6 +233,9 @@ class ScanViewModel @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Failed to save document to database")
             errorTracker.logNonFatal(e, "db_save_failed")
+            pdfFileManager.deleteFile(effectivePath)
+            thumbnailPath?.let(pdfFileManager::deleteFile)
+            resetScanInFlight()
             _uiState.value = ScanUiState.Error(ScanError.SaveFailed)
             return
         }
@@ -215,10 +243,29 @@ class ScanViewModel @Inject constructor(
         analytics.trackPdfSaved(currentFlowId, resolvedPageCount)
         
         Timber.d("ScanViewModel: Pending document created successfully with ID: $docId. Emitting Success state.")
+        resetScanInFlight()
         _uiState.value = successState(docId)
         
         // Enqueue background OCR
         enqueueOcrWork(docId)
+    }
+
+    private suspend fun resolveEffectivePdfPath(
+        savedPath: String,
+        sourceType: String
+    ): String {
+        if (sourceType != SOURCE_TYPE_SCAN) return savedPath
+        return when (val result = pdfScanEnhancer.enhanceScannedPdf(savedPath)) {
+            is ScanCleanupResult.Enhanced -> result.filePath
+            is ScanCleanupResult.Failed -> {
+                Timber.d("scan_cleanup_fallback_${result.reason.name}")
+                savedPath
+            }
+            is ScanCleanupResult.Skipped -> {
+                Timber.d("scan_cleanup_skipped_${result.reason.name}")
+                savedPath
+            }
+        }
     }
 
     private fun resolveDisplayName(uri: Uri): String? {
@@ -245,6 +292,14 @@ class ScanViewModel @Inject constructor(
                 repository.updateOcrStatus(docId, null, OcrStatus.FAILED)
             }
         }
+    }
+
+    private fun isScanStartBlocked(): Boolean {
+        return scanInFlight || _uiState.value is ScanUiState.Scanning || _uiState.value is ScanUiState.Saving
+    }
+
+    private fun resetScanInFlight() {
+        scanInFlight = false
     }
 
     /** Reset state back to Idle (e.g. after error dialog dismiss). */
