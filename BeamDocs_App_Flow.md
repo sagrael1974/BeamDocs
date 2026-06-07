@@ -27,6 +27,7 @@ graph TD
     Ocr["WorkManager OCR"]
     Review["PostScanReview"]
     Detail["Document Detail"]
+    Folders["Folders"]
     Reminders["Due dates list"]
     Sign["Sign Document"]
     SignedCopy["Save signed copy"]
@@ -40,9 +41,15 @@ graph TD
     Home -->|"Primary Scan"| Scanner
     Home -->|"Import PDF"| Import
     Home -->|"Open document"| Detail
-    Home -->|"View all due dates"| Reminders
-    Home -->|"Settings"| Settings
+    Home -->|"Bottom nav: Folders"| Folders
+    Home -->|"Bottom nav: Due dates"| Reminders
+    Home -->|"Bottom nav: Settings"| Settings
     Home -->|"Pro-gated action"| Paywall
+    Folders -->|"Open unfiled or folder"| Folders
+    Folders -->|"Open document"| Detail
+    Folders -->|"Create / rename / delete folder"| Folders
+    Folders -->|"Scan FAB"| Scanner
+    Reminders -->|"Scan FAB"| Scanner
 
     Scanner -->|"Cancelled"| Home
     Scanner -->|"Success"| SaveDoc
@@ -87,24 +94,31 @@ graph TD
 
 Home is the document hub:
 
-- scan quickly
+- expose scan through the global right-side Scan FAB
 - import PDF as a secondary top-navigation action
 - search documents
-- show quick filters and document views
-- show recent documents and folders
+- show recent documents
 - show a compact read-only preview of overdue and upcoming saved due dates when
   relevant
-- open the full saved due dates list from Home when more due dates exist than
-  the preview shows
-- prepare bottom navigation as the next navigation model:
-  Home / Folders / central Scan action / Due dates / Settings
-- keep Scan as the central primary action, not a passive screen
-- keep normal scan as a one-tap primary action while exposing a compact scan
-  options menu for Scan document and Import PDF
+- open the full saved due dates list through the Due dates bottom-nav tab
+- use bottom navigation for Home, Folders, Due dates and Settings
+- keep normal scan as a one-tap global FAB action on Home, Folders and Due
+  dates; Scan is not a bottom-nav tab
+- keep folders out of the Home dashboard; folder management belongs to the
+  Folders tab
 - keep signing contextual, not as a competing Home dock action
-- make Folders and Due dates direct bottom-nav destinations once the bottom
-  navigation slice is implemented
 - enter selection mode for bulk actions
+
+### Folders
+
+Folders is the top-level organization surface:
+
+- show `Unfiled` and all custom folders
+- create folders from the Folders root
+- open unfiled documents or a specific folder as a drill-down document list
+- keep folder rename/delete options in the Folders tab
+- use existing folder IDs and filters; no separate folder data model
+- back from a folder drill-down returns to the Folders root
 
 Selection mode:
 

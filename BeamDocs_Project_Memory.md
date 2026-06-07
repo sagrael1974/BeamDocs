@@ -167,16 +167,19 @@ Adaptive/layout direction:
 Home:
 - Compact scanner hub, not a file-manager landing page.
 - Search is a mode/entry point.
-- Folder navigation lives in compact chips, not large bottom rows.
+- Folder navigation now lives in the `Folders` bottom-nav tab, not in Home
+  chips or a top Home folder section.
 - Recent documents are primary content.
 - Saved local due dates now surface as a compact `Upcoming due dates` Home
   section when there are overdue or next-7-days reminders. Home shows at most
   three items, opens the linked document on tap, and stays read-only for due
   dates.
-- Bottom dock has only the dominant Scan document CTA.
-- Import stays in top navigation. The Home scan dock also has a compact scan
-  options menu for `Scan document` and `Import PDF`; the primary scan CTA still
-  starts normal scanning in one tap.
+- Bottom navigation has four top-level tabs: Home, Folders, Due dates and
+  Settings.
+- Scan is not a bottom-nav tab. It is a separate standard FAB shown on Home,
+  Folders and Due dates, hidden on Settings and flow screens, and starts normal
+  scanning in one tap.
+- Import stays in Home top navigation as a secondary action.
 - Home recent documents should include documents already placed in folders.
 
 PostScanReview:
