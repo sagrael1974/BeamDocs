@@ -124,18 +124,6 @@ internal fun HomeDashboardContent(
                     )
                 }
 
-                if (homeReminders.isNotEmpty()) {
-                    item {
-                        Spacer(Modifier.height(BeamUi.space8))
-                        HomeUpcomingRemindersSection(
-                            reminders = homeReminders,
-                            showViewAll = allReminderCount > homeReminders.size,
-                            onViewAllClick = onViewAllRemindersClick,
-                            onReminderClick = onReminderClick
-                        )
-                    }
-                }
-
                 item {
                     RecentDocumentsSection(
                         documents = recentHomeDocuments,
@@ -148,6 +136,18 @@ internal fun HomeDashboardContent(
                         onDocumentLongClick = onDocumentLongClick,
                         onAction = onDocumentMenuAction
                     )
+                }
+
+                if (homeReminders.isNotEmpty()) {
+                    item {
+                        Spacer(Modifier.height(BeamUi.space8))
+                        HomeUpcomingRemindersSection(
+                            reminders = homeReminders,
+                            showViewAll = allReminderCount > homeReminders.size,
+                            onViewAllClick = onViewAllRemindersClick,
+                            onReminderClick = onReminderClick
+                        )
+                    }
                 }
             }
         }
