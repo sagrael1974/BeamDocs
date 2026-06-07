@@ -260,8 +260,9 @@ fun NavGraph(
 
         composable(Routes.DOCUMENT_REMINDERS) {
             DocumentRemindersRoute(
-                showBackButton = false,
+                showBackButton = true,
                 snackbarHostState = snackbarHostState,
+                hostSnackbar = false,
                 onNavigateBack = {
                     navController.navigate(Routes.DOCUMENTS) {
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }

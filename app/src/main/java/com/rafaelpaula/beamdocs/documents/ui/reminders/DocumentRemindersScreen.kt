@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.collectLatest
 fun DocumentRemindersRoute(
     showBackButton: Boolean = true,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    hostSnackbar: Boolean = true,
     onNavigateBack: () -> Unit,
     onNavigateToDetail: (Long) -> Unit,
     viewModel: DocumentsViewModel = hiltViewModel()
@@ -74,6 +75,7 @@ fun DocumentRemindersRoute(
         uiState = uiState,
         showBackButton = showBackButton,
         snackbarHostState = snackbarHostState,
+        hostSnackbar = hostSnackbar,
         onBack = onNavigateBack,
         onReminderClick = { onNavigateToDetail(it.documentId) },
         onDeleteReminder = { viewModel.onAction(DocumentsAction.DeleteReminder(it.reminderId)) }
@@ -86,6 +88,7 @@ private fun DocumentRemindersScreen(
     uiState: DocumentsUiState,
     showBackButton: Boolean,
     snackbarHostState: SnackbarHostState,
+    hostSnackbar: Boolean,
     onBack: () -> Unit,
     onReminderClick: (DocumentReminderUiModel) -> Unit,
     onDeleteReminder: (DocumentReminderUiModel) -> Unit
@@ -112,7 +115,7 @@ private fun DocumentRemindersScreen(
             )
         },
         snackbarHost = {
-            if (showBackButton) {
+            if (hostSnackbar) {
                 SnackbarHost(snackbarHostState)
             }
         },
