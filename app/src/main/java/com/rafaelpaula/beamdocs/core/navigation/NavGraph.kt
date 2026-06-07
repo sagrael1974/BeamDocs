@@ -6,7 +6,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Event
@@ -38,9 +40,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
@@ -429,7 +434,10 @@ private fun BeamDocsBottomNavigation(
     currentRoute: String?,
     onDestinationClick: (String) -> Unit
 ) {
-    NavigationBar {
+    NavigationBar(
+        modifier = Modifier.height(BeamDocsBottomNavHeight),
+        tonalElevation = 0.dp
+    ) {
         bottomDestinations.forEach { destination ->
             NavigationBarItem(
                 selected = currentRoute == destination.route,
@@ -437,14 +445,24 @@ private fun BeamDocsBottomNavigation(
                 icon = {
                     Icon(
                         imageVector = destination.icon,
-                        contentDescription = stringResource(destination.labelRes)
+                        contentDescription = stringResource(destination.labelRes),
+                        modifier = Modifier.size(BeamUi.iconMd)
                     )
                 },
-                label = { Text(stringResource(destination.labelRes), maxLines = 1) }
+                label = {
+                    Text(
+                        text = stringResource(destination.labelRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             )
         }
     }
 }
+
+private val BeamDocsBottomNavHeight = 64.dp
 
 private data class BottomDestination(
     val route: String,
