@@ -40,7 +40,6 @@ sealed class DocumentsAction {
     data class ConfirmDeleteFolder(val folderId: Long) : DocumentsAction()
     data class RenameFolder(val folderId: Long, val newName: String) : DocumentsAction()
     data class CreateFolder(val name: String) : DocumentsAction()
-    data class UndoDelete(val ids: List<Long>) : DocumentsAction()
     data class ConfirmDelete(val ids: List<Long>) : DocumentsAction()
 
     // Signature

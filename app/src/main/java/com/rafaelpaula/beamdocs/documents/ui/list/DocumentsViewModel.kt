@@ -99,7 +99,6 @@ class DocumentsViewModel @Inject constructor(
         _searchQuery.value = query
     }
 
-    private val _pendingDeleteIds = kotlinx.coroutines.flow.MutableStateFlow<Set<Long>>(emptySet())
     private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
     val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
 
@@ -128,11 +127,10 @@ class DocumentsViewModel @Inject constructor(
         searchQuery.debounce(300),
         isPro,
         sortOrder,
-        filterInputs,
-        _pendingDeleteIds
-    ) { query: String, pro: Boolean, order: SortOrder, filters: FilterInputs, pendingDeleteIds: Set<Long> ->
-        UiInputs(query, pro, order, filters, pendingDeleteIds)
-    }.flatMapLatest { (query, pro, order, filters, pendingDeleteIds) ->
+        filterInputs
+    ) { query: String, pro: Boolean, order: SortOrder, filters: FilterInputs ->
+        UiInputs(query, pro, order, filters)
+    }.flatMapLatest { (query, pro, order, filters) ->
         val catFilter = filters.categoryFilter
         val folderList = filters.folders
         val activeQuickFilter = filters.quickFilter
@@ -141,13 +139,12 @@ class DocumentsViewModel @Inject constructor(
             remindersRepository.observeCommittedReminders()
         ) { docs: List<DocumentItem>, reminders ->
             val filter = filters.folderFilter
-            val nonDeletedDocs = docs.filterNot { it.id in pendingDeleteIds }
             val sortedDocs = when (order) {
-                SortOrder.DATE_DESC -> nonDeletedDocs.sortedByDescending { it.createdAt }
-                SortOrder.DATE_ASC -> nonDeletedDocs.sortedBy { it.createdAt }
-                SortOrder.NAME_ASC -> nonDeletedDocs.sortedBy { it.fileName }
-                SortOrder.NAME_DESC -> nonDeletedDocs.sortedByDescending { it.fileName }
-                SortOrder.PAGE_COUNT_DESC -> nonDeletedDocs.sortedByDescending { it.pageCount }
+                SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
+                SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
+                SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
+                SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
+                SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
             }
 
             val mapped = sortedDocs.map { doc ->
@@ -242,7 +239,6 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.DeleteSelected -> deleteSelected()
             is DocumentsAction.ShareSelected -> shareSelected()
             is DocumentsAction.MarkSelectedToSign -> markSelectedToSign()
-            is DocumentsAction.UndoDelete -> undoDelete(action.ids)
             is DocumentsAction.ConfirmDelete -> confirmDelete(action.ids)
             is DocumentsAction.SetFilter -> setFilter(action.filter)
             is DocumentsAction.RequestDeleteFolder -> requestDeleteFolder(action.folder)
@@ -422,42 +418,28 @@ class DocumentsViewModel @Inject constructor(
         val ids = _selectedIds.value.toList()
         if (ids.isEmpty()) return
 
-        val validIds = ids.filterNot { it in _pendingDeleteIds.value }
-        if (validIds.isEmpty()) {
-            clearSelection()
-            return
-        }
-
         viewModelScope.launch {
-            _pendingDeleteIds.value += validIds
-            _events.emit(DocumentsEvent.DocumentsPendingDeletion(validIds))
-            clearSelection()
+            _events.emit(DocumentsEvent.RequestDeleteConfirmation(ids))
         }
     }
 
     private fun deleteDocument(id: Long) {
-        if (id in _pendingDeleteIds.value) return
-
         viewModelScope.launch {
-            _pendingDeleteIds.value += id
-            _events.emit(DocumentsEvent.DocumentsPendingDeletion(listOf(id)))
+            _events.emit(DocumentsEvent.RequestDeleteConfirmation(listOf(id)))
         }
     }
 
-    private fun undoDelete(ids: List<Long>) {
-        _pendingDeleteIds.value -= ids.toSet()
-    }
-
     private fun confirmDelete(ids: List<Long>) {
+        if (ids.isEmpty()) return
+
         viewModelScope.launch {
             try {
                 ids.forEach { id ->
-                    if (id in _pendingDeleteIds.value) {
-                        ocrScheduler.cancel(id)
-                        repository.deleteDocument(id)
-                        _pendingDeleteIds.value -= id
-                    }
+                    ocrScheduler.cancel(id)
+                    repository.deleteDocument(id)
                 }
+                _selectedIds.value -= ids.toSet()
+                _events.emit(DocumentsEvent.DocumentsDeleted(ids.size))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "confirm_delete_document_failed")
                 _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
@@ -685,13 +667,12 @@ private data class UiInputs(
     val query: String,
     val isPro: Boolean,
     val sortOrder: SortOrder,
-    val filters: FilterInputs,
-    val pendingDeleteIds: Set<Long>
+    val filters: FilterInputs
 )
 
 sealed class DocumentsEvent {
-    object DocumentDeleted : DocumentsEvent()
-    data class DocumentsPendingDeletion(val ids: List<Long>) : DocumentsEvent()
+    data class DocumentsDeleted(val count: Int) : DocumentsEvent()
+    data class RequestDeleteConfirmation(val ids: List<Long>) : DocumentsEvent()
     /** [folderName] is null when documents are moved to unfiled (no folder). UI maps null to [R.string.unfiled_documents]. */
     data class DocumentsMoved(val count: Int, val folderName: String?, val folderId: Long?) : DocumentsEvent()
     data class FolderDeleted(val documentCount: Int) : DocumentsEvent()

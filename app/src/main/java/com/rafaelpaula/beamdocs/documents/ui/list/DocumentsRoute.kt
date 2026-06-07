@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteFolderConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderOptionsBottomSheet
 import com.rafaelpaula.beamdocs.documents.ui.list.components.RenameFolderDialog
@@ -64,28 +65,24 @@ fun DocumentsRoute(
     var folderToDelete by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
+    var documentsToDelete by remember { mutableStateOf<List<Long>?>(null) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is DocumentsEvent.DocumentsPendingDeletion -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    val message = context.resources.getQuantityString(
-                        R.plurals.documents_deleted,
-                        event.ids.size,
-                        event.ids.size
-                    )
-                    val result = snackbarHostState.showSnackbar(
-                        message = message,
-                        actionLabel = context.getString(R.string.undo),
-                        duration = SnackbarDuration.Short
-                    )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        viewModel.onAction(DocumentsAction.UndoDelete(event.ids))
-                    } else if (result == SnackbarResult.Dismissed) {
-                        viewModel.onAction(DocumentsAction.ConfirmDelete(event.ids))
-                    }
+                is DocumentsEvent.RequestDeleteConfirmation -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    documentsToDelete = event.ids
                 }
-                is DocumentsEvent.DocumentDeleted -> Unit
+                is DocumentsEvent.DocumentsDeleted -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    snackbarHostState.showSnackbar(
+                        context.resources.getQuantityString(
+                            R.plurals.documents_deleted,
+                            event.count,
+                            event.count
+                        )
+                    )
+                }
                 is DocumentsEvent.DocumentsMoved -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     val result = snackbarHostState.showSnackbar(
@@ -253,6 +250,15 @@ fun DocumentsRoute(
                 folderToDelete = null
             },
             onDismiss = { folderToDelete = null }
+        )
+    }
+    documentsToDelete?.let { ids ->
+        DeleteConfirmDialog(
+            onConfirm = {
+                viewModel.onAction(DocumentsAction.ConfirmDelete(ids))
+                documentsToDelete = null
+            },
+            onDismiss = { documentsToDelete = null }
         )
     }
     optionsFolder?.let { (folder, count) ->
