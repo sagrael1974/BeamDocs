@@ -554,4 +554,26 @@
     <string name="analysis_type_other">documento</string>
     <string name="smart_postscan_title">Sugerido por BeamDocs</string>
     <string name="post_scan_more_actions">M&#225;s acciones</string>
+    <string name="post_scan_action_add_reminder">A&#241;adir fecha</string>
+    <string name="reminder_sheet_title">A&#241;adir fecha</string>
+    <string name="reminder_sheet_body">Guarda una fecha local para este documento. BeamDocs puede avisarte aproximadamente un d&#237;a antes.</string>
+    <string name="reminder_title_label">T&#237;tulo</string>
+    <string name="reminder_due_date_label">Fecha l&#237;mite</string>
+    <string name="reminder_due_date_hint">Usa AAAA-MM-DD</string>
+    <string name="reminder_offset_title">Recordatorio</string>
+    <string name="reminder_offset_one_day">Aproximadamente un d&#237;a antes</string>
+    <string name="reminder_option_none">Sin recordatorio</string>
+    <string name="reminder_option_same_day">El d&#237;a de la fecha</string>
+    <string name="reminder_option_one_day">Un d&#237;a antes</string>
+    <string name="reminder_option_three_days">3 d&#237;as antes</string>
+    <string name="reminder_option_seven_days">7 d&#237;as antes</string>
+    <string name="reminder_save">Guardar fecha</string>
+    <string name="reminder_saved">Fecha guardada</string>
+    <string name="reminder_saved_notifications_off">Fecha guardada. Las notificaciones del sistema est&#225;n desactivadas para BeamDocs.</string>
+    <string name="reminder_ocr_suggestion_title">Posible fecha l&#237;mite</string>
+    <string name="reminder_ocr_suggestion_body">BeamDocs encontr&#243; %1$s. Rev&#237;salo antes de guardar.</string>
+    <string name="reminder_add_short">A&#241;adir</string>
+    <string name="reminder_notification_channel_name">Fechas de documentos</string>
+    <string name="reminder_notification_title">Fecha de documento</string>
+    <string name="reminder_notification_body">%1$s se acerca.</string>
 </resources>

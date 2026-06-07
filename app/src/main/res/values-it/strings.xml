@@ -554,4 +554,26 @@
     <string name="analysis_type_other">documento</string>
     <string name="smart_postscan_title">Suggerito da BeamDocs</string>
     <string name="post_scan_more_actions">Altre azioni</string>
+    <string name="post_scan_action_add_reminder">Aggiungi scadenza</string>
+    <string name="reminder_sheet_title">Aggiungi scadenza</string>
+    <string name="reminder_sheet_body">Salva una scadenza locale per questo documento. BeamDocs pu&#242; ricordartela circa un giorno prima.</string>
+    <string name="reminder_title_label">Titolo</string>
+    <string name="reminder_due_date_label">Scadenza</string>
+    <string name="reminder_due_date_hint">Usa AAAA-MM-GG</string>
+    <string name="reminder_offset_title">Promemoria</string>
+    <string name="reminder_offset_one_day">Circa un giorno prima</string>
+    <string name="reminder_option_none">Nessun promemoria</string>
+    <string name="reminder_option_same_day">Il giorno della scadenza</string>
+    <string name="reminder_option_one_day">Un giorno prima</string>
+    <string name="reminder_option_three_days">3 giorni prima</string>
+    <string name="reminder_option_seven_days">7 giorni prima</string>
+    <string name="reminder_save">Salva scadenza</string>
+    <string name="reminder_saved">Scadenza salvata</string>
+    <string name="reminder_saved_notifications_off">Scadenza salvata. Le notifiche di sistema sono disattivate per BeamDocs.</string>
+    <string name="reminder_ocr_suggestion_title">Possibile scadenza</string>
+    <string name="reminder_ocr_suggestion_body">BeamDocs ha trovato %1$s. Controlla prima di salvare.</string>
+    <string name="reminder_add_short">Aggiungi</string>
+    <string name="reminder_notification_channel_name">Scadenze documenti</string>
+    <string name="reminder_notification_title">Scadenza documento</string>
+    <string name="reminder_notification_body">%1$s si avvicina.</string>
 </resources>

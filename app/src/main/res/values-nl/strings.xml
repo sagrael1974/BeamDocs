@@ -554,4 +554,26 @@
     <string name="analysis_type_other">document</string>
     <string name="smart_postscan_title">Voorgesteld door BeamDocs</string>
     <string name="post_scan_more_actions">Meer acties</string>
+    <string name="post_scan_action_add_reminder">Datum toevoegen</string>
+    <string name="reminder_sheet_title">Datum toevoegen</string>
+    <string name="reminder_sheet_body">Bewaar een lokale datum voor dit document. BeamDocs kan je ongeveer een dag eerder herinneren.</string>
+    <string name="reminder_title_label">Titel</string>
+    <string name="reminder_due_date_label">Vervaldatum</string>
+    <string name="reminder_due_date_hint">Gebruik JJJJ-MM-DD</string>
+    <string name="reminder_offset_title">Herinnering</string>
+    <string name="reminder_offset_one_day">Ongeveer een dag eerder</string>
+    <string name="reminder_option_none">Geen herinnering</string>
+    <string name="reminder_option_same_day">Op de vervaldatum</string>
+    <string name="reminder_option_one_day">Een dag eerder</string>
+    <string name="reminder_option_three_days">3 dagen eerder</string>
+    <string name="reminder_option_seven_days">7 dagen eerder</string>
+    <string name="reminder_save">Datum opslaan</string>
+    <string name="reminder_saved">Datum opgeslagen</string>
+    <string name="reminder_saved_notifications_off">Datum opgeslagen. Systeemmeldingen zijn uitgeschakeld voor BeamDocs.</string>
+    <string name="reminder_ocr_suggestion_title">Mogelijke vervaldatum</string>
+    <string name="reminder_ocr_suggestion_body">BeamDocs vond %1$s. Controleer dit voordat je opslaat.</string>
+    <string name="reminder_add_short">Toevoegen</string>
+    <string name="reminder_notification_channel_name">Documentdatums</string>
+    <string name="reminder_notification_title">Documentdatum</string>
+    <string name="reminder_notification_body">%1$s komt eraan.</string>
 </resources>

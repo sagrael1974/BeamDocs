@@ -11,18 +11,20 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DocumentEntity::class,
         DocumentOcrArtifactEntity::class,
         DocumentOcrDerivedCacheEntity::class,
+        DocumentReminderEntity::class,
         FolderEntity::class,
         FolderPreferenceEntity::class,
         DocumentCorrectionPreferenceEntity::class,
         DocumentCorrectionMemoryRuleEntity::class
     ],
-    version = 13,
+    version = 15,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun documentsDao(): DocumentsDao
     abstract fun documentOcrArtifactDao(): DocumentOcrArtifactDao
+    abstract fun documentReminderDao(): DocumentReminderDao
     abstract fun folderDao(): FolderDao
     abstract fun folderPreferenceDao(): FolderPreferenceDao
     abstract fun documentCorrectionPreferenceDao(): DocumentCorrectionPreferenceDao
@@ -212,6 +214,103 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_derived_caches_documentId` ON `document_ocr_derived_caches` (`documentId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_derived_caches_sourceLayoutHash` ON `document_ocr_derived_caches` (`sourceLayoutHash`)")
             }
+        }
+
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `document_reminders` (
+                        `reminderId` TEXT NOT NULL,
+                        `documentId` INTEGER NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `dueDate` TEXT NOT NULL,
+                        `reminderOption` TEXT NOT NULL,
+                        `source` TEXT NOT NULL,
+                        `isPending` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`reminderId`),
+                        FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_documentId` ON `document_reminders` (`documentId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_dueDate` ON `document_reminders` (`dueDate`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_isPending` ON `document_reminders` (`isPending`)")
+            }
+        }
+
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                if (!tableHasColumn(db, "document_reminders", "reminderOffsetDays")) {
+                    return
+                }
+
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `document_reminders_new` (
+                        `reminderId` TEXT NOT NULL,
+                        `documentId` INTEGER NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `dueDate` TEXT NOT NULL,
+                        `reminderOption` TEXT NOT NULL,
+                        `source` TEXT NOT NULL,
+                        `isPending` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`reminderId`),
+                        FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO `document_reminders_new` (
+                        `reminderId`,
+                        `documentId`,
+                        `title`,
+                        `dueDate`,
+                        `reminderOption`,
+                        `source`,
+                        `isPending`,
+                        `createdAt`,
+                        `updatedAt`
+                    )
+                    SELECT
+                        `reminderId`,
+                        `documentId`,
+                        `title`,
+                        `dueDate`,
+                        CASE `reminderOffsetDays`
+                            WHEN 0 THEN 'SAME_DAY'
+                            WHEN 3 THEN 'THREE_DAYS'
+                            WHEN 7 THEN 'SEVEN_DAYS'
+                            ELSE 'ONE_DAY'
+                        END,
+                        `source`,
+                        `isPending`,
+                        `createdAt`,
+                        `updatedAt`
+                    FROM `document_reminders`
+                """.trimIndent())
+                db.execSQL("DROP TABLE `document_reminders`")
+                db.execSQL("ALTER TABLE `document_reminders_new` RENAME TO `document_reminders`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_documentId` ON `document_reminders` (`documentId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_dueDate` ON `document_reminders` (`dueDate`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_isPending` ON `document_reminders` (`isPending`)")
+            }
+        }
+
+        private fun tableHasColumn(
+            db: SupportSQLiteDatabase,
+            tableName: String,
+            columnName: String
+        ): Boolean {
+            db.query("PRAGMA table_info(`$tableName`)").use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                while (cursor.moveToNext()) {
+                    if (nameIndex >= 0 && cursor.getString(nameIndex) == columnName) {
+                        return true
+                    }
+                }
+            }
+            return false
         }
     }
 }

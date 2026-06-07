@@ -111,6 +111,7 @@ fun DocumentDetailRoute(
                     onNavigateToDocuments()
 
                 is DocumentDetailEvent.FolderCreated -> Unit
+                is DocumentDetailEvent.ReminderSaved -> Unit
             }
         }
     }

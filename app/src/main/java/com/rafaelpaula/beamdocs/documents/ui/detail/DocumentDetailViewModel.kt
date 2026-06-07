@@ -7,8 +7,14 @@ import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTitlePatternPolicy
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentDueDateCandidateDetector
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
@@ -16,6 +22,7 @@ import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliases
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.channels.Channel
@@ -31,13 +38,19 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import java.io.File
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
 class DocumentDetailViewModel @Inject constructor(
     private val repository: DocumentsRepository,
+    private val remindersRepository: DocumentRemindersRepository,
     private val foldersRepository: FoldersRepository,
     private val ocrScheduler: OcrScheduler,
+    private val reminderScheduler: ReminderScheduler,
+    private val dueDateCandidateDetector: DocumentDueDateCandidateDetector,
     private val featureManager: FeatureManager,
     private val settingsRepository: SettingsRepository,
     purchaseManager: PurchaseManager,
@@ -100,6 +113,12 @@ class DocumentDetailViewModel @Inject constructor(
                 } else {
                     null
                 }
+                val dueDateCandidate = if (doc.ocrStatus == OcrStatus.DONE) {
+                    dueDateCandidateDetector.detect(doc.extractedText)
+                        ?.takeIf { it.isTodayOrFuture() }
+                } else {
+                    null
+                }
                 _uiState.value = if (File(doc.fileUri).exists()) {
                     DocumentDetailUiState.Success(
                         doc.toDetailUiModel(
@@ -109,7 +128,8 @@ class DocumentDetailViewModel @Inject constructor(
                             learnedTitleProposal = learnedTitleProposal?.name,
                             canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
                             folderName = folderName,
-                            ocrLayoutJson = ocrLayoutJson
+                            ocrLayoutJson = ocrLayoutJson,
+                            dueDateCandidate = dueDateCandidate
                         )
                     )
                 } else {
@@ -196,6 +216,15 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.IgnoreSmartSuggestion ->
                 ignoreSmartSuggestion()
+
+            is DocumentDetailAction.AddDocumentReminder ->
+                addDocumentReminder(
+                    title = action.title,
+                    dueDate = action.dueDate,
+                    reminderOption = action.reminderOption,
+                    source = action.source,
+                    notificationsEnabled = action.notificationsEnabled
+                )
         }
     }
 
@@ -313,6 +342,12 @@ class DocumentDetailViewModel @Inject constructor(
                 repository.updateRequiresSignature(doc.id, requiresSignature)
                 if (doc.isPending) {
                     repository.commitPendingDocument(doc.id)
+                    remindersRepository.commitPendingReminders(doc.id)
+                    remindersRepository.getDocumentReminders(doc.id)
+                        .filter { !it.isPending }
+                        .forEach { reminder ->
+                            runCatching { reminderScheduler.schedule(reminder) }
+                        }
                     if (doc.sourceType == SOURCE_TYPE_SCAN) {
                         settingsRepository.incrementScanCount()
                         if (!isPro.value) {
@@ -443,6 +478,47 @@ class DocumentDetailViewModel @Inject constructor(
             correctionMemoryRepository.demoteRule(ruleId, "folder_corrected")
         }
     }
+
+    private fun addDocumentReminder(
+        title: String,
+        dueDate: String,
+        reminderOption: DocumentReminderOption,
+        source: DocumentReminderSource,
+        notificationsEnabled: Boolean
+    ) {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                val now = System.currentTimeMillis()
+                val reminder = DocumentReminder(
+                    reminderId = UUID.randomUUID().toString(),
+                    documentId = doc.id,
+                    title = title.trim().ifBlank { doc.displayName },
+                    dueDate = dueDate,
+                    reminderOption = reminderOption,
+                    source = source,
+                    isPending = doc.isPending,
+                    createdAt = now,
+                    updatedAt = now
+                )
+                remindersRepository.upsertReminder(reminder)
+                if (!doc.isPending) {
+                    runCatching { reminderScheduler.schedule(reminder) }
+                }
+                _events.send(DocumentDetailEvent.ReminderSaved(notificationsEnabled))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "add_document_reminder_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
+    private fun DocumentDueDateCandidate.isTodayOrFuture(): Boolean =
+        try {
+            !LocalDate.parse(dueDate).isBefore(LocalDate.now())
+        } catch (_: DateTimeParseException) {
+            false
+        }
 
     private suspend fun resolveLearnedTitleProposal(doc: DocumentItem): LearnedTitleProposal? {
         val signal = correctionMemoryRepository.getTitleMemorySignal(

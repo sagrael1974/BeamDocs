@@ -6,11 +6,13 @@ import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.backup.data.WorkManagerAutoBackupScheduler
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentReminderDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
 import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
@@ -20,14 +22,17 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.GlobalO
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityDetectorRegistry
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.PolishOcrTextEntityDetector
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.worker.OcrFlowObserver
 import com.rafaelpaula.beamdocs.documents.data.worker.TimberOcrFlowObserver
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerOcrScheduler
+import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerReminderScheduler
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.scanner.cleanup.AndroidPdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import dagger.Binds
@@ -61,7 +66,9 @@ object DatabaseModule {
             AppDatabase.MIGRATION_9_10,
             AppDatabase.MIGRATION_10_11,
             AppDatabase.MIGRATION_11_12,
-            AppDatabase.MIGRATION_12_13
+            AppDatabase.MIGRATION_12_13,
+            AppDatabase.MIGRATION_13_14,
+            AppDatabase.MIGRATION_14_15
         ).build()
 
     @Provides
@@ -70,6 +77,10 @@ object DatabaseModule {
     @Provides
     fun provideDocumentOcrArtifactDao(db: AppDatabase): DocumentOcrArtifactDao =
         db.documentOcrArtifactDao()
+
+    @Provides
+    fun provideDocumentReminderDao(db: AppDatabase): DocumentReminderDao =
+        db.documentReminderDao()
 
     @Provides
     fun provideFolderDao(db: AppDatabase): FolderDao = db.folderDao()
@@ -122,6 +133,12 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindDocumentRemindersRepository(
+        impl: DocumentRemindersRepositoryImpl
+    ): DocumentRemindersRepository
+
+    @Binds
+    @Singleton
     abstract fun bindCorrectionMemoryRepository(
         impl: CorrectionMemoryRepositoryImpl
     ): CorrectionMemoryRepository
@@ -143,6 +160,12 @@ abstract class RepositoryModule {
     abstract fun bindAutoBackupScheduler(
         impl: WorkManagerAutoBackupScheduler
     ): AutoBackupScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindReminderScheduler(
+        impl: WorkManagerReminderScheduler
+    ): ReminderScheduler
 
     @Binds
     @Singleton

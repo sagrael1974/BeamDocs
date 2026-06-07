@@ -554,4 +554,26 @@
     <string name="analysis_type_other">document</string>
     <string name="smart_postscan_title">Sugg&#233;r&#233; par BeamDocs</string>
     <string name="post_scan_more_actions">Plus d\'actions</string>
+    <string name="post_scan_action_add_reminder">Ajouter une &#233;ch&#233;ance</string>
+    <string name="reminder_sheet_title">Ajouter une &#233;ch&#233;ance</string>
+    <string name="reminder_sheet_body">Enregistrez une &#233;ch&#233;ance locale pour ce document. BeamDocs peut vous rappeler environ un jour avant.</string>
+    <string name="reminder_title_label">Titre</string>
+    <string name="reminder_due_date_label">&#201;ch&#233;ance</string>
+    <string name="reminder_due_date_hint">Utilisez AAAA-MM-JJ</string>
+    <string name="reminder_offset_title">Rappel</string>
+    <string name="reminder_offset_one_day">Environ un jour avant</string>
+    <string name="reminder_option_none">Aucun rappel</string>
+    <string name="reminder_option_same_day">Le jour de l\'&#233;ch&#233;ance</string>
+    <string name="reminder_option_one_day">Un jour avant</string>
+    <string name="reminder_option_three_days">3 jours avant</string>
+    <string name="reminder_option_seven_days">7 jours avant</string>
+    <string name="reminder_save">Enregistrer</string>
+    <string name="reminder_saved">&#201;ch&#233;ance enregistr&#233;e</string>
+    <string name="reminder_saved_notifications_off">&#201;ch&#233;ance enregistr&#233;e. Les notifications syst&#232;me sont d&#233;sactiv&#233;es pour BeamDocs.</string>
+    <string name="reminder_ocr_suggestion_title">&#201;ch&#233;ance possible</string>
+    <string name="reminder_ocr_suggestion_body">BeamDocs a trouv&#233; %1$s. V&#233;rifiez avant d\'enregistrer.</string>
+    <string name="reminder_add_short">Ajouter</string>
+    <string name="reminder_notification_channel_name">&#201;ch&#233;ances des documents</string>
+    <string name="reminder_notification_title">&#201;ch&#233;ance de document</string>
+    <string name="reminder_notification_body">%1$s approche.</string>
 </resources>

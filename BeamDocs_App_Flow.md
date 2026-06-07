@@ -170,6 +170,7 @@ PostScanReview is a check-decide-save screen:
 - preview, share, print, or discard before intentional save
 - edit document name
 - choose or create folder
+- optionally add a local document due date from the overflow menu
 - see OCR status and recovery actions
 - see calm Smart suggestions when available
 - save intentionally
@@ -181,6 +182,18 @@ After the 2026-05-24 OCR review, PostScanReview should only communicate
 confident recognition when analysis confidence supports it. Medium-confidence
 results should read as possible suggestions; pending/processing states should
 say that OCR is still running.
+
+Due dates in PostScanReview are local and user-confirmed. `Add due date` creates
+a pending reminder draft for the pending document; `Save document` commits it
+and schedules local WorkManager reminder work by stable `reminderId`, while
+`Discard` deletes the draft with the pending document. OCR may prefill a due
+date only when exactly one strong candidate wins; ambiguous dates fall back to
+manual entry. The date picker selects a calendar day, storage keeps stable
+`yyyy-MM-dd`, and reminder options such as no reminder, same day or days before
+map to scheduling behavior without treating the due date as a timezone timestamp.
+Relative payment terms such as `net 30` may become a suggestion only when OCR
+also finds a trusted invoice/issue date in the document; service, delivery, scan
+or OCR processing dates are not valid base dates.
 
 ### Document Detail
 

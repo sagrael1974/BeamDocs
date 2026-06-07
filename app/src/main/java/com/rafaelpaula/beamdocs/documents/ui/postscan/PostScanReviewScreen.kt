@@ -1,12 +1,16 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import android.content.ActivityNotFoundException
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Build
 import android.print.PrintAttributes
 import android.print.PrintManager
 import androidx.activity.compose.BackHandler
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -42,6 +46,7 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.HourglassEmpty
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Save
@@ -52,6 +57,8 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,7 +69,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -71,6 +80,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -103,6 +113,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
@@ -120,6 +132,12 @@ import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.FormatStyle
 
 @Composable
 fun PostScanReviewRoute(
@@ -172,6 +190,14 @@ fun PostScanReviewRoute(
                     if (result == SnackbarResult.Dismissed) Unit
                 }
                 is DocumentDetailEvent.FolderCreated -> createdFolderId = event.folderId
+                is DocumentDetailEvent.ReminderSaved -> {
+                    val message = if (event.notificationsEnabled) {
+                        context.getString(R.string.reminder_saved)
+                    } else {
+                        context.getString(R.string.reminder_saved_notifications_off)
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
                 else -> Unit
             }
         }
@@ -204,6 +230,18 @@ fun PostScanReviewRoute(
         createdFolderId = createdFolderId,
         onFolderCreatedConsumed = { createdFolderId = null },
         onCreateFolder = { name -> viewModel.onAction(DocumentDetailAction.CreateFolder(name)) },
+        onAddReminder = { title, dueDate, reminderOption, source ->
+            viewModel.onAction(
+                DocumentDetailAction.AddDocumentReminder(
+                    title = title,
+                    dueDate = dueDate,
+                    reminderOption = reminderOption,
+                    source = source,
+                    notificationsEnabled = reminderOption == DocumentReminderOption.NONE ||
+                        context.canPostNotifications()
+                )
+            )
+        },
         showDiscardDialog = showExitDiscardDialog,
         onRequestDiscardConfirmation = { showExitDiscardDialog = true },
         onDismissDiscardConfirmation = { showExitDiscardDialog = false }
@@ -235,11 +273,20 @@ private fun PostScanReviewScreen(
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit,
+    onAddReminder: (String, String, DocumentReminderOption, DocumentReminderSource) -> Unit,
     showDiscardDialog: Boolean,
     onRequestDiscardConfirmation: () -> Unit,
     onDismissDiscardConfirmation: () -> Unit
 ) {
     val palette = postScanPalette()
+    var showReminderSheet by remember { mutableStateOf(false) }
+    var reminderPrefillDate by remember { mutableStateOf<String?>(null) }
+    var reminderSource by remember { mutableStateOf(DocumentReminderSource.MANUAL) }
+    val openReminderSheet: (String?, DocumentReminderSource) -> Unit = { dueDate, source ->
+        reminderPrefillDate = dueDate
+        reminderSource = source
+        showReminderSheet = true
+    }
     Scaffold(
         containerColor = palette.bg,
         topBar = {
@@ -264,6 +311,7 @@ private fun PostScanReviewScreen(
                         PostScanOverflowMenu(
                             onShare = onShare,
                             onPrint = onPrint,
+                            onAddReminder = { openReminderSheet(null, DocumentReminderSource.MANUAL) },
                             onDiscard = onRequestDiscardConfirmation
                         )
                     }
@@ -300,6 +348,12 @@ private fun PostScanReviewScreen(
                     createdFolderId = createdFolderId,
                     onFolderCreatedConsumed = onFolderCreatedConsumed,
                     onCreateFolder = onCreateFolder,
+                    showReminderSheet = showReminderSheet,
+                    reminderPrefillDate = reminderPrefillDate,
+                    reminderSource = reminderSource,
+                    onOpenReminderSheet = openReminderSheet,
+                    onDismissReminderSheet = { showReminderSheet = false },
+                    onAddReminder = onAddReminder,
                     showDiscardDialog = showDiscardDialog,
                     onRequestDiscardConfirmation = onRequestDiscardConfirmation,
                     onDismissDiscardConfirmation = onDismissDiscardConfirmation
@@ -331,6 +385,12 @@ private fun PostScanReviewContent(
     createdFolderId: Long?,
     onFolderCreatedConsumed: () -> Unit,
     onCreateFolder: (String) -> Unit,
+    showReminderSheet: Boolean,
+    reminderPrefillDate: String?,
+    reminderSource: DocumentReminderSource,
+    onOpenReminderSheet: (String?, DocumentReminderSource) -> Unit,
+    onDismissReminderSheet: () -> Unit,
+    onAddReminder: (String, String, DocumentReminderOption, DocumentReminderSource) -> Unit,
     showDiscardDialog: Boolean,
     onRequestDiscardConfirmation: () -> Unit,
     onDismissDiscardConfirmation: () -> Unit
@@ -479,6 +539,15 @@ private fun PostScanReviewContent(
             onClick = { showFolderPicker = true }
         )
 
+        document.dueDateCandidate?.let { candidate ->
+            DueDateSuggestionCard(
+                dueDate = candidate.dueDate,
+                onAdd = {
+                    onOpenReminderSheet(candidate.dueDate, DocumentReminderSource.OCR_SUGGESTED)
+                }
+            )
+        }
+
         SmartHintRow(
             isPro = isPro,
             ocrStatus = document.ocrStatus,
@@ -594,6 +663,19 @@ private fun PostScanReviewContent(
         )
     }
 
+    if (showReminderSheet) {
+        AddReminderSheet(
+            defaultTitle = name.ifBlank { document.displayName },
+            initialDueDate = reminderPrefillDate,
+            source = reminderSource,
+            onDismiss = onDismissReminderSheet,
+            onSave = { title, dueDate, offsetDays, source ->
+                onAddReminder(title, dueDate, offsetDays, source)
+                onDismissReminderSheet()
+            }
+        )
+    }
+
     if (showDiscardDialog) {
         DiscardScanDialog(
             sourceType = document.sourceType,
@@ -619,9 +701,287 @@ private fun PostScanReviewContent(
 }
 
 @Composable
+private fun DueDateSuggestionCard(
+    dueDate: String,
+    onAdd: () -> Unit
+) {
+    val palette = postScanPalette()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = palette.surface,
+        shape = RoundedCornerShape(BeamRadius.lg),
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Event,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                Text(
+                    text = stringResource(R.string.reminder_ocr_suggestion_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.textMuted,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.reminder_ocr_suggestion_body, dueDate),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            TextButton(onClick = onAdd) {
+                Text(stringResource(R.string.reminder_add_short))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddReminderSheet(
+    defaultTitle: String,
+    initialDueDate: String?,
+    source: DocumentReminderSource,
+    onDismiss: () -> Unit,
+    onSave: (String, String, DocumentReminderOption, DocumentReminderSource) -> Unit
+) {
+    var title by remember(defaultTitle) { mutableStateOf(defaultTitle) }
+    val today = remember { LocalDate.now() }
+    var dueDate by remember(initialDueDate) {
+        mutableStateOf(reminderInitialDueDate(initialDueDate, today))
+    }
+    var reminderOption by remember { mutableStateOf(DocumentReminderOption.ONE_DAY) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var hasTriedSave by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isTitleValid = title.isNotBlank()
+    val formattedDueDate = remember(dueDate) { dueDate.formatLocalizedDate() }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.compactPadding, vertical = BeamUi.space8)
+                .padding(bottom = BeamUi.bottomSheetBottomPadding),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Text(
+                text = stringResource(R.string.reminder_sheet_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = stringResource(R.string.reminder_sheet_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.reminder_title_label)) },
+                singleLine = false,
+                maxLines = 2,
+                isError = hasTriedSave && !isTitleValid
+            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(BeamRadius.md)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showDatePicker = true }
+                        .padding(BeamUi.space12),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Event,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
+                        Text(
+                            text = stringResource(R.string.reminder_due_date_label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = formattedDueDate,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.reminder_offset_title),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                DocumentReminderOption.entries.forEach { option ->
+                    ReminderOptionRow(
+                        option = option,
+                        selected = reminderOption == option,
+                        onClick = { reminderOption = option }
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+                Button(
+                    onClick = {
+                        hasTriedSave = true
+                        if (isTitleValid) {
+                            onSave(title.trim(), dueDate.toReminderIsoDate(), reminderOption, source)
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.reminder_save))
+                }
+            }
+        }
+    }
+
+    if (showDatePicker) {
+        ReminderDatePickerDialog(
+            selectedDate = dueDate,
+            minDate = today,
+            onDismiss = { showDatePicker = false },
+            onConfirm = { selectedDate ->
+                dueDate = selectedDate
+                showDatePicker = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ReminderOptionRow(
+    option: DocumentReminderOption,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        color = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        shape = RoundedCornerShape(BeamRadius.md)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BeamUi.minTouchTarget)
+                .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            RadioButton(
+                selected = selected,
+                onClick = onClick
+            )
+            Text(
+                text = stringResource(option.labelRes()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderDatePickerDialog(
+    selectedDate: LocalDate,
+    minDate: LocalDate,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit
+) {
+    val minDateMillis = remember(minDate) { minDate.toUtcDatePickerMillis() }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = selectedDate.coerceAtLeast(minDate).toUtcDatePickerMillis(),
+        selectableDates = remember(minDateMillis) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis >= minDateMillis
+            }
+        }
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val picked = datePickerState.selectedDateMillis
+                        ?.toLocalDateFromUtcDatePickerMillis()
+                        ?: selectedDate
+                    onConfirm(picked)
+                }
+            ) {
+                Text(stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    ) {
+        DatePicker(state = datePickerState)
+    }
+}
+
+@Composable
 private fun PostScanOverflowMenu(
     onShare: () -> Unit,
     onPrint: () -> Unit,
+    onAddReminder: () -> Unit,
     onDiscard: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -660,6 +1020,19 @@ private fun PostScanOverflowMenu(
             onClick = {
                 expanded = false
                 onPrint()
+            }
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.post_scan_action_add_reminder)) },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Event,
+                    contentDescription = null
+                )
+            },
+            onClick = {
+                expanded = false
+                onAddReminder()
             }
         )
         DropdownMenuItem(
@@ -971,3 +1344,44 @@ private fun DocumentDetailUiModel.toDomainForPostScan() = DocumentItem(
     createdAt = 0L,
     pageCount = pageCount
 )
+
+private fun Context.canPostNotifications(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+
+internal fun reminderInitialDueDate(initialDueDate: String?, today: LocalDate = LocalDate.now()): LocalDate {
+    val fallback = today.plusDays(1)
+    val parsed = initialDueDate
+        ?.takeIf { it.isNotBlank() }
+        ?.let {
+            try {
+                LocalDate.parse(it)
+            } catch (_: DateTimeParseException) {
+                null
+            }
+        }
+    return parsed
+        ?.takeIf { !it.isBefore(today) }
+        ?: fallback
+}
+
+internal fun LocalDate.toReminderIsoDate(): String =
+    format(DateTimeFormatter.ISO_DATE)
+
+private fun LocalDate.formatLocalizedDate(): String =
+    format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+
+internal fun LocalDate.toUtcDatePickerMillis(): Long =
+    atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+internal fun Long.toLocalDateFromUtcDatePickerMillis(): LocalDate =
+    Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+
+private fun DocumentReminderOption.labelRes(): Int = when (this) {
+    DocumentReminderOption.NONE -> R.string.reminder_option_none
+    DocumentReminderOption.SAME_DAY -> R.string.reminder_option_same_day
+    DocumentReminderOption.ONE_DAY -> R.string.reminder_option_one_day
+    DocumentReminderOption.THREE_DAYS -> R.string.reminder_option_three_days
+    DocumentReminderOption.SEVEN_DAYS -> R.string.reminder_option_seven_days
+}

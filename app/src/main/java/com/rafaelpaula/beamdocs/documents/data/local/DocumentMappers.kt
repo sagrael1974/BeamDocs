@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 
 fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     id = id,
@@ -58,4 +59,30 @@ fun com.rafaelpaula.beamdocs.documents.domain.model.FolderItem.toEntity(): Folde
         id = id,
         name = name,
         createdAt = createdAt
+    )
+
+fun DocumentReminderEntity.toDomain(): DocumentReminder =
+    DocumentReminder(
+        reminderId = reminderId,
+        documentId = documentId,
+        title = title,
+        dueDate = dueDate,
+        reminderOption = reminderOption,
+        source = source,
+        isPending = isPending,
+        createdAt = createdAt,
+        updatedAt = updatedAt
+    )
+
+fun DocumentReminder.toEntity(): DocumentReminderEntity =
+    DocumentReminderEntity(
+        reminderId = reminderId,
+        documentId = documentId,
+        title = title,
+        dueDate = dueDate,
+        reminderOption = reminderOption,
+        source = source,
+        isPending = isPending,
+        createdAt = createdAt,
+        updatedAt = updatedAt
     )

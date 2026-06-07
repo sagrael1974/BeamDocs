@@ -554,4 +554,26 @@
     <string name="analysis_type_other">documento</string>
     <string name="smart_postscan_title">Sugerido pelo BeamDocs</string>
     <string name="post_scan_more_actions">Mais a&#231;&#245;es</string>
+    <string name="post_scan_action_add_reminder">Adicionar data</string>
+    <string name="reminder_sheet_title">Adicionar data</string>
+    <string name="reminder_sheet_body">Guarde uma data local para este documento. O BeamDocs pode lembrar cerca de um dia antes.</string>
+    <string name="reminder_title_label">T&#237;tulo</string>
+    <string name="reminder_due_date_label">Data limite</string>
+    <string name="reminder_due_date_hint">Use AAAA-MM-DD</string>
+    <string name="reminder_offset_title">Lembrete</string>
+    <string name="reminder_offset_one_day">Cerca de um dia antes</string>
+    <string name="reminder_option_none">Sem lembrete</string>
+    <string name="reminder_option_same_day">No dia da data</string>
+    <string name="reminder_option_one_day">Um dia antes</string>
+    <string name="reminder_option_three_days">3 dias antes</string>
+    <string name="reminder_option_seven_days">7 dias antes</string>
+    <string name="reminder_save">Guardar data</string>
+    <string name="reminder_saved">Data guardada</string>
+    <string name="reminder_saved_notifications_off">Data guardada. As notifica&#231;&#245;es do sistema est&#227;o desativadas para o BeamDocs.</string>
+    <string name="reminder_ocr_suggestion_title">Poss&#237;vel data limite</string>
+    <string name="reminder_ocr_suggestion_body">O BeamDocs encontrou %1$s. Verifique antes de guardar.</string>
+    <string name="reminder_add_short">Adicionar</string>
+    <string name="reminder_notification_channel_name">Datas de documentos</string>
+    <string name="reminder_notification_title">Data do documento</string>
+    <string name="reminder_notification_body">%1$s est&#225; chegando.</string>
 </resources>

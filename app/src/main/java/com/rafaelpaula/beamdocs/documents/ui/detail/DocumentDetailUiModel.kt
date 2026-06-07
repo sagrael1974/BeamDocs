@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import java.text.SimpleDateFormat
 import java.util.*
@@ -38,6 +39,7 @@ data class DocumentDetailUiModel(
     val analysisIssuer: String? = null,
     val analysisDate: String? = null,
     val analysisConfidence: Float? = null,
+    val dueDateCandidate: DocumentDueDateCandidate? = null,
     val isPending: Boolean = false
 )
 
@@ -50,7 +52,8 @@ fun DocumentItem.toDetailUiModel(
     learnedTitleProposal: String? = null,
     canAutoPrefillLearnedTitle: Boolean = false,
     folderName: String? = null,
-    ocrLayoutJson: String? = null
+    ocrLayoutJson: String? = null,
+    dueDateCandidate: DocumentDueDateCandidate? = null
 ): DocumentDetailUiModel {
     val smartReady = ocrStatus == OcrStatus.DONE
     val safeCategory = category.takeIf { smartReady }
@@ -85,6 +88,7 @@ fun DocumentItem.toDetailUiModel(
         analysisIssuer = analysisIssuer.takeIf { smartReady },
         analysisDate = analysisDate.takeIf { smartReady },
         analysisConfidence = analysisConfidence.takeIf { smartReady },
+        dueDateCandidate = dueDateCandidate.takeIf { smartReady },
         isPending = isPending
     )
 }
