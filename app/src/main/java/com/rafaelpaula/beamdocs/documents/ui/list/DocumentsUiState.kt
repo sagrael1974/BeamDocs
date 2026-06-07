@@ -1,13 +1,16 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.annotation.StringRes
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 sealed class DocumentsUiState {
     data object Loading : DocumentsUiState()
     data object Empty : DocumentsUiState()
     data class Success(
         val documents: List<DocumentUiModel>,
-        val homeViewCounts: HomeViewCounts = HomeViewCounts()
+        val homeViewCounts: HomeViewCounts = HomeViewCounts(),
+        val homeReminders: List<DocumentReminderUiModel> = emptyList(),
+        val allReminders: List<DocumentReminderUiModel> = emptyList()
     ) : DocumentsUiState()
     data class Error(@StringRes val messageRes: Int) : DocumentsUiState()
 }

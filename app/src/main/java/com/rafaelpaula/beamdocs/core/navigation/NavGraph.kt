@@ -9,6 +9,7 @@ import androidx.navigation.navArgument
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
@@ -32,6 +33,11 @@ fun NavGraph() {
                         launchSingleTop = true
                     }
                 },
+                onNavigateToReminders = {
+                    navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToPostScanReview = { id ->
                     navController.navigate(Routes.postScanReview(id)) {
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
@@ -51,6 +57,17 @@ fun NavGraph() {
                 },
                 onNavigateToSignDocument = { id ->
                     navController.navigate(Routes.signDocument(id)) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(Routes.DOCUMENT_REMINDERS) {
+            DocumentRemindersRoute(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToDetail = { id ->
+                    navController.navigate(Routes.documentDetail(id)) {
                         launchSingleTop = true
                     }
                 }

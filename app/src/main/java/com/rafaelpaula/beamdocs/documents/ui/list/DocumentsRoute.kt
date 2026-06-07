@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun DocumentsRoute(
     onNavigateToDetail: (Long) -> Unit,
+    onNavigateToReminders: () -> Unit,
     onNavigateToPostScanReview: (Long) -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
@@ -240,6 +241,7 @@ fun DocumentsRoute(
                     importPdfLauncher.launch("application/pdf")
                 }
                 is DocumentsAction.DocumentClick -> onNavigateToDetail(action.id)
+                is DocumentsAction.ViewAllRemindersClick -> onNavigateToReminders()
                 is DocumentsAction.SettingsClick -> onNavigateToSettings()
                 is DocumentsAction.DeleteClick -> {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)

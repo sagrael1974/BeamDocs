@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import kotlinx.coroutines.flow.Flow
 
 interface DocumentRemindersRepository {
+    fun observeCommittedReminders(): Flow<List<DocumentReminder>>
     fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>>
     suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder>
     suspend fun getReminder(reminderId: String): DocumentReminder?

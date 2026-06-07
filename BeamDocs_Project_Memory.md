@@ -169,8 +169,14 @@ Home:
 - Search is a mode/entry point.
 - Folder navigation lives in compact chips, not large bottom rows.
 - Recent documents are primary content.
+- Saved local due dates now surface as a compact `Upcoming due dates` Home
+  section when there are overdue or next-7-days reminders. Home shows at most
+  three items, opens the linked document on tap, and stays read-only for due
+  dates.
 - Bottom dock has only the dominant Scan document CTA.
-- Import stays in top navigation.
+- Import stays in top navigation. The Home scan dock also has a compact scan
+  options menu for `Scan document` and `Import PDF`; the primary scan CTA still
+  starts normal scanning in one tap.
 - Home recent documents should include documents already placed in folders.
 
 PostScanReview:
@@ -195,9 +201,10 @@ PostScanReview:
 - PostScanReview now supports local document due-date drafts. The overflow menu
   includes `Add due date`; the modal sheet saves a pending reminder draft that
   commits only with `Save document` and is deleted with `Discard`. Strong OCR
-  due-date candidates may show one calm suggestion, but BeamDocs never creates
-  a reminder automatically. The sheet uses a calendar picker and a radio-style
-  reminder option list; due dates are stored as LocalDate-style ISO dates, and
+  due-date candidates may show one calm suggestion with source text plus
+  `Add due date` and `Ignore`, but BeamDocs never creates a reminder
+  automatically. The sheet uses a calendar picker and a radio-style reminder
+  option list; due dates are stored as LocalDate-style ISO dates, and
   scheduling maps closed reminder options to WorkManager behavior in one place.
   OCR due-date detection supports direct dates and conservative relative terms
   such as `net 30` only when a trusted invoice/issue date is present; scan,

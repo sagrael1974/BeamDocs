@@ -27,6 +27,7 @@ graph TD
     Ocr["WorkManager OCR"]
     Review["PostScanReview"]
     Detail["Document Detail"]
+    Reminders["Due dates list"]
     Sign["Sign Document"]
     SignedCopy["Save signed copy"]
     Settings["Settings"]
@@ -39,6 +40,7 @@ graph TD
     Home -->|"Primary Scan"| Scanner
     Home -->|"Import PDF"| Import
     Home -->|"Open document"| Detail
+    Home -->|"View all due dates"| Reminders
     Home -->|"Settings"| Settings
     Home -->|"Pro-gated action"| Paywall
 
@@ -54,6 +56,9 @@ graph TD
     Review -->|"Discard pending scan"| Home
     Review -->|"Save document"| Home
     Review -->|"Premium automation blocked"| Paywall
+
+    Reminders -->|"Open due document"| Detail
+    Reminders -->|"Delete due date"| Reminders
 
     Detail -->|"Open PDF"| Detail
     Detail -->|"Share"| Detail
@@ -87,10 +92,18 @@ Home is the document hub:
 - search documents
 - show quick filters and document views
 - show recent documents and folders
-- keep the bottom dock focused on the single primary Scan document CTA
-- keep folder creation and signing contextual, not as competing Home dock actions
-- do not introduce bottom navigation for now; folders remain contextual inside
-  the Documents/Home model instead of becoming a separate bottom tab
+- show a compact read-only preview of overdue and upcoming saved due dates when
+  relevant
+- open the full saved due dates list from Home when more due dates exist than
+  the preview shows
+- prepare bottom navigation as the next navigation model:
+  Home / Folders / central Scan action / Due dates / Settings
+- keep Scan as the central primary action, not a passive screen
+- keep normal scan as a one-tap primary action while exposing a compact scan
+  options menu for Scan document and Import PDF
+- keep signing contextual, not as a competing Home dock action
+- make Folders and Due dates direct bottom-nav destinations once the bottom
+  navigation slice is implemented
 - enter selection mode for bulk actions
 
 Selection mode:
@@ -171,6 +184,7 @@ PostScanReview is a check-decide-save screen:
 - edit document name
 - choose or create folder
 - optionally add a local document due date from the overflow menu
+- accept or ignore one strong OCR due-date suggestion when available
 - see OCR status and recovery actions
 - see calm Smart suggestions when available
 - save intentionally
@@ -194,6 +208,15 @@ map to scheduling behavior without treating the due date as a timezone timestamp
 Relative payment terms such as `net 30` may become a suggestion only when OCR
 also finds a trusted invoice/issue date in the document; service, delivery, scan
 or OCR processing dates are not valid base dates.
+
+Saved due dates are visible in the current Home-driven flow and are planned to
+become a direct bottom-nav destination in the bottom navigation slice. Home
+shows at most three overdue/upcoming due dates and hides the section entirely
+when none exist. The full due dates list groups saved reminders into Overdue,
+Upcoming and Later, sorts each group by `dueDate`, opens the linked document on
+tap, and can delete a due date with best-effort cancellation of its scheduled
+WorkManager reminder. Status is calculated from the local device calendar date,
+not reminder permission or WorkManager state.
 
 ### Document Detail
 

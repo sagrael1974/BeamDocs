@@ -6,10 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
+import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -31,6 +33,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.core.common.StringResourceProvider
+import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
+import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import javax.inject.Inject
@@ -39,6 +43,7 @@ import timber.log.Timber
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(
     private val repository: DocumentsRepository,
+    private val remindersRepository: DocumentRemindersRepository,
     private val foldersRepository: FoldersRepository,
     private val settingsRepository: SettingsRepository,
     private val purchaseManager: PurchaseManager,
@@ -47,6 +52,7 @@ class DocumentsViewModel @Inject constructor(
     private val errorTracker: ErrorTracker,
     private val stringResourceProvider: StringResourceProvider,
     private val ocrScheduler: OcrScheduler,
+    private val deleteDocumentReminder: DeleteDocumentReminderUseCase,
     private val repairDocumentThumbnails: RepairDocumentThumbnailsUseCase
 ) : ViewModel() {
 
@@ -130,7 +136,10 @@ class DocumentsViewModel @Inject constructor(
         val catFilter = filters.categoryFilter
         val folderList = filters.folders
         val activeQuickFilter = filters.quickFilter
-        repository.getDocuments().map { docs: List<DocumentItem> ->
+        combine(
+            repository.getDocuments(),
+            remindersRepository.observeCommittedReminders()
+        ) { docs: List<DocumentItem>, reminders ->
             val filter = filters.folderFilter
             val nonDeletedDocs = docs.filterNot { it.id in pendingDeleteIds }
             val sortedDocs = when (order) {
@@ -145,6 +154,11 @@ class DocumentsViewModel @Inject constructor(
                 val name = folderList.find { it.id == doc.folderId }?.name
                 doc.toUiModel().copy(folderName = name)
             }
+            val allReminderUiModels = buildReminderUiModels(
+                reminders = reminders,
+                documents = mapped
+            )
+            val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
 
             val nowMillis = System.currentTimeMillis()
             val homeViewCounts = HomeViewCounts(
@@ -198,7 +212,9 @@ class DocumentsViewModel @Inject constructor(
             } else {
                 DocumentsUiState.Success(
                     documents = finalDocs,
-                    homeViewCounts = homeViewCounts
+                    homeViewCounts = homeViewCounts,
+                    homeReminders = homeReminderUiModels,
+                    allReminders = allReminderUiModels
                 )
             }
         }
@@ -235,6 +251,7 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.CreateFolder -> createFolder(action.name)
             is DocumentsAction.SetCategoryFilter -> setCategoryFilter(action.category)
             is DocumentsAction.SetQuickFilter -> setQuickFilter(action.filter)
+            is DocumentsAction.DeleteReminder -> deleteReminder(action.reminderId)
 
             is DocumentsAction.SignNow -> signDocument(action.id)
             is DocumentsAction.ToggleSignature -> toggleSignature(action.id, action.enabled)
@@ -443,6 +460,18 @@ class DocumentsViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "confirm_delete_document_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
+            }
+        }
+    }
+
+    private fun deleteReminder(reminderId: String) {
+        viewModelScope.launch {
+            try {
+                deleteDocumentReminder(reminderId)
+                _events.emit(DocumentsEvent.ReminderDeleted)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "delete_reminder_failed")
                 _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
             }
         }
@@ -679,6 +708,7 @@ sealed class DocumentsEvent {
     /** Route handles building the actual share intent via ShareManager. */
     data class ShareSelectedDocuments(val documents: List<DocumentItem>) : DocumentsEvent()
     data class DocumentsMarkedToSign(val count: Int) : DocumentsEvent()
+    data object ReminderDeleted : DocumentsEvent()
 }
 
 

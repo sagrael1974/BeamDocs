@@ -405,6 +405,7 @@ private fun PostScanReviewContent(
     var showFolderPicker by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var showOcrRecovery by remember(document.id, document.ocrStatus) { mutableStateOf(true) }
+    var ignoredDueDateSuggestionKey by remember(document.id) { mutableStateOf<String?>(null) }
     var showFullPreview by remember { mutableStateOf(false) }
     var previewBitmap by remember(document.id) { mutableStateOf<Bitmap?>(null) }
     var isPreviewLoading by remember(document.id) { mutableStateOf(false) }
@@ -539,11 +540,17 @@ private fun PostScanReviewContent(
             onClick = { showFolderPicker = true }
         )
 
-        document.dueDateCandidate?.let { candidate ->
+        document.dueDateCandidate
+            ?.takeIf { "${it.dueDate}|${it.sourceText}" != ignoredDueDateSuggestionKey }
+            ?.let { candidate ->
             DueDateSuggestionCard(
                 dueDate = candidate.dueDate,
+                sourceText = candidate.sourceText,
                 onAdd = {
                     onOpenReminderSheet(candidate.dueDate, DocumentReminderSource.OCR_SUGGESTED)
+                },
+                onIgnore = {
+                    ignoredDueDateSuggestionKey = "${candidate.dueDate}|${candidate.sourceText}"
                 }
             )
         }
@@ -703,7 +710,9 @@ private fun PostScanReviewContent(
 @Composable
 private fun DueDateSuggestionCard(
     dueDate: String,
-    onAdd: () -> Unit
+    sourceText: String,
+    onAdd: () -> Unit,
+    onIgnore: () -> Unit
 ) {
     val palette = postScanPalette()
     Surface(
@@ -712,39 +721,60 @@ private fun DueDateSuggestionCard(
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(BeamUi.space12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
-            Icon(
-                imageVector = Icons.Default.Event,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                Text(
-                    text = stringResource(R.string.reminder_ocr_suggestion_title),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.textMuted,
-                    fontWeight = FontWeight.SemiBold
+                Icon(
+                    imageVector = Icons.Default.Event,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(BeamUi.iconMd)
                 )
-                Text(
-                    text = stringResource(R.string.reminder_ocr_suggestion_body, dueDate),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                ) {
+                    Text(
+                        text = stringResource(R.string.reminder_ocr_suggestion_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.textMuted,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.reminder_ocr_suggestion_body, dueDate.toDisplayDueDate()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.text,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = stringResource(R.string.reminder_ocr_suggestion_source, sourceText),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textMuted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            TextButton(onClick = onAdd) {
-                Text(stringResource(R.string.reminder_add_short))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onIgnore) {
+                    Text(stringResource(R.string.smart_ignore))
+                }
+                TextButton(onClick = onAdd) {
+                    Text(stringResource(R.string.post_scan_action_add_reminder))
+                }
             }
         }
     }
@@ -1371,6 +1401,13 @@ internal fun LocalDate.toReminderIsoDate(): String =
 
 private fun LocalDate.formatLocalizedDate(): String =
     format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+
+private fun String.toDisplayDueDate(): String =
+    try {
+        LocalDate.parse(this).formatLocalizedDate()
+    } catch (_: DateTimeParseException) {
+        this
+    }
 
 internal fun LocalDate.toUtcDatePickerMillis(): Long =
     atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()

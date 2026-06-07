@@ -30,12 +30,16 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.HomeUpcomingRemindersSection
 
 @Composable
 internal fun HomeDashboardContent(
     documents: List<DocumentUiModel>,
     folders: List<FolderItem>,
     counts: HomeViewCounts,
+    homeReminders: List<DocumentReminderUiModel>,
+    allReminderCount: Int,
     selectedIds: Set<Long>,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -48,6 +52,8 @@ internal fun HomeDashboardContent(
     onCreateFolder: (String) -> Unit,
     onSortClick: () -> Unit,
     onQuickFilterSelected: (QuickFilter?) -> Unit,
+    onReminderClick: (DocumentReminderUiModel) -> Unit,
+    onViewAllRemindersClick: () -> Unit,
     onScanClick: () -> Unit,
     onImportClick: () -> Unit
 ) {
@@ -80,6 +86,7 @@ internal fun HomeDashboardContent(
                 HomeTopBar(
                     summary = summary,
                     onImportClick = onImportClick,
+                    onRemindersClick = onViewAllRemindersClick,
                     onSettingsClick = onSettingsClick
                 )
                 AnimatedVisibility(
@@ -110,6 +117,7 @@ internal fun HomeDashboardContent(
                     HomeTopBar(
                         summary = summary,
                         onImportClick = onImportClick,
+                        onRemindersClick = onViewAllRemindersClick,
                         onSettingsClick = onSettingsClick
                     )
                 }
@@ -134,8 +142,19 @@ internal fun HomeDashboardContent(
                     }
                 }
 
+                if (homeReminders.isNotEmpty()) {
+                    item {
+                        Spacer(Modifier.height(BeamUi.space8))
+                        HomeUpcomingRemindersSection(
+                            reminders = homeReminders,
+                            showViewAll = allReminderCount > homeReminders.size,
+                            onViewAllClick = onViewAllRemindersClick,
+                            onReminderClick = onReminderClick
+                        )
+                    }
+                }
+
                 item {
-                    Spacer(Modifier.height(BeamUi.space8))
                     RecentDocumentsSection(
                         documents = recentHomeDocuments,
                         thumbnailSize = layout.thumbnailSize,

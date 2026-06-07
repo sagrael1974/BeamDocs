@@ -7,6 +7,7 @@ object Routes {
     const val SETTINGS_PRIVACY = "settings/privacy"
     const val SETTINGS_BACKUP = "settings/backup"
     const val SETTINGS_SIGNATURE = "settings/signature"
+    const val DOCUMENT_REMINDERS = "documents/reminders"
     const val DOCUMENT_DETAIL = "documentDetail/{id}?review={review}"
     const val POST_SCAN_REVIEW = "postScanReview/{id}"
     const val SIGN_DOCUMENT = "signDocument/{id}"

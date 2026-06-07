@@ -182,6 +182,7 @@ fun DocumentsScreen(
                 if (showHomeDashboard) {
                     HomeBottomActionDock(
                         onScanClick = { onAction(DocumentsAction.ScanClick) },
+                        onImportClick = { onAction(DocumentsAction.ImportPdfClick) },
                         visible = !isSelectionMode
                     )
                 } else {
@@ -222,6 +223,8 @@ fun DocumentsScreen(
                             documents = emptyList(),
                             folders = folders,
                             counts = HomeViewCounts(), // Empty state
+                            homeReminders = emptyList(),
+                            allReminderCount = 0,
                             onSearchClick = { isSearchMode = true },
                             onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                             onDocumentClick = { },
@@ -234,6 +237,8 @@ fun DocumentsScreen(
                             onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
                             onSortClick = { },
                             onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
+                            onReminderClick = { },
+                            onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
                             onScanClick = { onAction(DocumentsAction.ScanClick) },
                             onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
                         )
@@ -244,6 +249,8 @@ fun DocumentsScreen(
                                 documents = state.documents,
                                 folders = folders,
                                 counts = state.homeViewCounts,
+                                homeReminders = state.homeReminders,
+                                allReminderCount = state.allReminders.size,
                                 selectedIds = selectedIds,
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
@@ -262,6 +269,8 @@ fun DocumentsScreen(
                                     }
                                 },
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
+                                onReminderClick = { onAction(DocumentsAction.DocumentClick(it.documentId)) },
+                                onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
                                 onScanClick = { onAction(DocumentsAction.ScanClick) },
                                 onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
                             )
@@ -437,19 +446,64 @@ private fun MoveRequest.resolveDialogSelection(
 @Composable
 private fun HomeBottomActionDock(
     onScanClick: () -> Unit,
+    onImportClick: () -> Unit,
     visible: Boolean
 ) {
     if (!visible) return
 
-    BeamPrimaryFab(
-        onClick = onScanClick,
-        icon = Icons.Default.CameraAlt,
-        text = stringResource(R.string.scan_paper_document),
+    var showQuickActions by remember { mutableStateOf(false) }
+
+    Column(
         modifier = Modifier
             .navigationBarsPadding()
             .padding(bottom = BeamUi.space16),
-        expanded = true
-    )
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        Box {
+            SmallFloatingActionButton(
+                onClick = { showQuickActions = true },
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = stringResource(R.string.scan_quick_actions)
+                )
+            }
+            DropdownMenu(
+                expanded = showQuickActions,
+                onDismissRequest = { showQuickActions = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.scan_paper_document)) },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Default.CameraAlt, contentDescription = null)
+                    },
+                    onClick = {
+                        showQuickActions = false
+                        onScanClick()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.import_pdf)) },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Default.PictureAsPdf, contentDescription = null)
+                    },
+                    onClick = {
+                        showQuickActions = false
+                        onImportClick()
+                    }
+                )
+            }
+        }
+        BeamPrimaryFab(
+            onClick = onScanClick,
+            icon = Icons.Default.CameraAlt,
+            text = stringResource(R.string.scan_paper_document),
+            expanded = true
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

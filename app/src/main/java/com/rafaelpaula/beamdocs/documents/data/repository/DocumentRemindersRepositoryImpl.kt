@@ -13,6 +13,9 @@ class DocumentRemindersRepositoryImpl @Inject constructor(
     private val dao: DocumentReminderDao
 ) : DocumentRemindersRepository {
 
+    override fun observeCommittedReminders(): Flow<List<DocumentReminder>> =
+        dao.observeCommitted().map { entities -> entities.map { it.toDomain() } }
+
     override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> =
         dao.observeByDocumentId(documentId).map { entities -> entities.map { it.toDomain() } }
 

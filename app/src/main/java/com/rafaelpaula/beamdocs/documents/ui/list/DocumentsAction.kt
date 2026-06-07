@@ -9,6 +9,7 @@ sealed class DocumentsAction {
     data object ScanClick : DocumentsAction()
     data object ImportPdfClick : DocumentsAction()
     data class DocumentClick(val id: Long) : DocumentsAction()
+    data object ViewAllRemindersClick : DocumentsAction()
     data class DeleteClick(val id: Long) : DocumentsAction()
     data object SettingsClick : DocumentsAction()
     data object RetryClick : DocumentsAction()
@@ -17,6 +18,7 @@ sealed class DocumentsAction {
     data class ChangeSortOrder(val order: SortOrder) : DocumentsAction()
     data class SearchQueryChanged(val query: String) : DocumentsAction()
     data class SetQuickFilter(val filter: QuickFilter?) : DocumentsAction()
+    data class DeleteReminder(val reminderId: String) : DocumentsAction()
     
     // Selection & Folders
     data class ToggleSelection(val id: Long) : DocumentsAction()

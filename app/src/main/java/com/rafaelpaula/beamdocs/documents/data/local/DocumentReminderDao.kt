@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DocumentReminderDao {
+    @Query("SELECT * FROM document_reminders WHERE isPending = 0 ORDER BY dueDate ASC")
+    fun observeCommitted(): Flow<List<DocumentReminderEntity>>
+
     @Query("SELECT * FROM document_reminders WHERE documentId = :documentId ORDER BY dueDate ASC")
     fun observeByDocumentId(documentId: Long): Flow<List<DocumentReminderEntity>>
 
