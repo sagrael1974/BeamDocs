@@ -224,6 +224,43 @@ class DocumentEntityExtractorTest {
     }
 
     @Test
+    fun `should extract German warning fine issuer and title`() {
+        val text = cleaner.clean(
+            """
+                LAND BRANDENBURG
+                Zentrale Bußgeldstelle
+                Verwarnung mit Anhörung
+                Herr Max Muster
+                Tatvorwurf: Geschwindigkeitsüberschreitung
+                Bankverbindung DEUTSCHE BUNDESBANK
+            """.trimIndent()
+        )
+
+        val entities = extractor.extract(text, DocumentType.OFFICIAL_LETTER)
+
+        assertEquals("Zentrale Bussgeldstelle", entities.issuer)
+        assertEquals("Verwarnung mit Anhorung", entities.documentTitle)
+    }
+
+    @Test
+    fun `should extract German parking payment notice issuer and title`() {
+        val text = cleaner.clean(
+            """
+                PARKRAUM SERVICE
+                Zahlungsaufforderung
+                Tatvorwurf: Parken ohne Parkscheibe
+                Vertragsstrafe/Kontrollentgelt: 36,00 EUR
+                Bankverbindung Sparkasse
+            """.trimIndent()
+        )
+
+        val entities = extractor.extract(text, DocumentType.OFFICIAL_LETTER)
+
+        assertEquals("Parkraum Service", entities.issuer)
+        assertEquals("Zahlungsaufforderung", entities.documentTitle)
+    }
+
+    @Test
     fun `should extract postal authorization title from noisy monitor scan`() {
         val ocr = javaClass.classLoader!!
             .getResource("document_intelligence/pl_poczta_polska_authorization_monitor_redacted.txt")!!

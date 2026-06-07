@@ -202,6 +202,10 @@ PostScanReview:
   OCR due-date detection supports direct dates and conservative relative terms
   such as `net 30` only when a trusted invoice/issue date is present; scan,
   OCR processing and service/delivery dates are not used as the base date.
+  German payment notices may use `Datum` as a base date only with strong
+  notice/penalty context such as `Zahlungsaufforderung`/`Tatvorwurf`; delivery-
+  relative phrases such as "within one week after receipt" are not converted
+  into due dates.
 
 Document Detail:
 - Larger preview, primary Open/Sign path, compact secondary actions.
@@ -494,6 +498,10 @@ Current Smart/OCR baseline:
   becoming the issuer or suggested-name core. Phone DB QA also added a redacted
   German `Agentur fur Arbeit` job-proposal fixture so employment-agency letters
   do not become bank documents because of footer bank details.
+- German fine/parking payment notices should classify as official letters, not
+  bank documents, even when the payment footer contains `Bankverbindung`, IBAN,
+  BIC or `Bundesbank`. Suggested names should prefer stable titles such as
+  `Verwarnung mit Anhorung` or `Zahlungsaufforderung`.
 
 Naming policy:
 - Suggested names should avoid raw noisy OCR titles, table rows and personal

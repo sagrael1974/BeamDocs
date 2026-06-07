@@ -101,6 +101,39 @@ class DocumentDueDateCandidateDetectorTest {
     }
 
     @Test
+    fun `detects German parking notice due term from notice date`() {
+        val result = detector.detect(
+            """
+                PARKRAUM SERVICE
+                Zahlungsaufforderung
+                Datum: 03.06.2026
+                Tatvorwurf: Parken ohne Parkscheibe
+                Vertragsstrafe/Kontrollentgelt: 36,00 EUR
+                zahlbar innerhalb 7 Tagen
+            """.trimIndent()
+        )
+
+        assertNotNull(result)
+        assertEquals("2026-06-10", result!!.dueDate)
+        assertEquals("zahlbar innerhalb 7 tagen", result.sourceText)
+    }
+
+    @Test
+    fun `does not infer German warning due date from delivery-relative access phrase`() {
+        val result = detector.detect(
+            """
+                Zentrale Bußgeldstelle
+                Verwarnung mit Anhörung
+                Datum: 13.05.2026
+                Verwarnungsgeld von 40,00 EUR
+                Bitte bezahlen Sie diesen Betrag vollständig innerhalb einer Woche nach Zugang dieses Schreibens.
+            """.trimIndent()
+        )
+
+        assertNull(result)
+    }
+
+    @Test
     fun `detects Polish relative due term from trusted issue date`() {
         val result = detector.detect(
             """

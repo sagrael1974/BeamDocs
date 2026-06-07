@@ -103,6 +103,52 @@ class DocumentAnalyzerTest {
         )
     }
 
+    @Test
+    fun `should suggest official warning name instead of bank name for German fine notice`() {
+        val result = analyzer.analyze(
+            """
+                LAND BRANDENBURG
+                Zentrale Bußgeldstelle
+                Verwarnung mit Anhörung
+                Herr Max Muster
+                Tatvorwurf: Geschwindigkeitsüberschreitung
+                Verwarnungsgeld von 40,00 EUR
+                Bankverbindung
+                IBAN DE00 0000 0000 0000 0000 00
+                Kreditinstitut DEUTSCHE BUNDESBANK
+            """.trimIndent(),
+            0L
+        )
+
+        assertEquals(DocumentType.OFFICIAL_LETTER, result.documentType)
+        assertTrue("Suggested name should use warning title: ${result.suggestedName}", result.suggestedName.contains("Verwarnung"))
+        assertTrue("Suggested name should not use generic bank name: ${result.suggestedName}", !result.suggestedName.contains("Bank"))
+    }
+
+    @Test
+    fun `should suggest official payment notice name instead of bank folder for parking notice`() {
+        val result = analyzer.analyze(
+            """
+                PARKRAUM SERVICE
+                Zahlungsaufforderung
+                Datum: 03.06.2026
+                Tatvorwurf: Parken ohne Parkscheibe
+                Vertragsstrafe/Kontrollentgelt: 36,00 EUR
+                zahlbar innerhalb 7 Tagen
+                Bankverbindung
+                IBAN DE00 0000 0000 0000 0000 00
+            """.trimIndent(),
+            0L
+        )
+
+        assertEquals(DocumentType.OFFICIAL_LETTER, result.documentType)
+        assertTrue(
+            "Suggested name should use payment notice title: ${result.suggestedName}",
+            result.suggestedName.contains("Zahlungsaufforderung")
+        )
+        assertTrue("Suggested name should not use generic bank name: ${result.suggestedName}", !result.suggestedName.contains("Bank"))
+    }
+
     private fun readFixture(name: String): String {
         return DocumentIntelligenceManifest.readFixture(javaClass, name)
     }

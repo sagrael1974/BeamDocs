@@ -58,6 +58,10 @@ class DocumentEntityExtractor @Inject constructor() {
                 else -> null
             }
             DocumentType.OFFICIAL_LETTER -> when {
+                text.matchingReady.contains("verwarnung mit anhorung") ->
+                    "Verwarnung mit Anhorung"
+                text.matchingReady.contains("zahlungsaufforderung") ->
+                    "Zahlungsaufforderung"
                 text.matchingReady.contains("rejestru dluznikow big") ||
                     text.matchingReady.contains("powiadomienie o wpisaniu") ->
                     "Powiadomienie o wpisaniu do rejestru dluznikow"
@@ -438,6 +442,10 @@ class DocumentEntityExtractor @Inject constructor() {
             text.matchingReady.contains("agentur fur arbeit") ||
                 text.matchingReady.contains("agentur fuer arbeit") ->
                 "Agentur fur Arbeit"
+            text.matchingReady.contains("zentrale bussgeldstelle") ||
+                text.matchingReady.contains("zentrale bußgeldstelle") ->
+                "Zentrale Bussgeldstelle"
+            text.matchingReady.contains("parkraum service") -> "Parkraum Service"
             text.matchingReady.contains("sliwowski") ||
                 text.matchingReady.contains("zahnarztpraxis") ||
                 text.matchingReady.contains("zanartztpraxis") ->
@@ -550,7 +558,9 @@ class DocumentEntityExtractor @Inject constructor() {
             .maxByOrNull { it.lineIndex }
             ?.normalized
 
-        return previous == "frau" ||
+        return normalized.startsWith("frau ") ||
+            normalized.startsWith("herr ") ||
+            previous == "frau" ||
             previous == "herr" ||
             previous?.contains("behandelte person") == true ||
             normalized.startsWith("behandelte person") ||

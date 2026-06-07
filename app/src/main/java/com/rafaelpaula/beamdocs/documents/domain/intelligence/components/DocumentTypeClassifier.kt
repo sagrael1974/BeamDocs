@@ -23,6 +23,9 @@ class DocumentTypeClassifier @Inject constructor() {
             "bic",
             "blz",
             "konto",
+            "kreditinstitut",
+            "bundesbank",
+            "zahlungsempfanger",
             "bitte zahlen",
             "rechnungsbetrag"
         )
@@ -153,6 +156,15 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.PHRASE, "powiadomienie o wpisaniu", 6.0f, "Debt registry notification"),
             WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.PHRASE, "dane wierzyciela", 2.0f, "Creditor section"),
             WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "wniosek", 2.0f, "Polish form/application mention"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.PHRASE, "verwarnung mit anhorung", 7.0f, "German warning hearing notice"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "verwarnung", 5.0f, "German warning notice"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "zahlungsaufforderung", 6.0f, "German payment notice"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "tatvorwurf", 4.0f, "German violation allegation"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "kontrollentgelt", 4.0f, "German parking control charge"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "vertragsstrafe", 4.0f, "German contractual penalty"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "bussgeldstelle", 5.0f, "German fine authority"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "bußgeldstelle", 5.0f, "German fine authority"),
+            WeightedRule(DocumentType.OFFICIAL_LETTER, EvidenceType.KEYWORD, "ordnungswidrigkeit", 4.0f, "German administrative offence"),
 
             // Insurance
             WeightedRule(DocumentType.INSURANCE, EvidenceType.ISSUER_MATCH, "interrisk", 8.0f, "Specific insurance issuer"),
@@ -340,7 +352,7 @@ class DocumentTypeClassifier @Inject constructor() {
     ): Boolean {
         if (rule.documentType != DocumentType.BANK) return false
         if (rule.pattern !in GENERIC_PAYMENT_BANK_RULES) return false
-        if (!hasInvoiceContext(documentText) && !hasWorkContext(documentText)) return false
+        if (!hasInvoiceContext(documentText) && !hasWorkContext(documentText) && !hasPenaltyNoticeContext(documentText)) return false
         if (line.contains("kontoauszug") || line.contains("umsatzdetails") || line.contains("kundendaten")) return false
 
         return PAYMENT_BANK_SECTION_HINTS.any(line::contains)
@@ -364,6 +376,22 @@ class DocumentTypeClassifier @Inject constructor() {
             "stellenangebot",
             "arbeitgeber",
             "arbeitsplatz"
+        ).any(text::contains)
+
+    private fun hasPenaltyNoticeContext(text: String): Boolean =
+        listOf(
+            "verwarnung",
+            "anhorung",
+            "zahlungsaufforderung",
+            "tatvorwurf",
+            "kontrollentgelt",
+            "vertragsstrafe",
+            "bussgeldstelle",
+            "bußgeldstelle",
+            "ordnungswidrigkeit",
+            "aktenzeichen",
+            "kennzeichen",
+            "parken ohne parkscheibe"
         ).any(text::contains)
 
 }

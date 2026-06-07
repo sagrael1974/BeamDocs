@@ -176,6 +176,55 @@ class DocumentTypeClassifierTest {
         )
     }
 
+    @Test
+    fun `German warning fine should not classify as bank from payment footer`() {
+        val text = cleaner.clean(
+            """
+                LAND BRANDENBURG
+                Zentrale Bußgeldstelle
+                Verwarnung mit Anhörung
+                Tatvorwurf: Sie überschritten die zulässige Höchstgeschwindigkeit.
+                Verwarnungsgeld von 40,00 EUR
+                Bankverbindung
+                IBAN DE00 0000 0000 0000 0000 00
+                Kreditinstitut DEUTSCHE BUNDESBANK
+            """.trimIndent()
+        )
+
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.OFFICIAL_LETTER, result.type)
+        assertTrue(
+            "Penalty notice evidence should beat payment bank footer, evidence=${result.evidenceSummary()}",
+            result.secondBestType != DocumentType.BANK || result.secondBestScore < result.score
+        )
+    }
+
+    @Test
+    fun `German parking payment notice should not classify as bank from payment footer`() {
+        val text = cleaner.clean(
+            """
+                PARKRAUM SERVICE
+                Zahlungsaufforderung
+                Datum: 03.06.2026
+                Tatvorwurf: Parken ohne Parkscheibe
+                Vertragsstrafe/Kontrollentgelt: 36,00 EUR
+                zahlbar innerhalb 7 Tagen
+                Bankverbindung
+                IBAN DE00 0000 0000 0000 0000 00
+                BIC TESTDEFFXXX
+            """.trimIndent()
+        )
+
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.OFFICIAL_LETTER, result.type)
+        assertTrue(
+            "Parking notice evidence should beat payment bank footer, evidence=${result.evidenceSummary()}",
+            result.secondBestType != DocumentType.BANK || result.secondBestScore < result.score
+        )
+    }
+
     private fun readResource(name: String): String {
         val stream = javaClass.classLoader?.getResourceAsStream("document_intelligence/$name")
         assertNotNull("Resource $name not found", stream)

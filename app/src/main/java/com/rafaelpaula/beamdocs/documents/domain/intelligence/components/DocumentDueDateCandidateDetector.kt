@@ -133,10 +133,12 @@ class DocumentDueDateCandidateDetector @Inject constructor(
             }
 
     private fun findTrustedIssueDate(lines: List<IndexedLine>): LocalDate? {
+        val allowPaymentNoticeDate = hasTrustedPaymentNoticeContext(lines)
         val candidates = lines.mapIndexedNotNull { index, line ->
             val normalized = line.text.normalizedForMatch()
             if (REJECT_BASE_DATE_LABELS.any { normalized.contains(it) }) return@mapIndexedNotNull null
             val label = TRUSTED_BASE_DATE_LABELS.firstOrNull { normalized.contains(it) }
+                ?: PAYMENT_NOTICE_BASE_DATE_LABELS.firstOrNull { allowPaymentNoticeDate && normalized.contains(it) }
                 ?: return@mapIndexedNotNull null
             val windowText = lines
                 .subList(index, (index + BASE_DATE_LOOKAHEAD_LINES).coerceAtMost(lines.lastIndex) + 1)
@@ -148,6 +150,11 @@ class DocumentDueDateCandidateDetector @Inject constructor(
             .distinctBy { it.date }
             .singleOrNull()
             ?.date
+    }
+
+    private fun hasTrustedPaymentNoticeContext(lines: List<IndexedLine>): Boolean {
+        val normalizedText = lines.joinToString(" ") { it.text.normalizedForMatch() }
+        return PAYMENT_NOTICE_CONTEXT_WORDS.any(normalizedText::contains)
     }
 
     private fun firstDateIn(text: String): LocalDate? =
@@ -260,6 +267,7 @@ class DocumentDueDateCandidateDetector @Inject constructor(
             RelativeTermPattern(Regex("\\btermin\\s+platnosci\\s+(7|14|30|45|60)\\s+dni\\b")),
             RelativeTermPattern(Regex("\\bplatne\\s+w\\s+terminie\\s+(7|14|30|45|60)\\s+dni\\b")),
             RelativeTermPattern(Regex("\\bzahlbar\\s+innerhalb\\s+von\\s+(7|14|30|45|60)\\s+tagen\\b")),
+            RelativeTermPattern(Regex("\\bzahlbar\\s+innerhalb\\s+(7|14|30|45|60)\\s+tagen\\b")),
             RelativeTermPattern(Regex("\\binnerhalb\\s+von\\s+(7|14|30|45|60)\\s+tagen\\b")),
             RelativeTermPattern(Regex("\\bzahlungsziel\\s+(7|14|30|45|60)\\s+tage\\b")),
             RelativeTermPattern(Regex("\\b(7|14|30|45|60)\\s+tage\\s+netto\\b")),
@@ -387,6 +395,22 @@ class DocumentDueDateCandidateDetector @Inject constructor(
             "data wystawienia",
             "rechnungsdatum",
             "ausstellungsdatum"
+        )
+        val PAYMENT_NOTICE_BASE_DATE_LABELS = listOf(
+            "datum"
+        )
+        val PAYMENT_NOTICE_CONTEXT_WORDS = listOf(
+            "zahlungsaufforderung",
+            "tatvorwurf",
+            "kontrollentgelt",
+            "vertragsstrafe",
+            "verwarnung",
+            "bussgeldstelle",
+            "bußgeldstelle",
+            "ordnungswidrigkeit",
+            "aktenzeichen",
+            "kennzeichen",
+            "parken ohne parkscheibe"
         )
         val REJECT_BASE_DATE_LABELS = listOf(
             "service date",

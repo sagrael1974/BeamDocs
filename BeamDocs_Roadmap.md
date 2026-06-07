@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-06-04
+Last updated: 2026-06-07
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -1354,7 +1354,219 @@ Why this matters:
 - It makes local-only storage feel safer.
 - It can become a meaningful Pro feature.
 
+## Market-Informed PDF Workflow Candidates
+
+Context from 2026-06-06 keyword research:
+- Generic scanner demand (`pdf scanner`, `scan to pdf`, `document scanner`,
+  `scanner app`) confirms BeamDocs should keep the fast scanner loop as the
+  first product promise.
+- Task-intent demand around `merge pdf`, `edit pdf`, `split pdf`, `sign pdf`,
+  `searchable pdf` and `text from image` suggests the strongest expansion path
+  is a local mobile PDF workflow, not a broad cloud/AI suite.
+- Treat `edit pdf` carefully. BeamDocs should not promise full text editing
+  inside arbitrary PDFs until there is a realistic production-quality engine.
+  Prefer honest page-level editing and fill/sign tools.
+
+Priority candidates:
+1. Merge PDF
+   - User selects multiple saved documents and creates one new merged PDF.
+   - Provide an ordering/reorder step before saving the merged copy.
+   - Never overwrite originals.
+   - Good Pro candidate; consider a small Free allowance only if it improves
+     discoverability without weakening Pro value.
+2. Searchable PDF export
+   - Convert recognized OCR text into an exported PDF with a searchable text
+     layer where technically feasible.
+   - Keep processing on device and make the privacy/local-first claim explicit.
+   - This is a stronger Pro pillar than basic in-app OCR search, which remains
+     Free after OCR finishes.
+3. Page tools
+   - Add page-level `edit pages` actions before any full PDF editor claim:
+     reorder pages, delete pages, rotate pages and split/extract selected pages
+     into a new PDF.
+   - Preserve the existing BeamDocs rule that destructive changes are explicit
+     and recoverable where practical; prefer saving edited output as a copy
+     when risk is high.
+4. Text from image / extract text
+   - Make OCR output more visible as a user task: copy text, open text and
+     share text from Detail/OCR viewer.
+   - Later consider photo/image import to extract text, but do not add a
+     competing Home primary action before the scan/import loop is stable.
+5. Fill and Sign Lite
+   - Extend the existing signature direction with simple text/date overlays for
+     forms.
+   - Save as a new copy and keep the original unchanged.
+   - Avoid positioning this as a full form engine until AcroForm handling,
+     field detection and PDF compatibility are deliberately designed.
+
+Sequencing guidance:
+- Do not pull these ahead of release-blocking billing, main workflow
+  stabilization, final QA or privacy/security hardening.
+- When Phase 4 is stable, evaluate `Merge PDF` and `Searchable PDF export` as
+  the first market-informed product expansion candidates.
+- Any implementation must stay local-first, offline-capable and privacy-safe;
+  no cloud conversion, external OCR or remote PDF processing by default.
+
+## Later Candidate - Local Desktop Dashboard
+
+Goal: let users organize BeamDocs documents comfortably from a desktop browser
+without adding cloud sync, accounts or remote document processing.
+
+Product direction:
+- BeamDocs on the phone remains the source of truth.
+- User starts a temporary local session from the app and scans a QR code on the
+  computer.
+- The desktop browser opens a local dashboard served by the phone on the same
+  network.
+- V1 should focus on browsing and organization: list documents, preview/open
+  PDFs, search/filter, rename, move to folders, create folders and download a
+  PDF copy.
+- Avoid destructive desktop actions in V1, or require confirmation on the
+  phone before delete/bulk delete.
+- Treat this as a local desktop companion, not sync, backup or a cloud mirror.
+
+Security/privacy requirements:
+- Use an encrypted local session for document metadata/PDF transfer. Prefer
+  application-level encrypted payloads for V1 so the browser UX is not blocked
+  by self-signed local HTTPS certificate warnings.
+- QR code should carry only the local address plus a short-lived pairing token
+  or one-time session secret.
+- Session keys must live only in memory and expire automatically.
+- The phone must show active connection state and provide an immediate
+  disconnect action.
+- Do not store pairing secrets in app storage or browser localStorage.
+- Do not log document names, OCR text, file paths, entity values or transferred
+  payloads.
+- Clearly explain any required local networking permission as local-only
+  desktop access, not Internet/cloud behavior.
+
+Sequencing guidance:
+- Do not pull this ahead of release-blocking billing, main workflow
+  stabilization, final QA, privacy/security hardening or the first local PDF
+  workflow candidates.
+- Before implementation, make a separate architecture plan covering Android
+  local server choice, browser crypto handshake, LAN/network restrictions,
+  permission copy, Pro/Free gating and device QA.
+
 ## Later Candidates
+
+Document Intelligence - Violation Notice Intelligence:
+- Later candidate, not part of the current MVP due-date slice.
+- Goal: recognize traffic/parking/toll penalty notices as a dedicated Smart
+  subtype family instead of treating all of them as generic `OFFICIAL_LETTER`
+  or letting payment footers push them into `BANK`.
+- Keep the first implementation internal if needed: map UI category to
+  `Other/Inne` until Rafael explicitly decides to add a visible `Mandaty i
+  oplaty` folder/category.
+- Proposed internal subtype family:
+  - `official_traffic_fine` - police, city, public authority or transport
+    enforcement.
+  - `municipal_parking_notice` - municipal paid-parking / public-zone notices.
+  - `private_parking_charge` - private parking operator / contractual penalty.
+  - `toll_or_access_penalty` - road tolls, low-emission zones, congestion or
+    access penalties.
+  - `unknown_violation_notice` - penalty-like notice with insufficient subtype
+    confidence.
+- Suggested normalized fields: `document_category`, `issuer_type`, `country`,
+  `language`, `document_type`, `issuer_name`, `violation_type`, `amount`,
+  `currency`, `plate_number`, `notice_number`, `event_date`,
+  `payment_due_date`, `keywords_matched`, `confidence` and optional
+  `possible_document_types`.
+- Detection should be dictionary/scoring based by `country -> subtype ->
+  keywords[]`, not one global "mandat" regex. Combine:
+  - layout hints such as official logo/crest, payment section, case number,
+    barcode, license plate data.
+  - keyword scoring such as `Verwarnung + Polizei + Kennzeichen` for
+    `official_traffic_fine`, or `Parkraum + Vertragsstrafe + Parkschein` for
+    `private_parking_charge`.
+  - entity extraction such as plate number, amount, event date, due date,
+    location, issuer and case/reference number.
+- Multicountry keyword starter set:
+  - PL official: `mandat`, `wezwanie`, `grzywna`, `straz miejska`, `policja`,
+    `GITD`, `oplata dodatkowa`.
+  - PL parking: `strefa platnego parkowania`, `wezwanie do oplaty`,
+    `oplata dodatkowa`, `parking`, `regulamin parkingu`.
+  - UK official: `penalty charge notice`, `fixed penalty notice`,
+    `notice of intended prosecution`, `traffic enforcement`.
+  - UK parking: `parking charge notice`, `civil enforcement`,
+    `pay and display`, `private parking`, `car park management`.
+  - DE official: `Verwarnung`, `Bussgeld`, `Anhorung`,
+    `Ordnungswidrigkeit`, `Zentraldienst der Polizei`, `Polizei`, `Stadt`,
+    `Ordnungsamt`, `Kennzeichen`, `Tatvorwurf`.
+  - DE parking: `Vertragsstrafe`, `Kontrollentgelt`, `Parkraum`,
+    `Parkschein`, `Parkraumbewirtschaftung`.
+  - FR official: `amende`, `contravention`, `forfait post-stationnement`.
+  - FR parking: `stationnement`, `avis de paiement`, `FPS`, `redevance`.
+  - NL official: `boete`, `beschikking`, `CJIB`,
+    `naheffingsaanslag parkeerbelasting`.
+  - NL parking: `parkeerbelasting`, `parkeerbon`, `parkeerkosten`,
+    `handhaving`.
+  - ES official: `multa`, `sancion`, `denuncia`, `ayuntamiento`, `DGT`.
+  - ES parking: `aparcamiento`, `zona azul`, `estacionamiento regulado`,
+    `aviso de pago`.
+  - IT official: `multa`, `verbale`, `sanzione`, `polizia municipale`,
+    `accertamento`.
+  - IT parking: `parcheggio`, `mancato pagamento`, `avviso`,
+    `strisce blu`.
+  - PT official: `multa`, `coima`, `auto de contraordenacao`, `aviso`.
+  - PT parking: `estacionamento`, `aviso de pagamento`, `EMEL`, `parque`.
+- Example private parking normalized result:
+
+```json
+{
+  "document_category": "violation_notice",
+  "issuer_type": "private_operator",
+  "country": "DE",
+  "language": "de",
+  "document_type": "private_parking_charge",
+  "issuer_name": "ParkRaum Management GmbH",
+  "violation_type": "parking_without_valid_ticket",
+  "amount": 36.00,
+  "currency": "EUR",
+  "plate_number": "DS-L2404",
+  "notice_number": "1063",
+  "event_date": "2026-03-06",
+  "payment_due_date": null,
+  "keywords_matched": ["Parkraum", "Parkschein", "Vertragsstrafe", "Kontrollentgelt"],
+  "confidence": 0.95
+}
+```
+
+- Example official German traffic fine normalized result:
+
+```json
+{
+  "document_category": "violation_notice",
+  "issuer_type": "government",
+  "country": "DE",
+  "language": "de",
+  "document_type": "official_traffic_fine",
+  "issuer_name": "Zentraldienst der Polizei Brandenburg",
+  "violation_type": "speeding",
+  "amount": 40.00,
+  "currency": "EUR",
+  "plate_number": "DS-L2404",
+  "keywords_matched": ["Verwarnung", "Anhorung", "Polizei", "Geschwindigkeit"],
+  "confidence": 0.97
+}
+```
+
+Source note from Rafael's pasted file, normalized:
+- These are two different document types and OCR should eventually treat them
+  as separate classes: an official Brandenburg warning/hearing traffic fine and
+  a private parking charge / contractual penalty / parking surveillance notice.
+  Classification should distinguish at least police/official fines, municipal
+  parking notices and private parking operator charges.
+- The first document shows `Land Brandenburg`, `Zentraldienst der Polizei`,
+  `Verwarnung mit Anhorung`, speed/paragraf context and looks like an official
+  traffic-offence letter.
+- The second document shows `PARKRAUM Management`, `Parkschein`,
+  `Vertragsstrafe/Kontrollentgelt`, case number and payment data, so it looks
+  like a private parking charge rather than a police fine.
+- Do not train/anchor the model only on the word "mandat". Across Europe these
+  documents may appear as notice, penalty, charge, contravention, verbale,
+  coima, boete or `oplata dodatkowa`; the user expectation is that BeamDocs
+  understands "this is a traffic or parking penalty".
 
 Document Intelligence V4.1:
 - title memory
