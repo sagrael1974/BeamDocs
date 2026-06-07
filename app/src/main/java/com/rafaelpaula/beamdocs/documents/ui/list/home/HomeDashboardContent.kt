@@ -60,7 +60,6 @@ internal fun HomeDashboardContent(
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var listVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { listVisible = true }
-    val unfiledCount = documents.count { it.folderId == null }
     val recentHomeDocuments = documents.take(5)
     val summary = if (documents.isNotEmpty()) {
         pluralStringResource(R.plurals.folder_document_count, documents.size, documents.size)
@@ -85,9 +84,7 @@ internal fun HomeDashboardContent(
             ) {
                 HomeTopBar(
                     summary = summary,
-                    onImportClick = onImportClick,
-                    onRemindersClick = onViewAllRemindersClick,
-                    onSettingsClick = onSettingsClick
+                    onImportClick = onImportClick
                 )
                 AnimatedVisibility(
                     visible = listVisible,
@@ -116,30 +113,15 @@ internal fun HomeDashboardContent(
                 item {
                     HomeTopBar(
                         summary = summary,
-                        onImportClick = onImportClick,
-                        onRemindersClick = onViewAllRemindersClick,
-                        onSettingsClick = onSettingsClick
+                        onImportClick = onImportClick
                     )
                 }
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
-                        HomeSearchRow(
-                            onSearchClick = onSearchClick,
-                            onSortClick = onSortClick,
-                            horizontalPadding = 0.dp // Padding is handled by LazyColumn contentPadding.
-                        )
-                        HomeQuickFilters(
-                            counts = counts,
-                            activeFilter = null,
-                            onFilterSelected = onQuickFilterSelected,
-                            folders = folders,
-                            unfiledCount = unfiledCount,
-                            onUnfiledClick = onUnfiledClick,
-                            onFolderClick = onFolderClick,
-                            onNewFolderClick = { showCreateFolderDialog = true },
-                            contentPadding = PaddingValues()
-                        )
-                    }
+                    HomeSearchRow(
+                        onSearchClick = onSearchClick,
+                        onSortClick = onSortClick,
+                        horizontalPadding = 0.dp
+                    )
                 }
 
                 if (homeReminders.isNotEmpty()) {

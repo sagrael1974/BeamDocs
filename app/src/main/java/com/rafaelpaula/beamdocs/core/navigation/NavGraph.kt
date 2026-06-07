@@ -1,13 +1,48 @@
 package com.rafaelpaula.beamdocs.core.navigation
 
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavType
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
@@ -16,18 +51,132 @@ import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.SignatureSettingsRoute
 import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
+import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
+import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
+import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
+import com.rafaelpaula.beamdocs.scanner.ui.toMessageRes
+import com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource
 import com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute
 
 @Composable
-fun NavGraph() {
+fun NavGraph(
+    scanViewModel: ScanViewModel = hiltViewModel()
+) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val showShell = currentRoute in topLevelRoutes
+    val showScanFab = currentRoute in scanFabRoutes
+    val scanLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        scanViewModel.handleScanResult(result.resultCode, result.data)
+    }
+    val importPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let { scanViewModel.importPdf(it) }
+    }
 
-    NavHost(
-        navController = navController,
-        startDestination = Routes.DOCUMENTS
-    ) {
+    val startScan = {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature = false)
+    }
+    val startImport = {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        importPdfLauncher.launch("application/pdf")
+    }
+
+    LaunchedEffect(scanState) {
+        when (val state = scanState) {
+            is ScanUiState.Success -> {
+                scanViewModel.resetState()
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                navController.navigate(Routes.postScanReview(state.documentId)) {
+                    popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                    launchSingleTop = true
+                }
+                snackbarHostState.showSnackbar(context.getString(R.string.scan_ready_to_review))
+            }
+            is ScanUiState.ImportSuccess -> {
+                scanViewModel.resetState()
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                navController.navigate(Routes.postScanReview(state.documentId)) {
+                    popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                    launchSingleTop = true
+                }
+                snackbarHostState.showSnackbar(context.getString(R.string.import_ready_to_review))
+            }
+            is ScanUiState.Error -> {
+                val result = snackbarHostState.showSnackbar(
+                    message = context.getString(state.error.toMessageRes()),
+                    actionLabel = state.error.toActionRes()?.let(context::getString)
+                )
+                val paywallSource = state.error.toPaywallSource()
+                if (result == SnackbarResult.ActionPerformed && paywallSource != null) {
+                    navController.navigate(Routes.paywall(paywallSource)) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+                scanViewModel.resetState()
+            }
+            else -> Unit
+        }
+    }
+
+    BackHandler(enabled = currentRoute in topLevelRoutes && currentRoute != Routes.DOCUMENTS) {
+        navController.navigate(Routes.DOCUMENTS) {
+            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+
+    Scaffold(
+        bottomBar = {
+            if (showShell) {
+                BeamDocsBottomNavigation(
+                    currentRoute = currentRoute,
+                    onDestinationClick = { route ->
+                        navController.navigate(route) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+        },
+        floatingActionButton = {
+            if (showScanFab) {
+                FloatingActionButton(
+                    onClick = startScan,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = stringResource(R.string.scan_paper_document)
+                    )
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { shellPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.DOCUMENTS,
+            modifier = Modifier.padding(if (showShell) shellPadding else PaddingValues())
+        ) {
         composable(Routes.DOCUMENTS) {
             DocumentsRoute(
+                topLevelMode = DocumentsTopLevelMode.Home,
+                scanState = scanState,
+                snackbarHostState = snackbarHostState,
                 onNavigateToDetail = { id ->
                     navController.navigate(Routes.documentDetail(id)) {
                         launchSingleTop = true
@@ -59,13 +208,64 @@ fun NavGraph() {
                     navController.navigate(Routes.signDocument(id)) {
                         launchSingleTop = true
                     }
-                }
+                },
+                onScanClick = startScan,
+                onImportPdfClick = startImport
+            )
+        }
+
+        composable(Routes.FOLDERS) {
+            DocumentsRoute(
+                topLevelMode = DocumentsTopLevelMode.Folders,
+                scanState = scanState,
+                snackbarHostState = snackbarHostState,
+                onNavigateToDetail = { id ->
+                    navController.navigate(Routes.documentDetail(id)) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToReminders = {
+                    navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToPostScanReview = { id ->
+                    navController.navigate(Routes.postScanReview(id)) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToSettings = {
+                    navController.navigate(Routes.SETTINGS) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToPaywall = { source ->
+                    navController.navigate(Routes.paywall(source)) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToSignDocument = { id ->
+                    navController.navigate(Routes.signDocument(id)) {
+                        launchSingleTop = true
+                    }
+                },
+                onScanClick = startScan,
+                onImportPdfClick = startImport
             )
         }
 
         composable(Routes.DOCUMENT_REMINDERS) {
             DocumentRemindersRoute(
-                onNavigateBack = { navController.popBackStack() },
+                showBackButton = false,
+                snackbarHostState = snackbarHostState,
+                onNavigateBack = {
+                    navController.navigate(Routes.DOCUMENTS) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToDetail = { id ->
                     navController.navigate(Routes.documentDetail(id)) {
                         launchSingleTop = true
@@ -157,7 +357,12 @@ fun NavGraph() {
 
         composable(Routes.SETTINGS) {
             SettingsRoute(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = {
+                    navController.navigate(Routes.DOCUMENTS) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToPrivacy = {
                     navController.navigate(Routes.SETTINGS_PRIVACY) {
                         launchSingleTop = true
@@ -213,4 +418,47 @@ fun NavGraph() {
             )
         }
     }
+    }
 }
+
+@Composable
+private fun BeamDocsBottomNavigation(
+    currentRoute: String?,
+    onDestinationClick: (String) -> Unit
+) {
+    NavigationBar {
+        bottomDestinations.forEach { destination ->
+            NavigationBarItem(
+                selected = currentRoute == destination.route,
+                onClick = { onDestinationClick(destination.route) },
+                icon = {
+                    Icon(
+                        imageVector = destination.icon,
+                        contentDescription = stringResource(destination.labelRes)
+                    )
+                },
+                label = { Text(stringResource(destination.labelRes), maxLines = 1) }
+            )
+        }
+    }
+}
+
+private data class BottomDestination(
+    val route: String,
+    val labelRes: Int,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+)
+
+private val bottomDestinations = listOf(
+    BottomDestination(Routes.DOCUMENTS, R.string.bottom_nav_home, Icons.Default.Home),
+    BottomDestination(Routes.FOLDERS, R.string.folders, Icons.Default.Folder),
+    BottomDestination(Routes.DOCUMENT_REMINDERS, R.string.reminders_screen_title, Icons.Default.Event),
+    BottomDestination(Routes.SETTINGS, R.string.settings, Icons.Default.Settings)
+)
+
+private val topLevelRoutes = bottomDestinations.map { it.route }.toSet()
+private val scanFabRoutes = setOf(
+    Routes.DOCUMENTS,
+    Routes.FOLDERS,
+    Routes.DOCUMENT_REMINDERS
+)

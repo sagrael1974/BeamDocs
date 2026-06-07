@@ -45,13 +45,14 @@ import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun DocumentRemindersRoute(
+    showBackButton: Boolean = true,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onNavigateBack: () -> Unit,
     onNavigateToDetail: (Long) -> Unit,
     viewModel: DocumentsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
@@ -71,6 +72,7 @@ fun DocumentRemindersRoute(
 
     DocumentRemindersScreen(
         uiState = uiState,
+        showBackButton = showBackButton,
         snackbarHostState = snackbarHostState,
         onBack = onNavigateBack,
         onReminderClick = { onNavigateToDetail(it.documentId) },
@@ -82,6 +84,7 @@ fun DocumentRemindersRoute(
 @Composable
 private fun DocumentRemindersScreen(
     uiState: DocumentsUiState,
+    showBackButton: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onReminderClick: (DocumentReminderUiModel) -> Unit,
@@ -94,11 +97,13 @@ private fun DocumentRemindersScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.reminders_screen_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
-                        )
+                    if (showBackButton) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.back)
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -106,7 +111,11 @@ private fun DocumentRemindersScreen(
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            if (showBackButton) {
+                SnackbarHost(snackbarHostState)
+            }
+        },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         when (uiState) {

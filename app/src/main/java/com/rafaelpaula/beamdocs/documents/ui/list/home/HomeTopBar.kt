@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,9 +29,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 @Composable
 internal fun HomeTopBar(
     summary: String?,
-    onImportClick: () -> Unit,
-    onRemindersClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    onImportClick: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -70,20 +66,6 @@ internal fun HomeTopBar(
             Icon(
                 imageVector = Icons.Default.UploadFile,
                 contentDescription = stringResource(R.string.import_pdf),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        IconButton(onClick = onRemindersClick) {
-            Icon(
-                imageVector = Icons.Default.Event,
-                contentDescription = stringResource(R.string.reminders_screen_title),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        IconButton(onClick = onSettingsClick) {
-            Icon(
-                imageVector = Icons.Default.Settings,
-                contentDescription = stringResource(R.string.settings),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

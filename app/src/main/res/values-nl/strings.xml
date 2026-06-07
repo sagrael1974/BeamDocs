@@ -29,6 +29,7 @@
     <string name="all_documents">Alle</string>
     <string name="search_documents_pro">Documenten zoeken</string>
     <string name="search_documents_text_hint">Documenten, tekst zoeken...</string>
+    <string name="bottom_nav_home">Home</string>
     <string name="folders">Mappen</string>
     <string name="home_views_title">Weergaven</string>
     <string name="all_folders">Alle mappen</string>

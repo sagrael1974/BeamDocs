@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -36,7 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamPrimaryFab
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -46,7 +47,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.*
+import com.rafaelpaula.beamdocs.documents.ui.list.home.FoldersSection
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
+import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 
 
@@ -56,6 +59,7 @@ import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocumentsScreen(
+    topLevelMode: DocumentsTopLevelMode,
     uiState: DocumentsUiState,
     scanState: ScanUiState,
     isPro: Boolean,
@@ -75,23 +79,22 @@ fun DocumentsScreen(
     var moveRequest by remember { mutableStateOf<MoveRequest?>(null) }
     var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
 
-    // Scroll-aware FAB collapse
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val fabExpanded by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 80
-        }
-    }
 
     val isSelectionMode = selectedIds.isNotEmpty()
     val hasActiveHomeDrillDown =
         currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null
-    val showHomeDashboard = uiState is DocumentsUiState.Success &&
+    val isAtTopLevelRoot = currentFilter is FolderFilter.All && categoryFilter == null && quickFilter == null
+    val showHomeDashboard = topLevelMode == DocumentsTopLevelMode.Home &&
+        uiState is DocumentsUiState.Success &&
         !isSearchMode &&
         !isSelectionMode &&
-        currentFilter is FolderFilter.All &&
-        categoryFilter == null &&
-        quickFilter == null
+        isAtTopLevelRoot
+    val showFoldersRoot = topLevelMode == DocumentsTopLevelMode.Folders &&
+        uiState is DocumentsUiState.Success &&
+        !isSearchMode &&
+        !isSelectionMode &&
+        isAtTopLevelRoot
     val contentState = when (uiState) {
         is DocumentsUiState.Loading -> DocumentsContentState.Loading
         is DocumentsUiState.Empty -> DocumentsContentState.Empty
@@ -144,9 +147,24 @@ fun DocumentsScreen(
                         onAction(DocumentsAction.SearchQueryChanged(""))
                     }
                 )
+            } else if (showFoldersRoot) {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.folders)) },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
+                )
             } else {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.documents_header)) },
+                    title = {
+                        Text(
+                            text = if (topLevelMode == DocumentsTopLevelMode.Folders) {
+                                selectedViewLabel(currentFilter, quickFilter, folders)
+                            } else {
+                                stringResource(R.string.documents_header)
+                            }
+                        )
+                    },
                     navigationIcon = {
                         IconButton(
                             onClick = {
@@ -177,31 +195,7 @@ fun DocumentsScreen(
                 )
             }
         },
-        floatingActionButton = {
-            if (uiState !is DocumentsUiState.Empty) {
-                if (showHomeDashboard) {
-                    HomeBottomActionDock(
-                        onScanClick = { onAction(DocumentsAction.ScanClick) },
-                        onImportClick = { onAction(DocumentsAction.ImportPdfClick) },
-                        visible = !isSelectionMode
-                    )
-                } else {
-                    BeamPrimaryFab(
-                        onClick = { onAction(DocumentsAction.ScanClick) },
-                        icon = Icons.Default.CameraAlt,
-                        text = stringResource(R.string.scan_paper_document),
-                        modifier = Modifier
-                            .navigationBarsPadding()
-                            .padding(bottom = BeamUi.space16),
-                        expanded = fabExpanded && !isSelectionMode,
-                        visible = !isSelectionMode
-                    )
-                }
-            }
-        },
-        floatingActionButtonPosition = FabPosition.End,
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Box(
             modifier = Modifier
@@ -219,29 +213,42 @@ fun DocumentsScreen(
                 when (targetState) {
                     DocumentsContentState.Loading -> LoadingContent()
                     DocumentsContentState.Empty ->
-                        HomeDashboardContent(
-                            documents = emptyList(),
-                            folders = folders,
-                            counts = HomeViewCounts(), // Empty state
-                            homeReminders = emptyList(),
-                            allReminderCount = 0,
-                            onSearchClick = { isSearchMode = true },
-                            onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
-                            onDocumentClick = { },
-                            onDocumentLongClick = { },
-                            onDocumentMenuAction = handleAction,
-                            selectedIds = selectedIds,
-                            onUnfiledClick = { },
-                            onFolderClick = { },
-                            onFolderOptionsClick = { },
-                            onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
-                            onSortClick = { },
-                            onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
-                            onReminderClick = { },
-                            onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
-                            onScanClick = { onAction(DocumentsAction.ScanClick) },
-                            onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
-                        )
+                        if (topLevelMode == DocumentsTopLevelMode.Folders) {
+                            FoldersRootContent(
+                                documents = emptyList(),
+                                folders = folders,
+                                onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
+                                onFolderClick = {
+                                    onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
+                                },
+                                onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
+                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) }
+                            )
+                        } else {
+                            HomeDashboardContent(
+                                documents = emptyList(),
+                                folders = folders,
+                                counts = HomeViewCounts(), // Empty state
+                                homeReminders = emptyList(),
+                                allReminderCount = 0,
+                                onSearchClick = { isSearchMode = true },
+                                onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
+                                onDocumentClick = { },
+                                onDocumentLongClick = { },
+                                onDocumentMenuAction = handleAction,
+                                selectedIds = selectedIds,
+                                onUnfiledClick = { },
+                                onFolderClick = { },
+                                onFolderOptionsClick = { },
+                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                                onSortClick = { },
+                                onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
+                                onReminderClick = { },
+                                onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
+                                onScanClick = { onAction(DocumentsAction.ScanClick) },
+                                onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
+                            )
+                        }
                     DocumentsContentState.Success -> {
                         val state = uiState as? DocumentsUiState.Success ?: return@AnimatedContent
                         if (showHomeDashboard) {
@@ -273,6 +280,17 @@ fun DocumentsScreen(
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
                                 onScanClick = { onAction(DocumentsAction.ScanClick) },
                                 onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
+                            )
+                        } else if (showFoldersRoot) {
+                            FoldersRootContent(
+                                documents = state.documents,
+                                folders = folders,
+                                onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
+                                onFolderClick = {
+                                    onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
+                                },
+                                onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
+                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) }
                             )
                         } else {
                             Column(modifier = Modifier.fillMaxSize()) {
@@ -444,64 +462,71 @@ private fun MoveRequest.resolveDialogSelection(
 }
 
 @Composable
-private fun HomeBottomActionDock(
-    onScanClick: () -> Unit,
-    onImportClick: () -> Unit,
-    visible: Boolean
+private fun FoldersRootContent(
+    documents: List<DocumentUiModel>,
+    folders: List<FolderItem>,
+    onUnfiledClick: () -> Unit,
+    onFolderClick: (FolderItem) -> Unit,
+    onFolderOptionsClick: (FolderItem) -> Unit,
+    onCreateFolder: (String) -> Unit
 ) {
-    if (!visible) return
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    val folderDocumentCounts = remember(documents) {
+        documents
+            .mapNotNull { document -> document.folderId }
+            .groupingBy { it }
+            .eachCount()
+    }
 
-    var showQuickActions by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = Modifier
-            .navigationBarsPadding()
-            .padding(bottom = BeamUi.space16),
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = BeamUi.space16,
+            top = BeamUi.space16,
+            end = BeamUi.space16,
+            bottom = BeamUi.listBottomActionPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
-        Box {
-            SmallFloatingActionButton(
-                onClick = { showQuickActions = true },
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-            ) {
-                Icon(
-                    imageVector = Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.scan_quick_actions)
-                )
-            }
-            DropdownMenu(
-                expanded = showQuickActions,
-                onDismissRequest = { showQuickActions = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.scan_paper_document)) },
-                    leadingIcon = {
-                        Icon(imageVector = Icons.Default.CameraAlt, contentDescription = null)
-                    },
-                    onClick = {
-                        showQuickActions = false
-                        onScanClick()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.import_pdf)) },
-                    leadingIcon = {
-                        Icon(imageVector = Icons.Default.PictureAsPdf, contentDescription = null)
-                    },
-                    onClick = {
-                        showQuickActions = false
-                        onImportClick()
-                    }
-                )
+        item {
+            FoldersSection(
+                folders = folders,
+                unfiledCount = documents.count { it.folderId == null },
+                folderDocumentCounts = folderDocumentCounts,
+                onUnfiledClick = onUnfiledClick,
+                onFolderClick = onFolderClick,
+                onFolderOptionsClick = onFolderOptionsClick,
+                onNewFolderClick = { showCreateFolderDialog = true }
+            )
+        }
+        if (folders.isEmpty()) {
+            item {
+                Surface(
+                    color = BeamSurface.surfaceRaised,
+                    shape = RoundedCornerShape(BeamRadius.md),
+                    border = androidx.compose.foundation.BorderStroke(
+                        BeamUi.borderHairline,
+                        BeamSurface.borderSubtle
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_next_step_hint),
+                        style = BeamType.cardMeta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(BeamUi.space16)
+                    )
+                }
             }
         }
-        BeamPrimaryFab(
-            onClick = onScanClick,
-            icon = Icons.Default.CameraAlt,
-            text = stringResource(R.string.scan_paper_document),
-            expanded = true
+    }
+
+    if (showCreateFolderDialog) {
+        CreateFolderDialog(
+            onDismiss = { showCreateFolderDialog = false },
+            onConfirm = { folderName ->
+                onCreateFolder(folderName)
+                showCreateFolderDialog = false
+            }
         )
     }
 }

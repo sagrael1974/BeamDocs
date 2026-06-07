@@ -14,6 +14,7 @@
     <string name="search_placeholder">Search documents…</string>
     <string name="search_documents_pro">Search documents</string>
     <string name="search_documents_text_hint">Search documents, text...</string>
+    <string name="bottom_nav_home">Home</string>
     <string name="folders">Folders</string>
     <string name="home_views_title">Views</string>
     <string name="all_folders">All folders</string>

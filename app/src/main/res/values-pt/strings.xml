@@ -47,6 +47,7 @@
     <string name="all_documents">Todos</string>
     <string name="search_documents_pro">Pesquisar documentos</string>
     <string name="search_documents_text_hint">Pesquisar documentos, texto...</string>
+    <string name="bottom_nav_home">Início</string>
     <string name="folders">Pastas</string>
     <string name="home_views_title">Visualiza&#231;&#245;es</string>
     <string name="all_folders">Todas as pastas</string>

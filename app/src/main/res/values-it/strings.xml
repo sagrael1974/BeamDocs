@@ -29,6 +29,7 @@
     <string name="all_documents">Tutti</string>
     <string name="search_documents_pro">Cerca documenti</string>
     <string name="search_documents_text_hint">Cerca documenti, testo...</string>
+    <string name="bottom_nav_home">Home</string>
     <string name="folders">Cartelle</string>
     <string name="home_views_title">Viste</string>
     <string name="all_folders">Tutte le cartelle</string>

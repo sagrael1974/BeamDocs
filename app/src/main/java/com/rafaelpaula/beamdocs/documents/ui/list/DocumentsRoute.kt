@@ -1,10 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -31,25 +28,30 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.RenameFolderDialog
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
-import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
-import com.rafaelpaula.beamdocs.scanner.ui.toMessageRes
-import com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource
 import kotlinx.coroutines.launch
+
+enum class DocumentsTopLevelMode {
+    Home,
+    Folders
+}
 
 @Composable
 fun DocumentsRoute(
+    topLevelMode: DocumentsTopLevelMode,
+    scanState: ScanUiState,
+    snackbarHostState: SnackbarHostState,
     onNavigateToDetail: (Long) -> Unit,
     onNavigateToReminders: () -> Unit,
     onNavigateToPostScanReview: (Long) -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
+    onScanClick: () -> Unit,
+    onImportPdfClick: () -> Unit,
     viewModel: DocumentsViewModel = hiltViewModel(),
-    scanViewModel: ScanViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -57,50 +59,11 @@ fun DocumentsRoute(
     val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
     val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val routeScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    val scanLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        scanViewModel.handleScanResult(result.resultCode, result.data)
-    }
-    val importPdfLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        uri?.let { scanViewModel.importPdf(it) }
-    }
     var folderToDelete by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
-    LaunchedEffect(scanState) {
-        when (val state = scanState) {
-            is ScanUiState.Success -> {
-                scanViewModel.resetState()
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onNavigateToPostScanReview(state.documentId)
-                snackbarHostState.showSnackbar(context.getString(R.string.scan_ready_to_review))
-            }
-            is ScanUiState.ImportSuccess -> {
-                scanViewModel.resetState()
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onNavigateToPostScanReview(state.documentId)
-                snackbarHostState.showSnackbar(context.getString(R.string.import_ready_to_review))
-            }
-            is ScanUiState.Error -> {
-                val result = snackbarHostState.showSnackbar(
-                    message = context.getString(state.error.toMessageRes()),
-                    actionLabel = state.error.toActionRes()?.let(context::getString)
-                )
-                val paywallSource = state.error.toPaywallSource()
-                if (result == SnackbarResult.ActionPerformed && paywallSource != null) {
-                    onNavigateToPaywall(paywallSource)
-                }
-                scanViewModel.resetState()
-            }
-            else -> Unit
-        }
-    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -209,6 +172,7 @@ fun DocumentsRoute(
     }
     val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
     DocumentsScreen(
+        topLevelMode = topLevelMode,
         uiState = uiState,
         scanState = scanState,
         isPro = isPro,
@@ -233,12 +197,10 @@ fun DocumentsRoute(
                     viewModel.setSortOrder(action.order)
                 }
                 is DocumentsAction.ScanClick -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature = false)
+                    onScanClick()
                 }
                 is DocumentsAction.ImportPdfClick -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    importPdfLauncher.launch("application/pdf")
+                    onImportPdfClick()
                 }
                 is DocumentsAction.DocumentClick -> onNavigateToDetail(action.id)
                 is DocumentsAction.ViewAllRemindersClick -> onNavigateToReminders()

@@ -126,8 +126,6 @@ internal fun HomeEmptyState(
                 modifier = Modifier.padding(horizontal = BeamUi.space24)
             )
             Spacer(Modifier.height(actionGap))
-            ScanDocumentButton(onClick = onScanClick)
-            Spacer(Modifier.height(BeamUi.space24))
             Text(
                 text = stringResource(R.string.scan_first_document),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
