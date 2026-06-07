@@ -295,19 +295,13 @@ fun DocumentsScreen(
                                         selectedDocumentCount = state.documents.size,
                                         counts = state.homeViewCounts,
                                         folders = folders,
-                                        isPro = isPro,
                                         onSortClick = {
                                             if (isPro) {
                                                 showSortDialog = true
                                             } else {
                                                 onAction(DocumentsAction.SortClick)
                                             }
-                                        },
-                                        onFilterSelected = { onAction(DocumentsAction.SetFilter(it)) },
-                                        onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
-                                        onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
-                                        onRequestFolderOptions = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
-                                        isSelectionMode = isSelectionMode
+                                        }
                                     )
                                 }
 

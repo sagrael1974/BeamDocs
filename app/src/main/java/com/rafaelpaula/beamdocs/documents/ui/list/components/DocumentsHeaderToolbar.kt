@@ -19,14 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -34,16 +31,12 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.SortOrder
-import com.rafaelpaula.beamdocs.documents.ui.list.home.ViewSelectorPill
-import com.rafaelpaula.beamdocs.documents.ui.list.home.ViewSelectorSheet
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 import com.rafaelpaula.beamdocs.documents.ui.list.labelRes
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DocumentsHeaderToolbar(
     sortOrder: SortOrder,
@@ -52,17 +45,8 @@ internal fun DocumentsHeaderToolbar(
     selectedDocumentCount: Int,
     counts: HomeViewCounts,
     folders: List<FolderItem>,
-    isPro: Boolean,
     onSortClick: () -> Unit,
-    onFilterSelected: (FolderFilter) -> Unit,
-    onQuickFilterSelected: (QuickFilter?) -> Unit,
-    onCreateFolder: (String) -> Unit,
-    onRequestFolderOptions: (FolderItem) -> Unit,
-    isSelectionMode: Boolean
 ) {
-    var showViewSheet by remember { mutableStateOf(false) }
-    var showCreateFolderDialog by remember { mutableStateOf(false) }
-    val palette = BeamColors.current
     val visibleDocumentCountLabel = pluralStringResource(
         R.plurals.folder_document_count,
         selectedDocumentCount,
@@ -95,10 +79,13 @@ internal fun DocumentsHeaderToolbar(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ViewSelectorPill(
-                label = selectedViewLabel(currentFilter, activeQuickFilter, folders),
-                enabled = !isSelectionMode,
-                onClick = { showViewSheet = true },
+            Text(
+                text = selectedViewLabel(currentFilter, activeQuickFilter, folders),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             SortPill(
@@ -107,35 +94,6 @@ internal fun DocumentsHeaderToolbar(
                 modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
             )
         }
-    }
-    if (showViewSheet) {
-        ViewSelectorSheet(
-            folders = folders,
-            currentFilter = currentFilter,
-            activeQuickFilter = activeQuickFilter,
-            counts = counts,
-            isPro = isPro,
-            onFilterSelected = onFilterSelected,
-            onQuickFilterSelected = onQuickFilterSelected,
-            onCreateFolder = {
-                showViewSheet = false
-                showCreateFolderDialog = true
-            },
-            onFolderLongClick = {
-                onRequestFolderOptions(it)
-                showViewSheet = false
-            },
-            onDismiss = { showViewSheet = false }
-        )
-    }
-    if (showCreateFolderDialog) {
-        CreateFolderDialog(
-            onDismiss = { showCreateFolderDialog = false },
-            onConfirm = { folderName ->
-                onCreateFolder(folderName)
-                showCreateFolderDialog = false
-            }
-        )
     }
 }
 
