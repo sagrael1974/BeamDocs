@@ -147,13 +147,6 @@ fun DocumentsScreen(
                         onAction(DocumentsAction.SearchQueryChanged(""))
                     }
                 )
-            } else if (showFoldersRoot) {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.folders)) },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
-                    )
-                )
             } else {
                 TopAppBar(
                     title = {
