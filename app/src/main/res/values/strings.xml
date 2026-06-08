@@ -235,6 +235,16 @@
     <string name="empty_desk_title_accent">documents locally.</string>
     <string name="empty_desk_title_line_two">No cloud. Full privacy.</string>
     <string name="empty_import_action">Import PDF</string>
+    <string name="empty_welcome_title">Your first document starts with Scan</string>
+    <string name="empty_welcome_title_prefix">Your first document starts with</string>
+    <string name="empty_welcome_title_accent">Scan</string>
+    <string name="empty_welcome_body">Scan, save, and manage documents quickly and securely.</string>
+    <string name="empty_trust_local_title">Stored locally</string>
+    <string name="empty_trust_local_body">Files stay on this device.</string>
+    <string name="empty_trust_ocr_title">On-device OCR</string>
+    <string name="empty_trust_ocr_body">Text recognition runs locally.</string>
+    <string name="empty_trust_organize_title">Ready to organize</string>
+    <string name="empty_trust_organize_body">Save first, then folder or sign.</string>
     <string name="empty_hero_title_line1">All your</string>
     <string name="empty_hero_title_line2_prefix">documents </string>
     <string name="empty_hero_title_highlight">in one place</string>

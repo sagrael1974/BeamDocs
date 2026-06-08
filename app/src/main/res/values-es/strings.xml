@@ -167,6 +167,16 @@
     <string name="empty_desk_title_accent">documentos localmente.</string>
     <string name="empty_desk_title_line_two">Sin nube. Privacidad total.</string>
     <string name="empty_import_action">Importar PDF</string>
+    <string name="empty_welcome_title">Tu primer documento empieza con Scan</string>
+    <string name="empty_welcome_title_prefix">Tu primer documento empieza con</string>
+    <string name="empty_welcome_title_accent">Scan</string>
+    <string name="empty_welcome_body">Escanea, guarda y gestiona documentos de forma rápida y segura.</string>
+    <string name="empty_trust_local_title">Guardado localmente</string>
+    <string name="empty_trust_local_body">Los archivos permanecen en este dispositivo.</string>
+    <string name="empty_trust_ocr_title">OCR en el dispositivo</string>
+    <string name="empty_trust_ocr_body">El reconocimiento de texto se ejecuta localmente.</string>
+    <string name="empty_trust_organize_title">Listo para organizar</string>
+    <string name="empty_trust_organize_body">Guarda primero y luego archiva o firma.</string>
 
     <string name="empty_hero_title_line1">Todos tus</string>
     <string name="empty_hero_title_line2_prefix">documentos </string>

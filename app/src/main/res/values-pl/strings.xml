@@ -248,6 +248,16 @@
     <string name="empty_desk_title_accent">dokumenty lokalnie.</string>
     <string name="empty_desk_title_line_two">Bez chmury. Pełna prywatność.</string>
     <string name="empty_import_action">Importuj PDF</string>
+    <string name="empty_welcome_title">Pierwszy dokument zaczyna się od skanu</string>
+    <string name="empty_welcome_title_prefix">Pierwszy dokument zaczyna się</string>
+    <string name="empty_welcome_title_accent">od skanu</string>
+    <string name="empty_welcome_body">Skanuj, zapisuj i zarządzaj dokumentami szybko i bezpiecznie.</string>
+    <string name="empty_trust_local_title">Zapis lokalny</string>
+    <string name="empty_trust_local_body">Pliki zostają na tym urządzeniu.</string>
+    <string name="empty_trust_ocr_title">OCR na urządzeniu</string>
+    <string name="empty_trust_ocr_body">Rozpoznawanie tekstu działa lokalnie.</string>
+    <string name="empty_trust_organize_title">Gotowe do organizacji</string>
+    <string name="empty_trust_organize_body">Najpierw zapisz, potem dodaj folder lub podpis.</string>
     <string name="empty_hero_title_line1">Wszystkie Twoje</string>
     <string name="empty_hero_title_line2_prefix">dokumenty </string>
     <string name="empty_hero_title_highlight">w jednym miejscu</string>

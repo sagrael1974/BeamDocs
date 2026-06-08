@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BeamDocs Smart Snap Motion</title>
+  <style>
+    :root {
+      --bg: #03171d;
+      --bg-2: #061f27;
+      --ink: #f6fbfb;
+      --muted: rgba(233, 246, 246, 0.78);
+      --soft: rgba(233, 246, 246, 0.56);
+      --teal: #22f0d0;
+      --teal-2: #07c9aa;
+      --line: rgba(34, 240, 208, 0.42);
+      --panel: rgba(255, 255, 255, 0.06);
+      --panel-2: rgba(255, 255, 255, 0.1);
+      --nav: rgba(11, 31, 36, 0.9);
+      --nav-border: rgba(151, 229, 222, 0.14);
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 94%, rgba(34, 240, 208, 0.18), transparent 27%),
+        radial-gradient(circle at 46% 38%, rgba(8, 167, 151, 0.14), transparent 34%),
+        #020e12;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .phone {
+      position: relative;
+      width: min(393px, 100vw);
+      height: min(852px, 100vh);
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 22%, rgba(24, 119, 134, 0.34), transparent 36%),
+        radial-gradient(circle at 50% 68%, rgba(16, 229, 200, 0.12), transparent 30%),
+        linear-gradient(180deg, #051923 0%, #031014 52%, #041216 100%);
+      color: var(--ink);
+      isolation: isolate;
+    }
+
+    .phone::before,
+    .phone::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .phone::before {
+      background-image:
+        radial-gradient(circle, rgba(34, 240, 208, 0.72) 0 1px, transparent 1.5px),
+        radial-gradient(circle, rgba(255, 255, 255, 0.14) 0 1px, transparent 1.5px);
+      background-size: 62px 62px, 86px 86px;
+      background-position: 18px 310px, 42px 210px;
+      mask-image: linear-gradient(180deg, transparent 0%, black 20%, black 76%, transparent 100%);
+      opacity: 0.22;
+      z-index: -1;
+    }
+
+    .phone::after {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 18%),
+        radial-gradient(circle at 50% -4%, rgba(122, 221, 227, 0.14), transparent 36%);
+      z-index: -1;
+    }
+
+    .status {
+      height: 44px;
+      padding: 12px 31px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .signal {
+      display: inline-flex;
+      align-items: end;
+      gap: 2px;
+      height: 13px;
+    }
+
+    .signal i {
+      display: block;
+      width: 3px;
+      border-radius: 3px;
+      background: currentColor;
+    }
+
+    .signal i:nth-child(1) { height: 5px; opacity: 0.65; }
+    .signal i:nth-child(2) { height: 8px; opacity: 0.78; }
+    .signal i:nth-child(3) { height: 11px; }
+
+    .wifi {
+      width: 14px;
+      height: 10px;
+      border-top: 3px solid currentColor;
+      border-radius: 12px 12px 0 0;
+      position: relative;
+      opacity: 0.92;
+    }
+
+    .wifi::after {
+      content: "";
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: currentColor;
+      left: 50%;
+      bottom: -3px;
+      transform: translateX(-50%);
+    }
+
+    .battery {
+      width: 24px;
+      height: 12px;
+      border: 1.8px solid currentColor;
+      border-radius: 4px;
+      position: relative;
+    }
+
+    .battery::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      bottom: 2px;
+      width: 15px;
+      border-radius: 2px;
+      background: currentColor;
+    }
+
+    .battery::after {
+      content: "";
+      position: absolute;
+      right: -4px;
+      top: 3px;
+      width: 2px;
+      height: 6px;
+      border-radius: 0 2px 2px 0;
+      background: currentColor;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+      height: calc(100% - 44px);
+      padding: 14px 28px 116px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .logo {
+      margin-top: 40px;
+      font-size: 29px;
+      line-height: 1;
+      font-family: Georgia, Cambria, "Times New Roman", serif;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-align: center;
+    }
+
+    .logo span {
+      color: var(--teal);
+      font-weight: 500;
+    }
+
+    .hero {
+      position: relative;
+      width: 100%;
+      height: 356px;
+      margin-top: 14px;
+    }
+
+    .scanner-corners {
+      position: absolute;
+      inset: 43px 30px 18px;
+      z-index: 4;
+      filter: drop-shadow(0 0 12px rgba(34, 240, 208, 0.92));
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.96);
+    }
+
+    .scanner-corners svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .corner-path {
+      fill: none;
+      stroke: rgba(203, 255, 250, 0.95);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .paper {
+      position: absolute;
+      left: 50%;
+      top: 55px;
+      width: 175px;
+      height: 237px;
+      transform: translateX(-50%) rotate(-1.6deg);
+      border-radius: 16px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(219, 238, 249, 0.97) 68%, rgba(187, 220, 238, 0.95));
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.48),
+        0 0 60px rgba(31, 215, 202, 0.18);
+      overflow: hidden;
+      z-index: 2;
+      opacity: 0;
+    }
+
+    .paper::before {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 64px;
+      height: 64px;
+      border-radius: 0 0 0 17px;
+      background:
+        linear-gradient(135deg, rgba(210, 229, 241, 0.86), rgba(255, 255, 255, 0.96));
+      box-shadow:
+        -4px 5px 12px rgba(57, 92, 108, 0.14),
+        inset 1px -1px 0 rgba(80, 121, 142, 0.14);
+      clip-path: polygon(0 0, 100% 0, 100% 100%);
+    }
+
+    .paper::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 42% 46%, rgba(61, 196, 231, 0.13), transparent 37%),
+        linear-gradient(180deg, transparent 0 57%, rgba(34, 240, 208, 0.16) 57% 72%, transparent 72%);
+      opacity: 0;
+    }
+
+    .paper-lines {
+      position: absolute;
+      inset: 56px 38px 0;
+    }
+
+    .line {
+      height: 11px;
+      margin-bottom: 17px;
+      border-radius: 999px;
+      background: rgba(101, 151, 178, 0.27);
+    }
+
+    .line:nth-child(1) { width: 72px; }
+    .line:nth-child(2) { width: 104px; }
+    .line:nth-child(3) { width: 142px; }
+    .line:nth-child(4) { width: 130px; }
+
+    .preview-block {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 15px;
+      align-items: start;
+      margin-top: 12px;
+    }
+
+    .image-thumb {
+      height: 70px;
+      border-radius: 9px;
+      background:
+        linear-gradient(135deg, rgba(139, 188, 226, 0.4), rgba(84, 152, 202, 0.26));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .image-thumb::before {
+      content: "";
+      position: absolute;
+      left: 16px;
+      bottom: 12px;
+      width: 36px;
+      height: 30px;
+      background: rgba(72, 137, 191, 0.42);
+      clip-path: polygon(0 100%, 38% 38%, 57% 64%, 76% 24%, 100% 100%);
+    }
+
+    .image-thumb::after {
+      content: "";
+      position: absolute;
+      left: 16px;
+      top: 13px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(67, 140, 190, 0.34);
+    }
+
+    .side-lines span {
+      display: block;
+      height: 10px;
+      margin-bottom: 10px;
+      border-radius: 999px;
+      background: rgba(101, 151, 178, 0.24);
+    }
+
+    .side-lines span:nth-child(1) { width: 58px; }
+    .side-lines span:nth-child(2) { width: 62px; }
+    .side-lines span:nth-child(3) { width: 50px; }
+
+    .paper-bottom-line {
+      position: absolute;
+      left: 38px;
+      right: 42px;
+      bottom: 44px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(101, 151, 178, 0.26);
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      top: 82px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(34, 240, 208, 0.95) 13%, #5dfff0 50%, rgba(34, 240, 208, 0.95) 88%, transparent);
+      box-shadow:
+        0 0 12px rgba(34, 240, 208, 0.85),
+        0 0 26px rgba(34, 240, 208, 0.36);
+      z-index: 5;
+      opacity: 0;
+    }
+
+    .scan-line::after {
+      content: "";
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      transform: translateY(-50%);
+      background: #51fff0;
+      box-shadow:
+        0 0 16px rgba(81, 255, 240, 0.86),
+        0 0 34px rgba(34, 240, 208, 0.42);
+    }
+
+    .scan-wash {
+      position: absolute;
+      left: 50%;
+      top: 82px;
+      width: 175px;
+      height: 92px;
+      transform: translateX(-50%);
+      border-radius: 0 0 16px 16px;
+      background: linear-gradient(180deg, rgba(34, 240, 208, 0.22), rgba(34, 240, 208, 0));
+      filter: blur(1px);
+      z-index: 3;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .pdf-badge {
+      position: absolute;
+      right: 30px;
+      top: 237px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 110px;
+      padding: 9px 10px 9px 12px;
+      border-radius: 17px;
+      background: rgba(5, 26, 31, 0.9);
+      border: 1px solid rgba(34, 240, 208, 0.52);
+      box-shadow:
+        0 18px 38px rgba(0, 0, 0, 0.38),
+        0 0 25px rgba(34, 240, 208, 0.14);
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+
+    .pdf-badge strong {
+      display: block;
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .pdf-badge span {
+      display: block;
+      margin-top: 3px;
+      color: var(--teal);
+      font-size: 16px;
+      line-height: 1;
+      font-weight: 740;
+    }
+
+    .check {
+      flex: 0 0 auto;
+      width: 31px;
+      height: 31px;
+      border-radius: 50%;
+      border: 2px solid var(--teal);
+      display: grid;
+      place-items: center;
+      color: var(--teal);
+      font-size: 18px;
+      font-weight: 820;
+    }
+
+    .base-glow {
+      position: absolute;
+      left: 50%;
+      bottom: -18px;
+      width: 260px;
+      height: 78px;
+      transform: translateX(-50%);
+      z-index: 1;
+      opacity: 0.78;
+    }
+
+    .base-glow span {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      border: 1px solid rgba(34, 240, 208, 0.34);
+    }
+
+    .base-glow span:nth-child(1) {
+      bottom: 19px;
+      width: 144px;
+      height: 28px;
+      background: rgba(34, 240, 208, 0.48);
+      filter: blur(12px);
+      border: 0;
+    }
+
+    .base-glow span:nth-child(2) {
+      bottom: 13px;
+      width: 208px;
+      height: 42px;
+    }
+
+    .base-glow span:nth-child(3) {
+      bottom: 3px;
+      width: 258px;
+      height: 58px;
+      opacity: 0.66;
+    }
+
+    .copy {
+      margin-top: 18px;
+      text-align: center;
+      max-width: 320px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 25px;
+      line-height: 1.24;
+      font-family: Georgia, Cambria, "Times New Roman", serif;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    h1 span {
+      color: var(--teal);
+    }
+
+    .subtitle {
+      margin: 12px auto 0;
+      max-width: 305px;
+      color: rgba(242, 251, 251, 0.82);
+      font-size: 16px;
+      line-height: 1.42;
+      font-weight: 430;
+      letter-spacing: 0;
+    }
+
+    .scan-fab {
+      position: absolute;
+      right: 28px;
+      bottom: 94px;
+      z-index: 10;
+      width: 66px;
+      height: 66px;
+      border: 0;
+      border-radius: 23px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #35f2dc, #08c7ad);
+      color: #022224;
+      box-shadow:
+        0 18px 38px rgba(0, 0, 0, 0.46),
+        0 0 0 8px rgba(34, 240, 208, 0.09),
+        0 0 0 17px rgba(34, 240, 208, 0.05);
+    }
+
+    .scan-fab::before {
+      content: "";
+      position: absolute;
+      inset: -11px;
+      border-radius: 30px;
+      border: 1px solid rgba(34, 240, 208, 0.2);
+      opacity: 0.84;
+    }
+
+    .camera {
+      position: relative;
+      width: 27px;
+      height: 21px;
+      border: 3px solid currentColor;
+      border-radius: 6px;
+    }
+
+    .camera::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: -7px;
+      width: 9px;
+      height: 5px;
+      border-radius: 3px 3px 0 0;
+      background: currentColor;
+    }
+
+    .camera::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border: 3px solid currentColor;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .dock {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 13px;
+      z-index: 8;
+      height: 64px;
+      border-radius: 21px;
+      background: var(--nav);
+      border: 1px solid var(--nav-border);
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      padding: 6px 7px;
+      backdrop-filter: blur(18px);
+    }
+
+    .nav-item {
+      height: 52px;
+      display: grid;
+      place-items: center;
+      gap: 3px;
+      color: rgba(218, 236, 238, 0.68);
+      font-size: 10px;
+      font-weight: 660;
+      letter-spacing: 0;
+    }
+
+    .nav-item.active {
+      color: var(--teal);
+    }
+
+    .nav-ico {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      color: currentColor;
+      opacity: 0.95;
+    }
+
+    .home-ico::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 8px;
+      width: 15px;
+      height: 12px;
+      border: 2px solid currentColor;
+      border-top: 0;
+      border-radius: 3px;
+    }
+
+    .home-ico::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 4px;
+      width: 15px;
+      height: 15px;
+      border-left: 2px solid currentColor;
+      border-top: 2px solid currentColor;
+      transform: rotate(45deg);
+      border-radius: 3px 0 0 0;
+    }
+
+    .folder-ico::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      top: 7px;
+      bottom: 4px;
+      border-radius: 3px;
+      background: currentColor;
+      opacity: 0.92;
+    }
+
+    .folder-ico::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 9px;
+      height: 5px;
+      border-radius: 3px 3px 0 0;
+      background: currentColor;
+      opacity: 0.92;
+    }
+
+    .calendar-ico::before {
+      content: "";
+      position: absolute;
+      inset: 4px 3px 3px;
+      border: 2px solid currentColor;
+      border-radius: 4px;
+    }
+
+    .calendar-ico::after {
+      content: "";
+      position: absolute;
+      left: 7px;
+      right: 7px;
+      top: 10px;
+      height: 2px;
+      background: currentColor;
+      box-shadow: 0 5px 0 currentColor;
+    }
+
+    .gear-ico {
+      border-radius: 50%;
+      border: 3px dotted currentColor;
+    }
+
+    .gear-ico::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    @media (max-height: 760px) {
+      .content {
+        padding-top: 10px;
+        padding-bottom: 112px;
+      }
+
+      .logo {
+        margin-top: 22px;
+        font-size: 27px;
+      }
+
+      .hero {
+        height: 344px;
+        margin-top: 0;
+        transform: scale(0.92);
+        transform-origin: top center;
+      }
+
+      .copy {
+        margin-top: -6px;
+      }
+
+      h1 {
+        font-size: 23px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="phone" aria-label="BeamDocs welcome prototype">
+    <div class="status" aria-hidden="true">
+      <div>9:41</div>
+      <div class="status-icons">
+        <span class="signal"><i></i><i></i><i></i></span>
+        <span class="wifi"></span>
+        <span class="battery"></span>
+      </div>
+    </div>
+
+    <section class="content">
+      <div class="logo" aria-label="BeamDocs">Beam<span>Docs</span></div>
+
+      <div class="hero" aria-hidden="true">
+        <div class="scanner-corners">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <path class="corner-path" d="M 0 14 L 0 4 Q 0 0 4 0 L 14 0" />
+            <path class="corner-path" d="M 86 0 L 96 0 Q 100 0 100 4 L 100 14" />
+            <path class="corner-path" d="M 0 86 L 0 96 Q 0 100 4 100 L 14 100" />
+            <path class="corner-path" d="M 86 100 L 96 100 Q 100 100 100 96 L 100 86" />
+          </svg>
+        </div>
+
+        <div class="paper">
+          <div class="paper-lines">
+            <div class="line"></div>
+            <div class="line"></div>
+            <div class="line"></div>
+            <div class="line"></div>
+            <div class="preview-block">
+              <div class="image-thumb"></div>
+              <div class="side-lines">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+          </div>
+          <div class="paper-bottom-line"></div>
+        </div>
+
+        <div class="scan-wash"></div>
+        <div class="scan-line"></div>
+
+        <div class="pdf-badge">
+          <div>
+            <strong>PDF</strong>
+            <span>Ready</span>
+          </div>
+          <div class="check">✓</div>
+        </div>
+
+        <div class="base-glow">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+
+      <div class="copy">
+        <h1>Pierwszy dokument zaczyna si&#281; <span>od skanu</span></h1>
+        <p class="subtitle">Skanuj, zapisuj i zarz&#261;dzaj dokumentami szybko i bezpiecznie.</p>
+      </div>
+    </section>
+
+    <button class="scan-fab" aria-label="Skanuj dokument">
+      <span class="camera" aria-hidden="true"></span>
+    </button>
+
+    <nav class="dock" aria-label="Nawigacja">
+      <div class="nav-item active">
+        <span class="nav-ico home-ico" aria-hidden="true"></span>
+        <span>Home</span>
+      </div>
+      <div class="nav-item">
+        <span class="nav-ico folder-ico" aria-hidden="true"></span>
+        <span>Foldery</span>
+      </div>
+      <div class="nav-item">
+        <span class="nav-ico calendar-ico" aria-hidden="true"></span>
+        <span>Terminy</span>
+      </div>
+      <div class="nav-item">
+        <span class="nav-ico gear-ico" aria-hidden="true"></span>
+        <span>Ustawienia</span>
+      </div>
+    </nav>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script>
+    window.__timelines = window.__timelines || {};
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion || typeof gsap === "undefined") {
+      document.querySelector(".paper").style.opacity = 1;
+      document.querySelector(".scanner-corners").style.opacity = 1;
+      document.querySelector(".scan-line").style.opacity = 1;
+      document.querySelector(".scan-wash").style.opacity = 0.55;
+      document.querySelector(".pdf-badge").style.opacity = 1;
+      document.querySelector(".base-glow").style.opacity = 0.84;
+    } else {
+      gsap.set(".paper", {
+        y: 16,
+        rotate: -2.1,
+        opacity: 0,
+        transformOrigin: "50% 70%"
+      });
+      gsap.set(".scanner-corners", { opacity: 0, scale: 0.95 });
+      gsap.set(".corner-path", { opacity: 0, scale: 0.94, transformOrigin: "50% 50%" });
+      gsap.set(".scan-line", { opacity: 0, y: -42 });
+      gsap.set(".scan-wash", { opacity: 0, y: -42 });
+      gsap.set(".pdf-badge", { opacity: 0, y: 10, scale: 0.98 });
+      gsap.set(".base-glow", { opacity: 0.55, scaleX: 0.92 });
+      gsap.set(".logo", { y: -4, opacity: 0 });
+      gsap.set(".copy", { y: 12, opacity: 0 });
+      gsap.set(".scan-fab", { scale: 0.98 });
+
+      const tl = gsap.timeline({
+        id: "smart-snap",
+        paused: true,
+        defaults: { ease: "power2.out" }
+      });
+
+      tl.to(".logo", { opacity: 1, y: 0, duration: 0.42 }, 0.08)
+        .to(".scanner-corners", { opacity: 1, scale: 1, duration: 0.56, ease: "sine.out" }, 0.28)
+        .to(".corner-path", { opacity: 1, scale: 1, duration: 0.52, stagger: 0.08, ease: "sine.out" }, 0.34)
+        .to(".paper", { opacity: 1, y: 0, rotate: -1.1, duration: 0.56, ease: "power2.out" }, 0.44)
+        .to(".paper", { y: -4, rotate: 0.8, duration: 1.45, ease: "sine.inOut" }, 1.02)
+        .to(".paper", { y: 0, rotate: 0, duration: 1.35, ease: "sine.inOut" }, 2.47)
+        .to(".scan-line", { opacity: 1, y: 0, duration: 1.65, ease: "sine.inOut" }, 1.08)
+        .to(".scan-wash", { opacity: 0.64, y: 0, duration: 1.65, ease: "sine.inOut" }, 1.08)
+        .to(".scan-line", { y: 190, opacity: 0.92, duration: 1.65, ease: "sine.inOut" }, 2.72)
+        .to(".scan-wash", { y: 190, opacity: 0.32, duration: 1.65, ease: "sine.inOut" }, 2.72)
+        .to(".pdf-badge", { opacity: 1, y: 0, scale: 1, duration: 0.44, ease: "power1.out" }, 4.24)
+        .to(".base-glow", { opacity: 0.9, scaleX: 1, duration: 1, ease: "sine.inOut" }, 0.52)
+        .to(".base-glow", { opacity: 0.72, scaleX: 0.95, duration: 1.8, ease: "sine.inOut" }, 3.28)
+        .to(".copy", { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 4.78)
+        .to(".scan-fab", { scale: 1.04, duration: 1, ease: "sine.inOut", yoyo: true, repeat: 1 }, 4.94);
+
+      window.__timelines["smart-snap"] = tl;
+
+      tl.play();
+    }
+  </script>
+</body>
+</html>

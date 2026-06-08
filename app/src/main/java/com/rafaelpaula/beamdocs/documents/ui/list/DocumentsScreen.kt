@@ -71,6 +71,7 @@ fun DocumentsScreen(
     quickFilter: QuickFilter?,
     folders: List<FolderItem>,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onHomeEmptyChanged: (Boolean) -> Unit = {},
     onAction: (DocumentsAction) -> Unit
 ) {
 
@@ -100,6 +101,14 @@ fun DocumentsScreen(
         is DocumentsUiState.Empty -> DocumentsContentState.Empty
         is DocumentsUiState.Success -> DocumentsContentState.Success
         is DocumentsUiState.Error -> DocumentsContentState.Error
+    }
+    val showHomeEmptyWelcome = topLevelMode == DocumentsTopLevelMode.Home &&
+        uiState is DocumentsUiState.Empty &&
+        !isSearchMode &&
+        !isSelectionMode
+
+    LaunchedEffect(showHomeEmptyWelcome) {
+        onHomeEmptyChanged(showHomeEmptyWelcome)
     }
 
     BackHandler(enabled = isSearchMode) {
@@ -238,7 +247,6 @@ fun DocumentsScreen(
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onReminderClick = { },
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
-                                onScanClick = { onAction(DocumentsAction.ScanClick) },
                                 onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
                             )
                         }
@@ -271,7 +279,6 @@ fun DocumentsScreen(
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onReminderClick = { onAction(DocumentsAction.DocumentClick(it.documentId)) },
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
-                                onScanClick = { onAction(DocumentsAction.ScanClick) },
                                 onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
                             )
                         } else if (showFoldersRoot) {

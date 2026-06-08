@@ -49,6 +49,7 @@ fun DocumentsRoute(
     onNavigateToSignDocument: (Long) -> Unit,
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
+    onHomeEmptyChanged: (Boolean) -> Unit = {},
     viewModel: DocumentsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -66,6 +67,14 @@ fun DocumentsRoute(
     var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
     var documentsToDelete by remember { mutableStateOf<List<Long>?>(null) }
+
+    LaunchedEffect(topLevelMode) {
+        viewModel.setSearchQuery("")
+        viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.All))
+        viewModel.onAction(DocumentsAction.SetCategoryFilter(null))
+        viewModel.onAction(DocumentsAction.SetQuickFilter(null))
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -181,6 +190,7 @@ fun DocumentsRoute(
         quickFilter = quickFilter,
         folders = folders,
         snackbarHostState = snackbarHostState,
+        onHomeEmptyChanged = onHomeEmptyChanged,
         onAction = { action ->
             when (action) {
                 is DocumentsAction.SortClick -> {

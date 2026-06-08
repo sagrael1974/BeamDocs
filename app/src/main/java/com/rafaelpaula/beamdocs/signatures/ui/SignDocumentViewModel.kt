@@ -153,13 +153,21 @@ class SignDocumentViewModel @Inject constructor(
                 }
             }
             val thumbnail = pdfFileManager.generateThumbnail(result.filePath)
-            val newId = documentsRepository.saveSignedCopy(
-                sourceDocumentId = document.id,
-                fileName = result.fileName,
-                fileUri = result.filePath,
-                thumbnailUri = thumbnail,
-                pageCount = result.pageCount
-            )
+            val newId = try {
+                documentsRepository.saveSignedCopy(
+                    sourceDocumentId = document.id,
+                    fileName = result.fileName,
+                    fileUri = result.filePath,
+                    thumbnailUri = thumbnail,
+                    pageCount = result.pageCount
+                )
+            } catch (e: Exception) {
+                pdfFileManager.deleteFile(result.filePath)
+                thumbnail?.let(pdfFileManager::deleteFile)
+                _uiState.value = _uiState.value.copy(isSaving = false)
+                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
+                return@launch
+            }
 
             // Cleanup: original no longer needs signature
             documentsRepository.updateRequiresSignature(document.id, false)

@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- PDF files stored in external app-specific Documents dir -->
+    <!-- PDF files stored in internal app-specific Documents dir -->
+    <files-path
+        name="internal_documents"
+        path="Documents/" />
+    <!-- Thumbnails stored in internal app-specific Thumbnails dir -->
+    <files-path
+        name="internal_thumbnails"
+        path="Thumbnails/" />
+    <!-- Legacy fallback for test records saved before internal storage became the default. -->
     <external-files-path
         name="pdf_documents"
         path="Documents/" />
-    <!-- Thumbnails stored in external app-specific Thumbnails dir -->
     <external-files-path
         name="pdf_thumbnails"
         path="Thumbnails/" />

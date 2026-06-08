@@ -167,6 +167,16 @@
     <string name="empty_desk_title_accent">documenten lokaal.</string>
     <string name="empty_desk_title_line_two">Geen cloud. Volledige privacy.</string>
     <string name="empty_import_action">PDF importeren</string>
+    <string name="empty_welcome_title">Je eerste document begint met Scan</string>
+    <string name="empty_welcome_title_prefix">Je eerste document begint met</string>
+    <string name="empty_welcome_title_accent">Scan</string>
+    <string name="empty_welcome_body">Scan, bewaar en beheer documenten snel en veilig.</string>
+    <string name="empty_trust_local_title">Lokaal opgeslagen</string>
+    <string name="empty_trust_local_body">Bestanden blijven op dit apparaat.</string>
+    <string name="empty_trust_ocr_title">OCR op het apparaat</string>
+    <string name="empty_trust_ocr_body">Tekstherkenning draait lokaal.</string>
+    <string name="empty_trust_organize_title">Klaar om te ordenen</string>
+    <string name="empty_trust_organize_body">Sla eerst op, daarna ordenen of ondertekenen.</string>
 
     <string name="empty_hero_title_line1">Al je</string>
     <string name="empty_hero_title_line2_prefix">documenten </string>

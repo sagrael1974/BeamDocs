@@ -11,6 +11,14 @@ import androidx.compose.ui.unit.sp
 // To use a custom font: add font files to res/font/ and reference here.
 val AppFontFamily = FontFamily.Default
 
+val BeamBrandTitleStyle = TextStyle(
+    fontFamily = FontFamily.Serif,
+    fontWeight = FontWeight.Normal,
+    fontSize = 30.sp,
+    lineHeight = 36.sp,
+    letterSpacing = 0.sp
+)
+
 val AppTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = AppFontFamily,

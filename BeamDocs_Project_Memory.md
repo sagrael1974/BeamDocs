@@ -136,6 +136,9 @@ UI consistency rules:
 - Keep touch targets at least 48dp.
 - Use compact, readable hierarchy with proper spacing and contrast.
 - Avoid text alpha reductions that push contrast below WCAG AA.
+- Dark mode uses the BeamDocs deep teal/black gradient background at the app
+  theme root. Screen-level scaffolds should not paint opaque dark page
+  backgrounds unless intentionally creating a contained surface.
 - Test Polish and German labels, especially chips, settings rows, sheets,
   action bars and bottom bars.
 - Every design cleanup should map to an audit-matrix row or a clear local
@@ -170,15 +173,19 @@ Home:
 - Folder navigation now lives in the `Folders` bottom-nav tab, not in Home
   chips or a top Home folder section.
 - Recent documents are primary content.
+- First-run empty Home uses a calm Smart Snap welcome: one-shot document scan
+  animation, scanner corner detection, scan line, PDF Ready confirmation and a
+  pulsing Scan FAB. It should guide directly to scanning without adding a large
+  secondary PDF import button to the empty state.
 - Saved local due dates now surface as a compact `Upcoming due dates` Home
   section when there are overdue or next-7-days reminders. Home shows at most
   three items, opens the linked document on tap, and stays read-only for due
   dates.
 - Bottom navigation has four top-level tabs: Home, Folders, Due dates and
   Settings.
-- Scan is not a bottom-nav tab. It is a separate standard FAB shown on Home,
-  Folders and Due dates, hidden on Settings and flow screens, and starts normal
-  scanning in one tap.
+- Bottom navigation uses the floating BeamDocs shell treatment. Scan is not a
+  bottom-nav tab. It is a separate FAB shown on Home, Folders and Due dates,
+  hidden on Settings and flow screens, and starts normal scanning in one tap.
 - Import stays in Home top navigation as a secondary action.
 - Home recent documents should include documents already placed in folders.
 

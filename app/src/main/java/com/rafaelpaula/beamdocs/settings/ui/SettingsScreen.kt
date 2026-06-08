@@ -62,6 +62,8 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmationDialog
 import com.rafaelpaula.beamdocs.settings.ui.components.MySignatureSection
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
@@ -211,7 +213,7 @@ fun SettingsScreen(
     val palette = settingsPalette()
 
     Scaffold(
-        containerColor = palette.bg,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings)) },
@@ -220,7 +222,7 @@ fun SettingsScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.bg)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { padding ->
@@ -232,7 +234,7 @@ fun SettingsScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(palette.bg),
+                    .background(MaterialTheme.colorScheme.background),
                 contentPadding = PaddingValues(
                     start = metrics.screenPaddingHorizontal,
                     end = metrics.screenPaddingHorizontal,
@@ -506,7 +508,7 @@ fun BackupSettingsScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = palette.bg,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_data_backup)) },
@@ -515,7 +517,7 @@ fun BackupSettingsScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.bg)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { padding ->
@@ -527,7 +529,7 @@ fun BackupSettingsScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(palette.bg),
+                    .background(MaterialTheme.colorScheme.background),
                 contentPadding = PaddingValues(
                     start = metrics.screenPaddingHorizontal,
                     end = metrics.screenPaddingHorizontal,
@@ -620,13 +622,14 @@ fun SignatureSettingsScreen(
     val palette = settingsPalette()
     var showSignatureSourceSheet by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
-    val scannerClient = remember { ScannerClient() }
+    val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
     val scanLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
-        scannerClient.parseResult(result.resultCode, result.data)
-            .onSuccess { onSignatureFromPdf(it.pdfUri) }
-            .onFailure { }
+        when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
+            is ScannerResult.PdfReady -> onSignatureFromPdf(scanResult.uri)
+            else -> Unit
+        }
         showSignatureSourceSheet = false
     }
     val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -643,7 +646,7 @@ fun SignatureSettingsScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = palette.bg,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_my_signature)) },
@@ -652,7 +655,7 @@ fun SignatureSettingsScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.bg)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { padding ->
@@ -664,7 +667,7 @@ fun SignatureSettingsScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(palette.bg),
+                    .background(MaterialTheme.colorScheme.background),
                 contentPadding = PaddingValues(
                     start = metrics.screenPaddingHorizontal,
                     end = metrics.screenPaddingHorizontal,
@@ -697,7 +700,7 @@ fun SignatureSettingsScreen(
                         activity = activity,
                         launcher = scanLauncher,
                         pageLimit = 1,
-                        onFailure = { }
+                        onFailure = { _, _ -> }
                     )
                 },
                 onPick = { imageLauncher.launch("image/*") },

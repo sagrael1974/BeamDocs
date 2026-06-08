@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.signatures.ui
 import android.app.Activity
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
@@ -88,10 +87,11 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
@@ -109,16 +109,17 @@ fun SignDocumentRoute(
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scannerClient = remember { ScannerClient() }
+    val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
     val scope = rememberCoroutineScope()
     var signedCopy by remember { mutableStateOf<DocumentItem?>(null) }
 
     val scanLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
-        scannerClient.parseResult(result.resultCode, result.data)
-            .onSuccess { viewModel.saveSignatureFromPdf(it.pdfUri) }
-            .onFailure { }
+        when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
+            is ScannerResult.PdfReady -> viewModel.saveSignatureFromPdf(scanResult.uri)
+            else -> Unit
+        }
     }
 
     val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -183,7 +184,7 @@ fun SignDocumentRoute(
                 activity = activity,
                 launcher = scanLauncher,
                 pageLimit = 1,
-                onFailure = { }
+                onFailure = { _, _ -> }
             )
         },
         onPickSignature = { imageLauncher.launch("image/*") },

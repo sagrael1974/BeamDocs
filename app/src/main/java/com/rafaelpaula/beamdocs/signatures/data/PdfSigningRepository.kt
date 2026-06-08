@@ -14,8 +14,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import com.rafaelpaula.beamdocs.core.common.Constants.DOCUMENTS_DIR
-import com.rafaelpaula.beamdocs.core.file.FileNamingUtils
+import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
@@ -34,11 +33,9 @@ import kotlin.coroutines.resume
 
 @Singleton
 class PdfSigningRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val pdfFileManager: PdfFileManager
 ) {
-    private val documentsDir: File
-        get() = File(context.getExternalFilesDir(null), DOCUMENTS_DIR).also { it.mkdirs() }
-
     suspend fun renderFirstPage(pdfPath: String, targetWidth: Int = PdfProcessingPolicy.SIGNING_PREVIEW_MAX_WIDTH): Bitmap? =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -113,9 +110,7 @@ class PdfSigningRepository @Inject constructor(
             if (!PdfProcessingPolicy.isWithinFileSizeLimit(original.length())) {
                 return@withContext SignedPdfOutcome.TooLarge
             }
-            val safeName = FileNamingUtils.sanitizePdfFileName("${original.nameWithoutExtension} - signed.pdf")
-            val uniqueName = FileNamingUtils.getUniqueName(safeName) { File(documentsDir, it).exists() }
-            val outputFile = File(documentsDir, uniqueName)
+            val outputFile = pdfFileManager.createDocumentFile("${original.nameWithoutExtension} - signed.pdf")
             var actualPageCount = document.pageCount
 
             val pfd = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY)

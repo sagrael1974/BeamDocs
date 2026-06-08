@@ -54,7 +54,6 @@ internal fun HomeDashboardContent(
     onQuickFilterSelected: (QuickFilter?) -> Unit,
     onReminderClick: (DocumentReminderUiModel) -> Unit,
     onViewAllRemindersClick: () -> Unit,
-    onScanClick: () -> Unit,
     onImportClick: () -> Unit
 ) {
     var showCreateFolderDialog by remember { mutableStateOf(false) }
@@ -91,10 +90,7 @@ internal fun HomeDashboardContent(
                     modifier = Modifier.weight(1f),
                     enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 3 }
                 ) {
-                    HomeEmptyState(
-                        onScanClick = onScanClick,
-                        onImportClick = onImportClick
-                    )
+                    HomeEmptyState()
                 }
             }
         } else {
