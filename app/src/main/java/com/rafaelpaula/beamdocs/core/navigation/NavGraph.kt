@@ -111,7 +111,7 @@ fun NavGraph(
         scanViewModel.handleScanResult(result.resultCode, result.data)
     }
     val importPdfLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let { scanViewModel.importPdf(it) }
     }
@@ -122,7 +122,7 @@ fun NavGraph(
     }
     val startImport = {
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        importPdfLauncher.launch("application/pdf")
+        importPdfLauncher.launch(arrayOf(PDF_MIME_TYPE))
     }
 
     LaunchedEffect(scanState) {
@@ -657,3 +657,5 @@ private val scanFabRoutes = setOf(
     Routes.FOLDERS,
     Routes.DOCUMENT_REMINDERS
 )
+
+private const val PDF_MIME_TYPE = "application/pdf"

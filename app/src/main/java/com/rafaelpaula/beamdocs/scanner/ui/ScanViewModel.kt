@@ -36,6 +36,7 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import timber.log.Timber
@@ -160,6 +161,11 @@ class ScanViewModel @Inject constructor(
         currentFlowId = UUID.randomUUID().toString()
         scanRequiresSignature = false
         viewModelScope.launch {
+            if (!isImportablePdf(uri)) {
+                analytics.trackPdfSaveFailed(currentFlowId, "import_not_pdf")
+                _uiState.value = ScanUiState.Error(ScanError.PdfUnreadable)
+                return@launch
+            }
             val displayName = resolveDisplayName(uri)
                 ?: pdfFileManager.generateFileName(isProUnlocked)
             saveDocument(
@@ -281,6 +287,19 @@ class ScanViewModel @Inject constructor(
         }
     }
 
+    private fun isImportablePdf(uri: Uri): Boolean {
+        val mimeType = try {
+            context.contentResolver.getType(uri)
+        } catch (e: Exception) {
+            Timber.d(e, "Failed to resolve imported document MIME type")
+            null
+        }
+        if (mimeType.equals(PDF_MIME_TYPE, ignoreCase = true)) return true
+
+        val displayName = resolveDisplayName(uri) ?: return false
+        return displayName.lowercase(Locale.ROOT).endsWith(PDF_FILE_EXTENSION)
+    }
+
     private fun enqueueOcrWork(docId: Long) {
         viewModelScope.launch {
             try {
@@ -326,3 +345,6 @@ private fun PdfValidationError.toScanError(): ScanError {
         PdfValidationError.Unreadable -> ScanError.PdfUnreadable
     }
 }
+
+private const val PDF_MIME_TYPE = "application/pdf"
+private const val PDF_FILE_EXTENSION = ".pdf"

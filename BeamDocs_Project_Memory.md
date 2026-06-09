@@ -48,7 +48,13 @@ Current product decisions:
   `SCANNER_MODE_FULL` for on-device crop/rotate/cleanup, but quality still
   requires real-device QA and is not a pixel-perfect guarantee for every
   document, shadow or stain.
-- PDF import is secondary but discoverable.
+- PDF import is secondary but discoverable. Import uses the Android Storage
+  Access Framework through `ActivityResultContracts.OpenDocument()` with
+  `application/pdf`, then defensively verifies the selected URI by MIME type or
+  `.pdf` display name before copying it into BeamDocs storage. Do not add a
+  custom all-files PDF browser or broad storage permission just to bypass
+  Android DocumentsUI remembering its last folder; prefer the safe SAF picker
+  and existing PDF structure validation.
 - PostScanReview is a check/decide/save screen. OCR runs in the background and
   must not block preview, share, print, discard or save.
 - Normal scans run through local Auto Clean before validation, thumbnail,

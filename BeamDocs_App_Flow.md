@@ -159,9 +159,16 @@ errors. Signing uses the same 30-page safety cap and bounded render width.
 Free users are limited by monthly scanned pages. Pro users get higher per-session
 limits and no monthly page limit.
 
-PDF import uses Android file picker and then follows the same save/review path.
-On Home, import should stay discoverable from the top navigation and empty-state
-secondary CTA rather than competing with the primary bottom Scan action.
+PDF import uses Android Storage Access Framework with
+`ActivityResultContracts.OpenDocument()` / `ACTION_OPEN_DOCUMENT` and the
+`application/pdf` MIME type, then follows the same save/review path. After a URI
+is selected, BeamDocs still verifies that it looks like a PDF by MIME type or
+`.pdf` display name before copying and running the existing PDF structure
+validation. Do not use `EXTRA_INITIAL_URI` as a product fix for Android
+DocumentsUI remembering its last folder; device pickers may ignore it or loosen
+the visible file filter. On Home, import should stay discoverable from the top
+navigation and empty-state secondary CTA rather than competing with the primary
+bottom Scan action.
 
 Auto Clean applies only to normal scan PDFs after ML Kit output has been copied
 into app storage. It renders pages sequentially with `RENDER_MODE_FOR_PRINT`,
