@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
+
 /**
  * All user actions from DocumentsScreen funneled through a single sealed class.
  * Screen emits actions → Route handles them.
@@ -39,6 +41,8 @@ sealed class DocumentsAction {
     data class RequestDeleteFolder(val folder: com.rafaelpaula.beamdocs.documents.domain.model.FolderItem) : DocumentsAction()
     data class ConfirmDeleteFolder(val folderId: Long) : DocumentsAction()
     data class RenameFolder(val folderId: Long, val newName: String) : DocumentsAction()
+    data class SetFolderPinned(val folderId: Long, val pinned: Boolean) : DocumentsAction()
+    data class SetFolderViewMode(val mode: FolderViewMode) : DocumentsAction()
     data class CreateFolder(val name: String) : DocumentsAction()
     data class ConfirmDelete(val ids: List<Long>) : DocumentsAction()
 

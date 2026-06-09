@@ -61,6 +61,8 @@ fun DocumentsRoute(
     val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
     val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val folderViewMode by viewModel.folderViewMode.collectAsStateWithLifecycle()
+    val folderViewModeUserChanged by viewModel.folderViewModeUserChanged.collectAsStateWithLifecycle()
     val routeScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     var folderToDelete by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
@@ -129,6 +131,15 @@ fun DocumentsRoute(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     snackbarHostState.showSnackbar(context.getString(R.string.folder_renamed))
                 }
+                is DocumentsEvent.FolderPinnedChanged -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    snackbarHostState.showSnackbar(
+                        context.getString(
+                            if (event.pinned) R.string.folder_pinned_to_top
+                            else R.string.folder_unpinned_from_top
+                        )
+                    )
+                }
                 is DocumentsEvent.FolderLimitReached -> {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     val result = snackbarHostState.showSnackbar(
@@ -189,6 +200,8 @@ fun DocumentsRoute(
         categoryFilter = categoryFilter,
         quickFilter = quickFilter,
         folders = folders,
+        folderViewMode = folderViewMode,
+        folderViewModeUserChanged = folderViewModeUserChanged,
         snackbarHostState = snackbarHostState,
         onHomeEmptyChanged = onHomeEmptyChanged,
         onAction = { action ->
@@ -275,6 +288,11 @@ fun DocumentsRoute(
         FolderOptionsBottomSheet(
             folderName = folder.name,
             documentCount = count,
+            isPinned = folder.isPinned,
+            onTogglePinned = {
+                viewModel.onAction(DocumentsAction.SetFolderPinned(folder.id, !folder.isPinned))
+                optionsFolder = null
+            },
             onRename = {
                 folderToRename = folder
                 optionsFolder = null

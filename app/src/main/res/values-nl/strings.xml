@@ -237,6 +237,8 @@
     <string name="error_folder_create_failed">Map kon niet worden aangemaakt.</string>
     <string name="error_folder_rename_failed">Map kon niet worden hernoemd.</string>
     <string name="unfiled_documents">Niet ingedeeld</string>
+    <string name="unfiled_folder_meta">Documenten zonder map</string>
+    <string name="empty_folder_short">Lege map</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacy &amp; Transparantie</string>
@@ -604,4 +606,29 @@
     <string name="reminder_notification_channel_name">Documentdatums</string>
     <string name="reminder_notification_title">Documentdatum</string>
     <string name="reminder_notification_body">%1$s komt eraan.</string>
+    <string name="folders_hub_subtitle">Lokale organisatie</string>
+    <string name="folders_hub_private_pill">Privé</string>
+    <string name="folders_hub_summary">%1$d mappen · Lokale organisatie</string>
+    <string name="folders_hub_at_a_glance">In één oogopslag</string>
+    <string name="folders_hub_total_label">Totaal</string>
+    <string name="folders_recent_scans">Recente scans</string>
+    <string name="folders_empty_title">Nog geen mappen</string>
+    <string name="folders_empty_body">Maak een map om opgeslagen documenten makkelijker terug te vinden.</string>
+    <string name="folders_empty_body_with_documents">Documenten zonder map blijven hier zichtbaar. Maak een map wanneer je ze wilt ordenen.</string>
+    <string name="folder_search_placeholder">Mappen zoeken</string>
+    <string name="folders_search_empty_title">Geen passende mappen</string>
+    <string name="folders_search_empty_body">Geen map komt overeen met "%1$s".</string>
+    <string name="folders_section_pinned">Vastgezet</string>
+    <string name="folders_section_other">Overig</string>
+    <string name="folder_pin">Map vastzetten</string>
+    <string name="folder_unpin">Map losmaken</string>
+    <string name="folder_pinned">Vastgezet</string>
+    <string name="folder_pinned_meta">Vastgezet • %1$s</string>
+    <string name="folder_pinned_to_top">Map vastgezet</string>
+    <string name="folder_unpinned_from_top">Map losgemaakt</string>
+    <string name="folder_view_grid">Rasterweergave</string>
+    <string name="folder_view_list">Lijstweergave</string>
+    <string name="cd_folder_view_grid">Schakel naar rasterweergave</string>
+    <string name="cd_folder_view_list">Schakel naar lijstweergave</string>
+    <string name="cd_folder_options">Mapopties</string>
 </resources>

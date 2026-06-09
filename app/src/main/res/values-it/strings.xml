@@ -237,6 +237,8 @@
     <string name="error_folder_create_failed">Impossibile creare la cartella.</string>
     <string name="error_folder_rename_failed">Impossibile rinominare la cartella.</string>
     <string name="unfiled_documents">Non archiviato</string>
+    <string name="unfiled_folder_meta">Documenti senza cartella</string>
+    <string name="empty_folder_short">Cartella vuota</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacy e Trasparenza</string>
@@ -604,4 +606,29 @@
     <string name="reminder_notification_channel_name">Scadenze documenti</string>
     <string name="reminder_notification_title">Scadenza documento</string>
     <string name="reminder_notification_body">%1$s si avvicina.</string>
+    <string name="folders_hub_subtitle">Organizzazione locale</string>
+    <string name="folders_hub_private_pill">Privato</string>
+    <string name="folders_hub_summary">%1$d cartelle · Organizzazione locale</string>
+    <string name="folders_hub_at_a_glance">In sintesi</string>
+    <string name="folders_hub_total_label">Totale</string>
+    <string name="folders_recent_scans">Scansioni recenti</string>
+    <string name="folders_empty_title">Nessuna cartella</string>
+    <string name="folders_empty_body">Crea una cartella per trovare più facilmente i documenti salvati.</string>
+    <string name="folders_empty_body_with_documents">I documenti senza cartella restano visibili qui. Crea una cartella quando vuoi organizzarli.</string>
+    <string name="folder_search_placeholder">Cerca cartelle</string>
+    <string name="folders_search_empty_title">Nessuna cartella corrispondente</string>
+    <string name="folders_search_empty_body">Nessuna cartella corrisponde a "%1$s".</string>
+    <string name="folders_section_pinned">Fissate</string>
+    <string name="folders_section_other">Altre</string>
+    <string name="folder_pin">Fissa cartella</string>
+    <string name="folder_unpin">Sblocca cartella</string>
+    <string name="folder_pinned">Fissata</string>
+    <string name="folder_pinned_meta">Fissata • %1$s</string>
+    <string name="folder_pinned_to_top">Cartella fissata</string>
+    <string name="folder_unpinned_from_top">Cartella sbloccata</string>
+    <string name="folder_view_grid">Vista griglia</string>
+    <string name="folder_view_list">Vista elenco</string>
+    <string name="cd_folder_view_grid">Passa alla vista griglia</string>
+    <string name="cd_folder_view_list">Passa alla vista elenco</string>
+    <string name="cd_folder_options">Opzioni cartella</string>
 </resources>

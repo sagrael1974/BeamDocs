@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
@@ -112,6 +113,12 @@ class DocumentsViewModel @Inject constructor(
 
     val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val folderViewMode: StateFlow<FolderViewMode> = settingsRepository.folderViewModeFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), FolderViewMode.LIST)
+
+    val folderViewModeUserChanged: StateFlow<Boolean> = settingsRepository.folderViewModeUserChangedFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private val filterInputs = combine(
         currentFilter,
@@ -244,6 +251,8 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.RequestDeleteFolder -> requestDeleteFolder(action.folder)
             is DocumentsAction.ConfirmDeleteFolder -> confirmDeleteFolder(action.folderId)
             is DocumentsAction.RenameFolder -> renameFolder(action.folderId, action.newName)
+            is DocumentsAction.SetFolderPinned -> setFolderPinned(action.folderId, action.pinned)
+            is DocumentsAction.SetFolderViewMode -> setFolderViewMode(action.mode)
             is DocumentsAction.CreateFolder -> createFolder(action.name)
             is DocumentsAction.SetCategoryFilter -> setCategoryFilter(action.category)
             is DocumentsAction.SetQuickFilter -> setQuickFilter(action.filter)
@@ -593,6 +602,29 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
+    private fun setFolderPinned(folderId: Long, pinned: Boolean) {
+        viewModelScope.launch {
+            try {
+                foldersRepository.setFolderPinned(folderId, pinned)
+                _events.emit(DocumentsEvent.FolderPinnedChanged(pinned))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "set_folder_pinned_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
+    private fun setFolderViewMode(mode: FolderViewMode) {
+        viewModelScope.launch {
+            try {
+                settingsRepository.setFolderViewMode(mode)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "set_folder_view_mode_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
     private fun createFolder(name: String) {
         viewModelScope.launch {
             try {
@@ -678,6 +710,7 @@ sealed class DocumentsEvent {
     data class FolderDeleted(val documentCount: Int) : DocumentsEvent()
     data class ShowFolderOptions(val folder: FolderItem, val count: Int) : DocumentsEvent()
     object FolderRenamed : DocumentsEvent()
+    data class FolderPinnedChanged(val pinned: Boolean) : DocumentsEvent()
     data class FolderLimitReached(val limit: Int) : DocumentsEvent()
     data class FolderCreated(val folder: FolderItem) : DocumentsEvent()
     /** [messageRes] is a string resource ID – no hardcoded strings in ViewModel. */

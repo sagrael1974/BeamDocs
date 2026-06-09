@@ -31,6 +31,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.SortOrder
 fun FolderOptionsBottomSheet(
     folderName: String,
     documentCount: Int,
+    isPinned: Boolean,
+    onTogglePinned: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit
@@ -89,6 +91,17 @@ fun FolderOptionsBottomSheet(
                 shape = RoundedCornerShape(BeamRadius.lg)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
+                    FolderSheetAction(
+                        icon = if (isPinned) Icons.Default.PushPin else Icons.Default.PushPin,
+                        title = stringResource(
+                            if (isPinned) R.string.folder_unpin else R.string.folder_pin
+                        ),
+                        onClick = onTogglePinned
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = BeamUi.inputHeight),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
+                    )
                     FolderSheetAction(
                         icon = Icons.Default.Edit,
                         title = stringResource(R.string.rename),

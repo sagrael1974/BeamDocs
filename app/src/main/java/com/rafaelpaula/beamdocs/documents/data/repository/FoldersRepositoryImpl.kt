@@ -90,6 +90,10 @@ class FoldersRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun setFolderPinned(folderId: Long, pinned: Boolean) {
+        folderDao.updatePinned(folderId, pinned)
+    }
+
     override suspend fun getFolderById(id: Long): FolderItem? =
         folderDao.findFolderById(id)?.toDomain()
 

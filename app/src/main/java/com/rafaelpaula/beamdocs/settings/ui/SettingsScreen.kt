@@ -69,6 +69,7 @@ import com.rafaelpaula.beamdocs.settings.ui.components.MySignatureSection
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -213,18 +214,7 @@ fun SettingsScreen(
     val palette = settingsPalette()
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         BeamAdaptiveContent(
             modifier = Modifier
@@ -238,11 +228,18 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(
                     start = metrics.screenPaddingHorizontal,
                     end = metrics.screenPaddingHorizontal,
-                    top = BeamUi.space8,
+                    top = metrics.screenPaddingHorizontal,
                     bottom = metrics.adaptivePolicy.bottomBarContentPadding
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
+                item {
+                    BeamTopLevelHeader(
+                        title = stringResource(R.string.settings),
+                        summary = null
+                    )
+                }
+
                 if (!isPro) {
                     item {
                         SettingsProCard(

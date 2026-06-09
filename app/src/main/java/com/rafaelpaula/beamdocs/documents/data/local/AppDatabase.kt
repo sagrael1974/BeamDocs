@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DocumentCorrectionPreferenceEntity::class,
         DocumentCorrectionMemoryRuleEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -294,6 +294,12 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_documentId` ON `document_reminders` (`documentId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_dueDate` ON `document_reminders` (`dueDate`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_isPending` ON `document_reminders` (`isPending`)")
+            }
+        }
+
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE folders ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0")
             }
         }
 

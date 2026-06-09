@@ -1,80 +1,24 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import com.rafaelpaula.beamdocs.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.components.BeamRootHeader
 
 @Composable
 internal fun HomeTopBar(
     summary: String?,
     onImportClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = buildAnnotatedString {
-                    append("Beam")
-                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-                        append("Docs")
-                    }
-                },
-                style = BeamBrandTitleStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            AnimatedVisibility(
-                visible = summary != null,
-                enter = fadeIn(tween(250)) + expandVertically(tween(250)),
-                exit = fadeOut(tween(150)) + shrinkVertically(tween(150))
-            ) {
-                Column {
-                    Spacer(Modifier.size(BeamUi.space4))
-                    Text(
-                        text = summary.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip
-                    )
-                }
-            }
-        }
+    BeamRootHeader(summary = summary) {
         IconButton(onClick = onImportClick) {
             Icon(
                 imageVector = Icons.Default.UploadFile,
                 contentDescription = stringResource(R.string.import_pdf),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

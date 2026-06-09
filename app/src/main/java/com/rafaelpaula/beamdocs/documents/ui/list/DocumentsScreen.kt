@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -45,9 +46,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.*
-import com.rafaelpaula.beamdocs.documents.ui.list.home.FoldersSection
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
@@ -70,6 +70,8 @@ fun DocumentsScreen(
     categoryFilter: String?,
     quickFilter: QuickFilter?,
     folders: List<FolderItem>,
+    folderViewMode: FolderViewMode,
+    folderViewModeUserChanged: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onHomeEmptyChanged: (Boolean) -> Unit = {},
     onAction: (DocumentsAction) -> Unit
@@ -140,7 +142,7 @@ fun DocumentsScreen(
 
     Scaffold(
         topBar = {
-            if (showHomeDashboard || uiState is DocumentsUiState.Empty) {
+            if (showHomeDashboard || showFoldersRoot || uiState is DocumentsUiState.Empty) {
                 // Dashboard and first-start states render their own brand/header.
             } else if (isSelectionMode) {
                 SelectionTopAppBar(
@@ -216,10 +218,15 @@ fun DocumentsScreen(
                     DocumentsContentState.Loading -> LoadingContent()
                     DocumentsContentState.Empty ->
                         if (topLevelMode == DocumentsTopLevelMode.Folders) {
-                            FoldersRootContent(
+                            FolderHubContent(
                                 documents = emptyList(),
                                 folders = folders,
+                                reminders = emptyList(),
+                                viewMode = folderViewMode,
+                                viewModeUserChanged = folderViewModeUserChanged,
+                                onViewModeChange = { onAction(DocumentsAction.SetFolderViewMode(it)) },
                                 onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
+                                onDocumentClick = { onAction(DocumentsAction.DocumentClick(it.id)) },
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
@@ -282,10 +289,15 @@ fun DocumentsScreen(
                                 onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
                             )
                         } else if (showFoldersRoot) {
-                            FoldersRootContent(
+                            FolderHubContent(
                                 documents = state.documents,
                                 folders = folders,
+                                reminders = state.allReminders,
+                                viewMode = folderViewMode,
+                                viewModeUserChanged = folderViewModeUserChanged,
+                                onViewModeChange = { onAction(DocumentsAction.SetFolderViewMode(it)) },
                                 onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
+                                onDocumentClick = { onAction(DocumentsAction.DocumentClick(it.id)) },
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
@@ -453,76 +465,6 @@ private fun MoveRequest.resolveDialogSelection(
         isKnown = hasSingleTarget,
         folderId = firstFolderId.takeIf { hasSingleTarget }
     )
-}
-
-@Composable
-private fun FoldersRootContent(
-    documents: List<DocumentUiModel>,
-    folders: List<FolderItem>,
-    onUnfiledClick: () -> Unit,
-    onFolderClick: (FolderItem) -> Unit,
-    onFolderOptionsClick: (FolderItem) -> Unit,
-    onCreateFolder: (String) -> Unit
-) {
-    var showCreateFolderDialog by remember { mutableStateOf(false) }
-    val folderDocumentCounts = remember(documents) {
-        documents
-            .mapNotNull { document -> document.folderId }
-            .groupingBy { it }
-            .eachCount()
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = BeamUi.space16,
-            top = BeamUi.space16,
-            end = BeamUi.space16,
-            bottom = BeamUi.listBottomActionPadding
-        ),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-    ) {
-        item {
-            FoldersSection(
-                folders = folders,
-                unfiledCount = documents.count { it.folderId == null },
-                folderDocumentCounts = folderDocumentCounts,
-                onUnfiledClick = onUnfiledClick,
-                onFolderClick = onFolderClick,
-                onFolderOptionsClick = onFolderOptionsClick,
-                onNewFolderClick = { showCreateFolderDialog = true }
-            )
-        }
-        if (folders.isEmpty()) {
-            item {
-                Surface(
-                    color = BeamSurface.surfaceRaised,
-                    shape = RoundedCornerShape(BeamRadius.md),
-                    border = androidx.compose.foundation.BorderStroke(
-                        BeamUi.borderHairline,
-                        BeamSurface.borderSubtle
-                    )
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_next_step_hint),
-                        style = BeamType.cardMeta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(BeamUi.space16)
-                    )
-                }
-            }
-        }
-    }
-
-    if (showCreateFolderDialog) {
-        CreateFolderDialog(
-            onDismiss = { showCreateFolderDialog = false },
-            onConfirm = { folderName ->
-                onCreateFolder(folderName)
-                showCreateFolderDialog = false
-            }
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

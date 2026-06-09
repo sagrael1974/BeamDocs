@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface FolderDao {
-    @Query("SELECT * FROM folders ORDER BY name ASC")
+    @Query("SELECT * FROM folders ORDER BY createdAt ASC, name COLLATE NOCASE ASC")
     fun getAllFolders(): Flow<List<FolderEntity>>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -16,6 +16,9 @@ interface FolderDao {
 
     @Update
     suspend fun updateFolder(folder: FolderEntity)
+
+    @Query("UPDATE folders SET isPinned = :pinned WHERE id = :id")
+    suspend fun updatePinned(id: Long, pinned: Boolean)
     
     @Query("SELECT * FROM folders WHERE id = :id")
     suspend fun findFolderById(id: Long): FolderEntity?

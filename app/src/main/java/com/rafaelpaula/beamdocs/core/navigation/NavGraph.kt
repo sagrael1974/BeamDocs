@@ -302,7 +302,7 @@ fun NavGraph(
             }
             val documentsViewModel: DocumentsViewModel = hiltViewModel(documentsBackStackEntry)
             DocumentRemindersRoute(
-                showBackButton = true,
+                showBackButton = false,
                 snackbarHostState = snackbarHostState,
                 hostSnackbar = false,
                 onNavigateBack = {

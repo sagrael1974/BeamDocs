@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsEvent
@@ -97,22 +98,22 @@ private fun DocumentRemindersScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.reminders_screen_title)) },
-                navigationIcon = {
-                    if (showBackButton) {
+            if (showBackButton) {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.reminders_screen_title)) },
+                    navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.back)
                             )
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+            }
         },
         snackbarHost = {
             if (hostSnackbar) {
@@ -147,12 +148,48 @@ private fun DocumentRemindersScreen(
                 }
             }
             DocumentsUiState.Empty -> {
-                EmptyReminderList(modifier = Modifier.padding(padding))
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentPadding = PaddingValues(BeamUi.space16),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                ) {
+                    if (!showBackButton) {
+                        item {
+                            BeamTopLevelHeader(
+                                title = stringResource(R.string.reminders_screen_title),
+                                summary = null
+                            )
+                        }
+                    }
+                    item {
+                        EmptyReminderList()
+                    }
+                }
             }
             is DocumentsUiState.Success -> {
                 val groups = groupedReminders(uiState.allReminders)
                 if (groups.isEmpty()) {
-                    EmptyReminderList(modifier = Modifier.padding(padding))
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(padding),
+                        contentPadding = PaddingValues(BeamUi.space16),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                    ) {
+                        if (!showBackButton) {
+                            item {
+                                BeamTopLevelHeader(
+                                    title = stringResource(R.string.reminders_screen_title),
+                                    summary = null
+                                )
+                            }
+                        }
+                        item {
+                            EmptyReminderList()
+                        }
+                    }
                 } else {
                     LazyColumn(
                         modifier = Modifier
@@ -161,6 +198,14 @@ private fun DocumentRemindersScreen(
                         contentPadding = PaddingValues(BeamUi.space16),
                         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
                     ) {
+                        if (!showBackButton) {
+                            item {
+                                BeamTopLevelHeader(
+                                    title = stringResource(R.string.reminders_screen_title),
+                                    summary = null
+                                )
+                            }
+                        }
                         groups.forEach { group ->
                             item(key = group.group.name) {
                                 ReminderGroupSection(

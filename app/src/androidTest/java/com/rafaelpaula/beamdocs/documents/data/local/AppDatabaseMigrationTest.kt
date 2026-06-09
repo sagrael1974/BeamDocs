@@ -1,0 +1,200 @@
+package com.rafaelpaula.beamdocs.documents.data.local
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AppDatabaseMigrationTest {
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        AppDatabase::class.java
+    )
+
+    @Test
+    fun migrate15To16AddsIsPinnedWithDefaultZero() {
+        helper.createDatabase(TEST_DB, 15).apply {
+            createVersion15Schema()
+            execSQL("INSERT INTO folders (id, name, createdAt) VALUES (1, 'Contracts', 100)")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            16,
+            true,
+            AppDatabase.MIGRATION_15_16
+        )
+
+        db.query("PRAGMA table_info(`folders`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            var hasIsPinned = false
+            while (cursor.moveToNext()) {
+                if (cursor.getString(nameIndex) == "isPinned") {
+                    hasIsPinned = true
+                }
+            }
+            assertTrue(hasIsPinned)
+        }
+
+        db.query("SELECT isPinned FROM folders WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
+    }
+
+    private fun SupportSQLiteDatabase.createVersion15Schema() {
+        execSQL("""
+            CREATE TABLE IF NOT EXISTS `documents` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `fileName` TEXT NOT NULL,
+                `fileUri` TEXT NOT NULL,
+                `thumbnailUri` TEXT,
+                `createdAt` INTEGER NOT NULL,
+                `pageCount` INTEGER NOT NULL,
+                `extractedText` TEXT,
+                `ocrStatus` TEXT NOT NULL,
+                `folderId` INTEGER,
+                `category` TEXT,
+                `suggestedName` TEXT,
+                `requiresSignature` INTEGER NOT NULL,
+                `signatureSourceDocumentId` INTEGER,
+                `sourceType` TEXT NOT NULL,
+                `analysisType` TEXT,
+                `analysisIssuer` TEXT,
+                `analysisDate` TEXT,
+                `analysisConfidence` REAL,
+                `isPending` INTEGER NOT NULL
+            )
+        """.trimIndent())
+        execSQL("""
+            CREATE TABLE IF NOT EXISTS `folders` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `name` TEXT NOT NULL COLLATE NOCASE,
+                `createdAt` INTEGER NOT NULL
+            )
+        """.trimIndent())
+        execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_folders_name` ON `folders` (`name`)")
+        execSQL("""
+            CREATE TABLE IF NOT EXISTS `document_ocr_artifacts` (
+                `documentId` INTEGER NOT NULL,
+                `status` TEXT NOT NULL,
+                `errorCode` TEXT,
+                `needsReprocess` INTEGER NOT NULL,
+                `lastProcessedAt` INTEGER,
+                `sourceKind` TEXT,
+                `engine` TEXT,
+                `engineVersion` TEXT,
+                `artifactVersion` INTEGER NOT NULL,
+                `layoutVersion` INTEGER NOT NULL,
+                `readingOrderVersion` INTEGER NOT NULL,
+                `derivedTextVersion` INTEGER NOT NULL,
+                `layoutHash` TEXT,
+                `extractedTextHash` TEXT,
+                `qualitySummaryJson` TEXT,
+                `layoutJson` TEXT,
+                `extractedTextSnapshot` TEXT,
+                `createdAt` INTEGER NOT NULL,
+                `updatedAt` INTEGER NOT NULL,
+                PRIMARY KEY(`documentId`),
+                FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+        """.trimIndent())
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_artifacts_documentId` ON `document_ocr_artifacts` (`documentId`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_artifacts_status` ON `document_ocr_artifacts` (`status`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_artifacts_layoutHash` ON `document_ocr_artifacts` (`layoutHash`)")
+        execSQL("""
+            CREATE TABLE IF NOT EXISTS `document_ocr_derived_caches` (
+                `documentId` INTEGER NOT NULL,
+                `sourceLayoutHash` TEXT NOT NULL,
+                `entityExtractorVersion` INTEGER NOT NULL,
+                `segmenterVersion` INTEGER NOT NULL,
+                `intelligenceVersion` INTEGER NOT NULL,
+                `entitiesJson` TEXT,
+                `segmentsJson` TEXT,
+                `smartSummaryJson` TEXT,
+                `createdAt` INTEGER NOT NULL,
+                `updatedAt` INTEGER NOT NULL,
+                PRIMARY KEY(`documentId`),
+                FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+        """.trimIndent())
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_derived_caches_documentId` ON `document_ocr_derived_caches` (`documentId`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_ocr_derived_caches_sourceLayoutHash` ON `document_ocr_derived_caches` (`sourceLayoutHash`)")
+        execSQL("""
+            CREATE TABLE IF NOT EXISTS `document_reminders` (
+                `reminderId` TEXT NOT NULL,
+                `documentId` INTEGER NOT NULL,
+                `title` TEXT NOT NULL,
+                `dueDate` TEXT NOT NULL,
+                `reminderOption` TEXT NOT NULL,
+                `source` TEXT NOT NULL,
+                `isPending` INTEGER NOT NULL,
+                `createdAt` INTEGER NOT NULL,
+                `updatedAt` INTEGER NOT NULL,
+                PRIMARY KEY(`reminderId`),
+                FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+        """.trimIndent())
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_documentId` ON `document_reminders` (`documentId`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_dueDate` ON `document_reminders` (`dueDate`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_reminders_isPending` ON `document_reminders` (`isPending`)")
+        execSQL("""
+            CREATE TABLE IF NOT EXISTS `folder_preferences` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `category` TEXT NOT NULL,
+                `folderId` INTEGER NOT NULL,
+                `count` INTEGER NOT NULL,
+                `lastUsedAt` INTEGER NOT NULL
+            )
+        """.trimIndent())
+        execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_folder_preferences_category_folderId` ON `folder_preferences` (`category`, `folderId`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_folder_preferences_category` ON `folder_preferences` (`category`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_folder_preferences_folderId` ON `folder_preferences` (`folderId`)")
+        execSQL("""
+            CREATE TABLE IF NOT EXISTS `document_correction_preferences` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `analysisType` TEXT NOT NULL,
+                `normalizedIssuerKey` TEXT NOT NULL,
+                `normalizedTitleKey` TEXT NOT NULL,
+                `folderId` INTEGER NOT NULL,
+                `count` INTEGER NOT NULL,
+                `createdAt` INTEGER NOT NULL,
+                `lastUsedAt` INTEGER NOT NULL,
+                FOREIGN KEY(`folderId`) REFERENCES `folders`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+        """.trimIndent())
+        execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_document_correction_preferences_analysisType_normalizedIssuerKey_normalizedTitleKey_folderId` ON `document_correction_preferences` (`analysisType`, `normalizedIssuerKey`, `normalizedTitleKey`, `folderId`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_preferences_analysisType` ON `document_correction_preferences` (`analysisType`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_preferences_folderId` ON `document_correction_preferences` (`folderId`)")
+        execSQL("""
+            CREATE TABLE IF NOT EXISTS `document_correction_memory_rules` (
+                `ruleId` TEXT NOT NULL,
+                `analysisType` TEXT NOT NULL,
+                `normalizedIssuerKey` TEXT NOT NULL,
+                `normalizedTitleKey` TEXT NOT NULL,
+                `targetKind` TEXT NOT NULL,
+                `targetKey` TEXT NOT NULL,
+                `positiveCount` INTEGER NOT NULL,
+                `negativeCount` INTEGER NOT NULL,
+                `createdAt` INTEGER NOT NULL,
+                `lastUsedAt` INTEGER NOT NULL,
+                PRIMARY KEY(`ruleId`)
+            )
+        """.trimIndent())
+        execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_document_correction_memory_rules_analysisType_normalizedIssuerKey_normalizedTitleKey_targetKind_targetKey` ON `document_correction_memory_rules` (`analysisType`, `normalizedIssuerKey`, `normalizedTitleKey`, `targetKind`, `targetKey`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_memory_rules_analysisType_normalizedIssuerKey` ON `document_correction_memory_rules` (`analysisType`, `normalizedIssuerKey`)")
+        execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_memory_rules_targetKind` ON `document_correction_memory_rules` (`targetKind`)")
+    }
+
+    private companion object {
+        const val TEST_DB = "beamdocs-migration-test"
+    }
+}

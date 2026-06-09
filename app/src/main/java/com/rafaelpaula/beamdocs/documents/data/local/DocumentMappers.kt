@@ -51,14 +51,16 @@ fun FolderEntity.toDomain(): com.rafaelpaula.beamdocs.documents.domain.model.Fol
     com.rafaelpaula.beamdocs.documents.domain.model.FolderItem(
         id = id,
         name = name,
-        createdAt = createdAt
+        createdAt = createdAt,
+        isPinned = isPinned
     )
 
 fun com.rafaelpaula.beamdocs.documents.domain.model.FolderItem.toEntity(): FolderEntity =
     FolderEntity(
         id = id,
         name = name,
-        createdAt = createdAt
+        createdAt = createdAt,
+        isPinned = isPinned
     )
 
 fun DocumentReminderEntity.toDomain(): DocumentReminder =

@@ -6,7 +6,8 @@ package com.rafaelpaula.beamdocs.documents.domain.model
 data class FolderItem(
     val id: Long,
     val name: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val isPinned: Boolean = false
 )
 
 /**

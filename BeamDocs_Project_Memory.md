@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-05
+Last updated: 2026-06-09
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -146,6 +146,12 @@ UI consistency rules:
   files unless marked as `temporary-screen-specific` with a reason.
 - `minor polish` means alignment with existing BeamDocs tokens/components only,
   not a new visual direction.
+- Root tab headers use shared components, not local one-off app bars:
+  `BeamRootHeader` is reserved for Home/brand presentation with the stylized
+  `BeamDocs` wordmark, while `BeamTopLevelHeader` is used for top-level section
+  screens such as Folders, Due dates and Settings. Section headers should use
+  the same brand-style type treatment without repeating the `BeamDocs` name.
+  Subscreens and task flows with back navigation keep conventional TopAppBars.
 
 Adaptive/layout direction:
 - `BeamUi.layoutFor(width, height, fontScale)` is the current base for width
@@ -188,6 +194,34 @@ Home:
   hidden on Settings and flow screens, and starts normal scanning in one tap.
 - Import stays in Home top navigation as a secondary action.
 - Home recent documents should include documents already placed in folders.
+
+Folders:
+- Folders root is now a Smart Hub: quick local status overview plus entry to
+  folder drill-down, visually aligned with the Figma `Folders Smart Hub V2`
+  direction while preserving real app behavior.
+- Current Folders root polish removes the large At-a-glance card in favor of a
+  compact header summary such as `2 documents • 3 folders`, inline folder
+  search below the header, balanced header actions, hidden
+  grid/list controls until the user has a prior view-mode preference, system
+  treatment for `Unfiled`, and semantic folder metadata such as `Empty folder`,
+  `Documents without a folder` and `Pinned • 2 documents`. Pinned/Other section
+  labels appear only when the list is large enough to benefit from grouping.
+- Folders root may show a compact `Recent scans` carousel above the folder list
+  when committed documents exist. It uses larger centered real thumbnails, opens
+  the document on tap, and stays hidden while inline folder search is active.
+  Only the folder area scrolls; the header, inline search and recent scans stay
+  visually anchored.
+- `Unfiled` is a system UI item, always first, included in document counts, and
+  cannot be pinned, renamed or deleted.
+- Custom folders support `Pinned`; pinned folders sort above unpinned folders,
+  and each group sorts by `createdAt`, then folder name. The sorting contract is
+  owned by `FolderHubUiMapper` so list and grid stay consistent.
+- Folders root supports persisted `List` / `Grid` view mode through DataStore.
+  View mode changes layout only, not content, status mapping or sort order.
+- At-a-glance and folder item signals must use existing local app signals only:
+  total documents, unfiled documents, pending signature documents and existing
+  reminder status groups. Do not introduce mock-only badge semantics such as
+  `Ready`, `Sort` or new `DueSoon` copy without a separate product decision.
 
 PostScanReview:
 - Product role: check scan/import, decide, save intentionally.

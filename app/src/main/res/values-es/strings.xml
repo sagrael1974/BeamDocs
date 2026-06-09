@@ -237,6 +237,8 @@
     <string name="error_folder_create_failed">No se pudo crear la carpeta.</string>
     <string name="error_folder_rename_failed">No se pudo cambiar el nombre de la carpeta.</string>
     <string name="unfiled_documents">Sin clasificar</string>
+    <string name="unfiled_folder_meta">Documentos sin carpeta</string>
+    <string name="empty_folder_short">Carpeta vacía</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacidad y Transparencia</string>
@@ -604,4 +606,29 @@
     <string name="reminder_notification_channel_name">Fechas de documentos</string>
     <string name="reminder_notification_title">Fecha de documento</string>
     <string name="reminder_notification_body">%1$s se acerca.</string>
+    <string name="folders_hub_subtitle">Organización local</string>
+    <string name="folders_hub_private_pill">Privado</string>
+    <string name="folders_hub_summary">%1$d carpetas · Organización local</string>
+    <string name="folders_hub_at_a_glance">De un vistazo</string>
+    <string name="folders_hub_total_label">Total</string>
+    <string name="folders_recent_scans">Escaneos recientes</string>
+    <string name="folders_empty_title">Aún no hay carpetas</string>
+    <string name="folders_empty_body">Crea una carpeta para encontrar mejor tus documentos guardados.</string>
+    <string name="folders_empty_body_with_documents">Los documentos sin carpeta siguen visibles aquí. Crea una carpeta cuando quieras organizarlos.</string>
+    <string name="folder_search_placeholder">Buscar carpetas</string>
+    <string name="folders_search_empty_title">No hay carpetas coincidentes</string>
+    <string name="folders_search_empty_body">Ninguna carpeta coincide con "%1$s".</string>
+    <string name="folders_section_pinned">Fijadas</string>
+    <string name="folders_section_other">Otras</string>
+    <string name="folder_pin">Fijar carpeta</string>
+    <string name="folder_unpin">Desfijar carpeta</string>
+    <string name="folder_pinned">Fijada</string>
+    <string name="folder_pinned_meta">Fijada • %1$s</string>
+    <string name="folder_pinned_to_top">Carpeta fijada</string>
+    <string name="folder_unpinned_from_top">Carpeta desfijada</string>
+    <string name="folder_view_grid">Vista de cuadrícula</string>
+    <string name="folder_view_list">Vista de lista</string>
+    <string name="cd_folder_view_grid">Cambiar a vista de cuadrícula</string>
+    <string name="cd_folder_view_list">Cambiar a vista de lista</string>
+    <string name="cd_folder_options">Opciones de carpeta</string>
 </resources>

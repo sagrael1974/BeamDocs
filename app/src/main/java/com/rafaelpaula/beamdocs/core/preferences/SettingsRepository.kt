@@ -42,6 +42,11 @@ enum class BackupLastOutcomeState {
     FAILED
 }
 
+enum class FolderViewMode {
+    LIST,
+    GRID
+}
+
 data class BackupSettings(
     val treeUri: String? = null,
     val folderDisplayName: String? = null,
@@ -79,6 +84,8 @@ class SettingsRepository @Inject constructor(
     private val BACKUP_LAST_FAILED_COUNT_KEY = intPreferencesKey("backup_last_failed_count")
     private val BACKUP_LAST_ERROR_TYPE_KEY = stringPreferencesKey("backup_last_error_type")
     private val BACKUP_INITIAL_FULL_COMPLETED_KEY = booleanPreferencesKey("backup_initial_full_completed")
+    private val FOLDER_VIEW_MODE_KEY = stringPreferencesKey("folder_view_mode")
+    private val FOLDER_VIEW_MODE_USER_CHANGED_KEY = booleanPreferencesKey("folder_view_mode_user_changed")
 
     val languageFlow: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[LANGUAGE_KEY] ?: "system"
@@ -148,6 +155,23 @@ class SettingsRepository @Inject constructor(
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { preferences ->
             preferences[THEME_MODE_KEY] = mode.name
+        }
+    }
+
+    val folderViewModeFlow: Flow<FolderViewMode> = context.dataStore.data.map { preferences ->
+        preferences[FOLDER_VIEW_MODE_KEY]
+            ?.let { value -> enumValueOrNull<FolderViewMode>(value) }
+            ?: FolderViewMode.LIST
+    }
+
+    val folderViewModeUserChangedFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[FOLDER_VIEW_MODE_USER_CHANGED_KEY] ?: false
+    }
+
+    suspend fun setFolderViewMode(mode: FolderViewMode) {
+        context.dataStore.edit { preferences ->
+            preferences[FOLDER_VIEW_MODE_KEY] = mode.name
+            preferences[FOLDER_VIEW_MODE_USER_CHANGED_KEY] = true
         }
     }
 

@@ -69,6 +69,7 @@ internal fun HomeDashboardContent(
     val hasWorkspaceContext = hasDocuments || folders.isNotEmpty()
 
     BeamAdaptiveContent { layout ->
+        val rootHeaderTopPadding = BeamUi.space16
         if (!hasWorkspaceContext) {
             Column(
                 modifier = Modifier
@@ -76,7 +77,7 @@ internal fun HomeDashboardContent(
                     .padding(
                         start = layout.screenPaddingHorizontal,
                         end = layout.screenPaddingHorizontal,
-                        top = layout.screenPaddingHorizontal,
+                        top = rootHeaderTopPadding,
                         bottom = BeamUi.space24
                     ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
@@ -99,7 +100,7 @@ internal fun HomeDashboardContent(
                 contentPadding = PaddingValues(
                     start = layout.screenPaddingHorizontal,
                     end = layout.screenPaddingHorizontal,
-                    top = layout.screenPaddingHorizontal,
+                    top = rootHeaderTopPadding,
                     bottom = BeamUi.buttonHeight +
                         BeamUi.space48 +
                         layout.adaptivePolicy.bottomBarContentPadding
