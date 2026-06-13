@@ -1,18 +1,17 @@
 package com.rafaelpaula.beamdocs.core.errors
 
-import timber.log.Timber
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class ErrorTracker @Inject constructor() {
+class ErrorTracker @Inject constructor(
+    private val privacyLogger: PrivacyLogger
+) {
     /** Record a local-only non-fatal signal without external crash telemetry. */
     fun logNonFatal(throwable: Throwable, context: String? = null) {
-        if (context == null) {
-            Timber.w("NonFatal recorded locally")
-        } else {
-            Timber.w("NonFatal recorded locally context=%s", context)
-        }
+        privacyLogger.warn(SafeErrorCode.fromReasonCode(context))
     }
 
     /** Kept as a local no-op so callers do not imply a remote diagnostics SDK. */

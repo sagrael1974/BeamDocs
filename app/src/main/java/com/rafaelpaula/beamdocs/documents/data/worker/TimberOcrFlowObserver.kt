@@ -1,17 +1,23 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
+import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import javax.inject.Inject
 import javax.inject.Singleton
-import timber.log.Timber
 
 @Singleton
-class TimberOcrFlowObserver @Inject constructor() : OcrFlowObserver {
+class TimberOcrFlowObserver @Inject constructor(
+    private val privacyLogger: PrivacyLogger
+) : OcrFlowObserver {
 
     override fun record(documentId: Long, event: OcrFlowEvent, metadata: Map<String, String>) {
-        if (metadata.isEmpty()) {
-            Timber.d("OCR flow documentId=$documentId event=$event")
-        } else {
-            Timber.d("OCR flow documentId=$documentId event=$event metadata=${metadata.toSortedMap()}")
-        }
+        val safeMetadata = metadata +
+            ("documentRef" to DocumentRef.fromId(documentId).asMetadataValue().asLogValue())
+        privacyLogger.debug(
+            code = SafeErrorCode.of("ocr_${event.name.lowercase()}"),
+            metadata = PrivacyMetadata.fromAllowlistedStrings(safeMetadata)
+        )
     }
 }

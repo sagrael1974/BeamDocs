@@ -4,8 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import timber.log.Timber
 import java.io.File
 import java.util.ArrayList
 import javax.inject.Inject
@@ -13,7 +16,8 @@ import javax.inject.Singleton
 
 @Singleton
 class ShareManager @Inject constructor(
-    private val context: Context
+    private val context: Context,
+    private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) {
 
     /**
@@ -24,7 +28,10 @@ class ShareManager @Inject constructor(
         return try {
             val file = File(document.fileUri)
             if (!file.exists()) {
-                Timber.w("Share failed – file missing: ${document.fileUri}")
+                privacyLogger.warn(
+                    SafeErrorCode.of("share_file_missing"),
+                    documentMetadata(document)
+                )
                 return null
             }
             val contentUri: Uri = FileProvider.getUriForFile(
@@ -39,7 +46,10 @@ class ShareManager @Inject constructor(
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         } catch (e: Exception) {
-            Timber.e(e, "Failed to build share intent for: ${document.fileUri}")
+            privacyLogger.error(
+                SafeErrorCode.of("share_intent_failed"),
+                documentMetadata(document)
+            )
             null
         }
     }
@@ -55,7 +65,10 @@ class ShareManager @Inject constructor(
             try {
                 val file = File(document.fileUri)
                 if (!file.exists()) {
-                    Timber.w("Bulk share – file missing: ${document.fileUri}")
+                    privacyLogger.warn(
+                        SafeErrorCode.of("bulk_share_file_missing"),
+                        documentMetadata(document)
+                    )
                     return@forEach
                 }
                 val contentUri = FileProvider.getUriForFile(
@@ -65,7 +78,10 @@ class ShareManager @Inject constructor(
                 )
                 uris.add(contentUri)
             } catch (e: Exception) {
-                Timber.e(e, "Bulk share – failed for: ${document.fileUri}")
+                privacyLogger.error(
+                    SafeErrorCode.of("bulk_share_intent_failed"),
+                    documentMetadata(document)
+                )
             }
         }
         if (uris.isEmpty()) return null
@@ -95,8 +111,14 @@ class ShareManager @Inject constructor(
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
         } catch (e: Exception) {
-            Timber.e(e, "Failed to build view intent for: ${document.fileUri}")
+            privacyLogger.error(
+                SafeErrorCode.of("view_intent_failed"),
+                documentMetadata(document)
+            )
             null
         }
     }
+
+    private fun documentMetadata(document: DocumentItem): PrivacyMetadata =
+        PrivacyMetadata.of("documentRef" to DocumentRef.fromId(document.id).asMetadataValue())
 }
