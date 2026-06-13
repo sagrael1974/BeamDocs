@@ -4,6 +4,8 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.RedactedUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,12 +21,18 @@ class ExternalPdfBackupWriter @Inject constructor(
     private val autoManifestReader = AutoBackupManifestReader(context.contentResolver)
     private val autoManifestWriter = AutoBackupManifestWriter(context.contentResolver)
 
+    suspend fun validateAccess(treeUri: OperationalUri): Boolean =
+        validateAccess(treeUri.unwrapForOperation())
+
     suspend fun validateAccess(treeUri: Uri): Boolean = withContext(Dispatchers.IO) {
         hasPersistedWritePermission(treeUri) && runCatching {
             val root = rootDocumentUri(treeUri)
             DocumentsContract.getDocumentId(root).isNotBlank()
         }.getOrDefault(false)
     }
+
+    suspend fun writeManualSnapshot(treeUri: OperationalUri, snapshot: BackupSnapshot): BackupResult =
+        writeManualSnapshot(treeUri.unwrapForOperation(), snapshot)
 
     suspend fun writeManualSnapshot(treeUri: Uri, snapshot: BackupSnapshot): BackupResult =
         withContext(Dispatchers.IO) {
@@ -46,6 +54,9 @@ class ExternalPdfBackupWriter @Inject constructor(
                 BackupResult(0, snapshot.documents.size, 0, BackupErrorType.IO_FAILURE)
             }
         }
+
+    suspend fun writeAutoDocument(treeUri: OperationalUri, backupDocument: AutoBackupDocument): BackupResult =
+        writeAutoDocument(treeUri.unwrapForOperation(), backupDocument)
 
     suspend fun writeAutoDocument(treeUri: Uri, backupDocument: AutoBackupDocument): BackupResult =
         withContext(Dispatchers.IO) {
@@ -217,7 +228,7 @@ class ExternalPdfBackupWriter @Inject constructor(
         Timber.d(
             "Auto backup manifest update manifestPath=%s manifestUri=%s existsBefore=%s entriesBefore=%s entriesAfter=%s writeSuccess=%s",
             writeResult.displayName,
-            writeResult.manifestUri?.toString() ?: "none",
+            writeResult.manifestUri?.let { RedactedUri.from(it).asLogValue() } ?: "none",
             existsBefore,
             entriesBefore,
             updatedManifest.latestRestorableEntries.size,

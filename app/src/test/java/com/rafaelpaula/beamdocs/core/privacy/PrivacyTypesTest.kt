@@ -1,10 +1,14 @@
 package com.rafaelpaula.beamdocs.core.privacy
 
+import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 class PrivacyTypesTest {
     @Test
@@ -49,5 +53,22 @@ class PrivacyTypesTest {
 
         assertEquals("present", documentRef.asMetadataValue().asLogValue())
         assertEquals("[document-ref]", documentRef.toString())
+    }
+
+    @Test
+    fun `operational uri keeps raw uri only behind explicit operation methods`() {
+        val rawUri = "content://provider/private/document.pdf"
+        val uri = mock<Uri> {
+            on { scheme }.thenReturn("content")
+        }
+        whenever(uri.toString()).thenReturn(rawUri)
+
+        val operationalUri = OperationalUri.from(uri)
+
+        assertSame(uri, operationalUri.unwrapForOperation())
+        assertEquals(rawUri, operationalUri.rawPersistablePermissionToken())
+        assertEquals("uri:content", operationalUri.redacted().asLogValue())
+        assertEquals("uri:content", operationalUri.toString())
+        assertFalse(operationalUri.toString().contains(rawUri))
     }
 }

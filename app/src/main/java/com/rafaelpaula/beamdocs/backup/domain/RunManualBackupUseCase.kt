@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.backup.data.BackupNamePolicy
 import com.rafaelpaula.beamdocs.backup.data.BackupResult
 import com.rafaelpaula.beamdocs.backup.data.BackupSnapshot
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.flow.first
@@ -17,6 +18,10 @@ class RunManualBackupUseCase @Inject constructor(
     private val writer: ExternalPdfBackupWriter
 ) {
     suspend operator fun invoke(treeUri: Uri): BackupResult {
+        return invoke(OperationalUri.from(treeUri))
+    }
+
+    suspend operator fun invoke(treeUri: OperationalUri): BackupResult {
         val now = System.currentTimeMillis()
         val snapshot = BackupSnapshot(
             sessionId = BackupNamePolicy.sessionId(now),

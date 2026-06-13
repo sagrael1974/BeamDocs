@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupReader
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
@@ -44,8 +45,9 @@ class RunAutoRestoreUseCase @Inject constructor(
 
             selectedRef.entries.forEach { entry ->
                 val document = entry.manifestDocument
+                val pdfUri = OperationalUri.from(entry.pdfUri)
                 val savedPath = runCatching {
-                    pdfFileManager.savePdf(entry.pdfUri, document.backupFileName)
+                    pdfFileManager.savePdf(pdfUri.unwrapForOperation(), document.backupFileName)
                 }.getOrNull()
                 if (savedPath == null) {
                     failed += 1

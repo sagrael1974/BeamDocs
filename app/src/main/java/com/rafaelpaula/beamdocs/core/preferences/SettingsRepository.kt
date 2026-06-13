@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -202,9 +203,25 @@ class SettingsRepository @Inject constructor(
         folderDisplayName: String? = null,
         releasePreviousPermission: Boolean = false
     ) {
+        saveBackupFolder(
+            uri = OperationalUri.from(uri),
+            persistableFlags = persistableFlags,
+            folderDisplayName = folderDisplayName,
+            releasePreviousPermission = releasePreviousPermission
+        )
+    }
+
+    suspend fun saveBackupFolder(
+        uri: OperationalUri,
+        persistableFlags: Int,
+        folderDisplayName: String? = null,
+        releasePreviousPermission: Boolean = false
+    ) {
         val previousUri = backupSettingsFlow.first().treeUri
+        val safPermissionToken = uri.rawPersistablePermissionToken()
         context.dataStore.edit { preferences ->
-            preferences[BACKUP_TREE_URI_KEY] = uri.toString()
+            // Required to restore persisted SAF folder access across process restarts.
+            preferences[BACKUP_TREE_URI_KEY] = safPermissionToken
             if (folderDisplayName.isNullOrBlank()) {
                 preferences.remove(BACKUP_FOLDER_DISPLAY_NAME_KEY)
             } else {
@@ -213,7 +230,7 @@ class SettingsRepository @Inject constructor(
             preferences[BACKUP_PERMISSION_FLAGS_KEY] = persistableFlags
             preferences[BACKUP_FOLDER_ACCESS_STATE_KEY] = BackupFolderAccessState.AVAILABLE.name
         }
-        if (releasePreviousPermission && previousUri != null && previousUri != uri.toString()) {
+        if (releasePreviousPermission && previousUri != null && previousUri != safPermissionToken) {
             releasePersistedPermission(previousUri)
         }
     }

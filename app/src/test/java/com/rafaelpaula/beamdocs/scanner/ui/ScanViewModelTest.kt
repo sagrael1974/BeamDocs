@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.scanner.ui
 
 import android.app.Activity
+import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
@@ -55,6 +57,8 @@ class ScanViewModelTest {
     private lateinit var ocrScheduler: OcrScheduler
     private lateinit var analytics: AnalyticsTracker
     private lateinit var errorTracker: ErrorTracker
+    private lateinit var context: Context
+    private lateinit var contentResolver: ContentResolver
     private lateinit var activity: Activity
     private lateinit var launcher: ActivityResultLauncher<IntentSenderRequest>
     private lateinit var proFlow: MutableStateFlow<Boolean>
@@ -79,6 +83,9 @@ class ScanViewModelTest {
         ocrScheduler = mock()
         analytics = mock()
         errorTracker = mock()
+        context = mock()
+        contentResolver = mock()
+        whenever(context.contentResolver).thenReturn(contentResolver)
         activity = mock()
         launcher = mock()
         whenever(featureManager.getScanPageLimitPerSession(any(), any())).thenReturn(1)
@@ -318,6 +325,7 @@ class ScanViewModelTest {
     fun `import source skips enhancer and uses original saved pdf path`() = runViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
+        whenever(contentResolver.getType(uri)).thenReturn("application/pdf")
         whenever(pdfFileManager.generateFileName(false)).thenReturn("Import.pdf")
         whenever(pdfFileManager.savePdf(uri, "Import.pdf")).thenReturn("import.pdf")
         whenever(pdfFileManager.validatePdfFile("import.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
@@ -354,6 +362,6 @@ class ScanViewModelTest {
             ocrScheduler = ocrScheduler,
             analytics = analytics,
             errorTracker = errorTracker,
-            context = mock()
+            context = context
         )
 }

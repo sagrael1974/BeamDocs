@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.backup.data
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,6 +16,9 @@ class ExternalPdfBackupReader @Inject constructor(
 ) {
     private val manifestReader = AutoBackupManifestReader(context.contentResolver)
     private val manualManifestReader = ManualBackupManifestReader(context.contentResolver)
+
+    suspend fun previewAutoRestore(treeUri: OperationalUri): List<AutoRestorePreview> =
+        previewAutoRestore(treeUri.unwrapForOperation())
 
     suspend fun previewAutoRestore(treeUri: Uri): List<AutoRestorePreview> = withContext(Dispatchers.IO) {
         if (!hasPersistedReadPermission(treeUri)) return@withContext emptyList()

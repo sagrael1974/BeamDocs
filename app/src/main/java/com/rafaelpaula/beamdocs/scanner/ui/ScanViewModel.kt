@@ -24,6 +24,7 @@ import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -149,7 +150,7 @@ class ScanViewModel @Inject constructor(
             val defaultName = pdfFileManager.generateFileName(isProUnlocked).removeSuffix(".pdf")
             saveDocument(
                 name = defaultName,
-                uri = result.uri,
+                uri = OperationalUri.from(result.uri),
                 pageCount = result.pageCount,
                 sourceType = SOURCE_TYPE_SCAN,
                 requiresSignature = scanRequiresSignature
@@ -160,17 +161,18 @@ class ScanViewModel @Inject constructor(
     fun importPdf(uri: Uri) {
         currentFlowId = UUID.randomUUID().toString()
         scanRequiresSignature = false
+        val sourceUri = OperationalUri.from(uri)
         viewModelScope.launch {
-            if (!isImportablePdf(uri)) {
+            if (!isImportablePdf(sourceUri)) {
                 analytics.trackPdfSaveFailed(currentFlowId, "import_not_pdf")
                 _uiState.value = ScanUiState.Error(ScanError.PdfUnreadable)
                 return@launch
             }
-            val displayName = resolveDisplayName(uri)
+            val displayName = resolveDisplayName(sourceUri)
                 ?: pdfFileManager.generateFileName(isProUnlocked)
             saveDocument(
                 name = displayName.removeSuffix(".pdf"),
-                uri = uri,
+                uri = sourceUri,
                 pageCount = null,
                 sourceType = SOURCE_TYPE_IMPORT,
                 requiresSignature = false,
@@ -181,7 +183,7 @@ class ScanViewModel @Inject constructor(
 
     private suspend fun saveDocument(
         name: String,
-        uri: Uri,
+        uri: OperationalUri,
         pageCount: Int?,
         sourceType: String,
         requiresSignature: Boolean,
@@ -192,7 +194,7 @@ class ScanViewModel @Inject constructor(
 
         val fileName = if (name.endsWith(".pdf")) name else "$name.pdf"
         val savedPath = try {
-            pdfFileManager.savePdf(uri, fileName)
+            pdfFileManager.savePdf(uri.unwrapForOperation(), fileName)
         } catch (e: NotEnoughSpaceException) {
             analytics.trackPdfSaveFailed(currentFlowId, "no_storage")
             resetScanInFlight()
@@ -274,9 +276,15 @@ class ScanViewModel @Inject constructor(
         }
     }
 
-    private fun resolveDisplayName(uri: Uri): String? {
+    private fun resolveDisplayName(uri: OperationalUri): String? {
         return try {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            context.contentResolver.query(
+                uri.unwrapForOperation(),
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )
                 ?.use { cursor ->
                     val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (cursor.moveToFirst() && index >= 0) cursor.getString(index) else null
@@ -287,9 +295,9 @@ class ScanViewModel @Inject constructor(
         }
     }
 
-    private fun isImportablePdf(uri: Uri): Boolean {
+    private fun isImportablePdf(uri: OperationalUri): Boolean {
         val mimeType = try {
-            context.contentResolver.getType(uri)
+            context.contentResolver.getType(uri.unwrapForOperation())
         } catch (e: Exception) {
             Timber.d(e, "Failed to resolve imported document MIME type")
             null

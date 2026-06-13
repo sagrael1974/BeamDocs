@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.backup.domain
 
-import android.net.Uri
 import com.rafaelpaula.beamdocs.BuildConfig
 import com.rafaelpaula.beamdocs.backup.data.AutoBackupDocument
 import com.rafaelpaula.beamdocs.backup.data.BackupErrorType
@@ -9,6 +8,7 @@ import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.flow.first
@@ -36,7 +36,7 @@ class RunAutoBackupUseCase @Inject constructor(
 
         val folderName = document.folderId?.let { foldersRepository.getFolderById(it)?.name }
         val result = writer.writeAutoDocument(
-            treeUri = Uri.parse(treeUri),
+            treeUri = OperationalUri.fromPersistedSafToken(treeUri),
             backupDocument = AutoBackupDocument(
                 document = document,
                 folderName = folderName,

@@ -18,6 +18,7 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
@@ -169,9 +170,10 @@ class SettingsViewModel @Inject constructor(
                 )
                 return@launch
             }
+            val operationalUri = OperationalUri.from(uri)
             when (intent) {
                 BackupFolderSelectionIntent.ManualBackup -> {
-                    startManualBackup(uri, R.string.backup_folder_saved_backup_started)
+                    startManualBackup(operationalUri, R.string.backup_folder_saved_backup_started)
                 }
                 BackupFolderSelectionIntent.AutoBackupEnable -> {
                     repository.setAutoBackupEnabled(true)
@@ -229,7 +231,7 @@ class SettingsViewModel @Inject constructor(
     fun refreshBackupFolderAccess() {
         val uriString = backupSettings.value.treeUri ?: return
         viewModelScope.launch {
-            val state = if (externalPdfBackupWriter.validateAccess(Uri.parse(uriString))) {
+            val state = if (externalPdfBackupWriter.validateAccess(OperationalUri.fromPersistedSafToken(uriString))) {
                 BackupFolderAccessState.AVAILABLE
             } else {
                 BackupFolderAccessState.ACCESS_LOST
@@ -248,10 +250,10 @@ class SettingsViewModel @Inject constructor(
         }
         if (_isBackupRunning.value) return
 
-        startManualBackup(Uri.parse(uriString))
+        startManualBackup(OperationalUri.fromPersistedSafToken(uriString))
     }
 
-    private fun startManualBackup(treeUri: Uri, startedMessageRes: Int? = null) {
+    private fun startManualBackup(treeUri: OperationalUri, startedMessageRes: Int? = null) {
         if (_isBackupRunning.value) return
         viewModelScope.launch {
             _isBackupRunning.value = true
@@ -290,6 +292,10 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun previewAutoRestore(uri: Uri, flags: Int, folderDisplayName: String? = null) {
+        previewAutoRestore(OperationalUri.from(uri), flags, folderDisplayName)
+    }
+
+    private fun previewAutoRestore(uri: OperationalUri, flags: Int, folderDisplayName: String? = null) {
         viewModelScope.launch {
             _autoRestoreState.value = AutoRestoreUiState(isLoading = true)
             val previews = runCatching { previewAutoRestoreUseCase(uri) }.getOrDefault(emptyList())
@@ -329,7 +335,7 @@ class SettingsViewModel @Inject constructor(
             }
             return
         }
-        previewAutoRestore(Uri.parse(uriString), 0)
+        previewAutoRestore(OperationalUri.fromPersistedSafToken(uriString), 0)
     }
 
     fun selectAutoRestorePreview(ref: AutoRestoreSelectedRef) {

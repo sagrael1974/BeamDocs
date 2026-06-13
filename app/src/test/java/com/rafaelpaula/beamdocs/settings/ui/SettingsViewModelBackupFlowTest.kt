@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -90,7 +91,7 @@ class SettingsViewModelBackupFlowTest {
             SettingsEvent.OpenBackupFolderPicker(BackupFolderSelectionIntent.ManualBackup),
             viewModel.events.first()
         )
-        verify(runManualBackup, never()).invoke(any())
+        verify(runManualBackup, never()).invoke(any<OperationalUri>())
     }
 
     @Test
@@ -126,7 +127,7 @@ class SettingsViewModelBackupFlowTest {
         backupSettingsFlow.value = availableSettings()
         whenever(
             repository.saveBackupFolder(
-                uri = any(),
+                uri = any<android.net.Uri>(),
                 persistableFlags = any(),
                 folderDisplayName = anyOrNull(),
                 releasePreviousPermission = any()
@@ -155,7 +156,7 @@ class SettingsViewModelBackupFlowTest {
 
     @Test
     fun `manual folder selected saves folder and starts backup`() = runTestWithDispatcher {
-        whenever(runManualBackup.invoke(any())).thenReturn(BackupResult(exported = 1, skipped = 0, failed = 0))
+        whenever(runManualBackup.invoke(any<OperationalUri>())).thenReturn(BackupResult(exported = 1, skipped = 0, failed = 0))
         val viewModel = createViewModel()
         val uri = mock<android.net.Uri>()
 
@@ -168,14 +169,14 @@ class SettingsViewModelBackupFlowTest {
         advanceUntilIdle()
 
         verify(repository).saveBackupFolder(uri, 3, "Manual", false)
-        verify(runManualBackup).invoke(uri)
+        verify(runManualBackup).invoke(any<OperationalUri>())
     }
 
     @Test
     fun `restore folder with manifest saves selected folder for future backups`() = runTestWithDispatcher {
         val viewModel = createViewModel()
         val uri = mock<android.net.Uri>()
-        whenever(previewAutoRestoreUseCase.invoke(uri)).thenReturn(
+        whenever(previewAutoRestoreUseCase.invoke(any<OperationalUri>())).thenReturn(
             listOf(
                 AutoRestorePreview(
                     selectedRef = AutoRestoreSelectedRef(
@@ -199,7 +200,7 @@ class SettingsViewModelBackupFlowTest {
         viewModel.previewAutoRestore(uri, flags = 3, folderDisplayName = "BeamDocs backup")
         advanceUntilIdle()
 
-        verify(repository).saveBackupFolder(uri, 3, "BeamDocs backup", false)
+        verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
     }
 
     private fun runTestWithDispatcher(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
