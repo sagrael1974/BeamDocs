@@ -42,9 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.core.content.FileProvider
 import com.rafaelpaula.beamdocs.R
-import com.rafaelpaula.beamdocs.core.file.PdfPrintDocumentAdapter
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -55,7 +53,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingCont
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
-import java.io.File
 
 @Composable
 fun DocumentDetailRoute(
@@ -172,21 +169,17 @@ private fun handlePrint(
     doc: DocumentDetailUiModel,
     viewModel: DocumentDetailViewModel
 ) {
-    val file = File(doc.fileUri)
-    if (!file.exists()) {
-        viewModel.onPrintFailed("file_missing")
+    val domainDoc = doc.toDomainForShare()
+    val adapter = ShareManager(context).buildPrintAdapter(domainDoc, doc.displayName)
+    if (adapter == null) {
+        viewModel.onPrintFailed("file_missing_or_uri_failed")
         return
     }
     try {
-        val contentUri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.provider",
-            file
-        )
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
         printManager.print(
             doc.displayName,
-            PdfPrintDocumentAdapter(context, contentUri, doc.displayName),
+            adapter,
             PrintAttributes.Builder()
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                 .setColorMode(PrintAttributes.COLOR_MODE_COLOR)

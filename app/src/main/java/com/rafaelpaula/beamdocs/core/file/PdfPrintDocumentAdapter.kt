@@ -56,7 +56,7 @@ class PdfPrintDocumentAdapter(
                 callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
             }
         } catch (e: Exception) {
-            callback.onWriteFailed(e.localizedMessage)
+            callback.onWriteFailed(null)
         }
     }
 }

@@ -1,9 +1,11 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.rafaelpaula.beamdocs.core.common.Constants.DOCUMENTS_DIR
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -26,23 +28,13 @@ class ShareManager @Inject constructor(
      */
     fun buildShareIntent(document: DocumentItem): Intent? {
         return try {
-            val file = File(document.fileUri)
-            if (!file.exists()) {
-                privacyLogger.warn(
-                    SafeErrorCode.of("share_file_missing"),
-                    documentMetadata(document)
-                )
-                return null
-            }
-            val contentUri: Uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.provider",
-                file
-            )
+            val contentUri = buildPdfContentUri(document, SafeErrorCode.of("share_file_unavailable"))
+                ?: return null
             Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, contentUri)
                 putExtra(Intent.EXTRA_SUBJECT, document.fileName)
+                clipData = ClipData.newUri(context.contentResolver, PDF_CLIP_LABEL, contentUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         } catch (e: Exception) {
@@ -63,20 +55,8 @@ class ShareManager @Inject constructor(
         val uris: ArrayList<Uri> = ArrayList()
         documents.forEach { document ->
             try {
-                val file = File(document.fileUri)
-                if (!file.exists()) {
-                    privacyLogger.warn(
-                        SafeErrorCode.of("bulk_share_file_missing"),
-                        documentMetadata(document)
-                    )
-                    return@forEach
-                }
-                val contentUri = FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.provider",
-                    file
-                )
-                uris.add(contentUri)
+                buildPdfContentUri(document, SafeErrorCode.of("bulk_share_file_unavailable"))
+                    ?.let(uris::add)
             } catch (e: Exception) {
                 privacyLogger.error(
                     SafeErrorCode.of("bulk_share_intent_failed"),
@@ -88,6 +68,7 @@ class ShareManager @Inject constructor(
         return Intent(Intent.ACTION_SEND_MULTIPLE).apply {
             type = "application/pdf"
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            clipData = buildClipData(uris)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }
@@ -98,15 +79,11 @@ class ShareManager @Inject constructor(
      */
     fun buildViewIntent(document: DocumentItem): Intent? {
         return try {
-            val file = File(document.fileUri)
-            if (!file.exists()) return null
-            val contentUri: Uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.provider",
-                file
-            )
+            val contentUri = buildPdfContentUri(document, SafeErrorCode.of("view_file_unavailable"))
+                ?: return null
             Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(contentUri, "application/pdf")
+                clipData = ClipData.newUri(context.contentResolver, PDF_CLIP_LABEL, contentUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -119,6 +96,52 @@ class ShareManager @Inject constructor(
         }
     }
 
+    fun buildPrintAdapter(document: DocumentItem, jobName: String): PdfPrintDocumentAdapter? {
+        val contentUri = buildPdfContentUri(document, SafeErrorCode.of("print_file_unavailable"))
+            ?: return null
+        return PdfPrintDocumentAdapter(context, contentUri, jobName)
+    }
+
+    private fun buildPdfContentUri(document: DocumentItem, unavailableCode: SafeErrorCode): Uri? {
+        val file = File(document.fileUri)
+        if (!isShareablePdfFile(file)) {
+            privacyLogger.warn(unavailableCode, documentMetadata(document))
+            return null
+        }
+        return FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            file
+        )
+    }
+
+    private fun isShareablePdfFile(file: File): Boolean {
+        if (!file.exists() || !file.isFile || !file.canRead()) return false
+        if (!file.extension.equals("pdf", ignoreCase = true)) return false
+        val filePath = runCatching { file.canonicalFile.toPath() }.getOrNull() ?: return false
+        return allowedDocumentRoots().any { root ->
+            filePath.startsWith(root)
+        }
+    }
+
+    private fun allowedDocumentRoots() = buildList {
+        add(File(context.filesDir, DOCUMENTS_DIR).canonicalFile.toPath())
+        context.getExternalFilesDir(null)?.let { externalFilesDir ->
+            add(File(externalFilesDir, DOCUMENTS_DIR).canonicalFile.toPath())
+        }
+    }
+
+    private fun buildClipData(uris: List<Uri>): ClipData? {
+        val first = uris.firstOrNull() ?: return null
+        return ClipData(PDF_CLIP_LABEL, arrayOf("application/pdf"), ClipData.Item(first)).apply {
+            uris.drop(1).forEach { uri -> addItem(ClipData.Item(uri)) }
+        }
+    }
+
     private fun documentMetadata(document: DocumentItem): PrivacyMetadata =
         PrivacyMetadata.of("documentRef" to DocumentRef.fromId(document.id).asMetadataValue())
+
+    private companion object {
+        const val PDF_CLIP_LABEL = "pdf"
+    }
 }

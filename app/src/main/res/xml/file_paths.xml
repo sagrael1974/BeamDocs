@@ -4,15 +4,8 @@
     <files-path
         name="internal_documents"
         path="Documents/" />
-    <!-- Thumbnails stored in internal app-specific Thumbnails dir -->
-    <files-path
-        name="internal_thumbnails"
-        path="Thumbnails/" />
     <!-- Legacy fallback for test records saved before internal storage became the default. -->
     <external-files-path
         name="pdf_documents"
         path="Documents/" />
-    <external-files-path
-        name="pdf_thumbnails"
-        path="Thumbnails/" />
 </paths>

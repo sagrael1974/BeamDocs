@@ -11,7 +11,6 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import androidx.activity.compose.BackHandler
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,7 +106,6 @@ import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.file.PdfPageRenderer
-import com.rafaelpaula.beamdocs.core.file.PdfPrintDocumentAdapter
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -131,7 +129,6 @@ import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -1340,22 +1337,18 @@ private fun handlePrint(
     doc: DocumentDetailUiModel,
     viewModel: DocumentDetailViewModel
 ) {
-    val file = File(doc.fileUri)
-    if (!file.exists()) {
-        viewModel.onPrintFailed("file_missing")
+    val domainDoc = doc.toDomainForPostScan()
+    val adapter = ShareManager(context).buildPrintAdapter(domainDoc, doc.displayName)
+    if (adapter == null) {
+        viewModel.onPrintFailed("file_missing_or_uri_failed")
         return
     }
 
     try {
-        val contentUri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.provider",
-            file
-        )
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
         printManager.print(
             doc.displayName,
-            PdfPrintDocumentAdapter(context, contentUri, doc.displayName),
+            adapter,
             PrintAttributes.Builder()
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                 .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
