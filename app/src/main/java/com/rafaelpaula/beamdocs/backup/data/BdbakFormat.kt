@@ -15,6 +15,13 @@ import kotlinx.serialization.json.longOrNull
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.SecureRandom
+import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 internal object BdbakFormatLimits {
     const val MAX_ARCHIVE_BYTES: Long = 2_147_483_648L
@@ -39,9 +46,14 @@ internal object BdbakArchiveCodec {
         '1'.code.toByte()
     )
 
-    fun build(header: BdbakHeader, manifest: BdbakManifest): ByteArray {
+    fun build(
+        header: BdbakHeader,
+        manifest: BdbakManifest,
+        encryptedEntries: List<BdbakEncryptedEntryPayload> = emptyList()
+    ): ByteArray {
         validateHeader(header)?.let { error(it.name) }
         validateManifest(manifest)?.let { error(it.name) }
+        validateEncryptedEntries(manifest, encryptedEntries)?.let { error(it.name) }
         val headerBytes = json.encodeToString(JsonObject.serializer(), header.toJsonObject())
             .toByteArray(Charsets.UTF_8)
         val manifestBytes = json.encodeToString(JsonObject.serializer(), manifest.toJsonObject())
@@ -55,6 +67,16 @@ internal object BdbakArchiveCodec {
         output.write(headerBytes)
         output.writeInt(manifestBytes.size)
         output.write(manifestBytes)
+        output.writeInt(encryptedEntries.size)
+        encryptedEntries.forEach { entry ->
+            val refBytes = entry.ref.toByteArray(Charsets.UTF_8)
+            output.writeInt(refBytes.size)
+            output.write(refBytes)
+            output.writeInt(entry.nonce.size)
+            output.write(entry.nonce)
+            output.writeInt(entry.cipherText.size)
+            output.write(entry.cipherText)
+        }
         val archive = output.toByteArray()
         if (archive.size.toLong() > BdbakFormatLimits.MAX_ARCHIVE_BYTES) {
             error(BdbakFormatError.ARCHIVE_TOO_LARGE.name)
@@ -94,15 +116,45 @@ internal object BdbakArchiveCodec {
         }
         val manifestBytes = cursor.readBytesOrNull(manifestSize)
             ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
-        if (!cursor.isAtEnd()) return BdbakParseResult.Invalid(BdbakFormatError.TRAILING_BYTES)
         val manifest = parseManifest(manifestBytes.decodeToString())
             ?: return BdbakParseResult.Invalid(BdbakFormatError.INVALID_MANIFEST)
         validateManifest(manifest)?.let { return BdbakParseResult.Invalid(it) }
+        val encryptedEntryCount = cursor.readIntOrNull()
+            ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
+        if (encryptedEntryCount < 0 || encryptedEntryCount > BdbakFormatLimits.MAX_ENTRY_COUNT) {
+            return BdbakParseResult.Invalid(BdbakFormatError.TOO_MANY_ENTRIES)
+        }
+        val encryptedEntries = mutableListOf<BdbakEncryptedEntryPayload>()
+        repeat(encryptedEntryCount) {
+            val refSize = cursor.readIntOrNull()
+                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
+            if (refSize <= 0 || refSize > BdbakFormatLimits.MAX_REF_LENGTH) {
+                return BdbakParseResult.Invalid(BdbakFormatError.REF_TOO_LONG)
+            }
+            val ref = cursor.readBytesOrNull(refSize)?.decodeToString()
+                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
+            val nonceSize = cursor.readIntOrNull()
+                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
+            if (nonceSize <= 0) return BdbakParseResult.Invalid(BdbakFormatError.INVALID_ENTRY_PAYLOAD)
+            val nonce = cursor.readBytesOrNull(nonceSize)
+                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
+            val cipherTextSize = cursor.readIntOrNull()
+                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
+            if (cipherTextSize <= 0 || cipherTextSize.toLong() > BdbakFormatLimits.MAX_ENTRY_BYTES) {
+                return BdbakParseResult.Invalid(BdbakFormatError.ENTRY_TOO_LARGE)
+            }
+            val cipherText = cursor.readBytesOrNull(cipherTextSize)
+                ?: return BdbakParseResult.Invalid(BdbakFormatError.TRUNCATED)
+            encryptedEntries += BdbakEncryptedEntryPayload(ref, nonce, cipherText)
+        }
+        validateEncryptedEntries(manifest, encryptedEntries)?.let { return BdbakParseResult.Invalid(it) }
+        if (!cursor.isAtEnd()) return BdbakParseResult.Invalid(BdbakFormatError.TRAILING_BYTES)
 
         return BdbakParseResult.Success(
             header = header,
             manifest = manifest,
-            headerAad = headerBytes
+            headerAad = headerBytes,
+            encryptedEntries = encryptedEntries
         )
     }
 
@@ -130,6 +182,33 @@ internal object BdbakArchiveCodec {
             if (entry.kind.isBlank()) return BdbakFormatError.INVALID_MANIFEST
             entry.folderRef?.let { folderRef ->
                 if (folderRef.length > BdbakFormatLimits.MAX_REF_LENGTH) return BdbakFormatError.REF_TOO_LONG
+            }
+        }
+        return null
+    }
+
+    private fun validateEncryptedEntries(
+        manifest: BdbakManifest,
+        encryptedEntries: List<BdbakEncryptedEntryPayload>
+    ): BdbakFormatError? {
+        if (encryptedEntries.size > BdbakFormatLimits.MAX_ENTRY_COUNT) return BdbakFormatError.TOO_MANY_ENTRIES
+        val manifestRefs = manifest.entries.map { it.ref }.toSet()
+        if (encryptedEntries.any { it.ref !in manifestRefs }) return BdbakFormatError.INVALID_ENTRY_PAYLOAD
+        if (encryptedEntries.map { it.ref }.toSet().size != encryptedEntries.size) {
+            return BdbakFormatError.INVALID_ENTRY_PAYLOAD
+        }
+        if (encryptedEntries.map { it.nonce.toList() }.toSet().size != encryptedEntries.size) {
+            return BdbakFormatError.NONCE_REUSE
+        }
+        encryptedEntries.forEach { entry ->
+            if (entry.ref.isBlank() || entry.ref.length > BdbakFormatLimits.MAX_REF_LENGTH) {
+                return BdbakFormatError.REF_TOO_LONG
+            }
+            if (entry.nonce.isEmpty() || entry.cipherText.isEmpty()) {
+                return BdbakFormatError.INVALID_ENTRY_PAYLOAD
+            }
+            if (entry.cipherText.size.toLong() > BdbakFormatLimits.MAX_ENTRY_BYTES) {
+                return BdbakFormatError.ENTRY_TOO_LARGE
             }
         }
         return null
@@ -279,24 +358,75 @@ internal data class BdbakManifestEntry(
     val folderRef: String? = null
 )
 
+internal data class BdbakEncryptedEntryPayload(
+    val ref: String,
+    val nonce: ByteArray,
+    val cipherText: ByteArray
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is BdbakEncryptedEntryPayload) return false
+        return ref == other.ref &&
+            nonce.contentEquals(other.nonce) &&
+            cipherText.contentEquals(other.cipherText)
+    }
+
+    override fun hashCode(): Int {
+        var result = ref.hashCode()
+        result = 31 * result + nonce.contentHashCode()
+        result = 31 * result + cipherText.contentHashCode()
+        return result
+    }
+}
+
+internal data class BdbakPlainEntry(
+    val ref: String,
+    val kind: String,
+    val plainBytes: ByteArray,
+    val createdAt: Long,
+    val folderRef: String? = null
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is BdbakPlainEntry) return false
+        return ref == other.ref &&
+            kind == other.kind &&
+            plainBytes.contentEquals(other.plainBytes) &&
+            createdAt == other.createdAt &&
+            folderRef == other.folderRef
+    }
+
+    override fun hashCode(): Int {
+        var result = ref.hashCode()
+        result = 31 * result + kind.hashCode()
+        result = 31 * result + plainBytes.contentHashCode()
+        result = 31 * result + createdAt.hashCode()
+        result = 31 * result + (folderRef?.hashCode() ?: 0)
+        return result
+    }
+}
+
 internal sealed interface BdbakParseResult {
     data class Success(
         val header: BdbakHeader,
         val manifest: BdbakManifest,
-        val headerAad: ByteArray
+        val headerAad: ByteArray,
+        val encryptedEntries: List<BdbakEncryptedEntryPayload> = emptyList()
     ) : BdbakParseResult {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (other !is Success) return false
             return header == other.header &&
                 manifest == other.manifest &&
-                headerAad.contentEquals(other.headerAad)
+                headerAad.contentEquals(other.headerAad) &&
+                encryptedEntries == other.encryptedEntries
         }
 
         override fun hashCode(): Int {
             var result = header.hashCode()
             result = 31 * result + manifest.hashCode()
             result = 31 * result + headerAad.contentHashCode()
+            result = 31 * result + encryptedEntries.hashCode()
             return result
         }
     }
@@ -316,8 +446,195 @@ internal enum class BdbakFormatError {
     UNSUPPORTED_VERSION,
     TOO_MANY_ENTRIES,
     ENTRY_TOO_LARGE,
-    REF_TOO_LONG
+    REF_TOO_LONG,
+    INVALID_ENTRY_PAYLOAD,
+    NONCE_REUSE,
+    DECRYPTION_FAILED
 }
 
 internal const val BDBAK_FORMAT_VERSION = 1
 internal const val BDBAK_MANIFEST_SCHEMA_VERSION = 1
+
+internal class WipeablePassword private constructor(
+    private val chars: CharArray
+) : AutoCloseable {
+    private var closed: Boolean = false
+
+    fun useCopy(): CharArray {
+        check(!closed) { "password_closed" }
+        return chars.copyOf()
+    }
+
+    fun isWiped(): Boolean = chars.all { it == '\u0000' }
+
+    override fun close() {
+        chars.fill('\u0000')
+        closed = true
+    }
+
+    companion object {
+        fun from(chars: CharArray): WipeablePassword =
+            WipeablePassword(chars.copyOf())
+    }
+}
+
+internal class BdbakEncryptedBackupCreator(
+    private val random: SecureRandom = SecureRandom()
+) {
+    private val usedNonces = mutableSetOf<List<Byte>>()
+
+    fun create(
+        password: WipeablePassword,
+        appVersion: String,
+        createdAt: Long,
+        entries: List<BdbakPlainEntry>,
+        kdfParams: BdbakKdfParams = defaultKdfParams()
+    ): ByteArray {
+        val salt = randomBytes(kdfParams.saltBytes)
+        val archiveNonce = randomBytes(NONCE_BYTES)
+        val header = BdbakHeader(
+            kdfAlgorithm = KDF_ALGORITHM,
+            kdfParams = kdfParams,
+            saltBase64 = Base64.getEncoder().encodeToString(salt),
+            archiveNonceBase64 = Base64.getEncoder().encodeToString(archiveNonce)
+        )
+        val manifest = BdbakManifest(
+            appVersion = appVersion,
+            createdAt = createdAt,
+            entries = entries.map { entry ->
+                BdbakManifestEntry(
+                    ref = entry.ref,
+                    kind = entry.kind,
+                    byteSize = entry.plainBytes.size.toLong(),
+                    createdAt = entry.createdAt,
+                    folderRef = entry.folderRef
+                )
+            }
+        )
+        val keyBytes = deriveKeyBytes(password, salt, kdfParams)
+        return try {
+            val headerAad = (BdbakArchiveCodec.parse(BdbakArchiveCodec.build(header, manifest)) as BdbakParseResult.Success)
+                .headerAad
+            val encryptedEntries = entries.map { entry ->
+                val nonce = uniqueNonce()
+                BdbakEncryptedEntryPayload(
+                    ref = entry.ref,
+                    nonce = nonce,
+                    cipherText = encryptEntry(
+                        keyBytes = keyBytes,
+                        nonce = nonce,
+                        aad = headerAad,
+                        plainBytes = entry.plainBytes
+                    )
+                )
+            }
+            BdbakArchiveCodec.build(header, manifest, encryptedEntries)
+        } finally {
+            keyBytes.fill(0)
+        }
+    }
+
+    fun decryptEntry(
+        password: WipeablePassword,
+        parsed: BdbakParseResult.Success,
+        ref: String
+    ): BdbakEntryDecryptResult {
+        val entry = parsed.encryptedEntries.firstOrNull { it.ref == ref }
+            ?: return BdbakEntryDecryptResult.Invalid(BdbakFormatError.INVALID_ENTRY_PAYLOAD)
+        val salt = runCatching { Base64.getDecoder().decode(parsed.header.saltBase64) }
+            .getOrElse { return BdbakEntryDecryptResult.Invalid(BdbakFormatError.INVALID_HEADER) }
+        val keyBytes = deriveKeyBytes(password, salt, parsed.header.kdfParams)
+        return try {
+            BdbakEntryDecryptResult.Success(
+                decryptEntry(
+                    keyBytes = keyBytes,
+                    nonce = entry.nonce,
+                    aad = parsed.headerAad,
+                    cipherText = entry.cipherText
+                )
+            )
+        } catch (_: Exception) {
+            BdbakEntryDecryptResult.Invalid(BdbakFormatError.DECRYPTION_FAILED)
+        } finally {
+            keyBytes.fill(0)
+        }
+    }
+
+    private fun deriveKeyBytes(
+        password: WipeablePassword,
+        salt: ByteArray,
+        kdfParams: BdbakKdfParams
+    ): ByteArray {
+        val passwordCopy = password.useCopy()
+        return try {
+            val spec = PBEKeySpec(passwordCopy, salt, kdfParams.iterations, KEY_BITS)
+            SecretKeyFactory.getInstance(KDF_JCA_ALGORITHM)
+                .generateSecret(spec)
+                .encoded
+        } finally {
+            passwordCopy.fill('\u0000')
+        }
+    }
+
+    private fun encryptEntry(
+        keyBytes: ByteArray,
+        nonce: ByteArray,
+        aad: ByteArray,
+        plainBytes: ByteArray
+    ): ByteArray =
+        Cipher.getInstance(AES_GCM).apply {
+            init(Cipher.ENCRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BITS, nonce))
+            updateAAD(aad)
+        }.doFinal(plainBytes)
+
+    private fun decryptEntry(
+        keyBytes: ByteArray,
+        nonce: ByteArray,
+        aad: ByteArray,
+        cipherText: ByteArray
+    ): ByteArray =
+        Cipher.getInstance(AES_GCM).apply {
+            init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BITS, nonce))
+            updateAAD(aad)
+        }.doFinal(cipherText)
+
+    private fun uniqueNonce(): ByteArray {
+        while (true) {
+            val nonce = randomBytes(NONCE_BYTES)
+            if (usedNonces.add(nonce.toList())) return nonce
+        }
+    }
+
+    private fun randomBytes(size: Int): ByteArray =
+        ByteArray(size).also(random::nextBytes)
+
+    companion object {
+        const val KDF_ALGORITHM = "PBKDF2_HMAC_SHA256"
+        private const val KDF_JCA_ALGORITHM = "PBKDF2WithHmacSHA256"
+        private const val AES_GCM = "AES/GCM/NoPadding"
+        private const val KEY_BITS = 256
+        private const val TAG_BITS = 128
+        private const val NONCE_BYTES = 12
+
+        fun defaultKdfParams(): BdbakKdfParams =
+            BdbakKdfParams(
+                version = 1,
+                iterations = 210_000,
+                saltBytes = 16
+            )
+    }
+}
+
+internal sealed interface BdbakEntryDecryptResult {
+    data class Success(val plainBytes: ByteArray) : BdbakEntryDecryptResult {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is Success) return false
+            return plainBytes.contentEquals(other.plainBytes)
+        }
+
+        override fun hashCode(): Int = plainBytes.contentHashCode()
+    }
+
+    data class Invalid(val error: BdbakFormatError) : BdbakEntryDecryptResult
+}

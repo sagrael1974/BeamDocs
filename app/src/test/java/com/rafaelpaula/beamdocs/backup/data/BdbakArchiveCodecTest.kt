@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.backup.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -112,6 +113,126 @@ class BdbakArchiveCodecTest {
         assertEquals(BdbakFormatError.REF_TOO_LONG.name, error?.message)
     }
 
+    @Test
+    fun encryptedCreator_encryptsEntriesWithUniqueNoncesAndNoPlainPayloadLeak() {
+        val password = WipeablePassword.from("correct horse battery staple".toCharArray())
+        val archive = BdbakEncryptedBackupCreator().create(
+            password = password,
+            appVersion = "1.0.0",
+            createdAt = 1000L,
+            entries = listOf(
+                plainEntry("doc_7_pdf", "private pdf bytes".toByteArray()),
+                plainEntry("doc_8_pdf", "second private pdf bytes".toByteArray())
+            ),
+            kdfParams = fastKdfParams()
+        )
+
+        val parsed = BdbakArchiveCodec.parse(archive) as BdbakParseResult.Success
+
+        assertEquals(2, parsed.encryptedEntries.size)
+        assertNotEquals(
+            parsed.encryptedEntries[0].nonce.toList(),
+            parsed.encryptedEntries[1].nonce.toList()
+        )
+        assertFalse(archive.decodeToString().contains("private pdf bytes"))
+        val decrypted = BdbakEncryptedBackupCreator().decryptEntry(
+            password = WipeablePassword.from("correct horse battery staple".toCharArray()),
+            parsed = parsed,
+            ref = "doc_7_pdf"
+        )
+        assertEquals(
+            BdbakEntryDecryptResult.Success("private pdf bytes".toByteArray()),
+            decrypted
+        )
+    }
+
+    @Test
+    fun encryptedCreator_rejectsWrongPassword() {
+        val archive = BdbakEncryptedBackupCreator().create(
+            password = WipeablePassword.from("right-password".toCharArray()),
+            appVersion = "1.0.0",
+            createdAt = 1000L,
+            entries = listOf(plainEntry("doc_7_pdf", "private pdf bytes".toByteArray())),
+            kdfParams = fastKdfParams()
+        )
+        val parsed = BdbakArchiveCodec.parse(archive) as BdbakParseResult.Success
+
+        val decrypted = BdbakEncryptedBackupCreator().decryptEntry(
+            password = WipeablePassword.from("wrong-password".toCharArray()),
+            parsed = parsed,
+            ref = "doc_7_pdf"
+        )
+
+        assertEquals(
+            BdbakEntryDecryptResult.Invalid(BdbakFormatError.DECRYPTION_FAILED),
+            decrypted
+        )
+    }
+
+    @Test
+    fun encryptedCreator_detectsTamperedCiphertext() {
+        val archive = BdbakEncryptedBackupCreator().create(
+            password = WipeablePassword.from("right-password".toCharArray()),
+            appVersion = "1.0.0",
+            createdAt = 1000L,
+            entries = listOf(plainEntry("doc_7_pdf", "private pdf bytes".toByteArray())),
+            kdfParams = fastKdfParams()
+        )
+        val parsed = BdbakArchiveCodec.parse(archive) as BdbakParseResult.Success
+        val tamperedEntry = parsed.encryptedEntries.single().let { entry ->
+            entry.copy(cipherText = entry.cipherText.copyOf().also { it[it.lastIndex] = (it.last() + 1).toByte() })
+        }
+        val tamperedParsed = parsed.copy(encryptedEntries = listOf(tamperedEntry))
+
+        val decrypted = BdbakEncryptedBackupCreator().decryptEntry(
+            password = WipeablePassword.from("right-password".toCharArray()),
+            parsed = tamperedParsed,
+            ref = "doc_7_pdf"
+        )
+
+        assertEquals(
+            BdbakEntryDecryptResult.Invalid(BdbakFormatError.DECRYPTION_FAILED),
+            decrypted
+        )
+    }
+
+    @Test
+    fun build_rejectsNonceReuseAcrossEncryptedEntries() {
+        val reusedNonce = ByteArray(12) { 7 }
+        val manifest = manifest(
+            listOf(
+                BdbakManifestEntry("doc_7_pdf", "document_pdf", byteSize = 1L, createdAt = 100L),
+                BdbakManifestEntry("doc_8_pdf", "document_pdf", byteSize = 1L, createdAt = 100L)
+            )
+        )
+
+        val error = runCatching {
+            BdbakArchiveCodec.build(
+                header = header(),
+                manifest = manifest,
+                encryptedEntries = listOf(
+                    BdbakEncryptedEntryPayload("doc_7_pdf", reusedNonce, byteArrayOf(1)),
+                    BdbakEncryptedEntryPayload("doc_8_pdf", reusedNonce, byteArrayOf(2))
+                )
+            )
+        }.exceptionOrNull()
+
+        assertEquals(BdbakFormatError.NONCE_REUSE.name, error?.message)
+    }
+
+    @Test
+    fun wipeablePassword_closesAndWipesInternalCopy() {
+        val original = "secret".toCharArray()
+        val password = WipeablePassword.from(original)
+        original.fill('x')
+
+        assertEquals("secret", password.useCopy().concatToString())
+
+        password.close()
+
+        assertTrue(password.isWiped())
+    }
+
     private fun header(): BdbakHeader =
         BdbakHeader(
             kdfAlgorithm = "PBKDF2_HMAC_SHA256",
@@ -130,6 +251,17 @@ class BdbakArchiveCodecTest {
             createdAt = 1000L,
             entries = entries
         )
+
+    private fun plainEntry(ref: String, bytes: ByteArray): BdbakPlainEntry =
+        BdbakPlainEntry(
+            ref = ref,
+            kind = "document_pdf",
+            plainBytes = bytes,
+            createdAt = 1000L
+        )
+
+    private fun fastKdfParams(): BdbakKdfParams =
+        BdbakKdfParams(version = 1, iterations = 1_000, saltBytes = 16)
 
     private fun headerJsonLength(archive: ByteArray): Int =
         java.nio.ByteBuffer.wrap(archive, BDBAK_MAGIC_SIZE, Int.SIZE_BYTES)
