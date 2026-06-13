@@ -106,6 +106,7 @@ import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.file.PdfPageRenderer
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStoreFactory
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -406,6 +407,8 @@ private fun PostScanReviewContent(
     var showFullPreview by remember { mutableStateOf(false) }
     var previewBitmap by remember(document.id) { mutableStateOf<Bitmap?>(null) }
     var isPreviewLoading by remember(document.id) { mutableStateOf(false) }
+    val context = LocalContext.current
+    val documentStore = remember(context) { SecureDocumentStoreFactory.create(context) }
 
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
@@ -449,7 +452,10 @@ private fun PostScanReviewContent(
     LaunchedEffect(showFullPreview, document.fileUri) {
         if (!showFullPreview || previewBitmap != null || isPreviewLoading) return@LaunchedEffect
         isPreviewLoading = true
-        previewBitmap = PdfPageRenderer.renderFirstPage(document.fileUri)
+        previewBitmap = PdfPageRenderer.renderFirstPage(
+            pdfPath = document.fileUri,
+            documentStore = documentStore
+        )
         isPreviewLoading = false
     }
 

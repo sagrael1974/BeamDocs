@@ -313,7 +313,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         if (!thumbnailPath.isNullOrBlank() && File(thumbnailPath).exists()) {
             return entity
         }
-        if (!File(entity.fileUri).exists()) {
+        if (!documentStore.exists(entity.fileUri)) {
             return entity
         }
 
@@ -335,7 +335,7 @@ class DocumentsRepositoryImpl @Inject constructor(
 
         var repairCount = 0
         entities.forEach { entity ->
-            if (entity.thumbnailUri in duplicateThumbnailUris && File(entity.fileUri).exists()) {
+            if (entity.thumbnailUri in duplicateThumbnailUris && documentStore.exists(entity.fileUri)) {
                 val refreshedThumbnail = documentStore.generateThumbnail(entity.fileUri)
                     ?: return@forEach
                 dao.update(entity.copy(thumbnailUri = refreshedThumbnail))

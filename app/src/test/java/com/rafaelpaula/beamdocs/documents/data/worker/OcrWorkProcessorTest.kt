@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
@@ -29,6 +31,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 class OcrWorkProcessorTest {
 
@@ -379,7 +382,7 @@ class OcrWorkProcessorTest {
         repository: FakeDocumentsRepository,
         extractor: FakeOcrTextExtractor,
         analyzer: FakeAnalyzer = FakeAnalyzer()
-    ) = OcrWorkProcessor(repository, extractor, analyzer, TextCleaner(), repository.flowObserver)
+    ) = OcrWorkProcessor(repository, extractor, FakeSecureDocumentStore, analyzer, TextCleaner(), repository.flowObserver)
 
     private fun analysisResult(
         type: DocumentType = DocumentType.INVOICE,
@@ -418,11 +421,44 @@ class OcrWorkProcessorTest {
             )
         )
     ) : OcrTextExtractor {
+        var receivedPdfPath: String? = null
+            private set
+
         override suspend fun extract(pdfPath: String, observer: OcrExtractionObserver): OcrExtractionResult? {
+            receivedPdfPath = pdfPath
             error?.let { throw it }
             extractionEvents.forEach(observer::record)
             return result
         }
+    }
+
+    private object FakeSecureDocumentStore : SecureDocumentStore {
+        override fun savePdf(sourceUri: com.rafaelpaula.beamdocs.core.privacy.OperationalUri, fileName: String): String? =
+            unsupported()
+
+        override fun securePdf(plainPdfPath: String): String? = plainPdfPath
+
+        override fun materializePdf(pdfPath: String): File? = File(pdfPath)
+
+        override fun isSecurePath(path: String): Boolean = false
+
+        override fun exists(path: String): Boolean = true
+
+        override fun validatePdf(pdfPath: String): PdfValidationResult =
+            unsupported()
+
+        override fun generateThumbnail(pdfPath: String): String? =
+            unsupported()
+
+        override fun renamePdf(currentPath: String, newName: String): String? =
+            unsupported()
+
+        override fun createDocumentFile(fileName: String): File =
+            unsupported()
+
+        override fun deleteArtifact(path: String) = Unit
+
+        private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
     }
 
     private class FakeAnalyzer(

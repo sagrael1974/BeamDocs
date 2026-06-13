@@ -10,10 +10,14 @@ import timber.log.Timber
 import java.io.File
 
 object PdfPageRenderer {
-    suspend fun renderFirstPage(pdfPath: String, targetWidth: Int = 1200): Bitmap? =
+    suspend fun renderFirstPage(
+        pdfPath: String,
+        targetWidth: Int = 1200,
+        documentStore: SecureDocumentStore? = null
+    ): Bitmap? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val pdfFile = File(pdfPath)
+                val pdfFile = documentStore?.materializePdf(pdfPath) ?: File(pdfPath)
                 val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
                 pfd.use {
                     PdfRenderer(it).use { renderer ->

@@ -62,10 +62,17 @@ class RunAutoRestoreUseCase @Inject constructor(
                 }
 
                 val thumbnail = documentStore.generateThumbnail(savedPath)
+                val securePath = documentStore.securePdf(savedPath)
+                if (securePath == null) {
+                    documentStore.deleteArtifact(savedPath)
+                    thumbnail?.let(documentStore::deleteArtifact)
+                    failed += 1
+                    return@forEach
+                }
                 val documentId = runCatching {
                     documentsRepository.saveDocument(
-                        fileName = File(savedPath).name,
-                        fileUri = savedPath,
+                        fileName = document.backupFileName,
+                        fileUri = securePath,
                         thumbnailUri = thumbnail,
                         pageCount = validation.pageCount,
                         requiresSignature = false,
@@ -73,7 +80,7 @@ class RunAutoRestoreUseCase @Inject constructor(
                         isPending = false
                     )
                 }.getOrElse {
-                    documentStore.deleteArtifact(savedPath)
+                    documentStore.deleteArtifact(securePath)
                     thumbnail?.let(documentStore::deleteArtifact)
                     failed += 1
                     return@forEach

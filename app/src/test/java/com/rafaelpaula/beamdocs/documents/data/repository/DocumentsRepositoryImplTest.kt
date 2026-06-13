@@ -33,6 +33,9 @@ class DocumentsRepositoryImplTest {
         artifactDao = mock()
         documentStore = mock()
         autoBackupScheduler = mock()
+        whenever(documentStore.exists(any())).thenAnswer { invocation ->
+            File(invocation.arguments[0] as String).exists()
+        }
         repository = DocumentsRepositoryImpl(dao, artifactDao, documentStore, autoBackupScheduler)
     }
 

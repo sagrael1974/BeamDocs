@@ -4,6 +4,9 @@
     <files-path
         name="internal_documents"
         path="Documents/" />
+    <cache-path
+        name="secure_document_read"
+        path="SecureDocumentRead/" />
     <!-- Legacy fallback for test records saved before internal storage became the default. -->
     <external-files-path
         name="pdf_documents"

@@ -19,6 +19,7 @@ import javax.inject.Singleton
 @Singleton
 class ShareManager @Inject constructor(
     private val context: Context,
+    private val documentStore: SecureDocumentStore = SecureDocumentStoreFactory.create(context),
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) {
 
@@ -103,7 +104,10 @@ class ShareManager @Inject constructor(
     }
 
     private fun buildPdfContentUri(document: DocumentItem, unavailableCode: SafeErrorCode): Uri? {
-        val file = File(document.fileUri)
+        val file = documentStore.materializePdf(document.fileUri)
+            ?: return null.also {
+                privacyLogger.warn(unavailableCode, documentMetadata(document))
+            }
         if (!isShareablePdfFile(file)) {
             privacyLogger.warn(unavailableCode, documentMetadata(document))
             return null
@@ -126,6 +130,7 @@ class ShareManager @Inject constructor(
 
     private fun allowedDocumentRoots() = buildList {
         add(File(context.filesDir, DOCUMENTS_DIR).canonicalFile.toPath())
+        add(File(context.cacheDir, SECURE_DOCUMENT_READ_DIR).canonicalFile.toPath())
         context.getExternalFilesDir(null)?.let { externalFilesDir ->
             add(File(externalFilesDir, DOCUMENTS_DIR).canonicalFile.toPath())
         }
@@ -143,5 +148,6 @@ class ShareManager @Inject constructor(
 
     private companion object {
         const val PDF_CLIP_LABEL = "pdf"
+        const val SECURE_DOCUMENT_READ_DIR = "SecureDocumentRead"
     }
 }

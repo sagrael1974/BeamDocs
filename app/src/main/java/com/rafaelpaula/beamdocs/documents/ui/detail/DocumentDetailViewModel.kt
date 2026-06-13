@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTitlePatternPolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentDueDateCandidateDetector
@@ -37,7 +38,6 @@ import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
-import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.util.UUID
@@ -56,6 +56,7 @@ class DocumentDetailViewModel @Inject constructor(
     purchaseManager: PurchaseManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
+    private val documentStore: SecureDocumentStore,
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 ) : ViewModel() {
 
@@ -119,7 +120,7 @@ class DocumentDetailViewModel @Inject constructor(
                 } else {
                     null
                 }
-                _uiState.value = if (File(doc.fileUri).exists()) {
+                _uiState.value = if (documentStore.exists(doc.fileUri)) {
                     DocumentDetailUiState.Success(
                         doc.toDetailUiModel(
                             preferredFolderName = preferredFolderName,

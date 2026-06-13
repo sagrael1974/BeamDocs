@@ -153,16 +153,24 @@ class SignDocumentViewModel @Inject constructor(
                 }
             }
             val thumbnail = documentStore.generateThumbnail(result.filePath)
+            val securePath = documentStore.securePdf(result.filePath)
+            if (securePath == null) {
+                documentStore.deleteArtifact(result.filePath)
+                thumbnail?.let(documentStore::deleteArtifact)
+                _uiState.value = _uiState.value.copy(isSaving = false)
+                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
+                return@launch
+            }
             val newId = try {
                 documentsRepository.saveSignedCopy(
                     sourceDocumentId = document.id,
                     fileName = result.fileName,
-                    fileUri = result.filePath,
+                    fileUri = securePath,
                     thumbnailUri = thumbnail,
                     pageCount = result.pageCount
                 )
             } catch (e: Exception) {
-                documentStore.deleteArtifact(result.filePath)
+                documentStore.deleteArtifact(securePath)
                 thumbnail?.let(documentStore::deleteArtifact)
                 _uiState.value = _uiState.value.copy(isSaving = false)
                 _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))

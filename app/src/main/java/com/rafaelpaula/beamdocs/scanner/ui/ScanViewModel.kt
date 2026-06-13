@@ -229,11 +229,26 @@ class ScanViewModel @Inject constructor(
             Timber.d("ScanViewModel: ML Kit page count $pageCount corrected to $resolvedPageCount after PDF validation")
         }
         val thumbnailPath = documentStore.generateThumbnail(effectivePath)
+        val securePath = documentStore.securePdf(effectivePath)
+        if (securePath == null) {
+            documentStore.deleteArtifact(effectivePath)
+            if (effectivePath != savedPath) {
+                documentStore.deleteArtifact(savedPath)
+            }
+            thumbnailPath?.let(documentStore::deleteArtifact)
+            analytics.trackPdfSaveFailed(currentFlowId, "secure_store_failed")
+            resetScanInFlight()
+            _uiState.value = ScanUiState.Error(ScanError.SaveFailed)
+            return
+        }
+        if (effectivePath != savedPath) {
+            documentStore.deleteArtifact(savedPath)
+        }
 
         val docId = try {
             repository.saveDocument(
                 fileName = fileName,
-                fileUri = effectivePath,
+                fileUri = securePath,
                 thumbnailUri = thumbnailPath,
                 pageCount = resolvedPageCount,
                 requiresSignature = requiresSignature,
@@ -243,7 +258,7 @@ class ScanViewModel @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Failed to save document to database")
             errorTracker.logNonFatal(e, "db_save_failed")
-            documentStore.deleteArtifact(effectivePath)
+            documentStore.deleteArtifact(securePath)
             thumbnailPath?.let(documentStore::deleteArtifact)
             resetScanInFlight()
             _uiState.value = ScanUiState.Error(ScanError.SaveFailed)

@@ -15,9 +15,10 @@ class FileProviderHardeningConfigTest {
 
         assertTrue(paths.contains("""name="internal_documents""""))
         assertTrue(paths.contains("""path="Documents/""""))
+        assertTrue(paths.contains("""name="secure_document_read""""))
+        assertTrue(paths.contains("""path="SecureDocumentRead/""""))
         assertTrue(paths.contains("""name="pdf_documents""""))
         assertFalse(paths.contains("Thumbnails/"))
-        assertFalse(paths.contains("cache-path"))
         assertFalse(paths.contains("external-path"))
         assertFalse(paths.contains("""path=".""""))
     }

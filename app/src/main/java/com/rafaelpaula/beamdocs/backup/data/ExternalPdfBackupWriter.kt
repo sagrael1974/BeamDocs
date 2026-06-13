@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.RedactedUri
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -16,7 +17,8 @@ import javax.inject.Singleton
 
 @Singleton
 class ExternalPdfBackupWriter @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val documentStore: SecureDocumentStore
 ) {
     private val autoManifestReader = AutoBackupManifestReader(context.contentResolver)
     private val autoManifestWriter = AutoBackupManifestWriter(context.contentResolver)
@@ -144,7 +146,8 @@ class ExternalPdfBackupWriter @Inject constructor(
         document: com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem,
         folderName: String?
     ): SingleDocumentWriteOutcome {
-        val source = File(document.fileUri)
+        val source = documentStore.materializePdf(document.fileUri)
+            ?: return SingleDocumentWriteOutcome.Skipped
         if (!source.exists() || !source.isFile || !source.canRead()) {
             return SingleDocumentWriteOutcome.Skipped
         }

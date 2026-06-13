@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -24,9 +25,10 @@ class ShareManagerTest {
         context = mock {
             on { packageName }.thenReturn("com.rafaelpaula.beamdocs")
             on { filesDir }.thenReturn(this@ShareManagerTest.filesDir)
+            on { cacheDir }.thenReturn(File(this@ShareManagerTest.filesDir.parentFile, "cache").also { it.mkdirs() })
         }
         whenever(context.getExternalFilesDir(null)).thenReturn(externalFilesDir)
-        shareManager = ShareManager(context)
+        shareManager = ShareManager(context, PlaintextTestDocumentStore)
     }
 
     @Test
@@ -67,4 +69,18 @@ class ShareManagerTest {
             createdAt = 0L,
             pageCount = 1
         )
+
+    private object PlaintextTestDocumentStore : SecureDocumentStore {
+        override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
+        override fun securePdf(plainPdfPath: String): String? = plainPdfPath
+        override fun materializePdf(pdfPath: String): File? = File(pdfPath)
+        override fun isSecurePath(path: String): Boolean = false
+        override fun exists(path: String): Boolean = File(path).exists()
+        override fun validatePdf(pdfPath: String): PdfValidationResult =
+            PdfValidationResult.Valid(pageCount = 1, sizeBytes = File(pdfPath).length())
+        override fun generateThumbnail(pdfPath: String): String? = null
+        override fun renamePdf(currentPath: String, newName: String): String? = currentPath
+        override fun createDocumentFile(fileName: String): File = File(fileName)
+        override fun deleteArtifact(path: String) = Unit
+    }
 }

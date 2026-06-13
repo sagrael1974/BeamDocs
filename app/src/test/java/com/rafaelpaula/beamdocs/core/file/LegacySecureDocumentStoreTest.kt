@@ -3,6 +3,8 @@ package com.rafaelpaula.beamdocs.core.file
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -35,5 +37,25 @@ class LegacySecureDocumentStoreTest {
         store.deleteArtifact("/private/scan.pdf")
 
         verify(pdfFileManager).deleteFile("/private/scan.pdf")
+    }
+
+    @Test
+    fun `plaintext compatibility exposes readable existing files`() {
+        val file = kotlin.io.path.createTempFile(suffix = ".pdf").toFile()
+        try {
+            assertEquals(file.absolutePath, store.securePdf(file.absolutePath))
+            assertEquals(file.absolutePath, store.materializePdf(file.absolutePath)?.absolutePath)
+            assertFalse(store.isSecurePath(file.absolutePath))
+            assertEquals(true, store.exists(file.absolutePath))
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun `plaintext compatibility rejects missing files`() {
+        assertNull(store.securePdf("missing.pdf"))
+        assertNull(store.materializePdf("missing.pdf"))
+        assertFalse(store.exists("missing.pdf"))
     }
 }

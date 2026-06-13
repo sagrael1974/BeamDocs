@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutBuilder
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutContract
@@ -22,6 +23,7 @@ import timber.log.Timber
 class OcrWorkProcessor @Inject constructor(
     private val repository: DocumentsRepository,
     private val ocrTextExtractor: OcrTextExtractor,
+    private val documentStore: SecureDocumentStore,
     private val analyzer: DocumentIntelligenceAnalyzer,
     private val textCleaner: TextCleaner,
     private val flowObserver: OcrFlowObserver,
@@ -48,8 +50,14 @@ class OcrWorkProcessor @Inject constructor(
             flowObserver.record(documentId, OcrFlowEvent.STATUS_PROCESSING_WRITTEN)
 
             flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_STARTED)
+            val readablePdf = documentStore.materializePdf(document.fileUri)
+            if (readablePdf == null) {
+                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+                flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_FAILED)
+                return OcrWorkOutcome.SUCCESS
+            }
             val extraction = ocrTextExtractor.extract(
-                pdfPath = document.fileUri,
+                pdfPath = readablePdf.absolutePath,
                 observer = OcrFlowExtractionObserver(documentId, flowObserver)
             )
             val text = extraction?.text

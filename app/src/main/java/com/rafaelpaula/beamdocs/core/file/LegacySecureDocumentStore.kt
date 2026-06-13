@@ -12,6 +12,17 @@ class LegacySecureDocumentStore @Inject constructor(
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? =
         pdfFileManager.savePdf(sourceUri.unwrapForOperation(), fileName)
 
+    override fun securePdf(plainPdfPath: String): String? =
+        plainPdfPath.takeIf { File(it).exists() }
+
+    override fun materializePdf(pdfPath: String): File? =
+        File(pdfPath).takeIf { it.exists() && it.isFile && it.canRead() }
+
+    override fun isSecurePath(path: String): Boolean = false
+
+    override fun exists(path: String): Boolean =
+        File(path).exists()
+
     override fun validatePdf(pdfPath: String): PdfValidationResult =
         pdfFileManager.validatePdfFile(pdfPath)
 

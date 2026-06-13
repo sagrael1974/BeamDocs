@@ -92,6 +92,9 @@ class ScanViewModelTest {
         activity = mock()
         launcher = mock()
         whenever(featureManager.getScanPageLimitPerSession(any(), any())).thenReturn(1)
+        whenever(documentStore.securePdf(any())).thenAnswer { invocation ->
+            invocation.arguments[0] as String
+        }
         runBlocking {
             whenever(pdfScanEnhancer.enhanceScannedPdf(any())).thenReturn(
                 ScanCleanupResult.Skipped(ScanCleanupReason.BitmapTooLarge)

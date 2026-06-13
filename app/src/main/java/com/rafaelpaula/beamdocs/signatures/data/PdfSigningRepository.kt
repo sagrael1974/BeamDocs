@@ -39,7 +39,7 @@ class PdfSigningRepository @Inject constructor(
     suspend fun renderFirstPage(pdfPath: String, targetWidth: Int = PdfProcessingPolicy.SIGNING_PREVIEW_MAX_WIDTH): Bitmap? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val pdfFile = File(pdfPath)
+                val pdfFile = documentStore.materializePdf(pdfPath) ?: return@withContext null
                 if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withContext null
                 val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
                 pfd.use {
@@ -105,12 +105,13 @@ class PdfSigningRepository @Inject constructor(
         placement: SignaturePlacement
     ): SignedPdfOutcome = withContext(Dispatchers.IO) {
         runCatching {
-            val original = File(document.fileUri)
+            val original = documentStore.materializePdf(document.fileUri)
+                ?: return@withContext SignedPdfOutcome.UnreadablePdf
             if (!original.exists()) return@withContext SignedPdfOutcome.UnreadablePdf
             if (!PdfProcessingPolicy.isWithinFileSizeLimit(original.length())) {
                 return@withContext SignedPdfOutcome.TooLarge
             }
-            val outputFile = documentStore.createDocumentFile("${original.nameWithoutExtension} - signed.pdf")
+            val outputFile = documentStore.createDocumentFile("${document.fileName.removeSuffix(".pdf")} - signed.pdf")
             var actualPageCount = document.pageCount
 
             val pfd = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY)

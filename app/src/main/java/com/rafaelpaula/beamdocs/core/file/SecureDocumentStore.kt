@@ -6,6 +6,14 @@ import java.io.File
 interface SecureDocumentStore {
     fun savePdf(sourceUri: OperationalUri, fileName: String): String?
 
+    fun securePdf(plainPdfPath: String): String?
+
+    fun materializePdf(pdfPath: String): File?
+
+    fun isSecurePath(path: String): Boolean
+
+    fun exists(path: String): Boolean
+
     fun validatePdf(pdfPath: String): PdfValidationResult
 
     fun generateThumbnail(pdfPath: String): String?
