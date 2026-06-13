@@ -1,0 +1,314 @@
+package com.rafaelpaula.beamdocs.backup.domain
+
+import com.rafaelpaula.beamdocs.backup.data.BdbakHeader
+import com.rafaelpaula.beamdocs.backup.data.BdbakKdfParams
+import com.rafaelpaula.beamdocs.backup.data.BdbakManifest
+import com.rafaelpaula.beamdocs.backup.data.BdbakManifestEntry
+import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
+import com.rafaelpaula.beamdocs.backup.data.BdbakStagedRestoreEntry
+import com.rafaelpaula.beamdocs.core.file.PdfValidationError
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class CommitBdbakRestoreUseCaseTest {
+    private val tempDir = Files.createTempDirectory("beamdocs-bdbak-restore").toFile()
+
+    @After
+    fun tearDown() {
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun invoke_commitsStagedEntriesAsNewRestoreDocumentsAndQueuesOcr() = runTest {
+        val repository = FakeDocumentsRepository(
+            existingDocuments = listOf(existingDocument("Restored doc_7_pdf.pdf"))
+        )
+        val store = FakeSecureDocumentStore(tempDir)
+        val scheduler = FakeOcrScheduler()
+        val staged = stagedRestore(
+            stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)),
+            stagedEntry("doc_8_pdf", byteArrayOf(4, 5, 6))
+        )
+
+        val result = CommitBdbakRestoreUseCase(repository, store, scheduler)(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 2, failed = 0), result)
+        assertEquals(
+            listOf(
+                SavedDocument(
+                    fileName = "Restored doc_7_pdf (1).pdf",
+                    fileUri = "secure/Restored doc_7_pdf (1).bdpdf",
+                    thumbnailUri = "thumb/Restored doc_7_pdf (1).jpg",
+                    pageCount = 1,
+                    sourceType = SOURCE_TYPE_RESTORE,
+                    isPending = false
+                ),
+                SavedDocument(
+                    fileName = "Restored doc_8_pdf.pdf",
+                    fileUri = "secure/Restored doc_8_pdf.bdpdf",
+                    thumbnailUri = "thumb/Restored doc_8_pdf.jpg",
+                    pageCount = 1,
+                    sourceType = SOURCE_TYPE_RESTORE,
+                    isPending = false
+                )
+            ),
+            repository.savedDocuments
+        )
+        assertEquals(listOf(100L, 101L), scheduler.enqueuedIds)
+        assertTrue(staged.entries.all { entry -> entry.plainBytes.all { it == 0.toByte() } })
+    }
+
+    @Test
+    fun invoke_skipsInvalidPdfWithoutSavingOrQueueingOcr() = runTest {
+        val repository = FakeDocumentsRepository()
+        val store = FakeSecureDocumentStore(tempDir).apply {
+            invalidFileNames += "Restored doc_7_pdf.pdf"
+        }
+        val scheduler = FakeOcrScheduler()
+        val staged = stagedRestore(stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)))
+
+        val result = CommitBdbakRestoreUseCase(repository, store, scheduler)(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 1), result)
+        assertEquals(emptyList<SavedDocument>(), repository.savedDocuments)
+        assertEquals(emptyList<Long>(), scheduler.enqueuedIds)
+        assertEquals(listOf("Restored doc_7_pdf.pdf"), store.deletedFileNames)
+        assertTrue(staged.entries.single().plainBytes.all { it == 0.toByte() })
+    }
+
+    @Test
+    fun invoke_cleansArtifactsWhenRepositorySaveFails() = runTest {
+        val repository = FakeDocumentsRepository(failOnSave = true)
+        val store = FakeSecureDocumentStore(tempDir)
+        val scheduler = FakeOcrScheduler()
+        val staged = stagedRestore(stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)))
+
+        val result = CommitBdbakRestoreUseCase(repository, store, scheduler)(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 1), result)
+        assertEquals(emptyList<Long>(), scheduler.enqueuedIds)
+        assertEquals(
+            listOf(
+                "thumb/Restored doc_7_pdf.jpg",
+                "secure/Restored doc_7_pdf.bdpdf"
+            ),
+            store.deletedPaths
+        )
+        assertTrue(staged.entries.single().plainBytes.all { it == 0.toByte() })
+    }
+
+    @Test
+    fun namePolicy_sanitizesRefsAndUsesSafeFallback() {
+        val name = BdbakRestoreCommitNamePolicy.uniqueRestoredName(
+            entry = stagedEntry("../", byteArrayOf(1)),
+            existingNames = emptySet()
+        )
+
+        assertEquals("Restored document.pdf", name)
+    }
+
+    private fun stagedRestore(vararg entries: BdbakStagedRestoreEntry): BdbakRestoreStageResult.Success =
+        BdbakRestoreStageResult.Success(
+            header = BdbakHeader(
+                kdfAlgorithm = "PBKDF2_HMAC_SHA256",
+                kdfParams = BdbakKdfParams(version = 1, iterations = 1_000, saltBytes = 16),
+                saltBase64 = "c2FsdA==",
+                archiveNonceBase64 = "bm9uY2U="
+            ),
+            manifest = BdbakManifest(
+                appVersion = "1.0.0",
+                createdAt = 1000L,
+                entries = entries.map { it.manifestEntry }
+            ),
+            entries = entries.toList()
+        )
+
+    private fun stagedEntry(ref: String, bytes: ByteArray): BdbakStagedRestoreEntry =
+        BdbakStagedRestoreEntry(
+            manifestEntry = BdbakManifestEntry(
+                ref = ref,
+                kind = "document_pdf",
+                byteSize = bytes.size.toLong(),
+                createdAt = 1000L
+            ),
+            plainBytes = bytes
+        )
+
+    private fun existingDocument(fileName: String): DocumentItem =
+        DocumentItem(
+            id = 1L,
+            fileName = fileName,
+            fileUri = "secure/existing.bdpdf",
+            thumbnailUri = null,
+            createdAt = 1000L,
+            pageCount = 1
+        )
+
+    private class FakeDocumentsRepository(
+        private val existingDocuments: List<DocumentItem> = emptyList(),
+        private val failOnSave: Boolean = false
+    ) : DocumentsRepository {
+        val savedDocuments = mutableListOf<SavedDocument>()
+        private var nextId = 100L
+
+        override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(existingDocuments)
+        override suspend fun getDocument(id: Long): DocumentItem? = null
+        override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(null)
+        override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
+        override suspend fun repairThumbnails(): Int = unsupported()
+
+        override suspend fun saveDocument(
+            fileName: String,
+            fileUri: String,
+            thumbnailUri: String?,
+            pageCount: Int,
+            requiresSignature: Boolean,
+            sourceType: String,
+            isPending: Boolean
+        ): Long {
+            if (failOnSave) error("save_failed")
+            savedDocuments += SavedDocument(
+                fileName = fileName,
+                fileUri = fileUri,
+                thumbnailUri = thumbnailUri,
+                pageCount = pageCount,
+                sourceType = sourceType,
+                isPending = isPending
+            )
+            return nextId++
+        }
+
+        override suspend fun saveSignedCopy(
+            sourceDocumentId: Long,
+            fileName: String,
+            fileUri: String,
+            thumbnailUri: String?,
+            pageCount: Int
+        ): Long = unsupported()
+
+        override suspend fun renameDocument(id: Long, newName: String): Unit = unsupported()
+        override suspend fun deleteDocument(id: Long): Unit = unsupported()
+        override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = unsupported()
+        override suspend fun commitPendingDocument(id: Long): Unit = unsupported()
+        override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus): Unit = unsupported()
+        @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
+        override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = unsupported()
+        override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
+        override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
+        override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
+        override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
+        override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit = unsupported()
+        override suspend fun updateOcrSuccessWithAnalysis(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?
+        ): Unit = unsupported()
+        override suspend fun updateOcrSuccessWithArtifact(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            artifact: OcrArtifactWrite,
+            derivedCache: OcrDerivedCacheWrite?
+        ): Unit = unsupported()
+        override suspend fun updateDocumentAnalysis(
+            id: Long,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?
+        ): Unit = unsupported()
+
+        private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
+    }
+
+    private class FakeSecureDocumentStore(
+        private val tempDir: File
+    ) : SecureDocumentStore {
+        val invalidFileNames = mutableSetOf<String>()
+        val deletedPaths = mutableListOf<String>()
+        val deletedFileNames: List<String>
+            get() = deletedPaths.map { it.substringAfterLast(File.separator).substringAfterLast('/') }
+
+        override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
+
+        override fun securePdf(plainPdfPath: String): String? {
+            val file = File(plainPdfPath)
+            file.delete()
+            return "secure/${file.nameWithoutExtension}.bdpdf"
+        }
+
+        override fun materializePdf(pdfPath: String): File? = null
+        override fun isSecurePath(path: String): Boolean = path.startsWith("secure/")
+        override fun exists(path: String): Boolean = true
+
+        override fun validatePdf(pdfPath: String): PdfValidationResult {
+            val file = File(pdfPath)
+            if (file.name in invalidFileNames) {
+                return PdfValidationResult.Invalid(PdfValidationError.Unreadable)
+            }
+            return PdfValidationResult.Valid(pageCount = 1, sizeBytes = file.length())
+        }
+
+        override fun generateThumbnail(pdfPath: String): String? {
+            val file = File(pdfPath)
+            return "thumb/${file.nameWithoutExtension}.jpg"
+        }
+
+        override fun renamePdf(currentPath: String, newName: String): String? = null
+
+        override fun createDocumentFile(fileName: String): File =
+            File(tempDir, fileName)
+
+        override fun deleteArtifact(path: String) {
+            deletedPaths += path
+            File(path).takeIf { it.exists() }?.delete()
+        }
+    }
+
+    private class FakeOcrScheduler : OcrScheduler {
+        val enqueuedIds = mutableListOf<Long>()
+        override fun enqueue(documentId: Long) {
+            enqueuedIds += documentId
+        }
+
+        override fun cancel(documentId: Long) = Unit
+    }
+
+    private data class SavedDocument(
+        val fileName: String,
+        val fileUri: String,
+        val thumbnailUri: String?,
+        val pageCount: Int,
+        val sourceType: String,
+        val isPending: Boolean
+    )
+}
