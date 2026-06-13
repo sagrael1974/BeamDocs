@@ -1,45 +1,22 @@
 package com.rafaelpaula.beamdocs.core.errors
 
-import com.google.firebase.crashlytics.FirebaseCrashlytics
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class ErrorTracker @Inject constructor(
-    private val settingsRepository: SettingsRepository
-) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val crashlytics = FirebaseCrashlytics.getInstance()
-    @Volatile
-    private var diagnosticsEnabled = false
-
-    init {
-        settingsRepository.analyticsEnabledFlow
-            .onEach { enabled ->
-                diagnosticsEnabled = enabled
-                crashlytics.setCrashlyticsCollectionEnabled(enabled)
-            }
-            .launchIn(scope)
-    }
-
-    /** Log a non-fatal exception with optional context keys. */
+class ErrorTracker @Inject constructor() {
+    /** Record a local-only non-fatal signal without external crash telemetry. */
     fun logNonFatal(throwable: Throwable, context: String? = null) {
-        Timber.e(throwable, "NonFatal: $context")
-        if (!diagnosticsEnabled) return
-        context?.let { crashlytics.setCustomKey("context", it) }
-        crashlytics.recordException(throwable)
+        if (context == null) {
+            Timber.w("NonFatal recorded locally")
+        } else {
+            Timber.w("NonFatal recorded locally context=%s", context)
+        }
     }
 
-    /** Set a custom key for additional crash context. */
+    /** Kept as a local no-op so callers do not imply a remote diagnostics SDK. */
     fun setKey(key: String, value: String) {
-        if (!diagnosticsEnabled) return
-        crashlytics.setCustomKey(key, value)
+        Unit
     }
 }

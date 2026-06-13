@@ -4,9 +4,6 @@
 -keep class com.google.mlkit.** { *; }
 -keep class com.google.android.gms.** { *; }
 
-# Keep Firebase
--keep class com.google.firebase.** { *; }
-
 # Keep Room entities
 -keep class com.rafaelpaula.pdfscanner.documents.data.local.** { *; }
 
