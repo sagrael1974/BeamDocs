@@ -4,8 +4,8 @@ import com.rafaelpaula.beamdocs.backup.data.AutoRestoreErrorType
 import com.rafaelpaula.beamdocs.backup.data.AutoRestoreResult
 import com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupReader
-import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -23,7 +23,7 @@ class RunAutoRestoreUseCase @Inject constructor(
     private val reader: ExternalPdfBackupReader,
     private val documentsRepository: DocumentsRepository,
     private val foldersRepository: FoldersRepository,
-    private val pdfFileManager: PdfFileManager,
+    private val documentStore: SecureDocumentStore,
     private val ocrScheduler: OcrScheduler
 ) {
     suspend operator fun invoke(selectedRef: AutoRestoreSelectedRef): AutoRestoreResult =
@@ -47,21 +47,21 @@ class RunAutoRestoreUseCase @Inject constructor(
                 val document = entry.manifestDocument
                 val pdfUri = OperationalUri.from(entry.pdfUri)
                 val savedPath = runCatching {
-                    pdfFileManager.savePdf(pdfUri.unwrapForOperation(), document.backupFileName)
+                    documentStore.savePdf(pdfUri, document.backupFileName)
                 }.getOrNull()
                 if (savedPath == null) {
                     failed += 1
                     return@forEach
                 }
 
-                val validation = pdfFileManager.validatePdfFile(savedPath)
+                val validation = documentStore.validatePdf(savedPath)
                 if (validation !is PdfValidationResult.Valid) {
-                    pdfFileManager.deleteFile(savedPath)
+                    documentStore.deleteArtifact(savedPath)
                     skipped += 1
                     return@forEach
                 }
 
-                val thumbnail = pdfFileManager.generateThumbnail(savedPath)
+                val thumbnail = documentStore.generateThumbnail(savedPath)
                 val documentId = runCatching {
                     documentsRepository.saveDocument(
                         fileName = File(savedPath).name,
@@ -73,8 +73,8 @@ class RunAutoRestoreUseCase @Inject constructor(
                         isPending = false
                     )
                 }.getOrElse {
-                    pdfFileManager.deleteFile(savedPath)
-                    thumbnail?.let(pdfFileManager::deleteFile)
+                    documentStore.deleteArtifact(savedPath)
+                    thumbnail?.let(documentStore::deleteArtifact)
                     failed += 1
                     return@forEach
                 }

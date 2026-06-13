@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
-import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
@@ -23,7 +23,7 @@ class DocumentsRepositoryImplTest {
 
     private lateinit var dao: DocumentsDao
     private lateinit var artifactDao: DocumentOcrArtifactDao
-    private lateinit var pdfFileManager: PdfFileManager
+    private lateinit var documentStore: SecureDocumentStore
     private lateinit var autoBackupScheduler: AutoBackupScheduler
     private lateinit var repository: DocumentsRepositoryImpl
 
@@ -31,9 +31,9 @@ class DocumentsRepositoryImplTest {
     fun setup() {
         dao = mock()
         artifactDao = mock()
-        pdfFileManager = mock()
+        documentStore = mock()
         autoBackupScheduler = mock()
-        repository = DocumentsRepositoryImpl(dao, artifactDao, pdfFileManager, autoBackupScheduler)
+        repository = DocumentsRepositoryImpl(dao, artifactDao, documentStore, autoBackupScheduler)
     }
 
     @Test
@@ -130,7 +130,7 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals("observed.pdf", observed?.fileName)
         verify(dao).observeById(5L)
         verify(dao, never()).update(any())
-        verify(pdfFileManager, never()).generateThumbnail(any())
+        verify(documentStore, never()).generateThumbnail(any())
     }
 
     @Test
@@ -159,7 +159,7 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals(duplicateThumbnail, documents[0].thumbnailUri)
         org.junit.Assert.assertEquals(duplicateThumbnail, documents[1].thumbnailUri)
         verify(dao, never()).update(any())
-        verify(pdfFileManager, never()).generateThumbnail(any())
+        verify(documentStore, never()).generateThumbnail(any())
     }
 
     @Test
@@ -186,8 +186,8 @@ class DocumentsRepositoryImplTest {
 
         try {
             whenever(dao.getAllSnapshot()).thenReturn(listOf(firstEntity, secondEntity))
-            whenever(pdfFileManager.generateThumbnail(firstPdf.absolutePath)).thenReturn("thumbs/First.jpg")
-            whenever(pdfFileManager.generateThumbnail(secondPdf.absolutePath)).thenReturn("thumbs/Second.jpg")
+            whenever(documentStore.generateThumbnail(firstPdf.absolutePath)).thenReturn("thumbs/First.jpg")
+            whenever(documentStore.generateThumbnail(secondPdf.absolutePath)).thenReturn("thumbs/Second.jpg")
 
             val repairCount = repository.repairThumbnails()
 
@@ -215,7 +215,7 @@ class DocumentsRepositoryImplTest {
 
         try {
             whenever(dao.getAllSnapshot()).thenReturn(listOf(entity))
-            whenever(pdfFileManager.generateThumbnail(pdf.absolutePath)).thenReturn("thumbs/Missing thumbnail.jpg")
+            whenever(documentStore.generateThumbnail(pdf.absolutePath)).thenReturn("thumbs/Missing thumbnail.jpg")
 
             val repairCount = repository.repairThumbnails()
 
@@ -236,13 +236,13 @@ class DocumentsRepositoryImplTest {
         val entity = DocumentEntity(id, "Old Name", oldPath, "thumbs/Old Name.jpg", 0L, 1)
 
         whenever(dao.getById(id)).thenReturn(entity)
-        whenever(pdfFileManager.renameFile(oldPath, newName)).thenReturn(newPath)
-        whenever(pdfFileManager.generateThumbnail(newPath)).thenReturn(newThumbnail)
+        whenever(documentStore.renamePdf(oldPath, newName)).thenReturn(newPath)
+        whenever(documentStore.generateThumbnail(newPath)).thenReturn(newThumbnail)
 
         repository.renameDocument(id, newName)
 
-        verify(pdfFileManager).renameFile(oldPath, newName)
-        verify(pdfFileManager).generateThumbnail(newPath)
+        verify(documentStore).renamePdf(oldPath, newName)
+        verify(documentStore).generateThumbnail(newPath)
         verify(dao).update(argThat {
             this.fileName == "New Name.pdf" &&
                 this.fileUri == newPath &&
@@ -261,8 +261,8 @@ class DocumentsRepositoryImplTest {
 
         repository.deleteDocument(id)
 
-        verify(pdfFileManager).deleteFile(fileUri)
-        verify(pdfFileManager).deleteFile(thumbUri)
+        verify(documentStore).deleteArtifact(fileUri)
+        verify(documentStore).deleteArtifact(thumbUri)
         verify(dao).deleteById(id)
     }
 
@@ -281,8 +281,8 @@ class DocumentsRepositoryImplTest {
 
         val deletedIds = repository.cleanupPendingDocumentsOlderThan(1_000L)
 
-        verify(pdfFileManager).deleteFile("path/to/draft.pdf")
-        verify(pdfFileManager).deleteFile("path/to/draft.jpg")
+        verify(documentStore).deleteArtifact("path/to/draft.pdf")
+        verify(documentStore).deleteArtifact("path/to/draft.jpg")
         verify(dao).deleteById(10L)
         org.junit.Assert.assertEquals(listOf(10L), deletedIds)
     }

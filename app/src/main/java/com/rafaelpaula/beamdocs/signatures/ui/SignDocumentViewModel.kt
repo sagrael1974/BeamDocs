@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.common.StringResourceProvider
-import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.signatures.data.PdfSigningRepository
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
@@ -26,7 +26,7 @@ class SignDocumentViewModel @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val signatureRepository: SignatureRepository,
     private val pdfSigningRepository: PdfSigningRepository,
-    private val pdfFileManager: PdfFileManager,
+    private val documentStore: SecureDocumentStore,
     private val stringResourceProvider: StringResourceProvider
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SignDocumentUiState())
@@ -152,7 +152,7 @@ class SignDocumentViewModel @Inject constructor(
                     return@launch
                 }
             }
-            val thumbnail = pdfFileManager.generateThumbnail(result.filePath)
+            val thumbnail = documentStore.generateThumbnail(result.filePath)
             val newId = try {
                 documentsRepository.saveSignedCopy(
                     sourceDocumentId = document.id,
@@ -162,8 +162,8 @@ class SignDocumentViewModel @Inject constructor(
                     pageCount = result.pageCount
                 )
             } catch (e: Exception) {
-                pdfFileManager.deleteFile(result.filePath)
-                thumbnail?.let(pdfFileManager::deleteFile)
+                documentStore.deleteArtifact(result.filePath)
+                thumbnail?.let(documentStore::deleteArtifact)
                 _uiState.value = _uiState.value.copy(isSaving = false)
                 _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
                 return@launch

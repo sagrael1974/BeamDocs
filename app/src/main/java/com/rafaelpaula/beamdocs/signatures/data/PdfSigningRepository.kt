@@ -14,8 +14,8 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
@@ -34,7 +34,7 @@ import kotlin.coroutines.resume
 @Singleton
 class PdfSigningRepository @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val pdfFileManager: PdfFileManager
+    private val documentStore: SecureDocumentStore
 ) {
     suspend fun renderFirstPage(pdfPath: String, targetWidth: Int = PdfProcessingPolicy.SIGNING_PREVIEW_MAX_WIDTH): Bitmap? =
         withContext(Dispatchers.IO) {
@@ -110,7 +110,7 @@ class PdfSigningRepository @Inject constructor(
             if (!PdfProcessingPolicy.isWithinFileSizeLimit(original.length())) {
                 return@withContext SignedPdfOutcome.TooLarge
             }
-            val outputFile = pdfFileManager.createDocumentFile("${original.nameWithoutExtension} - signed.pdf")
+            val outputFile = documentStore.createDocumentFile("${original.nameWithoutExtension} - signed.pdf")
             var actualPageCount = document.pageCount
 
             val pfd = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY)

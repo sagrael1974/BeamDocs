@@ -31,6 +31,8 @@ import com.rafaelpaula.beamdocs.documents.data.worker.TimberOcrFlowObserver
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerOcrScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerReminderScheduler
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.core.file.LegacySecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.scanner.cleanup.AndroidPdfScanEnhancer
@@ -179,6 +181,12 @@ abstract class RepositoryModule {
     abstract fun bindPdfScanEnhancer(
         impl: AndroidPdfScanEnhancer
     ): PdfScanEnhancer
+
+    @Binds
+    @Singleton
+    abstract fun bindSecureDocumentStore(
+        impl: LegacySecureDocumentStore
+    ): SecureDocumentStore
 
     @Binds
     @Singleton

@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.scanner.cleanup
 
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
-import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -12,7 +12,7 @@ import javax.inject.Singleton
 
 @Singleton
 class AndroidPdfScanEnhancer @Inject constructor(
-    private val pdfFileManager: PdfFileManager
+    private val documentStore: SecureDocumentStore
 ) : PdfScanEnhancer {
 
     private val policy = CleanupPolicy()
@@ -23,7 +23,7 @@ class AndroidPdfScanEnhancer @Inject constructor(
             val inputFile = File(inputPath)
             if (!inputFile.exists()) return@withContext skipped(ScanCleanupReason.InputOpenFailed)
 
-            val outputFile = pdfFileManager.createDocumentFile(
+            val outputFile = documentStore.createDocumentFile(
                 "${inputFile.nameWithoutExtension}_cleaned.pdf"
             )
 
@@ -91,7 +91,10 @@ class AndroidPdfScanEnhancer @Inject constructor(
     }
 
     private fun cleanupPartial(file: File) {
-        if (file.exists() && !file.delete()) {
+        if (file.exists()) {
+            documentStore.deleteArtifact(file.absolutePath)
+        }
+        if (file.exists()) {
             Timber.d("scan_cleanup_failed_${ScanCleanupReason.TempFileCleanupFailed.name}")
         }
     }

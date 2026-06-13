@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
@@ -49,6 +50,7 @@ class ScanViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var scannerClient: ScannerClient
     private lateinit var pdfFileManager: PdfFileManager
+    private lateinit var documentStore: SecureDocumentStore
     private lateinit var pdfScanEnhancer: PdfScanEnhancer
     private lateinit var repository: DocumentsRepository
     private lateinit var settingsRepository: SettingsRepository
@@ -69,6 +71,7 @@ class ScanViewModelTest {
         Dispatchers.setMain(dispatcher)
         scannerClient = mock()
         pdfFileManager = mock()
+        documentStore = mock()
         pdfScanEnhancer = mock()
         repository = mock()
         proFlow = MutableStateFlow(false)
@@ -118,12 +121,12 @@ class ScanViewModelTest {
         lateinit var viewModel: ScanViewModel
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
         whenever(pdfFileManager.generateFileName(false)).thenReturn("Scan.pdf")
-        whenever(pdfFileManager.savePdf(uri, "Scan.pdf")).thenAnswer {
+        whenever(documentStore.savePdf(any(), org.mockito.kotlin.eq("Scan.pdf"))).thenAnswer {
             viewModel.startScan(activity, launcher)
             "saved.pdf"
         }
-        whenever(pdfFileManager.validatePdfFile("saved.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
-        whenever(pdfFileManager.generateThumbnail("saved.pdf")).thenReturn(null)
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
+        whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn(null)
         whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
         viewModel = createViewModel()
 
@@ -186,7 +189,7 @@ class ScanViewModelTest {
         val viewModel = createViewModel()
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
         whenever(pdfFileManager.generateFileName(false)).thenReturn("Scan.pdf")
-        whenever(pdfFileManager.savePdf(uri, "Scan.pdf")).thenReturn(null)
+        whenever(documentStore.savePdf(any(), org.mockito.kotlin.eq("Scan.pdf"))).thenReturn(null)
 
         viewModel.startScan(activity, launcher)
         viewModel.handleScanResult(Activity.RESULT_OK, null)
@@ -203,9 +206,9 @@ class ScanViewModelTest {
         val viewModel = createViewModel()
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
         whenever(pdfFileManager.generateFileName(false)).thenReturn("Scan.pdf")
-        whenever(pdfFileManager.savePdf(uri, "Scan.pdf")).thenReturn("saved.pdf")
-        whenever(pdfFileManager.validatePdfFile("saved.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
-        whenever(pdfFileManager.generateThumbnail("saved.pdf")).thenReturn(null)
+        whenever(documentStore.savePdf(any(), org.mockito.kotlin.eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
+        whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn(null)
         whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
 
         viewModel.startScan(activity, launcher)
@@ -236,20 +239,20 @@ class ScanViewModelTest {
         val viewModel = createViewModel()
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
         whenever(pdfFileManager.generateFileName(false)).thenReturn("Scan.pdf")
-        whenever(pdfFileManager.savePdf(uri, "Scan.pdf")).thenReturn("saved.pdf")
+        whenever(documentStore.savePdf(any(), org.mockito.kotlin.eq("Scan.pdf"))).thenReturn("saved.pdf")
         whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
             ScanCleanupResult.Enhanced("cleaned.pdf")
         )
-        whenever(pdfFileManager.validatePdfFile("cleaned.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
-        whenever(pdfFileManager.generateThumbnail("cleaned.pdf")).thenReturn("cleaned.jpg")
+        whenever(documentStore.validatePdf("cleaned.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
+        whenever(documentStore.generateThumbnail("cleaned.pdf")).thenReturn("cleaned.jpg")
         whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
 
         viewModel.startScan(activity, launcher)
         viewModel.handleScanResult(Activity.RESULT_OK, null)
         advanceUntilIdle()
 
-        verify(pdfFileManager).validatePdfFile("cleaned.pdf")
-        verify(pdfFileManager).generateThumbnail("cleaned.pdf")
+        verify(documentStore).validatePdf("cleaned.pdf")
+        verify(documentStore).generateThumbnail("cleaned.pdf")
         verify(repository).saveDocument(
             fileName = "Scan.pdf",
             fileUri = "cleaned.pdf",
@@ -267,12 +270,12 @@ class ScanViewModelTest {
         val viewModel = createViewModel()
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
         whenever(pdfFileManager.generateFileName(false)).thenReturn("Scan.pdf")
-        whenever(pdfFileManager.savePdf(uri, "Scan.pdf")).thenReturn("saved.pdf")
+        whenever(documentStore.savePdf(any(), org.mockito.kotlin.eq("Scan.pdf"))).thenReturn("saved.pdf")
         whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
             ScanCleanupResult.Skipped(ScanCleanupReason.QualityGuardFailed)
         )
-        whenever(pdfFileManager.validatePdfFile("saved.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
-        whenever(pdfFileManager.generateThumbnail("saved.pdf")).thenReturn(null)
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
+        whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn(null)
         whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
 
         viewModel.startScan(activity, launcher)
@@ -297,12 +300,12 @@ class ScanViewModelTest {
         val viewModel = createViewModel()
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
         whenever(pdfFileManager.generateFileName(false)).thenReturn("Scan.pdf")
-        whenever(pdfFileManager.savePdf(uri, "Scan.pdf")).thenReturn("saved.pdf")
+        whenever(documentStore.savePdf(any(), org.mockito.kotlin.eq("Scan.pdf"))).thenReturn("saved.pdf")
         whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
             ScanCleanupResult.Failed(ScanCleanupReason.WriteFailed)
         )
-        whenever(pdfFileManager.validatePdfFile("saved.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
-        whenever(pdfFileManager.generateThumbnail("saved.pdf")).thenReturn(null)
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
+        whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn(null)
         whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
 
         viewModel.startScan(activity, launcher)
@@ -327,9 +330,9 @@ class ScanViewModelTest {
         val viewModel = createViewModel()
         whenever(contentResolver.getType(uri)).thenReturn("application/pdf")
         whenever(pdfFileManager.generateFileName(false)).thenReturn("Import.pdf")
-        whenever(pdfFileManager.savePdf(uri, "Import.pdf")).thenReturn("import.pdf")
-        whenever(pdfFileManager.validatePdfFile("import.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
-        whenever(pdfFileManager.generateThumbnail("import.pdf")).thenReturn(null)
+        whenever(documentStore.savePdf(any(), org.mockito.kotlin.eq("Import.pdf"))).thenReturn("import.pdf")
+        whenever(documentStore.validatePdf("import.pdf")).thenReturn(PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10))
+        whenever(documentStore.generateThumbnail("import.pdf")).thenReturn(null)
         whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
 
         viewModel.importPdf(uri)
@@ -354,6 +357,7 @@ class ScanViewModelTest {
         ScanViewModel(
             scannerClient = scannerClient,
             pdfFileManager = pdfFileManager,
+            documentStore = documentStore,
             pdfScanEnhancer = pdfScanEnhancer,
             repository = repository,
             settingsRepository = settingsRepository,

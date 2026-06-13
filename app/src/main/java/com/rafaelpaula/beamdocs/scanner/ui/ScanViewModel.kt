@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.file.NotEnoughSpaceException
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
@@ -46,6 +47,7 @@ import timber.log.Timber
 class ScanViewModel @Inject constructor(
     private val scannerClient: ScannerClient,
     private val pdfFileManager: PdfFileManager,
+    private val documentStore: SecureDocumentStore,
     private val pdfScanEnhancer: PdfScanEnhancer,
     private val repository: DocumentsRepository,
     private val settingsRepository: SettingsRepository,
@@ -194,7 +196,7 @@ class ScanViewModel @Inject constructor(
 
         val fileName = if (name.endsWith(".pdf")) name else "$name.pdf"
         val savedPath = try {
-            pdfFileManager.savePdf(uri.unwrapForOperation(), fileName)
+            documentStore.savePdf(uri, fileName)
         } catch (e: NotEnoughSpaceException) {
             analytics.trackPdfSaveFailed(currentFlowId, "no_storage")
             resetScanInFlight()
@@ -211,11 +213,11 @@ class ScanViewModel @Inject constructor(
 
         val effectivePath = resolveEffectivePdfPath(savedPath, sourceType)
 
-        val validation = pdfFileManager.validatePdfFile(effectivePath)
+        val validation = documentStore.validatePdf(effectivePath)
         if (validation is PdfValidationResult.Invalid) {
-            pdfFileManager.deleteFile(effectivePath)
+            documentStore.deleteArtifact(effectivePath)
             if (effectivePath != savedPath) {
-                pdfFileManager.deleteFile(savedPath)
+                documentStore.deleteArtifact(savedPath)
             }
             analytics.trackPdfSaveFailed(currentFlowId, "pdf_validation_${validation.error.analyticsKey}")
             resetScanInFlight()
@@ -226,7 +228,7 @@ class ScanViewModel @Inject constructor(
         if (pageCount != null && pageCount != resolvedPageCount) {
             Timber.d("ScanViewModel: ML Kit page count $pageCount corrected to $resolvedPageCount after PDF validation")
         }
-        val thumbnailPath = pdfFileManager.generateThumbnail(effectivePath)
+        val thumbnailPath = documentStore.generateThumbnail(effectivePath)
 
         val docId = try {
             repository.saveDocument(
@@ -241,8 +243,8 @@ class ScanViewModel @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Failed to save document to database")
             errorTracker.logNonFatal(e, "db_save_failed")
-            pdfFileManager.deleteFile(effectivePath)
-            thumbnailPath?.let(pdfFileManager::deleteFile)
+            documentStore.deleteArtifact(effectivePath)
+            thumbnailPath?.let(documentStore::deleteArtifact)
             resetScanInFlight()
             _uiState.value = ScanUiState.Error(ScanError.SaveFailed)
             return

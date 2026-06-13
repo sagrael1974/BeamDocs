@@ -1,0 +1,30 @@
+package com.rafaelpaula.beamdocs.core.file
+
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class LegacySecureDocumentStore @Inject constructor(
+    private val pdfFileManager: PdfFileManager
+) : SecureDocumentStore {
+    override fun savePdf(sourceUri: OperationalUri, fileName: String): String? =
+        pdfFileManager.savePdf(sourceUri.unwrapForOperation(), fileName)
+
+    override fun validatePdf(pdfPath: String): PdfValidationResult =
+        pdfFileManager.validatePdfFile(pdfPath)
+
+    override fun generateThumbnail(pdfPath: String): String? =
+        pdfFileManager.generateThumbnail(pdfPath)
+
+    override fun renamePdf(currentPath: String, newName: String): String? =
+        pdfFileManager.renameFile(currentPath, newName)
+
+    override fun createDocumentFile(fileName: String): File =
+        pdfFileManager.createDocumentFile(fileName)
+
+    override fun deleteArtifact(path: String) {
+        pdfFileManager.deleteFile(path)
+    }
+}

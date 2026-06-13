@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
-import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
@@ -23,7 +23,7 @@ import javax.inject.Inject
 class DocumentsRepositoryImpl @Inject constructor(
     private val dao: DocumentsDao,
     private val artifactDao: DocumentOcrArtifactDao,
-    private val pdfFileManager: PdfFileManager,
+    private val documentStore: SecureDocumentStore,
     private val autoBackupScheduler: AutoBackupScheduler
 ) : DocumentsRepository {
 
@@ -104,10 +104,10 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override suspend fun renameDocument(id: Long, newName: String) {
         val entity = dao.getById(id) ?: return
-        val renamedFile = pdfFileManager.renameFile(entity.fileUri, newName)
+        val renamedFile = documentStore.renamePdf(entity.fileUri, newName)
         val storedFileName = renamedFile?.let { File(it).name }
             ?: if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
-        val refreshedThumbnail = renamedFile?.let { pdfFileManager.generateThumbnail(it) }
+        val refreshedThumbnail = renamedFile?.let { documentStore.generateThumbnail(it) }
         dao.update(
             entity.copy(
                 fileName = storedFileName,
@@ -119,16 +119,16 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override suspend fun deleteDocument(id: Long) {
         val entity = dao.getById(id) ?: return
-        pdfFileManager.deleteFile(entity.fileUri)
-        entity.thumbnailUri?.let { pdfFileManager.deleteFile(it) }
+        documentStore.deleteArtifact(entity.fileUri)
+        entity.thumbnailUri?.let { documentStore.deleteArtifact(it) }
         dao.deleteById(id)
     }
 
     override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> {
         val pendingDrafts = dao.getPendingOlderThan(cutoffMillis)
         pendingDrafts.forEach { entity ->
-            pdfFileManager.deleteFile(entity.fileUri)
-            entity.thumbnailUri?.let { pdfFileManager.deleteFile(it) }
+            documentStore.deleteArtifact(entity.fileUri)
+            entity.thumbnailUri?.let { documentStore.deleteArtifact(it) }
             dao.deleteById(entity.id)
         }
         return pendingDrafts.map { it.id }
@@ -317,7 +317,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             return entity
         }
 
-        val regeneratedThumbnail = pdfFileManager.generateThumbnail(entity.fileUri) ?: return entity
+        val regeneratedThumbnail = documentStore.generateThumbnail(entity.fileUri) ?: return entity
         val updated = entity.copy(thumbnailUri = regeneratedThumbnail)
         dao.update(updated)
         return updated
@@ -336,7 +336,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         var repairCount = 0
         entities.forEach { entity ->
             if (entity.thumbnailUri in duplicateThumbnailUris && File(entity.fileUri).exists()) {
-                val refreshedThumbnail = pdfFileManager.generateThumbnail(entity.fileUri)
+                val refreshedThumbnail = documentStore.generateThumbnail(entity.fileUri)
                     ?: return@forEach
                 dao.update(entity.copy(thumbnailUri = refreshedThumbnail))
                 repairCount += 1
