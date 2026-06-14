@@ -88,6 +88,15 @@ Current product decisions:
   thumbnail deletion until no plaintext leftovers remain. UI thumbnail display
   may materialize a short-lived decrypted cache copy under
   `cacheDir/SecureThumbnailRead`, but Room keeps the secure ref.
+- Debug `adb run-as` can still inspect the app sandbox in debug/dev builds and
+  must not be treated as an App Lock or release-security failure. App Lock is a
+  UI, lifecycle and snapshot gate; encryption is the storage boundary that makes
+  visible files unreadable as plaintext PDF/JPG/OCR payloads. App Lock
+  background handling now aggressively clears readable operation caches,
+  especially `cacheDir/SecureDocumentRead`, `cacheDir/SecureThumbnailRead`,
+  root OCR text-artifact temp files and ML Kit scanner cache such as
+  `cacheDir/mlkit_docscan_ui_client` when no scanner flow is active, instead of
+  relying only on TTL cleanup.
 - Normal scan does not ask about signing. Signing belongs after save through
   document actions/detail.
 - Paywall should appear before blocked Pro actions where possible.
@@ -912,6 +921,10 @@ Near-term:
   touched again, but Slice 06's immediate button/preview regressions are fixed.
 - Keep OCR/Smart recognition quality guarded by fixtures before expanding
   claims.
+- Cache cleanup on background/App Lock lock is implemented: readable
+  `SecureDocumentRead`, `SecureThumbnailRead`, OCR text-artifact temp files and
+  ML Kit scanner cache remnants are cleared where safe. Treat this as UI/cache
+  hygiene, not as a substitute for encrypted-at-rest storage.
 - Continue Smart Recognition V1 with QA / Decision Gate, comparing the shadow
   model against rules on benchmark and real redacted OCR cases before any model
   output can influence final document type, suggested name, folder, confidence

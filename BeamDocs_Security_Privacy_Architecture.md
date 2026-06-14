@@ -96,6 +96,14 @@ Out of scope unless explicitly approved:
   app-private encrypted files. UI display may materialize short-lived decrypted
   PDF/thumbnail cache copies only for the current operation; those cache copies
   must stay outside FileProvider share roots and be cleaned by store policy.
+- Readable operation caches are not the at-rest encryption boundary. They are
+  short-lived compatibility/cache artifacts for Android renderers, OCR artifact
+  reads and external scanner UI. `cacheDir/SecureDocumentRead`,
+  `cacheDir/SecureThumbnailRead`, root OCR text-artifact temp files and ML Kit
+  scanner cache such as `cacheDir/mlkit_docscan_ui_client` are aggressively
+  cleared when the app backgrounds into App Lock, not only by TTL cleanup. ML
+  Kit scanner cache cleanup is skipped while a scanner flow is active so the
+  external scan activity is not disrupted.
 - Existing legacy PDF and thumbnail records are migrated by
   `DocumentStorageMigrationWorker` through `SecureDocumentMigrationStore`.
   Migration uses an app-private prepared-entry journal so process interruption
@@ -175,6 +183,11 @@ Out of scope unless explicitly approved:
 ### App Lock Boundary
 
 - App Lock is a UX/security gate, not encryption.
+- Debug/dev `adb run-as` access to the app sandbox is expected for debug builds
+  and is not a valid release-security or App Lock bypass test. App Lock must
+  block UI content, lifecycle resume exposure and recents/screenshot snapshots;
+  encrypted storage must keep visible app-private files unreadable as plaintext
+  PDF/JPG/OCR content.
 - Use BiometricPrompt or device credential for v1; do not add a custom PIN.
 - While the persisted App Lock setting is still loading, app content must not
   render behind the gate. When App Lock is enabled, `FLAG_SECURE` applies
@@ -292,6 +305,9 @@ Before completing a security/privacy slice, check:
 - Backup/restore validates untrusted input and avoids partial commits.
 - Migration is resumable or explicitly safe to retry.
 - App Lock changes handle background/resume/deep-link behavior.
+- App Lock/background hardening clears readable PDF/thumbnail/OCR temp/scanner
+  UI caches where safe; do not treat debug `run-as` sandbox visibility as an
+  App Lock failure.
 - Tests or manual checks match the touched boundary.
 
 ---

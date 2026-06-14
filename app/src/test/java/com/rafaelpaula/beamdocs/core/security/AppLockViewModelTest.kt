@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.security
 
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -17,6 +18,7 @@ import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppLockViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
@@ -36,7 +38,8 @@ class AppLockViewModelTest {
         val repository: SettingsRepository = mock()
         whenever(repository.appLockEnabledFlow).thenReturn(appLockFlow)
 
-        val viewModel = AppLockViewModel(repository)
+        val cacheCleaner = RecordingCacheCleaner()
+        val viewModel = AppLockViewModel(repository, cacheCleaner)
         runCurrent()
 
         assertTrue(viewModel.uiState.value.isInitializing)
@@ -56,7 +59,8 @@ class AppLockViewModelTest {
         val repository: SettingsRepository = mock()
         whenever(repository.appLockEnabledFlow).thenReturn(appLockFlow)
 
-        val viewModel = AppLockViewModel(repository)
+        val cacheCleaner = RecordingCacheCleaner()
+        val viewModel = AppLockViewModel(repository, cacheCleaner)
         runCurrent()
 
         appLockFlow.emit(true)
@@ -70,6 +74,7 @@ class AppLockViewModelTest {
 
         assertTrue(viewModel.uiState.value.isLocked)
         assertEquals(2_000L, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertEquals(listOf(true), cacheCleaner.includeExternalScannerCacheCalls)
     }
 
     @Test
@@ -78,7 +83,8 @@ class AppLockViewModelTest {
         val repository: SettingsRepository = mock()
         whenever(repository.appLockEnabledFlow).thenReturn(appLockFlow)
 
-        val viewModel = AppLockViewModel(repository)
+        val cacheCleaner = RecordingCacheCleaner()
+        val viewModel = AppLockViewModel(repository, cacheCleaner)
         runCurrent()
 
         appLockFlow.emit(false)
@@ -89,5 +95,37 @@ class AppLockViewModelTest {
 
         assertFalse(viewModel.uiState.value.isLocked)
         assertEquals(null, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertEquals(emptyList<Boolean>(), cacheCleaner.includeExternalScannerCacheCalls)
+    }
+
+    @Test
+    fun backgroundKeepsExternalScannerCacheWhenScannerIsActive() = runTest(dispatcher) {
+        val appLockFlow = MutableSharedFlow<Boolean>(replay = 0)
+        val repository: SettingsRepository = mock()
+        val cacheCleaner = RecordingCacheCleaner()
+        whenever(repository.appLockEnabledFlow).thenReturn(appLockFlow)
+
+        val viewModel = AppLockViewModel(repository, cacheCleaner)
+        runCurrent()
+
+        appLockFlow.emit(true)
+        runCurrent()
+        viewModel.onUnlockSucceeded(nowMillis = 1_000L)
+
+        viewModel.onAppBackgrounded(nowMillis = 2_000L, externalScannerActive = true)
+
+        assertTrue(viewModel.uiState.value.isLocked)
+        assertEquals(listOf(false), cacheCleaner.includeExternalScannerCacheCalls)
+    }
+
+    private class RecordingCacheCleaner : SensitiveOperationCacheCleaner {
+        val includeExternalScannerCacheCalls = mutableListOf<Boolean>()
+
+        override fun clearReadableCaches(
+            includeExternalScannerCache: Boolean
+        ): SensitiveOperationCacheCleanupResult {
+            includeExternalScannerCacheCalls += includeExternalScannerCache
+            return SensitiveOperationCacheCleanupResult(deletedFiles = 0, failedDeletes = 0)
+        }
     }
 }

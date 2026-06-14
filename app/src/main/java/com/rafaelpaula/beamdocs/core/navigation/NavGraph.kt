@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.navigation.NavType
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.NavHost
@@ -110,6 +111,7 @@ fun NavGraph(
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
+    val currentScanState by rememberUpdatedState(scanState)
     val appLockState by appLockViewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -193,7 +195,10 @@ fun NavGraph(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> appLockViewModel.onAppForegrounded()
-                Lifecycle.Event.ON_STOP -> appLockViewModel.onAppBackgrounded()
+                Lifecycle.Event.ON_STOP -> appLockViewModel.onAppBackgrounded(
+                    externalScannerActive = currentScanState is ScanUiState.Scanning ||
+                        currentScanState is ScanUiState.Saving
+                )
                 else -> Unit
             }
         }

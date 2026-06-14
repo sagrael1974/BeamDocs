@@ -201,6 +201,17 @@ Planned slices:
   - Plaintext leftovers after successful migration are surfaced as migration
     issues through safe counts and remain retried on later worker runs.
 
+- [x] Slice 11b - Readable Cache Cleanup Hardening
+  - Clear readable operation caches on background/App Lock lock where safe:
+    `SecureDocumentRead`, `SecureThumbnailRead`, root OCR text-artifact temp
+    files and ML Kit scanner UI cache such as `mlkit_docscan_ui_client`.
+  - Skip ML Kit scanner cache cleanup while a scanner flow is active so the
+    external scan activity is not disrupted.
+  - Keep this scoped to cache hygiene. Do not treat debug `adb run-as` sandbox
+    visibility as a release-security failure or App Lock bypass.
+  - Verified with targeted unit tests and a device cache-count smoke check after
+    App Lock/background.
+
 - [ ] Slice 12 - SecurityGate / App Lock
   - Add `SecurityGate`, `AppLockState` and `RequireUnlockUseCase`.
   - Use BiometricPrompt/device credential; no custom PIN in v1.

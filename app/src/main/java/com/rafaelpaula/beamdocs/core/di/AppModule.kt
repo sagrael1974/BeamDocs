@@ -34,11 +34,13 @@ import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentStorage
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerOcrScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerReminderScheduler
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
+import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
@@ -217,6 +219,12 @@ abstract class RepositoryModule {
     abstract fun bindDocumentEncryptionKeyProvider(
         impl: AndroidKeystoreDocumentEncryptionKeyProvider
     ): DocumentEncryptionKeyProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindSensitiveOperationCacheCleaner(
+        impl: AndroidSensitiveOperationCacheCleaner
+    ): SensitiveOperationCacheCleaner
 
     @Binds
     @Singleton

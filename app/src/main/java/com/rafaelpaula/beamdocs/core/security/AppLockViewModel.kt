@@ -14,7 +14,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AppLockViewModel @Inject constructor(
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val cacheCleaner: SensitiveOperationCacheCleaner
 ) : ViewModel() {
     val appLockEnabled: StateFlow<Boolean> = settingsRepository.appLockEnabledFlow
         .stateIn(
@@ -48,12 +49,16 @@ class AppLockViewModel @Inject constructor(
         )
     }
 
-    fun onAppBackgrounded(nowMillis: Long = System.currentTimeMillis()) {
+    fun onAppBackgrounded(
+        nowMillis: Long = System.currentTimeMillis(),
+        externalScannerActive: Boolean = false
+    ) {
         val current = _uiState.value
         if (current.appLockEnabled) {
             _uiState.value = current
                 .copy(lastBackgroundedAtMillis = nowMillis)
                 .withCurrentLockPolicy(nowMillis)
+            cacheCleaner.clearReadableCaches(includeExternalScannerCache = !externalScannerActive)
         }
     }
 
