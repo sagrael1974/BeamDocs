@@ -197,6 +197,60 @@ class BdbakArchiveCodecTest {
     }
 
     @Test
+    fun encryptedCreator_v2DetectsTamperedManifestEntryMetadata() {
+        val archive = BdbakEncryptedBackupCreator().create(
+            password = WipeablePassword.from("right-password".toCharArray()),
+            appVersion = "1.0.0",
+            createdAt = 1000L,
+            entries = listOf(
+                BdbakPlainEntry(
+                    ref = "doc_7_pdf",
+                    kind = "document_pdf",
+                    plainBytes = "private pdf bytes".toByteArray(),
+                    createdAt = 1000L,
+                    folderRef = "folder_1"
+                )
+            ),
+            kdfParams = fastKdfParams()
+        )
+        val parsed = BdbakArchiveCodec.parse(archive) as BdbakParseResult.Success
+        val tamperedParsed = parsed.copy(
+            manifest = parsed.manifest.copy(
+                entries = listOf(
+                    parsed.manifest.entries.single().copy(
+                        kind = "other_kind",
+                        createdAt = 2000L,
+                        folderRef = "folder_2"
+                    )
+                )
+            )
+        )
+
+        val decrypted = BdbakEncryptedBackupCreator().decryptEntry(
+            password = WipeablePassword.from("right-password".toCharArray()),
+            parsed = tamperedParsed,
+            ref = "doc_7_pdf"
+        )
+
+        assertEquals(
+            BdbakEntryDecryptResult.Invalid(BdbakFormatError.DECRYPTION_FAILED),
+            decrypted
+        )
+    }
+
+    @Test
+    fun encryptedCreator_v1RestoreCompatibilityKeepsHeaderOnlyAad() {
+        val header = header().copy(formatVersion = 1)
+        val manifest = manifest(
+            listOf(BdbakManifestEntry("doc_7_pdf", "document_pdf", byteSize = 3L, createdAt = 100L))
+        )
+        val parsed = BdbakArchiveCodec.parse(BdbakArchiveCodec.build(header, manifest)) as BdbakParseResult.Success
+
+        assertEquals(1, parsed.header.formatVersion)
+        assertEquals(parsed.headerAad.toList(), parsed.aadFor(parsed.manifest.entries.single()).toList())
+    }
+
+    @Test
     fun build_rejectsNonceReuseAcrossEncryptedEntries() {
         val reusedNonce = ByteArray(12) { 7 }
         val manifest = manifest(

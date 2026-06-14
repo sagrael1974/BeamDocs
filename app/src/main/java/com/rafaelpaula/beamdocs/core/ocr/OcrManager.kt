@@ -101,7 +101,7 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                             pageCount = renderer.pageCount
                         )
                     )
-                    Timber.e(e, "OCR failed on page $i")
+                    Timber.e("OCR page failed reason=page_exception pageIndex=%s", i)
                 } finally {
                     page.close()
                 }
@@ -127,7 +127,7 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
             )
         } catch (e: Exception) {
             observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_OPEN_FAILED))
-            Timber.e(e, "Failed to extract text from PDF")
+            Timber.e("OCR extraction failed reason=pdf_open_or_render_exception")
             null
         } finally {
             renderer?.close()
@@ -161,7 +161,7 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                 result
             }
             .getOrElse {
-                Timber.d(it, "Native PDF text extraction unavailable; falling back to OCR")
+                Timber.d("Native PDF text extraction unavailable; falling back to OCR")
                 val report = OcrSourceTriagePolicy.nativeExtractionFailed(renderer.pageCount)
                 observer.record(report.toExtractionEvent(renderer.pageCount))
                 NativePdfTextTriageResult(result = null, report = report)
@@ -316,7 +316,7 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                 observer = observer
             )
         }.getOrElse {
-            Timber.d(it, "High-resolution OCR retry failed; keeping baseline OCR result")
+            Timber.d("High-resolution OCR retry failed; keeping baseline OCR result")
             return baselinePage
         }
 

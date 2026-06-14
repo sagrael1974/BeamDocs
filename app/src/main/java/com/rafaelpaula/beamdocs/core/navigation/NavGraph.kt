@@ -110,12 +110,14 @@ fun NavGraph(
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
-    val appLockEnabled by appLockViewModel.appLockEnabled.collectAsStateWithLifecycle()
     val appLockState by appLockViewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    SecureWindowForRoute(currentRoute)
+    SecureWindowForRoute(
+        route = currentRoute,
+        appLockEnabled = appLockState.appLockEnabled
+    )
     val showShell = currentRoute in topLevelRoutes
     val showScanFab = currentRoute in scanFabRoutes
     var showHomeEmptyScanPulse by remember { mutableStateOf(false) }
@@ -187,11 +189,7 @@ fun NavGraph(
         }
     }
 
-    LaunchedEffect(appLockEnabled) {
-        appLockViewModel.refreshLockState()
-    }
-
-    DisposableEffect(lifecycleOwner, appLockEnabled) {
+    DisposableEffect(lifecycleOwner, appLockState.appLockEnabled) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> appLockViewModel.onAppForegrounded()
@@ -205,11 +203,11 @@ fun NavGraph(
         }
     }
 
-    BackHandler(enabled = appLockState.isLocked) {
+    BackHandler(enabled = appLockState.isInitializing || appLockState.isLocked) {
         // App Lock owns navigation while locked; do not let Back move routes underneath it.
     }
 
-    BackHandler(enabled = !appLockState.isLocked && currentRoute in topLevelRoutes && currentRoute != Routes.DOCUMENTS) {
+    BackHandler(enabled = !appLockState.isInitializing && !appLockState.isLocked && currentRoute in topLevelRoutes && currentRoute != Routes.DOCUMENTS) {
         navController.navigate(Routes.DOCUMENTS) {
             popUpTo(Routes.DOCUMENTS) { inclusive = false }
             launchSingleTop = true
@@ -218,7 +216,7 @@ fun NavGraph(
 
     Scaffold(
         bottomBar = {
-            if (showShell && !appLockState.isLocked) {
+            if (showShell && !appLockState.isInitializing && !appLockState.isLocked) {
                 BeamDocsBottomNavigation(
                     currentRoute = currentRoute,
                     onDestinationClick = { route ->
@@ -231,7 +229,7 @@ fun NavGraph(
             }
         },
         floatingActionButton = {
-            if (showScanFab && !appLockState.isLocked) {
+            if (showScanFab && !appLockState.isInitializing && !appLockState.isLocked) {
                 BeamDocsScanFab(
                     onClick = startScan,
                     pulse = currentRoute == Routes.DOCUMENTS && showHomeEmptyScanPulse,
@@ -245,7 +243,9 @@ fun NavGraph(
         containerColor = MaterialTheme.colorScheme.background
     ) { shellPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            if (appLockState.isLocked) {
+            if (appLockState.isInitializing) {
+                // Keep app content out of composition until the persisted App Lock setting is known.
+            } else if (appLockState.isLocked) {
                 AppLockGate(
                     isLocked = true,
                     authenticationPromptPending = appLockState.authenticationPromptPending,

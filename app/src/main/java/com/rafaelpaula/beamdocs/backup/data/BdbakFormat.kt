@@ -154,12 +154,15 @@ internal object BdbakArchiveCodec {
             header = header,
             manifest = manifest,
             headerAad = headerBytes,
+            manifestAad = manifestBytes,
             encryptedEntries = encryptedEntries
         )
     }
 
     private fun validateHeader(header: BdbakHeader): BdbakFormatError? {
-        if (header.formatVersion != BDBAK_FORMAT_VERSION) return BdbakFormatError.UNSUPPORTED_VERSION
+        if (header.formatVersion !in BDBAK_MIN_SUPPORTED_FORMAT_VERSION..BDBAK_FORMAT_VERSION) {
+            return BdbakFormatError.UNSUPPORTED_VERSION
+        }
         if (header.kdfAlgorithm.isBlank()) return BdbakFormatError.INVALID_HEADER
         if (header.kdfParams.version <= 0) return BdbakFormatError.INVALID_HEADER
         if (header.kdfParams.iterations <= 0) return BdbakFormatError.INVALID_HEADER
@@ -411,14 +414,23 @@ internal sealed interface BdbakParseResult {
         val header: BdbakHeader,
         val manifest: BdbakManifest,
         val headerAad: ByteArray,
+        val manifestAad: ByteArray = ByteArray(0),
         val encryptedEntries: List<BdbakEncryptedEntryPayload> = emptyList()
     ) : BdbakParseResult {
+        fun aadFor(entry: BdbakManifestEntry): ByteArray =
+            if (header.formatVersion >= 2) {
+                headerAad + manifestAad + entry.toAadBytes()
+            } else {
+                headerAad
+            }
+
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (other !is Success) return false
             return header == other.header &&
                 manifest == other.manifest &&
                 headerAad.contentEquals(other.headerAad) &&
+                manifestAad.contentEquals(other.manifestAad) &&
                 encryptedEntries == other.encryptedEntries
         }
 
@@ -426,6 +438,7 @@ internal sealed interface BdbakParseResult {
             var result = header.hashCode()
             result = 31 * result + manifest.hashCode()
             result = 31 * result + headerAad.contentHashCode()
+            result = 31 * result + manifestAad.contentHashCode()
             result = 31 * result + encryptedEntries.hashCode()
             return result
         }
@@ -452,7 +465,8 @@ internal enum class BdbakFormatError {
     DECRYPTION_FAILED
 }
 
-internal const val BDBAK_FORMAT_VERSION = 1
+internal const val BDBAK_FORMAT_VERSION = 2
+internal const val BDBAK_MIN_SUPPORTED_FORMAT_VERSION = 1
 internal const val BDBAK_MANIFEST_SCHEMA_VERSION = 1
 
 internal class WipeablePassword private constructor(
@@ -513,17 +527,17 @@ internal class BdbakEncryptedBackupCreator(
         )
         val keyBytes = deriveKeyBytes(password, salt, kdfParams)
         return try {
-            val headerAad = (BdbakArchiveCodec.parse(BdbakArchiveCodec.build(header, manifest)) as BdbakParseResult.Success)
-                .headerAad
+            val parsedForAad = BdbakArchiveCodec.parse(BdbakArchiveCodec.build(header, manifest)) as BdbakParseResult.Success
             val encryptedEntries = entries.map { entry ->
                 val nonce = uniqueNonce()
+                val manifestEntry = parsedForAad.manifest.entries.first { it.ref == entry.ref }
                 BdbakEncryptedEntryPayload(
                     ref = entry.ref,
                     nonce = nonce,
                     cipherText = encryptEntry(
                         keyBytes = keyBytes,
                         nonce = nonce,
-                        aad = headerAad,
+                        aad = parsedForAad.aadFor(manifestEntry),
                         plainBytes = entry.plainBytes
                     )
                 )
@@ -541,6 +555,8 @@ internal class BdbakEncryptedBackupCreator(
     ): BdbakEntryDecryptResult {
         val entry = parsed.encryptedEntries.firstOrNull { it.ref == ref }
             ?: return BdbakEntryDecryptResult.Invalid(BdbakFormatError.INVALID_ENTRY_PAYLOAD)
+        val manifestEntry = parsed.manifest.entries.firstOrNull { it.ref == ref }
+            ?: return BdbakEntryDecryptResult.Invalid(BdbakFormatError.INVALID_ENTRY_PAYLOAD)
         val salt = runCatching { Base64.getDecoder().decode(parsed.header.saltBase64) }
             .getOrElse { return BdbakEntryDecryptResult.Invalid(BdbakFormatError.INVALID_HEADER) }
         val keyBytes = deriveKeyBytes(password, salt, parsed.header.kdfParams)
@@ -549,7 +565,7 @@ internal class BdbakEncryptedBackupCreator(
                 decryptEntry(
                     keyBytes = keyBytes,
                     nonce = entry.nonce,
-                    aad = parsed.headerAad,
+                    aad = parsed.aadFor(manifestEntry),
                     cipherText = entry.cipherText
                 )
             )
@@ -624,6 +640,11 @@ internal class BdbakEncryptedBackupCreator(
             )
     }
 }
+
+private fun BdbakManifestEntry.toAadBytes(): ByteArray =
+    listOf(ref, kind, byteSize.toString(), createdAt.toString(), folderRef.orEmpty())
+        .joinToString(separator = "\u001F")
+        .toByteArray(Charsets.UTF_8)
 
 internal sealed interface BdbakEntryDecryptResult {
     data class Success(val plainBytes: ByteArray) : BdbakEntryDecryptResult {

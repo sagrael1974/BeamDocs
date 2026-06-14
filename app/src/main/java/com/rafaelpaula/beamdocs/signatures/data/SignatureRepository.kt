@@ -57,7 +57,7 @@ class SignatureRepository @Inject constructor(
         }.onSuccess {
             Timber.d("Signature saved from image")
             refreshSignature()
-        }.onFailure { Timber.e(it, "Failed to save signature from image") }.getOrNull()
+        }.onFailure { Timber.e("Signature save failed reason=image_import_exception") }.getOrNull()
     }
 
     suspend fun saveSignatureFromPdf(uri: Uri): SignatureItem? = withContext(Dispatchers.IO) {
@@ -79,7 +79,7 @@ class SignatureRepository @Inject constructor(
         }.onSuccess {
             Timber.d("Signature saved from PDF")
             refreshSignature()
-        }.onFailure { Timber.e(it, "Failed to save signature from PDF") }.getOrNull()
+        }.onFailure { Timber.e("Signature save failed reason=pdf_import_exception") }.getOrNull()
     }
 
     suspend fun deleteDefaultSignature() = withContext(Dispatchers.IO) {

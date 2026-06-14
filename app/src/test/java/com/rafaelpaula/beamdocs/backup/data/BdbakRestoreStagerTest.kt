@@ -109,7 +109,7 @@ class BdbakRestoreStagerTest {
     }
 
     @Test
-    fun stage_rejectsSizeMismatchWithoutSuccess() {
+    fun stage_rejectsTamperedSizeMetadataWithoutSuccess() {
         val archive = encryptedArchive(
             entries = listOf(
                 plainEntry("doc_7_pdf", "first pdf bytes".toByteArray()),
@@ -135,7 +135,10 @@ class BdbakRestoreStagerTest {
         )
 
         assertEquals(
-            BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.SIZE_MISMATCH),
+            BdbakRestoreStageResult.Invalid(
+                error = BdbakRestoreStageError.DECRYPTION_FAILED,
+                formatError = BdbakFormatError.DECRYPTION_FAILED
+            ),
             staged
         )
     }

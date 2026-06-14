@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutBuilder
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutContract
@@ -50,16 +51,12 @@ class OcrWorkProcessor @Inject constructor(
             flowObserver.record(documentId, OcrFlowEvent.STATUS_PROCESSING_WRITTEN)
 
             flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_STARTED)
-            val readablePdf = documentStore.materializePdf(document.fileUri)
-            if (readablePdf == null) {
-                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
-                flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_FAILED)
-                return OcrWorkOutcome.SUCCESS
+            val extraction = documentStore.withReadablePdfSuspending(document.fileUri, ReadablePdfPurpose.OCR) { readablePdf ->
+                ocrTextExtractor.extract(
+                    pdfPath = readablePdf.absolutePath,
+                    observer = OcrFlowExtractionObserver(documentId, flowObserver)
+                )
             }
-            val extraction = ocrTextExtractor.extract(
-                pdfPath = readablePdf.absolutePath,
-                observer = OcrFlowExtractionObserver(documentId, flowObserver)
-            )
             val text = extraction?.text
 
             if (extraction == null) {
@@ -103,7 +100,7 @@ class OcrWorkProcessor @Inject constructor(
                     flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_STARTED)
                     analyzer.analyze(documentText, document.createdAt)
                 } catch (e: Exception) {
-                    Timber.e(e, "Document Intelligence analysis failed for document: $documentId")
+                    Timber.e("Document Intelligence analysis failed reason=analysis_exception documentRef=%s", documentId)
                     repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
                     flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_FAILED)
                     return OcrWorkOutcome.SUCCESS
@@ -151,7 +148,7 @@ class OcrWorkProcessor @Inject constructor(
                 OcrWorkOutcome.SUCCESS
             }
         } catch (e: Exception) {
-            Timber.e(e, "OCR Worker crashed for document: $documentId")
+            Timber.e("OCR Worker failed reason=processor_exception documentRef=%s", documentId)
             if (runAttemptCount < MAX_RETRY_ATTEMPTS) {
                 flowObserver.record(
                     documentId = documentId,

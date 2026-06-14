@@ -73,7 +73,17 @@ class ShareManagerTest {
     private object PlaintextTestDocumentStore : SecureDocumentStore {
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
         override fun securePdf(plainPdfPath: String): String? = plainPdfPath
-        override fun materializePdf(pdfPath: String): File? = File(pdfPath)
+        override fun <T> withReadablePdf(
+            pdfPath: String,
+            purpose: ReadablePdfPurpose,
+            block: (File) -> T
+        ): T? = File(pdfPath).let(block)
+        override suspend fun <T> withReadablePdfSuspending(
+            pdfPath: String,
+            purpose: ReadablePdfPurpose,
+            block: suspend (File) -> T
+        ): T? = block(File(pdfPath))
+        override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = File(pdfPath)
         override fun isSecurePath(path: String): Boolean = false
         override fun exists(path: String): Boolean = File(path).exists()
         override fun validatePdf(pdfPath: String): PdfValidationResult =

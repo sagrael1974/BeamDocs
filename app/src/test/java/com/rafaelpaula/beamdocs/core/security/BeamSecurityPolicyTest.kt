@@ -25,6 +25,14 @@ class BeamSecurityPolicyTest {
     }
 
     @Test
+    fun requiresSecureWindow_marksTopLevelRoutesWhenAppLockIsEnabled() {
+        assertTrue(BeamSecurityPolicy.requiresSecureWindow(Routes.DOCUMENTS, appLockEnabled = true))
+        assertTrue(BeamSecurityPolicy.requiresSecureWindow(Routes.FOLDERS, appLockEnabled = true))
+        assertTrue(BeamSecurityPolicy.requiresSecureWindow(Routes.DOCUMENT_REMINDERS, appLockEnabled = true))
+        assertTrue(BeamSecurityPolicy.requiresSecureWindow(Routes.SETTINGS, appLockEnabled = true))
+    }
+
+    @Test
     fun shouldRequireUnlock_staysDisabledWhenAppLockIsOff() {
         assertFalse(
             BeamSecurityPolicy.shouldRequireUnlock(

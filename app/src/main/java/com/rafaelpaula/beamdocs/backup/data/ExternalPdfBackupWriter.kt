@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.RedactedUri
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -146,42 +147,42 @@ class ExternalPdfBackupWriter @Inject constructor(
         document: com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem,
         folderName: String?
     ): SingleDocumentWriteOutcome {
-        val source = documentStore.materializePdf(document.fileUri)
-            ?: return SingleDocumentWriteOutcome.Skipped
-        if (!source.exists() || !source.isFile || !source.canRead()) {
-            return SingleDocumentWriteOutcome.Skipped
-        }
+        return documentStore.withReadablePdf(document.fileUri, ReadablePdfPurpose.BACKUP) { source ->
+            if (!source.exists() || !source.isFile || !source.canRead()) {
+                return@withReadablePdf SingleDocumentWriteOutcome.Skipped
+            }
 
-        val relativeFolder = BackupNamePolicy.folderName(folderName)
-        val targetFolder = findOrCreateDirectory(sessionDir, relativeFolder)
-            ?: return SingleDocumentWriteOutcome.Failed
-        val backedUpAt = System.currentTimeMillis()
-        val displayName = BackupNamePolicy.pdfDisplayName(
-            documentId = document.id,
-            originalFileName = document.fileName,
-            nowMillis = backedUpAt
-        )
-        val targetFile = createFile(targetFolder, BACKUP_MIME_TYPE_PDF, displayName)
-            ?: return SingleDocumentWriteOutcome.Failed
-        val writeSucceeded = copyFile(source, targetFile)
-        if (!writeSucceeded) {
-            deleteDocument(targetFile)
-            return SingleDocumentWriteOutcome.Failed
-        }
-        val backupFileName = queryDisplayName(targetFile)
-        return SingleDocumentWriteOutcome.Exported(
-            BackupManifestDocument(
+            val relativeFolder = BackupNamePolicy.folderName(folderName)
+            val targetFolder = findOrCreateDirectory(sessionDir, relativeFolder)
+                ?: return@withReadablePdf SingleDocumentWriteOutcome.Failed
+            val backedUpAt = System.currentTimeMillis()
+            val displayName = BackupNamePolicy.pdfDisplayName(
                 documentId = document.id,
-                folderId = document.folderId,
-                folderName = folderName,
-                relativePath = "$relativeFolder/$backupFileName",
-                backupFileName = backupFileName,
-                mimeType = BACKUP_MIME_TYPE_PDF,
-                byteSize = source.length(),
-                createdAt = document.createdAt,
-                backedUpAt = backedUpAt
+                originalFileName = document.fileName,
+                nowMillis = backedUpAt
             )
-        )
+            val targetFile = createFile(targetFolder, BACKUP_MIME_TYPE_PDF, displayName)
+                ?: return@withReadablePdf SingleDocumentWriteOutcome.Failed
+            val writeSucceeded = copyFile(source, targetFile)
+            if (!writeSucceeded) {
+                deleteDocument(targetFile)
+                return@withReadablePdf SingleDocumentWriteOutcome.Failed
+            }
+            val backupFileName = queryDisplayName(targetFile)
+            SingleDocumentWriteOutcome.Exported(
+                BackupManifestDocument(
+                    documentId = document.id,
+                    folderId = document.folderId,
+                    folderName = folderName,
+                    relativePath = "$relativeFolder/$backupFileName",
+                    backupFileName = backupFileName,
+                    mimeType = BACKUP_MIME_TYPE_PDF,
+                    byteSize = source.length(),
+                    createdAt = document.createdAt,
+                    backedUpAt = backedUpAt
+                )
+            )
+        } ?: SingleDocumentWriteOutcome.Skipped
     }
 
     private fun copyFile(source: File, targetUri: Uri): Boolean =

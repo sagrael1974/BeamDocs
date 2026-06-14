@@ -58,11 +58,11 @@ class AndroidPdfScanEnhancer @Inject constructor(
                 ScanCleanupResult.Enhanced(outputFile.absolutePath)
             } catch (e: OutOfMemoryError) {
                 cleanupPartial(outputFile)
-                Timber.e(e, "scan_cleanup_failed_${ScanCleanupReason.OutOfMemory.name}")
+                Timber.e("scan_cleanup_failed_${ScanCleanupReason.OutOfMemory.name}")
                 ScanCleanupResult.Failed(ScanCleanupReason.OutOfMemory)
             } catch (e: Exception) {
                 cleanupPartial(outputFile)
-                Timber.e(e, "scan_cleanup_skipped_${ScanCleanupReason.RenderFailed.name}")
+                Timber.e("scan_cleanup_skipped_${ScanCleanupReason.RenderFailed.name}")
                 ScanCleanupResult.Skipped(ScanCleanupReason.RenderFailed)
             }
         }

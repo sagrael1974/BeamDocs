@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.io.File
@@ -73,6 +74,23 @@ class DocumentsRepositoryImpl @Inject constructor(
             isPending = isPending
         )
         return dao.insert(entity)
+    }
+
+    override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> {
+        if (documents.isEmpty()) return emptyList()
+        val entities = documents.map { document ->
+            DocumentEntity(
+                fileName = document.fileName,
+                fileUri = document.fileUri,
+                thumbnailUri = document.thumbnailUri,
+                createdAt = document.createdAt,
+                pageCount = document.pageCount,
+                requiresSignature = false,
+                sourceType = document.sourceType,
+                isPending = document.isPending
+            )
+        }
+        return dao.insertAllAtomically(entities)
     }
 
     override suspend fun saveSignedCopy(

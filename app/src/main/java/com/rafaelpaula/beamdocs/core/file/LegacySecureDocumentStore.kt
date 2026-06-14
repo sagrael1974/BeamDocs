@@ -15,7 +15,25 @@ class LegacySecureDocumentStore @Inject constructor(
     override fun securePdf(plainPdfPath: String): String? =
         plainPdfPath.takeIf { File(it).exists() }
 
-    override fun materializePdf(pdfPath: String): File? =
+    override fun <T> withReadablePdf(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose,
+        block: (File) -> T
+    ): T? =
+        File(pdfPath)
+            .takeIf { it.exists() && it.isFile && it.canRead() }
+            ?.let(block)
+
+    override suspend fun <T> withReadablePdfSuspending(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose,
+        block: suspend (File) -> T
+    ): T? {
+        val file = File(pdfPath).takeIf { it.exists() && it.isFile && it.canRead() } ?: return null
+        return block(file)
+    }
+
+    override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? =
         File(pdfPath).takeIf { it.exists() && it.isFile && it.canRead() }
 
     override fun isSecurePath(path: String): Boolean = false

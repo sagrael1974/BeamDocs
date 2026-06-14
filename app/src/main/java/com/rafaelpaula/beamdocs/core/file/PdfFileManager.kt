@@ -13,6 +13,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import android.os.StatFs
+import android.system.ErrnoException
+import android.system.OsConstants
 
 class NotEnoughSpaceException : IOException("Not enough space on device")
 
@@ -71,12 +73,12 @@ class PdfFileManager(private val context: Context) {
             }
             destFile.absolutePath
         } catch (e: NotEnoughSpaceException) {
-            Timber.e(e, "Not enough space to save PDF: $fileName")
+            Timber.e("PDF save failed reason=not_enough_space")
             throw e // rethrow to be caught by ViewModel
         } catch (e: Exception) {
-            Timber.e(e, "Failed to save PDF: $fileName")
+            Timber.e("PDF save failed reason=copy_failed")
             destFile.takeIf { it.exists() }?.delete() // Cleanup partial file
-            if (e.message?.contains("ENOSPC") == true) throw NotEnoughSpaceException()
+            if (e.hasErrno(OsConstants.ENOSPC)) throw NotEnoughSpaceException()
             null
         }
     }
@@ -107,7 +109,7 @@ class PdfFileManager(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            Timber.e(e, "PDF validation failed for: $pdfPath")
+            Timber.e("PDF validation failed reason=unreadable")
             PdfValidationResult.Invalid(PdfValidationError.Unreadable)
         }
     }
@@ -139,7 +141,7 @@ class PdfFileManager(private val context: Context) {
 
             thumbFile.absolutePath
         } catch (e: Exception) {
-            Timber.e(e, "Failed to generate thumbnail for: $pdfPath")
+            Timber.e("PDF thumbnail generation failed reason=render_failed")
             null
         }
     }
@@ -168,7 +170,7 @@ class PdfFileManager(private val context: Context) {
             pfd.close()
             count
         } catch (e: Exception) {
-            Timber.e(e, "Failed to read page count for: $pdfPath")
+            Timber.e("PDF page count read failed reason=unreadable")
             1
         }
     }
@@ -188,7 +190,7 @@ class PdfFileManager(private val context: Context) {
             val newFile = File(documentsDir, uniqueName)
             if (currentFile.renameTo(newFile)) newFile.absolutePath else null
         } catch (e: Exception) {
-            Timber.e(e, "Failed to rename file: $currentPath -> $newName")
+            Timber.e("PDF rename failed reason=io_exception")
             null
         }
     }
@@ -198,8 +200,17 @@ class PdfFileManager(private val context: Context) {
         try {
             File(path).takeIf { it.exists() }?.delete()
         } catch (e: Exception) {
-            Timber.e(e, "Failed to delete file: $path")
+            Timber.e("PDF delete failed reason=io_exception")
         }
+    }
+
+    private fun Throwable.hasErrno(errno: Int): Boolean {
+        var current: Throwable? = this
+        while (current != null) {
+            if (current is ErrnoException && current.errno == errno) return true
+            current = current.cause
+        }
+        return false
     }
 
     private inline fun <T> PdfRenderer.use(block: (PdfRenderer) -> T): T {

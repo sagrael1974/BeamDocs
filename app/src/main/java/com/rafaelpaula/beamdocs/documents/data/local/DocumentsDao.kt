@@ -30,6 +30,13 @@ interface DocumentsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: DocumentEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(entities: List<DocumentEntity>): List<Long>
+
+    @Transaction
+    suspend fun insertAllAtomically(entities: List<DocumentEntity>): List<Long> =
+        insertAll(entities)
+
     @Update
     suspend fun update(entity: DocumentEntity)
 

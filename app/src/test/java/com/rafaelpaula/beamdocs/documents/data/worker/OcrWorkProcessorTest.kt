@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
@@ -25,6 +26,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
@@ -438,7 +440,19 @@ class OcrWorkProcessorTest {
 
         override fun securePdf(plainPdfPath: String): String? = plainPdfPath
 
-        override fun materializePdf(pdfPath: String): File? = File(pdfPath)
+        override fun <T> withReadablePdf(
+            pdfPath: String,
+            purpose: ReadablePdfPurpose,
+            block: (File) -> T
+        ): T? = File(pdfPath).let(block)
+
+        override suspend fun <T> withReadablePdfSuspending(
+            pdfPath: String,
+            purpose: ReadablePdfPurpose,
+            block: suspend (File) -> T
+        ): T? = block(File(pdfPath))
+
+        override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = File(pdfPath)
 
         override fun isSecurePath(path: String): Boolean = false
 
@@ -570,6 +584,9 @@ class OcrWorkProcessorTest {
             sourceType: String,
             isPending: Boolean
         ): Long = unsupported()
+
+        override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
+            unsupported()
 
         override suspend fun saveSignedCopy(
             sourceDocumentId: Long,

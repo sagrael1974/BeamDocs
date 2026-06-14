@@ -256,7 +256,7 @@ class ScanViewModel @Inject constructor(
                 isPending = true
             )
         } catch (e: Exception) {
-            Timber.e(e, "Failed to save document to database")
+            Timber.e("Scan save failed reason=db_insert_failed")
             errorTracker.logNonFatal(e, "db_save_failed")
             documentStore.deleteArtifact(securePath)
             thumbnailPath?.let(documentStore::deleteArtifact)
@@ -307,7 +307,7 @@ class ScanViewModel @Inject constructor(
                     if (cursor.moveToFirst() && index >= 0) cursor.getString(index) else null
                 }
         } catch (e: Exception) {
-            Timber.e(e, "Failed to resolve imported PDF display name")
+            Timber.e("Import display name lookup failed reason=query_exception")
             null
         }
     }
@@ -316,7 +316,7 @@ class ScanViewModel @Inject constructor(
         val mimeType = try {
             context.contentResolver.getType(uri.unwrapForOperation())
         } catch (e: Exception) {
-            Timber.d(e, "Failed to resolve imported document MIME type")
+            Timber.d("Import MIME type lookup failed reason=query_exception")
             null
         }
         if (mimeType.equals(PDF_MIME_TYPE, ignoreCase = true)) return true
@@ -331,7 +331,7 @@ class ScanViewModel @Inject constructor(
                 repository.updateOcrStatus(docId, null, OcrStatus.PENDING)
                 ocrScheduler.enqueue(docId)
             } catch (e: Exception) {
-                Timber.e(e, "Failed to enqueue OCR work for document $docId")
+                Timber.e("OCR enqueue failed reason=scheduler_exception documentRef=%s", docId)
                 errorTracker.logNonFatal(e, "ocr_enqueue_failed")
                 repository.updateOcrStatus(docId, null, OcrStatus.FAILED)
             }

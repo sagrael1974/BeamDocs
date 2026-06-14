@@ -19,6 +19,7 @@ interface DocumentsRepository {
         sourceType: String = "scan",
         isPending: Boolean = false
     ): Long
+    suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long>
     suspend fun saveSignedCopy(
         sourceDocumentId: Long,
         fileName: String,
@@ -71,3 +72,13 @@ interface DocumentsRepository {
         analysisConfidence: Float?
     )
 }
+
+data class RestoredDocumentWrite(
+    val fileName: String,
+    val fileUri: String,
+    val thumbnailUri: String?,
+    val pageCount: Int,
+    val sourceType: String,
+    val isPending: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis()
+)

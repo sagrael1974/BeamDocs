@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -24,76 +25,98 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                 .first()
                 .map { it.fileName }
                 .toMutableSet()
-            var restored = 0
-            var failed = 0
+            val prepared = mutableListOf<PreparedRestoreEntry>()
 
-            stagedRestore.entries.forEach { entry ->
-                val fileName = BdbakRestoreCommitNamePolicy.uniqueRestoredName(
-                    entry = entry,
-                    existingNames = existingNames
-                )
-                val result = commitEntry(entry, fileName)
-                when (result) {
-                    is CommitEntryResult.Success -> {
-                        existingNames += fileName
-                        ocrScheduler.enqueue(result.documentId)
-                        restored += 1
+            try {
+                stagedRestore.entries.forEach { entry ->
+                    val fileName = BdbakRestoreCommitNamePolicy.uniqueRestoredName(
+                        entry = entry,
+                        existingNames = existingNames
+                    )
+                    val result = prepareEntry(entry, fileName)
+                    if (result == null) {
+                        prepared.cleanupArtifacts()
+                        return@withContext BdbakRestoreCommitResult(restored = 0, failed = stagedRestore.entries.size)
                     }
-                    CommitEntryResult.Failed -> failed += 1
+                    prepared += result
+                    existingNames += fileName
                 }
-            }
 
-            BdbakRestoreCommitResult(restored = restored, failed = failed)
+                val ids = documentsRepository.saveRestoredDocumentsAtomically(
+                    prepared.map { it.toWrite() }
+                )
+                ids.forEach(ocrScheduler::enqueue)
+                BdbakRestoreCommitResult(restored = ids.size, failed = 0)
+            } catch (_: Exception) {
+                prepared.cleanupArtifacts()
+                BdbakRestoreCommitResult(restored = 0, failed = stagedRestore.entries.size)
+            } finally {
+                stagedRestore.entries.forEach { it.plainBytes.fill(0) }
+            }
         }
 
-    private suspend fun commitEntry(
+    private fun prepareEntry(
         entry: BdbakStagedRestoreEntry,
         fileName: String
-    ): CommitEntryResult {
+    ): PreparedRestoreEntry? {
         val plainFile = runCatching { documentStore.createDocumentFile(fileName) }
             .getOrNull()
-            ?: return CommitEntryResult.Failed
+            ?: return null
         var plainPath: String? = plainFile.absolutePath
         var securePath: String? = null
         var thumbnailPath: String? = null
-        var committed = false
 
         return try {
             plainFile.writeBytes(entry.plainBytes)
             val validation = documentStore.validatePdf(plainFile.absolutePath)
-            if (validation !is PdfValidationResult.Valid) return CommitEntryResult.Failed
+            if (validation !is PdfValidationResult.Valid) return null
 
             thumbnailPath = documentStore.generateThumbnail(plainFile.absolutePath)
             securePath = documentStore.securePdf(plainFile.absolutePath)
-                ?: return CommitEntryResult.Failed
+                ?: return null
             plainPath = null
 
-            val documentId = documentsRepository.saveDocument(
+            PreparedRestoreEntry(
                 fileName = fileName,
                 fileUri = securePath,
                 thumbnailUri = thumbnailPath,
                 pageCount = validation.pageCount,
-                requiresSignature = false,
-                sourceType = SOURCE_TYPE_RESTORE,
-                isPending = false
+                createdAt = entry.manifestEntry.createdAt
             )
-            committed = true
-            CommitEntryResult.Success(documentId)
         } catch (_: Exception) {
-            CommitEntryResult.Failed
+            null
         } finally {
-            entry.plainBytes.fill(0)
-            if (!committed) {
+            if (securePath == null) {
                 plainPath?.let(documentStore::deleteArtifact)
                 thumbnailPath?.let(documentStore::deleteArtifact)
-                securePath?.let(documentStore::deleteArtifact)
             }
         }
     }
 
-    private sealed interface CommitEntryResult {
-        data class Success(val documentId: Long) : CommitEntryResult
-        data object Failed : CommitEntryResult
+    private fun List<PreparedRestoreEntry>.cleanupArtifacts() {
+        forEach { entry ->
+            entry.thumbnailUri?.let(documentStore::deleteArtifact)
+            documentStore.deleteArtifact(entry.fileUri)
+        }
+    }
+
+    private data class PreparedRestoreEntry(
+        val fileName: String,
+        val fileUri: String,
+        val thumbnailUri: String?,
+        val pageCount: Int,
+        val createdAt: Long
+    ) {
+        fun toWrite(): RestoredDocumentWrite =
+            RestoredDocumentWrite(
+                fileName = fileName,
+                fileUri = fileUri,
+                thumbnailUri = thumbnailUri,
+                pageCount = pageCount,
+                sourceType = SOURCE_TYPE_RESTORE,
+                isPending = false,
+                createdAt = createdAt
+            )
     }
 }
 

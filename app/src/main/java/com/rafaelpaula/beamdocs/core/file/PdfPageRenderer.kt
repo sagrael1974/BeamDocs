@@ -17,18 +17,23 @@ object PdfPageRenderer {
     ): Bitmap? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val pdfFile = documentStore?.materializePdf(pdfPath) ?: File(pdfPath)
-                val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
-                pfd.use {
-                    PdfRenderer(it).use { renderer ->
-                        if (renderer.pageCount == 0) return@withContext null
-                        renderer.openPage(0).use { page ->
-                            renderPage(page, targetWidth)
+                val render: (File) -> Bitmap? = { pdfFile ->
+                    val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
+                    pfd.use {
+                        PdfRenderer(it).use { renderer ->
+                            if (renderer.pageCount == 0) null else renderer.openPage(0).use { page ->
+                                renderPage(page, targetWidth)
+                            }
                         }
                     }
                 }
+                if (documentStore != null) {
+                    documentStore.withReadablePdf(pdfPath, ReadablePdfPurpose.PREVIEW_RENDER, render)
+                } else {
+                    render(File(pdfPath))
+                }
             }.onFailure {
-                Timber.e(it, "Failed to render PDF first page: $pdfPath")
+                Timber.e("Failed to render PDF first page")
             }.getOrNull()
         }
 

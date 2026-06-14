@@ -15,6 +15,7 @@ import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
@@ -39,18 +40,19 @@ class PdfSigningRepository @Inject constructor(
     suspend fun renderFirstPage(pdfPath: String, targetWidth: Int = PdfProcessingPolicy.SIGNING_PREVIEW_MAX_WIDTH): Bitmap? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val pdfFile = documentStore.materializePdf(pdfPath) ?: return@withContext null
-                if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withContext null
-                val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
-                pfd.use {
-                    PdfRenderer(it).use { renderer ->
-                        if (!PdfProcessingPolicy.isWithinPageLimit(renderer.pageCount)) return@withContext null
-                        renderer.openPage(0).use { page ->
-                            renderPage(page, targetWidth)
+                documentStore.withReadablePdf(pdfPath, ReadablePdfPurpose.SIGNING) { pdfFile ->
+                    if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withReadablePdf null
+                    val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
+                    pfd.use {
+                        PdfRenderer(it).use { renderer ->
+                            if (!PdfProcessingPolicy.isWithinPageLimit(renderer.pageCount)) return@withReadablePdf null
+                            renderer.openPage(0).use { page ->
+                                renderPage(page, targetWidth)
+                            }
                         }
                     }
                 }
-            }.onFailure { Timber.e(it, "Failed to render PDF first page") }.getOrNull()
+            }.onFailure { Timber.e("Signature PDF preview failed reason=render_exception") }.getOrNull()
         }
 
     suspend fun findSignatureField(pageBitmap: Bitmap): SignatureFieldSuggestion? {
@@ -60,7 +62,7 @@ class PdfSigningRepository @Inject constructor(
             recognizer.process(input)
                 .addOnSuccessListener { continuation.resume(it) }
                 .addOnFailureListener {
-                    Timber.e(it, "Signature field OCR failed")
+                    Timber.e("Signature field OCR failed reason=recognizer_exception")
                     continuation.resume(null)
                 }
         } ?: return null
@@ -105,63 +107,63 @@ class PdfSigningRepository @Inject constructor(
         placement: SignaturePlacement
     ): SignedPdfOutcome = withContext(Dispatchers.IO) {
         runCatching {
-            val original = documentStore.materializePdf(document.fileUri)
-                ?: return@withContext SignedPdfOutcome.UnreadablePdf
-            if (!original.exists()) return@withContext SignedPdfOutcome.UnreadablePdf
-            if (!PdfProcessingPolicy.isWithinFileSizeLimit(original.length())) {
-                return@withContext SignedPdfOutcome.TooLarge
-            }
-            val outputFile = documentStore.createDocumentFile("${document.fileName.removeSuffix(".pdf")} - signed.pdf")
-            var actualPageCount = document.pageCount
-
-            val pfd = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY)
-            pfd.use {
-                PdfRenderer(it).use { renderer ->
-                    actualPageCount = renderer.pageCount
-                    if (renderer.pageCount <= 0) {
-                        return@withContext SignedPdfOutcome.UnreadablePdf
-                    }
-                    if (renderer.pageCount > MAX_SIGNING_PAGES) {
-                        return@withContext SignedPdfOutcome.TooManyPages
-                    }
-                    val signature = BitmapFactory.decodeFile(signaturePath)
-                        ?: return@withContext SignedPdfOutcome.SignatureMissing
-                    PdfDocument().use { signedPdf ->
-                        for (pageIndex in 0 until renderer.pageCount) {
-                            coroutineContext.ensureActive()
-                            renderer.openPage(pageIndex).use { sourcePage ->
-                                val pageBitmap = renderPage(
-                                    page = sourcePage,
-                                    targetWidth = sourcePage.width.coerceIn(1, SIGNING_RENDER_MAX_WIDTH)
-                                )
-                                val pageInfo = PdfDocument.PageInfo.Builder(
-                                    pageBitmap.width,
-                                    pageBitmap.height,
-                                    pageIndex + 1
-                                ).create()
-                                val outPage = signedPdf.startPage(pageInfo)
-                                outPage.canvas.drawColor(Color.WHITE)
-                                outPage.canvas.drawBitmap(pageBitmap, 0f, 0f, null)
-                                if (pageIndex == placement.pageIndex) {
-                                    drawSignature(outPage.canvas, signature, placement, pageBitmap.width, pageBitmap.height)
-                                }
-                                signedPdf.finishPage(outPage)
-                                pageBitmap.recycle()
-                            }
-                        }
-                        FileOutputStream(outputFile).use { out -> signedPdf.writeTo(out) }
-                    }
-                    signature.recycle()
+            documentStore.withReadablePdf(document.fileUri, ReadablePdfPurpose.SIGNING) { original ->
+                if (!original.exists()) return@withReadablePdf SignedPdfOutcome.UnreadablePdf
+                if (!PdfProcessingPolicy.isWithinFileSizeLimit(original.length())) {
+                    return@withReadablePdf SignedPdfOutcome.TooLarge
                 }
-            }
-            SignedPdfOutcome.Success(
-                SignedPdfResult(
-                    fileName = outputFile.name,
-                    filePath = outputFile.absolutePath,
-                    pageCount = actualPageCount
+                val outputFile = documentStore.createDocumentFile("${document.fileName.removeSuffix(".pdf")} - signed.pdf")
+                var actualPageCount = document.pageCount
+
+                val pfd = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY)
+                pfd.use {
+                    PdfRenderer(it).use { renderer ->
+                        actualPageCount = renderer.pageCount
+                        if (renderer.pageCount <= 0) {
+                            return@withReadablePdf SignedPdfOutcome.UnreadablePdf
+                        }
+                        if (renderer.pageCount > MAX_SIGNING_PAGES) {
+                            return@withReadablePdf SignedPdfOutcome.TooManyPages
+                        }
+                        val signature = BitmapFactory.decodeFile(signaturePath)
+                            ?: return@withReadablePdf SignedPdfOutcome.SignatureMissing
+                        PdfDocument().use { signedPdf ->
+                            for (pageIndex in 0 until renderer.pageCount) {
+                                coroutineContext.ensureActive()
+                                renderer.openPage(pageIndex).use { sourcePage ->
+                                    val pageBitmap = renderPage(
+                                        page = sourcePage,
+                                        targetWidth = sourcePage.width.coerceIn(1, SIGNING_RENDER_MAX_WIDTH)
+                                    )
+                                    val pageInfo = PdfDocument.PageInfo.Builder(
+                                        pageBitmap.width,
+                                        pageBitmap.height,
+                                        pageIndex + 1
+                                    ).create()
+                                    val outPage = signedPdf.startPage(pageInfo)
+                                    outPage.canvas.drawColor(Color.WHITE)
+                                    outPage.canvas.drawBitmap(pageBitmap, 0f, 0f, null)
+                                    if (pageIndex == placement.pageIndex) {
+                                        drawSignature(outPage.canvas, signature, placement, pageBitmap.width, pageBitmap.height)
+                                    }
+                                    signedPdf.finishPage(outPage)
+                                    pageBitmap.recycle()
+                                }
+                            }
+                            FileOutputStream(outputFile).use { out -> signedPdf.writeTo(out) }
+                        }
+                        signature.recycle()
+                    }
+                }
+                SignedPdfOutcome.Success(
+                    SignedPdfResult(
+                        fileName = outputFile.name,
+                        filePath = outputFile.absolutePath,
+                        pageCount = actualPageCount
+                    )
                 )
-            )
-        }.onFailure { Timber.e(it, "Failed to create signed PDF") }
+            } ?: SignedPdfOutcome.UnreadablePdf
+        }.onFailure { Timber.e("Signed PDF creation failed reason=render_or_write_exception") }
             .getOrElse { SignedPdfOutcome.UnreadablePdf }
     }
 

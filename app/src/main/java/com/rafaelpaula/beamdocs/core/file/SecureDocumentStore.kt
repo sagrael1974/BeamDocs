@@ -8,7 +8,19 @@ interface SecureDocumentStore {
 
     fun securePdf(plainPdfPath: String): String?
 
-    fun materializePdf(pdfPath: String): File?
+    fun <T> withReadablePdf(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose,
+        block: (File) -> T
+    ): T?
+
+    suspend fun <T> withReadablePdfSuspending(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose,
+        block: suspend (File) -> T
+    ): T?
+
+    fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File?
 
     fun isSecurePath(path: String): Boolean
 
@@ -23,4 +35,16 @@ interface SecureDocumentStore {
     fun createDocumentFile(fileName: String): File
 
     fun deleteArtifact(path: String)
+}
+
+enum class ReadablePdfPurpose {
+    BACKUP,
+    OCR,
+    PREVIEW_RENDER,
+    SIGNING,
+    SHARE,
+    VIEW,
+    PRINT,
+    VALIDATION,
+    THUMBNAIL
 }

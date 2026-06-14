@@ -39,7 +39,7 @@ class ScannerClient @Inject constructor(
                 launcher.launch(IntentSenderRequest.Builder(intentSender).build())
             }
             .addOnFailureListener { e ->
-                Timber.e(e, "ScannerClient: failed to get scan intent")
+                Timber.e("ScannerClient failed reason=start_intent_unavailable")
                 onFailure(ScannerResultMapper.fromStartFailure(), e)
             }
     }
@@ -61,7 +61,7 @@ class ScannerClient @Inject constructor(
                 pageCount = pdf?.pageCount
             )
         } catch (e: Exception) {
-            Timber.e(e, "ScannerClient: failed to parse scan result")
+            Timber.e("ScannerClient failed reason=parse_result_exception")
             ScannerResult.ScanFailed
         }
     }

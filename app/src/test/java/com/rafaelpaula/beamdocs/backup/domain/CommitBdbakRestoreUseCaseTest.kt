@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStagedRestoreEntry
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -17,6 +18,7 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -76,21 +78,31 @@ class CommitBdbakRestoreUseCaseTest {
     }
 
     @Test
-    fun invoke_skipsInvalidPdfWithoutSavingOrQueueingOcr() = runTest {
+    fun invoke_abortsAllEntriesWhenAnyPreparedPdfIsInvalid() = runTest {
         val repository = FakeDocumentsRepository()
         val store = FakeSecureDocumentStore(tempDir).apply {
-            invalidFileNames += "Restored doc_7_pdf.pdf"
+            invalidFileNames += "Restored doc_8_pdf.pdf"
         }
         val scheduler = FakeOcrScheduler()
-        val staged = stagedRestore(stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)))
+        val staged = stagedRestore(
+            stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)),
+            stagedEntry("doc_8_pdf", byteArrayOf(4, 5, 6))
+        )
 
         val result = CommitBdbakRestoreUseCase(repository, store, scheduler)(staged)
 
-        assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 1), result)
+        assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 2), result)
         assertEquals(emptyList<SavedDocument>(), repository.savedDocuments)
         assertEquals(emptyList<Long>(), scheduler.enqueuedIds)
-        assertEquals(listOf("Restored doc_7_pdf.pdf"), store.deletedFileNames)
-        assertTrue(staged.entries.single().plainBytes.all { it == 0.toByte() })
+        assertEquals(
+            listOf(
+                "Restored doc_8_pdf.pdf",
+                "Restored doc_7_pdf.jpg",
+                "Restored doc_7_pdf.bdpdf"
+            ),
+            store.deletedFileNames
+        )
+        assertTrue(staged.entries.all { entry -> entry.plainBytes.all { it == 0.toByte() } })
     }
 
     @Test
@@ -195,6 +207,22 @@ class CommitBdbakRestoreUseCaseTest {
             return nextId++
         }
 
+        override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> {
+            if (failOnSave) error("save_failed")
+            val ids = documents.map { nextId++ }
+            documents.forEach { document ->
+                savedDocuments += SavedDocument(
+                    fileName = document.fileName,
+                    fileUri = document.fileUri,
+                    thumbnailUri = document.thumbnailUri,
+                    pageCount = document.pageCount,
+                    sourceType = document.sourceType,
+                    isPending = document.isPending
+                )
+            }
+            return ids
+        }
+
         override suspend fun saveSignedCopy(
             sourceDocumentId: Long,
             fileName: String,
@@ -268,7 +296,19 @@ class CommitBdbakRestoreUseCaseTest {
             return "secure/${file.nameWithoutExtension}.bdpdf"
         }
 
-        override fun materializePdf(pdfPath: String): File? = null
+        override fun <T> withReadablePdf(
+            pdfPath: String,
+            purpose: ReadablePdfPurpose,
+            block: (File) -> T
+        ): T? = null
+
+        override suspend fun <T> withReadablePdfSuspending(
+            pdfPath: String,
+            purpose: ReadablePdfPurpose,
+            block: suspend (File) -> T
+        ): T? = null
+
+        override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = null
         override fun isSecurePath(path: String): Boolean = path.startsWith("secure/")
         override fun exists(path: String): Boolean = true
 

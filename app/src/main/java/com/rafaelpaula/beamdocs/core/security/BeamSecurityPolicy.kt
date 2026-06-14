@@ -5,8 +5,8 @@ import com.rafaelpaula.beamdocs.core.navigation.Routes
 object BeamSecurityPolicy {
     const val DEFAULT_APP_LOCK_TIMEOUT_MILLIS: Long = 0L
 
-    fun requiresSecureWindow(route: String?): Boolean =
-        route in secureWindowRoutes
+    fun requiresSecureWindow(route: String?, appLockEnabled: Boolean = false): Boolean =
+        appLockEnabled || route in secureWindowRoutes
 
     fun shouldRequireUnlock(
         appLockEnabled: Boolean,

@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakFormatError
 import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakPlainEntry
 import com.rafaelpaula.beamdocs.backup.data.WipeablePassword
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -30,22 +31,22 @@ class RunEncryptedBackupUseCase @Inject constructor(
         var skipped = 0
         try {
             documentsRepository.getDocuments().first().forEach { document ->
-                val readablePdf = documentStore.materializePdf(document.fileUri)
-                if (readablePdf == null || !readablePdf.exists() || !readablePdf.canRead()) {
+                val entry = documentStore.withReadablePdf(document.fileUri, ReadablePdfPurpose.BACKUP) { readablePdf ->
+                    if (!readablePdf.exists() || !readablePdf.canRead()) return@withReadablePdf null
+                    if (readablePdf.length() > BdbakFormatLimits.MAX_ENTRY_BYTES) return@withReadablePdf null
+                    BdbakPlainEntry(
+                        ref = "document_${document.id}_pdf",
+                        kind = "document_pdf",
+                        plainBytes = readablePdf.readBytes(),
+                        createdAt = document.createdAt,
+                        folderRef = document.folderId?.toString()
+                    )
+                }
+                if (entry == null) {
                     skipped += 1
                     return@forEach
                 }
-                if (readablePdf.length() > BdbakFormatLimits.MAX_ENTRY_BYTES) {
-                    skipped += 1
-                    return@forEach
-                }
-                entries += BdbakPlainEntry(
-                    ref = "document_${document.id}_pdf",
-                    kind = "document_pdf",
-                    plainBytes = readablePdf.readBytes(),
-                    createdAt = document.createdAt,
-                    folderRef = document.folderId?.toString()
-                )
+                entries += entry
             }
 
             if (entries.isEmpty()) {

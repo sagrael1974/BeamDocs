@@ -14,7 +14,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AppLockViewModel @Inject constructor(
-    settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
     val appLockEnabled: StateFlow<Boolean> = settingsRepository.appLockEnabledFlow
         .stateIn(
@@ -26,10 +26,21 @@ class AppLockViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AppLockUiState())
     val uiState: StateFlow<AppLockUiState> = _uiState.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            settingsRepository.appLockEnabledFlow.collect { enabled ->
+                _uiState.value = _uiState.value.withAppLockSetting(
+                    enabled = enabled,
+                    nowMillis = System.currentTimeMillis()
+                )
+            }
+        }
+    }
+
     fun refreshLockState(nowMillis: Long = System.currentTimeMillis()) {
         _uiState.value = _uiState.value.copy(
             isLocked = BeamSecurityPolicy.shouldRequireUnlock(
-                appLockEnabled = appLockEnabled.value,
+                appLockEnabled = _uiState.value.appLockEnabled,
                 nowMillis = nowMillis,
                 lastUnlockedAtMillis = _uiState.value.lastUnlockedAtMillis,
                 lastBackgroundedAtMillis = _uiState.value.lastBackgroundedAtMillis
@@ -38,7 +49,7 @@ class AppLockViewModel @Inject constructor(
     }
 
     fun onAppBackgrounded(nowMillis: Long = System.currentTimeMillis()) {
-        if (appLockEnabled.value) {
+        if (_uiState.value.appLockEnabled) {
             _uiState.value = _uiState.value.copy(lastBackgroundedAtMillis = nowMillis)
         }
     }
@@ -65,8 +76,27 @@ class AppLockViewModel @Inject constructor(
 }
 
 data class AppLockUiState(
+    val isInitializing: Boolean = true,
+    val appLockEnabled: Boolean = false,
     val isLocked: Boolean = false,
     val authenticationPromptPending: Boolean = false,
     val lastUnlockedAtMillis: Long? = null,
     val lastBackgroundedAtMillis: Long? = null
-)
+) {
+    private fun shouldBeLocked(nowMillis: Long): Boolean =
+        BeamSecurityPolicy.shouldRequireUnlock(
+            appLockEnabled = appLockEnabled,
+            nowMillis = nowMillis,
+            lastUnlockedAtMillis = lastUnlockedAtMillis,
+            lastBackgroundedAtMillis = lastBackgroundedAtMillis
+        )
+
+    fun withAppLockSetting(enabled: Boolean, nowMillis: Long): AppLockUiState =
+        copy(
+            isInitializing = false,
+            appLockEnabled = enabled,
+            isLocked = copy(appLockEnabled = enabled).shouldBeLocked(nowMillis),
+            lastBackgroundedAtMillis = if (enabled) lastBackgroundedAtMillis else null,
+            authenticationPromptPending = if (enabled) authenticationPromptPending else false
+        )
+}

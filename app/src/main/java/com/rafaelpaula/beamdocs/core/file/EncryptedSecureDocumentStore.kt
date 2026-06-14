@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import java.io.File
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,6 +20,10 @@ class EncryptedSecureDocumentStore @Inject constructor(
 
     private val readableCacheDir: File
         get() = File(context.cacheDir, READABLE_CACHE_DIR).also { it.mkdirs() }
+
+    init {
+        cleanupReadableCache(expiredOnly = true)
+    }
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? =
         pdfFileManager.savePdf(sourceUri.unwrapForOperation(), fileName)
@@ -42,14 +47,65 @@ class EncryptedSecureDocumentStore @Inject constructor(
         }.getOrNull()
     }
 
-    override fun materializePdf(pdfPath: String): File? {
+    override fun <T> withReadablePdf(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose,
+        block: (File) -> T
+    ): T? {
+        val readableFile = prepareReadablePdf(pdfPath, forceTempCopy = false) ?: return null
+        val shouldDelete = readableFile.parentFile?.canonicalFile == readableCacheDir.canonicalFile
+        return try {
+            block(readableFile)
+        } finally {
+            if (shouldDelete) readableFile.delete()
+        }
+    }
+
+    override suspend fun <T> withReadablePdfSuspending(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose,
+        block: suspend (File) -> T
+    ): T? {
+        val readableFile = prepareReadablePdf(pdfPath, forceTempCopy = false) ?: return null
+        val shouldDelete = readableFile.parentFile?.canonicalFile == readableCacheDir.canonicalFile
+        return try {
+            block(readableFile)
+        } finally {
+            if (shouldDelete) readableFile.delete()
+        }
+    }
+
+    override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? {
+        cleanupReadableCache(expiredOnly = true)
         val storedFile = File(pdfPath)
         if (!storedFile.exists() || !storedFile.isFile || !storedFile.canRead()) return null
-        if (!cipher.isEncrypted(storedFile)) return storedFile
-
-        val readableFile = File(readableCacheDir, "${storedFile.nameWithoutExtension}.pdf")
+        val readableFile = createReadableTempFile(storedFile)
         return runCatching {
-            cipher.decrypt(storedFile, readableFile)
+            if (cipher.isEncrypted(storedFile)) {
+                cipher.decrypt(storedFile, readableFile)
+            } else {
+                storedFile.copyTo(readableFile, overwrite = true)
+            }
+            readableFile
+        }.onFailure {
+            readableFile.delete()
+            Timber.e("Failed to create shareable document copy")
+        }.getOrNull()
+    }
+
+    private fun prepareReadablePdf(pdfPath: String, forceTempCopy: Boolean): File? {
+        cleanupReadableCache(expiredOnly = false)
+        val storedFile = File(pdfPath)
+        if (!storedFile.exists() || !storedFile.isFile || !storedFile.canRead()) return null
+        if (!forceTempCopy && !cipher.isEncrypted(storedFile)) return storedFile
+
+        val readableFile = createReadableTempFile(storedFile)
+        return runCatching {
+            if (cipher.isEncrypted(storedFile)) {
+                cipher.decrypt(storedFile, readableFile)
+            } else {
+                storedFile.copyTo(readableFile, overwrite = true)
+            }
             readableFile
         }.onFailure {
             readableFile.delete()
@@ -97,13 +153,15 @@ class EncryptedSecureDocumentStore @Inject constructor(
         File(path).exists()
 
     override fun validatePdf(pdfPath: String): PdfValidationResult {
-        val readable = materializePdf(pdfPath)
-            ?: return PdfValidationResult.Invalid(PdfValidationError.FileMissing)
-        return pdfFileManager.validatePdfFile(readable.absolutePath)
+        return withReadablePdf(pdfPath, ReadablePdfPurpose.VALIDATION) { readable ->
+            pdfFileManager.validatePdfFile(readable.absolutePath)
+        } ?: PdfValidationResult.Invalid(PdfValidationError.FileMissing)
     }
 
     override fun generateThumbnail(pdfPath: String): String? =
-        materializePdf(pdfPath)?.let { pdfFileManager.generateThumbnail(it.absolutePath) }
+        withReadablePdf(pdfPath, ReadablePdfPurpose.THUMBNAIL) { readable ->
+            pdfFileManager.generateThumbnail(readable.absolutePath)
+        }
 
     override fun renamePdf(currentPath: String, newName: String): String? {
         val currentFile = File(currentPath)
@@ -124,10 +182,26 @@ class EncryptedSecureDocumentStore @Inject constructor(
         runCatching { file.takeIf { it.exists() }?.delete() }
             .onFailure { Timber.e("Failed to delete secure document artifact") }
         if (wasSecure) {
-            File(readableCacheDir, "${file.nameWithoutExtension}.pdf")
-                .takeIf { it.exists() }
-                ?.delete()
+            cleanupReadableCache(expiredOnly = false)
         }
+    }
+
+    private fun createReadableTempFile(source: File): File {
+        val safeBase = FileNamingUtils.sanitizePdfFileName(source.nameWithoutExtension)
+            .removeSuffix(".pdf")
+            .ifBlank { "document" }
+        return File(readableCacheDir, "$safeBase-${UUID.randomUUID()}.pdf")
+    }
+
+    private fun cleanupReadableCache(expiredOnly: Boolean) {
+        val cutoff = System.currentTimeMillis() - READABLE_CACHE_TTL_MILLIS
+        readableCacheDir.listFiles()
+            ?.filter { file ->
+                file.isFile &&
+                    file.extension.equals("pdf", ignoreCase = true) &&
+                    (!expiredOnly || file.lastModified() < cutoff)
+            }
+            ?.forEach { file -> runCatching { file.delete() } }
     }
 
     private fun createSecureDocumentFile(baseName: String): File {
@@ -143,5 +217,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
         const val SECURE_DOCUMENTS_DIR = "SecureDocuments"
         const val READABLE_CACHE_DIR = "SecureDocumentRead"
         const val SECURE_DOCUMENT_EXTENSION = "bdpdf"
+        const val READABLE_CACHE_TTL_MILLIS = 10 * 60 * 1000L
     }
 }

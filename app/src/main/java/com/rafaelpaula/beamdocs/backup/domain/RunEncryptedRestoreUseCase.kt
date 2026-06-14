@@ -13,6 +13,8 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import javax.inject.Inject
 
 class RunEncryptedRestoreUseCase @Inject constructor(
@@ -35,13 +37,23 @@ class RunEncryptedRestoreUseCase @Inject constructor(
                 )
             }
 
-            val archiveBytes = context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                input.readBytes()
+            val archiveRead = context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                input.readBdbakArchiveBytes()
             } ?: return@withContext EncryptedRestoreResult(
                 restored = 0,
                 failed = 0,
                 error = EncryptedRestoreError.READ_FAILED
             )
+            val archiveBytes = when (archiveRead) {
+                is ArchiveReadResult.Success -> archiveRead.bytes
+                ArchiveReadResult.TooLarge -> {
+                    return@withContext EncryptedRestoreResult(
+                        restored = 0,
+                        failed = 0,
+                        error = EncryptedRestoreError.ARCHIVE_TOO_LARGE
+                    )
+                }
+            }
             if (archiveBytes.size.toLong() > BdbakFormatLimits.MAX_ARCHIVE_BYTES) {
                 return@withContext EncryptedRestoreResult(
                     restored = 0,
@@ -104,6 +116,27 @@ class RunEncryptedRestoreUseCase @Inject constructor(
             error == BdbakRestoreStageError.EMPTY_ARCHIVE -> EncryptedRestoreError.EMPTY_ARCHIVE
             else -> EncryptedRestoreError.INVALID_ARCHIVE
         }
+}
+
+internal fun InputStream.readBdbakArchiveBytes(
+    maxBytes: Long = BdbakFormatLimits.MAX_ARCHIVE_BYTES
+): ArchiveReadResult {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0L
+        while (true) {
+            val read = read(buffer)
+            if (read == -1) break
+            total += read.toLong()
+            if (total > maxBytes) return ArchiveReadResult.TooLarge
+            output.write(buffer, 0, read)
+        }
+        return ArchiveReadResult.Success(output.toByteArray())
+}
+
+internal sealed interface ArchiveReadResult {
+    data class Success(val bytes: ByteArray) : ArchiveReadResult
+    data object TooLarge : ArchiveReadResult
 }
 
 internal data class EncryptedRestoreResult(

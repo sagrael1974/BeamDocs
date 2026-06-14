@@ -44,7 +44,10 @@ class LegacySecureDocumentStoreTest {
         val file = kotlin.io.path.createTempFile(suffix = ".pdf").toFile()
         try {
             assertEquals(file.absolutePath, store.securePdf(file.absolutePath))
-            assertEquals(file.absolutePath, store.materializePdf(file.absolutePath)?.absolutePath)
+            assertEquals(
+                file.absolutePath,
+                store.withReadablePdf(file.absolutePath, ReadablePdfPurpose.VALIDATION) { it.absolutePath }
+            )
             assertFalse(store.isSecurePath(file.absolutePath))
             assertEquals(true, store.exists(file.absolutePath))
         } finally {
@@ -55,7 +58,7 @@ class LegacySecureDocumentStoreTest {
     @Test
     fun `plaintext compatibility rejects missing files`() {
         assertNull(store.securePdf("missing.pdf"))
-        assertNull(store.materializePdf("missing.pdf"))
+        assertNull(store.withReadablePdf("missing.pdf", ReadablePdfPurpose.VALIDATION) { it })
         assertFalse(store.exists("missing.pdf"))
     }
 }

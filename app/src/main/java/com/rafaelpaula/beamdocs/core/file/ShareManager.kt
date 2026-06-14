@@ -104,7 +104,12 @@ class ShareManager @Inject constructor(
     }
 
     private fun buildPdfContentUri(document: DocumentItem, unavailableCode: SafeErrorCode): Uri? {
-        val file = documentStore.materializePdf(document.fileUri)
+        val purpose = when (unavailableCode.value) {
+            "view_file_unavailable" -> ReadablePdfPurpose.VIEW
+            "print_file_unavailable" -> ReadablePdfPurpose.PRINT
+            else -> ReadablePdfPurpose.SHARE
+        }
+        val file = documentStore.createShareablePdfCopy(document.fileUri, purpose)
             ?: return null.also {
                 privacyLogger.warn(unavailableCode, documentMetadata(document))
             }
