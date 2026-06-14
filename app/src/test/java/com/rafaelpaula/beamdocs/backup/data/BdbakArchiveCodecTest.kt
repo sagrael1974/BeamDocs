@@ -8,6 +8,15 @@ import org.junit.Test
 
 class BdbakArchiveCodecTest {
     @Test
+    fun defaultKdfParams_useCalibratedIterationRange() {
+        val params = BdbakEncryptedBackupCreator.defaultKdfParams()
+
+        assertEquals(1, params.version)
+        assertEquals(16, params.saltBytes)
+        assertTrue(params.iterations in 120_000..600_000)
+    }
+
+    @Test
     fun buildAndParse_roundTripsHeaderAndRestoreSafeManifest() {
         val archive = BdbakArchiveCodec.build(
             header = header(),

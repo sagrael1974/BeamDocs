@@ -41,6 +41,15 @@ class PrivacyBaselineConfigTest {
         assertNoExternalTelemetryRefs("app/src/main/java/com/rafaelpaula/beamdocs/core/errors/ErrorTracker.kt")
     }
 
+    @Test
+    fun `published privacy policy does not claim external telemetry`() {
+        val text = read("Privacy_Policy.md")
+
+        assertFalse("Privacy policy must not claim Firebase Analytics usage", text.contains("Firebase Analytics"))
+        assertFalse("Privacy policy must not claim Firebase Crashlytics usage", text.contains("Firebase Crashlytics"))
+        assertFalse("Privacy policy must not claim crash log uploads", text.contains("crash logs", ignoreCase = true))
+    }
+
     private fun assertNoExternalTelemetryRefs(relativePath: String) {
         val text = read(relativePath)
 

@@ -626,19 +626,50 @@ internal class BdbakEncryptedBackupCreator(
 
     companion object {
         const val KDF_ALGORITHM = "PBKDF2_HMAC_SHA256"
-        private const val KDF_JCA_ALGORITHM = "PBKDF2WithHmacSHA256"
+        const val KDF_JCA_ALGORITHM = "PBKDF2WithHmacSHA256"
         private const val AES_GCM = "AES/GCM/NoPadding"
-        private const val KEY_BITS = 256
+        const val KEY_BITS = 256
         private const val TAG_BITS = 128
         private const val NONCE_BYTES = 12
 
         fun defaultKdfParams(): BdbakKdfParams =
             BdbakKdfParams(
                 version = 1,
-                iterations = 210_000,
+                iterations = BdbakKdfCalibrator.calibratedIterations(),
                 saltBytes = 16
             )
     }
+}
+
+private object BdbakKdfCalibrator {
+    private const val SAMPLE_ITERATIONS = 25_000
+    private const val TARGET_MILLIS = 500L
+    private const val MIN_ITERATIONS = 120_000
+    private const val MAX_ITERATIONS = 600_000
+
+    private val iterations: Int by lazy {
+        runCatching {
+            val password = charArrayOf('b', 'e', 'a', 'm', 'd', 'o', 'c', 's')
+            val salt = ByteArray(16) { index -> index.toByte() }
+            val started = System.nanoTime()
+            val spec = PBEKeySpec(password, salt, SAMPLE_ITERATIONS, BdbakEncryptedBackupCreator.KEY_BITS)
+            try {
+                SecretKeyFactory.getInstance(BdbakEncryptedBackupCreator.KDF_JCA_ALGORITHM)
+                    .generateSecret(spec)
+                    .encoded
+                    .fill(0)
+            } finally {
+                spec.clearPassword()
+                password.fill('\u0000')
+            }
+            val elapsedMillis = ((System.nanoTime() - started) / 1_000_000L).coerceAtLeast(1L)
+            ((SAMPLE_ITERATIONS * TARGET_MILLIS) / elapsedMillis)
+                .coerceIn(MIN_ITERATIONS.toLong(), MAX_ITERATIONS.toLong())
+                .toInt()
+        }.getOrDefault(210_000)
+    }
+
+    fun calibratedIterations(): Int = iterations
 }
 
 private fun BdbakManifestEntry.toAadBytes(): ByteArray =

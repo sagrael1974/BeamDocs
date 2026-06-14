@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.export.SafPdfDestinationWriter
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
 import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
@@ -23,6 +24,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.PolishOcrTextEntityDetector
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.documents.domain.export.PdfDestinationWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
@@ -104,6 +106,11 @@ object DatabaseModule {
     @Singleton
     fun providePdfFileManager(@ApplicationContext context: Context): PdfFileManager =
         PdfFileManager(context)
+
+    @Provides
+    @Singleton
+    fun provideContentResolver(@ApplicationContext context: Context): android.content.ContentResolver =
+        context.contentResolver
 
     @Provides
     @Singleton
@@ -216,6 +223,12 @@ abstract class RepositoryModule {
     abstract fun bindOcrFlowObserver(
         impl: TimberOcrFlowObserver
     ): OcrFlowObserver
+
+    @Binds
+    @Singleton
+    abstract fun bindPdfDestinationWriter(
+        impl: SafPdfDestinationWriter
+    ): PdfDestinationWriter
 
     @Binds
     @Singleton

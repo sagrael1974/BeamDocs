@@ -242,7 +242,6 @@
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacidade e Transparência</string>
-    <string name="privacy_firebase_info">Relatórios opcionais de falhas nos ajudam a melhorar a estabilidade do app. Eles não incluem conteúdo de documentos nem texto OCR, e o processamento local permanece no seu dispositivo.</string>
     <string name="privacy_analytics_opt_in">Compartilhar dados de diagnóstico</string>
     <string name="privacy_analytics_opt_in_desc">Ajude-nos a identificar falhas e erros. Documentos e textos OCR nunca são enviados.</string>
     <string name="privacy_local_only">Apenas processamento local</string>

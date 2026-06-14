@@ -363,7 +363,6 @@
     <string name="privacy_beamdocs_title">Deine Dokumente bleiben bei dir</string>
     <string name="privacy_beamdocs_body_short">BeamDocs ist für lokale Dokumentenarbeit gebaut. Scans, OCR-Text und Organisationsdaten bleiben auf deinem Gerät, außer du teilst ein PDF bewusst mit einer anderen App.</string>
     <string name="privacy_beamdocs_body">BeamDocs speichert Scans und erkannten OCR-Text lokal auf deinem Gerät.\n\nDie App benötigt kein Konto, betreibt keine Dokumenten-Cloud und hat keinen Internetzugriff.\n\nWir verwenden keine Analytik zur Aktivitätsverfolgung. Optionale Diagnoseberichte kannst du manuell aktivieren, um uns beim Beheben von Abstürzen und Fehlern zu helfen.\n\nWenn du ein PDF in einer anderen App öffnest oder teilst, zum Beispiel per E-Mail oder Cloud-Speicher, geschieht das außerhalb von BeamDocs und immer durch deine Entscheidung.</string>
-    <string name="privacy_firebase_info">Optionale Absturzberichte helfen uns, die Stabilität der App zu verbessern. Dokumentinhalte und OCR-Texte sind nicht enthalten, und die lokale Dokumentverarbeitung bleibt auf deinem Gerät.</string>
     <string name="privacy_analytics_opt_in">Diagnosedaten teilen</string>
     <string name="privacy_analytics_opt_in_desc">Hilft uns, Abstürze und Fehler zu erkennen. Dokumente und OCR-Texte werden nie gesendet.</string>
     <string name="privacy_local_storage">Lokale Speicherung</string>

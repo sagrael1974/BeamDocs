@@ -223,7 +223,7 @@ class DocumentsViewModel @Inject constructor(
             }
         }
     }.catch { e ->
-        Timber.e(e, "Error observing documents")
+        Timber.e("Documents observe failed reason=load_exception")
         errorTracker.logNonFatal(e, "documents_load_failed")
         emit(DocumentsUiState.Error(R.string.error_load_failed))
     }.stateIn(

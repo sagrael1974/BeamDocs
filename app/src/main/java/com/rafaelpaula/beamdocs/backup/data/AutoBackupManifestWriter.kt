@@ -11,11 +11,9 @@ internal class AutoBackupManifestWriter(
     fun writeVersioned(monthDir: Uri, manifest: AutoBackupManifest): AutoBackupManifestWriteResult {
         val displayName = "auto_manifest_${manifest.month}_${BackupNamePolicy.sessionId(manifest.updatedAt)}.json"
         val manifestJson = AutoBackupManifestCodec.build(manifest)
-        AutoBackupManifestCodec.validate(manifestJson).onFailure { exception ->
+        AutoBackupManifestCodec.validate(manifestJson).onFailure {
             Timber.w(
-                exception,
-                "Auto backup manifest write failed before SAF write reason=generated_json_invalid message=%s schemaVersion=%s entries=%s",
-                exception.message ?: "none",
+                "Auto backup manifest write failed before SAF write reason=generated_json_invalid schemaVersion=%s entries=%s",
                 manifest.schemaVersion,
                 manifest.latestRestorableEntries.size
             )
@@ -66,7 +64,7 @@ internal class AutoBackupManifestWriter(
             verifyWrittenManifestBestEffort(manifestUri, manifest)
             true
         }.onFailure {
-            Timber.w(it, "Auto backup manifest write failed reason=write_exception")
+            Timber.w("Auto backup manifest write failed reason=write_exception")
             deleteManifest(manifestUri)
         }.getOrDefault(false)
         return AutoBackupManifestWriteResult(

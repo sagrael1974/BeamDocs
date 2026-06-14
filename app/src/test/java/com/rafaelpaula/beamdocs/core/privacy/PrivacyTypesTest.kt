@@ -66,7 +66,7 @@ class PrivacyTypesTest {
         val operationalUri = OperationalUri.from(uri)
 
         assertSame(uri, operationalUri.unwrapForOperation())
-        assertEquals(rawUri, operationalUri.rawPersistablePermissionToken())
+        assertEquals(rawUri, operationalUri.rawPersistablePermissionTokenForSafGrant())
         assertEquals("uri:content", operationalUri.redacted().asLogValue())
         assertEquals("uri:content", operationalUri.toString())
         assertFalse(operationalUri.toString().contains(rawUri))

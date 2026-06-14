@@ -229,7 +229,7 @@ class SettingsRepository @Inject constructor(
         releasePreviousPermission: Boolean = false
     ) {
         val previousUri = backupSettingsFlow.first().treeUri
-        val safPermissionToken = uri.rawPersistablePermissionToken()
+        val safPermissionToken = uri.rawPersistablePermissionTokenForSafGrant()
         context.dataStore.edit { preferences ->
             // Required to restore persisted SAF folder access across process restarts.
             preferences[BACKUP_TREE_URI_KEY] = safPermissionToken

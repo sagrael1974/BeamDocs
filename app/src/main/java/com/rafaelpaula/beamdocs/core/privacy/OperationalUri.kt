@@ -18,7 +18,7 @@ class OperationalUri private constructor(
      * Compatibility-only escape hatch for persisted SAF permissions. Do not use
      * for logs, UI state, navigation args or analytics metadata.
      */
-    fun rawPersistablePermissionToken(): String = uri.toString()
+    fun rawPersistablePermissionTokenForSafGrant(): String = uri.toString()
 
     override fun toString(): String = redacted().asLogValue()
 

@@ -112,6 +112,11 @@ Out of scope unless explicitly approved:
   `OperationalUri` and redacted for display/debug.
 - Raw source or destination URIs must not flow into navigation args,
   `SavedStateHandle`, Room, DataStore, logs or UI state `toString()`.
+- Exception: the user-selected backup folder SAF permission token may be stored
+  in DataStore only through `OperationalUri.rawPersistablePermissionTokenForSafGrant()`
+  so Android can restore persisted folder access across process restarts. Treat
+  that token as sensitive operational state: never log it, show it, pass it
+  through navigation or use it outside backup/restore folder access.
 - URI permissions should be requested and retained only when required by the
   user-facing operation.
 

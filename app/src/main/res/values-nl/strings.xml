@@ -242,7 +242,6 @@
     
     <!-- Privacy & Transparency -->
     <string name="privacy_transparency">Privacy &amp; Transparantie</string>
-    <string name="privacy_firebase_info">Optionele crashrapporten helpen ons de stabiliteit van de app te verbeteren. Ze bevatten geen documentinhoud of OCR-tekst, en lokale documentverwerking blijft op je apparaat.</string>
     <string name="privacy_analytics_opt_in">Diagnostische gegevens delen</string>
     <string name="privacy_analytics_opt_in_desc">Helpt ons bij het identificeren van crashes en bugs. Documenten en OCR-teksten worden nooit verzonden.</string>
     <string name="privacy_local_only">Alleen lokale verwerking</string>

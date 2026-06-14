@@ -43,6 +43,7 @@ enum class ReadablePdfPurpose {
     PREVIEW_RENDER,
     SIGNING,
     SHARE,
+    EXPORT,
     VIEW,
     PRINT,
     VALIDATION,
