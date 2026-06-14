@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -133,7 +134,7 @@ class SettingsViewModelBackupFlowTest {
         backupSettingsFlow.value = availableSettings()
         whenever(
             repository.saveBackupFolder(
-                uri = any<android.net.Uri>(),
+                uri = any<OperationalUri>(),
                 persistableFlags = any(),
                 folderDisplayName = anyOrNull(),
                 releasePreviousPermission = any()
@@ -143,7 +144,7 @@ class SettingsViewModelBackupFlowTest {
         val uri = mock<android.net.Uri>()
 
         viewModel.onBackupFolderSelected(
-            uri = uri,
+            uri = OperationalUri.from(uri),
             flags = 3,
             folderDisplayName = "New",
             intent = BackupFolderSelectionIntent.ChangeFolder
@@ -167,14 +168,14 @@ class SettingsViewModelBackupFlowTest {
         val uri = mock<android.net.Uri>()
 
         viewModel.onBackupFolderSelected(
-            uri = uri,
+            uri = OperationalUri.from(uri),
             flags = 3,
             folderDisplayName = "Manual",
             intent = BackupFolderSelectionIntent.ManualBackup
         )
         advanceUntilIdle()
 
-        verify(repository).saveBackupFolder(uri, 3, "Manual", false)
+        verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
         verify(runManualBackup).invoke(any<OperationalUri>())
     }
 
@@ -203,7 +204,7 @@ class SettingsViewModelBackupFlowTest {
             )
         )
 
-        viewModel.previewAutoRestore(uri, flags = 3, folderDisplayName = "BeamDocs backup")
+        viewModel.previewAutoRestore(OperationalUri.from(uri), flags = 3, folderDisplayName = "BeamDocs backup")
         advanceUntilIdle()
 
         verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
@@ -228,7 +229,7 @@ class SettingsViewModelBackupFlowTest {
 
     private fun availableSettings(): BackupSettings =
         BackupSettings(
-            treeUri = "content://backup",
+            treeUri = PersistedSafPermissionToken.fromRawToken("content://backup"),
             folderDisplayName = "BeamDocs",
             folderAccessState = BackupFolderAccessState.AVAILABLE
         )

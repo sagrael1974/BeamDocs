@@ -24,7 +24,6 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
-import android.net.Uri
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
 import com.rafaelpaula.beamdocs.backup.data.WipeablePassword
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -145,7 +144,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun saveSignatureFromImage(uri: Uri) {
+    fun saveSignatureFromImage(uri: OperationalUri) {
         viewModelScope.launch {
             val saved = signatureRepository.saveSignatureFromImage(uri)
             if (saved == null) {
@@ -154,7 +153,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun saveSignatureFromPdf(uri: Uri) {
+    fun saveSignatureFromPdf(uri: OperationalUri) {
         viewModelScope.launch {
             val saved = signatureRepository.saveSignatureFromPdf(uri)
             if (saved == null) {
@@ -164,7 +163,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onBackupFolderSelected(
-        uri: Uri,
+        uri: OperationalUri,
         flags: Int,
         folderDisplayName: String?,
         intent: BackupFolderSelectionIntent
@@ -190,10 +189,9 @@ class SettingsViewModel @Inject constructor(
                 )
                 return@launch
             }
-            val operationalUri = OperationalUri.from(uri)
             when (intent) {
                 BackupFolderSelectionIntent.ManualBackup -> {
-                    startManualBackup(operationalUri, R.string.backup_folder_saved_backup_started)
+                    startManualBackup(uri, R.string.backup_folder_saved_backup_started)
                 }
                 BackupFolderSelectionIntent.AutoBackupEnable -> {
                     repository.setAutoBackupEnabled(true)
@@ -249,9 +247,9 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun refreshBackupFolderAccess() {
-        val uriString = backupSettings.value.treeUri ?: return
+        val uriToken = backupSettings.value.treeUri ?: return
         viewModelScope.launch {
-            val state = if (externalPdfBackupWriter.validateAccess(OperationalUri.fromPersistedSafToken(uriString))) {
+            val state = if (externalPdfBackupWriter.validateAccess(uriToken.asOperationalUri())) {
                 BackupFolderAccessState.AVAILABLE
             } else {
                 BackupFolderAccessState.ACCESS_LOST
@@ -261,8 +259,8 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun runBackupNow() {
-        val uriString = backupSettings.value.treeUri
-        if (uriString.isNullOrBlank()) {
+        val uriToken = backupSettings.value.treeUri
+        if (uriToken == null) {
             viewModelScope.launch {
                 _events.send(SettingsEvent.ShowError(R.string.backup_choose_folder_first))
             }
@@ -270,7 +268,7 @@ class SettingsViewModel @Inject constructor(
         }
         if (_isBackupRunning.value) return
 
-        startManualBackup(OperationalUri.fromPersistedSafToken(uriString))
+        startManualBackup(uriToken.asOperationalUri())
     }
 
     private fun startManualBackup(treeUri: OperationalUri, startedMessageRes: Int? = null) {
@@ -311,11 +309,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun previewAutoRestore(uri: Uri, flags: Int, folderDisplayName: String? = null) {
-        previewAutoRestore(OperationalUri.from(uri), flags, folderDisplayName)
-    }
-
-    private fun previewAutoRestore(uri: OperationalUri, flags: Int, folderDisplayName: String? = null) {
+    fun previewAutoRestore(uri: OperationalUri, flags: Int, folderDisplayName: String? = null) {
         viewModelScope.launch {
             _autoRestoreState.value = AutoRestoreUiState(isLoading = true)
             val previews = runCatching { previewAutoRestoreUseCase(uri) }.getOrDefault(emptyList())
@@ -342,8 +336,8 @@ class SettingsViewModel @Inject constructor(
 
     fun previewAutoRestoreFromBackupFolder() {
         val settings = backupSettings.value
-        val uriString = settings.treeUri
-        if (uriString.isNullOrBlank()) {
+        val uriToken = settings.treeUri
+        if (uriToken == null) {
             viewModelScope.launch {
                 _events.send(SettingsEvent.ShowError(R.string.backup_choose_folder_first))
             }
@@ -355,7 +349,7 @@ class SettingsViewModel @Inject constructor(
             }
             return
         }
-        previewAutoRestore(OperationalUri.fromPersistedSafToken(uriString), 0)
+        previewAutoRestore(uriToken.asOperationalUri(), 0)
     }
 
     fun selectAutoRestorePreview(ref: AutoRestoreSelectedRef) {
@@ -392,7 +386,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun createEncryptedBackup(destination: Uri, passwordChars: CharArray) {
+    fun createEncryptedBackup(destination: OperationalUri, passwordChars: CharArray) {
         if (_encryptedBackupState.value.isCreating || _encryptedBackupState.value.isRestoring) {
             passwordChars.fill('\u0000')
             return
@@ -403,7 +397,7 @@ class SettingsViewModel @Inject constructor(
             _encryptedBackupState.value = _encryptedBackupState.value.copy(isCreating = true)
             val result = runCatching {
                 runEncryptedBackupUseCase(
-                    destination = OperationalUri.from(destination),
+                    destination = destination,
                     password = password
                 )
             }.getOrElse {
@@ -424,7 +418,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun restoreEncryptedBackup(source: Uri, passwordChars: CharArray) {
+    fun restoreEncryptedBackup(source: OperationalUri, passwordChars: CharArray) {
         if (_encryptedBackupState.value.isCreating || _encryptedBackupState.value.isRestoring) {
             passwordChars.fill('\u0000')
             return
@@ -435,7 +429,7 @@ class SettingsViewModel @Inject constructor(
             _encryptedBackupState.value = _encryptedBackupState.value.copy(isRestoring = true)
             val result = runCatching {
                 runEncryptedRestoreUseCase(
-                    source = OperationalUri.from(source),
+                    source = source,
                     password = password
                 )
             }.getOrElse {

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.settings.ui
 
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -93,7 +94,7 @@ class BackupFolderSelectionPolicyTest {
 
     private fun availableSettings(): BackupSettings =
         BackupSettings(
-            treeUri = "content://backup",
+            treeUri = PersistedSafPermissionToken.fromRawToken("content://backup"),
             folderDisplayName = "BeamDocs",
             folderAccessState = BackupFolderAccessState.AVAILABLE
         )

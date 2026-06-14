@@ -1,12 +1,12 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
 import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.common.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.signatures.data.PdfSigningRepository
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
@@ -73,7 +73,7 @@ class SignDocumentViewModel @Inject constructor(
         }
     }
 
-    fun saveSignatureFromImage(uri: Uri) {
+    fun saveSignatureFromImage(uri: OperationalUri) {
         viewModelScope.launch {
             val saved = signatureRepository.saveSignatureFromImage(uri)
             if (saved == null) {
@@ -88,7 +88,7 @@ class SignDocumentViewModel @Inject constructor(
         }
     }
 
-    fun saveSignatureFromPdf(uri: Uri) {
+    fun saveSignatureFromPdf(uri: OperationalUri) {
         viewModelScope.launch {
             val saved = signatureRepository.saveSignatureFromPdf(uri)
             if (saved == null) {

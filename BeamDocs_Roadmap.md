@@ -148,12 +148,16 @@ Planned slices:
     types.
   - Enforce redacted `toString()` and no raw `Exception.message` in UI/logs.
 
-- [ ] Slice 03 - Operational URI Boundary
+- [x] Slice 03 - Operational URI Boundary
   - Add `OperationalUri` and `RedactedUri`.
   - Keep SAF URIs at operation boundaries only.
   - Block raw URI flow into nav args, `SavedStateHandle`, Room, DataStore, logs
     and UI state strings.
   - Add ViewModel/state leak tests.
+  - Done locally: picker callbacks wrap selected URIs immediately,
+    backup-folder DataStore state exposes `PersistedSafPermissionToken` instead
+    of raw strings, Settings/backup/signature entrypoints accept
+    `OperationalUri`, and privacy tests assert redacted token string behavior.
 
 - [ ] Slice 04 - SAF Export And FileProvider Hardening
   - Harden `SavePdfToDestinationUseCase(documentId, destination:

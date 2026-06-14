@@ -12,7 +12,7 @@ enum class BackupFolderSelectionIntent {
 
 internal object BackupFolderSelectionPolicy {
     fun shouldPromptForFolder(settings: BackupSettings): Boolean =
-        settings.treeUri.isNullOrBlank() ||
+        settings.treeUri == null ||
             settings.folderAccessState != BackupFolderAccessState.AVAILABLE
 
     fun manualBackupAction(settings: BackupSettings): BackupFolderAction =

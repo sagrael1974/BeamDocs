@@ -29,3 +29,29 @@ class OperationalUri private constructor(
             OperationalUri(Uri.parse(token))
     }
 }
+
+/**
+ * Persisted SAF permission token. DataStore keeps the raw token so Android can
+ * restore folder access, but UI/debug string surfaces only ever see redaction.
+ */
+@JvmInline
+value class PersistedSafPermissionToken private constructor(
+    private val token: String
+) {
+    fun asOperationalUri(): OperationalUri = OperationalUri.fromPersistedSafToken(token)
+
+    fun rawForPermissionRelease(): String = token
+
+    override fun toString(): String {
+        val scheme = token.substringBefore(':', missingDelimiterValue = "")
+            .takeIf { it.matches(SAFE_SCHEME) }
+        return if (scheme == null) "[uri]" else "uri:$scheme"
+    }
+
+    companion object {
+        private val SAFE_SCHEME = Regex("[A-Za-z][A-Za-z0-9+.-]{0,31}")
+
+        fun fromRawToken(token: String): PersistedSafPermissionToken? =
+            token.takeIf { it.isNotBlank() }?.let(::PersistedSafPermissionToken)
+    }
+}

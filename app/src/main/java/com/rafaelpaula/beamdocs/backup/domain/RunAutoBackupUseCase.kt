@@ -8,7 +8,6 @@ import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
-import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.flow.first
@@ -25,7 +24,7 @@ class RunAutoBackupUseCase @Inject constructor(
         if (!settings.autoBackupEnabled) {
             return BackupResult(0, 0, 0)
         }
-        val treeUri = settings.treeUri?.takeIf { it.isNotBlank() }
+        val treeUri = settings.treeUri
             ?: return BackupResult(0, 1, 0, BackupErrorType.NO_FOLDER)
 
         val document = documentsRepository.getDocument(documentId)
@@ -36,7 +35,7 @@ class RunAutoBackupUseCase @Inject constructor(
 
         val folderName = document.folderId?.let { foldersRepository.getFolderById(it)?.name }
         val result = writer.writeAutoDocument(
-            treeUri = OperationalUri.fromPersistedSafToken(treeUri),
+            treeUri = treeUri.asOperationalUri(),
             backupDocument = AutoBackupDocument(
                 document = document,
                 folderName = folderName,

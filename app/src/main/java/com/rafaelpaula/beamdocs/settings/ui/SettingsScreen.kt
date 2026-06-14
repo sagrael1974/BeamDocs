@@ -58,6 +58,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
@@ -456,25 +457,25 @@ fun BackupSettingsScreen(
     snackbarHostState: SnackbarHostState,
     pendingBackupFolderIntent: BackupFolderSelectionIntent?,
     onBackupFolderPickerConsumed: () -> Unit,
-    onBackupFolderSelected: (Uri, Int, String?, BackupFolderSelectionIntent) -> Unit,
+    onBackupFolderSelected: (OperationalUri, Int, String?, BackupFolderSelectionIntent) -> Unit,
     onAutoBackupToggleRequested: (Boolean) -> Unit,
     onRefreshBackupFolderAccess: () -> Unit,
     onBackupNow: () -> Unit,
     onChangeBackupFolder: () -> Unit,
     onAutoRestoreFromBackupFolder: () -> Unit,
-    onAutoRestoreFolderSelected: (Uri, Int, String?) -> Unit,
+    onAutoRestoreFolderSelected: (OperationalUri, Int, String?) -> Unit,
     onAutoRestorePreviewSelected: (com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef) -> Unit,
     onDismissAutoRestore: () -> Unit,
     onRunAutoRestore: () -> Unit,
-    onCreateEncryptedBackup: (Uri, CharArray) -> Unit,
-    onRestoreEncryptedBackup: (Uri, CharArray) -> Unit,
+    onCreateEncryptedBackup: (OperationalUri, CharArray) -> Unit,
+    onRestoreEncryptedBackup: (OperationalUri, CharArray) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var activeBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
-    var pendingEncryptedBackupDestination by remember { mutableStateOf<Uri?>(null) }
-    var pendingEncryptedRestoreSource by remember { mutableStateOf<Uri?>(null) }
+    var pendingEncryptedBackupDestination by remember { mutableStateOf<OperationalUri?>(null) }
+    var pendingEncryptedRestoreSource by remember { mutableStateOf<OperationalUri?>(null) }
     val palette = settingsPalette()
 
     val backupFolderLauncher = rememberLauncherForActivityResult(
@@ -497,7 +498,7 @@ fun BackupSettingsScreen(
         }.isSuccess
         if (permissionPersisted) {
             onBackupFolderSelected(
-                uri,
+                OperationalUri.from(uri),
                 safeFlags,
                 resolveBackupFolderDisplayName(context, uri),
                 selectionIntent
@@ -525,7 +526,11 @@ fun BackupSettingsScreen(
             context.contentResolver.takePersistableUriPermission(uri, safeFlags)
         }.isSuccess
         if (permissionPersisted) {
-            onAutoRestoreFolderSelected(uri, safeFlags, resolveBackupFolderDisplayName(context, uri))
+            onAutoRestoreFolderSelected(
+                OperationalUri.from(uri),
+                safeFlags,
+                resolveBackupFolderDisplayName(context, uri)
+            )
         } else {
             coroutineScope.launch {
                 snackbarHostState.showSnackbar(context.getString(R.string.restore_auto_failed))
@@ -536,14 +541,14 @@ fun BackupSettingsScreen(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
         if (uri != null) {
-            pendingEncryptedBackupDestination = uri
+            pendingEncryptedBackupDestination = OperationalUri.from(uri)
         }
     }
     val encryptedRestoreLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            pendingEncryptedRestoreSource = uri
+            pendingEncryptedRestoreSource = OperationalUri.from(uri)
         }
     }
 
@@ -720,8 +725,8 @@ fun SignatureSettingsScreen(
     savedSignature: SignatureItem?,
     snackbarHostState: SnackbarHostState,
     onDeleteSignature: () -> Unit,
-    onSignatureFromImage: (Uri) -> Unit,
-    onSignatureFromPdf: (Uri) -> Unit,
+    onSignatureFromImage: (OperationalUri) -> Unit,
+    onSignatureFromPdf: (OperationalUri) -> Unit,
     onSignaturePaywallClick: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
@@ -734,13 +739,13 @@ fun SignatureSettingsScreen(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
-            is ScannerResult.PdfReady -> onSignatureFromPdf(scanResult.uri)
+            is ScannerResult.PdfReady -> onSignatureFromPdf(OperationalUri.from(scanResult.uri))
             else -> Unit
         }
         showSignatureSourceSheet = false
     }
     val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) onSignatureFromImage(uri)
+        if (uri != null) onSignatureFromImage(OperationalUri.from(uri))
         showSignatureSourceSheet = false
     }
     val requestSignatureSource = {

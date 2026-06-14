@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.backup.domain
 
-import android.net.Uri
 import com.rafaelpaula.beamdocs.BuildConfig
 import com.rafaelpaula.beamdocs.backup.data.BackupNamePolicy
 import com.rafaelpaula.beamdocs.backup.data.BackupResult
@@ -17,10 +16,6 @@ class RunManualBackupUseCase @Inject constructor(
     private val foldersRepository: FoldersRepository,
     private val writer: ExternalPdfBackupWriter
 ) {
-    suspend operator fun invoke(treeUri: Uri): BackupResult {
-        return invoke(OperationalUri.from(treeUri))
-    }
-
     suspend operator fun invoke(treeUri: OperationalUri): BackupResult {
         val now = System.currentTimeMillis()
         val snapshot = BackupSnapshot(

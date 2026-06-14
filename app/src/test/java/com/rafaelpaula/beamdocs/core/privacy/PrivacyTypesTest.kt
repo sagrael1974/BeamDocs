@@ -78,4 +78,15 @@ class PrivacyTypesTest {
         assertEquals("uri:content", operationalUri.toString())
         assertFalse(operationalUri.toString().contains(rawUri))
     }
+
+    @Test
+    fun `persisted saf permission token redacts default string representation`() {
+        val rawUri = "content://provider/private/backup-folder"
+        val token = PersistedSafPermissionToken.fromRawToken(rawUri)
+
+        requireNotNull(token)
+        assertEquals(rawUri, token.rawForPermissionRelease())
+        assertEquals("uri:content", token.toString())
+        assertFalse(token.toString().contains(rawUri))
+    }
 }

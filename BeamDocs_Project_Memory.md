@@ -116,6 +116,13 @@ Current product decisions:
   scanner/OCR behavior even though they pull Firebase component discovery and
   DataTransport runtime classes transitively. Treat that as a documented ML Kit
   exception, not as permission to add BeamDocs telemetry.
+- Operational URI boundary decision: Android picker callbacks should wrap
+  selected user URIs immediately in `OperationalUri`; ViewModel/use-case entry
+  points for backup, restore, encrypted backup and signature import should not
+  accept raw `Uri`. The only approved persisted SAF raw token is the backup
+  folder permission token in DataStore, exposed to UI/state as
+  `PersistedSafPermissionToken` with a redacted `toString()` and unwrapped only
+  for `ContentResolver`/permission operations.
 - Current plaintext folder backup is compatibility-oriented and must not be
   expanded or marketed as secure backup. The target secure backup format is
   `.bdbak`; default restore mode remains merge-as-new.

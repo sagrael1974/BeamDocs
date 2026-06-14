@@ -88,6 +88,7 @@ import com.rafaelpaula.beamdocs.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.file.ShareManager
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
@@ -117,13 +118,13 @@ fun SignDocumentRoute(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
-            is ScannerResult.PdfReady -> viewModel.saveSignatureFromPdf(scanResult.uri)
+            is ScannerResult.PdfReady -> viewModel.saveSignatureFromPdf(OperationalUri.from(scanResult.uri))
             else -> Unit
         }
     }
 
     val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) viewModel.saveSignatureFromImage(uri)
+        if (uri != null) viewModel.saveSignatureFromImage(OperationalUri.from(uri))
     }
 
     LaunchedEffect(documentId) {

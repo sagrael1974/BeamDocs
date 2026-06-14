@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.core.preferences
 
 import android.content.Context
-import android.net.Uri
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -9,6 +8,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -49,7 +49,7 @@ enum class FolderViewMode {
 }
 
 data class BackupSettings(
-    val treeUri: String? = null,
+    val treeUri: PersistedSafPermissionToken? = null,
     val folderDisplayName: String? = null,
     val persistedPermissionFlags: Int = 0,
     val autoBackupEnabled: Boolean = false,
@@ -189,7 +189,7 @@ class SettingsRepository @Inject constructor(
 
     val backupSettingsFlow: Flow<BackupSettings> = context.dataStore.data.map { preferences ->
         BackupSettings(
-            treeUri = preferences[BACKUP_TREE_URI_KEY],
+            treeUri = preferences[BACKUP_TREE_URI_KEY]?.let(PersistedSafPermissionToken::fromRawToken),
             folderDisplayName = preferences[BACKUP_FOLDER_DISPLAY_NAME_KEY],
             persistedPermissionFlags = preferences[BACKUP_PERMISSION_FLAGS_KEY] ?: 0,
             autoBackupEnabled = preferences[BACKUP_ENABLED_KEY] ?: false,
@@ -205,20 +205,6 @@ class SettingsRepository @Inject constructor(
             lastFailedCount = preferences[BACKUP_LAST_FAILED_COUNT_KEY] ?: 0,
             lastErrorType = preferences[BACKUP_LAST_ERROR_TYPE_KEY],
             initialFullBackupCompleted = preferences[BACKUP_INITIAL_FULL_COMPLETED_KEY] ?: false
-        )
-    }
-
-    suspend fun saveBackupFolder(
-        uri: Uri,
-        persistableFlags: Int,
-        folderDisplayName: String? = null,
-        releasePreviousPermission: Boolean = false
-    ) {
-        saveBackupFolder(
-            uri = OperationalUri.from(uri),
-            persistableFlags = persistableFlags,
-            folderDisplayName = folderDisplayName,
-            releasePreviousPermission = releasePreviousPermission
         )
     }
 
@@ -241,7 +227,11 @@ class SettingsRepository @Inject constructor(
             preferences[BACKUP_PERMISSION_FLAGS_KEY] = persistableFlags
             preferences[BACKUP_FOLDER_ACCESS_STATE_KEY] = BackupFolderAccessState.AVAILABLE.name
         }
-        if (releasePreviousPermission && previousUri != null && previousUri != safPermissionToken) {
+        if (
+            releasePreviousPermission &&
+            previousUri != null &&
+            previousUri.rawForPermissionRelease() != safPermissionToken
+        ) {
             releasePersistedPermission(previousUri)
         }
     }
@@ -299,8 +289,8 @@ class SettingsRepository @Inject constructor(
     private fun currentMonthKey(): String =
         SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
 
-    private fun releasePersistedPermission(uriString: String) {
-        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return
+    private fun releasePersistedPermission(token: PersistedSafPermissionToken) {
+        val uri = token.asOperationalUri().unwrapForOperation()
         val permission = context.contentResolver.persistedUriPermissions
             .firstOrNull { permission -> permission.uri == uri }
             ?: return

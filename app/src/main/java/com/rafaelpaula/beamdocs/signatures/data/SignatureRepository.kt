@@ -8,9 +8,9 @@ import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
-import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -52,7 +52,7 @@ class SignatureRepository @Inject constructor(
             ?.let { SignatureItem(filePath = it.absolutePath, createdAt = it.lastModified()) }
     }
 
-    suspend fun saveSignatureFromImage(uri: Uri): SignatureItem? = withContext(Dispatchers.IO) {
+    suspend fun saveSignatureFromImage(uri: OperationalUri): SignatureItem? = withContext(Dispatchers.IO) {
         runCatching {
             val source = decodeSignatureBitmap(uri) ?: return@withContext null
             saveProcessed(source)
@@ -62,9 +62,9 @@ class SignatureRepository @Inject constructor(
         }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_image_import_failed")) }.getOrNull()
     }
 
-    suspend fun saveSignatureFromPdf(uri: Uri): SignatureItem? = withContext(Dispatchers.IO) {
+    suspend fun saveSignatureFromPdf(uri: OperationalUri): SignatureItem? = withContext(Dispatchers.IO) {
         runCatching {
-            val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return@withContext null
+            val pfd = context.contentResolver.openFileDescriptor(uri.unwrapForOperation(), "r") ?: return@withContext null
             pfd.use {
                 PdfRenderer(it).use { renderer ->
                     if (renderer.pageCount == 0) return@withContext null
@@ -104,9 +104,9 @@ class SignatureRepository @Inject constructor(
         )
     }
 
-    private fun decodeSignatureBitmap(uri: Uri): Bitmap? {
+    private fun decodeSignatureBitmap(uri: OperationalUri): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use { input ->
+        context.contentResolver.openInputStream(uri.unwrapForOperation())?.use { input ->
             BitmapFactory.decodeStream(input, null, bounds)
         }
 
@@ -116,11 +116,11 @@ class SignatureRepository @Inject constructor(
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
 
-        val bitmap = context.contentResolver.openInputStream(uri)?.use { input ->
+        val bitmap = context.contentResolver.openInputStream(uri.unwrapForOperation())?.use { input ->
             BitmapFactory.decodeStream(input, null, options)
         } ?: return null
 
-        val orientation = context.contentResolver.openInputStream(uri)?.use { input ->
+        val orientation = context.contentResolver.openInputStream(uri.unwrapForOperation())?.use { input ->
             ExifInterface(input).getAttributeInt(
                 ExifInterface.TAG_ORIENTATION,
                 ExifInterface.ORIENTATION_NORMAL
