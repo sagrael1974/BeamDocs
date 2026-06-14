@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-06-13
+Last updated: 2026-06-14
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -159,12 +159,24 @@ Planned slices:
     of raw strings, Settings/backup/signature entrypoints accept
     `OperationalUri`, and privacy tests assert redacted token string behavior.
 
-- [ ] Slice 04 - SAF Export And FileProvider Hardening
+- [x] Slice 04 - SAF Export And FileProvider Hardening
   - Harden `SavePdfToDestinationUseCase(documentId, destination:
     OperationalUri)` or equivalent.
   - Use SAF `CreateDocument("application/pdf")` where appropriate.
   - Narrow FileProvider PDF share/open paths.
   - Remove thumbnails/global external cache roots from share exposure.
+  - Done locally: FileProvider is private and exposes only internal
+    `Documents/`, `SecureDocumentRead/` PDF cache and legacy external
+    `Documents/`; no root, broad cache, external-cache, thumbnail or
+    `SecureThumbnailRead` roots are exposed. Share/open/print use read-only
+    intent grants with `ClipData`, `ShareManager` rejects non-PDF files and
+    files outside the configured roots, and SAF export writes to an
+    `OperationalUri` destination using the `application/pdf` contract.
+  - Verification passed: `FileProviderHardeningConfigTest`,
+    `SavePdfToDestinationUseCaseTest`, `ShareManagerTest`,
+    `:app:compileDebugKotlin` as part of the targeted test run, and
+    `git diff --check`. Device smoke for share/open/print/SAF export remains a
+    release QA check, not an implementation blocker.
 
 - [ ] Slice 05 - SecureDocumentStore Interface First
   - Add `SecureDocumentStore` as the gateway for PDF, thumbnail and OCR artifact

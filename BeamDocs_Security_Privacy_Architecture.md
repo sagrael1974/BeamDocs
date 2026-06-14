@@ -160,6 +160,18 @@ Out of scope unless explicitly approved:
 - Thumbnails, global external cache directories and internal implementation
   folders must not be exposed through broad FileProvider roots.
 - Error copy must not expose raw paths, URIs or exception messages.
+- Current Slice 04 baseline: FileProvider is non-exported, grants URI access
+  per intent and exposes only app-private `Documents/`, `SecureDocumentRead/`
+  PDF cache and the legacy external `Documents/` fallback. It must not expose
+  root paths, broad cache roots, external cache, thumbnail folders,
+  `SecureThumbnailRead`, OCR text-artifact temp files or secure implementation
+  folders such as `SecureDocuments`, `SecureThumbnails` or
+  `SecureTextArtifacts`.
+- Share/open/print must materialize only PDF copies through
+  `SecureDocumentStore.createShareablePdfCopy`, validate the canonical path
+  against the allowed PDF roots, require a `.pdf` extension and grant read
+  access through `ClipData` plus `FLAG_GRANT_READ_URI_PERMISSION`. Do not add
+  write grants to share/open/print intents.
 
 ### Backup And Restore Boundary
 
