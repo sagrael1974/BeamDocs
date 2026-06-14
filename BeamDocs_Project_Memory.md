@@ -692,6 +692,10 @@ Engineering rules:
   still in flight. Continue coding to those boundaries now, but formal package
   or Gradle-module separation should be a dedicated architecture cleanup after
   encryption, backup/restore, migration and App Lock contracts are stable.
+- Modularization Slice 00 is the approved foundation for that later dedicated
+  split: it may add Gradle convention plugins, neutral test utility modules and
+  a baseline arch-test for current monolith package-boundary debt, but it must
+  not move production code or change runtime behavior.
 
 ## Verification Commands
 

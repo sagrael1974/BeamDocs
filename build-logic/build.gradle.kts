@@ -1,0 +1,36 @@
+plugins {
+    `kotlin-dsl`
+}
+
+group = "com.rafaelpaula.beamdocs.buildlogic"
+
+dependencies {
+    compileOnly(libs.android.gradle.plugin)
+    compileOnly(libs.kotlin.gradle.plugin)
+    compileOnly(libs.ksp.gradle.plugin)
+}
+
+gradlePlugin {
+    plugins {
+        register("androidLibrary") {
+            id = "beamdocs.android.library"
+            implementationClass = "com.rafaelpaula.beamdocs.buildlogic.AndroidLibraryConventionPlugin"
+        }
+        register("androidComposeLibrary") {
+            id = "beamdocs.android.compose.library"
+            implementationClass = "com.rafaelpaula.beamdocs.buildlogic.AndroidComposeLibraryConventionPlugin"
+        }
+        register("androidHilt") {
+            id = "beamdocs.android.hilt"
+            implementationClass = "com.rafaelpaula.beamdocs.buildlogic.AndroidHiltConventionPlugin"
+        }
+        register("androidRoom") {
+            id = "beamdocs.android.room"
+            implementationClass = "com.rafaelpaula.beamdocs.buildlogic.AndroidRoomConventionPlugin"
+        }
+        register("kotlinJvmLibrary") {
+            id = "beamdocs.kotlin.jvm.library"
+            implementationClass = "com.rafaelpaula.beamdocs.buildlogic.KotlinJvmLibraryConventionPlugin"
+        }
+    }
+}

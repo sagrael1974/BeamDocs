@@ -1,4 +1,6 @@
 pluginManagement {
+    includeBuild("build-logic")
+
     repositories {
         google {
             content {
@@ -21,3 +23,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "BeamDocs"
 include(":app")
+include(":test-utils:common")
+include(":test-utils:android")

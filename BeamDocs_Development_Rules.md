@@ -205,6 +205,12 @@ code.
   release decision explicitly approves it.
 - Prefer AndroidX/Google platform libraries already aligned with the project
   over new frameworks.
+- For Gradle modularization, use the `beamdocs.*` convention plugins from
+  `build-logic` for new modules instead of repeating Android/Kotlin/Compose,
+  Hilt or Room configuration in each module.
+- Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
+  and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
+  Production modules must not depend on test utility modules.
 
 ---
 
