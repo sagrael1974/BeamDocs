@@ -126,6 +126,10 @@ code.
 ## Logging And Privacy Rules
 
 - Use privacy-safe logging only.
+- Production code should call `PrivacyLogger`, not `Timber` directly. The only
+  direct `Timber` exceptions are app bootstrap and the logger boundary itself.
+- Use `SafeErrorCode`, `PrivacyMetadata`, `PrivacySafeString` and redacted
+  value types for log metadata.
 - Allowed log values: safe error codes, coarse status, counts, booleans and
   allowlisted technical reason codes.
 - Forbidden log values: OCR text, document titles, file names, folder names,

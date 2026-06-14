@@ -21,7 +21,7 @@ class PrivacyMetadata private constructor(
         fun of(vararg pairs: Pair<String, PrivacySafeString>): PrivacyMetadata =
             PrivacyMetadata(
                 pairs
-                    .filter { (key, _) -> key.matches(SafeKeyRegex) }
+                    .onEach { (key, _) -> require(key.matches(SafeKeyRegex)) { "Unsafe privacy metadata key" } }
                     .associate { it }
             )
 

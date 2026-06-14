@@ -3,16 +3,18 @@ package com.rafaelpaula.beamdocs.scanner.cleanup
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class AndroidPdfScanEnhancer @Inject constructor(
-    private val documentStore: SecureDocumentStore
+    private val documentStore: SecureDocumentStore,
+    private val privacyLogger: PrivacyLogger
 ) : PdfScanEnhancer {
 
     private val policy = CleanupPolicy()
@@ -58,11 +60,11 @@ class AndroidPdfScanEnhancer @Inject constructor(
                 ScanCleanupResult.Enhanced(outputFile.absolutePath)
             } catch (e: OutOfMemoryError) {
                 cleanupPartial(outputFile)
-                Timber.e("scan_cleanup_failed_${ScanCleanupReason.OutOfMemory.name}")
+                privacyLogger.error(cleanupCode("scan_cleanup_failed", ScanCleanupReason.OutOfMemory))
                 ScanCleanupResult.Failed(ScanCleanupReason.OutOfMemory)
             } catch (e: Exception) {
                 cleanupPartial(outputFile)
-                Timber.e("scan_cleanup_skipped_${ScanCleanupReason.RenderFailed.name}")
+                privacyLogger.warn(cleanupCode("scan_cleanup_skipped", ScanCleanupReason.RenderFailed))
                 ScanCleanupResult.Skipped(ScanCleanupReason.RenderFailed)
             }
         }
@@ -95,19 +97,22 @@ class AndroidPdfScanEnhancer @Inject constructor(
             documentStore.deleteArtifact(file.absolutePath)
         }
         if (file.exists()) {
-            Timber.d("scan_cleanup_failed_${ScanCleanupReason.TempFileCleanupFailed.name}")
+            privacyLogger.debug(cleanupCode("scan_cleanup_failed", ScanCleanupReason.TempFileCleanupFailed))
         }
     }
 
     private fun skipped(reason: ScanCleanupReason): ScanCleanupResult.Skipped {
-        Timber.d("scan_cleanup_skipped_${reason.name}")
+        privacyLogger.debug(cleanupCode("scan_cleanup_skipped", reason))
         return ScanCleanupResult.Skipped(reason)
     }
 
     private fun failed(reason: ScanCleanupReason): ScanCleanupResult.Failed {
-        Timber.d("scan_cleanup_failed_${reason.name}")
+        privacyLogger.debug(cleanupCode("scan_cleanup_failed", reason))
         return ScanCleanupResult.Failed(reason)
     }
+
+    private fun cleanupCode(prefix: String, reason: ScanCleanupReason): SafeErrorCode =
+        SafeErrorCode.of("${prefix}_${reason.name.lowercase()}")
 
     private inline fun <T> PdfRenderer.closeAfterUse(block: (PdfRenderer) -> T): T {
         return try {

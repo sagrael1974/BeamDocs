@@ -3,19 +3,22 @@ package com.rafaelpaula.beamdocs.backup.data
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
-import timber.log.Timber
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 
 internal class AutoBackupManifestWriter(
-    private val contentResolver: ContentResolver
+    private val contentResolver: ContentResolver,
+    private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) {
     fun writeVersioned(monthDir: Uri, manifest: AutoBackupManifest): AutoBackupManifestWriteResult {
         val displayName = "auto_manifest_${manifest.month}_${BackupNamePolicy.sessionId(manifest.updatedAt)}.json"
         val manifestJson = AutoBackupManifestCodec.build(manifest)
         AutoBackupManifestCodec.validate(manifestJson).onFailure {
-            Timber.w(
-                "Auto backup manifest write failed before SAF write reason=generated_json_invalid schemaVersion=%s entries=%s",
-                manifest.schemaVersion,
-                manifest.latestRestorableEntries.size
+            privacyLogger.warn(
+                SafeErrorCode.of("auto_backup_manifest_json_invalid"),
+                manifestMetadata(manifest)
             )
             return AutoBackupManifestWriteResult(
                 writeSuccess = false,
@@ -24,10 +27,9 @@ internal class AutoBackupManifestWriter(
             )
         }
         if (AutoBackupManifestCodec.parse(manifestJson) == null) {
-            Timber.w(
-                "Auto backup manifest write failed before SAF write reason=generated_manifest_semantically_invalid schemaVersion=%s entries=%s",
-                manifest.schemaVersion,
-                manifest.latestRestorableEntries.size
+            privacyLogger.warn(
+                SafeErrorCode.of("auto_backup_manifest_semantic_invalid"),
+                manifestMetadata(manifest)
             )
             return AutoBackupManifestWriteResult(
                 writeSuccess = false,
@@ -42,7 +44,7 @@ internal class AutoBackupManifestWriter(
             BACKUP_MIME_TYPE_JSON,
             displayName
         ) ?: run {
-            Timber.w("Auto backup manifest write failed reason=create_document_null")
+            privacyLogger.warn(SafeErrorCode.of("auto_backup_manifest_create_document_null"))
             return AutoBackupManifestWriteResult(
                 writeSuccess = false,
                 displayName = displayName,
@@ -54,7 +56,7 @@ internal class AutoBackupManifestWriter(
                 output.write(manifestBytes)
                 output.flush()
             } ?: run {
-                Timber.w("Auto backup manifest write failed reason=open_output_stream_null")
+                privacyLogger.warn(SafeErrorCode.of("auto_backup_manifest_output_stream_null"))
                 return AutoBackupManifestWriteResult(
                     writeSuccess = false,
                     displayName = displayName,
@@ -64,7 +66,7 @@ internal class AutoBackupManifestWriter(
             verifyWrittenManifestBestEffort(manifestUri, manifest)
             true
         }.onFailure {
-            Timber.w("Auto backup manifest write failed reason=write_exception")
+            privacyLogger.warn(SafeErrorCode.of("auto_backup_manifest_write_failed"))
             deleteManifest(manifestUri)
         }.getOrDefault(false)
         return AutoBackupManifestWriteResult(
@@ -83,9 +85,9 @@ internal class AutoBackupManifestWriter(
             if (readBackText != null) {
                 val readBack = AutoBackupManifestCodec.parse(readBackText)
                 if (readBack == null) {
-                    Timber.w(
-                        "Auto backup manifest read-back could not be parsed length=%s; trusting closed SAF write",
-                        readBackText.length
+                    privacyLogger.warn(
+                        SafeErrorCode.of("auto_backup_manifest_readback_parse_failed"),
+                        PrivacyMetadata.of("length" to PrivacySafeString.count(readBackText.length))
                     )
                     return
                 }
@@ -94,11 +96,15 @@ internal class AutoBackupManifestWriter(
                     readBack.updatedAt != expected.updatedAt ||
                     readBack.latestRestorableEntries.size != expected.latestRestorableEntries.size
                 ) {
-                    Timber.w(
-                        "Auto backup manifest read-back mismatch monthMatch=%s updatedAtMatch=%s entriesMatch=%s; trusting closed SAF write",
-                        readBack.month == expected.month,
-                        readBack.updatedAt == expected.updatedAt,
-                        readBack.latestRestorableEntries.size == expected.latestRestorableEntries.size
+                    privacyLogger.warn(
+                        SafeErrorCode.of("auto_backup_manifest_readback_mismatch"),
+                        PrivacyMetadata.of(
+                            "monthMatch" to PrivacySafeString.flag(readBack.month == expected.month),
+                            "updatedAtMatch" to PrivacySafeString.flag(readBack.updatedAt == expected.updatedAt),
+                            "entriesMatch" to PrivacySafeString.flag(
+                                readBack.latestRestorableEntries.size == expected.latestRestorableEntries.size
+                            )
+                        )
                     )
                 }
                 return
@@ -107,8 +113,14 @@ internal class AutoBackupManifestWriter(
                 Thread.sleep(READ_BACK_DELAY_MS)
             }
         }
-        Timber.w("Auto backup manifest read-back unavailable after write; trusting closed SAF write")
+        privacyLogger.warn(SafeErrorCode.of("auto_backup_manifest_readback_unavailable"))
     }
+
+    private fun manifestMetadata(manifest: AutoBackupManifest): PrivacyMetadata =
+        PrivacyMetadata.of(
+            "schemaVersion" to PrivacySafeString.count(manifest.schemaVersion),
+            "entries" to PrivacySafeString.count(manifest.latestRestorableEntries.size)
+        )
 
     private fun readText(uri: Uri): String? =
         runCatching {

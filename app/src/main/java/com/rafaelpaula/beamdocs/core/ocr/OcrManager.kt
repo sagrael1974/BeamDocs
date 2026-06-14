@@ -12,17 +12,22 @@ import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class OcrManager @Inject constructor() : OcrTextExtractor {
+class OcrManager @Inject constructor(
+    private val privacyLogger: PrivacyLogger
+) : OcrTextExtractor {
 
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private val retryPolicy = OcrRetryPolicy()
@@ -45,7 +50,7 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
         }
         if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) {
             observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_REJECTED_FILE_SIZE))
-            Timber.w("Skipping OCR for oversized PDF file")
+            privacyLogger.warn(SafeErrorCode.of("ocr_pdf_rejected_file_size"))
             return@withContext null
         }
 
@@ -69,7 +74,10 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                         pageCount = renderer.pageCount
                     )
                 )
-                Timber.w("Skipping OCR for unsupported PDF page count: ${renderer.pageCount}")
+                privacyLogger.warn(
+                    SafeErrorCode.of("ocr_pdf_rejected_page_count"),
+                    PrivacyMetadata.of("pageCount" to PrivacySafeString.count(renderer.pageCount))
+                )
                 return@withContext null
             }
 
@@ -101,7 +109,10 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                             pageCount = renderer.pageCount
                         )
                     )
-                    Timber.e("OCR page failed reason=page_exception pageIndex=%s", i)
+                    privacyLogger.warn(
+                        SafeErrorCode.of("ocr_page_failed"),
+                        PrivacyMetadata.of("pageIndex" to PrivacySafeString.count(i))
+                    )
                 } finally {
                     page.close()
                 }
@@ -127,7 +138,7 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
             )
         } catch (e: Exception) {
             observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_OPEN_FAILED))
-            Timber.e("OCR extraction failed reason=pdf_open_or_render_exception")
+            privacyLogger.error(SafeErrorCode.of("ocr_pdf_open_or_render_failed"))
             null
         } finally {
             renderer?.close()
@@ -161,7 +172,7 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                 result
             }
             .getOrElse {
-                Timber.d("Native PDF text extraction unavailable; falling back to OCR")
+                privacyLogger.debug(SafeErrorCode.of("ocr_native_pdf_text_unavailable"))
                 val report = OcrSourceTriagePolicy.nativeExtractionFailed(renderer.pageCount)
                 observer.record(report.toExtractionEvent(renderer.pageCount))
                 NativePdfTextTriageResult(result = null, report = report)
@@ -316,7 +327,7 @@ class OcrManager @Inject constructor() : OcrTextExtractor {
                 observer = observer
             )
         }.getOrElse {
-            Timber.d("High-resolution OCR retry failed; keeping baseline OCR result")
+            privacyLogger.debug(SafeErrorCode.of("ocr_high_res_retry_failed"))
             return baselinePage
         }
 

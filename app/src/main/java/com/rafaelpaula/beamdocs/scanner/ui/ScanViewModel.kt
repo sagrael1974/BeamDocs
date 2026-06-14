@@ -25,7 +25,12 @@ import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +46,6 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
-import timber.log.Timber
 
 @HiltViewModel
 class ScanViewModel @Inject constructor(
@@ -56,6 +60,7 @@ class ScanViewModel @Inject constructor(
     private val ocrScheduler: OcrScheduler,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
+    private val privacyLogger: PrivacyLogger,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -226,7 +231,13 @@ class ScanViewModel @Inject constructor(
         }
         val resolvedPageCount = (validation as PdfValidationResult.Valid).pageCount
         if (pageCount != null && pageCount != resolvedPageCount) {
-            Timber.d("ScanViewModel: ML Kit page count $pageCount corrected to $resolvedPageCount after PDF validation")
+            privacyLogger.debug(
+                SafeErrorCode.of("scan_page_count_corrected"),
+                PrivacyMetadata.of(
+                    "reportedPages" to PrivacySafeString.count(pageCount),
+                    "resolvedPages" to PrivacySafeString.count(resolvedPageCount)
+                )
+            )
         }
         val thumbnailPath = documentStore.generateThumbnail(effectivePath)
         val securePath = documentStore.securePdf(effectivePath)
@@ -256,7 +267,7 @@ class ScanViewModel @Inject constructor(
                 isPending = true
             )
         } catch (e: Exception) {
-            Timber.e("Scan save failed reason=db_insert_failed")
+            privacyLogger.error(SafeErrorCode.of("scan_db_insert_failed"))
             errorTracker.logNonFatal(e, "db_save_failed")
             documentStore.deleteArtifact(securePath)
             thumbnailPath?.let(documentStore::deleteArtifact)
@@ -266,8 +277,11 @@ class ScanViewModel @Inject constructor(
         }
 
         analytics.trackPdfSaved(currentFlowId, resolvedPageCount)
-        
-        Timber.d("ScanViewModel: Pending document created successfully with ID: $docId. Emitting Success state.")
+
+        privacyLogger.debug(
+            SafeErrorCode.of("scan_pending_document_created"),
+            documentMetadata(docId)
+        )
         resetScanInFlight()
         _uiState.value = successState(docId)
         
@@ -283,11 +297,11 @@ class ScanViewModel @Inject constructor(
         return when (val result = pdfScanEnhancer.enhanceScannedPdf(savedPath)) {
             is ScanCleanupResult.Enhanced -> result.filePath
             is ScanCleanupResult.Failed -> {
-                Timber.d("scan_cleanup_fallback_${result.reason.name}")
+                privacyLogger.debug(SafeErrorCode.of("scan_cleanup_fallback_${result.reason.name.lowercase()}"))
                 savedPath
             }
             is ScanCleanupResult.Skipped -> {
-                Timber.d("scan_cleanup_skipped_${result.reason.name}")
+                privacyLogger.debug(SafeErrorCode.of("scan_cleanup_skipped_${result.reason.name.lowercase()}"))
                 savedPath
             }
         }
@@ -307,7 +321,7 @@ class ScanViewModel @Inject constructor(
                     if (cursor.moveToFirst() && index >= 0) cursor.getString(index) else null
                 }
         } catch (e: Exception) {
-            Timber.e("Import display name lookup failed reason=query_exception")
+            privacyLogger.warn(SafeErrorCode.of("import_display_name_lookup_failed"))
             null
         }
     }
@@ -316,7 +330,7 @@ class ScanViewModel @Inject constructor(
         val mimeType = try {
             context.contentResolver.getType(uri.unwrapForOperation())
         } catch (e: Exception) {
-            Timber.d("Import MIME type lookup failed reason=query_exception")
+            privacyLogger.debug(SafeErrorCode.of("import_mime_type_lookup_failed"))
             null
         }
         if (mimeType.equals(PDF_MIME_TYPE, ignoreCase = true)) return true
@@ -331,12 +345,15 @@ class ScanViewModel @Inject constructor(
                 repository.updateOcrStatus(docId, null, OcrStatus.PENDING)
                 ocrScheduler.enqueue(docId)
             } catch (e: Exception) {
-                Timber.e("OCR enqueue failed reason=scheduler_exception documentRef=%s", docId)
+                privacyLogger.error(SafeErrorCode.of("ocr_enqueue_failed"), documentMetadata(docId))
                 errorTracker.logNonFatal(e, "ocr_enqueue_failed")
                 repository.updateOcrStatus(docId, null, OcrStatus.FAILED)
             }
         }
     }
+
+    private fun documentMetadata(documentId: Long): PrivacyMetadata =
+        PrivacyMetadata.of("documentRef" to DocumentRef.fromId(documentId).asMetadataValue())
 
     private fun isScanStartBlocked(): Boolean {
         return scanInFlight || _uiState.value is ScanUiState.Scanning || _uiState.value is ScanUiState.Saving

@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextBlock
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
@@ -384,7 +385,15 @@ class OcrWorkProcessorTest {
         repository: FakeDocumentsRepository,
         extractor: FakeOcrTextExtractor,
         analyzer: FakeAnalyzer = FakeAnalyzer()
-    ) = OcrWorkProcessor(repository, extractor, FakeSecureDocumentStore, analyzer, TextCleaner(), repository.flowObserver)
+    ) = OcrWorkProcessor(
+        repository,
+        extractor,
+        FakeSecureDocumentStore,
+        analyzer,
+        TextCleaner(),
+        repository.flowObserver,
+        PrivacyLogger()
+    )
 
     private fun analysisResult(
         type: DocumentType = DocumentType.INVOICE,

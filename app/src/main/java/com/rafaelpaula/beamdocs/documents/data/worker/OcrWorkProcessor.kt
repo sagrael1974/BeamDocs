@@ -10,6 +10,11 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrQualityScorer
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrDerivedEntityCacheBuilder
@@ -19,7 +24,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import javax.inject.Inject
-import timber.log.Timber
 
 class OcrWorkProcessor @Inject constructor(
     private val repository: DocumentsRepository,
@@ -28,12 +32,16 @@ class OcrWorkProcessor @Inject constructor(
     private val analyzer: DocumentIntelligenceAnalyzer,
     private val textCleaner: TextCleaner,
     private val flowObserver: OcrFlowObserver,
+    private val privacyLogger: PrivacyLogger,
     private val derivedEntityCacheBuilder: OcrDerivedEntityCacheBuilder = OcrDerivedEntityCacheBuilder.default(),
     private val structuralSegmenter: OcrStructuralSegmenter = OcrStructuralSegmenter()
 ) {
 
     suspend fun process(documentId: Long, runAttemptCount: Int): OcrWorkOutcome {
-        Timber.d("Starting OCR work for document: $documentId")
+        privacyLogger.debug(
+            SafeErrorCode.of("ocr_work_started"),
+            ocrMetadata(documentId, "attempt" to PrivacySafeString.count(runAttemptCount))
+        )
         flowObserver.record(
             documentId = documentId,
             event = OcrFlowEvent.WORK_STARTED,
@@ -62,7 +70,7 @@ class OcrWorkProcessor @Inject constructor(
             if (extraction == null) {
                 repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
                 flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_FAILED)
-                Timber.d("OCR failed before text extraction completed for document: $documentId")
+                privacyLogger.debug(SafeErrorCode.of("ocr_extraction_failed"), ocrMetadata(documentId))
                 return OcrWorkOutcome.SUCCESS
             }
 
@@ -71,7 +79,7 @@ class OcrWorkProcessor @Inject constructor(
                 if (normalizedText.isBlank()) {
                     repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
                     flowObserver.record(documentId, OcrFlowEvent.NO_TEXT)
-                    Timber.d("OCR completed without readable text for document: $documentId")
+                    privacyLogger.debug(SafeErrorCode.of("ocr_no_readable_text"), ocrMetadata(documentId))
                     return OcrWorkOutcome.SUCCESS
                 }
 
@@ -86,8 +94,14 @@ class OcrWorkProcessor @Inject constructor(
                             "failedPages" to extraction.failedPages.toString()
                         )
                     )
-                    Timber.w(
-                        "OCR completed with partial page failures for document: $documentId (${extraction.successfulPages}/${extraction.pageCount} pages)"
+                    privacyLogger.warn(
+                        SafeErrorCode.of("ocr_partial_page_failure"),
+                        ocrMetadata(
+                            documentId,
+                            "pageCount" to PrivacySafeString.count(extraction.pageCount),
+                            "successfulPages" to PrivacySafeString.count(extraction.successfulPages),
+                            "failedPages" to PrivacySafeString.count(extraction.failedPages)
+                        )
                     )
                     return OcrWorkOutcome.SUCCESS
                 }
@@ -100,7 +114,7 @@ class OcrWorkProcessor @Inject constructor(
                     flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_STARTED)
                     analyzer.analyze(documentText, document.createdAt)
                 } catch (e: Exception) {
-                    Timber.e("Document Intelligence analysis failed reason=analysis_exception documentRef=%s", documentId)
+                    privacyLogger.error(SafeErrorCode.of("document_analysis_failed"), ocrMetadata(documentId))
                     repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
                     flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_FAILED)
                     return OcrWorkOutcome.SUCCESS
@@ -139,16 +153,22 @@ class OcrWorkProcessor @Inject constructor(
                 )
                 flowObserver.record(documentId, OcrFlowEvent.SUCCESS_WRITTEN)
 
-                Timber.d("OcrWorkProcessor: Intelligence analysis completed for ID $documentId. Category: ${analysis.documentType.categoryKey}")
+                privacyLogger.debug(
+                    SafeErrorCode.of("document_analysis_done"),
+                    ocrMetadata(
+                        documentId,
+                        "documentType" to PrivacySafeString.safe(analysis.documentType.categoryKey)
+                    )
+                )
                 OcrWorkOutcome.SUCCESS
             } else {
                 repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
                 flowObserver.record(documentId, OcrFlowEvent.NO_TEXT)
-                Timber.d("OCR completed without readable text for document: $documentId")
+                privacyLogger.debug(SafeErrorCode.of("ocr_no_readable_text"), ocrMetadata(documentId))
                 OcrWorkOutcome.SUCCESS
             }
         } catch (e: Exception) {
-            Timber.e("OCR Worker failed reason=processor_exception documentRef=%s", documentId)
+            privacyLogger.error(SafeErrorCode.of("ocr_processor_failed"), ocrMetadata(documentId))
             if (runAttemptCount < MAX_RETRY_ATTEMPTS) {
                 flowObserver.record(
                     documentId = documentId,
@@ -173,6 +193,15 @@ class OcrWorkProcessor @Inject constructor(
         confidence >= 0.4f -> "MEDIUM"
         else -> "LOW"
     }
+
+    private fun ocrMetadata(
+        documentId: Long,
+        vararg values: Pair<String, PrivacySafeString>
+    ): PrivacyMetadata =
+        PrivacyMetadata.of(
+            "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
+            *values
+        )
 
     private fun OcrExtractionResult.toReadyArtifact(layout: CanonicalOcrLayout): OcrArtifactWrite {
         val layoutJson = CanonicalOcrLayoutCodec.encode(layout)

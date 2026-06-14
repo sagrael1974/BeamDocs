@@ -6,7 +6,8 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
-import timber.log.Timber
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,7 +21,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class ScannerClient @Inject constructor(
-    private val optionsFactory: ScannerOptionsFactory
+    private val optionsFactory: ScannerOptionsFactory,
+    private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) {
 
     /**
@@ -39,7 +41,7 @@ class ScannerClient @Inject constructor(
                 launcher.launch(IntentSenderRequest.Builder(intentSender).build())
             }
             .addOnFailureListener { e ->
-                Timber.e("ScannerClient failed reason=start_intent_unavailable")
+                privacyLogger.error(SafeErrorCode.of("scanner_start_intent_unavailable"))
                 onFailure(ScannerResultMapper.fromStartFailure(), e)
             }
     }
@@ -61,7 +63,7 @@ class ScannerClient @Inject constructor(
                 pageCount = pdf?.pageCount
             )
         } catch (e: Exception) {
-            Timber.e("ScannerClient failed reason=parse_result_exception")
+            privacyLogger.error(SafeErrorCode.of("scanner_parse_result_failed"))
             ScannerResult.ScanFailed
         }
     }

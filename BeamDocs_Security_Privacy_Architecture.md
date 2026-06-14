@@ -262,6 +262,17 @@ Manifest expectations:
 
 ## Logging And Diagnostics
 
+Privacy Types And Logger baseline:
+
+- Production code logs through `PrivacyLogger`; direct `Timber` usage is
+  limited to app bootstrap and the logger boundary.
+- Log calls accept `SafeErrorCode` plus `PrivacyMetadata` made from
+  allowlisted `PrivacySafeString` values.
+- Typed privacy metadata rejects unsafe keys instead of silently accepting or
+  dropping them.
+- `DocumentRef` is the log-safe document identity marker; raw document IDs,
+  paths, URIs, OCR snippets and user labels must not be logged.
+
 Allowed:
 
 - Stable error codes.

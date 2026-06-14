@@ -19,6 +19,10 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RepairDocumentThumbnailsUseCase
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +43,6 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import javax.inject.Inject
-import timber.log.Timber
 
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(
@@ -54,7 +57,8 @@ class DocumentsViewModel @Inject constructor(
     private val stringResourceProvider: StringResourceProvider,
     private val ocrScheduler: OcrScheduler,
     private val deleteDocumentReminder: DeleteDocumentReminderUseCase,
-    private val repairDocumentThumbnails: RepairDocumentThumbnailsUseCase
+    private val repairDocumentThumbnails: RepairDocumentThumbnailsUseCase,
+    private val privacyLogger: PrivacyLogger
 ) : ViewModel() {
 
     init {
@@ -223,7 +227,7 @@ class DocumentsViewModel @Inject constructor(
             }
         }
     }.catch { e ->
-        Timber.e("Documents observe failed reason=load_exception")
+        privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))
         errorTracker.logNonFatal(e, "documents_load_failed")
         emit(DocumentsUiState.Error(R.string.error_load_failed))
     }.stateIn(
@@ -657,7 +661,10 @@ class DocumentsViewModel @Inject constructor(
                 val deletedIds = repository.cleanupPendingDocumentsOlderThan(cutoffMillis)
                 deletedIds.forEach(ocrScheduler::cancel)
                 if (deletedIds.isNotEmpty()) {
-                    Timber.d("Cleaned up ${deletedIds.size} stale pending document drafts")
+                    privacyLogger.debug(
+                        SafeErrorCode.of("stale_pending_drafts_cleaned"),
+                        PrivacyMetadata.of("count" to PrivacySafeString.count(deletedIds.size))
+                    )
                 }
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "cleanup_pending_drafts_failed")
@@ -670,7 +677,10 @@ class DocumentsViewModel @Inject constructor(
             try {
                 val repairedCount = repairDocumentThumbnails()
                 if (repairedCount > 0) {
-                    Timber.d("Repaired $repairedCount document thumbnails")
+                    privacyLogger.debug(
+                        SafeErrorCode.of("document_thumbnails_repaired"),
+                        PrivacyMetadata.of("count" to PrivacySafeString.count(repairedCount))
+                    )
                 }
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "repair_document_thumbnails_failed")

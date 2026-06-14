@@ -7,11 +7,14 @@ import android.provider.DocumentsContract
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.RedactedUri
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,10 +22,11 @@ import javax.inject.Singleton
 @Singleton
 class ExternalPdfBackupWriter @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val documentStore: SecureDocumentStore
+    private val documentStore: SecureDocumentStore,
+    private val privacyLogger: PrivacyLogger
 ) {
     private val autoManifestReader = AutoBackupManifestReader(context.contentResolver)
-    private val autoManifestWriter = AutoBackupManifestWriter(context.contentResolver)
+    private val autoManifestWriter = AutoBackupManifestWriter(context.contentResolver, privacyLogger)
 
     suspend fun validateAccess(treeUri: OperationalUri): Boolean =
         validateAccess(treeUri.unwrapForOperation())
@@ -229,14 +233,17 @@ class ExternalPdfBackupWriter @Inject constructor(
             nowMillis = nowMillis
         )
         val writeResult = autoManifestWriter.writeVersioned(monthDir, updatedManifest)
-        Timber.d(
-            "Auto backup manifest update manifestPath=%s manifestUri=%s existsBefore=%s entriesBefore=%s entriesAfter=%s writeSuccess=%s",
-            writeResult.displayName,
-            writeResult.manifestUri?.let { RedactedUri.from(it).asLogValue() } ?: "none",
-            existsBefore,
-            entriesBefore,
-            updatedManifest.latestRestorableEntries.size,
-            writeResult.writeSuccess
+        privacyLogger.debug(
+            SafeErrorCode.of("auto_backup_manifest_update_done"),
+            PrivacyMetadata.of(
+                "manifestUri" to PrivacySafeString.fromAllowlisted(
+                    writeResult.manifestUri?.let { RedactedUri.from(it).asLogValue() } ?: "none"
+                ),
+                "existsBefore" to PrivacySafeString.flag(existsBefore),
+                "entriesBefore" to PrivacySafeString.count(entriesBefore),
+                "entriesAfter" to PrivacySafeString.count(updatedManifest.latestRestorableEntries.size),
+                "writeSuccess" to PrivacySafeString.flag(writeResult.writeSuccess)
+            )
         )
         return writeResult.writeSuccess
     }

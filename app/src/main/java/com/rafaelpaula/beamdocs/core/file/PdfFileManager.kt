@@ -8,7 +8,8 @@ import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.core.common.Constants.DOCUMENTS_DIR
 import com.rafaelpaula.beamdocs.core.common.Constants.THUMBNAIL_EXTENSION
 import com.rafaelpaula.beamdocs.core.common.Constants.THUMBNAILS_DIR
-import timber.log.Timber
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -31,7 +32,10 @@ sealed interface PdfValidationResult {
     data class Invalid(val error: PdfValidationError) : PdfValidationResult
 }
 
-class PdfFileManager(private val context: Context) {
+class PdfFileManager(
+    private val context: Context,
+    private val privacyLogger: PrivacyLogger = PrivacyLogger()
+) {
 
     val documentsDir: File
         get() = File(context.filesDir, DOCUMENTS_DIR).also { it.mkdirs() }
@@ -73,10 +77,10 @@ class PdfFileManager(private val context: Context) {
             }
             destFile.absolutePath
         } catch (e: NotEnoughSpaceException) {
-            Timber.e("PDF save failed reason=not_enough_space")
+            privacyLogger.error(SafeErrorCode.of("pdf_save_no_space"))
             throw e // rethrow to be caught by ViewModel
         } catch (e: Exception) {
-            Timber.e("PDF save failed reason=copy_failed")
+            privacyLogger.error(SafeErrorCode.of("pdf_save_copy_failed"))
             destFile.takeIf { it.exists() }?.delete() // Cleanup partial file
             if (e.hasErrno(OsConstants.ENOSPC)) throw NotEnoughSpaceException()
             null
@@ -109,7 +113,7 @@ class PdfFileManager(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            Timber.e("PDF validation failed reason=unreadable")
+            privacyLogger.warn(SafeErrorCode.of("pdf_validation_unreadable"))
             PdfValidationResult.Invalid(PdfValidationError.Unreadable)
         }
     }
@@ -141,7 +145,7 @@ class PdfFileManager(private val context: Context) {
 
             thumbFile.absolutePath
         } catch (e: Exception) {
-            Timber.e("PDF thumbnail generation failed reason=render_failed")
+            privacyLogger.warn(SafeErrorCode.of("pdf_thumbnail_render_failed"))
             null
         }
     }
@@ -170,7 +174,7 @@ class PdfFileManager(private val context: Context) {
             pfd.close()
             count
         } catch (e: Exception) {
-            Timber.e("PDF page count read failed reason=unreadable")
+            privacyLogger.warn(SafeErrorCode.of("pdf_page_count_unreadable"))
             1
         }
     }
@@ -190,7 +194,7 @@ class PdfFileManager(private val context: Context) {
             val newFile = File(documentsDir, uniqueName)
             if (currentFile.renameTo(newFile)) newFile.absolutePath else null
         } catch (e: Exception) {
-            Timber.e("PDF rename failed reason=io_exception")
+            privacyLogger.error(SafeErrorCode.of("pdf_rename_failed"))
             null
         }
     }
@@ -200,7 +204,7 @@ class PdfFileManager(private val context: Context) {
         try {
             File(path).takeIf { it.exists() }?.delete()
         } catch (e: Exception) {
-            Timber.e("PDF delete failed reason=io_exception")
+            privacyLogger.error(SafeErrorCode.of("pdf_delete_failed"))
         }
     }
 

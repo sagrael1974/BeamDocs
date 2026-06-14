@@ -2,8 +2,9 @@ package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
-import timber.log.Timber
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
@@ -13,7 +14,8 @@ import javax.inject.Singleton
 class EncryptedSecureDocumentStore @Inject constructor(
     @ApplicationContext private val context: Context,
     private val pdfFileManager: PdfFileManager,
-    private val cipher: DocumentEnvelopeCipher
+    private val cipher: DocumentEnvelopeCipher,
+    private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) : SecureDocumentStore, SecureDocumentMigrationStore {
     private val secureDocumentsDir: File
         get() = File(context.filesDir, SECURE_DOCUMENTS_DIR).also { it.mkdirs() }
@@ -47,7 +49,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             encryptedFile.absolutePath
         }.onFailure {
             encryptedFile.delete()
-            Timber.e("Failed to secure local document artifact")
+            privacyLogger.error(SafeErrorCode.of("secure_document_encrypt_failed"))
         }.getOrNull()
     }
 
@@ -93,7 +95,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             readableFile
         }.onFailure {
             readableFile.delete()
-            Timber.e("Failed to create shareable document copy")
+            privacyLogger.error(SafeErrorCode.of("secure_document_share_copy_failed"))
         }.getOrNull()
     }
 
@@ -113,7 +115,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             readableFile
         }.onFailure {
             readableFile.delete()
-            Timber.e("Failed to materialize secure document")
+            privacyLogger.error(SafeErrorCode.of("secure_document_materialize_failed"))
         }.getOrNull()
     }
 
@@ -136,7 +138,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             )
         }.onFailure {
             encryptedFile.delete()
-            Timber.e("Failed to create secure migration copy")
+            privacyLogger.error(SafeErrorCode.of("secure_migration_copy_failed"))
         }.getOrDefault(SecureDocumentMigrationCopyResult.Failed)
     }
 
@@ -156,7 +158,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             )
         }.onFailure {
             encryptedFile.delete()
-            Timber.e("Failed to create secure thumbnail migration copy")
+            privacyLogger.error(SafeErrorCode.of("secure_thumbnail_migration_copy_failed"))
         }.getOrDefault(SecureDocumentMigrationCopyResult.Failed)
     }
 
@@ -165,7 +167,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         if (!plainFile.exists()) return true
         if (cipher.isEncrypted(plainFile)) return true
         return runCatching { plainFile.delete() }
-            .onFailure { Timber.e("Failed to delete migrated plaintext document") }
+            .onFailure { privacyLogger.error(SafeErrorCode.of("migrated_plaintext_delete_failed")) }
             .getOrDefault(false)
     }
 
@@ -224,7 +226,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             readableFile.absolutePath
         }.onFailure {
             readableFile.delete()
-            Timber.e("Failed to materialize secure thumbnail")
+            privacyLogger.error(SafeErrorCode.of("secure_thumbnail_materialize_failed"))
         }.getOrDefault(thumbnailPath)
     }
 
@@ -238,7 +240,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             secureFile.absolutePath
         }.onFailure {
             secureFile.delete()
-            Timber.e("Failed to secure text artifact")
+            privacyLogger.error(SafeErrorCode.of("secure_text_artifact_write_failed"))
         }.also {
             plainTemp.delete()
         }.getOrNull()
@@ -253,7 +255,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             cipher.decrypt(artifactFile, plainTemp)
             plainTemp.readText(Charsets.UTF_8)
         }.onFailure {
-            Timber.e("Failed to read secure text artifact")
+            privacyLogger.error(SafeErrorCode.of("secure_text_artifact_read_failed"))
         }.also {
             plainTemp.delete()
         }.getOrNull()
@@ -264,7 +266,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val artifactFile = File(ref)
         if (cipher.isEncrypted(artifactFile)) {
             runCatching { artifactFile.delete() }
-                .onFailure { Timber.e("Failed to delete secure text artifact") }
+                .onFailure { privacyLogger.error(SafeErrorCode.of("secure_text_artifact_delete_failed")) }
         }
     }
 
@@ -285,7 +287,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val file = File(path)
         val wasSecure = cipher.isEncrypted(file)
         runCatching { file.takeIf { it.exists() }?.delete() }
-            .onFailure { Timber.e("Failed to delete secure document artifact") }
+            .onFailure { privacyLogger.error(SafeErrorCode.of("secure_document_delete_failed")) }
         if (wasSecure) {
             cleanupReadableCache(expiredOnly = false)
             cleanupReadableThumbnailCache(expiredOnly = false)
@@ -319,7 +321,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             encryptedFile.absolutePath
         }.onFailure {
             encryptedFile.delete()
-            Timber.e("Failed to secure thumbnail artifact")
+            privacyLogger.error(SafeErrorCode.of("secure_thumbnail_encrypt_failed"))
         }.getOrNull()
     }
 

@@ -11,6 +11,8 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
 import javax.inject.Inject
@@ -26,7 +27,8 @@ import javax.inject.Singleton
 
 @Singleton
 class SignatureRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val privacyLogger: PrivacyLogger
 ) {
     private val signatureTrigger = MutableStateFlow(0)
 
@@ -55,9 +57,9 @@ class SignatureRepository @Inject constructor(
             val source = decodeSignatureBitmap(uri) ?: return@withContext null
             saveProcessed(source)
         }.onSuccess {
-            Timber.d("Signature saved from image")
+            privacyLogger.debug(SafeErrorCode.of("signature_saved_from_image"))
             refreshSignature()
-        }.onFailure { Timber.e("Signature save failed reason=image_import_exception") }.getOrNull()
+        }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_image_import_failed")) }.getOrNull()
     }
 
     suspend fun saveSignatureFromPdf(uri: Uri): SignatureItem? = withContext(Dispatchers.IO) {
@@ -77,9 +79,9 @@ class SignatureRepository @Inject constructor(
                 }
             }
         }.onSuccess {
-            Timber.d("Signature saved from PDF")
+            privacyLogger.debug(SafeErrorCode.of("signature_saved_from_pdf"))
             refreshSignature()
-        }.onFailure { Timber.e("Signature save failed reason=pdf_import_exception") }.getOrNull()
+        }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_pdf_import_failed")) }.getOrNull()
     }
 
     suspend fun deleteDefaultSignature() = withContext(Dispatchers.IO) {

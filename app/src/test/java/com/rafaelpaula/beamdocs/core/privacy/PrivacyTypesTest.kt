@@ -39,6 +39,13 @@ class PrivacyTypesTest {
     }
 
     @Test
+    fun `typed metadata rejects unsafe keys instead of dropping them silently`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PrivacyMetadata.of("raw-uri" to PrivacySafeString.safe("present"))
+        }
+    }
+
+    @Test
     fun `safe error code rejects raw or message shaped values`() {
         assertEquals("scan_start_failed", SafeErrorCode.fromReasonCode("scan_start_failed").value)
         assertEquals(SafeErrorCode.UNKNOWN, SafeErrorCode.fromReasonCode("Failed /storage/emulated/0/doc.pdf"))

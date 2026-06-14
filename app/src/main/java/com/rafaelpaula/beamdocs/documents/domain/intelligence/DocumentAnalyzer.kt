@@ -3,8 +3,12 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentCandidateExtractor
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import javax.inject.Inject
-import timber.log.Timber
+import java.util.Locale
 
 /**
  * Orchestrates the Document Intelligence pipeline.
@@ -14,7 +18,8 @@ class DocumentAnalyzer @Inject constructor(
     private val entityReader: OcrTextEntityReader,
     private val candidateExtractor: DocumentCandidateExtractor,
     private val understandingEngine: DocumentUnderstandingEngine,
-    private val modelClassifier: DocumentTypeModelClassifier
+    private val modelClassifier: DocumentTypeModelClassifier,
+    private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) : DocumentIntelligenceAnalyzer {
 
     override fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult {
@@ -30,19 +35,24 @@ class DocumentAnalyzer @Inject constructor(
         val understanding = understandingEngine.understand(candidateSet, createdAtMillis, modelSignal)
         val typeResult = candidateSet.classification
 
-        Timber.d(
-            "Document Intelligence: type=%s score=%.2f second=%s/%.2f confidence=%.2f candidates=%d entities=%s model=%s evidence=%s",
-            understanding.analysis.documentType,
-            typeResult.score,
-            typeResult.secondBestType?.name ?: "none",
-            typeResult.secondBestScore,
-            understanding.analysis.confidence.overall,
-            understanding.candidates.size,
-            detectedEntities.groupingBy { it.type }.eachCount(),
-            modelSignal?.let { "${it.suggestedType}/${"%.2f".format(it.confidence)}" } ?: "none",
-            typeResult.evidenceSummary()
+        privacyLogger.debug(
+            SafeErrorCode.of("document_intelligence_done"),
+            PrivacyMetadata.of(
+                "documentType" to PrivacySafeString.safe(understanding.analysis.documentType.name),
+                "score" to PrivacySafeString.safe(typeResult.score.safeScore()),
+                "secondType" to PrivacySafeString.fromAllowlisted(typeResult.secondBestType?.name ?: "none"),
+                "secondScore" to PrivacySafeString.safe(typeResult.secondBestScore.safeScore()),
+                "confidence" to PrivacySafeString.safe(understanding.analysis.confidence.overall.safeScore()),
+                "candidates" to PrivacySafeString.count(understanding.candidates.size),
+                "entityTypes" to PrivacySafeString.count(detectedEntities.map { it.type }.distinct().size),
+                "modelType" to PrivacySafeString.fromAllowlisted(modelSignal?.suggestedType?.name ?: "none"),
+                "modelConfidence" to PrivacySafeString.safe((modelSignal?.confidence ?: 0f).safeScore()),
+                "evidenceCount" to PrivacySafeString.count(typeResult.evidence.size)
+            )
         )
 
         return understanding.analysis
     }
+
+    private fun Float.safeScore(): String = String.format(Locale.US, "%.2f", this)
 }

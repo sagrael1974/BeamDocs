@@ -40,6 +40,7 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
@@ -106,8 +107,11 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun providePdfFileManager(@ApplicationContext context: Context): PdfFileManager =
-        PdfFileManager(context)
+    fun providePdfFileManager(
+        @ApplicationContext context: Context,
+        privacyLogger: PrivacyLogger
+    ): PdfFileManager =
+        PdfFileManager(context, privacyLogger)
 
     @Provides
     @Singleton

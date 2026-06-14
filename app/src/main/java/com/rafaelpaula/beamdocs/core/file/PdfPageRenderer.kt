@@ -4,12 +4,15 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 
 object PdfPageRenderer {
+    private val privacyLogger = PrivacyLogger()
+
     suspend fun renderFirstPage(
         pdfPath: String,
         targetWidth: Int = 1200,
@@ -33,7 +36,7 @@ object PdfPageRenderer {
                     render(File(pdfPath))
                 }
             }.onFailure {
-                Timber.e("Failed to render PDF first page")
+                privacyLogger.error(SafeErrorCode.of("pdf_first_page_render_failed"))
             }.getOrNull()
         }
 

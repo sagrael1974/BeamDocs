@@ -5,17 +5,22 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.rafaelpaula.beamdocs.backup.domain.RunAutoBackupUseCase
+import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import timber.log.Timber
 
 @HiltWorker
 class AutoBackupWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val runAutoBackup: RunAutoBackupUseCase
+    private val runAutoBackup: RunAutoBackupUseCase,
+    private val privacyLogger: PrivacyLogger
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -51,16 +56,18 @@ class AutoBackupWorker @AssistedInject constructor(
             is Result.Success -> "success"
             else -> "unknown"
         }
-        Timber.d(
-            "Auto backup worker result documentId=%s outcome=%s exported=%s skipped=%s failed=%s error=%s attempt=%s manifestUpdated=%s",
-            documentId,
-            outcome,
-            result.exported,
-            result.skipped,
-            result.failed,
-            result.errorType?.name ?: "none",
-            runAttemptCount,
-            result.manifestUpdated?.toString() ?: "n/a"
+        privacyLogger.debug(
+            SafeErrorCode.of("auto_backup_worker_done"),
+            PrivacyMetadata.of(
+                "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
+                "outcome" to PrivacySafeString.safe(outcome),
+                "exported" to PrivacySafeString.count(result.exported),
+                "skipped" to PrivacySafeString.count(result.skipped),
+                "failed" to PrivacySafeString.count(result.failed),
+                "error" to PrivacySafeString.fromAllowlisted(result.errorType?.name ?: "none"),
+                "attempt" to PrivacySafeString.count(runAttemptCount),
+                "manifestUpdated" to PrivacySafeString.fromAllowlisted(result.manifestUpdated?.toString() ?: "na")
+            )
         )
     }
 

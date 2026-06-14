@@ -17,6 +17,8 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
@@ -25,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
 import javax.inject.Inject
@@ -35,7 +36,8 @@ import kotlin.coroutines.resume
 @Singleton
 class PdfSigningRepository @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val documentStore: SecureDocumentStore
+    private val documentStore: SecureDocumentStore,
+    private val privacyLogger: PrivacyLogger
 ) {
     suspend fun renderFirstPage(pdfPath: String, targetWidth: Int = PdfProcessingPolicy.SIGNING_PREVIEW_MAX_WIDTH): Bitmap? =
         withContext(Dispatchers.IO) {
@@ -52,7 +54,7 @@ class PdfSigningRepository @Inject constructor(
                         }
                     }
                 }
-            }.onFailure { Timber.e("Signature PDF preview failed reason=render_exception") }.getOrNull()
+            }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_pdf_preview_failed")) }.getOrNull()
         }
 
     suspend fun findSignatureField(pageBitmap: Bitmap): SignatureFieldSuggestion? {
@@ -62,7 +64,7 @@ class PdfSigningRepository @Inject constructor(
             recognizer.process(input)
                 .addOnSuccessListener { continuation.resume(it) }
                 .addOnFailureListener {
-                    Timber.e("Signature field OCR failed reason=recognizer_exception")
+                    privacyLogger.warn(SafeErrorCode.of("signature_field_ocr_failed"))
                     continuation.resume(null)
                 }
         } ?: return null
@@ -163,7 +165,7 @@ class PdfSigningRepository @Inject constructor(
                     )
                 )
             } ?: SignedPdfOutcome.UnreadablePdf
-        }.onFailure { Timber.e("Signed PDF creation failed reason=render_or_write_exception") }
+        }.onFailure { privacyLogger.error(SafeErrorCode.of("signed_pdf_creation_failed")) }
             .getOrElse { SignedPdfOutcome.UnreadablePdf }
     }
 

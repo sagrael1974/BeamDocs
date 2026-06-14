@@ -21,5 +21,11 @@ value class PrivacySafeString private constructor(private val value: String) {
             } else {
                 PrivacySafeString(REDACTED)
             }
+
+        fun count(value: Int): PrivacySafeString = safe(value.coerceAtLeast(0).toString())
+
+        fun count(value: Long): PrivacySafeString = safe(value.coerceAtLeast(0L).toString())
+
+        fun flag(value: Boolean): PrivacySafeString = safe(value.toString())
     }
 }

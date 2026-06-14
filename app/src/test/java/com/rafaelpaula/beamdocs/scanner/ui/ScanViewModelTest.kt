@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
@@ -369,6 +370,7 @@ class ScanViewModelTest {
             ocrScheduler = ocrScheduler,
             analytics = analytics,
             errorTracker = errorTracker,
+            privacyLogger = PrivacyLogger(),
             context = context
         )
 }
