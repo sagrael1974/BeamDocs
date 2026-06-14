@@ -5,6 +5,10 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakStagedRestoreEntry
 import com.rafaelpaula.beamdocs.core.file.FileNamingUtils
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -17,7 +21,8 @@ import javax.inject.Inject
 class CommitBdbakRestoreUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val documentStore: SecureDocumentStore,
-    private val ocrScheduler: OcrScheduler
+    private val ocrScheduler: OcrScheduler,
+    private val privacyLogger: PrivacyLogger
 ) {
     internal suspend operator fun invoke(stagedRestore: BdbakRestoreStageResult.Success): BdbakRestoreCommitResult =
         withContext(Dispatchers.IO) {
@@ -45,7 +50,7 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                 val ids = documentsRepository.saveRestoredDocumentsAtomically(
                     prepared.map { it.toWrite() }
                 )
-                ids.forEach(ocrScheduler::enqueue)
+                enqueueOcrBestEffort(ids)
                 BdbakRestoreCommitResult(restored = ids.size, failed = 0)
             } catch (_: Exception) {
                 prepared.cleanupArtifacts()
@@ -90,6 +95,22 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                 plainPath?.let(documentStore::deleteArtifact)
                 thumbnailPath?.let(documentStore::deleteArtifact)
             }
+            }
+        }
+
+    private fun enqueueOcrBestEffort(documentIds: List<Long>) {
+        var failed = 0
+        documentIds.forEach { id ->
+            runCatching { ocrScheduler.enqueue(id) }
+                .onFailure { failed++ }
+        }
+        if (failed > 0) {
+            privacyLogger.warn(
+                code = SafeErrorCode.of("restore_ocr_enqueue_failed"),
+                metadata = PrivacyMetadata.of(
+                    "failedCount" to PrivacySafeString.safe(failed.toString())
+                )
+            )
         }
     }
 

@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -49,7 +50,7 @@ class CommitBdbakRestoreUseCaseTest {
             stagedEntry("doc_8_pdf", byteArrayOf(4, 5, 6))
         )
 
-        val result = CommitBdbakRestoreUseCase(repository, store, scheduler)(staged)
+        val result = restoreUseCase(repository, store, scheduler)(staged)
 
         assertEquals(BdbakRestoreCommitResult(restored = 2, failed = 0), result)
         assertEquals(
@@ -89,7 +90,7 @@ class CommitBdbakRestoreUseCaseTest {
             stagedEntry("doc_8_pdf", byteArrayOf(4, 5, 6))
         )
 
-        val result = CommitBdbakRestoreUseCase(repository, store, scheduler)(staged)
+        val result = restoreUseCase(repository, store, scheduler)(staged)
 
         assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 2), result)
         assertEquals(emptyList<SavedDocument>(), repository.savedDocuments)
@@ -112,7 +113,7 @@ class CommitBdbakRestoreUseCaseTest {
         val scheduler = FakeOcrScheduler()
         val staged = stagedRestore(stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)))
 
-        val result = CommitBdbakRestoreUseCase(repository, store, scheduler)(staged)
+        val result = restoreUseCase(repository, store, scheduler)(staged)
 
         assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 1), result)
         assertEquals(emptyList<Long>(), scheduler.enqueuedIds)
@@ -123,6 +124,33 @@ class CommitBdbakRestoreUseCaseTest {
             ),
             store.deletedPaths
         )
+        assertTrue(staged.entries.single().plainBytes.all { it == 0.toByte() })
+    }
+
+    @Test
+    fun invoke_keepsCommittedArtifactsWhenOcrEnqueueFailsAfterAtomicSave() = runTest {
+        val repository = FakeDocumentsRepository()
+        val store = FakeSecureDocumentStore(tempDir)
+        val scheduler = FakeOcrScheduler(failOnEnqueue = true)
+        val staged = stagedRestore(stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)))
+
+        val result = restoreUseCase(repository, store, scheduler)(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
+        assertEquals(
+            listOf(
+                SavedDocument(
+                    fileName = "Restored doc_7_pdf.pdf",
+                    fileUri = "secure/Restored doc_7_pdf.bdpdf",
+                    thumbnailUri = "thumb/Restored doc_7_pdf.jpg",
+                    pageCount = 1,
+                    sourceType = SOURCE_TYPE_RESTORE,
+                    isPending = false
+                )
+            ),
+            repository.savedDocuments
+        )
+        assertEquals(emptyList<String>(), store.deletedPaths)
         assertTrue(staged.entries.single().plainBytes.all { it == 0.toByte() })
     }
 
@@ -161,6 +189,18 @@ class CommitBdbakRestoreUseCaseTest {
                 createdAt = 1000L
             ),
             plainBytes = bytes
+        )
+
+    private fun restoreUseCase(
+        repository: DocumentsRepository,
+        store: SecureDocumentStore,
+        scheduler: OcrScheduler
+    ): CommitBdbakRestoreUseCase =
+        CommitBdbakRestoreUseCase(
+            documentsRepository = repository,
+            documentStore = store,
+            ocrScheduler = scheduler,
+            privacyLogger = PrivacyLogger()
         )
 
     private fun existingDocument(fileName: String): DocumentItem =
@@ -336,9 +376,12 @@ class CommitBdbakRestoreUseCaseTest {
         }
     }
 
-    private class FakeOcrScheduler : OcrScheduler {
+    private class FakeOcrScheduler(
+        private val failOnEnqueue: Boolean = false
+    ) : OcrScheduler {
         val enqueuedIds = mutableListOf<Long>()
         override fun enqueue(documentId: Long) {
+            if (failOnEnqueue) error("enqueue_failed")
             enqueuedIds += documentId
         }
 
