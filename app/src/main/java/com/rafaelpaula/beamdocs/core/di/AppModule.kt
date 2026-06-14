@@ -28,6 +28,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepo
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.worker.OcrFlowObserver
 import com.rafaelpaula.beamdocs.documents.data.worker.TimberOcrFlowObserver
+import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerOcrScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerReminderScheduler
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
@@ -36,6 +37,7 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.scanner.cleanup.AndroidPdfScanEnhancer
@@ -196,6 +198,12 @@ abstract class RepositoryModule {
     abstract fun bindSecureDocumentMigrationStore(
         impl: EncryptedSecureDocumentStore
     ): SecureDocumentMigrationStore
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentStorageMigrationScheduler(
+        impl: WorkManagerDocumentStorageMigrationScheduler
+    ): DocumentStorageMigrationScheduler
 
     @Binds
     @Singleton

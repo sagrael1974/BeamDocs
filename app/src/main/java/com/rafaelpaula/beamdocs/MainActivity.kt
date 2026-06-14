@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.navigation.NavGraph
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -21,9 +22,13 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
+    @Inject
+    lateinit var documentStorageMigrationScheduler: DocumentStorageMigrationScheduler
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        documentStorageMigrationScheduler.enqueue()
         
         // Sync locale with preferences before setting content
         lifecycleScope.launch {
