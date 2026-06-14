@@ -79,6 +79,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
+import com.rafaelpaula.beamdocs.core.security.SecureWindowForRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsRoute
@@ -102,6 +103,7 @@ fun NavGraph(
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    SecureWindowForRoute(currentRoute)
     val showShell = currentRoute in topLevelRoutes
     val showScanFab = currentRoute in scanFabRoutes
     var showHomeEmptyScanPulse by remember { mutableStateOf(false) }
