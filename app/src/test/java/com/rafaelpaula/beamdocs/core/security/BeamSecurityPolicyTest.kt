@@ -71,6 +71,18 @@ class BeamSecurityPolicyTest {
     }
 
     @Test
+    fun shouldRequireUnlock_requiresUnlockAfterBackgroundByDefault() {
+        assertTrue(
+            BeamSecurityPolicy.shouldRequireUnlock(
+                appLockEnabled = true,
+                nowMillis = 30_000L,
+                lastUnlockedAtMillis = 10_000L,
+                lastBackgroundedAtMillis = 30_000L
+            )
+        )
+    }
+
+    @Test
     fun shouldRequireUnlock_allowsFreshUnlockUntilTimeoutPasses() {
         assertFalse(
             BeamSecurityPolicy.shouldRequireUnlock(

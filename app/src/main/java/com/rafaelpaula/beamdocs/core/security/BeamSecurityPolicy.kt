@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.core.security
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 
 object BeamSecurityPolicy {
-    const val DEFAULT_APP_LOCK_TIMEOUT_MILLIS: Long = 2 * 60 * 1000L
+    const val DEFAULT_APP_LOCK_TIMEOUT_MILLIS: Long = 0L
 
     fun requiresSecureWindow(route: String?): Boolean =
         route in secureWindowRoutes

@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.core.file
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.CipherInputStream
 import javax.crypto.CipherOutputStream
@@ -16,11 +15,12 @@ class DocumentEnvelopeCipher @Inject constructor(
     private val keyProvider: DocumentEncryptionKeyProvider
 ) {
     fun encrypt(inputFile: File, outputFile: File) {
-        val nonce = ByteArray(NONCE_BYTES).also { secureRandom.nextBytes(it) }
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
-            init(Cipher.ENCRYPT_MODE, keyProvider.getOrCreateKey(), GCMParameterSpec(TAG_BITS, nonce))
+            init(Cipher.ENCRYPT_MODE, keyProvider.getOrCreateKey())
             updateAAD(HEADER)
         }
+        val nonce = requireNotNull(cipher.iv) { "missing_document_envelope_nonce" }
+        require(nonce.size == NONCE_BYTES) { "invalid_document_envelope_nonce" }
         outputFile.parentFile?.mkdirs()
         FileInputStream(inputFile).use { input ->
             FileOutputStream(outputFile).use { rawOutput ->
@@ -76,6 +76,5 @@ class DocumentEnvelopeCipher @Inject constructor(
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val NONCE_BYTES = 12
         const val TAG_BITS = 128
-        val secureRandom = SecureRandom()
     }
 }

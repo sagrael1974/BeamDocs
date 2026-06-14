@@ -205,7 +205,11 @@ fun NavGraph(
         }
     }
 
-    BackHandler(enabled = currentRoute in topLevelRoutes && currentRoute != Routes.DOCUMENTS) {
+    BackHandler(enabled = appLockState.isLocked) {
+        // App Lock owns navigation while locked; do not let Back move routes underneath it.
+    }
+
+    BackHandler(enabled = !appLockState.isLocked && currentRoute in topLevelRoutes && currentRoute != Routes.DOCUMENTS) {
         navController.navigate(Routes.DOCUMENTS) {
             popUpTo(Routes.DOCUMENTS) { inclusive = false }
             launchSingleTop = true
@@ -214,7 +218,7 @@ fun NavGraph(
 
     Scaffold(
         bottomBar = {
-            if (showShell) {
+            if (showShell && !appLockState.isLocked) {
                 BeamDocsBottomNavigation(
                     currentRoute = currentRoute,
                     onDestinationClick = { route ->
@@ -227,7 +231,7 @@ fun NavGraph(
             }
         },
         floatingActionButton = {
-            if (showScanFab) {
+            if (showScanFab && !appLockState.isLocked) {
                 BeamDocsScanFab(
                     onClick = startScan,
                     pulse = currentRoute == Routes.DOCUMENTS && showHomeEmptyScanPulse,
@@ -241,11 +245,22 @@ fun NavGraph(
         containerColor = MaterialTheme.colorScheme.background
     ) { shellPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            NavHost(
-                navController = navController,
-                startDestination = Routes.DOCUMENTS,
-                modifier = Modifier.padding(if (showShell) shellPadding else PaddingValues())
-            ) {
+            if (appLockState.isLocked) {
+                AppLockGate(
+                    isLocked = true,
+                    authenticationPromptPending = appLockState.authenticationPromptPending,
+                    onUnlockClick = {
+                        val intent = context.createAppLockCredentialIntent() ?: return@AppLockGate
+                        appLockViewModel.onAuthenticationPromptShown()
+                        appUnlockLauncher.launch(intent)
+                    }
+                )
+            } else {
+                NavHost(
+                    navController = navController,
+                    startDestination = Routes.DOCUMENTS,
+                    modifier = Modifier.padding(if (showShell) shellPadding else PaddingValues())
+                ) {
         composable(Routes.DOCUMENTS) {
             val documentsViewModel: DocumentsViewModel = hiltViewModel()
             DocumentsRoute(
@@ -507,16 +522,8 @@ fun NavGraph(
                 onNavigateBack = { navController.popBackStack() }
             )
             }
-        }
-            AppLockGate(
-                isLocked = appLockState.isLocked,
-                authenticationPromptPending = appLockState.authenticationPromptPending,
-                onUnlockClick = {
-                    val intent = context.createAppLockCredentialIntent() ?: return@AppLockGate
-                    appLockViewModel.onAuthenticationPromptShown()
-                    appUnlockLauncher.launch(intent)
                 }
-            )
+            }
     }
 }
 }

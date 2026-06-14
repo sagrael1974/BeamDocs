@@ -38,7 +38,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             encryptedFile.absolutePath
         }.onFailure {
             encryptedFile.delete()
-            Timber.e(it, "Failed to secure local document artifact")
+            Timber.e("Failed to secure local document artifact")
         }.getOrNull()
     }
 
@@ -53,7 +53,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             readableFile
         }.onFailure {
             readableFile.delete()
-            Timber.e(it, "Failed to materialize secure document")
+            Timber.e("Failed to materialize secure document")
         }.getOrNull()
     }
 
@@ -76,7 +76,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             )
         }.onFailure {
             encryptedFile.delete()
-            Timber.e(it, "Failed to create secure migration copy")
+            Timber.e("Failed to create secure migration copy")
         }.getOrDefault(SecureDocumentMigrationCopyResult.Failed)
     }
 
@@ -85,7 +85,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         if (!plainFile.exists()) return true
         if (cipher.isEncrypted(plainFile)) return true
         return runCatching { plainFile.delete() }
-            .onFailure { Timber.e(it, "Failed to delete migrated plaintext document") }
+            .onFailure { Timber.e("Failed to delete migrated plaintext document") }
             .getOrDefault(false)
     }
 
@@ -122,7 +122,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val file = File(path)
         val wasSecure = cipher.isEncrypted(file)
         runCatching { file.takeIf { it.exists() }?.delete() }
-            .onFailure { Timber.e(it, "Failed to delete secure document artifact") }
+            .onFailure { Timber.e("Failed to delete secure document artifact") }
         if (wasSecure) {
             File(readableCacheDir, "${file.nameWithoutExtension}.pdf")
                 .takeIf { it.exists() }
