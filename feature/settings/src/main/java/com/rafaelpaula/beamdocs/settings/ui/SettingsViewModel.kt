@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.settings.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.backup.data.AutoRestoreErrorType
 import com.rafaelpaula.beamdocs.backup.data.AutoRestorePreview
 import com.rafaelpaula.beamdocs.backup.data.AutoRestoreResult

@@ -769,6 +769,16 @@ Engineering rules:
   passes the existing `DocumentDetailViewModel` through the
   `DocumentDetailController` contract for PostScan save/discard/share/open/print
   behavior.
+- Modularization Slice 11 created `:feature:settings`, `:feature:backup`,
+  `:feature:signatures` and `:core:scanner` without changing Settings, backup,
+  App Lock settings, saved-signature or sign-document behavior. Settings UI and
+  its backup/signature settings ViewModel moved to `:feature:settings`; the
+  sign-document route/ViewModel moved to `:feature:signatures`; the shared ML
+  Kit scanner wrapper moved to `:core:scanner` so scan and signature flows do
+  not depend on each other as feature modules. `:feature:backup` is present as a
+  slice-ready module; backup UI behavior still lives behind the Settings route
+  until the backup contracts can be split further. `:app` remains the
+  navigation/composition root.
 
 ## Verification Commands
 

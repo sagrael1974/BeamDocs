@@ -156,7 +156,7 @@ class SettingsViewModelBackupFlowTest {
             backupSettingsFlow.value
         )
         assertEquals(
-            SettingsEvent.ShowError(com.rafaelpaula.beamdocs.R.string.backup_change_folder_failed),
+            SettingsEvent.ShowError(com.rafaelpaula.beamdocs.core.ui.R.string.backup_change_folder_failed),
             viewModel.events.first()
         )
     }

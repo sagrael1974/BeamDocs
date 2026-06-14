@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:navigation-contract"))
     implementation(project(":core:privacy"))
+    implementation(project(":core:scanner"))
     implementation(project(":core:storage"))
     implementation(project(":core:ui"))
     implementation(project(":domain:documents"))

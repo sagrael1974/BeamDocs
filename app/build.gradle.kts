@@ -63,6 +63,7 @@ dependencies {
     implementation(project(":core:navigation-contract"))
     implementation(project(":core:platform"))
     implementation(project(":core:privacy"))
+    implementation(project(":core:scanner"))
     implementation(project(":core:security"))
     implementation(project(":core:storage"))
     implementation(project(":core:ui"))
@@ -77,10 +78,13 @@ dependencies {
     implementation(project(":domain:ocr"))
     implementation(project(":domain:signatures"))
     implementation(project(":feature:document"))
+    implementation(project(":feature:backup"))
     implementation(project(":feature:folders"))
     implementation(project(":feature:home"))
     implementation(project(":feature:postscan"))
     implementation(project(":feature:scan"))
+    implementation(project(":feature:settings"))
+    implementation(project(":feature:signatures"))
     implementation(project(":ui:document-contract"))
 
     // AndroidX Core

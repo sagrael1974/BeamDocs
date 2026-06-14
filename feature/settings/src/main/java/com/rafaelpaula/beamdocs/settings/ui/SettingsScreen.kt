@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
 import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -60,7 +61,7 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
@@ -71,8 +72,6 @@ import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionS
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
-import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
-import com.rafaelpaula.beamdocs.core.security.isDeviceCredentialAvailable
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -218,13 +217,13 @@ fun SettingsPrivacyRoute(
                 viewModel.setAppLockEnabled(false)
                 return@SettingsPrivacyScreen
             }
-            if (!context.isDeviceCredentialAvailable()) {
+            if (!context.isDeviceCredentialAvailableForSettings()) {
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar(context.getString(R.string.app_lock_device_lock_required))
                 }
                 return@SettingsPrivacyScreen
             }
-            val intent = context.createAppLockCredentialIntent()
+            val intent = context.createAppLockCredentialIntentForSettings()
             if (intent == null) {
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar(context.getString(R.string.app_lock_device_lock_required))
@@ -2420,3 +2419,15 @@ private fun ThemeSelectionIndicator(selected: Boolean) {
         ) {}
     }
 }
+
+private fun Context.isDeviceCredentialAvailableForSettings(): Boolean =
+    keyguardManagerForSettings()?.isDeviceSecure == true
+
+private fun Context.createAppLockCredentialIntentForSettings(): Intent? =
+    keyguardManagerForSettings()?.createConfirmDeviceCredentialIntent(
+        getString(R.string.app_lock_prompt_title),
+        getString(R.string.app_lock_prompt_body)
+    )
+
+private fun Context.keyguardManagerForSettings(): KeyguardManager? =
+    getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager

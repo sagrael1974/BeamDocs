@@ -241,6 +241,10 @@ code.
   `:app`, `:data:*` or `:feature:*`, and it must not own `NavHost`,
   NavController orchestration, feature screen implementations, ViewModels,
   Hilt bindings or Compose UI.
+- `:core:scanner` owns the small Android/ML Kit scanner wrapper shared by the
+  normal scan flow and signature capture flow. Feature modules may depend on it
+  for scanner launch/result parsing, but feature modules must not depend on
+  `:feature:scan` just to reuse scanner behavior.
 - `:ui:document-contract` owns shared document presentation contracts used by
   multiple document-facing feature modules: detail/PostScan UI state models,
   `DocumentDetailController`, shared OCR/status/palette helpers and small
@@ -289,6 +293,16 @@ code.
 - `:feature:postscan` owns the PostScanReview Compose route, screen and
   components. It must not depend on `:feature:document`; shared behavior flows
   through `DocumentDetailController` and app-level navigation callbacks.
+- `:feature:settings` owns Settings, Privacy settings, Data & Backup settings
+  route UI and saved-signature settings route wiring. It preserves existing
+  Settings behavior while backup/settings repository contracts are still being
+  untangled from data modules.
+- `:feature:signatures` owns the sign-document route, signature placement UI and
+  signing ViewModel. It must not depend on `:feature:scan`; shared scanner
+  behavior comes through `:core:scanner`.
+- `:feature:backup` is the reserved backup feature boundary for a later split of
+  backup-specific UI/contracts from Settings. Keep it free of direct
+  `:feature:*` dependencies.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.
