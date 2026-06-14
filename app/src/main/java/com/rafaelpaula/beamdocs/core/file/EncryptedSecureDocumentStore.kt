@@ -13,7 +13,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
     @ApplicationContext private val context: Context,
     private val pdfFileManager: PdfFileManager,
     private val cipher: DocumentEnvelopeCipher
-) : SecureDocumentStore {
+) : SecureDocumentStore, SecureDocumentMigrationStore {
     private val secureDocumentsDir: File
         get() = File(context.filesDir, SECURE_DOCUMENTS_DIR).also { it.mkdirs() }
 
@@ -59,6 +59,39 @@ class EncryptedSecureDocumentStore @Inject constructor(
 
     override fun isSecurePath(path: String): Boolean =
         cipher.isEncrypted(File(path))
+
+    override fun createSecureMigrationCopy(plainPdfPath: String): SecureDocumentMigrationCopyResult {
+        val plainFile = File(plainPdfPath)
+        if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) {
+            return SecureDocumentMigrationCopyResult.SourceMissing
+        }
+        if (cipher.isEncrypted(plainFile)) return SecureDocumentMigrationCopyResult.AlreadySecure
+
+        val encryptedFile = createSecureDocumentFile(plainFile.nameWithoutExtension)
+        return runCatching {
+            cipher.encrypt(plainFile, encryptedFile)
+            SecureDocumentMigrationCopyResult.Created(
+                plainPdfPath = plainFile.absolutePath,
+                securePdfPath = encryptedFile.absolutePath
+            )
+        }.onFailure {
+            encryptedFile.delete()
+            Timber.e(it, "Failed to create secure migration copy")
+        }.getOrDefault(SecureDocumentMigrationCopyResult.Failed)
+    }
+
+    override fun deleteMigratedPlaintext(plainPdfPath: String): Boolean {
+        val plainFile = File(plainPdfPath)
+        if (!plainFile.exists()) return true
+        if (cipher.isEncrypted(plainFile)) return true
+        return runCatching { plainFile.delete() }
+            .onFailure { Timber.e(it, "Failed to delete migrated plaintext document") }
+            .getOrDefault(false)
+    }
+
+    override fun deleteSecureMigrationCopy(securePdfPath: String) {
+        deleteArtifact(securePdfPath)
+    }
 
     override fun exists(path: String): Boolean =
         File(path).exists()

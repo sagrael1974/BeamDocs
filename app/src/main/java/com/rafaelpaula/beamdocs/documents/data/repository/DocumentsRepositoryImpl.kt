@@ -180,6 +180,10 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.updateRequiresSignature(id, requiresSignature)
     }
 
+    override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) {
+        dao.updateDocumentStorage(id, fileUri, thumbnailUri)
+    }
+
     override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> {
         val flow = if (folderId == null) {
             dao.getUnfiled()

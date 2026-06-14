@@ -34,6 +34,7 @@ import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyPr
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
@@ -189,6 +190,12 @@ abstract class RepositoryModule {
     abstract fun bindSecureDocumentStore(
         impl: EncryptedSecureDocumentStore
     ): SecureDocumentStore
+
+    @Binds
+    @Singleton
+    abstract fun bindSecureDocumentMigrationStore(
+        impl: EncryptedSecureDocumentStore
+    ): SecureDocumentMigrationStore
 
     @Binds
     @Singleton

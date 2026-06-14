@@ -587,6 +587,8 @@ class OcrWorkProcessorTest {
         override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = unsupported()
         override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
         override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
+        override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?): Unit =
+            unsupported()
         override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
         override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
         override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit = unsupported()

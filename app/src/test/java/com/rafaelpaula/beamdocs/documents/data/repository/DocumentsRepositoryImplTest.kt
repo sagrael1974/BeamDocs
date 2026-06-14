@@ -254,6 +254,22 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `updateDocumentStorage delegates storage path update to dao`() = runTest {
+        repository.updateDocumentStorage(
+            id = 7L,
+            fileUri = "secure/Document.bdpdf",
+            thumbnailUri = "thumbs/Document.jpg"
+        )
+
+        verify(dao).updateDocumentStorage(
+            id = 7L,
+            fileUri = "secure/Document.bdpdf",
+            thumbnailUri = "thumbs/Document.jpg"
+        )
+        verify(documentStore, never()).deleteArtifact(any())
+    }
+
+    @Test
     fun `deleteDocument deletes files and database entry`() = runTest {
         val id = 1L
         val fileUri = "path/to/file.pdf"

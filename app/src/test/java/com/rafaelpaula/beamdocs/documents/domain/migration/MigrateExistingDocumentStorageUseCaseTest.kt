@@ -1,0 +1,219 @@
+package com.rafaelpaula.beamdocs.documents.domain.migration
+
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationCopyResult
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MigrateExistingDocumentStorageUseCaseTest {
+    @Test
+    fun invoke_migratesPlainDocumentsAndSkipsAlreadySecurePaths() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(
+                document(id = 1L, fileUri = "plain/one.pdf"),
+                document(id = 2L, fileUri = "secure/two.bdpdf")
+            )
+        )
+        val store = FakeMigrationStore(
+            securePaths = setOf("secure/two.bdpdf"),
+            copies = mapOf("plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/one.bdpdf"))
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 1, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(listOf(StorageUpdate(1L, "secure/one.bdpdf", null)), repository.storageUpdates)
+        assertEquals(listOf("plain/one.pdf"), store.deletedPlaintext)
+    }
+
+    @Test
+    fun invoke_rollsBackSecureCopyWhenDatabaseUpdateFails() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf")),
+            failStorageUpdatesForIds = setOf(1L)
+        )
+        val store = FakeMigrationStore(
+            copies = mapOf("plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/one.bdpdf"))
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 0, failed = 1, plaintextLeftovers = 0), result)
+        assertEquals(listOf("secure/one.bdpdf"), store.deletedSecureCopies)
+        assertEquals(emptyList<String>(), store.deletedPlaintext)
+    }
+
+    @Test
+    fun invoke_reportsPlaintextLeftoverWhenSourceDeleteFailsAfterDatabaseUpdate() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf"))
+        )
+        val store = FakeMigrationStore(
+            copies = mapOf("plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/one.bdpdf")),
+            plaintextDeleteFailures = setOf("plain/one.pdf")
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 1, skipped = 0, failed = 0, plaintextLeftovers = 1), result)
+        assertEquals(listOf(StorageUpdate(1L, "secure/one.bdpdf", null)), repository.storageUpdates)
+        assertEquals(listOf("plain/one.pdf"), store.deletedPlaintext)
+    }
+
+    @Test
+    fun invoke_canResumeAfterPreviousDatabaseUpdate() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "secure/one.bdpdf"))
+        )
+        val store = FakeMigrationStore(securePaths = setOf("secure/one.bdpdf"))
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(emptyList<StorageUpdate>(), repository.storageUpdates)
+        assertEquals(emptyList<String>(), store.createdCopySources)
+    }
+
+    @Test
+    fun invoke_countsMissingSourceAsFailureWithoutDatabaseChange() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "plain/missing.pdf"))
+        )
+        val store = FakeMigrationStore(
+            copies = mapOf("plain/missing.pdf" to SecureDocumentMigrationCopyResult.SourceMissing)
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 0, failed = 1, plaintextLeftovers = 0), result)
+        assertEquals(emptyList<StorageUpdate>(), repository.storageUpdates)
+    }
+
+    private fun document(id: Long, fileUri: String): DocumentItem =
+        DocumentItem(
+            id = id,
+            fileName = "Document $id.pdf",
+            fileUri = fileUri,
+            thumbnailUri = null,
+            createdAt = id,
+            pageCount = 1
+        )
+
+    private class FakeMigrationStore(
+        private val securePaths: Set<String> = emptySet(),
+        private val copies: Map<String, SecureDocumentMigrationCopyResult> = emptyMap(),
+        private val plaintextDeleteFailures: Set<String> = emptySet()
+    ) : SecureDocumentMigrationStore {
+        val createdCopySources = mutableListOf<String>()
+        val deletedPlaintext = mutableListOf<String>()
+        val deletedSecureCopies = mutableListOf<String>()
+
+        override fun isSecurePath(path: String): Boolean = path in securePaths
+
+        override fun createSecureMigrationCopy(plainPdfPath: String): SecureDocumentMigrationCopyResult {
+            createdCopySources += plainPdfPath
+            return copies[plainPdfPath] ?: SecureDocumentMigrationCopyResult.Failed
+        }
+
+        override fun deleteMigratedPlaintext(plainPdfPath: String): Boolean {
+            deletedPlaintext += plainPdfPath
+            return plainPdfPath !in plaintextDeleteFailures
+        }
+
+        override fun deleteSecureMigrationCopy(securePdfPath: String) {
+            deletedSecureCopies += securePdfPath
+        }
+    }
+
+    private class FakeDocumentsRepository(
+        private val documents: List<DocumentItem>,
+        private val failStorageUpdatesForIds: Set<Long> = emptySet()
+    ) : DocumentsRepository {
+        val storageUpdates = mutableListOf<StorageUpdate>()
+
+        override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(documents)
+        override suspend fun getDocument(id: Long): DocumentItem? = null
+        override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(null)
+        override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
+        override suspend fun repairThumbnails(): Int = unsupported()
+        override suspend fun saveDocument(
+            fileName: String,
+            fileUri: String,
+            thumbnailUri: String?,
+            pageCount: Int,
+            requiresSignature: Boolean,
+            sourceType: String,
+            isPending: Boolean
+        ): Long = unsupported()
+        override suspend fun saveSignedCopy(
+            sourceDocumentId: Long,
+            fileName: String,
+            fileUri: String,
+            thumbnailUri: String?,
+            pageCount: Int
+        ): Long = unsupported()
+        override suspend fun renameDocument(id: Long, newName: String): Unit = unsupported()
+        override suspend fun deleteDocument(id: Long): Unit = unsupported()
+        override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = unsupported()
+        override suspend fun commitPendingDocument(id: Long): Unit = unsupported()
+        override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus): Unit = unsupported()
+        @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
+        override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = unsupported()
+        override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
+        override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
+        override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) {
+            if (id in failStorageUpdatesForIds) error("update_failed")
+            storageUpdates += StorageUpdate(id, fileUri, thumbnailUri)
+        }
+        override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
+        override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
+        override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit = unsupported()
+        override suspend fun updateOcrSuccessWithAnalysis(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?
+        ): Unit = unsupported()
+        override suspend fun updateOcrSuccessWithArtifact(
+            id: Long,
+            text: String,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?,
+            artifact: OcrArtifactWrite,
+            derivedCache: OcrDerivedCacheWrite?
+        ): Unit = unsupported()
+        override suspend fun updateDocumentAnalysis(
+            id: Long,
+            category: String?,
+            suggestedName: String?,
+            analysisType: String?,
+            analysisIssuer: String?,
+            analysisDate: String?,
+            analysisConfidence: Float?
+        ): Unit = unsupported()
+
+        private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
+    }
+
+    private data class StorageUpdate(
+        val id: Long,
+        val fileUri: String,
+        val thumbnailUri: String?
+    )
+}

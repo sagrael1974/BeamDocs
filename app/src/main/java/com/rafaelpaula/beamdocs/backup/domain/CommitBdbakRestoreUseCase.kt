@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-class CommitBdbakRestoreUseCase @Inject constructor(
+internal class CommitBdbakRestoreUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val documentStore: SecureDocumentStore,
     private val ocrScheduler: OcrScheduler
@@ -97,7 +97,7 @@ class CommitBdbakRestoreUseCase @Inject constructor(
     }
 }
 
-data class BdbakRestoreCommitResult(
+internal data class BdbakRestoreCommitResult(
     val restored: Int,
     val failed: Int
 ) {
