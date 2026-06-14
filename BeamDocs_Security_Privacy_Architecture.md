@@ -96,6 +96,14 @@ Out of scope unless explicitly approved:
   app-private encrypted files. UI display may materialize short-lived decrypted
   PDF/thumbnail cache copies only for the current operation; those cache copies
   must stay outside FileProvider share roots and be cleaned by store policy.
+- Existing legacy PDF and thumbnail records are migrated by
+  `DocumentStorageMigrationWorker` through `SecureDocumentMigrationStore`.
+  Migration uses an app-private prepared-entry journal so process interruption
+  can resume without adding raw legacy paths to Room or DataStore. Before the
+  Room storage ref update, prepared secure copies can be rolled back; after the
+  update, the journal is marked committed and later runs retry deletion of
+  plaintext PDF/thumbnail leftovers. Plaintext leftovers for migrated records
+  are treated as security issues and reported through safe counts only.
 - Read paths such as `getDocuments()`, `getDocument()` and
   `getDocumentFlow()` must not repair metadata or write Room rows. They may
   resolve an encrypted thumbnail ref into a short-lived readable cache path for
@@ -195,7 +203,7 @@ local storage encryption, migration and App Lock in one PR.
 | 8 | Encrypted Backup Create | Add wipeable password type, PBKDF2-HMAC-SHA256 MVP KDF, AES-256-GCM per-entry encryption and nonce discipline. | Wrong password/tamper/nonce tests. |
 | 9 | Restore Staging | Validate encrypted backup into isolated staging before main-index commit. | Tamper/corruption/no-partial-commit tests. |
 | 10 | Restore Commit Merge-As-New | Commit restored documents as new items with collision-safe IDs/names. | Collision and failed-restore tests. |
-| 11 | Existing Storage Migration | Move existing documents into `SecureDocumentStore` with crash resume and quarantine/rollback. | Migration interruption and plaintext-leftover checks. |
+| 11 | Existing Storage Migration | Move existing PDF and thumbnail records into `SecureDocumentStore` with crash resume and rollback through an app-private migration journal. | Migration interruption and plaintext-leftover checks. |
 | 12 | SecurityGate And App Lock | Add unlock gate, timeout/background behavior and sensitive-screen `FLAG_SECURE`. | Lifecycle, route and screenshot-policy checks. |
 
 ---

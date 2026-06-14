@@ -80,9 +80,13 @@ Current product decisions:
   payloads are routed through `SecureDocumentStore`. The encrypted store writes
   new local PDFs to `filesDir/SecureDocuments`, thumbnails to
   `filesDir/SecureThumbnails`, and OCR artifact refs to
-  `filesDir/SecureTextArtifacts`; legacy plaintext paths remain readable for
-  pre-migration records until the dedicated migration slice. UI thumbnail
-  display may materialize a short-lived decrypted cache copy under
+  `filesDir/SecureTextArtifacts`. Existing legacy PDF and thumbnail records are
+  migrated by the storage migration worker into the secure store with an
+  app-private prepared-migration journal under `filesDir/StorageMigrationJournal`
+  so interruption/crash can resume. Prepared-but-uncommitted secure copies are
+  rolled back on the next run; committed journal entries retry plaintext PDF and
+  thumbnail deletion until no plaintext leftovers remain. UI thumbnail display
+  may materialize a short-lived decrypted cache copy under
   `cacheDir/SecureThumbnailRead`, but Room keeps the secure ref.
 - Normal scan does not ask about signing. Signing belongs after save through
   document actions/detail.

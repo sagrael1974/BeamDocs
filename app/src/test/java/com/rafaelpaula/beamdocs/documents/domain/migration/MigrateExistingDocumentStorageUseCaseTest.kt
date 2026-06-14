@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.migration
 
+import com.rafaelpaula.beamdocs.core.file.PreparedDocumentStorageMigration
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -16,40 +17,44 @@ import org.junit.Test
 
 class MigrateExistingDocumentStorageUseCaseTest {
     @Test
-    fun invoke_migratesPlainDocumentsAndSkipsAlreadySecurePaths() = runTest {
+    fun invoke_migratesPlainDocumentsAndThumbnailsAndSkipsAlreadySecurePaths() = runTest {
         val repository = FakeDocumentsRepository(
             documents = listOf(
-                document(id = 1L, fileUri = "plain/one.pdf"),
-                document(id = 2L, fileUri = "secure/two.bdpdf")
+                document(id = 1L, fileUri = "plain/one.pdf", thumbnailUri = "plain/one.jpg"),
+                document(id = 2L, fileUri = "secure/two.bdpdf", thumbnailUri = "secure/two.bdthumb")
             )
         )
         val store = FakeMigrationStore(
-            securePaths = setOf("secure/two.bdpdf"),
-            copies = mapOf("plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/one.bdpdf"))
+            securePaths = setOf("secure/two.bdpdf", "secure/two.bdthumb"),
+            copies = mapOf("plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/one.bdpdf")),
+            thumbnailCopies = mapOf("plain/one.jpg" to SecureDocumentMigrationCopyResult.Created("plain/one.jpg", "secure/one.bdthumb"))
         )
 
         val result = MigrateExistingDocumentStorageUseCase(repository, store)()
 
         assertEquals(DocumentStorageMigrationResult(migrated = 1, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
-        assertEquals(listOf(StorageUpdate(1L, "secure/one.bdpdf", null)), repository.storageUpdates)
-        assertEquals(listOf("plain/one.pdf"), store.deletedPlaintext)
+        assertEquals(listOf(StorageUpdate(1L, "secure/one.bdpdf", "secure/one.bdthumb")), repository.storageUpdates)
+        assertEquals(listOf("plain/one.pdf", "plain/one.jpg"), store.deletedPlaintext)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
     }
 
     @Test
-    fun invoke_rollsBackSecureCopyWhenDatabaseUpdateFails() = runTest {
+    fun invoke_rollsBackSecureCopiesWhenDatabaseUpdateFails() = runTest {
         val repository = FakeDocumentsRepository(
-            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf")),
+            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf", thumbnailUri = "plain/one.jpg")),
             failStorageUpdatesForIds = setOf(1L)
         )
         val store = FakeMigrationStore(
-            copies = mapOf("plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/one.bdpdf"))
+            copies = mapOf("plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/one.bdpdf")),
+            thumbnailCopies = mapOf("plain/one.jpg" to SecureDocumentMigrationCopyResult.Created("plain/one.jpg", "secure/one.bdthumb"))
         )
 
         val result = MigrateExistingDocumentStorageUseCase(repository, store)()
 
         assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 0, failed = 1, plaintextLeftovers = 0), result)
-        assertEquals(listOf("secure/one.bdpdf"), store.deletedSecureCopies)
+        assertEquals(listOf("secure/one.bdpdf", "secure/one.bdthumb"), store.deletedSecureCopies)
         assertEquals(emptyList<String>(), store.deletedPlaintext)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
     }
 
     @Test
@@ -67,6 +72,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
         assertEquals(DocumentStorageMigrationResult(migrated = 1, skipped = 0, failed = 0, plaintextLeftovers = 1), result)
         assertEquals(listOf(StorageUpdate(1L, "secure/one.bdpdf", null)), repository.storageUpdates)
         assertEquals(listOf("plain/one.pdf"), store.deletedPlaintext)
+        assertEquals(true, store.preparedMigrations.single().committed)
     }
 
     @Test
@@ -84,6 +90,85 @@ class MigrateExistingDocumentStorageUseCaseTest {
     }
 
     @Test
+    fun invoke_resumesCommittedJournalAndLeavesNoPlaintextForMigratedRecord() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "secure/one.bdpdf", thumbnailUri = "secure/one.bdthumb"))
+        )
+        val store = FakeMigrationStore(
+            securePaths = setOf("secure/one.bdpdf", "secure/one.bdthumb"),
+            preparedMigrations = mutableListOf(
+                PreparedDocumentStorageMigration(
+                    documentId = 1L,
+                    plainPdfPath = "plain/one.pdf",
+                    securePdfPath = "secure/one.bdpdf",
+                    plainThumbnailPath = "plain/one.jpg",
+                    secureThumbnailPath = "secure/one.bdthumb",
+                    committed = true
+                )
+            )
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(listOf("plain/one.pdf", "plain/one.jpg"), store.deletedPlaintext)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
+    }
+
+    @Test
+    fun invoke_rollsBackPreparedJournalWhenDatabaseStillPointsAtLegacyRecord() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf", thumbnailUri = "plain/one.jpg"))
+        )
+        val store = FakeMigrationStore(
+            copies = mapOf("plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/retry.bdpdf")),
+            thumbnailCopies = mapOf("plain/one.jpg" to SecureDocumentMigrationCopyResult.Created("plain/one.jpg", "secure/retry.bdthumb")),
+            preparedMigrations = mutableListOf(
+                PreparedDocumentStorageMigration(
+                    documentId = 1L,
+                    plainPdfPath = "plain/one.pdf",
+                    securePdfPath = "secure/orphan.bdpdf",
+                    plainThumbnailPath = "plain/one.jpg",
+                    secureThumbnailPath = "secure/orphan.bdthumb",
+                    committed = false
+                )
+            )
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 1, skipped = 0, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(
+            listOf("secure/orphan.bdpdf", "secure/orphan.bdthumb"),
+            store.deletedSecureCopies.take(2)
+        )
+        assertEquals(listOf(StorageUpdate(1L, "secure/retry.bdpdf", "secure/retry.bdthumb")), repository.storageUpdates)
+    }
+
+    @Test
+    fun invoke_rollsBackPreparedJournalWhenRecordNoLongerExistsBeforeCommit() = runTest {
+        val repository = FakeDocumentsRepository(documents = emptyList())
+        val store = FakeMigrationStore(
+            preparedMigrations = mutableListOf(
+                PreparedDocumentStorageMigration(
+                    documentId = 1L,
+                    plainPdfPath = "plain/one.pdf",
+                    securePdfPath = "secure/orphan.bdpdf",
+                    plainThumbnailPath = "plain/one.jpg",
+                    secureThumbnailPath = "secure/orphan.bdthumb",
+                    committed = false
+                )
+            )
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 0, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(listOf("secure/orphan.bdpdf", "secure/orphan.bdthumb"), store.deletedSecureCopies)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
+    }
+
+    @Test
     fun invoke_countsMissingSourceAsFailureWithoutDatabaseChange() = runTest {
         val repository = FakeDocumentsRepository(
             documents = listOf(document(id = 1L, fileUri = "plain/missing.pdf"))
@@ -98,12 +183,12 @@ class MigrateExistingDocumentStorageUseCaseTest {
         assertEquals(emptyList<StorageUpdate>(), repository.storageUpdates)
     }
 
-    private fun document(id: Long, fileUri: String): DocumentItem =
+    private fun document(id: Long, fileUri: String, thumbnailUri: String? = null): DocumentItem =
         DocumentItem(
             id = id,
             fileName = "Document $id.pdf",
             fileUri = fileUri,
-            thumbnailUri = null,
+            thumbnailUri = thumbnailUri,
             createdAt = id,
             pageCount = 1
         )
@@ -111,9 +196,12 @@ class MigrateExistingDocumentStorageUseCaseTest {
     private class FakeMigrationStore(
         private val securePaths: Set<String> = emptySet(),
         private val copies: Map<String, SecureDocumentMigrationCopyResult> = emptyMap(),
-        private val plaintextDeleteFailures: Set<String> = emptySet()
+        private val thumbnailCopies: Map<String, SecureDocumentMigrationCopyResult> = emptyMap(),
+        private val plaintextDeleteFailures: Set<String> = emptySet(),
+        val preparedMigrations: MutableList<PreparedDocumentStorageMigration> = mutableListOf()
     ) : SecureDocumentMigrationStore {
         val createdCopySources = mutableListOf<String>()
+        val createdThumbnailCopySources = mutableListOf<String>()
         val deletedPlaintext = mutableListOf<String>()
         val deletedSecureCopies = mutableListOf<String>()
 
@@ -124,6 +212,11 @@ class MigrateExistingDocumentStorageUseCaseTest {
             return copies[plainPdfPath] ?: SecureDocumentMigrationCopyResult.Failed
         }
 
+        override fun createSecureThumbnailMigrationCopy(plainThumbnailPath: String): SecureDocumentMigrationCopyResult {
+            createdThumbnailCopySources += plainThumbnailPath
+            return thumbnailCopies[plainThumbnailPath] ?: SecureDocumentMigrationCopyResult.Failed
+        }
+
         override fun deleteMigratedPlaintext(plainPdfPath: String): Boolean {
             deletedPlaintext += plainPdfPath
             return plainPdfPath !in plaintextDeleteFailures
@@ -131,6 +224,24 @@ class MigrateExistingDocumentStorageUseCaseTest {
 
         override fun deleteSecureMigrationCopy(securePdfPath: String) {
             deletedSecureCopies += securePdfPath
+        }
+
+        override fun loadPreparedMigrations(): List<PreparedDocumentStorageMigration> =
+            preparedMigrations.toList()
+
+        override fun savePreparedMigration(migration: PreparedDocumentStorageMigration) {
+            preparedMigrations.removeAll { it.documentId == migration.documentId }
+            preparedMigrations += migration
+        }
+
+        override fun markMigrationCommitted(documentId: Long) {
+            preparedMigrations.replaceAll { migration ->
+                if (migration.documentId == documentId) migration.copy(committed = true) else migration
+            }
+        }
+
+        override fun clearPreparedMigration(documentId: Long) {
+            preparedMigrations.removeAll { it.documentId == documentId }
         }
     }
 

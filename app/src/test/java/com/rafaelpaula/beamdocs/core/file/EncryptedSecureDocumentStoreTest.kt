@@ -143,6 +143,38 @@ class EncryptedSecureDocumentStoreTest {
         assertFalse(File(ref).exists())
     }
 
+    @Test
+    fun `migration journal persists committed state and clears finished entries`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+        val migration = PreparedDocumentStorageMigration(
+            documentId = 7L,
+            plainPdfPath = """C:\legacy\one.pdf""",
+            securePdfPath = """C:\secure\one.bdpdf""",
+            plainThumbnailPath = """C:\legacy\one-thumb.jpg""",
+            secureThumbnailPath = """C:\secure\one.bdthumb""",
+            committed = false
+        )
+
+        store.savePreparedMigration(migration)
+        store.markMigrationCommitted(7L)
+
+        assertEquals(listOf(migration.copy(committed = true)), store.loadPreparedMigrations())
+
+        store.clearPreparedMigration(7L)
+
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.loadPreparedMigrations())
+    }
+
     private object StaticKeyProvider : DocumentEncryptionKeyProvider {
         private val key = SecretKeySpec(ByteArray(32) { index -> (index + 1).toByte() }, "AES")
 

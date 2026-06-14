@@ -140,6 +140,26 @@ class EncryptedSecureDocumentStore @Inject constructor(
         }.getOrDefault(SecureDocumentMigrationCopyResult.Failed)
     }
 
+    override fun createSecureThumbnailMigrationCopy(plainThumbnailPath: String): SecureDocumentMigrationCopyResult {
+        val plainFile = File(plainThumbnailPath)
+        if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) {
+            return SecureDocumentMigrationCopyResult.SourceMissing
+        }
+        if (cipher.isEncrypted(plainFile)) return SecureDocumentMigrationCopyResult.AlreadySecure
+
+        val encryptedFile = createSecureThumbnailFile(plainFile.nameWithoutExtension)
+        return runCatching {
+            cipher.encrypt(plainFile, encryptedFile)
+            SecureDocumentMigrationCopyResult.Created(
+                plainPdfPath = plainFile.absolutePath,
+                securePdfPath = encryptedFile.absolutePath
+            )
+        }.onFailure {
+            encryptedFile.delete()
+            Timber.e("Failed to create secure thumbnail migration copy")
+        }.getOrDefault(SecureDocumentMigrationCopyResult.Failed)
+    }
+
     override fun deleteMigratedPlaintext(plainPdfPath: String): Boolean {
         val plainFile = File(plainPdfPath)
         if (!plainFile.exists()) return true
@@ -151,6 +171,31 @@ class EncryptedSecureDocumentStore @Inject constructor(
 
     override fun deleteSecureMigrationCopy(securePdfPath: String) {
         deleteArtifact(securePdfPath)
+    }
+
+    override fun loadPreparedMigrations(): List<PreparedDocumentStorageMigration> =
+        migrationJournalFile
+            .takeIf { it.exists() && it.isFile }
+            ?.readLines()
+            ?.mapNotNull(::decodePreparedMigration)
+            .orEmpty()
+
+    override fun savePreparedMigration(migration: PreparedDocumentStorageMigration) {
+        val current = loadPreparedMigrations()
+            .filterNot { it.documentId == migration.documentId }
+            .plus(migration)
+        writePreparedMigrations(current)
+    }
+
+    override fun markMigrationCommitted(documentId: Long) {
+        val current = loadPreparedMigrations().map { migration ->
+            if (migration.documentId == documentId) migration.copy(committed = true) else migration
+        }
+        writePreparedMigrations(current)
+    }
+
+    override fun clearPreparedMigration(documentId: Long) {
+        writePreparedMigrations(loadPreparedMigrations().filterNot { it.documentId == documentId })
     }
 
     override fun exists(path: String): Boolean =
@@ -331,6 +376,88 @@ class EncryptedSecureDocumentStore @Inject constructor(
         return File(secureDocumentsDir, uniqueName)
     }
 
+    private val migrationJournalFile: File
+        get() = File(context.filesDir, MIGRATION_JOURNAL_DIR)
+            .also { it.mkdirs() }
+            .resolve(MIGRATION_JOURNAL_FILE)
+
+    private fun writePreparedMigrations(migrations: List<PreparedDocumentStorageMigration>) {
+        val file = migrationJournalFile
+        if (migrations.isEmpty()) {
+            file.delete()
+            return
+        }
+        file.writeText(
+            migrations.joinToString(separator = "\n") { migration -> encodePreparedMigration(migration) },
+            Charsets.UTF_8
+        )
+    }
+
+    private fun encodePreparedMigration(migration: PreparedDocumentStorageMigration): String =
+        listOf(
+            migration.documentId.toString(),
+            migration.committed.toString(),
+            migration.plainPdfPath,
+            migration.securePdfPath,
+            migration.plainThumbnailPath.orEmpty(),
+            migration.secureThumbnailPath.orEmpty()
+        ).joinToString(separator = "\t", transform = ::escapeJournalField)
+
+    private fun decodePreparedMigration(line: String): PreparedDocumentStorageMigration? {
+        val fields = splitJournalLine(line)
+        if (fields.size != 6) return null
+        return PreparedDocumentStorageMigration(
+            documentId = fields[0].toLongOrNull() ?: return null,
+            committed = fields[1].toBooleanStrictOrNull() ?: return null,
+            plainPdfPath = fields[2],
+            securePdfPath = fields[3],
+            plainThumbnailPath = fields[4].takeIf { it.isNotBlank() },
+            secureThumbnailPath = fields[5].takeIf { it.isNotBlank() }
+        )
+    }
+
+    private fun escapeJournalField(value: String): String =
+        buildString {
+            value.forEach { char ->
+                when (char) {
+                    '\\' -> append("\\\\")
+                    '\t' -> append("\\t")
+                    '\n' -> append("\\n")
+                    else -> append(char)
+                }
+            }
+        }
+
+    private fun splitJournalLine(line: String): List<String> {
+        val fields = mutableListOf<String>()
+        val current = StringBuilder()
+        var escaping = false
+        line.forEach { char ->
+            if (escaping) {
+                current.append(
+                    when (char) {
+                        't' -> '\t'
+                        'n' -> '\n'
+                        '\\' -> '\\'
+                        else -> char
+                    }
+                )
+                escaping = false
+            } else {
+                when (char) {
+                    '\\' -> escaping = true
+                    '\t' -> {
+                        fields += current.toString()
+                        current.clear()
+                    }
+                    else -> current.append(char)
+                }
+            }
+        }
+        fields += current.toString()
+        return fields
+    }
+
     private companion object {
         const val SECURE_DOCUMENTS_DIR = "SecureDocuments"
         const val SECURE_THUMBNAILS_DIR = "SecureThumbnails"
@@ -341,5 +468,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         const val SECURE_THUMBNAIL_EXTENSION = "bdthumb"
         const val SECURE_TEXT_ARTIFACT_EXTENSION = "bdtxt"
         const val READABLE_CACHE_TTL_MILLIS = 10 * 60 * 1000L
+        const val MIGRATION_JOURNAL_DIR = "StorageMigrationJournal"
+        const val MIGRATION_JOURNAL_FILE = "prepared.tsv"
     }
 }

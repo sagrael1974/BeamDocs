@@ -193,10 +193,13 @@ Planned slices:
   - Resolve logical ID/name collisions with new IDs and safe names.
   - Never overwrite existing committed documents by default.
 
-- [ ] Slice 11 - Existing Storage Migration
-  - Migrate existing documents into `SecureDocumentStore`.
-  - Support crash resume, partial migration detection and quarantine/rollback.
-  - Treat plaintext leftovers after successful migration as a security bug.
+- [x] Slice 11 - Existing Storage Migration
+  - Existing committed PDF and thumbnail refs are migrated into
+    `SecureDocumentStore`.
+  - Crash resume uses an app-private prepared-migration journal; uncommitted
+    prepared secure copies rollback, committed entries retry plaintext cleanup.
+  - Plaintext leftovers after successful migration are surfaced as migration
+    issues through safe counts and remain retried on later worker runs.
 
 - [ ] Slice 12 - SecurityGate / App Lock
   - Add `SecurityGate`, `AppLockState` and `RequireUnlockUseCase`.
