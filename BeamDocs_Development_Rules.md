@@ -236,6 +236,11 @@ code.
   radius/motion tokens, `ThemeMode` and proven reusable Beam components. Do not
   move feature screens, ViewModels, navigation orchestration, DataStore
   repositories, billing logic or Android activity setup into this module.
+- `:core:navigation-contract` owns lightweight route and entry contracts that
+  can be shared by app and future feature modules. It must not depend on
+  `:app`, `:data:*` or `:feature:*`, and it must not own `NavHost`,
+  NavController orchestration, feature screen implementations, ViewModels,
+  Hilt bindings or Compose UI.
 - Domain modules are JVM-only boundaries. `:domain:documents` owns document
   models, repository contracts, classification and pure intelligence logic;
   `:domain:folders` owns folder models/contracts and folder alias policy;

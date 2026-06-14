@@ -740,6 +740,13 @@ Engineering rules:
   settings repository; `:data:signatures` owns saved-signature image handling
   and PDF signing implementations. `:app` still owns app shell, root
   navigation, UI/ViewModels and Hilt binding aggregation.
+- Modularization Slice 08 introduced the lightweight
+  `:core:navigation-contract` module without behavior changes. It owns stable
+  route strings/builders used by the app shell and future feature modules.
+  Feature screens, ViewModels and `NavHost` orchestration remain in `:app`
+  until the feature extraction slices. Boundary tests now guard that
+  navigation contracts do not depend on app/data/feature implementation modules
+  and that future `:feature:*` modules do not depend directly on each other.
 
 ## Verification Commands
 
