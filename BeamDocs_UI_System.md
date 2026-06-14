@@ -1,0 +1,346 @@
+# BeamDocs UI System
+
+This file is the design-system contract for BeamDocs Android UI work. It defines
+the scale, component discipline, layout behavior and interaction standards that
+agents should follow when creating or refining screens.
+
+Use this file together with:
+
+- `AGENTS.md` for working rules, scope safety and verification discipline.
+- `BeamDocs_Project_Memory.md` for current product decisions and active screen
+  baselines.
+- `BeamDocs_App_Flow.md` when a UI change touches navigation or critical flows.
+
+This file is not a feature roadmap. Do not add screens, tabs, flows, billing
+rules or product scope just because a component or pattern is described here.
+
+---
+
+## Design North Star
+
+BeamDocs should feel like a private, calm and precise document tool: fast enough
+for everyday scanning, trustworthy enough for sensitive paperwork, and polished
+enough that users understand what is happening without reading instructions.
+
+Premium in BeamDocs means:
+
+- calm hierarchy
+- readable density
+- precise spacing
+- resilient large-font layouts
+- local-first trust signals
+- predictable Android-native behavior
+- low visual noise
+
+BeamDocs is a scanner hub and local document workspace, not a marketing app and
+not a heavy PDF office suite.
+
+---
+
+## Design Layers
+
+Every substantial UI element should support at least one of these layers.
+
+| Layer | Purpose | Examples |
+| --- | --- | --- |
+| Trust Layer | Communicates local ownership, privacy, safety and control. | On-device OCR copy, privacy badges, export warnings, backup destination clarity, safe destructive confirmations. |
+| Productivity Layer | Helps users scan, review, save, find, organize, sign and export quickly. | Scan FAB, recent documents, folder picker, quick actions, search states, sticky save CTA. |
+| Premium Layer | Creates perceived quality through spacing, type, rhythm, motion and restraint. | Calm cards, balanced empty states, subtle status banners, consistent sheets, smooth transitions. |
+
+Do not add decorative UI that does not strengthen trust, productivity or premium
+clarity.
+
+---
+
+## Spacing And Layout Scale
+
+Use the existing `BeamUi` tokens first. When adding or refining tokens, keep the
+scale aligned to a 4dp grid with an 8dp rhythm.
+
+| Size | Meaning | Typical use |
+| ---: | --- | --- |
+| 4dp | Micro gap | Icon/text gap, tiny indicator separation. |
+| 8dp | Small internal gap | Compact rows, chip content, adjacent metadata. |
+| 12dp | Metadata rhythm | Status pills, document metadata, compact section groups. |
+| 16dp | Standard component padding | Cards, rows, compact page sections, button groups. |
+| 20dp | Default phone page margin | Main content inset on normal phones. |
+| 24dp | Large phone / sheet rhythm | Modal sheets, larger cards, comfortable section padding. |
+| 32dp | Spacious state separation | Empty states, onboarding-like blocks, major screen groups. |
+| 48dp | Major separation | Large vertical breaks, hero-to-content distance, rare. |
+
+Rules:
+
+- Prefer `BeamUi` spacing tokens over raw `dp`.
+- Do not introduce random one-off values when a nearby token exists.
+- Keep fixed-format controls stable with explicit min sizes, aspect ratios or
+  layout constraints.
+- Do not solve overflow by shrinking text below the design system. Reflow,
+  stack or regroup first.
+- Main phone content should usually feel compact at 20dp horizontal margins,
+  unless an existing BeamDocs screen baseline says otherwise.
+
+---
+
+## Typography Scale
+
+Use the existing Material/BeamDocs typography roles first. The target rhythm is:
+
+| Role | Target size | Weight | Line height | Use |
+| --- | ---: | ---: | ---: | --- |
+| Display small | 32sp | 600 | 40sp | Rare onboarding/paywall hero moments. |
+| Headline large | 28sp | 600 | 36sp | Large screen headings only. |
+| Headline medium | 24sp | 600 | 32sp | Main section headings. |
+| Title large | 20sp | 600 | 28sp | App bars, document titles, important cards. |
+| Title medium | 16sp | 600 | 24sp | Card titles, row labels, compact headings. |
+| Body large | 16sp | 400 | 24sp | Primary readable copy. |
+| Body medium | 14sp | 400 | 20sp | Metadata, secondary text, helper text. |
+| Label large | 14sp | 600 | 20sp | Buttons and clear commands. |
+| Label medium | 12sp | 600 | 16sp | Badges, tags, short captions. |
+| OCR mono | 13sp | 400 | 20sp | OCR text preview only when monospace improves scanning. |
+
+Rules:
+
+- Interactive text and important readable content should not go below 14sp.
+- Document names should generally allow two lines before ellipsizing.
+- Long localized labels, especially Polish and German, must remain usable at
+  150% and 200% font scale.
+- Do not use hero-scale text inside compact panels, rows, sheets or toolbars.
+
+---
+
+## Shape And Elevation
+
+Use `BeamRadius` and existing surface tokens first. Shape should communicate
+structure without making every object look identical.
+
+| Radius | Meaning | Typical use |
+| ---: | --- | --- |
+| 8dp | Small detail | Mini chips, small handles, tight indicators. |
+| 12dp | Compact control | Text fields, tags, small option surfaces. |
+| 16dp | Rows and buttons | List rows, action rows, standard controls. |
+| 20dp | Document/content card | Document cards, important grouped surfaces. |
+| 24-28dp | Modal surface | Bottom sheets and larger modal surfaces. |
+
+Rules:
+
+- Document previews may keep a more rectangular geometry than soft controls.
+- Avoid heavy shadows. Prefer tonal/elevation surfaces and subtle outlines.
+- Do not nest cards inside cards. Use sections, rows, dividers or full-width
+  surfaces instead.
+- Keep destructive actions visually separated and unmistakable.
+
+---
+
+## Color And Trust Signals
+
+Use `BeamColors` semantic roles and the current BeamDocs palette. Do not copy
+external palette values into production without reconciling them with the app
+theme.
+
+Rules:
+
+- Teal/privacy color is semantic, not decorative. Use it for local/privacy/safe
+  states where it means something.
+- Error/danger color is reserved for destructive or failed states.
+- Warning color is for recoverable risk, missing setup, weak confidence or
+  blocked operations.
+- Do not lower text alpha below accessible contrast.
+- Dark mode should remain calm and readable; avoid opaque screen-level dark
+  surfaces that fight the app root treatment unless intentionally scoped.
+
+---
+
+## Component Vocabulary
+
+Do not create a large component framework upfront. Extract shared components
+only when the pattern repeats, has stable meaning and improves consistency.
+
+Preferred BeamDocs component vocabulary:
+
+| Component | Purpose |
+| --- | --- |
+| `BeamScanFab` | Global primary scan action, never a bottom-nav tab. |
+| `BeamDocumentCard` | Rich document summary with thumbnail, title, metadata and status. |
+| `BeamDocumentRow` | Compact document list item for dense library/search/folder views. |
+| `BeamFolderCard` / `BeamFolderRow` | Folder entry with count, status and system-folder handling. |
+| `BeamPrivacyBadge` | Short semantic trust signal such as on-device, local OCR or no cloud. |
+| `BeamStatusBanner` | Inline state message for info, success, warning or error. |
+| `BeamProgressCard` | OCR, export, backup or restore work status with retry when relevant. |
+| `BeamEmptyState` | Calm empty/result/error state with one clear next action. |
+| `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. |
+| `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |
+
+Rules:
+
+- Use product-named components, not vague wrappers.
+- Shared components belong in `core/ui/components` only after the pattern is
+  proven across features.
+- Feature-only components should stay near the feature and be `internal` when
+  practical.
+- Do not extract during narrow cleanup unless extraction is the actual slice.
+
+---
+
+## Screen Layout Patterns
+
+Home:
+
+- Compact scanner hub, not a file-manager landing page.
+- Scan remains the dominant global action.
+- Recent documents are primary content.
+- Import stays secondary but discoverable.
+- Empty state should guide directly to first scan without becoming a marketing
+  page.
+
+PostScanReview:
+
+- Preview-first check/decide/save screen.
+- Save document is the only sticky primary CTA.
+- Quick actions should be visible or discoverable without competing with Save.
+- OCR status must never block preview, share, print, discard or save.
+
+Document Detail:
+
+- PDF preview is the dominant object.
+- Open/Sign path is primary after save.
+- OCR and metadata should be compact, honest and resilient.
+- Destructive actions stay separated.
+
+Settings:
+
+- Compact grouped menu.
+- Document-specific tools open sub-screens instead of overloading the main
+  Settings page.
+- Privacy/security and backup controls should use plain language and avoid
+  implying BeamDocs cloud.
+
+---
+
+## Bottom Sheets, Dialogs And Full Screens
+
+Use the lightest pattern that fits the decision.
+
+| Pattern | Use when | Avoid when |
+| --- | --- | --- |
+| Inline hint | The user can continue and only needs guidance. | The action is blocked or destructive. |
+| Banner/status card | A recoverable state affects a section or screen. | It requires immediate confirmation. |
+| Snackbar | A short result or undo fits the moment. | The message contains critical detail. |
+| Bottom sheet | The user chooses from a short set of actions, usually 6-8 or fewer. | The task requires deep editing, long forms or nested decisions. |
+| Dialog | A blocking, destructive, permission, billing or data-loss decision needs confirmation. | It is just informational or recoverable inline. |
+| Full screen | The task is complex, multi-step, text-heavy or needs stable navigation/back behavior. | A simple action list would be enough. |
+
+Rules:
+
+- Every sheet needs a clear title, short context and obvious dismissal.
+- Do not put too many levels inside a sheet.
+- Destructive actions should not sit next to safe actions without visual and
+  semantic separation.
+- Dialog copy must be privacy-safe and must not expose raw paths, URIs,
+  exception messages or OCR text.
+
+---
+
+## Motion
+
+Motion should support orientation and feedback, never delay scanning.
+
+| Motion | Target duration | Purpose |
+| --- | ---: | --- |
+| Screen transition | ~220ms | Preserve orientation without slowing the workflow. |
+| FAB to scanner | ~280ms | Reinforce scan as the primary action. |
+| Capture flash | ~120ms | Confirm capture immediately. |
+| Page added / stack feedback | ~240ms | Show that a page joined the set. |
+| Bottom sheet open | ~260ms | Calm, predictable modal entry. |
+| Local field error | ~160ms | Small correction cue only on the affected field. |
+
+Rules:
+
+- Respect system reduced-motion settings where practical.
+- Avoid decorative looping motion in core workflows.
+- OCR/loading motion should be subtle and not imply cloud processing.
+
+---
+
+## Accessibility And Large Font
+
+Accessibility is part of the base design, not a separate polish pass.
+
+Requirements:
+
+- Minimum touch target is 48dp.
+- All important icons need labels or must be explicitly decorative.
+- Focus order should follow: title, content, primary action, secondary actions.
+- Error states use text plus icon/structure, not color alone.
+- Layout must remain usable at 150% and 200% font scale.
+- German and Polish labels need special attention in chips, action bars,
+  sheets, settings rows and bottom bars.
+
+Document items should communicate, when available:
+
+- title
+- page count
+- date/status
+- folder
+- OCR state
+- relevant action
+
+---
+
+## Empty, Loading And Error States
+
+Use this hierarchy before escalating to modals:
+
+```text
+inline hint -> banner/status card -> snackbar -> bottom sheet -> dialog
+```
+
+Common state expectations:
+
+| State | Preferred pattern |
+| --- | --- |
+| No documents | Calm empty state with Scan as the clear next action. |
+| No search results | Suggest a shorter phrase or reset filters. |
+| OCR processing | Progress card that says processing is local/on this device when appropriate. |
+| Import unsupported | Clear error with supported formats and no raw URI/path. |
+| Storage low/full | Warning with storage management or retry path. |
+| Export/share failed | Recoverable message; original document remains unchanged. |
+| Backup/restore failed | Explain the local/user-selected destination issue without blaming the user. |
+| Destructive action | Explicit confirmation and safe cancellation. |
+
+---
+
+## Handoff And QA Expectations
+
+For UI work, the implementation is not complete until the visual behavior is
+checked against the relevant scale and state expectations.
+
+Before coding a UI slice:
+
+- Identify the exact screen/component.
+- Identify which design layer it supports.
+- Name any existing `BeamUi`, `BeamRadius`, `BeamColors` or shared component
+  tokens expected to be reused.
+- State whether the v3 mockup pack is relevant.
+
+After coding a UI slice:
+
+- Inspect the scoped diff.
+- Check that no unrelated product behavior changed.
+- Run compile unless documentation-only.
+- Run screenshot/device QA when practical for layout-sensitive work.
+- Mention whether 150%/200% font scale was checked or deferred.
+
+---
+
+## What Not To Do
+
+- Do not copy Sealfolio, competitor or mockup values blindly into BeamDocs.
+- Do not add tags, tabs, onboarding, screens or feature flows from a design
+  document unless the product scope explicitly requires them.
+- Do not use visual polish to hide unclear product behavior.
+- Do not create a full shared component library before repeated production use.
+- Do not make Home a generic file manager or marketing landing page.
+- Do not add hardcoded user-facing strings.
+- Do not add local colors, spacing or typography when existing tokens fit.
+- Do not make one-off responsive branches when `BeamUi.AdaptivePolicy` or a
+  shared layout primitive can own the behavior.

@@ -37,6 +37,10 @@ __pycache__/
 # research notes). Keep these out of the repo so `git status` stays focused on
 # real product changes. Use `git add -f <path>` if a file ever needs to land.
 /qa-*
+/qa_*
+/theme_*
+/audit_package*
+/scanner*.zip
 /*.py
 /deep-research-report.md
 /design/*.html

@@ -7,8 +7,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,6 +31,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridView
@@ -55,6 +58,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -65,13 +69,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil.compose.SubcomposeAsyncImage
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSemanticColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -455,27 +460,20 @@ private fun FolderHubRecentScanCard(
 ) {
     Surface(
         modifier = Modifier
-            .width(122.dp)
+            .width(FolderRecentScanCardWidth)
             .clickable(onClick = onClick),
         color = BeamSurface.surfaceRaised,
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
     ) {
         Column(
-            modifier = Modifier.padding(BeamUi.space8),
+            modifier = Modifier.padding(BeamUi.space4),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                BeamThumbnail(
-                    thumbnailUri = document.thumbnailUri,
-                    size = 96.dp,
-                    hasSignature = document.isSignedCopy,
-                    contentDescription = stringResource(R.string.cd_document_thumbnail)
-                )
-            }
+            FolderHubRecentPdfPreview(
+                document = document,
+                modifier = Modifier.fillMaxWidth()
+            )
             Text(
                 text = document.displayName,
                 style = BeamType.cardMeta,
@@ -492,6 +490,90 @@ private fun FolderHubRecentScanCard(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+@Composable
+private fun FolderHubRecentPdfPreview(
+    document: DocumentUiModel,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.aspectRatio(FolderRecentPdfAspectRatio),
+        color = BeamSurface.surface,
+        shape = RoundedCornerShape(BeamRadius.md),
+        border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (document.thumbnailUri != null) {
+                SubcomposeAsyncImage(
+                    model = document.thumbnailUri,
+                    contentDescription = stringResource(R.string.cd_document_thumbnail),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    loading = {
+                        FolderHubRecentPdfPlaceholder()
+                    },
+                    error = {
+                        FolderHubRecentPdfPlaceholder()
+                    }
+                )
+            } else {
+                FolderHubRecentPdfPlaceholder()
+            }
+            FolderHubPdfBadge(modifier = Modifier.align(Alignment.TopEnd))
+            if (document.isSignedCopy) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(BeamUi.space4)
+                        .size(12.dp)
+                        .clip(RoundedCornerShape(BeamRadius.pill))
+                        .background(BeamSemanticColors.signature)
+                        .border(BeamUi.borderThin, BeamSurface.surface, RoundedCornerShape(BeamRadius.pill))
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderHubRecentPdfPlaceholder() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BeamSurface.surfaceRaised),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Description,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(BeamUi.iconLg)
+        )
+    }
+}
+
+@Composable
+private fun FolderHubPdfBadge(modifier: Modifier = Modifier) {
+    val palette = BeamColors.current
+    Surface(
+        modifier = modifier.padding(BeamUi.space4),
+        color = BeamSurface.surfaceFloating,
+        contentColor = palette.compactBadgeContent,
+        shape = RoundedCornerShape(BeamRadius.xs),
+        border = BorderStroke(BeamUi.borderThin, palette.compactBadgeBorder)
+    ) {
+        Text(
+            text = "PDF",
+            style = BeamType.caption,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.padding(
+                horizontal = BeamUi.space4,
+                vertical = BeamUi.compactBadgePaddingVertical
+            )
+        )
     }
 }
 
@@ -847,3 +929,5 @@ private const val MIN_FOLDERS_FOR_FIRST_VIEW_TOGGLE = 2
 private const val MIN_PINNED_FOLDERS_FOR_SECTIONS = 3
 private const val MIN_CUSTOM_FOLDERS_FOR_SECTIONS = 8
 private const val MAX_RECENT_SCANS = 5
+private val FolderRecentScanCardWidth = 112.dp
+private const val FolderRecentPdfAspectRatio = 0.72f

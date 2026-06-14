@@ -140,6 +140,11 @@ Out of scope unless explicitly approved:
   secure document artifacts are prepared and validated before one atomic Room
   metadata commit. Any prepare or transaction failure must clean prepared
   artifacts and restore zero documents.
+- After the atomic Room commit succeeds, follow-up work such as OCR scheduling
+  is best-effort and must not trigger rollback cleanup of prepared artifacts.
+  Post-commit failures may be privacy-safely logged and recovered by retry or
+  maintenance flows, but committed document rows must not be left pointing to
+  deleted PDFs or thumbnails.
 - Wrong password, tamper, corruption or interrupted restore must leave existing
   data unchanged.
 

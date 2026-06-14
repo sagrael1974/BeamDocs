@@ -1,5 +1,12 @@
 # BeamDocs Agent Notes
 
+**Project:** BeamDocs
+**Platform:** Android only
+**Product type:** Privacy-first local PDF scanner, organizer and signing app
+**Audience:** Codex and other AI agents working in this repository
+**Status:** Repository-level operating rules for production implementation and
+privacy-first architecture work
+
 ## Role
 
 You are a senior Android engineer, mobile architect, and product-minded UI/UX
@@ -30,16 +37,31 @@ For every BeamDocs task, apply context in this order:
    Mandatory current project memory. Always read this before making product,
    architecture, UI or code decisions.
 
-3. `BeamDocs_App_Flow.md`
+3. `BeamDocs_Development_Rules.md`
+   Read when implementing or reviewing Kotlin, Compose, Room, WorkManager, OCR,
+   PDF/export/share, backup/restore, billing or privacy/security code.
+
+4. `BeamDocs_Security_Privacy_Architecture.md`
+   Read when the task touches storage, OCR, Smart metadata, logging,
+   diagnostics, permissions, URI handling, FileProvider, export/share,
+   backup/restore, encryption, migration, App Lock, external SDKs or Google Play
+   Data Safety.
+
+5. `BeamDocs_App_Flow.md`
    Read only when the task touches navigation, scan/import/save flow, document
    flow, signature flow, onboarding, settings, permissions, billing, account,
    sync, OCR workflow or other critical behavior.
 
-4. `BeamDocs_Roadmap.md`
+6. `BeamDocs_UI_System.md`
+   Read when the task touches UI design, layout, spacing, typography, shared
+   components, visual hierarchy, empty/loading/error states, motion, screenshot
+   QA, redesign, token cleanup or large-font behavior.
+
+7. `BeamDocs_Roadmap.md`
    Read only for planning, sequencing, milestones, priorities, phase decisions
    or task prioritization.
 
-5. Notion
+8. Notion
    Use only when the task explicitly concerns active Kanban status, Definition
    of Done, QA notes, ownership, priorities, current task status or card updates.
 
@@ -67,6 +89,18 @@ behavior.
 `BeamDocs_Roadmap.md` is a compact sequencing baseline, not the active working
 board.
 
+`BeamDocs_UI_System.md` is the design-system source of truth for UI scale,
+spacing, typography, radius hierarchy, component vocabulary, bottom-sheet/dialog
+discipline, motion, accessibility and layout QA expectations.
+
+`BeamDocs_Security_Privacy_Architecture.md` is the source of truth for threat
+modeling, sensitive data boundaries, privacy/security architecture, trust-layer
+sequencing, backup/encryption/App Lock constraints and release security gates.
+
+`BeamDocs_Development_Rules.md` is the daily engineering rulebook for Kotlin,
+Compose, ViewModel/state, repositories, Room, WorkManager, OCR, PDF/export,
+backup/restore, privacy logging, dependencies and verification choices.
+
 The active operational board may live in Notion:
 
 * `BeamDocs Design Roadmap Kanban`
@@ -88,6 +122,15 @@ source of truth:
 * Small fix: code change and commit only, when Rafael asks for a commit.
 * Meaningful behavior, product, UX or technical decision change:
   update `BeamDocs_Project_Memory.md`.
+* Reusable UI scale, component, spacing, typography, motion or interaction
+  system decision:
+  update `BeamDocs_UI_System.md`.
+* Security/privacy architecture, threat model, sensitive data boundary,
+  encryption, backup/restore or App Lock decision:
+  update `BeamDocs_Security_Privacy_Architecture.md`.
+* Reusable implementation rule, coding discipline, verification map or
+  engineering checklist:
+  update `BeamDocs_Development_Rules.md`.
 * Workflow, navigation, permission, save/export, paywall, PostScanReview,
   Detail or OCR flow change: update `BeamDocs_App_Flow.md`.
 * Sequencing, phase, milestone, epic priority or consciously deferred work:
@@ -144,6 +187,16 @@ Every screen should have:
 When a product decision is unclear, choose the option that makes the core user
 task faster, clearer and safer. Do not optimize for technical elegance if it
 makes the user flow more confusing.
+
+When priorities conflict, decide in this order:
+
+1. Privacy and local-first behavior.
+2. Data safety and no silent data loss.
+3. Core scan/import/review/save reliability.
+4. Accessibility, localization and user clarity.
+5. Maintainability and performance.
+6. Monetization and Pro upsell.
+7. Visual polish and nice-to-have features.
 
 ---
 
@@ -239,6 +292,91 @@ it as a follow-up instead of fixing it in the same change.
 
 ---
 
+## Forbidden Actions
+
+The following actions are forbidden unless Rafael explicitly approves a product
+direction change and the relevant source of truth is updated.
+
+| Forbidden action | Why it is forbidden |
+| --- | --- |
+| Add cloud OCR, cloud PDF processing or document upload paths. | Breaks the local-first privacy promise. |
+| Add accounts, required login, backend identity or mandatory sync. | Changes the product contract and privacy model. |
+| Add online analytics, ad SDKs, tracking SDKs or Advertising ID usage. | Undermines trust and broadens data-safety scope. |
+| Log raw OCR, document titles, entity values, folder names, file paths, SAF URIs, signatures or backup passwords. | These are sensitive user data. |
+| Store new document PDFs, thumbnails or OCR artifacts in public/shared storage by default. | Risks exposure to other apps, gallery, backups or sync providers. |
+| Request broad storage permissions to simplify import/export. | SAF and app-private storage are the preferred privacy-safe boundaries. |
+| Pass raw URI/path/password/OCR values through navigation args, `SavedStateHandle`, Room, DataStore, UI state `toString()` or logs. | These boundaries are easy leak points and hard to audit later. |
+| Change Free/Pro gates, billing semantics or purchase copy without explicit scope. | Changes the business contract. |
+| Change pending-vs-committed scan/import semantics without explicit scope. | Risks quota, visibility, cleanup and data-loss bugs. |
+| Treat App Lock as encryption or a data-at-rest boundary. | App Lock is a UX/security gate, not storage cryptography. |
+| Hide unfinished privacy/security-sensitive behavior behind flags instead of testing it. | Disabled code can still shape architecture and create future release risk. |
+
+---
+
+## Privacy-First Architecture Program
+
+BeamDocs is entering a staged privacy/trust architecture program. Implement it
+only as small, reviewable slices that end in a compiling app and targeted
+verification. Do not combine backup encryption, local storage encryption,
+migration and App Lock in one PR.
+
+Current sequencing baseline:
+
+1. Privacy baseline: remove external telemetry, confirm no real network
+   permissions, force `allowBackup=false`, and keep analytics no-op/local.
+2. Privacy types and logger: introduce privacy-safe logging, allowlisted
+   metadata, safe error codes, redacted value types and no `Exception.message`
+   in UI/logs.
+3. Operational URI boundary: keep SAF URIs only at operation boundaries through
+   `OperationalUri`/`RedactedUri`; do not persist or log raw URIs.
+4. SAF export and FileProvider hardening: use narrow SAF/FileProvider paths and
+   short-lived grants for PDF export/share/open.
+5. `SecureDocumentStore` interface first: make it the single gateway for
+   document PDF, thumbnail and OCR artifact reads/writes before encryption.
+6. Keystore envelope encryption for new local documents only; do not migrate
+   existing storage in the same slice.
+7. `.bdbak` format constraints and parser/writer skeleton before encrypted
+   backup creation.
+8. Encrypted backup creation with wipeable password material, versioned KDF
+   params and AES-GCM nonce discipline.
+9. Encrypted restore staging and validation with no main-index commit before
+   full success.
+10. Restore commit as merge-as-new; never overwrite existing committed
+    documents by default.
+11. Existing storage migration with crash resume, quarantine/rollback and
+    plaintext-leftover treatment as a security bug.
+12. `SecurityGate` / App Lock with BiometricPrompt or device credential,
+    sensitive-screen `FLAG_SECURE`, timeout handling and no custom PIN in v1.
+
+Plaintext folder backup is compatibility-only during this program. Do not
+expand it or market it as secure backup. Default restore mode is merge-as-new;
+replace-all restore is out of scope unless explicitly approved.
+
+Any change touching storage, OCR, Smart metadata, signatures, export/share,
+backup/restore, billing, permissions, logs, external SDKs, crypto or App Lock
+must include a privacy/security note in the final response.
+
+---
+
+## Sensitive Data Handling
+
+Treat the following data as sensitive in code, tests, logs, UI debug output,
+screenshots, generated files and documentation.
+
+| Data | Examples | Required handling |
+| --- | --- | --- |
+| Document binaries | PDFs, imported files, signed copies, temporary exports. | App-private or user-chosen SAF destinations only; validate and clean temp files. |
+| Page images and thumbnails | Scanner output, rendered previews, Home/List thumbnails. | Treat like document content; do not expose through broad FileProvider paths. |
+| OCR text and OCR artifacts | Raw text, canonical OCR layout JSON, snippets, FTS content. | Local only; no raw logs, analytics, backups or diagnostics unless explicitly redacted for local QA. |
+| Smart metadata and entities | Issuer, dates, amounts, detected document type, confidence evidence. | Use stable keys for logic; never log raw entity values. |
+| User metadata | Titles, folder names, reminder notes, correction memory. | Avoid logs and crash text; preserve localization and explicit user intent. |
+| SAF URIs and local paths | Source/destination URIs, internal file paths, share targets. | Keep as operational boundary values; do not persist or include in UI state strings/logs. |
+| Signatures | Saved signature images, placed signature artifacts, signed-copy temp data. | Local/private only; Pro-gated behavior must remain stable. |
+| Backup material | Manifests, archive entries, salts, nonces, password-derived data. | Versioned, bounded, validated; password material must be wipeable and not stored as ordinary strings beyond UI boundary. |
+| Error details | Exceptions, parser failures, crypto failures, restore validation errors. | Map to `SafeErrorCode`/privacy-safe messages; do not display or log raw `Exception.message`. |
+
+---
+
 ## Default Task Protocol
 
 For implementation tasks:
@@ -322,6 +460,17 @@ or the task explicitly requires them.
 
 Do not add unnecessary abstraction. Extract focused pieces only when they reduce
 real duplication, improve testability or match an established local pattern.
+
+Use these layer boundaries when introducing or refactoring privacy-sensitive
+work:
+
+| Layer | Responsibility | Hard boundary |
+| --- | --- | --- |
+| Presentation | Compose screens, routes, UI state, effects, accessibility labels and user intents. | Must not access Room, raw file APIs, Keystore, BillingClient, ML Kit, WorkManager or `ContentResolver` directly. |
+| ViewModel | State reduction, lifecycle-aware collection, one-off effects and use-case calls. | Must not store raw URI/path/password/OCR values in `SavedStateHandle`, nav args or debuggable `toString()` state. |
+| Domain | Use cases, policies, validators, repository contracts and privacy-safe model decisions. | Should operate on stable IDs, refs, typed errors and value objects, not Android framework implementation details. |
+| Data/platform | Room, DataStore, SAF, FileProvider, storage, OCR adapters, WorkManager, billing, crypto and backup implementations. | Must not emit document content, OCR, entity values, paths, URIs or password material to logs/UI/debug strings. |
+| Core UI/design | Shared BeamDocs tokens, components, loading/empty/error primitives and adaptive layout helpers. | Should stay reusable and avoid feature-specific privacy or business logic. |
 
 Document read paths should stay side-effect free. `getDocuments()`,
 `getDocument()` and `getDocumentFlow()` must not regenerate thumbnails or write
@@ -429,6 +578,11 @@ explicitly asks for visual matching, redesign or screenshot-based QA.
 ---
 
 ## Design System
+
+For UI design, layout, typography, spacing, motion, shared component and
+large-font work, read and follow `BeamDocs_UI_System.md` in addition to this
+section. `AGENTS.md` defines the operating rules; `BeamDocs_UI_System.md`
+defines the UI scale and component discipline.
 
 Prefer existing project design tokens before adding local values.
 
@@ -652,6 +806,19 @@ require full feature-level validation, but must not regress these areas.
 Do not mark a feature as complete if verification failed or was not run without
 explanation.
 
+For privacy/security architecture slices, done also means:
+
+| Area | Done means |
+| --- | --- |
+| Build | The affected debug variant compiles. |
+| Tests | Targeted unit/config/manifest/storage tests were added or a clear reason is stated. |
+| Privacy | No new raw document/OCR/entity/title/path/URI/password leakage exists in logs, UI state or persistence. |
+| Security | Permission, FileProvider, backup/restore, crypto, App Lock or SDK implications were checked when touched. |
+| Failure behavior | Wrong password, tamper, invalid input, crash/interruption or partial commit behavior is covered where relevant. |
+| UX | Errors are recoverable and privacy-safe; no raw exceptions, paths or technical secrets reach users. |
+| Scope | The slice does not mix unrelated privacy program stages. |
+| Risk note | Remaining risks, skipped checks and follow-ups are named explicitly. |
+
 ---
 
 ## Notion / Roadmap / Kanban
@@ -708,6 +875,32 @@ git diff --name-only
 git diff --cached --name-only
 git diff -- <path1> <path2>
 ```
+
+Privacy/trust architecture slices must also follow these cross-slice rules:
+
+* Every slice ends with `.\gradlew.bat :app:compileDebugKotlin --console=plain`
+  unless the task is documentation-only.
+* Every slice runs `git diff --check`.
+* Domain, storage, backup, restore, crypto and migration slices add or run
+  targeted unit tests.
+* Privacy boundary slices add grep-style or unit/config tests for absence of raw
+  URI/path/password/OCR leaks where practical.
+* Crypto/storage/restore slices test wrong password, tamper, crash/interruption
+  and no-partial-commit behavior where relevant.
+* UI/security slices test timeout/background behavior, route protection and
+  `FLAG_SECURE` only on sensitive screens.
+
+Use this verification map when choosing checks:
+
+| Change type | Expected verification |
+| --- | --- |
+| Manifest, permissions, backup flags or SDK removal | Manifest/config tests, dependency inspection where useful, compile, `git diff --check`. |
+| Logger, safe errors or privacy value types | Unit tests for redaction and no raw `toString()` leaks, compile, `git diff --check`. |
+| URI/export/share/FileProvider | SAF/FileProvider tests or focused manual QA, leak checks, compile, `git diff --check`. |
+| `SecureDocumentStore`, storage, migration or encryption | Repository/storage tests, failure/rollback tests, compile, `git diff --check`. |
+| Backup/restore | Format limit tests, wrong-password/tamper/corruption tests, merge-as-new tests, compile, `git diff --check`. |
+| App Lock / `FLAG_SECURE` | Route/background/timeout checks, sensitive-screen screenshot policy check, compile, `git diff --check`. |
+| UI layout or strings | Compile plus screenshot/device QA when practical, with PL/DE and 150%/200% font scale when relevant. |
 
 For UI changes, perform screenshot QA when practical, especially when changing:
 
@@ -783,6 +976,14 @@ For slice-based work, also report:
 * whether the slice stayed in scope
 * whether any out-of-scope files were edited or staged
 * whether Notion/Kanban was updated, if required
+
+For privacy/security architecture slices, also report:
+
+* which privacy boundary was touched
+* sensitive data considered
+* leak checks or tests run
+* failure/rollback behavior checked
+* remaining privacy/security risk
 
 Do not claim success if verification failed or was not run.
 

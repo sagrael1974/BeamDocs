@@ -1,0 +1,246 @@
+# BeamDocs Development Rules
+
+Last updated: 2026-06-13
+
+This file contains daily engineering rules for implementing BeamDocs. It is a
+practical companion to `AGENTS.md`, `BeamDocs_Project_Memory.md`,
+`BeamDocs_UI_System.md` and `BeamDocs_Security_Privacy_Architecture.md`.
+
+Use this file when writing or reviewing Kotlin, Jetpack Compose, Room,
+WorkManager, OCR, PDF, export/share, backup/restore, billing or privacy/security
+code.
+
+---
+
+## Core Principles
+
+- Prefer maintainable production code over quick patches.
+- Preserve existing BeamDocs behavior unless the task explicitly changes it.
+- Keep changes small, scoped and reviewable.
+- Use existing project patterns before introducing new abstractions.
+- Add abstractions only when they reduce real duplication, improve testability
+  or create a necessary privacy/security boundary.
+- Do not mix UI polish, product behavior, data model changes and security work
+  in one slice unless the task explicitly requires it.
+
+---
+
+## Kotlin Style
+
+- Use clear, product/domain-specific names.
+- Prefer immutable data classes for UI/domain state.
+- Prefer sealed types or typed error models over stringly typed errors.
+- Keep functions short enough that failure behavior is visible.
+- Avoid clever generic helpers when explicit code is clearer.
+- Keep comments sparse and useful; explain non-obvious policy, not syntax.
+
+---
+
+## Compose Rules
+
+- Route composables collect state, handle lifecycle-aware side effects and wire
+  events.
+- Screen composables should be stateless where practical.
+- Business logic does not belong in composables.
+- Use stable keys for lazy lists.
+- Use `remember` only for real composition-local state or expensive derived UI
+  values that need it.
+- Use existing `BeamUi`, `BeamRadius`, `BeamColors` and shared components before
+  local styling.
+- Follow `BeamDocs_UI_System.md` for spacing, typography, radius, bottom sheets,
+  motion and large-font behavior.
+- Do not shrink text as the first response to overflow. Reflow, stack, wrap or
+  regroup first.
+
+---
+
+## ViewModel And State Rules
+
+- Expose a single immutable UI state per screen where practical.
+- Represent loading, empty, error and success states explicitly.
+- One-off events such as navigation, snackbars and launchers should be explicit
+  effects/events, not hidden mutable flags.
+- ViewModels call use cases/repositories; they do not directly access Room,
+  files, ML Kit, BillingClient, Keystore or `ContentResolver`.
+- Do not put raw URI/path/password/OCR values in `SavedStateHandle`, nav args or
+  debuggable state `toString()`.
+- UI state must be safe to inspect in logs/crash tools.
+
+---
+
+## Repository And Use Case Rules
+
+- Repositories own data coordination and map platform/data failures into typed
+  domain results.
+- Use cases own meaningful product operations, policies and orchestration.
+- Use cases should not exist just to pass one repository call through unless the
+  existing architecture already uses that pattern for the feature.
+- Repository reads should be side-effect free unless they are explicitly named
+  maintenance/repair operations.
+- Document read paths must not regenerate thumbnails or write to Room.
+- Transactional operations should either fully succeed or leave a recoverable
+  state.
+
+---
+
+## Room And Data Rules
+
+- Schema changes require migrations and targeted tests where practical.
+- Store stable IDs, metadata, status and logical refs.
+- Do not add new raw public paths, raw SAF URIs, passwords or backup internals
+  to Room.
+- Do not store document binaries or thumbnails as Room BLOBs by default.
+- Avoid logic based on localized strings. Use stable keys, enums or IDs.
+- Treat OCR text and FTS content as sensitive document content.
+
+---
+
+## WorkManager Rules
+
+- Use WorkManager for durable background work such as OCR, backup, restore,
+  cleanup and migration where appropriate.
+- Workers must be retry-safe and privacy-safe.
+- Worker logs must use safe reason codes, not document content.
+- Local save must not depend on backup success.
+- Interrupted backup/restore/migration work must be resumable, retryable or
+  safely failed without data loss.
+
+---
+
+## Error Handling
+
+- Prefer typed errors and `SafeErrorCode` over raw exception messages.
+- UI errors should describe what happened and what the user can do next.
+- Do not show raw exceptions, paths, URIs, OCR text or parser details to users.
+- Destructive failures should explicitly state whether the original document is
+  unchanged.
+- Recoverable failures should offer retry, cancel or a clear settings/storage
+  action.
+
+---
+
+## Logging And Privacy Rules
+
+- Use privacy-safe logging only.
+- Allowed log values: safe error codes, coarse status, counts, booleans and
+  allowlisted technical reason codes.
+- Forbidden log values: OCR text, document titles, file names, folder names,
+  entity values, SAF URIs, local paths, signatures, password material and raw
+  exception messages.
+- Debug/QA exports must be redacted and local.
+- Do not add analytics, crash SDKs or telemetry without explicit product
+  approval and documentation updates.
+
+---
+
+## OCR And Smart Rules
+
+- OCR remains on device.
+- OCR status must not block preview, share, print, discard or save in
+  PostScanReview.
+- Smart Organization uses stable domain keys and model values, not localized UI
+  text.
+- Weak classification must not be rescued into confident suggestions by random
+  entity evidence.
+- Keep raw OCR/entity values out of diagnostics and logs.
+- Fixture and benchmark updates should guard real regressions, not encode one
+  user's document noise as broad product truth.
+
+---
+
+## PDF, Export And Share Rules
+
+- Prefer SAF for user-chosen export destinations.
+- Use FileProvider only for scoped share/open paths with minimal grants.
+- Do not expose thumbnails, broad cache directories or internal storage roots.
+- Generated filenames should be safe and not leak sensitive OCR/entity data.
+- Sharing/exporting creates a copy outside BeamDocs; UI copy should be honest.
+- The original document should remain unchanged unless the user explicitly
+  performs a destructive edit.
+
+---
+
+## Backup And Restore Rules
+
+- Current folder backup is compatibility-oriented, not the final secure backup
+  format.
+- Target secure archive format is `.bdbak`.
+- Restore defaults to merge-as-new.
+- Restore never overwrites existing committed documents by default.
+- Validate archive/header/manifest/entries before committing.
+- Wrong password, tamper, corruption or interruption must leave existing data
+  unchanged.
+- Backup manifests must not include OCR text, raw entity values, local paths,
+  SAF URIs, signatures, billing state or DataStore dumps unless explicitly
+  approved by a later architecture decision.
+
+---
+
+## App Lock And Screenshot Protection
+
+- App Lock is not encryption.
+- Use Android BiometricPrompt/device credential for v1.
+- Do not implement a custom PIN in v1 unless explicitly approved.
+- Sensitive screens may use `FLAG_SECURE`: document preview, OCR viewer,
+  signatures, backup and restore.
+- Test background/resume, timeout, deep-link and recents behavior when App Lock
+  is touched.
+
+---
+
+## Dependency Rules
+
+- Add dependencies only when they solve a real production problem.
+- Check privacy behavior, network behavior, maintenance status, license and APK
+  size impact before adding external SDKs.
+- Release builds must not package debug-only model/runtime assets unless a
+  release decision explicitly approves it.
+- Prefer AndroidX/Google platform libraries already aligned with the project
+  over new frameworks.
+
+---
+
+## Localization And Accessibility
+
+- Do not hard-code user-facing strings.
+- Preserve existing localization keys unless renaming is explicitly scoped.
+- Test or reason about long Polish and German strings.
+- Minimum touch target is 48dp.
+- Important icons need content descriptions or must be explicitly decorative.
+- Color must not be the only carrier of meaning.
+- Large font scale must remain usable at 150% and 200% for touched UI.
+
+---
+
+## Verification Map
+
+| Change type | Expected verification |
+| --- | --- |
+| Documentation only | `git diff --check` on touched docs. |
+| Kotlin compile-affecting change | `:app:compileDebugKotlin --console=plain`. |
+| Domain logic | Targeted unit tests plus compile. |
+| Room schema | Migration/DAO tests plus compile. |
+| OCR/Smart | Targeted intelligence tests plus privacy-safe log review when relevant. |
+| Export/share/FileProvider | Targeted tests or manual smoke plus manifest/provider review. |
+| Backup/restore | Wrong-password, tamper, corruption and no-partial-commit tests where relevant. |
+| UI layout | Compile plus screenshot/device QA when practical, especially PL/DE 150%/200%. |
+| Privacy/security | Leak checks for raw URI/path/password/OCR/entity values where practical. |
+
+Always run `git diff --check` before final response for code or documentation
+changes unless blocked.
+
+---
+
+## Practical Review Checklist
+
+Before finalizing a change, ask:
+
+- Did the change stay inside the requested slice?
+- Did it preserve protected flows and product behavior?
+- Are sensitive values kept out of logs, UI state and persistence?
+- Are errors typed and user-safe?
+- Are destructive actions still clear and protected?
+- Did UI changes follow `BeamDocs_UI_System.md`?
+- Did localization/accessibility get reasonable coverage for the risk?
+- Were the right tests or checks run?
+- Are skipped checks and remaining risks explicit?

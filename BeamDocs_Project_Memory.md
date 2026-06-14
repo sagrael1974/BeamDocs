@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-09
+Last updated: 2026-06-14
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -10,12 +10,23 @@ repo. It should stay compact. Use:
   `https://www.notion.so/c1c3a7dd01b64f0ca6157eca9be4b737`
 - `BeamDocs_Roadmap.md` for phase sequencing and broader roadmap context.
 - `BeamDocs_App_Flow.md` when navigation or workflow behavior is relevant.
+- `BeamDocs_UI_System.md` for UI scale, spacing, typography, component
+  discipline, motion, accessibility and layout QA expectations.
+- `BeamDocs_Security_Privacy_Architecture.md` for threat model, sensitive data
+  boundaries, storage/OCR/export/share/backup/encryption/App Lock constraints
+  and security release gates.
+- `BeamDocs_Development_Rules.md` for daily Kotlin/Compose/data/privacy
+  implementation rules and verification choices.
 - Git history for detailed historical implementation notes.
 
 Do not write every update everywhere:
 - Small fixes normally need only code changes and a commit when Rafael asks for
   one.
 - Meaningful product, behavior, UX or technical decisions belong in this file.
+- Reusable UI-system decisions belong in `BeamDocs_UI_System.md`.
+- Security/privacy architecture decisions belong in
+  `BeamDocs_Security_Privacy_Architecture.md`.
+- Reusable engineering discipline belongs in `BeamDocs_Development_Rules.md`.
 - Workflow/navigation changes belong in `BeamDocs_App_Flow.md`.
 - Sequencing, phase or epic priority changes belong in `BeamDocs_Roadmap.md`.
 - Active task status, QA notes, Definition of Done, ownership, priorities and
@@ -75,6 +86,20 @@ Current product decisions:
 - Paywall should appear before blocked Pro actions where possible.
 - Signature onboarding uses scan/gallery, not on-screen drawing.
 - Do not tie behavior to localized UI strings. Use stable keys/IDs.
+- BeamDocs now has a dedicated privacy-first trust-layer architecture program:
+  privacy baseline, privacy-safe logging/types, operational URI boundary,
+  export/FileProvider hardening, `SecureDocumentStore`, encryption for new
+  local documents, `.bdbak` encrypted backup, staged restore, migration and
+  App Lock. Implement it in small compiling slices; do not combine backup
+  encryption, local storage encryption, existing-data migration and App Lock in
+  one PR.
+- Current plaintext folder backup is compatibility-oriented and must not be
+  expanded or marketed as secure backup. The target secure backup format is
+  `.bdbak`; default restore mode remains merge-as-new.
+- `.bdbak` restore commit is prepare-then-commit. Before Room commit, any
+  prepare/transaction failure must clean prepared artifacts and restore zero
+  documents. After Room commit succeeds, follow-up work such as OCR scheduling
+  is best-effort and must never delete committed PDFs/thumbnails if it fails.
 
 ## Planning State
 
@@ -632,6 +657,11 @@ Engineering rules:
   `getDocument()` and `getDocumentFlow()` must not regenerate thumbnails or
   write to Room. Thumbnail self-healing lives in the explicit
   `RepairDocumentThumbnailsUseCase` maintenance path.
+- Architecture split decision: do not perform a broad `app` / `core` / `data` /
+  `domain` / `feature` refactor while the privacy-first trust-layer slices are
+  still in flight. Continue coding to those boundaries now, but formal package
+  or Gradle-module separation should be a dedicated architecture cleanup after
+  encryption, backup/restore, migration and App Lock contracts are stable.
 
 ## Verification Commands
 

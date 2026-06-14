@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-06-07
+Last updated: 2026-06-13
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -103,6 +103,115 @@ project context; use this file as the practical sequencing guide.
   - `cab2b96` - `Complete P2 search filter states`
   - `8e162d2` - `Start P3 direct scan flow`
   - `26e5988` - `Polish modal and signature UI tokens`
+
+## Privacy-First Trust Layer Program - 2026-06-13
+
+Goal: make the local-first privacy promise technically enforceable before
+release-scale hardening. This is an architecture program, not a redesign and not
+a product-scope expansion.
+
+Source documents:
+- `BeamDocs_Security_Privacy_Architecture.md` owns the threat model, sensitive
+  data boundaries, trust-layer sequence, backup/encryption/App Lock constraints
+  and security release gates.
+- `BeamDocs_Development_Rules.md` owns daily implementation rules and
+  verification expectations.
+- `AGENTS.md` owns agent workflow, scope discipline and when to read each
+  source of truth.
+
+Sequencing rules:
+- Keep each slice small, reviewable and compiling.
+- Do not combine backup encryption, local storage encryption, existing-data
+  migration and App Lock in one PR.
+- Preserve current BeamDocs behavior unless a slice explicitly changes it.
+- Current plaintext folder backup remains compatibility-oriented; do not expand
+  or market it as secure backup.
+- Target secure backup format is `.bdbak`.
+- Default restore mode remains merge-as-new. Replace-all restore is out of
+  scope unless Rafael explicitly approves it.
+
+Planned slices:
+
+- [ ] Slice 01 - Privacy Baseline
+  - Remove Firebase/Crashlytics/BOM/plugin/metadata if present.
+  - Confirm no real `INTERNET` or `ACCESS_NETWORK_STATE` requirement.
+  - Force `allowBackup=false`.
+  - Keep analytics as no-op/local contract with no SDK/network telemetry.
+  - Add manifest/config tests.
+
+- [ ] Slice 02 - Privacy Types And Logger
+  - Add privacy-safe logger and allowlisted metadata.
+  - Add `SafeErrorCode`, `PrivacySafeString` and `DocumentRef` style value
+    types.
+  - Enforce redacted `toString()` and no raw `Exception.message` in UI/logs.
+
+- [ ] Slice 03 - Operational URI Boundary
+  - Add `OperationalUri` and `RedactedUri`.
+  - Keep SAF URIs at operation boundaries only.
+  - Block raw URI flow into nav args, `SavedStateHandle`, Room, DataStore, logs
+    and UI state strings.
+  - Add ViewModel/state leak tests.
+
+- [ ] Slice 04 - SAF Export And FileProvider Hardening
+  - Harden `SavePdfToDestinationUseCase(documentId, destination:
+    OperationalUri)` or equivalent.
+  - Use SAF `CreateDocument("application/pdf")` where appropriate.
+  - Narrow FileProvider PDF share/open paths.
+  - Remove thumbnails/global external cache roots from share exposure.
+
+- [ ] Slice 05 - SecureDocumentStore Interface First
+  - Add `SecureDocumentStore` as the gateway for PDF, thumbnail and OCR artifact
+    reads/writes.
+  - Introduce logical refs and read/write APIs.
+  - Initially wrap existing storage where needed.
+  - Block new raw public paths in Room.
+
+- [ ] Slice 06 - Keystore Envelope Encryption For New Documents
+  - Add per-file encryption for new local document binaries/artifacts only.
+  - Protect per-file DEK with Android Keystore app key.
+  - Handle StrongBox/hardware-backed fallback and key invalidation cases.
+  - Do not migrate existing storage in this slice.
+
+- [ ] Slice 07 - `.bdbak` Backup Format Skeleton
+  - Add archive limits and format constraints.
+  - Define header, version, KDF params, salt/nonce material and AES-GCM AAD.
+  - Add manifest schema, parser/writer limits and compatibility tests.
+
+- [ ] Slice 08 - Encrypted Backup Create
+  - Add wipeable `BackupPassword` boundary.
+  - Use PBKDF2-HMAC-SHA256 MVP KDF with versioned params and 300-800 ms target
+    calibration.
+  - Use AES-256-GCM with per-entry 12-byte CSPRNG nonce and no nonce reuse.
+
+- [ ] Slice 09 - Encrypted Restore Staging
+  - Add encrypted restore staging inside `SecureDocumentStore`.
+  - Validate header/AAD/manifest/entries before any main-index commit.
+  - Wrong password, tamper or corruption must leave existing data unchanged.
+
+- [ ] Slice 10 - Restore Commit Merge-As-New
+  - Commit restored documents as new committed copies.
+  - Resolve logical ID/name collisions with new IDs and safe names.
+  - Never overwrite existing committed documents by default.
+
+- [ ] Slice 11 - Existing Storage Migration
+  - Migrate existing documents into `SecureDocumentStore`.
+  - Support crash resume, partial migration detection and quarantine/rollback.
+  - Treat plaintext leftovers after successful migration as a security bug.
+
+- [ ] Slice 12 - SecurityGate / App Lock
+  - Add `SecurityGate`, `AppLockState` and `RequireUnlockUseCase`.
+  - Use BiometricPrompt/device credential; no custom PIN in v1.
+  - Add timeout/background behavior.
+  - Apply `FLAG_SECURE` only to sensitive screens such as document preview, OCR
+    viewer, signatures, backup and restore.
+
+Verification baseline for every slice:
+- `git diff --check`.
+- `.\gradlew.bat :app:compileDebugKotlin --console=plain`, unless the slice is
+  documentation-only.
+- Targeted unit/config/manifest/storage tests where the slice changes logic.
+- Leak checks for raw URI/path/password/OCR/entity values where practical.
+- Failure/rollback tests for crypto, backup, restore and migration slices.
 - Design implementation checkpoint from 2026-05-24:
   - Rafael provided `scanner (1).zip` as the current local mockup/design-canvas
     reference. Do not commit the archive; use the v3 files inside it as the
