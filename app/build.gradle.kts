@@ -79,6 +79,9 @@ dependencies {
     implementation(project(":feature:document"))
     implementation(project(":feature:folders"))
     implementation(project(":feature:home"))
+    implementation(project(":feature:postscan"))
+    implementation(project(":feature:scan"))
+    implementation(project(":ui:document-contract"))
 
     // AndroidX Core
     implementation(libs.androidx.core.ktx)

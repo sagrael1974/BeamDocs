@@ -241,6 +241,13 @@ code.
   `:app`, `:data:*` or `:feature:*`, and it must not own `NavHost`,
   NavController orchestration, feature screen implementations, ViewModels,
   Hilt bindings or Compose UI.
+- `:ui:document-contract` owns shared document presentation contracts used by
+  multiple document-facing feature modules: detail/PostScan UI state models,
+  `DocumentDetailController`, shared OCR/status/palette helpers and small
+  reusable document UI helpers. It may depend on document/folder domain models
+  and core UI/storage types needed for presentation, but it must not own
+  navigation orchestration, repositories, Room, WorkManager, Hilt bindings or
+  feature implementation screens.
 - Domain modules are JVM-only boundaries. `:domain:documents` owns document
   models, repository contracts, classification and pure intelligence logic;
   `:domain:folders` owns folder models/contracts and folder alias policy;
@@ -274,6 +281,14 @@ code.
   PDF signing implementations. Signature UI/ViewModels remain in `:app` until
   feature extraction; signature data code must not depend on `:app` or feature
   modules.
+- `:feature:scan` owns the current scan/import UI state, scan ViewModel, ML Kit
+  scanner launch wrapper and scan cleanup policy for the normal scan/import to
+  pending-review flow. It should depend on core/domain contracts, not data
+  implementations; scan quota and document settings should go through
+  `DocumentSettingsRepository`.
+- `:feature:postscan` owns the PostScanReview Compose route, screen and
+  components. It must not depend on `:feature:document`; shared behavior flows
+  through `DocumentDetailController` and app-level navigation callbacks.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.

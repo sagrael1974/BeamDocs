@@ -107,6 +107,8 @@ internal fun DetailContent(
         currentName = document.displayName,
         hasCategoryLabel = document.categoryLabel != null
     )
+    val learnedTitleProposal = document.learnedTitleProposal
+    val categoryLabel = document.categoryLabel
 
     Box(
         modifier = Modifier
@@ -140,15 +142,15 @@ internal fun DetailContent(
                     onRetryOcr = onRetryOcr
                 )
 
-                if (isPro && document.learnedTitleProposal != null) {
+                if (isPro && learnedTitleProposal != null) {
                     DetailInlineSmartSuggestion(
                         title = stringResource(R.string.learned_title_title),
                         detailText = listOf(
-                            stringResource(R.string.smart_suggested_name) + ": " + document.learnedTitleProposal,
+                            stringResource(R.string.smart_suggested_name) + ": " + learnedTitleProposal,
                             stringResource(R.string.learned_title_body)
                         ).joinToString(" · "),
                         palette = palette,
-                        onApply = { onApplySuggestedName(document.learnedTitleProposal) },
+                        onApply = { onApplySuggestedName(learnedTitleProposal) },
                         onEdit = null,
                         actionLabel = stringResource(R.string.learned_title_use_name)
                     )
@@ -172,9 +174,9 @@ internal fun DetailContent(
                         onEdit = { showSmartEditDialog = true },
                         actionLabel = stringResource(R.string.smart_apply)
                     )
-                } else if (!isPro && document.categoryLabel != null && suggestionGate.showFreeHint) {
+                } else if (!isPro && categoryLabel != null && suggestionGate.showFreeHint) {
                     DetailFreeSmartHint(
-                        categoryLabel = stringResource(document.categoryLabel),
+                        categoryLabel = stringResource(categoryLabel),
                         palette = palette
                     )
                 }

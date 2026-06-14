@@ -758,6 +758,17 @@ Engineering rules:
   `PaywallSource`, billing gates, local trackers and document settings were
   lifted to core modules so feature code does not depend on `:app` or data
   implementations.
+- Modularization Slice 10 created `:feature:scan`, `:feature:postscan` and the
+  neutral `:ui:document-contract` presentation contract module without changing
+  scan/import/save behavior. `:feature:scan` owns the current scan ViewModel,
+  scanner API wrapper and scan cleanup policy; `:feature:postscan` owns the
+  PostScanReview Compose route/screen/components. Shared document-detail UI
+  models, PostScan/Detail palette helpers and small document presentation
+  helpers live in `:ui:document-contract` so PostScan and Detail do not depend
+  directly on each other. `:app` remains the navigation/composition root and
+  passes the existing `DocumentDetailViewModel` through the
+  `DocumentDetailController` contract for PostScan save/discard/share/open/print
+  behavior.
 
 ## Verification Commands
 

@@ -58,31 +58,31 @@ class DocumentDetailViewModel @Inject constructor(
     private val errorTracker: ErrorTracker,
     private val documentStore: SecureDocumentStore,
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
-) : ViewModel() {
+) : ViewModel(), DocumentDetailController {
 
     private val _uiState = MutableStateFlow<DocumentDetailUiState>(DocumentDetailUiState.Loading)
-    val uiState: StateFlow<DocumentDetailUiState> = _uiState.asStateFlow()
+    override val uiState: StateFlow<DocumentDetailUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<DocumentDetailEvent>(Channel.BUFFERED)
-    val events = _events.receiveAsFlow()
+    override val events = _events.receiveAsFlow()
 
-    val isPro: StateFlow<Boolean> = purchaseManager.isProUnlockedFlow
+    override val isPro: StateFlow<Boolean> = purchaseManager.isProUnlockedFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    val folders = foldersRepository.getFolders()
+    override val folders = foldersRepository.getFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val scanPageQuota = settingsRepository.scanPageQuotaFlow
+    override val scanPageQuota = settingsRepository.scanPageQuotaFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota(0))
 
     private var flowId: String = ""
     private var observedDocumentId: Long? = null
     private var documentObserverJob: Job? = null
 
-    fun loadDocument(id: Long) {
+    override fun loadDocument(id: Long) {
         if (observedDocumentId == id && documentObserverJob?.isActive == true) return
 
         flowId = "doc_$id"
@@ -140,7 +140,7 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
-    fun onAction(action: DocumentDetailAction) {
+    override fun onAction(action: DocumentDetailAction) {
         when (action) {
             is DocumentDetailAction.BackClick ->
                 _events.trySend(DocumentDetailEvent.NavigateBack)
@@ -229,20 +229,20 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
-    fun onShareCompleted() = analytics.trackShareCompleted(flowId)
+    override fun onShareCompleted() = analytics.trackShareCompleted(flowId)
 
-    fun onShareFailed(errorType: String) {
+    override fun onShareFailed(errorType: String) {
         analytics.trackShareFailed(flowId, errorType)
         errorTracker.logNonFatal(Exception("Share failed: $errorType"), "share_failed")
         _events.trySend(DocumentDetailEvent.ShowError(R.string.error_share_no_app))
     }
 
-    fun onOpenFailed(errorType: String) {
+    override fun onOpenFailed(errorType: String) {
         errorTracker.logNonFatal(Exception("Open PDF failed: $errorType"), "open_pdf_failed")
         _events.trySend(DocumentDetailEvent.ShowError(R.string.error_open_no_app))
     }
 
-    fun onPrintFailed(errorType: String) {
+    override fun onPrintFailed(errorType: String) {
         errorTracker.logNonFatal(Exception("Print PDF failed: $errorType"), "print_pdf_failed")
         _events.trySend(DocumentDetailEvent.ShowError(R.string.error_print_failed))
     }

@@ -79,6 +79,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
+import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
@@ -442,6 +443,7 @@ fun NavGraph(
             arguments = listOf(navArgument("id") { type = NavType.LongType })
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
+            val postScanViewModel: DocumentDetailViewModel = hiltViewModel()
             PostScanReviewRoute(
                 documentId = id,
                 onNavigateBack = { navController.popBackStack() },
@@ -462,7 +464,8 @@ fun NavGraph(
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
-                }
+                },
+                controller = postScanViewModel
             )
         }
 
