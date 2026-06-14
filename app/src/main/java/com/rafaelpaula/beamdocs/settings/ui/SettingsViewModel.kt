@@ -113,9 +113,22 @@ class SettingsViewModel @Inject constructor(
             initialValue = true
         )
 
+    val appLockEnabled: StateFlow<Boolean> = repository.appLockEnabledFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
     fun setAnalyticsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setAnalyticsEnabled(enabled)
+        }
+    }
+
+    fun setAppLockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setAppLockEnabled(enabled)
         }
     }
 

@@ -71,6 +71,8 @@ import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionS
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
+import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
+import com.rafaelpaula.beamdocs.core.security.isDeviceCredentialAvailable
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -191,9 +193,47 @@ fun SignatureSettingsRoute(
 }
 @Composable
 fun SettingsPrivacyRoute(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onAppLockConfirmed: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel()
 ) {
-    SettingsPrivacyScreen(onNavigateBack = onNavigateBack)
+    val appLockEnabled by viewModel.appLockEnabled.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val appLockEnableLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            viewModel.setAppLockEnabled(true)
+            onAppLockConfirmed()
+        }
+    }
+    SettingsPrivacyScreen(
+        appLockEnabled = appLockEnabled,
+        snackbarHostState = snackbarHostState,
+        onAppLockChanged = { enabled ->
+            if (!enabled) {
+                viewModel.setAppLockEnabled(false)
+                return@SettingsPrivacyScreen
+            }
+            if (!context.isDeviceCredentialAvailable()) {
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar(context.getString(R.string.app_lock_device_lock_required))
+                }
+                return@SettingsPrivacyScreen
+            }
+            val intent = context.createAppLockCredentialIntent()
+            if (intent == null) {
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar(context.getString(R.string.app_lock_device_lock_required))
+                }
+            } else {
+                appLockEnableLauncher.launch(intent)
+            }
+        },
+        onNavigateBack = onNavigateBack
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1968,9 +2008,13 @@ private fun SettingsTrustFooterLargeText() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsPrivacyScreen(
+    appLockEnabled: Boolean,
+    snackbarHostState: SnackbarHostState,
+    onAppLockChanged: (Boolean) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.privacy)) },
@@ -2007,6 +2051,12 @@ private fun SettingsPrivacyScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+            item {
+                AppLockPrivacyRow(
+                    enabled = appLockEnabled,
+                    onCheckedChange = onAppLockChanged
+                )
             }
             item {
                 PrivacySection(
@@ -2056,6 +2106,52 @@ private fun PrivacySection(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppLockPrivacyRow(
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BeamRadius.lg),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(BeamUi.space16),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Security,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                Text(
+                    text = stringResource(R.string.app_lock_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.app_lock_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onCheckedChange
             )
         }
     }

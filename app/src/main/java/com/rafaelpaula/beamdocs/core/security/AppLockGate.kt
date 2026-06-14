@@ -1,0 +1,84 @@
+package com.rafaelpaula.beamdocs.core.security
+
+import android.app.KeyguardManager
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+
+@Composable
+fun AppLockGate(
+    isLocked: Boolean,
+    authenticationPromptPending: Boolean,
+    onUnlockClick: () -> Unit
+) {
+    if (!isLocked) return
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(BeamUi.space24),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = stringResource(R.string.app_lock_locked_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.app_lock_locked_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Button(
+                enabled = !authenticationPromptPending,
+                onClick = onUnlockClick
+            ) {
+                Text(stringResource(R.string.app_lock_unlock_action))
+            }
+        }
+    }
+}
+
+fun Context.isDeviceCredentialAvailable(): Boolean =
+    keyguardManager()?.isDeviceSecure == true
+
+fun Context.createAppLockCredentialIntent(): Intent? =
+    keyguardManager()?.createConfirmDeviceCredentialIntent(
+        getString(R.string.app_lock_prompt_title),
+        getString(R.string.app_lock_prompt_body)
+    )
+
+private fun Context.keyguardManager(): KeyguardManager? =
+    getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager

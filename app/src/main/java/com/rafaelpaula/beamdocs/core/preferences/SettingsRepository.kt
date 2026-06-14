@@ -87,6 +87,7 @@ class SettingsRepository @Inject constructor(
     private val BACKUP_INITIAL_FULL_COMPLETED_KEY = booleanPreferencesKey("backup_initial_full_completed")
     private val FOLDER_VIEW_MODE_KEY = stringPreferencesKey("folder_view_mode")
     private val FOLDER_VIEW_MODE_USER_CHANGED_KEY = booleanPreferencesKey("folder_view_mode_user_changed")
+    private val APP_LOCK_ENABLED_KEY = booleanPreferencesKey("app_lock_enabled")
 
     val languageFlow: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[LANGUAGE_KEY] ?: "system"
@@ -173,6 +174,16 @@ class SettingsRepository @Inject constructor(
         context.dataStore.edit { preferences ->
             preferences[FOLDER_VIEW_MODE_KEY] = mode.name
             preferences[FOLDER_VIEW_MODE_USER_CHANGED_KEY] = true
+        }
+    }
+
+    val appLockEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[APP_LOCK_ENABLED_KEY] ?: false
+    }
+
+    suspend fun setAppLockEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[APP_LOCK_ENABLED_KEY] = enabled
         }
     }
 

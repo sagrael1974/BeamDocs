@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -44,6 +45,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavType
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -66,7 +68,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -79,7 +84,10 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
+import com.rafaelpaula.beamdocs.core.security.AppLockGate
+import com.rafaelpaula.beamdocs.core.security.AppLockViewModel
 import com.rafaelpaula.beamdocs.core.security.SecureWindowForRoute
+import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsRoute
@@ -94,13 +102,17 @@ import com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute
 
 @Composable
 fun NavGraph(
-    scanViewModel: ScanViewModel = hiltViewModel()
+    scanViewModel: ScanViewModel = hiltViewModel(),
+    appLockViewModel: AppLockViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
+    val appLockEnabled by appLockViewModel.appLockEnabled.collectAsStateWithLifecycle()
+    val appLockState by appLockViewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     SecureWindowForRoute(currentRoute)
@@ -116,6 +128,16 @@ fun NavGraph(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let { scanViewModel.importPdf(it) }
+    }
+    val appUnlockLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        appLockViewModel.onAuthenticationPromptFinished()
+        if (result.resultCode == Activity.RESULT_OK) {
+            appLockViewModel.onUnlockSucceeded()
+        } else {
+            appLockViewModel.refreshLockState()
+        }
     }
 
     val startScan = {
@@ -165,6 +187,24 @@ fun NavGraph(
         }
     }
 
+    LaunchedEffect(appLockEnabled) {
+        appLockViewModel.refreshLockState()
+    }
+
+    DisposableEffect(lifecycleOwner, appLockEnabled) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> appLockViewModel.onAppForegrounded()
+                Lifecycle.Event.ON_STOP -> appLockViewModel.onAppBackgrounded()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     BackHandler(enabled = currentRoute in topLevelRoutes && currentRoute != Routes.DOCUMENTS) {
         navController.navigate(Routes.DOCUMENTS) {
             popUpTo(Routes.DOCUMENTS) { inclusive = false }
@@ -200,11 +240,12 @@ fun NavGraph(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background
     ) { shellPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Routes.DOCUMENTS,
-            modifier = Modifier.padding(if (showShell) shellPadding else PaddingValues())
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            NavHost(
+                navController = navController,
+                startDestination = Routes.DOCUMENTS,
+                modifier = Modifier.padding(if (showShell) shellPadding else PaddingValues())
+            ) {
         composable(Routes.DOCUMENTS) {
             val documentsViewModel: DocumentsViewModel = hiltViewModel()
             DocumentsRoute(
@@ -451,7 +492,8 @@ fun NavGraph(
 
         composable(Routes.SETTINGS_PRIVACY) {
             SettingsPrivacyRoute(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() }
             )
         }
 
@@ -464,9 +506,19 @@ fun NavGraph(
                 source = source,
                 onNavigateBack = { navController.popBackStack() }
             )
+            }
         }
+            AppLockGate(
+                isLocked = appLockState.isLocked,
+                authenticationPromptPending = appLockState.authenticationPromptPending,
+                onUnlockClick = {
+                    val intent = context.createAppLockCredentialIntent() ?: return@AppLockGate
+                    appLockViewModel.onAuthenticationPromptShown()
+                    appUnlockLauncher.launch(intent)
+                }
+            )
     }
-    }
+}
 }
 
 @Composable
