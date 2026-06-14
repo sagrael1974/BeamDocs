@@ -366,7 +366,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _autoRestoreState.value = _autoRestoreState.value.copy(isRunning = true)
             val result = runCatching { runAutoRestoreUseCase(selected) }
-                .getOrElse { AutoRestoreResult(0, selected.entries.size, 0, AutoRestoreErrorType.IO_FAILURE) }
+                .getOrElse { AutoRestoreResult(0, selected.entryCount, 0, AutoRestoreErrorType.IO_FAILURE) }
             _autoRestoreState.value = _autoRestoreState.value.copy(isRunning = false, lastResult = result)
             _events.send(
                 SettingsEvent.ShowMessage(
@@ -405,11 +405,12 @@ class SettingsViewModel @Inject constructor(
                 null
             }
             _encryptedBackupState.value = _encryptedBackupState.value.copy(isCreating = false)
+            val error = result?.error
             _events.send(
                 SettingsEvent.ShowMessage(
                     when {
                         result == null -> R.string.encrypted_backup_failed
-                        result.error != null -> result.error.toMessageRes()
+                        error != null -> error.toMessageRes()
                         result.hasIssues -> R.string.encrypted_backup_finished_with_issues
                         else -> R.string.encrypted_backup_finished
                     }
@@ -437,11 +438,12 @@ class SettingsViewModel @Inject constructor(
                 null
             }
             _encryptedBackupState.value = _encryptedBackupState.value.copy(isRestoring = false)
+            val error = result?.error
             _events.send(
                 SettingsEvent.ShowMessage(
                     when {
                         result == null -> R.string.encrypted_restore_failed
-                        result.error != null -> result.error.toMessageRes()
+                        error != null -> error.toMessageRes()
                         result.hasIssues -> R.string.encrypted_restore_finished_with_issues
                         else -> R.string.encrypted_restore_finished
                     }

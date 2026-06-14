@@ -186,14 +186,13 @@ class SettingsViewModelBackupFlowTest {
         whenever(previewAutoRestoreUseCase.invoke(any<OperationalUri>())).thenReturn(
             listOf(
                 AutoRestorePreview(
-                    selectedRef = AutoRestoreSelectedRef(
+                    selectedRef = AutoRestoreSelectedRef.emptyForPreview(
                         sourceLabel = "2026-06",
                         sourceType = RestoreBackupSourceType.AUTO,
                         manifestIdentity = "auto_manifest_2026-06.json",
                         manifestUri = mock(),
                         sourceFolderUri = mock(),
-                        backupUpdatedAt = 1000L,
-                        entries = emptyList()
+                        backupUpdatedAt = 1000L
                     ),
                     restorableCount = 1,
                     missingCount = 0,

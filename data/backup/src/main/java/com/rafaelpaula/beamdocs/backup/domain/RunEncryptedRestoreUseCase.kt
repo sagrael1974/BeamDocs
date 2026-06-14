@@ -21,7 +21,7 @@ class RunEncryptedRestoreUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val commitBdbakRestore: CommitBdbakRestoreUseCase
 ) {
-    internal suspend operator fun invoke(
+    suspend operator fun invoke(
         source: OperationalUri,
         password: WipeablePassword
     ): EncryptedRestoreResult = withContext(Dispatchers.IO) {
@@ -139,7 +139,7 @@ internal sealed interface ArchiveReadResult {
     data object TooLarge : ArchiveReadResult
 }
 
-internal data class EncryptedRestoreResult(
+data class EncryptedRestoreResult(
     val restored: Int,
     val failed: Int,
     val error: EncryptedRestoreError?
@@ -147,7 +147,7 @@ internal data class EncryptedRestoreResult(
     val hasIssues: Boolean = failed > 0 || error != null
 }
 
-internal enum class EncryptedRestoreError {
+enum class EncryptedRestoreError {
     READ_FAILED,
     ARCHIVE_TOO_LARGE,
     INVALID_ARCHIVE,

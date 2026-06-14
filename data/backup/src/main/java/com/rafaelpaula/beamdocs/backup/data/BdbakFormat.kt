@@ -469,7 +469,7 @@ internal const val BDBAK_FORMAT_VERSION = 2
 internal const val BDBAK_MIN_SUPPORTED_FORMAT_VERSION = 1
 internal const val BDBAK_MANIFEST_SCHEMA_VERSION = 1
 
-internal class WipeablePassword private constructor(
+class WipeablePassword private constructor(
     private val chars: CharArray
 ) : AutoCloseable {
     private var closed: Boolean = false

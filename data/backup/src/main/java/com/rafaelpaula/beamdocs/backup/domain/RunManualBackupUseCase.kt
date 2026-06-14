@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.domain
 
-import com.rafaelpaula.beamdocs.BuildConfig
+import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.backup.data.BackupNamePolicy
 import com.rafaelpaula.beamdocs.backup.data.BackupResult
 import com.rafaelpaula.beamdocs.backup.data.BackupSnapshot

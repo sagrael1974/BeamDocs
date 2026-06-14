@@ -732,6 +732,14 @@ Engineering rules:
   repository implementations for documents, folders, reminders and correction
   memory. `:app` remains the composition root for `Room.databaseBuilder`, Hilt
   bindings, WorkManager workers/schedulers and app-local export/OCR adapters.
+- Modularization Slice 07 moved additional data/platform adapters without
+  behavior changes: `:data:backup` owns backup/restore format, SAF backup
+  readers/writers, auto-backup worker/scheduler and Android-bound backup use
+  cases; `:data:ocr` owns the ML Kit OCR adapter plus OCR WorkManager
+  processor/scheduler/observer; `:data:settings` owns the DataStore-backed
+  settings repository; `:data:signatures` owns saved-signature image handling
+  and PDF signing implementations. `:app` still owns app shell, root
+  navigation, UI/ViewModels and Hilt binding aggregation.
 
 ## Verification Commands
 

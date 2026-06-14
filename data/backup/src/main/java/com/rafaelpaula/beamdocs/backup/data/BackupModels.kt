@@ -60,7 +60,29 @@ class AutoRestoreSelectedRef internal constructor(
     val sourceFolderUri: Uri,
     val backupUpdatedAt: Long,
     internal val entries: List<AutoRestoreValidEntry>
-)
+) {
+    val entryCount: Int = entries.size
+
+    companion object {
+        fun emptyForPreview(
+            sourceLabel: String,
+            sourceType: RestoreBackupSourceType,
+            manifestIdentity: String,
+            manifestUri: Uri,
+            sourceFolderUri: Uri,
+            backupUpdatedAt: Long
+        ): AutoRestoreSelectedRef =
+            AutoRestoreSelectedRef(
+                sourceLabel = sourceLabel,
+                sourceType = sourceType,
+                manifestIdentity = manifestIdentity,
+                manifestUri = manifestUri,
+                sourceFolderUri = sourceFolderUri,
+                backupUpdatedAt = backupUpdatedAt,
+                entries = emptyList()
+            )
+    }
+}
 
 enum class RestoreBackupSourceType {
     AUTO,

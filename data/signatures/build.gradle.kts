@@ -1,0 +1,21 @@
+plugins {
+    id("beamdocs.android.library")
+    id("beamdocs.android.hilt")
+}
+
+android {
+    namespace = "com.rafaelpaula.beamdocs.data.signatures"
+}
+
+dependencies {
+    implementation(project(":core:privacy"))
+    implementation(project(":core:storage"))
+    implementation(project(":domain:documents"))
+    implementation(project(":domain:signatures"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.coroutines.android)
+    implementation(libs.mlkit.text.recognition)
+
+    testImplementation(libs.junit)
+}

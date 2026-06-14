@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.backup.domain
 
 import android.content.Context
 import android.provider.DocumentsContract
-import com.rafaelpaula.beamdocs.BuildConfig
+import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.backup.data.BdbakEncryptedBackupCreator
 import com.rafaelpaula.beamdocs.backup.data.BdbakFormatError
 import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
@@ -23,7 +23,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val documentStore: SecureDocumentStore
 ) {
-    internal suspend operator fun invoke(
+    suspend operator fun invoke(
         destination: OperationalUri,
         password: WipeablePassword
     ): EncryptedBackupResult = withContext(Dispatchers.IO) {
@@ -97,7 +97,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
     }
 }
 
-internal data class EncryptedBackupResult(
+data class EncryptedBackupResult(
     val exported: Int,
     val skipped: Int,
     val error: EncryptedBackupError?
@@ -105,7 +105,7 @@ internal data class EncryptedBackupResult(
     val hasIssues: Boolean = skipped > 0 || error != null
 }
 
-internal enum class EncryptedBackupError {
+enum class EncryptedBackupError {
     EMPTY_LIBRARY,
     CREATE_FAILED,
     WRITE_FAILED

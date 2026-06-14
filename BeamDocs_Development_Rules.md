@@ -252,6 +252,23 @@ code.
   not depend on `:app` or any feature module. `:app` remains responsible for
   Hilt binding aggregation, `Room.databaseBuilder`, WorkManager worker wiring,
   export adapters and OCR platform adapters until their later slices.
+- `:data:backup` owns backup and restore data/platform implementations:
+  `.bdbak` archive format helpers, SAF backup readers/writers, backup/restore
+  staging, auto-backup WorkManager adapter and Android-bound backup use cases.
+  It may depend on data/domain/core modules needed for committed documents, but
+  must not depend on `:app` or feature/UI modules.
+- `:data:ocr` owns Android OCR adapters and OCR work orchestration: ML Kit text
+  extraction, OCR render/preprocess helpers, OCR WorkManager worker/scheduler,
+  processor and privacy-safe OCR flow observer. It may depend on
+  `:data:documents` for OCR artifact status constants and repositories through
+  domain contracts, but must not depend on `:app` or feature/UI modules.
+- `:data:settings` owns DataStore-backed app settings persistence. Settings UI
+  and ViewModels remain in `:app` until feature extraction; data settings must
+  not import app shell or feature/UI implementation packages.
+- `:data:signatures` owns saved-signature image storage/import processing and
+  PDF signing implementations. Signature UI/ViewModels remain in `:app` until
+  feature extraction; signature data code must not depend on `:app` or feature
+  modules.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.
