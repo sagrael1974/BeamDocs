@@ -15,9 +15,9 @@ import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
+import com.rafaelpaula.beamdocs.core.ui.theme.ThemeMode
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

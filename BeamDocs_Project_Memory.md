@@ -716,6 +716,16 @@ Engineering rules:
   constants, `ThemeMode` and proven shared Beam components. Feature screens,
   ViewModels, Settings DataStore and app navigation remain in `:app`; app code
   imports shared UI from `:core:ui` instead of keeping app-local core UI files.
+- Modularization Slice 05 moved JVM-safe domain ownership without behavior
+  changes: `:domain:documents` owns document models, repository contracts,
+  classification and Smart/OCR intelligence logic; `:domain:folders` owns
+  folder models/contracts and category-folder aliases; `:domain:ocr` owns OCR
+  status/scheduler/artifact contracts plus pure canonical OCR value contracts;
+  `:domain:backup` owns the pure auto-backup scheduler contract/catch-up use
+  case; `:domain:signatures` owns signature domain models. Android/storage/
+  privacy-bound use cases such as export, storage migration and the
+  privacy-logging `DocumentAnalyzer` remain in `:app` until the later data/OCR
+  boundary slices.
 
 ## Verification Commands
 

@@ -1,0 +1,13 @@
+Sonnenstrom GmbH
+Rechnung Nr. RE-2026-118
+Rechnungsdatum: 07.04.2026
+
+Kunde: REDACTED
+
+Leistung Zeitraum Datum Menge Preis Summe
+Netzservice Partner AG 01.03.2026 31.03.2026 1 12,40 12,40
+Stromlieferung 01.03.2026 31.03.2026 230 0,28 64,40
+Messstellenbetrieb 15.03.2026 1 8,20 8,20
+
+Gesamtbetrag: 85,00 EUR
+IBAN REDACTED

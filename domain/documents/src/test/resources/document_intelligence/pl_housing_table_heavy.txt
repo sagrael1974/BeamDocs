@@ -1,0 +1,14 @@
+Administracja Domow Miejskich
+Wymiar oplat mieszkaniowych
+Data wystawienia: 03.02.2026
+
+Lokal: REDACTED
+
+Skladnik Okres Ilosc Stawka Kwota
+Zimna woda i scieki 01.02.2026 29.02.2026 4,00 12,50 50,00
+Ciepla woda 01.02.2026 29.02.2026 2,00 22,00 44,00
+Fundusz remontowy 55,00
+Wywoz odpadow 38,00
+
+Razem do zaplaty: 187,00 PLN
+Numer konta: REDACTED

@@ -65,6 +65,11 @@ dependencies {
     implementation(project(":core:security"))
     implementation(project(":core:storage"))
     implementation(project(":core:ui"))
+    implementation(project(":domain:backup"))
+    implementation(project(":domain:documents"))
+    implementation(project(":domain:folders"))
+    implementation(project(":domain:ocr"))
+    implementation(project(":domain:signatures"))
 
     // AndroidX Core
     implementation(libs.androidx.core.ktx)

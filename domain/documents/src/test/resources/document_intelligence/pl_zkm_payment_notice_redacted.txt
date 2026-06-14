@@ -1,0 +1,13 @@
+Zarzad Komunikacji Miejskiej w Elblagu Sp. z o.o.
+ul. Browarna 90, 82-300 Elblag
+Wplata na wezwanie nr [REDACTED_NOTICE]
+data: 2016-08-12
+Pasazer: [REDACTED_PERSON]
+Adres [REDACTED_ADDRESS]
+Dowod wplaty dnia 2016-08-16 r.
+Oplata dodatkowa
+Oplata za przejazd
+Razem [REDACTED_AMOUNT]
+Kopia Nr KP/[REDACTED]
+NIP [REDACTED_NIP]
+REGON [REDACTED_REGON]

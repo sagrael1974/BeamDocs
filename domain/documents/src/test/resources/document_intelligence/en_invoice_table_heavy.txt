@@ -1,0 +1,13 @@
+Northwind Utilities Ltd
+Invoice number INV-2026-044
+Invoice date: 18.05.2026
+
+Bill to: REDACTED CUSTOMER
+
+Description Qty Unit Net VAT Gross
+Meter Service Partner Ltd 12 4.50 54.00 10.80 64.80
+Energy supply 245 0.31 75.95 15.19 91.14
+Distribution fee 1 22.40 22.40 4.48 26.88
+
+Total due: 182.82 EUR
+Payment reference: REDACTED

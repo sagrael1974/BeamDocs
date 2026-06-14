@@ -1,0 +1,6 @@
+Acme GmbH
+Rechnung
+Rechnungsnummer: RE-2026-0042
+Rechnungsdatum: 12.05.2026
+Kunde: Max Mustermann
+Gesamtbetrag: 245,20 EUR

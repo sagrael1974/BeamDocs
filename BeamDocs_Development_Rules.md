@@ -236,6 +236,15 @@ code.
   radius/motion tokens, `ThemeMode` and proven reusable Beam components. Do not
   move feature screens, ViewModels, navigation orchestration, DataStore
   repositories, billing logic or Android activity setup into this module.
+- Domain modules are JVM-only boundaries. `:domain:documents` owns document
+  models, repository contracts, classification and pure intelligence logic;
+  `:domain:folders` owns folder models/contracts and folder alias policy;
+  `:domain:ocr` owns OCR status/scheduler/artifact contracts and pure canonical
+  OCR value contracts; `:domain:backup` owns pure backup scheduling contracts;
+  `:domain:signatures` owns signature domain models. Domain modules must not
+  import Android framework, Room, Compose or Dagger APIs. Keep Android,
+  storage, privacy-logging and data-adapter implementations in `:app` or later
+  `:data:*` modules until their dedicated slices.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.
