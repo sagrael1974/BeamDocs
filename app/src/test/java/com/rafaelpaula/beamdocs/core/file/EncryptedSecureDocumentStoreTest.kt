@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -8,7 +9,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
+import java.io.File
 import java.nio.file.Files
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
@@ -73,6 +76,71 @@ class EncryptedSecureDocumentStoreTest {
 
         assertFalse(first.exists())
         assertTrue(second.exists())
+    }
+
+    @Test
+    fun `generated thumbnail is encrypted and materialized only through readable cache`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val pdfFileManager = mock<PdfFileManager>()
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val plainThumbnailBytes = byteArrayOf(1, 3, 5, 7)
+        var generatedPlainThumbnail: File? = null
+        whenever(pdfFileManager.generateThumbnail(any())).thenAnswer {
+            root.resolve("plain-thumb.jpg").also { file ->
+                file.writeBytes(plainThumbnailBytes)
+                generatedPlainThumbnail = file
+            }.absolutePath
+        }
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = pdfFileManager,
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+
+        val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
+        val readablePath = store.readableThumbnailPath(thumbnailPath)
+
+        assertTrue(store.isSecurePath(thumbnailPath))
+        assertFalse(generatedPlainThumbnail?.exists() == true)
+        assertNotEquals(plainThumbnailBytes.toList(), File(thumbnailPath).readBytes().toList())
+        assertArrayEquals(plainThumbnailBytes, File(readablePath).readBytes())
+    }
+
+    @Test
+    fun `text artifacts are encrypted readable and deletable by ref`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+
+        val ref = requireNotNull(
+            store.saveTextArtifact(
+                documentId = 42L,
+                kind = SecureTextArtifactKind.OCR_LAYOUT,
+                text = """{"layoutVersion":1,"text":"recognized"}"""
+            )
+        )
+
+        assertTrue(store.isSecurePath(ref))
+        assertFalse(File(ref).readText(Charsets.ISO_8859_1).contains("recognized"))
+        assertEquals("""{"layoutVersion":1,"text":"recognized"}""", store.readTextArtifact(ref))
+
+        store.deleteTextArtifact(ref)
+
+        assertFalse(File(ref).exists())
     }
 
     private object StaticKeyProvider : DocumentEncryptionKeyProvider {

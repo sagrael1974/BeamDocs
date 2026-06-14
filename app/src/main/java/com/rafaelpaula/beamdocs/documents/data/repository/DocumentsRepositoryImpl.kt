@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
@@ -29,18 +30,19 @@ class DocumentsRepositoryImpl @Inject constructor(
 ) : DocumentsRepository {
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
-        dao.getAll().map { list -> list.map { it.toDomain() } }
+        dao.getAll().map { list -> list.map { it.toDomainForDisplay() } }
 
     override suspend fun getDocument(id: Long): DocumentItem? =
-        dao.getById(id)?.toDomain()
+        dao.getById(id)?.toDomainForDisplay()
 
     override fun getDocumentFlow(id: Long): Flow<DocumentItem?> =
-        dao.observeById(id).map { entity -> entity?.toDomain() }
+        dao.observeById(id).map { entity -> entity?.toDomainForDisplay() }
 
     override suspend fun getReadyOcrLayoutJson(id: Long): String? =
         artifactDao.getByDocumentId(id)
             ?.takeIf { it.status == DocumentOcrArtifactStatus.READY }
             ?.layoutJson
+            ?.let(documentStore::readTextArtifact)
             ?.takeIf { it.isNotBlank() }
 
     override suspend fun repairThumbnails(): Int {
@@ -137,6 +139,7 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override suspend fun deleteDocument(id: Long) {
         val entity = dao.getById(id) ?: return
+        deleteStoredOcrArtifacts(id)
         documentStore.deleteArtifact(entity.fileUri)
         entity.thumbnailUri?.let { documentStore.deleteArtifact(it) }
         dao.deleteById(id)
@@ -145,6 +148,7 @@ class DocumentsRepositoryImpl @Inject constructor(
     override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> {
         val pendingDrafts = dao.getPendingOlderThan(cutoffMillis)
         pendingDrafts.forEach { entity ->
+            deleteStoredOcrArtifacts(entity.id)
             documentStore.deleteArtifact(entity.fileUri)
             entity.thumbnailUri?.let { documentStore.deleteArtifact(it) }
             dao.deleteById(entity.id)
@@ -208,7 +212,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         } else {
             dao.getByFolderId(folderId)
         }
-        return flow.map { list -> list.map { it.toDomain() } }
+        return flow.map { list -> list.map { it.toDomainForDisplay() } }
     }
 
     override suspend fun getDocumentCountByFolder(folderId: Long): Int =
@@ -253,24 +257,39 @@ class DocumentsRepositoryImpl @Inject constructor(
         derivedCache: OcrDerivedCacheWrite?
     ) {
         val now = System.currentTimeMillis()
-        dao.updateOcrSuccessWithArtifact(
-            id = id,
-            text = text,
-            category = category,
-            suggestedName = suggestedName,
-            analysisType = analysisType,
-            analysisIssuer = analysisIssuer,
-            analysisDate = analysisDate,
-            analysisConfidence = analysisConfidence,
-            artifact = artifact.toEntity(
-                documentId = id,
-                now = now
-            ),
-            derivedCache = derivedCache?.toEntity(
-                documentId = id,
-                now = now
+        val previousArtifact = artifactDao.getByDocumentId(id)
+        val previousDerivedCache = dao.getOcrDerivedCacheByDocumentId(id)
+        val newArtifactRefs = mutableListOf<String>()
+        fun secureText(kind: SecureTextArtifactKind, text: String): String =
+            documentStore.saveTextArtifact(id, kind, text)?.also { newArtifactRefs += it }
+                ?: error("Failed to secure OCR text artifact")
+
+        var artifactEntity: DocumentOcrArtifactEntity? = null
+        var derivedCacheEntity: DocumentOcrDerivedCacheEntity? = null
+        runCatching {
+            artifactEntity = artifact.toEntity(documentId = id, now = now, secureText = ::secureText)
+            derivedCacheEntity = derivedCache?.toEntity(documentId = id, now = now, secureText = ::secureText)
+            dao.updateOcrSuccessWithArtifact(
+                id = id,
+                text = text,
+                category = category,
+                suggestedName = suggestedName,
+                analysisType = analysisType,
+                analysisIssuer = analysisIssuer,
+                analysisDate = analysisDate,
+                analysisConfidence = analysisConfidence,
+                artifact = requireNotNull(artifactEntity),
+                derivedCache = derivedCacheEntity
             )
-        )
+        }.onSuccess {
+            deleteStoredOcrArtifactRefs(previousArtifact)
+            deleteStoredOcrDerivedCacheRefs(previousDerivedCache)
+        }.onFailure {
+            deleteStoredOcrArtifactRefs(artifactEntity)
+            deleteStoredOcrDerivedCacheRefs(derivedCacheEntity)
+            newArtifactRefs.forEach(documentStore::deleteTextArtifact)
+            throw it
+        }
     }
 
     override suspend fun updateDocumentAnalysis(
@@ -293,7 +312,11 @@ class DocumentsRepositoryImpl @Inject constructor(
         )
     }
 
-    private fun OcrArtifactWrite.toEntity(documentId: Long, now: Long): DocumentOcrArtifactEntity =
+    private fun OcrArtifactWrite.toEntity(
+        documentId: Long,
+        now: Long,
+        secureText: (SecureTextArtifactKind, String) -> String
+    ): DocumentOcrArtifactEntity =
         DocumentOcrArtifactEntity(
             documentId = documentId,
             status = status,
@@ -309,23 +332,33 @@ class DocumentsRepositoryImpl @Inject constructor(
             derivedTextVersion = derivedTextVersion,
             layoutHash = layoutHash,
             extractedTextHash = extractedTextHash,
-            qualitySummaryJson = qualitySummaryJson,
-            layoutJson = layoutJson,
-            extractedTextSnapshot = extractedTextSnapshot,
+            qualitySummaryJson = qualitySummaryJson?.takeIf { it.isNotBlank() }
+                ?.let { secureText(SecureTextArtifactKind.OCR_QUALITY_SUMMARY, it) },
+            layoutJson = layoutJson?.takeIf { it.isNotBlank() }
+                ?.let { secureText(SecureTextArtifactKind.OCR_LAYOUT, it) },
+            extractedTextSnapshot = extractedTextSnapshot?.takeIf { it.isNotBlank() }
+                ?.let { secureText(SecureTextArtifactKind.OCR_TEXT_SNAPSHOT, it) },
             createdAt = now,
             updatedAt = now
         )
 
-    private fun OcrDerivedCacheWrite.toEntity(documentId: Long, now: Long): DocumentOcrDerivedCacheEntity =
+    private fun OcrDerivedCacheWrite.toEntity(
+        documentId: Long,
+        now: Long,
+        secureText: (SecureTextArtifactKind, String) -> String
+    ): DocumentOcrDerivedCacheEntity =
         DocumentOcrDerivedCacheEntity(
             documentId = documentId,
             sourceLayoutHash = sourceLayoutHash,
             entityExtractorVersion = entityExtractorVersion,
             segmenterVersion = segmenterVersion,
             intelligenceVersion = intelligenceVersion,
-            entitiesJson = entitiesJson,
-            segmentsJson = segmentsJson,
-            smartSummaryJson = smartSummaryJson,
+            entitiesJson = entitiesJson?.takeIf { it.isNotBlank() }
+                ?.let { secureText(SecureTextArtifactKind.OCR_DERIVED_ENTITIES, it) },
+            segmentsJson = segmentsJson?.takeIf { it.isNotBlank() }
+                ?.let { secureText(SecureTextArtifactKind.OCR_DERIVED_SEGMENTS, it) },
+            smartSummaryJson = smartSummaryJson?.takeIf { it.isNotBlank() }
+                ?.let { secureText(SecureTextArtifactKind.OCR_DERIVED_SMART_SUMMARY, it) },
             createdAt = now,
             updatedAt = now
         )
@@ -365,5 +398,27 @@ class DocumentsRepositoryImpl @Inject constructor(
             }
         }
         return repairCount
+    }
+
+    private fun DocumentEntity.toDomainForDisplay(): DocumentItem =
+        toDomain().copy(
+            thumbnailUri = thumbnailUri?.let(documentStore::readableThumbnailPath)
+        )
+
+    private suspend fun deleteStoredOcrArtifacts(documentId: Long) {
+        deleteStoredOcrArtifactRefs(artifactDao.getByDocumentId(documentId))
+        deleteStoredOcrDerivedCacheRefs(dao.getOcrDerivedCacheByDocumentId(documentId))
+    }
+
+    private fun deleteStoredOcrArtifactRefs(entity: DocumentOcrArtifactEntity?) {
+        documentStore.deleteTextArtifact(entity?.qualitySummaryJson)
+        documentStore.deleteTextArtifact(entity?.layoutJson)
+        documentStore.deleteTextArtifact(entity?.extractedTextSnapshot)
+    }
+
+    private fun deleteStoredOcrDerivedCacheRefs(entity: DocumentOcrDerivedCacheEntity?) {
+        documentStore.deleteTextArtifact(entity?.entitiesJson)
+        documentStore.deleteTextArtifact(entity?.segmentsJson)
+        documentStore.deleteTextArtifact(entity?.smartSummaryJson)
     }
 }

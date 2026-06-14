@@ -1,6 +1,6 @@
 # BeamDocs Development Rules
 
-Last updated: 2026-06-13
+Last updated: 2026-06-14
 
 This file contains daily engineering rules for implementing BeamDocs. It is a
 practical companion to `AGENTS.md`, `BeamDocs_Project_Memory.md`,
@@ -90,6 +90,10 @@ code.
 - Do not add new raw public paths, raw SAF URIs, passwords or backup internals
   to Room.
 - Do not store document binaries or thumbnails as Room BLOBs by default.
+- New PDF, thumbnail and OCR artifact writes must go through
+  `SecureDocumentStore`. Room should keep the returned refs; do not persist
+  canonical OCR layout JSON, OCR text snapshots, OCR quality summaries or
+  derived Smart JSON inline for new writes.
 - Avoid logic based on localized strings. Use stable keys, enums or IDs.
 - Treat OCR text and FTS content as sensitive document content.
 

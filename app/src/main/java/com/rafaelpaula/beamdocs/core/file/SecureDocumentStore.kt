@@ -30,6 +30,14 @@ interface SecureDocumentStore {
 
     fun generateThumbnail(pdfPath: String): String?
 
+    fun readableThumbnailPath(thumbnailPath: String): String = thumbnailPath
+
+    fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? = text
+
+    fun readTextArtifact(ref: String?): String? = ref
+
+    fun deleteTextArtifact(ref: String?) = Unit
+
     fun renamePdf(currentPath: String, newName: String): String?
 
     fun createDocumentFile(fileName: String): File
@@ -48,4 +56,13 @@ enum class ReadablePdfPurpose {
     PRINT,
     VALIDATION,
     THUMBNAIL
+}
+
+enum class SecureTextArtifactKind {
+    OCR_LAYOUT,
+    OCR_TEXT_SNAPSHOT,
+    OCR_QUALITY_SUMMARY,
+    OCR_DERIVED_ENTITIES,
+    OCR_DERIVED_SEGMENTS,
+    OCR_DERIVED_SMART_SUMMARY
 }

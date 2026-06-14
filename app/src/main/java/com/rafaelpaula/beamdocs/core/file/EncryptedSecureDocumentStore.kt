@@ -21,8 +21,12 @@ class EncryptedSecureDocumentStore @Inject constructor(
     private val readableCacheDir: File
         get() = File(context.cacheDir, READABLE_CACHE_DIR).also { it.mkdirs() }
 
+    private val readableThumbnailCacheDir: File
+        get() = File(context.cacheDir, READABLE_THUMBNAIL_CACHE_DIR).also { it.mkdirs() }
+
     init {
         cleanupReadableCache(expiredOnly = true)
+        cleanupReadableThumbnailCache(expiredOnly = true)
     }
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? =
@@ -160,8 +164,64 @@ class EncryptedSecureDocumentStore @Inject constructor(
 
     override fun generateThumbnail(pdfPath: String): String? =
         withReadablePdf(pdfPath, ReadablePdfPurpose.THUMBNAIL) { readable ->
-            pdfFileManager.generateThumbnail(readable.absolutePath)
+            val plainThumbnail = pdfFileManager.generateThumbnail(readable.absolutePath)
+                ?: return@withReadablePdf null
+            secureGeneratedThumbnail(plainThumbnail)
         }
+
+    override fun readableThumbnailPath(thumbnailPath: String): String {
+        val thumbnailFile = File(thumbnailPath)
+        if (!cipher.isEncrypted(thumbnailFile)) return thumbnailPath
+        cleanupReadableThumbnailCache(expiredOnly = true)
+        val readableFile = createReadableThumbnailTempFile(thumbnailFile)
+        return runCatching {
+            cipher.decrypt(thumbnailFile, readableFile)
+            readableFile.absolutePath
+        }.onFailure {
+            readableFile.delete()
+            Timber.e("Failed to materialize secure thumbnail")
+        }.getOrDefault(thumbnailPath)
+    }
+
+    override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? {
+        if (text.isBlank()) return null
+        val secureFile = createSecureTextArtifactFile(documentId, kind)
+        val plainTemp = File(context.cacheDir, "${secureFile.name}.plain")
+        return runCatching {
+            plainTemp.writeText(text, Charsets.UTF_8)
+            cipher.encrypt(plainTemp, secureFile)
+            secureFile.absolutePath
+        }.onFailure {
+            secureFile.delete()
+            Timber.e("Failed to secure text artifact")
+        }.also {
+            plainTemp.delete()
+        }.getOrNull()
+    }
+
+    override fun readTextArtifact(ref: String?): String? {
+        if (ref.isNullOrBlank()) return null
+        val artifactFile = File(ref)
+        if (!cipher.isEncrypted(artifactFile)) return ref
+        val plainTemp = File(context.cacheDir, "${artifactFile.name}-${UUID.randomUUID()}.txt")
+        return runCatching {
+            cipher.decrypt(artifactFile, plainTemp)
+            plainTemp.readText(Charsets.UTF_8)
+        }.onFailure {
+            Timber.e("Failed to read secure text artifact")
+        }.also {
+            plainTemp.delete()
+        }.getOrNull()
+    }
+
+    override fun deleteTextArtifact(ref: String?) {
+        if (ref.isNullOrBlank()) return
+        val artifactFile = File(ref)
+        if (cipher.isEncrypted(artifactFile)) {
+            runCatching { artifactFile.delete() }
+                .onFailure { Timber.e("Failed to delete secure text artifact") }
+        }
+    }
 
     override fun renamePdf(currentPath: String, newName: String): String? {
         val currentFile = File(currentPath)
@@ -183,6 +243,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             .onFailure { Timber.e("Failed to delete secure document artifact") }
         if (wasSecure) {
             cleanupReadableCache(expiredOnly = false)
+            cleanupReadableThumbnailCache(expiredOnly = false)
         }
     }
 
@@ -193,12 +254,69 @@ class EncryptedSecureDocumentStore @Inject constructor(
         return File(readableCacheDir, "$safeBase-${UUID.randomUUID()}.pdf")
     }
 
+    private fun createReadableThumbnailTempFile(source: File): File {
+        val safeBase = FileNamingUtils.sanitizePdfFileName(source.nameWithoutExtension)
+            .removeSuffix(".pdf")
+            .ifBlank { "thumbnail" }
+        return File(readableThumbnailCacheDir, "$safeBase-${UUID.randomUUID()}.jpg")
+    }
+
+    private fun secureGeneratedThumbnail(plainThumbnailPath: String): String? {
+        val plainFile = File(plainThumbnailPath)
+        if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) return null
+        val encryptedFile = createSecureThumbnailFile(plainFile.nameWithoutExtension)
+        return runCatching {
+            cipher.encrypt(plainFile, encryptedFile)
+            if (!plainFile.delete()) {
+                encryptedFile.delete()
+                return null
+            }
+            encryptedFile.absolutePath
+        }.onFailure {
+            encryptedFile.delete()
+            Timber.e("Failed to secure thumbnail artifact")
+        }.getOrNull()
+    }
+
+    private fun createSecureThumbnailFile(baseName: String): File {
+        val dir = File(context.filesDir, SECURE_THUMBNAILS_DIR).also { it.mkdirs() }
+        val safeBaseName = FileNamingUtils.sanitizePdfFileName(baseName)
+            .removeSuffix(".pdf")
+            .ifBlank { "thumbnail" }
+        val uniqueName = FileNamingUtils.getUniqueName("$safeBaseName.$SECURE_THUMBNAIL_EXTENSION") { name ->
+            File(dir, name).exists()
+        }
+        return File(dir, uniqueName)
+    }
+
+    private fun createSecureTextArtifactFile(documentId: Long, kind: SecureTextArtifactKind): File {
+        val dir = File(context.filesDir, SECURE_TEXT_ARTIFACTS_DIR).also { it.mkdirs() }
+        val safeKind = kind.name.lowercase()
+        val uniqueName = FileNamingUtils.getUniqueName(
+            "document_${documentId}_$safeKind.$SECURE_TEXT_ARTIFACT_EXTENSION"
+        ) { name ->
+            File(dir, name).exists()
+        }
+        return File(dir, uniqueName)
+    }
+
     private fun cleanupReadableCache(expiredOnly: Boolean) {
         val cutoff = System.currentTimeMillis() - READABLE_CACHE_TTL_MILLIS
         readableCacheDir.listFiles()
             ?.filter { file ->
                 file.isFile &&
                     file.extension.equals("pdf", ignoreCase = true) &&
+                    (!expiredOnly || file.lastModified() < cutoff)
+            }
+            ?.forEach { file -> runCatching { file.delete() } }
+    }
+
+    private fun cleanupReadableThumbnailCache(expiredOnly: Boolean) {
+        val cutoff = System.currentTimeMillis() - READABLE_CACHE_TTL_MILLIS
+        readableThumbnailCacheDir.listFiles()
+            ?.filter { file ->
+                file.isFile &&
+                    file.extension.equals("jpg", ignoreCase = true) &&
                     (!expiredOnly || file.lastModified() < cutoff)
             }
             ?.forEach { file -> runCatching { file.delete() } }
@@ -215,8 +333,13 @@ class EncryptedSecureDocumentStore @Inject constructor(
 
     private companion object {
         const val SECURE_DOCUMENTS_DIR = "SecureDocuments"
+        const val SECURE_THUMBNAILS_DIR = "SecureThumbnails"
+        const val SECURE_TEXT_ARTIFACTS_DIR = "SecureTextArtifacts"
         const val READABLE_CACHE_DIR = "SecureDocumentRead"
+        const val READABLE_THUMBNAIL_CACHE_DIR = "SecureThumbnailRead"
         const val SECURE_DOCUMENT_EXTENSION = "bdpdf"
+        const val SECURE_THUMBNAIL_EXTENSION = "bdthumb"
+        const val SECURE_TEXT_ARTIFACT_EXTENSION = "bdtxt"
         const val READABLE_CACHE_TTL_MILLIS = 10 * 60 * 1000L
     }
 }

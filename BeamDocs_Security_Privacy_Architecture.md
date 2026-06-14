@@ -88,11 +88,18 @@ Out of scope unless explicitly approved:
 
 ### Storage Boundary
 
-- New local document files should move toward `SecureDocumentStore`.
+- New local document files, generated thumbnails and canonical OCR/Smart
+  artifact payloads must go through `SecureDocumentStore`.
 - Room should store stable IDs, metadata, status and logical refs, not new raw
-  public paths.
+  public paths or raw artifact payloads.
+- The encrypted store keeps new PDFs, thumbnails and OCR artifact payloads in
+  app-private encrypted files. UI display may materialize short-lived decrypted
+  PDF/thumbnail cache copies only for the current operation; those cache copies
+  must stay outside FileProvider share roots and be cleaned by store policy.
 - Read paths such as `getDocuments()`, `getDocument()` and
-  `getDocumentFlow()` must stay side-effect free.
+  `getDocumentFlow()` must not repair metadata or write Room rows. They may
+  resolve an encrypted thumbnail ref into a short-lived readable cache path for
+  display because Android image loaders require a readable file path.
 - Temporary files must be scoped, named safely, cleaned after success/failure
   and excluded from broad sharing.
 
@@ -100,6 +107,10 @@ Out of scope unless explicitly approved:
 
 - OCR runs on device.
 - Raw OCR, canonical layout artifacts and entity values are document content.
+- Canonical OCR layout JSON, OCR text snapshots, OCR quality summaries and
+  derived Smart artifact JSON should be stored as `SecureDocumentStore` text
+  artifact refs, not inline plaintext payloads. Legacy inline payloads remain
+  restore/read compatible only until migration removes them.
 - Smart Organization decisions must use stable model/domain keys, not localized
   UI strings.
 - Weak classifications must not become confident suggestions due only to random

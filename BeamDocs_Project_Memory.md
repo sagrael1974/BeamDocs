@@ -76,11 +76,14 @@ Current product decisions:
   privacy-safe reason-code logs and fallback to the original ML Kit PDF on
   skip/failure. If any page fails cleanup/guard/output validation, the whole
   cleaned output is discarded. Imported PDFs are not rasterized by Auto Clean.
-- New local PDFs and thumbnails are stored in internal app storage
-  (`filesDir/Documents` and `filesDir/Thumbnails`) by default. Legacy
-  external app-specific paths remain only as a dev/test fallback for records
-  created before this storage hardening; BeamDocs does not migrate old test
-  scans in the current phase.
+- New local PDFs, generated thumbnails and canonical OCR/Smart artifact
+  payloads are routed through `SecureDocumentStore`. The encrypted store writes
+  new local PDFs to `filesDir/SecureDocuments`, thumbnails to
+  `filesDir/SecureThumbnails`, and OCR artifact refs to
+  `filesDir/SecureTextArtifacts`; legacy plaintext paths remain readable for
+  pre-migration records until the dedicated migration slice. UI thumbnail
+  display may materialize a short-lived decrypted cache copy under
+  `cacheDir/SecureThumbnailRead`, but Room keeps the secure ref.
 - Normal scan does not ask about signing. Signing belongs after save through
   document actions/detail.
 - Paywall should appear before blocked Pro actions where possible.

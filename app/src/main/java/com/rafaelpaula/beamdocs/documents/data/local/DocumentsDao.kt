@@ -105,6 +105,9 @@ interface DocumentsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertOcrDerivedCache(entity: DocumentOcrDerivedCacheEntity)
 
+    @Query("SELECT * FROM document_ocr_derived_caches WHERE documentId = :documentId")
+    suspend fun getOcrDerivedCacheByDocumentId(documentId: Long): DocumentOcrDerivedCacheEntity?
+
     @Transaction
     suspend fun updateOcrSuccessWithArtifact(
         id: Long,

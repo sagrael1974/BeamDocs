@@ -2,9 +2,12 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
@@ -35,6 +38,17 @@ class DocumentsRepositoryImplTest {
         autoBackupScheduler = mock()
         whenever(documentStore.exists(any())).thenAnswer { invocation ->
             File(invocation.arguments[0] as String).exists()
+        }
+        whenever(documentStore.readableThumbnailPath(any())).thenAnswer { invocation ->
+            invocation.arguments[0] as String
+        }
+        whenever(documentStore.saveTextArtifact(any(), any(), any())).thenAnswer { invocation ->
+            val kind = invocation.arguments[1] as SecureTextArtifactKind
+            val text = invocation.arguments[2] as String
+            secureRef(kind, text)
+        }
+        whenever(documentStore.readTextArtifact(anyOrNull())).thenAnswer { invocation ->
+            invocation.arguments[0] as? String
         }
         repository = DocumentsRepositoryImpl(dao, artifactDao, documentStore, autoBackupScheduler)
     }
@@ -286,6 +300,52 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `deleteDocument deletes secure OCR artifact refs before database entry`() = runTest {
+        val id = 1L
+        val entity = DocumentEntity(id, "test", "path/to/file.pdf", null, 0L, 1)
+        whenever(dao.getById(id)).thenReturn(entity)
+        whenever(artifactDao.getByDocumentId(id)).thenReturn(
+            DocumentOcrArtifactEntity(
+                documentId = id,
+                status = DocumentOcrArtifactStatus.READY,
+                artifactVersion = 1,
+                layoutVersion = 1,
+                readingOrderVersion = 1,
+                derivedTextVersion = 1,
+                qualitySummaryJson = "secure-quality-ref",
+                layoutJson = "secure-layout-ref",
+                extractedTextSnapshot = "secure-text-ref",
+                createdAt = 1L,
+                updatedAt = 1L
+            )
+        )
+        whenever(dao.getOcrDerivedCacheByDocumentId(id)).thenReturn(
+            DocumentOcrDerivedCacheEntity(
+                documentId = id,
+                sourceLayoutHash = "layout-hash",
+                entityExtractorVersion = 1,
+                segmenterVersion = 1,
+                intelligenceVersion = 1,
+                entitiesJson = "secure-entities-ref",
+                segmentsJson = "secure-segments-ref",
+                smartSummaryJson = "secure-summary-ref",
+                createdAt = 1L,
+                updatedAt = 1L
+            )
+        )
+
+        repository.deleteDocument(id)
+
+        verify(documentStore).deleteTextArtifact("secure-quality-ref")
+        verify(documentStore).deleteTextArtifact("secure-layout-ref")
+        verify(documentStore).deleteTextArtifact("secure-text-ref")
+        verify(documentStore).deleteTextArtifact("secure-entities-ref")
+        verify(documentStore).deleteTextArtifact("secure-segments-ref")
+        verify(documentStore).deleteTextArtifact("secure-summary-ref")
+        verify(dao).deleteById(id)
+    }
+
+    @Test
     fun `cleanupPendingDocumentsOlderThan deletes pending files and returns ids`() = runTest {
         val oldDraft = DocumentEntity(
             id = 10L,
@@ -429,8 +489,8 @@ class DocumentsRepositoryImplTest {
                     engine == "ML_KIT_TEXT_RECOGNITION_LATIN" &&
                     layoutHash == "layout-hash" &&
                     extractedTextHash == "text-hash" &&
-                    layoutJson == """{"layoutVersion":1}""" &&
-                    extractedTextSnapshot == "recognized\ntext" &&
+                    layoutJson == secureRef(SecureTextArtifactKind.OCR_LAYOUT, """{"layoutVersion":1}""") &&
+                    extractedTextSnapshot == secureRef(SecureTextArtifactKind.OCR_TEXT_SNAPSHOT, "recognized\ntext") &&
                     createdAt > 0L &&
                     updatedAt == createdAt
             },
@@ -494,11 +554,37 @@ class DocumentsRepositoryImplTest {
                     entityExtractorVersion == 1 &&
                     segmenterVersion == 0 &&
                     intelligenceVersion == 0 &&
-                    entitiesJson == """{"containsRawValues":false}""" &&
+                    entitiesJson == secureRef(
+                        SecureTextArtifactKind.OCR_DERIVED_ENTITIES,
+                        """{"containsRawValues":false}"""
+                    ) &&
                     createdAt > 0L &&
                     updatedAt == createdAt
             }
         )
+    }
+
+    @Test
+    fun `getReadyOcrLayoutJson reads secure artifact ref through document store`() = runTest {
+        whenever(artifactDao.getByDocumentId(7L)).thenReturn(
+            DocumentOcrArtifactEntity(
+                documentId = 7L,
+                status = DocumentOcrArtifactStatus.READY,
+                artifactVersion = 1,
+                layoutVersion = 1,
+                readingOrderVersion = 1,
+                derivedTextVersion = 1,
+                layoutJson = "secure-layout-ref",
+                createdAt = 1L,
+                updatedAt = 1L
+            )
+        )
+        whenever(documentStore.readTextArtifact("secure-layout-ref")).thenReturn("""{"layoutVersion":1}""")
+
+        val layoutJson = repository.getReadyOcrLayoutJson(7L)
+
+        org.junit.Assert.assertEquals("""{"layoutVersion":1}""", layoutJson)
+        verify(documentStore).readTextArtifact("secure-layout-ref")
     }
 
     private fun recognizedEntity() = DocumentEntity(
@@ -517,4 +603,7 @@ class DocumentsRepositoryImplTest {
         analysisDate = "2026-05-10",
         analysisConfidence = 0.91f
     )
+
+    private fun secureRef(kind: SecureTextArtifactKind, text: String): String =
+        "secure://${kind.name}/${text.hashCode()}"
 }
