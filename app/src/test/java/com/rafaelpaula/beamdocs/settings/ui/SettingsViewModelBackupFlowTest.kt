@@ -8,6 +8,8 @@ import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.backup.domain.PreviewAutoRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.domain.RunAutoRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.domain.RunEncryptedBackupUseCase
+import com.rafaelpaula.beamdocs.backup.domain.RunEncryptedRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.domain.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
@@ -49,6 +51,8 @@ class SettingsViewModelBackupFlowTest {
     private lateinit var enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase
     private lateinit var previewAutoRestoreUseCase: PreviewAutoRestoreUseCase
     private lateinit var runAutoRestoreUseCase: RunAutoRestoreUseCase
+    private lateinit var runEncryptedBackupUseCase: RunEncryptedBackupUseCase
+    private lateinit var runEncryptedRestoreUseCase: RunEncryptedRestoreUseCase
     private lateinit var externalPdfBackupWriter: ExternalPdfBackupWriter
     private lateinit var backupSettingsFlow: MutableStateFlow<BackupSettings>
 
@@ -72,6 +76,8 @@ class SettingsViewModelBackupFlowTest {
         enqueueAutoBackupCatchUp = mock()
         previewAutoRestoreUseCase = mock()
         runAutoRestoreUseCase = mock()
+        runEncryptedBackupUseCase = mock()
+        runEncryptedRestoreUseCase = mock()
         externalPdfBackupWriter = mock()
     }
 
@@ -215,6 +221,8 @@ class SettingsViewModelBackupFlowTest {
             enqueueAutoBackupCatchUp = enqueueAutoBackupCatchUp,
             previewAutoRestoreUseCase = previewAutoRestoreUseCase,
             runAutoRestoreUseCase = runAutoRestoreUseCase,
+            runEncryptedBackupUseCase = runEncryptedBackupUseCase,
+            runEncryptedRestoreUseCase = runEncryptedRestoreUseCase,
             externalPdfBackupWriter = externalPdfBackupWriter
         )
 

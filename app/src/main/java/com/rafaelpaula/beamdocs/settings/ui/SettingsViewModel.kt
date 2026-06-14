@@ -12,6 +12,8 @@ import com.rafaelpaula.beamdocs.backup.data.BackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.backup.domain.PreviewAutoRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.domain.RunAutoRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.domain.RunEncryptedBackupUseCase
+import com.rafaelpaula.beamdocs.backup.domain.RunEncryptedRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.domain.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
@@ -24,6 +26,7 @@ import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import android.net.Uri
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
+import com.rafaelpaula.beamdocs.backup.data.WipeablePassword
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +47,8 @@ class SettingsViewModel @Inject constructor(
     private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
     private val previewAutoRestoreUseCase: PreviewAutoRestoreUseCase,
     private val runAutoRestoreUseCase: RunAutoRestoreUseCase,
+    private val runEncryptedBackupUseCase: RunEncryptedBackupUseCase,
+    private val runEncryptedRestoreUseCase: RunEncryptedRestoreUseCase,
     private val externalPdfBackupWriter: ExternalPdfBackupWriter
 ) : ViewModel() {
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
@@ -52,6 +57,8 @@ class SettingsViewModel @Inject constructor(
     val isBackupRunning = _isBackupRunning.asStateFlow()
     private val _autoRestoreState = MutableStateFlow(AutoRestoreUiState())
     val autoRestoreState = _autoRestoreState.asStateFlow()
+    private val _encryptedBackupState = MutableStateFlow(EncryptedBackupUiState())
+    val encryptedBackupState = _encryptedBackupState.asStateFlow()
 
     val themeMode: StateFlow<ThemeMode> = repository.themeModeFlow
         .stateIn(
@@ -371,6 +378,70 @@ class SettingsViewModel @Inject constructor(
             )
         }
     }
+
+    fun createEncryptedBackup(destination: Uri, passwordChars: CharArray) {
+        if (_encryptedBackupState.value.isCreating || _encryptedBackupState.value.isRestoring) {
+            passwordChars.fill('\u0000')
+            return
+        }
+        val password = WipeablePassword.from(passwordChars)
+        passwordChars.fill('\u0000')
+        viewModelScope.launch {
+            _encryptedBackupState.value = _encryptedBackupState.value.copy(isCreating = true)
+            val result = runCatching {
+                runEncryptedBackupUseCase(
+                    destination = OperationalUri.from(destination),
+                    password = password
+                )
+            }.getOrElse {
+                password.close()
+                null
+            }
+            _encryptedBackupState.value = _encryptedBackupState.value.copy(isCreating = false)
+            _events.send(
+                SettingsEvent.ShowMessage(
+                    when {
+                        result == null -> R.string.encrypted_backup_failed
+                        result.error != null -> result.error.toMessageRes()
+                        result.hasIssues -> R.string.encrypted_backup_finished_with_issues
+                        else -> R.string.encrypted_backup_finished
+                    }
+                )
+            )
+        }
+    }
+
+    fun restoreEncryptedBackup(source: Uri, passwordChars: CharArray) {
+        if (_encryptedBackupState.value.isCreating || _encryptedBackupState.value.isRestoring) {
+            passwordChars.fill('\u0000')
+            return
+        }
+        val password = WipeablePassword.from(passwordChars)
+        passwordChars.fill('\u0000')
+        viewModelScope.launch {
+            _encryptedBackupState.value = _encryptedBackupState.value.copy(isRestoring = true)
+            val result = runCatching {
+                runEncryptedRestoreUseCase(
+                    source = OperationalUri.from(source),
+                    password = password
+                )
+            }.getOrElse {
+                password.close()
+                null
+            }
+            _encryptedBackupState.value = _encryptedBackupState.value.copy(isRestoring = false)
+            _events.send(
+                SettingsEvent.ShowMessage(
+                    when {
+                        result == null -> R.string.encrypted_restore_failed
+                        result.error != null -> result.error.toMessageRes()
+                        result.hasIssues -> R.string.encrypted_restore_finished_with_issues
+                        else -> R.string.encrypted_restore_finished
+                    }
+                )
+            )
+        }
+    }
 }
 
 data class AutoRestoreUiState(
@@ -380,6 +451,34 @@ data class AutoRestoreUiState(
     val selectedRef: AutoRestoreSelectedRef? = null,
     val lastResult: AutoRestoreResult? = null
 )
+
+data class EncryptedBackupUiState(
+    val isCreating: Boolean = false,
+    val isRestoring: Boolean = false
+)
+
+private fun com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.toMessageRes(): Int =
+    when (this) {
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.EMPTY_LIBRARY ->
+            R.string.encrypted_backup_no_documents
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.CREATE_FAILED,
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError.WRITE_FAILED ->
+            R.string.encrypted_backup_failed
+    }
+
+private fun com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError.toMessageRes(): Int =
+    when (this) {
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError.WRONG_PASSWORD ->
+            R.string.encrypted_restore_wrong_password
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError.EMPTY_ARCHIVE ->
+            R.string.encrypted_restore_empty_archive
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError.READ_FAILED,
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError.ARCHIVE_TOO_LARGE,
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError.INVALID_ARCHIVE,
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError.COMMIT_FAILED,
+        com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError.RESTORE_FAILED ->
+            R.string.encrypted_restore_failed
+    }
 
 sealed interface SettingsEvent {
     data class ShowError(val messageRes: Int) : SettingsEvent

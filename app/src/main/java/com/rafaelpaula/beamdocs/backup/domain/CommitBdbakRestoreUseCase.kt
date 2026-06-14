@@ -13,12 +13,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-internal class CommitBdbakRestoreUseCase @Inject constructor(
+class CommitBdbakRestoreUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val documentStore: SecureDocumentStore,
     private val ocrScheduler: OcrScheduler
 ) {
-    suspend operator fun invoke(stagedRestore: BdbakRestoreStageResult.Success): BdbakRestoreCommitResult =
+    internal suspend operator fun invoke(stagedRestore: BdbakRestoreStageResult.Success): BdbakRestoreCommitResult =
         withContext(Dispatchers.IO) {
             val existingNames = documentsRepository.getDocuments()
                 .first()
@@ -97,7 +97,7 @@ internal class CommitBdbakRestoreUseCase @Inject constructor(
     }
 }
 
-internal data class BdbakRestoreCommitResult(
+data class BdbakRestoreCommitResult(
     val restored: Int,
     val failed: Int
 ) {

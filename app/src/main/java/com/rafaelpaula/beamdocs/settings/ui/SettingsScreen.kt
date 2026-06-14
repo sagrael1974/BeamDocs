@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.StarRate
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material3.*
 import androidx.core.os.LocaleListCompat
 import androidx.appcompat.app.AppCompatDelegate
@@ -117,6 +118,7 @@ fun BackupSettingsRoute(
     val backupSettings by viewModel.backupSettings.collectAsStateWithLifecycle()
     val isBackupRunning by viewModel.isBackupRunning.collectAsStateWithLifecycle()
     val autoRestoreState by viewModel.autoRestoreState.collectAsStateWithLifecycle()
+    val encryptedBackupState by viewModel.encryptedBackupState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
@@ -135,6 +137,7 @@ fun BackupSettingsRoute(
         backupSettings = backupSettings,
         isBackupRunning = isBackupRunning,
         autoRestoreState = autoRestoreState,
+        encryptedBackupState = encryptedBackupState,
         snackbarHostState = snackbarHostState,
         pendingBackupFolderIntent = pendingBackupFolderIntent,
         onBackupFolderPickerConsumed = { pendingBackupFolderIntent = null },
@@ -148,6 +151,8 @@ fun BackupSettingsRoute(
         onAutoRestorePreviewSelected = viewModel::selectAutoRestorePreview,
         onDismissAutoRestore = viewModel::dismissAutoRestorePreview,
         onRunAutoRestore = viewModel::runAutoRestore,
+        onCreateEncryptedBackup = viewModel::createEncryptedBackup,
+        onRestoreEncryptedBackup = viewModel::restoreEncryptedBackup,
         onNavigateBack = onNavigateBack
     )
 }
@@ -407,6 +412,7 @@ fun BackupSettingsScreen(
     backupSettings: BackupSettings,
     isBackupRunning: Boolean,
     autoRestoreState: AutoRestoreUiState,
+    encryptedBackupState: EncryptedBackupUiState,
     snackbarHostState: SnackbarHostState,
     pendingBackupFolderIntent: BackupFolderSelectionIntent?,
     onBackupFolderPickerConsumed: () -> Unit,
@@ -420,11 +426,15 @@ fun BackupSettingsScreen(
     onAutoRestorePreviewSelected: (com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef) -> Unit,
     onDismissAutoRestore: () -> Unit,
     onRunAutoRestore: () -> Unit,
+    onCreateEncryptedBackup: (Uri, CharArray) -> Unit,
+    onRestoreEncryptedBackup: (Uri, CharArray) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var activeBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
+    var pendingEncryptedBackupDestination by remember { mutableStateOf<Uri?>(null) }
+    var pendingEncryptedRestoreSource by remember { mutableStateOf<Uri?>(null) }
     val palette = settingsPalette()
 
     val backupFolderLauncher = rememberLauncherForActivityResult(
@@ -480,6 +490,20 @@ fun BackupSettingsScreen(
             coroutineScope.launch {
                 snackbarHostState.showSnackbar(context.getString(R.string.restore_auto_failed))
             }
+        }
+    }
+    val encryptedBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        if (uri != null) {
+            pendingEncryptedBackupDestination = uri
+        }
+    }
+    val encryptedRestoreLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            pendingEncryptedRestoreSource = uri
         }
     }
 
@@ -569,6 +593,26 @@ fun BackupSettingsScreen(
                     }
                 }
                 item {
+                    SettingsSectionCard(title = stringResource(R.string.encrypted_backup_title)) {
+                        EncryptedBackupRow(
+                            isCreating = encryptedBackupState.isCreating,
+                            isRestoring = encryptedBackupState.isRestoring,
+                            onCreate = {
+                                encryptedBackupLauncher.launch(defaultBdbakFileName())
+                            },
+                            onRestore = {
+                                encryptedRestoreLauncher.launch(
+                                    arrayOf(
+                                        "application/octet-stream",
+                                        "application/x-bdbak",
+                                        "*/*"
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
+                item {
                     SettingsSectionCard(title = stringResource(R.string.restore_auto_title)) {
                         GroupedSettingsRow(
                             icon = Icons.Default.Restore,
@@ -598,6 +642,32 @@ fun BackupSettingsScreen(
                 onSelected = onAutoRestorePreviewSelected,
                 onRunRestore = onRunAutoRestore,
                 onDismiss = onDismissAutoRestore
+            )
+        }
+        pendingEncryptedBackupDestination?.let { destination ->
+            EncryptedBackupPasswordDialog(
+                title = stringResource(R.string.encrypted_backup_password_title),
+                body = stringResource(R.string.encrypted_backup_password_body),
+                confirmLabel = stringResource(R.string.encrypted_backup_create_action),
+                isRunning = encryptedBackupState.isCreating,
+                onConfirm = { password ->
+                    pendingEncryptedBackupDestination = null
+                    onCreateEncryptedBackup(destination, password)
+                },
+                onDismiss = { pendingEncryptedBackupDestination = null }
+            )
+        }
+        pendingEncryptedRestoreSource?.let { source ->
+            EncryptedBackupPasswordDialog(
+                title = stringResource(R.string.encrypted_restore_password_title),
+                body = stringResource(R.string.encrypted_restore_password_body),
+                confirmLabel = stringResource(R.string.encrypted_restore_action),
+                isRunning = encryptedBackupState.isRestoring,
+                onConfirm = { password ->
+                    pendingEncryptedRestoreSource = null
+                    onRestoreEncryptedBackup(source, password)
+                },
+                onDismiss = { pendingEncryptedRestoreSource = null }
             )
         }
     }
@@ -1185,6 +1255,116 @@ private fun BackupStatusCard(
 }
 
 @Composable
+private fun EncryptedBackupRow(
+    isCreating: Boolean,
+    isRestoring: Boolean,
+    onCreate: () -> Unit,
+    onRestore: () -> Unit
+) {
+    val isBusy = isCreating || isRestoring
+    GroupedSettingsRow(
+        icon = Icons.Default.Lock,
+        title = stringResource(R.string.encrypted_backup_title),
+        subtitle = if (isCreating) {
+            stringResource(R.string.encrypted_backup_creating)
+        } else if (isRestoring) {
+            stringResource(R.string.encrypted_restore_running)
+        } else {
+            stringResource(R.string.encrypted_backup_desc)
+        },
+        forceExpandedText = true,
+        trailing = {
+            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                SettingsSmallAction(
+                    label = stringResource(R.string.encrypted_backup_create_action),
+                    enabled = !isBusy,
+                    onClick = onCreate
+                )
+                SettingsSmallAction(
+                    label = stringResource(R.string.encrypted_restore_action),
+                    enabled = !isBusy,
+                    onClick = onRestore
+                )
+            }
+        },
+        last = true,
+        onClick = if (isBusy) null else onCreate
+    )
+}
+
+@Composable
+private fun EncryptedBackupPasswordDialog(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    isRunning: Boolean,
+    onConfirm: (CharArray) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var password by remember { mutableStateOf("") }
+    val canConfirm = password.length >= MIN_BDBAK_PASSWORD_LENGTH && !isRunning
+    AlertDialog(
+        onDismissRequest = {
+            if (!isRunning) {
+                password = ""
+                onDismiss()
+            }
+        },
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.encrypted_backup_password_label)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    enabled = !isRunning,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(R.string.encrypted_backup_password_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = settingsPalette().textSub
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = canConfirm,
+                onClick = {
+                    val chars = password.toCharArray()
+                    password = ""
+                    onConfirm(chars)
+                }
+            ) {
+                Text(confirmLabel)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                enabled = !isRunning,
+                onClick = {
+                    password = ""
+                    onDismiss()
+                }
+            ) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
+private fun defaultBdbakFileName(): String =
+    "beamdocs-${System.currentTimeMillis()}.bdbak"
+
+private const val MIN_BDBAK_PASSWORD_LENGTH = 8
+
+@Composable
 private fun BackupToggleRow(
     title: String,
     subtitle: String,
@@ -1660,13 +1840,15 @@ private fun resolveBackupFolderDisplayName(context: Context, treeUri: Uri): Stri
 @Composable
 private fun SettingsSmallAction(
     label: String,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val palette = settingsPalette()
     Surface(
         onClick = onClick,
+        enabled = enabled,
         shape = RoundedCornerShape(BeamRadius.pill),
-        color = palette.primary,
+        color = if (enabled) palette.primary else MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget)
@@ -1681,13 +1863,13 @@ private fun SettingsSmallAction(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = null,
-                tint = palette.onPrimary,
+                tint = if (enabled) palette.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(BeamUi.iconMd)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = palette.onPrimary,
+                color = if (enabled) palette.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
