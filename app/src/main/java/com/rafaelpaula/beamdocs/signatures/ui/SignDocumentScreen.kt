@@ -90,6 +90,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
@@ -151,7 +152,7 @@ fun SignDocumentRoute(
                 onNavigateToSignedDocument(copy.id)
             },
             onShare = {
-                val intent = ShareManager(context).buildShareIntent(copy)
+                val intent = ShareManager(context).buildShareIntent(copy.toShareableDocument())
                 if (intent == null) {
                     scope.launch {
                         snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))

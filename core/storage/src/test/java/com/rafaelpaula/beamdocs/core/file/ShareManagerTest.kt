@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -60,14 +59,11 @@ class ShareManagerTest {
         assertNull(shareManager.buildShareIntent(document(textFile)))
     }
 
-    private fun document(file: File): DocumentItem =
-        DocumentItem(
+    private fun document(file: File): ShareableDocument =
+        ShareableDocument(
             id = 42L,
             fileName = file.name,
-            fileUri = file.absolutePath,
-            thumbnailUri = null,
-            createdAt = 0L,
-            pageCount = 1
+            fileUri = file.absolutePath
         )
 
     private object PlaintextTestDocumentStore : SecureDocumentStore {

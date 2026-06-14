@@ -10,11 +10,16 @@ import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import java.io.File
 import java.util.ArrayList
 import javax.inject.Inject
 import javax.inject.Singleton
+
+data class ShareableDocument(
+    val id: Long,
+    val fileName: String,
+    val fileUri: String
+)
 
 @Singleton
 class ShareManager @Inject constructor(
@@ -27,7 +32,7 @@ class ShareManager @Inject constructor(
      * Build a share Intent for the given [document].
      * Returns null if the file is missing or URI creation fails.
      */
-    fun buildShareIntent(document: DocumentItem): Intent? {
+    fun buildShareIntent(document: ShareableDocument): Intent? {
         return try {
             val contentUri = buildPdfContentUri(document, SafeErrorCode.of("share_file_unavailable"))
                 ?: return null
@@ -51,7 +56,7 @@ class ShareManager @Inject constructor(
      * Build a share Intent for multiple [documents] using ACTION_SEND_MULTIPLE.
      * Missing files are skipped silently; returns null when no files can be shared.
      */
-    fun buildBulkShareIntent(documents: List<DocumentItem>): Intent? {
+    fun buildBulkShareIntent(documents: List<ShareableDocument>): Intent? {
         if (documents.isEmpty()) return null
         val uris: ArrayList<Uri> = ArrayList()
         documents.forEach { document ->
@@ -78,7 +83,7 @@ class ShareManager @Inject constructor(
      * Build an ACTION_VIEW intent to open the PDF in an external viewer.
      * Returns null if the file is missing.
      */
-    fun buildViewIntent(document: DocumentItem): Intent? {
+    fun buildViewIntent(document: ShareableDocument): Intent? {
         return try {
             val contentUri = buildPdfContentUri(document, SafeErrorCode.of("view_file_unavailable"))
                 ?: return null
@@ -97,13 +102,13 @@ class ShareManager @Inject constructor(
         }
     }
 
-    fun buildPrintAdapter(document: DocumentItem, jobName: String): PdfPrintDocumentAdapter? {
+    fun buildPrintAdapter(document: ShareableDocument, jobName: String): PdfPrintDocumentAdapter? {
         val contentUri = buildPdfContentUri(document, SafeErrorCode.of("print_file_unavailable"))
             ?: return null
         return PdfPrintDocumentAdapter(context, contentUri, jobName)
     }
 
-    private fun buildPdfContentUri(document: DocumentItem, unavailableCode: SafeErrorCode): Uri? {
+    private fun buildPdfContentUri(document: ShareableDocument, unavailableCode: SafeErrorCode): Uri? {
         val purpose = when (unavailableCode.value) {
             "view_file_unavailable" -> ReadablePdfPurpose.VIEW
             "print_file_unavailable" -> ReadablePdfPurpose.PRINT
@@ -148,7 +153,7 @@ class ShareManager @Inject constructor(
         }
     }
 
-    private fun documentMetadata(document: DocumentItem): PrivacyMetadata =
+    private fun documentMetadata(document: ShareableDocument): PrivacyMetadata =
         PrivacyMetadata.of("documentRef" to DocumentRef.fromId(document.id).asMetadataValue())
 
     private companion object {

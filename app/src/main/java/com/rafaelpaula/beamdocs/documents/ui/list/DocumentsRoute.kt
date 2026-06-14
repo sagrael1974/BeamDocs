@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteFolderConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderOptionsBottomSheet
@@ -160,7 +161,9 @@ fun DocumentsRoute(
                 is DocumentsEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
                 is DocumentsEvent.ShareSelectedDocuments -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    val intent = ShareManager(context).buildBulkShareIntent(event.documents)
+                    val intent = ShareManager(context).buildBulkShareIntent(
+                        event.documents.map { it.toShareableDocument() }
+                    )
                     if (intent != null) {
                         try {
                             context.startActivity(Intent.createChooser(intent, null))
@@ -238,7 +241,7 @@ fun DocumentsRoute(
                         createdAt = 0L,
                         pageCount = action.document.pageCount
                     )
-                    val intent = ShareManager(context).buildShareIntent(document)
+                    val intent = ShareManager(context).buildShareIntent(document.toShareableDocument())
                     if (intent != null) {
                         try {
                             context.startActivity(Intent.createChooser(intent, null))

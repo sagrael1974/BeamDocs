@@ -705,6 +705,12 @@ Engineering rules:
   Lock state, secure-window route policy and sensitive cache-cleaner contracts.
   App remains the Android/Hilt/Compose adapter for credential prompts,
   ViewModels and `FLAG_SECURE` window effects.
+- Modularization Slice 03 moved storage boundaries without behavior changes:
+  `:core:storage` owns `SecureDocumentStore`, encrypted document storage,
+  document envelope crypto, PDF validation/rendering helpers, share/open/print
+  FileProvider helpers and storage tests. The module depends on core privacy,
+  common and security contracts, but does not import app document models; app
+  maps `DocumentItem` to the storage-facing `ShareableDocument` boundary.
 
 ## Verification Commands
 

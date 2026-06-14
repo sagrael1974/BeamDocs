@@ -95,7 +95,8 @@ Out of scope unless explicitly approved:
 ### Storage Boundary
 
 - New local document files, generated thumbnails and canonical OCR/Smart
-  artifact payloads must go through `SecureDocumentStore`.
+  artifact payloads must go through `SecureDocumentStore`, which is owned by
+  `:core:storage`.
 - Room should store stable IDs, metadata, status and logical refs, not new raw
   public paths or raw artifact payloads.
 - The encrypted store keeps new PDFs, thumbnails and OCR artifact payloads in
@@ -168,10 +169,10 @@ Out of scope unless explicitly approved:
   folders such as `SecureDocuments`, `SecureThumbnails` or
   `SecureTextArtifacts`.
 - Share/open/print must materialize only PDF copies through
-  `SecureDocumentStore.createShareablePdfCopy`, validate the canonical path
-  against the allowed PDF roots, require a `.pdf` extension and grant read
-  access through `ClipData` plus `FLAG_GRANT_READ_URI_PERMISSION`. Do not add
-  write grants to share/open/print intents.
+  `:core:storage` / `SecureDocumentStore.createShareablePdfCopy`, validate the
+  canonical path against the allowed PDF roots, require a `.pdf` extension and
+  grant read access through `ClipData` plus `FLAG_GRANT_READ_URI_PERMISSION`.
+  Do not add write grants to share/open/print intents.
 
 ### Backup And Restore Boundary
 

@@ -46,6 +46,7 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
@@ -129,7 +130,7 @@ private fun handleShare(
     viewModel: DocumentDetailViewModel
 ) {
     val domainDoc = doc.toDomainForShare()
-    val intent = ShareManager(context).buildShareIntent(domainDoc)
+    val intent = ShareManager(context).buildShareIntent(domainDoc.toShareableDocument())
     if (intent != null) {
         try {
             context.startActivity(Intent.createChooser(intent, null))
@@ -150,7 +151,7 @@ private fun handleOpen(
     viewModel: DocumentDetailViewModel
 ) {
     val domainDoc = doc.toDomainForShare()
-    val intent = ShareManager(context).buildViewIntent(domainDoc)
+    val intent = ShareManager(context).buildViewIntent(domainDoc.toShareableDocument())
     if (intent == null) {
         viewModel.onOpenFailed("file_missing_or_uri_failed")
         return
@@ -170,7 +171,7 @@ private fun handlePrint(
     viewModel: DocumentDetailViewModel
 ) {
     val domainDoc = doc.toDomainForShare()
-    val adapter = ShareManager(context).buildPrintAdapter(domainDoc, doc.displayName)
+    val adapter = ShareManager(context).buildPrintAdapter(domainDoc.toShareableDocument(), doc.displayName)
     if (adapter == null) {
         viewModel.onPrintFailed("file_missing_or_uri_failed")
         return

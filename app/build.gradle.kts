@@ -63,6 +63,7 @@ dependencies {
     implementation(project(":core:platform"))
     implementation(project(":core:privacy"))
     implementation(project(":core:security"))
+    implementation(project(":core:storage"))
 
     // AndroidX Core
     implementation(libs.androidx.core.ktx)

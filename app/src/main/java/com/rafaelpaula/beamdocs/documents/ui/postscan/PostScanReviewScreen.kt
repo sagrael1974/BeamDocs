@@ -112,6 +112,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -1304,7 +1305,7 @@ private fun handleShare(
     doc: DocumentDetailUiModel,
     viewModel: DocumentDetailViewModel
 ) {
-    val intent = ShareManager(context).buildShareIntent(doc.toDomainForPostScan())
+    val intent = ShareManager(context).buildShareIntent(doc.toDomainForPostScan().toShareableDocument())
     if (intent != null) {
         try {
             context.startActivity(Intent.createChooser(intent, null))
@@ -1324,7 +1325,7 @@ private fun handleOpen(
     doc: DocumentDetailUiModel,
     viewModel: DocumentDetailViewModel
 ) {
-    val intent = ShareManager(context).buildViewIntent(doc.toDomainForPostScan())
+    val intent = ShareManager(context).buildViewIntent(doc.toDomainForPostScan().toShareableDocument())
     if (intent == null) {
         viewModel.onOpenFailed("file_missing_or_uri_failed")
         return
@@ -1344,7 +1345,7 @@ private fun handlePrint(
     viewModel: DocumentDetailViewModel
 ) {
     val domainDoc = doc.toDomainForPostScan()
-    val adapter = ShareManager(context).buildPrintAdapter(domainDoc, doc.displayName)
+    val adapter = ShareManager(context).buildPrintAdapter(domainDoc.toShareableDocument(), doc.displayName)
     if (adapter == null) {
         viewModel.onPrintFailed("file_missing_or_uri_failed")
         return

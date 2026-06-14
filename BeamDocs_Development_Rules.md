@@ -225,6 +225,13 @@ code.
   may adapt those contracts to Hilt, Compose, credential prompts and
   `FLAG_SECURE`, but domain-facing security APIs should stay free of Android UI
   implementation details.
+- `:core:storage` owns document storage boundaries: `SecureDocumentStore`,
+  storage migration copy contracts, document envelope crypto, PDF validation
+  and rendering helpers, and share/open/print FileProvider helpers. It may use
+  Android storage APIs internally, but public storage-facing APIs must not expose
+  raw paths/URIs beyond existing logical refs and operation boundaries. It must
+  not import app/domain document models; app adapters should map to small
+  storage-facing models such as `ShareableDocument`.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.
