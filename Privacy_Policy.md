@@ -14,9 +14,12 @@ We do not upload, sync, or store your documents on any external servers. Your fi
 BeamDocs does not collect personally identifiable information, document content,
 OCR text, analytics events, crash reports, or advertising identifiers.
 
-The app does not include external analytics, crash reporting, advertising SDKs,
-tracking SDKs, or a BeamDocs cloud service. Documents stay on your device unless
-you explicitly export, share, or back them up to a destination you choose.
+The app does not include external analytics, crash reporting, advertising,
+tracking, or a BeamDocs cloud service. BeamDocs uses Google ML Kit components
+for document scanning and on-device text recognition, but the app removes
+network permissions and does not use those components to upload your documents,
+OCR text, analytics events, or crash reports. Documents stay on your device
+unless you explicitly export, share, or back them up to a destination you choose.
 
 ## 3. Security
 BeamDocs is designed as a local-first document app. Local document storage,

@@ -109,6 +109,13 @@ Current product decisions:
   App Lock. Implement it in small compiling slices; do not combine backup
   encryption, local storage encryption, existing-data migration and App Lock in
   one PR.
+- Privacy baseline decision: BeamDocs does not include direct Firebase,
+  Crashlytics, Google services plugin/BOM, external analytics or crash upload
+  SDKs, and removes `INTERNET` / `ACCESS_NETWORK_STATE` from the app manifest.
+  Google ML Kit scanner/text-recognition dependencies are accepted for local
+  scanner/OCR behavior even though they pull Firebase component discovery and
+  DataTransport runtime classes transitively. Treat that as a documented ML Kit
+  exception, not as permission to add BeamDocs telemetry.
 - Current plaintext folder backup is compatibility-oriented and must not be
   expanded or marketed as secure backup. The target secure backup format is
   `.bdbak`; default restore mode remains merge-as-new.

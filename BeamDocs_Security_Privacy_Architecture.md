@@ -28,6 +28,12 @@ Core security promise:
 - Documents stay local unless the user explicitly exports, shares or backs them
   up to a destination they choose.
 - OCR and Smart Organization stay on device.
+- Google ML Kit Document Scanner and Text Recognition are accepted local
+  processing dependencies for the current scanner/OCR baseline. They currently
+  bring Google/Firebase component discovery and DataTransport runtime classes
+  transitively, but BeamDocs must not add direct Firebase, Crashlytics,
+  analytics or DataTransport dependencies, and the app must continue removing
+  `INTERNET` and `ACCESS_NETWORK_STATE` from the merged manifest.
 - Free remains useful; Pro adds speed, scale, signatures and organization power
   without dark patterns.
 - Sensitive data must not leak through logs, UI state, navigation, persistence,
@@ -206,7 +212,7 @@ local storage encryption, migration and App Lock in one PR.
 
 | Slice | Name | Scope | Exit gate |
 | ---: | --- | --- | --- |
-| 1 | Privacy Baseline | Remove Firebase/Crashlytics/BOM/plugin/metadata if present, confirm no real `INTERNET` or `ACCESS_NETWORK_STATE`, force `allowBackup=false`, keep analytics no-op/local. | Manifest/config tests, dependency check where useful, compile. |
+| 1 | Privacy Baseline | Remove direct Firebase/Crashlytics/BOM/plugin/metadata if present, confirm no real `INTERNET` or `ACCESS_NETWORK_STATE`, force `allowBackup=false`, keep analytics no-op/local. ML Kit may bring Firebase component/DataTransport runtime transitively only as a documented scanner/OCR exception. | Manifest/config tests, dependency check where useful, compile. |
 | 2 | Privacy Types And Logger | Add privacy-safe logger, allowlisted metadata, safe error codes, redacted value types and no raw `Exception.message` in UI/logs. | Redaction/unit tests, compile. |
 | 3 | Operational URI Boundary | Add `OperationalUri`/`RedactedUri`; block raw URI persistence and UI/debug leaks. | ViewModel/state tests and leak checks. |
 | 4 | SAF Export And FileProvider Hardening | Harden export/share/open paths, default export naming and FileProvider roots. | Share/export smoke or tests, manifest/provider review. |

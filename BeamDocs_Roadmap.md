@@ -132,12 +132,15 @@ Sequencing rules:
 
 Planned slices:
 
-- [ ] Slice 01 - Privacy Baseline
-  - Remove Firebase/Crashlytics/BOM/plugin/metadata if present.
+- [x] Slice 01 - Privacy Baseline
+  - Remove direct Firebase/Crashlytics/BOM/plugin/metadata if present.
   - Confirm no real `INTERNET` or `ACCESS_NETWORK_STATE` requirement.
   - Force `allowBackup=false`.
   - Keep analytics as no-op/local contract with no SDK/network telemetry.
   - Add manifest/config tests.
+  - Document ML Kit scanner/text-recognition as the only accepted source of
+    Firebase component/DataTransport runtime transitives; strict no-DataTransport
+    feasibility remains a separate future architecture decision.
 
 - [ ] Slice 02 - Privacy Types And Logger
   - Add privacy-safe logger and allowlisted metadata.

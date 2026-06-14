@@ -27,6 +27,31 @@ class PrivacyBaselineConfigTest {
     }
 
     @Test
+    fun `privacy baseline allows ML Kit but no direct Firebase or DataTransport dependencies`() {
+        val appBuild = read("app/build.gradle.kts")
+        val versionCatalog = read("gradle/libs.versions.toml")
+
+        assertTrue(
+            "BeamDocs scanner/OCR baseline should document ML Kit as the known privacy exception",
+            versionCatalog.contains("play-services-mlkit-document-scanner") &&
+                versionCatalog.contains("text-recognition")
+        )
+        assertFalse("BeamDocs must not directly depend on Firebase SDKs", appBuild.contains("firebase", ignoreCase = true))
+        assertFalse(
+            "BeamDocs must not directly depend on DataTransport; ML Kit may pull it transitively only",
+            appBuild.contains("datatransport", ignoreCase = true)
+        )
+        assertFalse(
+            "Version catalog must not declare direct Firebase libraries",
+            Regex("""group\s*=\s*"com\.google\.firebase"""").containsMatchIn(versionCatalog)
+        )
+        assertFalse(
+            "Version catalog must not declare direct DataTransport libraries",
+            Regex("""group\s*=\s*"com\.google\.android\.datatransport"""").containsMatchIn(versionCatalog)
+        )
+    }
+
+    @Test
     fun `manifest keeps backup disabled and has no real network permissions`() {
         val manifest = read("app/src/main/AndroidManifest.xml")
 
