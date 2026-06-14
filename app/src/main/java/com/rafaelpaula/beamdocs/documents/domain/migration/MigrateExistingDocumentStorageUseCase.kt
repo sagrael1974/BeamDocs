@@ -6,7 +6,6 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -21,7 +20,7 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
             var failed = 0
             var plaintextLeftovers = 0
 
-            val documents = documentsRepository.getDocuments().first()
+            val documents = documentsRepository.getStoredDocumentsSnapshot()
             plaintextLeftovers += resumePreparedMigrations(documents)
 
             documents.forEach { document ->

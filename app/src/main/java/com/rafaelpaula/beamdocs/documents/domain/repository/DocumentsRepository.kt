@@ -3,9 +3,11 @@ package com.rafaelpaula.beamdocs.documents.domain.repository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 interface DocumentsRepository {
     fun getDocuments(): Flow<List<DocumentItem>>
+    suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> = getDocuments().first()
     suspend fun getDocument(id: Long): DocumentItem?
     fun getDocumentFlow(id: Long): Flow<DocumentItem?>
     suspend fun getReadyOcrLayoutJson(id: Long): String?

@@ -32,6 +32,9 @@ class DocumentsRepositoryImpl @Inject constructor(
     override fun getDocuments(): Flow<List<DocumentItem>> =
         dao.getAll().map { list -> list.map { it.toDomainForDisplay() } }
 
+    override suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> =
+        dao.getAllSnapshot().map { it.toDomain() }
+
     override suspend fun getDocument(id: Long): DocumentItem? =
         dao.getById(id)?.toDomainForDisplay()
 

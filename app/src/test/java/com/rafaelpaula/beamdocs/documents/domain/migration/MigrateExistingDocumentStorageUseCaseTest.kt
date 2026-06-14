@@ -39,6 +39,27 @@ class MigrateExistingDocumentStorageUseCaseTest {
     }
 
     @Test
+    fun invoke_usesStoredRefsInsteadOfDisplayThumbnailCachePaths() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(
+                document(id = 1L, fileUri = "secure/one.bdpdf", thumbnailUri = "cache/readable-thumb.jpg")
+            ),
+            storedDocuments = listOf(
+                document(id = 1L, fileUri = "secure/one.bdpdf", thumbnailUri = "secure/one.bdthumb")
+            )
+        )
+        val store = FakeMigrationStore(
+            securePaths = setOf("secure/one.bdpdf", "secure/one.bdthumb")
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(emptyList<String>(), store.createdThumbnailCopySources)
+        assertEquals(emptyList<StorageUpdate>(), repository.storageUpdates)
+    }
+
+    @Test
     fun invoke_rollsBackSecureCopiesWhenDatabaseUpdateFails() = runTest {
         val repository = FakeDocumentsRepository(
             documents = listOf(document(id = 1L, fileUri = "plain/one.pdf", thumbnailUri = "plain/one.jpg")),
@@ -247,11 +268,13 @@ class MigrateExistingDocumentStorageUseCaseTest {
 
     private class FakeDocumentsRepository(
         private val documents: List<DocumentItem>,
+        private val storedDocuments: List<DocumentItem> = documents,
         private val failStorageUpdatesForIds: Set<Long> = emptySet()
     ) : DocumentsRepository {
         val storageUpdates = mutableListOf<StorageUpdate>()
 
         override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(documents)
+        override suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> = storedDocuments
         override suspend fun getDocument(id: Long): DocumentItem? = null
         override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(null)
         override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
