@@ -472,6 +472,13 @@ work:
 | Data/platform | Room, DataStore, SAF, FileProvider, storage, OCR adapters, WorkManager, billing, crypto and backup implementations. | Must not emit document content, OCR, entity values, paths, URIs or password material to logs/UI/debug strings. |
 | Core UI/design | Shared BeamDocs tokens, components, loading/empty/error primitives and adaptive layout helpers. | Should stay reusable and avoid feature-specific privacy or business logic. |
 
+For the modularized app shell, keep `:app` as the composition root: application
+class, activity, manifest, root navigation, bottom shell/FAB orchestration and
+Hilt binding aggregation. Root `NavGraph` belongs in an app-level package, not
+under `core.*`. `:core:navigation-contract` owns only stable route strings and
+builders; it must not own `NavHost`, feature route wiring, ViewModels or Compose
+screen implementation.
+
 Document read paths should stay side-effect free. `getDocuments()`,
 `getDocument()` and `getDocumentFlow()` must not regenerate thumbnails or write
 to Room. Thumbnail self-healing belongs in the explicit

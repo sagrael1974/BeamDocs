@@ -130,25 +130,7 @@ class MonolithPackageBoundaryTest {
     private companion object {
         val mainSourceRoot = File("src/main/java")
 
-        val knownMonolithBoundaryDebt = listOf(
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.scanner.ui.ScanUiState",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.scanner.ui.toActionRes",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.scanner.ui.toMessageRes",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.settings.ui.BackupSettingsRoute",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyRoute",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.settings.ui.SettingsRoute",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.settings.ui.SignatureSettingsRoute",
-            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/navigation/NavGraph.kt|com.rafaelpaula.beamdocs.core.navigation|com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute",
-        ).sorted()
+        val knownMonolithBoundaryDebt = emptyList<String>()
     }
 }
 

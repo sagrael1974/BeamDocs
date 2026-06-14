@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.core.navigation
+package com.rafaelpaula.beamdocs.navigation
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
@@ -74,6 +74,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface

@@ -241,6 +241,10 @@ code.
   `:app`, `:data:*` or `:feature:*`, and it must not own `NavHost`,
   NavController orchestration, feature screen implementations, ViewModels,
   Hilt bindings or Compose UI.
+- Root navigation orchestration belongs to `:app` under the app-level
+  `navigation` package. Do not put `NavHost`, bottom navigation, scan launchers
+  or feature route wiring under `core.*` packages; those are app shell
+  responsibilities.
 - `:core:scanner` owns the small Android/ML Kit scanner wrapper shared by the
   normal scan flow and signature capture flow. Feature modules may depend on it
   for scanner launch/result parsing, but feature modules must not depend on
@@ -303,6 +307,14 @@ code.
 - `:feature:backup` is the reserved backup feature boundary for a later split of
   backup-specific UI/contracts from Settings. Keep it free of direct
   `:feature:*` dependencies.
+- `ModuleDependencyDirectionTest` is the permanent production dependency gate:
+  domain must not depend on app/data/feature/UI contracts, data must not depend
+  on app/feature, feature must not depend on app/data/feature, core must not
+  depend on app/data/feature/UI contracts, and `:ui:document-contract` must not
+  depend on app/data/feature implementations. The only accepted transitional
+  exceptions are the existing Settings/Signatures feature-to-data dependencies
+  called out in `BeamDocs_Project_Memory.md`; do not add new exceptions without
+  a specific architecture decision and follow-up split plan.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.

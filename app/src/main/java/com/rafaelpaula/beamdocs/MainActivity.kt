@@ -8,7 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
-import com.rafaelpaula.beamdocs.core.navigation.NavGraph
+import com.rafaelpaula.beamdocs.navigation.NavGraph
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.ui.theme.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme

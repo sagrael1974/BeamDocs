@@ -779,6 +779,19 @@ Engineering rules:
   slice-ready module; backup UI behavior still lives behind the Settings route
   until the backup contracts can be split further. `:app` remains the
   navigation/composition root.
+- Modularization Slice 12 cleaned the app shell boundary without behavior
+  changes. Root `NavGraph` now lives in the app-level `navigation` package
+  instead of pretending to be `core.navigation`; `:core:navigation-contract`
+  remains the route-string contract module. The old monolith package-boundary
+  baseline is now empty, and `ModuleDependencyDirectionTest` is the permanent
+  Gradle dependency-direction gate for production project dependencies.
+  Current known transitional exceptions are limited to Settings/Signatures UI
+  depending directly on backup/settings/signature data modules:
+  `:feature:settings -> :data:backup`, `:feature:settings -> :data:settings`,
+  `:feature:settings -> :data:signatures` and
+  `:feature:signatures -> :data:signatures`. Remove those exceptions only after
+  a dedicated contract/use-case split; do not add new feature-to-data or
+  feature-to-feature dependencies.
 
 ## Verification Commands
 

@@ -62,8 +62,8 @@ class PrivacyBaselineConfigTest {
 
     @Test
     fun `analytics and error tracking remain local only`() {
-        assertNoExternalTelemetryRefs("app/src/main/java/com/rafaelpaula/beamdocs/core/analytics/AnalyticsTracker.kt")
-        assertNoExternalTelemetryRefs("app/src/main/java/com/rafaelpaula/beamdocs/core/errors/ErrorTracker.kt")
+        assertNoExternalTelemetryRefs("core/common/src/main/java/com/rafaelpaula/beamdocs/core/analytics/AnalyticsTracker.kt")
+        assertNoExternalTelemetryRefs("core/privacy/src/main/java/com/rafaelpaula/beamdocs/core/errors/ErrorTracker.kt")
     }
 
     @Test
