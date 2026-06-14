@@ -49,8 +49,11 @@ class AppLockViewModel @Inject constructor(
     }
 
     fun onAppBackgrounded(nowMillis: Long = System.currentTimeMillis()) {
-        if (_uiState.value.appLockEnabled) {
-            _uiState.value = _uiState.value.copy(lastBackgroundedAtMillis = nowMillis)
+        val current = _uiState.value
+        if (current.appLockEnabled) {
+            _uiState.value = current
+                .copy(lastBackgroundedAtMillis = nowMillis)
+                .withCurrentLockPolicy(nowMillis)
         }
     }
 
@@ -90,6 +93,9 @@ data class AppLockUiState(
             lastUnlockedAtMillis = lastUnlockedAtMillis,
             lastBackgroundedAtMillis = lastBackgroundedAtMillis
         )
+
+    fun withCurrentLockPolicy(nowMillis: Long): AppLockUiState =
+        copy(isLocked = shouldBeLocked(nowMillis))
 
     fun withAppLockSetting(enabled: Boolean, nowMillis: Long): AppLockUiState =
         copy(
