@@ -696,9 +696,15 @@ Engineering rules:
   monolith package-boundary debt without moving production code.
 - Modularization Slice 01 moved privacy value objects/logger into
   `:core:privacy` and neutral common helpers into `:core:common`. Android-only
-  common code such as `StringResourceProviderImpl` stays in `:app` until a
-  platform/app-boundary slice can move it safely. App code depends on these core
-  modules; production modules must not depend on `:test-utils:*`.
+  common implementations such as `StringResourceProviderImpl` stay in `:app`.
+  App code depends on these core modules; production modules must not depend on
+  `:test-utils:*`.
+- Modularization Slice 02 moved platform/security boundaries without behavior
+  changes: `:core:platform` owns the `StringResourceProvider` contract while the
+  Android `Context` implementation stays in `:app`; `:core:security` owns App
+  Lock state, secure-window route policy and sensitive cache-cleaner contracts.
+  App remains the Android/Hilt/Compose adapter for credential prompts,
+  ViewModels and `FLAG_SECURE` window effects.
 
 ## Verification Commands
 

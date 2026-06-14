@@ -1,7 +1,5 @@
 package com.rafaelpaula.beamdocs.core.security
 
-import com.rafaelpaula.beamdocs.core.navigation.Routes
-
 object BeamSecurityPolicy {
     const val DEFAULT_APP_LOCK_TIMEOUT_MILLIS: Long = 0L
 
@@ -22,10 +20,10 @@ object BeamSecurityPolicy {
     }
 
     private val secureWindowRoutes = setOf(
-        Routes.DOCUMENT_DETAIL,
-        Routes.POST_SCAN_REVIEW,
-        Routes.SIGN_DOCUMENT,
-        Routes.SETTINGS_BACKUP,
-        Routes.SETTINGS_SIGNATURE
+        BeamSecurityRoutes.DOCUMENT_DETAIL,
+        BeamSecurityRoutes.POST_SCAN_REVIEW,
+        BeamSecurityRoutes.SIGN_DOCUMENT,
+        BeamSecurityRoutes.SETTINGS_BACKUP,
+        BeamSecurityRoutes.SETTINGS_SIGNATURE
     )
 }

@@ -168,7 +168,7 @@ abstract class RepositoryModule {
     @Singleton
     abstract fun bindStringResourceProvider(
         impl: com.rafaelpaula.beamdocs.core.common.StringResourceProviderImpl
-    ): com.rafaelpaula.beamdocs.core.common.StringResourceProvider
+    ): com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 
     @Binds
     @Singleton

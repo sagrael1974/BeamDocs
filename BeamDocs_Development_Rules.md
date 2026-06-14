@@ -217,6 +217,14 @@ code.
   `Activity`, `ContentResolver`, Compose, Room, Hilt Android implementation or
   Android resource access into `:core:common`; those belong in later platform,
   data, app or UI slices.
+- `:core:platform` owns platform-facing contracts with no raw `Context`,
+  `Activity`, `Window` or `ContentResolver` in public domain-facing APIs.
+  Android implementations that need those runtime types stay in `:app` or later
+  data/platform adapter modules.
+- `:core:security` owns App Lock policy/state and security contracts. App code
+  may adapt those contracts to Hilt, Compose, credential prompts and
+  `FLAG_SECURE`, but domain-facing security APIs should stay free of Android UI
+  implementation details.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.

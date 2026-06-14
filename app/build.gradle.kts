@@ -60,7 +60,9 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
+    implementation(project(":core:platform"))
     implementation(project(":core:privacy"))
+    implementation(project(":core:security"))
 
     // AndroidX Core
     implementation(libs.androidx.core.ktx)

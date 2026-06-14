@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.core.common
+package com.rafaelpaula.beamdocs.core.platform
 
 import androidx.annotation.StringRes
 

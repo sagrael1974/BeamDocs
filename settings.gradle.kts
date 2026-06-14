@@ -24,6 +24,8 @@ dependencyResolutionManagement {
 rootProject.name = "BeamDocs"
 include(":app")
 include(":core:common")
+include(":core:platform")
 include(":core:privacy")
+include(":core:security")
 include(":test-utils:common")
 include(":test-utils:android")
