@@ -1,0 +1,746 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
+import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
+import com.rafaelpaula.beamdocs.core.billing.FeatureManager
+import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
+import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
+import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.usecase.RepairDocumentThumbnailsUseCase
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.paywall.PaywallSource
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
+import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
+import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import javax.inject.Inject
+
+@HiltViewModel
+class DocumentsViewModel @Inject constructor(
+    private val repository: DocumentsRepository,
+    private val remindersRepository: DocumentRemindersRepository,
+    private val foldersRepository: FoldersRepository,
+    private val settingsRepository: DocumentSettingsRepository,
+    private val purchaseManager: PurchaseManager,
+    private val featureManager: FeatureManager,
+    private val analytics: AnalyticsTracker,
+    private val errorTracker: ErrorTracker,
+    private val stringResourceProvider: StringResourceProvider,
+    private val ocrScheduler: OcrScheduler,
+    private val deleteDocumentReminder: DeleteDocumentReminderUseCase,
+    private val repairDocumentThumbnails: RepairDocumentThumbnailsUseCase,
+    private val privacyLogger: PrivacyLogger
+) : ViewModel() {
+
+    init {
+        cleanupStalePendingDrafts()
+        repairThumbnails()
+    }
+
+    val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val isPro: StateFlow<Boolean> = purchaseManager.isProUnlockedFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun trackUpsellShown(source: String) {
+        analytics.trackUpsellShown(source)
+    }
+
+    fun trackUpsellClicked(source: String) {
+        analytics.trackUpsellClicked(source)
+    }
+
+    private val _sortOrder = MutableStateFlow(SortOrder.DATE_DESC)
+    val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
+
+    fun setSortOrder(order: SortOrder) {
+        if (canUseAdvancedSort()) {
+            _sortOrder.value = order
+        }
+    }
+
+    fun canUseAdvancedSort(): Boolean {
+        return featureManager.isFeatureEnabled(FeatureManager.Feature.ADVANCED_SORT, isPro.value)
+    }
+
+    fun canUsePdfSignatures(): Boolean {
+        return featureManager.isFeatureEnabled(FeatureManager.Feature.PDF_SIGNATURES, isPro.value)
+    }
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    fun setSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
+    val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
+
+    private val _currentFilter = MutableStateFlow<FolderFilter>(FolderFilter.All)
+    val currentFilter: StateFlow<FolderFilter> = _currentFilter.asStateFlow()
+
+    private val _categoryFilter = MutableStateFlow<String?>(null)
+    val categoryFilter: StateFlow<String?> = _categoryFilter.asStateFlow()
+    private val _quickFilter = MutableStateFlow<QuickFilter?>(null)
+    val quickFilter: StateFlow<QuickFilter?> = _quickFilter.asStateFlow()
+
+    val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val folderViewMode: StateFlow<FolderViewMode> = settingsRepository.folderViewModeFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), FolderViewMode.LIST)
+
+    val folderViewModeUserChanged: StateFlow<Boolean> = settingsRepository.folderViewModeUserChangedFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    private val filterInputs = combine(
+        currentFilter,
+        categoryFilter,
+        folders,
+        quickFilter
+    ) { filter: FolderFilter, category: String?, folderList: List<FolderItem>, activeQuickFilter: QuickFilter? ->
+        FilterInputs(filter, category, folderList, activeQuickFilter)
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
+    val uiState: StateFlow<DocumentsUiState> = combine(
+        searchQuery.debounce(300),
+        isPro,
+        sortOrder,
+        filterInputs
+    ) { query: String, pro: Boolean, order: SortOrder, filters: FilterInputs ->
+        UiInputs(query, pro, order, filters)
+    }.flatMapLatest { (query, pro, order, filters) ->
+        val catFilter = filters.categoryFilter
+        val folderList = filters.folders
+        val activeQuickFilter = filters.quickFilter
+        combine(
+            repository.getDocuments(),
+            remindersRepository.observeCommittedReminders()
+        ) { docs: List<DocumentItem>, reminders ->
+            val filter = filters.folderFilter
+            val sortedDocs = when (order) {
+                SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
+                SortOrder.DATE_ASC -> docs.sortedBy { it.createdAt }
+                SortOrder.NAME_ASC -> docs.sortedBy { it.fileName }
+                SortOrder.NAME_DESC -> docs.sortedByDescending { it.fileName }
+                SortOrder.PAGE_COUNT_DESC -> docs.sortedByDescending { it.pageCount }
+            }
+
+            val mapped = sortedDocs.map { doc ->
+                val name = folderList.find { it.id == doc.folderId }?.name
+                doc.toUiModel().copy(folderName = name)
+            }
+            val allReminderUiModels = buildReminderUiModels(
+                reminders = reminders,
+                documents = mapped
+            )
+            val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
+
+            val nowMillis = System.currentTimeMillis()
+            val homeViewCounts = HomeViewCounts(
+                all = mapped.size,
+                unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
+                toSign = applyQuickFilter(mapped, QuickFilter.ToSign, nowMillis).size,
+                recent = applyQuickFilter(mapped, QuickFilter.Recent, nowMillis).size,
+                thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
+                receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
+                invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
+            )
+
+            val filteredByView = when (filter) {
+                is FolderFilter.All -> mapped
+                is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
+                is FolderFilter.PendingSignature -> mapped.filter { it.requiresSignature && !it.isSignedCopy }
+                is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
+            }
+
+            val effectiveCategoryFilter = if (pro) catFilter else null
+            val filteredByCat = if (effectiveCategoryFilter != null) {
+                filteredByView.filter { it.category == effectiveCategoryFilter }
+            } else {
+                filteredByView
+            }
+
+            val quickFilteredDocs = applyQuickFilter(
+                documents = filteredByCat,
+                filter = activeQuickFilter,
+                nowMillis = nowMillis
+            )
+
+            val finalDocs = if (query.isNotBlank()) {
+                quickFilteredDocs.filter { uiModel ->
+                    val translatedCategory = uiModel.categoryLabel?.let { stringResourceProvider.getString(it) }
+                    DocumentSearchMatcher.matchesSearchQuery(uiModel, query, pro, translatedCategory)
+                }
+            } else {
+                quickFilteredDocs
+            }
+
+            if (
+                finalDocs.isEmpty() &&
+                filter is FolderFilter.All &&
+                query.isEmpty() &&
+                mapped.isEmpty() &&
+                folderList.isEmpty() &&
+                activeQuickFilter == null
+            ) {
+                DocumentsUiState.Empty
+            } else {
+                DocumentsUiState.Success(
+                    documents = finalDocs,
+                    homeViewCounts = homeViewCounts,
+                    homeReminders = homeReminderUiModels,
+                    allReminders = allReminderUiModels
+                )
+            }
+        }
+    }.catch { e ->
+        privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))
+        errorTracker.logNonFatal(e, "documents_load_failed")
+        emit(DocumentsUiState.Error(R.string.error_load_failed))
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = DocumentsUiState.Loading
+    )
+
+    fun onAction(action: DocumentsAction) {
+        when (action) {
+            is DocumentsAction.DeleteClick -> deleteDocument(action.id)
+            is DocumentsAction.ToggleSelection -> toggleSelection(action.id)
+            is DocumentsAction.ClearSelection -> clearSelection()
+            is DocumentsAction.BulkMoveOpened -> analytics.trackBulkMoveOpened(_selectedIds.value.size)
+            is DocumentsAction.SingleMoveOpened -> analytics.trackSingleMoveOpened()
+            is DocumentsAction.MoveToFolder -> moveSelectedToFolder(action.folderId)
+            is DocumentsAction.CreateAndMoveToFolder -> createAndMoveToFolder(action.name)
+            is DocumentsAction.MoveDocumentToFolder -> moveDocumentToFolder(action.documentId, action.folderId)
+            is DocumentsAction.CreateAndMoveDocumentToFolder -> createAndMoveDocumentToFolder(action.documentId, action.name)
+            is DocumentsAction.DeleteSelected -> deleteSelected()
+            is DocumentsAction.ShareSelected -> shareSelected()
+            is DocumentsAction.MarkSelectedToSign -> markSelectedToSign()
+            is DocumentsAction.ConfirmDelete -> confirmDelete(action.ids)
+            is DocumentsAction.SetFilter -> setFilter(action.filter)
+            is DocumentsAction.RequestDeleteFolder -> requestDeleteFolder(action.folder)
+            is DocumentsAction.ConfirmDeleteFolder -> confirmDeleteFolder(action.folderId)
+            is DocumentsAction.RenameFolder -> renameFolder(action.folderId, action.newName)
+            is DocumentsAction.SetFolderPinned -> setFolderPinned(action.folderId, action.pinned)
+            is DocumentsAction.SetFolderViewMode -> setFolderViewMode(action.mode)
+            is DocumentsAction.CreateFolder -> createFolder(action.name)
+            is DocumentsAction.SetCategoryFilter -> setCategoryFilter(action.category)
+            is DocumentsAction.SetQuickFilter -> setQuickFilter(action.filter)
+            is DocumentsAction.DeleteReminder -> deleteReminder(action.reminderId)
+
+            is DocumentsAction.SignNow -> signDocument(action.id)
+            is DocumentsAction.ToggleSignature -> toggleSignature(action.id, action.enabled)
+            is DocumentsAction.MarkRequiresSignature -> toggleSignature(action.id, true)
+            is DocumentsAction.RemoveRequiresSignature -> toggleSignature(action.id, false)
+
+            else -> Unit // Handled by Route
+        }
+    }
+
+    private fun signDocument(id: Long) {
+        viewModelScope.launch {
+            try {
+                if (!canUsePdfSignatures()) {
+                    _events.emit(DocumentsEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
+                    return@launch
+                }
+                // Ensure it's marked as requiring signature before navigating
+                // to make sure post-sign cleanup works correctly on the original
+                repository.updateRequiresSignature(id, true)
+                _events.emit(DocumentsEvent.NavigateToSignDocument(id))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "sign_document_action_failed")
+                _events.emit(DocumentsEvent.Error(R.string.signature_error_document))
+            }
+        }
+    }
+
+    private fun toggleSignature(id: Long, enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.updateRequiresSignature(id, enabled)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "toggle_signature_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
+    private val _events = kotlinx.coroutines.flow.MutableSharedFlow<DocumentsEvent>(extraBufferCapacity = 10)
+    val events = _events.asSharedFlow()
+
+    private fun toggleSelection(id: Long) {
+        val current = _selectedIds.value
+        val updated = if (current.contains(id)) {
+            current - id
+        } else {
+            current + id
+        }
+        _selectedIds.value = updated
+        when {
+            current.isEmpty() && updated.isNotEmpty() -> analytics.trackSelectionStarted(updated.size)
+            current.isNotEmpty() && updated.isEmpty() -> analytics.trackSelectionCleared(current.size)
+        }
+    }
+
+    private fun clearSelection() {
+        val currentCount = _selectedIds.value.size
+        _selectedIds.value = emptySet()
+        if (currentCount > 0) {
+            analytics.trackSelectionCleared(currentCount)
+        }
+    }
+
+    private fun setFilter(filter: FolderFilter) {
+        _currentFilter.value = filter
+    }
+
+    private fun setCategoryFilter(category: String?) {
+        _categoryFilter.value = category
+    }
+
+    private fun setQuickFilter(filter: QuickFilter?) {
+        _quickFilter.value = filter
+    }
+
+    private fun moveSelectedToFolder(folderId: Long?) {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return
+
+        viewModelScope.launch {
+            moveDocuments(
+                ids = ids,
+                folderId = folderId,
+                clearSelectionAfterMove = true,
+                analyticsSource = MoveAnalyticsSource.Bulk
+            )
+        }
+    }
+
+    private fun createAndMoveToFolder(name: String) {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
+                    _events.emit(
+                        DocumentsEvent.FolderLimitReached(
+                            featureManager.getCustomFolderLimit(isPro.value)
+                        )
+                    )
+                    return@launch
+                }
+
+                val newId = foldersRepository.createFolder(name)
+                moveDocuments(
+                    ids = ids,
+                    folderId = newId,
+                    clearSelectionAfterMove = true,
+                    analyticsSource = MoveAnalyticsSource.Bulk,
+                    knownFolderName = name
+                )
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "create_move_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
+            }
+        }
+    }
+
+    private fun shareSelected() {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                val documents = ids.mapNotNull { repository.getDocument(it) }
+                if (documents.isEmpty()) {
+                    _events.emit(DocumentsEvent.Error(R.string.error_share_no_app))
+                    return@launch
+                }
+                _events.emit(DocumentsEvent.ShareSelectedDocuments(documents))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "share_selected_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_share_no_app))
+            }
+        }
+    }
+
+    private fun markSelectedToSign() {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return
+
+        if (!canUsePdfSignatures()) {
+            viewModelScope.launch {
+                _events.emit(DocumentsEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                ids.forEach { id -> repository.updateRequiresSignature(id, true) }
+                _events.emit(DocumentsEvent.DocumentsMarkedToSign(ids.size))
+                clearSelection()
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "mark_selected_to_sign_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
+    private fun deleteSelected() {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return
+
+        viewModelScope.launch {
+            _events.emit(DocumentsEvent.RequestDeleteConfirmation(ids))
+        }
+    }
+
+    private fun deleteDocument(id: Long) {
+        viewModelScope.launch {
+            _events.emit(DocumentsEvent.RequestDeleteConfirmation(listOf(id)))
+        }
+    }
+
+    private fun confirmDelete(ids: List<Long>) {
+        if (ids.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                ids.forEach { id ->
+                    ocrScheduler.cancel(id)
+                    repository.deleteDocument(id)
+                }
+                _selectedIds.value -= ids.toSet()
+                _events.emit(DocumentsEvent.DocumentsDeleted(ids.size))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "confirm_delete_document_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
+            }
+        }
+    }
+
+    private fun deleteReminder(reminderId: String) {
+        viewModelScope.launch {
+            try {
+                deleteDocumentReminder(reminderId)
+                _events.emit(DocumentsEvent.ReminderDeleted)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "delete_reminder_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
+            }
+        }
+    }
+
+    private fun moveDocumentToFolder(documentId: Long, folderId: Long?) {
+        viewModelScope.launch {
+            moveDocuments(
+                ids = listOf(documentId),
+                folderId = folderId,
+                clearSelectionAfterMove = false,
+                analyticsSource = MoveAnalyticsSource.Single
+            )
+        }
+    }
+
+    private fun createAndMoveDocumentToFolder(documentId: Long, name: String) {
+        viewModelScope.launch {
+            try {
+                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
+                    _events.emit(
+                        DocumentsEvent.FolderLimitReached(
+                            featureManager.getCustomFolderLimit(isPro.value)
+                        )
+                    )
+                    return@launch
+                }
+
+                val newId = foldersRepository.createFolder(name)
+                moveDocuments(
+                    ids = listOf(documentId),
+                    folderId = newId,
+                    clearSelectionAfterMove = false,
+                    analyticsSource = MoveAnalyticsSource.Single,
+                    knownFolderName = name
+                )
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "create_single_move_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
+            }
+        }
+    }
+
+    private suspend fun moveDocuments(
+        ids: List<Long>,
+        folderId: Long?,
+        clearSelectionAfterMove: Boolean,
+        analyticsSource: MoveAnalyticsSource,
+        knownFolderName: String? = null
+    ) {
+        if (ids.isEmpty()) return
+
+        try {
+            val documents = ids.mapNotNull { id -> repository.getDocument(id) }
+            if (documents.isEmpty()) return
+
+            if (documents.all { it.folderId == folderId }) {
+                trackMoveCompleted(analyticsSource, documents.size, MOVE_TARGET_SAME_NOOP)
+                if (clearSelectionAfterMove) clearSelection()
+                return
+            }
+
+            repository.moveDocumentsToFolder(documents.map { it.id }, folderId)
+            documents.forEach { document ->
+                foldersRepository.recordFolderPreference(document.category, folderId)
+            }
+            val folderName = knownFolderName ?: foldersRepository.getFolderById(folderId ?: -1L)?.name
+            trackMoveCompleted(analyticsSource, documents.size, moveTargetType(folderId))
+            _events.emit(DocumentsEvent.DocumentsMoved(documents.size, folderName, folderId))
+            if (clearSelectionAfterMove) clearSelection()
+        } catch (e: Exception) {
+            errorTracker.logNonFatal(e, "move_documents_failed")
+            _events.emit(DocumentsEvent.Error(R.string.error_move_failed))
+        }
+    }
+
+    private fun trackMoveCompleted(source: MoveAnalyticsSource, count: Int, targetType: String) {
+        when (source) {
+            MoveAnalyticsSource.Bulk -> analytics.trackBulkMoveCompleted(count, targetType)
+            MoveAnalyticsSource.Single -> analytics.trackSingleMoveCompleted(targetType)
+        }
+    }
+
+    private fun moveTargetType(folderId: Long?): String {
+        return if (folderId == null) MOVE_TARGET_UNFILED else MOVE_TARGET_FOLDER
+    }
+
+    private fun requestDeleteFolder(folder: FolderItem) {
+        viewModelScope.launch {
+            try {
+                val count = repository.getDocumentCountByFolder(folder.id)
+                _events.emit(DocumentsEvent.ShowFolderOptions(folder, count))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "request_delete_folder_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_load_failed))
+            }
+        }
+    }
+
+    private fun confirmDeleteFolder(folderId: Long) {
+        viewModelScope.launch {
+            try {
+                val count = repository.getDocumentCountByFolder(folderId)
+                foldersRepository.deleteFolderKeepingDocuments(folderId)
+                
+                // If we are currently filtering by this folder, go back to ALL
+                val current = _currentFilter.value
+                if (current is FolderFilter.Folder && current.id == folderId) {
+                    _currentFilter.value = FolderFilter.All
+                }
+                
+                _events.emit(DocumentsEvent.FolderDeleted(count))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "confirm_delete_folder_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_delete_failed))
+            }
+        }
+    }
+
+    private fun renameFolder(folderId: Long, newName: String) {
+        viewModelScope.launch {
+            try {
+                foldersRepository.renameFolder(folderId, newName)
+                _events.emit(DocumentsEvent.FolderRenamed)
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "rename_folder_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_rename_failed))
+            }
+        }
+    }
+
+    private fun setFolderPinned(folderId: Long, pinned: Boolean) {
+        viewModelScope.launch {
+            try {
+                foldersRepository.setFolderPinned(folderId, pinned)
+                _events.emit(DocumentsEvent.FolderPinnedChanged(pinned))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "set_folder_pinned_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
+    private fun setFolderViewMode(mode: FolderViewMode) {
+        viewModelScope.launch {
+            try {
+                settingsRepository.setFolderViewMode(mode)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "set_folder_view_mode_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
+    private fun createFolder(name: String) {
+        viewModelScope.launch {
+            try {
+                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
+                    _events.emit(
+                        DocumentsEvent.FolderLimitReached(
+                            featureManager.getCustomFolderLimit(isPro.value)
+                        )
+                    )
+                    return@launch
+                }
+                val folderId = foldersRepository.createFolder(name)
+                val folder = foldersRepository.getFolderById(folderId) ?: return@launch
+                _events.emit(DocumentsEvent.FolderCreated(folder))
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "create_folder_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
+            }
+        }
+    }
+
+    private fun cleanupStalePendingDrafts() {
+        viewModelScope.launch {
+            try {
+                val cutoffMillis = System.currentTimeMillis() - PENDING_DRAFT_CLEANUP_AGE_MS
+                val deletedIds = repository.cleanupPendingDocumentsOlderThan(cutoffMillis)
+                deletedIds.forEach(ocrScheduler::cancel)
+                if (deletedIds.isNotEmpty()) {
+                    privacyLogger.debug(
+                        SafeErrorCode.of("stale_pending_drafts_cleaned"),
+                        PrivacyMetadata.of("count" to PrivacySafeString.count(deletedIds.size))
+                    )
+                }
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "cleanup_pending_drafts_failed")
+            }
+        }
+    }
+
+    private fun repairThumbnails() {
+        viewModelScope.launch {
+            try {
+                val repairedCount = repairDocumentThumbnails()
+                if (repairedCount > 0) {
+                    privacyLogger.debug(
+                        SafeErrorCode.of("document_thumbnails_repaired"),
+                        PrivacyMetadata.of("count" to PrivacySafeString.count(repairedCount))
+                    )
+                }
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "repair_document_thumbnails_failed")
+            }
+        }
+    }
+}
+
+private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
+private const val MOVE_TARGET_FOLDER = "folder"
+private const val MOVE_TARGET_UNFILED = "unfiled"
+private const val MOVE_TARGET_SAME_NOOP = "same_target_noop"
+
+private enum class MoveAnalyticsSource {
+    Bulk,
+    Single
+}
+
+private data class FilterInputs(
+    val folderFilter: FolderFilter,
+    val categoryFilter: String?,
+    val folders: List<FolderItem>,
+    val quickFilter: QuickFilter?
+)
+private data class UiInputs(
+    val query: String,
+    val isPro: Boolean,
+    val sortOrder: SortOrder,
+    val filters: FilterInputs
+)
+
+sealed class DocumentsEvent {
+    data class DocumentsDeleted(val count: Int) : DocumentsEvent()
+    data class RequestDeleteConfirmation(val ids: List<Long>) : DocumentsEvent()
+    /** [folderName] is null when documents are moved to unfiled (no folder). UI maps null to [R.string.unfiled_documents]. */
+    data class DocumentsMoved(val count: Int, val folderName: String?, val folderId: Long?) : DocumentsEvent()
+    data class FolderDeleted(val documentCount: Int) : DocumentsEvent()
+    data class ShowFolderOptions(val folder: FolderItem, val count: Int) : DocumentsEvent()
+    object FolderRenamed : DocumentsEvent()
+    data class FolderPinnedChanged(val pinned: Boolean) : DocumentsEvent()
+    data class FolderLimitReached(val limit: Int) : DocumentsEvent()
+    data class FolderCreated(val folder: FolderItem) : DocumentsEvent()
+    /** [messageRes] is a string resource ID – no hardcoded strings in ViewModel. */
+    data class Error(@StringRes val messageRes: Int) : DocumentsEvent()
+
+    data class NavigateToSignDocument(val documentId: Long) : DocumentsEvent()
+    data class NavigateToPaywall(val source: String) : DocumentsEvent()
+
+    /** Route handles building the actual share intent via ShareManager. */
+    data class ShareSelectedDocuments(val documents: List<DocumentItem>) : DocumentsEvent()
+    data class DocumentsMarkedToSign(val count: Int) : DocumentsEvent()
+    data object ReminderDeleted : DocumentsEvent()
+}
+
+
+
+enum class SortOrder {
+    DATE_DESC,
+    DATE_ASC,
+    NAME_ASC,
+    NAME_DESC,
+    PAGE_COUNT_DESC
+}

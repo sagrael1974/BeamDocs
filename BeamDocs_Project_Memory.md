@@ -747,6 +747,17 @@ Engineering rules:
   until the feature extraction slices. Boundary tests now guard that
   navigation contracts do not depend on app/data/feature implementation modules
   and that future `:feature:*` modules do not depend directly on each other.
+- Modularization Slice 09 created `:feature:document`, `:feature:home` and
+  `:feature:folders`. The current Home/List/Folders/Detail/Reminders UI and
+  document-facing ViewModels moved into `:feature:document` as one coherent
+  boundary because they still share `DocumentsRoute` and `DocumentsViewModel`;
+  `:app` remains the navigation/composition root. `:feature:home` and
+  `:feature:folders` are present as slice-ready modules for a later entry-point
+  split that avoids forbidden `feature -> feature` dependencies. Shared
+  strings are available through `:core:ui`; small contracts such as
+  `PaywallSource`, billing gates, local trackers and document settings were
+  lifted to core modules so feature code does not depend on `:app` or data
+  implementations.
 
 ## Verification Commands
 

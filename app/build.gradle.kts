@@ -76,6 +76,9 @@ dependencies {
     implementation(project(":domain:folders"))
     implementation(project(":domain:ocr"))
     implementation(project(":domain:signatures"))
+    implementation(project(":feature:document"))
+    implementation(project(":feature:folders"))
+    implementation(project(":feature:home"))
 
     // AndroidX Core
     implementation(libs.androidx.core.ktx)

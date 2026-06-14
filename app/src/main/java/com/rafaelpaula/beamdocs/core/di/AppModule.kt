@@ -40,6 +40,8 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
@@ -169,6 +171,12 @@ abstract class RepositoryModule {
     abstract fun bindStringResourceProvider(
         impl: com.rafaelpaula.beamdocs.core.common.StringResourceProviderImpl
     ): com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentSettingsRepository(
+        impl: SettingsRepository
+    ): DocumentSettingsRepository
 
     @Binds
     @Singleton

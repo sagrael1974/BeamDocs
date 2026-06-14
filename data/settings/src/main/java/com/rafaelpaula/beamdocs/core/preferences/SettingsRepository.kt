@@ -22,15 +22,6 @@ import javax.inject.Singleton
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
-const val FREE_MONTHLY_SCAN_PAGE_LIMIT = 20
-
-data class ScanPageQuota(
-    val usedPages: Int,
-    val limitPages: Int = FREE_MONTHLY_SCAN_PAGE_LIMIT
-) {
-    val remainingPages: Int = (limitPages - usedPages).coerceAtLeast(0)
-}
-
 enum class BackupFolderAccessState {
     NOT_SET,
     AVAILABLE,
@@ -42,11 +33,6 @@ enum class BackupLastOutcomeState {
     COMPLETED,
     COMPLETED_WITH_ISSUES,
     FAILED
-}
-
-enum class FolderViewMode {
-    LIST,
-    GRID
 }
 
 data class BackupSettings(
@@ -67,7 +53,7 @@ data class BackupSettings(
 @Singleton
 class SettingsRepository @Inject constructor(
     @ApplicationContext private val context: Context
-) {
+) : DocumentSettingsRepository {
     private val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
     private val LANGUAGE_KEY = stringPreferencesKey("app_language")
     private val IS_PRO_KEY = androidx.datastore.preferences.core.booleanPreferencesKey("is_pro_unlocked")
@@ -110,11 +96,11 @@ class SettingsRepository @Inject constructor(
         }
     }
 
-    val scanCountFlow: Flow<Int> = context.dataStore.data.map { preferences ->
+    override val scanCountFlow: Flow<Int> = context.dataStore.data.map { preferences ->
         preferences[SCAN_COUNT_KEY] ?: 0
     }
 
-    val scanPageQuotaFlow: Flow<ScanPageQuota> = context.dataStore.data.map { preferences ->
+    override val scanPageQuotaFlow: Flow<ScanPageQuota> = context.dataStore.data.map { preferences ->
         val currentMonth = currentMonthKey()
         val storedMonth = preferences[SCANNED_PAGES_MONTH_ID_KEY]
         val used = if (storedMonth == currentMonth) {
@@ -125,14 +111,14 @@ class SettingsRepository @Inject constructor(
         ScanPageQuota(usedPages = used)
     }
 
-    suspend fun incrementScanCount() {
+    override suspend fun incrementScanCount() {
         context.dataStore.edit { preferences ->
             val current = preferences[SCAN_COUNT_KEY] ?: 0
             preferences[SCAN_COUNT_KEY] = current + 1
         }
     }
 
-    suspend fun addScannedPages(pageCount: Int) {
+    override suspend fun addScannedPages(pageCount: Int) {
         context.dataStore.edit { preferences ->
             val currentMonth = currentMonthKey()
             val storedMonth = preferences[SCANNED_PAGES_MONTH_ID_KEY]
@@ -161,17 +147,17 @@ class SettingsRepository @Inject constructor(
         }
     }
 
-    val folderViewModeFlow: Flow<FolderViewMode> = context.dataStore.data.map { preferences ->
+    override val folderViewModeFlow: Flow<FolderViewMode> = context.dataStore.data.map { preferences ->
         preferences[FOLDER_VIEW_MODE_KEY]
             ?.let { value -> enumValueOrNull<FolderViewMode>(value) }
             ?: FolderViewMode.LIST
     }
 
-    val folderViewModeUserChangedFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+    override val folderViewModeUserChangedFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[FOLDER_VIEW_MODE_USER_CHANGED_KEY] ?: false
     }
 
-    suspend fun setFolderViewMode(mode: FolderViewMode) {
+    override suspend fun setFolderViewMode(mode: FolderViewMode) {
         context.dataStore.edit { preferences ->
             preferences[FOLDER_VIEW_MODE_KEY] = mode.name
             preferences[FOLDER_VIEW_MODE_USER_CHANGED_KEY] = true

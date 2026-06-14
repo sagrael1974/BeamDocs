@@ -1,0 +1,320 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.file.ShareManager
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
+import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteConfirmDialog
+import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteFolderConfirmDialog
+import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderOptionsBottomSheet
+import com.rafaelpaula.beamdocs.documents.ui.list.components.RenameFolderDialog
+import com.rafaelpaula.beamdocs.paywall.PaywallSource
+import kotlinx.coroutines.launch
+
+enum class DocumentsTopLevelMode {
+    Home,
+    Folders
+}
+
+@Composable
+fun DocumentsRoute(
+    topLevelMode: DocumentsTopLevelMode,
+    isScanning: Boolean,
+    isSaving: Boolean,
+    snackbarHostState: SnackbarHostState,
+    onNavigateToDetail: (Long) -> Unit,
+    onNavigateToReminders: () -> Unit,
+    onNavigateToPostScanReview: (Long) -> Unit,
+    onNavigateToSettings: () -> Unit,
+    onNavigateToPaywall: (String) -> Unit,
+    onNavigateToSignDocument: (Long) -> Unit,
+    onScanClick: () -> Unit,
+    onImportPdfClick: () -> Unit,
+    onHomeEmptyChanged: (Boolean) -> Unit = {},
+    viewModel: DocumentsViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
+    val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
+    val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val folderViewMode by viewModel.folderViewMode.collectAsStateWithLifecycle()
+    val folderViewModeUserChanged by viewModel.folderViewModeUserChanged.collectAsStateWithLifecycle()
+    val routeScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    var folderToDelete by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
+    var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
+    var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
+    var documentsToDelete by remember { mutableStateOf<List<Long>?>(null) }
+
+    LaunchedEffect(topLevelMode) {
+        viewModel.setSearchQuery("")
+        viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.All))
+        viewModel.onAction(DocumentsAction.SetCategoryFilter(null))
+        viewModel.onAction(DocumentsAction.SetQuickFilter(null))
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is DocumentsEvent.RequestDeleteConfirmation -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    documentsToDelete = event.ids
+                }
+                is DocumentsEvent.DocumentsDeleted -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    snackbarHostState.showSnackbar(
+                        context.resources.getQuantityString(
+                            R.plurals.documents_deleted,
+                            event.count,
+                            event.count
+                        )
+                    )
+                }
+                is DocumentsEvent.DocumentsMoved -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val result = snackbarHostState.showSnackbar(
+                        message = "${event.count} ${context.getString(R.string.documents_moved_to)} ${event.folderName ?: context.getString(R.string.unfiled_documents)}",
+                        actionLabel = context.getString(R.string.action_show),
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onAction(
+                            DocumentsAction.SetFilter(
+                                if (event.folderId == null) FolderFilter.Unfiled
+                                else FolderFilter.Folder(event.folderId, event.folderName ?: "")
+                            )
+                        )
+                    }
+                }
+                is DocumentsEvent.Error -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    snackbarHostState.showSnackbar(context.getString(event.messageRes))
+                }
+                is DocumentsEvent.FolderDeleted -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val message = if (event.documentCount > 0) {
+                        "${context.getString(R.string.folder_deleted)}. ${event.documentCount} ${context.getString(R.string.documents_kept)}."
+                    } else {
+                        context.getString(R.string.folder_deleted)
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
+                is DocumentsEvent.ShowFolderOptions -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    optionsFolder = event.folder to event.count
+                }
+                is DocumentsEvent.FolderRenamed -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    snackbarHostState.showSnackbar(context.getString(R.string.folder_renamed))
+                }
+                is DocumentsEvent.FolderPinnedChanged -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    snackbarHostState.showSnackbar(
+                        context.getString(
+                            if (event.pinned) R.string.folder_pinned_to_top
+                            else R.string.folder_unpinned_from_top
+                        )
+                    )
+                }
+                is DocumentsEvent.FolderLimitReached -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    val result = snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.free_folder_limit_reached, event.limit),
+                        actionLabel = context.getString(R.string.upsell_snackbar_action),
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        onNavigateToPaywall(PaywallSource.FOLDER_LIMIT)
+                    }
+                }
+                is DocumentsEvent.FolderCreated -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.Folder(event.folder.id, event.folder.name)))
+                    snackbarHostState.showSnackbar(context.getString(R.string.new_folder_title))
+                }
+                is DocumentsEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
+                is DocumentsEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
+                is DocumentsEvent.ShareSelectedDocuments -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val intent = ShareManager(context).buildBulkShareIntent(
+                        event.documents.map { it.toShareableDocument() }
+                    )
+                    if (intent != null) {
+                        try {
+                            context.startActivity(Intent.createChooser(intent, null))
+                            viewModel.onAction(DocumentsAction.ClearSelection)
+                        } catch (e: ActivityNotFoundException) {
+                            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                        } catch (e: Exception) {
+                            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                        }
+                    } else {
+                        snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                    }
+                }
+                is DocumentsEvent.DocumentsMarkedToSign -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val message = context.resources.getQuantityString(
+                        R.plurals.documents_marked_to_sign,
+                        event.count,
+                        event.count
+                    )
+                    snackbarHostState.showSnackbar(message)
+                }
+                else -> Unit
+            }
+        }
+    }
+    val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
+    DocumentsScreen(
+        topLevelMode = topLevelMode,
+        uiState = uiState,
+        isScanning = isScanning,
+        isSaving = isSaving,
+        isPro = isPro,
+        sortOrder = sortOrder,
+        searchQuery = searchQuery,
+        selectedIds = selectedIds,
+        currentFilter = currentFilter,
+        categoryFilter = categoryFilter,
+        quickFilter = quickFilter,
+        folders = folders,
+        folderViewMode = folderViewMode,
+        folderViewModeUserChanged = folderViewModeUserChanged,
+        snackbarHostState = snackbarHostState,
+        onHomeEmptyChanged = onHomeEmptyChanged,
+        onAction = { action ->
+            when (action) {
+                is DocumentsAction.SortClick -> {
+                    if (!viewModel.canUseAdvancedSort()) onNavigateToPaywall(PaywallSource.ADVANCED_SORTING)
+                }
+                is DocumentsAction.ToggleSelection -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    viewModel.onAction(action)
+                }
+                is DocumentsAction.ChangeSortOrder -> {
+                    viewModel.setSortOrder(action.order)
+                }
+                is DocumentsAction.ScanClick -> {
+                    onScanClick()
+                }
+                is DocumentsAction.ImportPdfClick -> {
+                    onImportPdfClick()
+                }
+                is DocumentsAction.DocumentClick -> onNavigateToDetail(action.id)
+                is DocumentsAction.ViewAllRemindersClick -> onNavigateToReminders()
+                is DocumentsAction.SettingsClick -> onNavigateToSettings()
+                is DocumentsAction.DeleteClick -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.onAction(action)
+                }
+                is DocumentsAction.ShareClick -> {
+                    val document = DocumentItem(
+                        id = action.document.id,
+                        fileName = action.document.fileName,
+                        fileUri = action.document.fileUri,
+                        thumbnailUri = action.document.thumbnailUri,
+                        createdAt = 0L,
+                        pageCount = action.document.pageCount
+                    )
+                    val intent = ShareManager(context).buildShareIntent(document.toShareableDocument())
+                    if (intent != null) {
+                        try {
+                            context.startActivity(Intent.createChooser(intent, null))
+                        } catch (e: ActivityNotFoundException) {
+                            routeScope.launch {
+                                snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                            }
+                        } catch (e: Exception) {
+                            routeScope.launch {
+                                snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                            }
+                        }
+                    } else {
+                        routeScope.launch {
+                            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                        }
+                    }
+                }
+                is DocumentsAction.SearchQueryChanged -> {
+                    viewModel.setSearchQuery(action.query)
+                }
+                else -> viewModel.onAction(action)
+            }
+        }
+    )
+    folderToDelete?.let { (folder, count) ->
+        DeleteFolderConfirmDialog(
+            folderName = folder.name,
+            documentCount = count,
+            onConfirm = {
+                viewModel.onAction(DocumentsAction.ConfirmDeleteFolder(folder.id))
+                folderToDelete = null
+            },
+            onDismiss = { folderToDelete = null }
+        )
+    }
+    documentsToDelete?.let { ids ->
+        DeleteConfirmDialog(
+            onConfirm = {
+                viewModel.onAction(DocumentsAction.ConfirmDelete(ids))
+                documentsToDelete = null
+            },
+            onDismiss = { documentsToDelete = null }
+        )
+    }
+    optionsFolder?.let { (folder, count) ->
+        FolderOptionsBottomSheet(
+            folderName = folder.name,
+            documentCount = count,
+            isPinned = folder.isPinned,
+            onTogglePinned = {
+                viewModel.onAction(DocumentsAction.SetFolderPinned(folder.id, !folder.isPinned))
+                optionsFolder = null
+            },
+            onRename = {
+                folderToRename = folder
+                optionsFolder = null
+            },
+            onDelete = {
+                folderToDelete = folder to count
+                optionsFolder = null
+            },
+            onDismiss = { optionsFolder = null }
+        )
+    }
+    folderToRename?.let { folder ->
+        RenameFolderDialog(
+            currentName = folder.name,
+            onConfirm = { newName ->
+                viewModel.onAction(DocumentsAction.RenameFolder(folder.id, newName))
+                folderToRename = null
+            },
+            onDismiss = { folderToRename = null }
+        )
+    }
+}

@@ -270,7 +270,8 @@ fun NavGraph(
             val documentsViewModel: DocumentsViewModel = hiltViewModel()
             DocumentsRoute(
                 topLevelMode = DocumentsTopLevelMode.Home,
-                scanState = scanState,
+                isScanning = scanState is ScanUiState.Scanning,
+                isSaving = scanState is ScanUiState.Saving,
                 snackbarHostState = snackbarHostState,
                 onNavigateToDetail = { id ->
                     navController.navigate(Routes.documentDetail(id)) {
@@ -318,7 +319,8 @@ fun NavGraph(
             val documentsViewModel: DocumentsViewModel = hiltViewModel(documentsBackStackEntry)
             DocumentsRoute(
                 topLevelMode = DocumentsTopLevelMode.Folders,
-                scanState = scanState,
+                isScanning = scanState is ScanUiState.Scanning,
+                isSaving = scanState is ScanUiState.Saving,
                 snackbarHostState = snackbarHostState,
                 onNavigateToDetail = { id ->
                     navController.navigate(Routes.documentDetail(id)) {
