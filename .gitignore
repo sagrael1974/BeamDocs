@@ -10,6 +10,9 @@
 /.idea/codeStyles/
 .DS_Store
 /build
+/build-logic/build
+/core/*/build
+/test-utils/*/build
 /captures
 .externalNativeBuild
 .cxx

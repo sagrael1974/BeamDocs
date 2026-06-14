@@ -687,15 +687,18 @@ Engineering rules:
   `getDocument()` and `getDocumentFlow()` must not regenerate thumbnails or
   write to Room. Thumbnail self-healing lives in the explicit
   `RepairDocumentThumbnailsUseCase` maintenance path.
-- Architecture split decision: do not perform a broad `app` / `core` / `data` /
-  `domain` / `feature` refactor while the privacy-first trust-layer slices are
-  still in flight. Continue coding to those boundaries now, but formal package
-  or Gradle-module separation should be a dedicated architecture cleanup after
-  encryption, backup/restore, migration and App Lock contracts are stable.
-- Modularization Slice 00 is the approved foundation for that later dedicated
-  split: it may add Gradle convention plugins, neutral test utility modules and
-  a baseline arch-test for current monolith package-boundary debt, but it must
-  not move production code or change runtime behavior.
+- Architecture split decision: the formal Gradle-module separation has started
+  as a dedicated architecture cleanup and must continue in small behavior-
+  preserving slices. Do not mix module moves with UX, storage format, Room
+  schema, billing, navigation or privacy-contract changes.
+- Modularization Slice 00 is the approved foundation: it added Gradle convention
+  plugins, neutral test utility modules and a baseline arch-test for current
+  monolith package-boundary debt without moving production code.
+- Modularization Slice 01 moved privacy value objects/logger into
+  `:core:privacy` and neutral common helpers into `:core:common`. Android-only
+  common code such as `StringResourceProviderImpl` stays in `:app` until a
+  platform/app-boundary slice can move it safely. App code depends on these core
+  modules; production modules must not depend on `:test-utils:*`.
 
 ## Verification Commands
 

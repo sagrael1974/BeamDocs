@@ -208,6 +208,15 @@ code.
 - For Gradle modularization, use the `beamdocs.*` convention plugins from
   `build-logic` for new modules instead of repeating Android/Kotlin/Compose,
   Hilt or Room configuration in each module.
+- `:core:privacy` owns privacy value objects and the privacy logger
+  (`OperationalUri`, `RedactedUri`, `PersistedSafPermissionToken`,
+  `DocumentRef`, `PrivacyLogger`, `PrivacyMetadata`, `PrivacySafeString` and
+  `SafeErrorCode`). App/domain/data code should import these from the module
+  instead of reintroducing app-local privacy primitives.
+- `:core:common` owns JVM-neutral helpers only. Do not move `Context`,
+  `Activity`, `ContentResolver`, Compose, Room, Hilt Android implementation or
+  Android resource access into `:core:common`; those belong in later platform,
+  data, app or UI slices.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.
