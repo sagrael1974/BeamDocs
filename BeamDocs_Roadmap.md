@@ -231,12 +231,21 @@ Planned slices:
   - Verified with targeted unit tests and a device cache-count smoke check after
     App Lock/background.
 
-- [ ] Slice 12 - SecurityGate / App Lock
+- [x] Slice 12 - SecurityGate / App Lock
   - Add `SecurityGate`, `AppLockState` and `RequireUnlockUseCase`.
   - Use BiometricPrompt/device credential; no custom PIN in v1.
   - Add timeout/background behavior.
   - Apply `FLAG_SECURE` only to sensitive screens such as document preview, OCR
     viewer, signatures, backup and restore.
+  - Closed on 2026-06-14 after final A065 / Android 16 QA: app launch and
+    resume with App Lock enabled render only the App Lock gate, Back on the gate
+    does not move routes underneath it, `Unlock` opens the system credential /
+    biometric prompt from `com.android.systemui`, cancelling the prompt returns
+    to the locked gate, and the BeamDocs activity window reports `SECURE` while
+    locked. The manifest has no external deep-link filters beyond the launcher,
+    so route QA focused on external activity entry/resume plus the internal
+    gate policy. Targeted App Lock unit tests, `installDebug`,
+    `compileDebugKotlin` and BeamDocs crash-buffer check passed.
 
 Verification baseline for every slice:
 - `git diff --check`.
