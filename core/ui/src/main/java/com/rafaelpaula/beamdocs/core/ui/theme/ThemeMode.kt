@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.core.preferences
+package com.rafaelpaula.beamdocs.core.ui.theme
 
 enum class ThemeMode {
     SYSTEM,

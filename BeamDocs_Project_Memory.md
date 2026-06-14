@@ -711,6 +711,11 @@ Engineering rules:
   FileProvider helpers and storage tests. The module depends on core privacy,
   common and security contracts, but does not import app document models; app
   maps `DocumentItem` to the storage-facing `ShareableDocument` boundary.
+- Modularization Slice 04 moved shared Compose UI without behavior changes:
+  `:core:ui` owns the BeamDocs design system, app theme, UI tokens, motion
+  constants, `ThemeMode` and proven shared Beam components. Feature screens,
+  ViewModels, Settings DataStore and app navigation remain in `:app`; app code
+  imports shared UI from `:core:ui` instead of keeping app-local core UI files.
 
 ## Verification Commands
 

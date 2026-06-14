@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.draw.drawBehind
 import androidx.core.view.WindowCompat
-import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 
 private val DarkColorScheme = darkColorScheme(
     primary = PrimaryDark,

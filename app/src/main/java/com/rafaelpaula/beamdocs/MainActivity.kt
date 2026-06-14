@@ -10,7 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.navigation.NavGraph
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.ui.theme.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import dagger.hilt.android.AndroidEntryPoint
@@ -29,7 +29,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         documentStorageMigrationScheduler.enqueue()
-        
+
         // Sync locale with preferences before setting content
         lifecycleScope.launch {
             settingsRepository.languageFlow.collect { lang ->
@@ -39,7 +39,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     androidx.core.os.LocaleListCompat.forLanguageTags(lang)
                 }
-                
+
                 if (currentLocales.toLanguageTags() != targetLocales.toLanguageTags()) {
                     androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(targetLocales)
                 }
@@ -48,7 +48,7 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             val themeMode by settingsRepository.themeModeFlow.collectAsState(initial = ThemeMode.SYSTEM)
-            
+
             ScannerAppTheme(themeMode = themeMode) {
                 NavGraph()
             }

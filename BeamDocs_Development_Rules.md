@@ -232,6 +232,10 @@ code.
   raw paths/URIs beyond existing logical refs and operation boundaries. It must
   not import app/domain document models; app adapters should map to small
   storage-facing models such as `ShareableDocument`.
+- `:core:ui` owns shared Compose UI only: BeamDocs theme, color/type/spacing/
+  radius/motion tokens, `ThemeMode` and proven reusable Beam components. Do not
+  move feature screens, ViewModels, navigation orchestration, DataStore
+  repositories, billing logic or Android activity setup into this module.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.

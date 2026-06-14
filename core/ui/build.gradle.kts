@@ -1,0 +1,13 @@
+plugins {
+    id("beamdocs.android.compose.library")
+}
+
+android {
+    namespace = "com.rafaelpaula.beamdocs.core.ui"
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.material.icons.extended)
+    implementation(libs.coil.compose)
+}
