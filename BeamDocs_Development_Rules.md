@@ -245,6 +245,13 @@ code.
   import Android framework, Room, Compose or Dagger APIs. Keep Android,
   storage, privacy-logging and data-adapter implementations in `:app` or later
   `:data:*` modules until their dedicated slices.
+- `:data:documents` owns the documents Room boundary: `AppDatabase`,
+  document/folder/reminder/correction/OCR artifact DAOs, entities, migrations,
+  mappers and repository implementations for the domain repository contracts.
+  It may depend on domain contracts and storage/privacy core modules, but must
+  not depend on `:app` or any feature module. `:app` remains responsible for
+  Hilt binding aggregation, `Room.databaseBuilder`, WorkManager worker wiring,
+  export adapters and OCR platform adapters until their later slices.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.

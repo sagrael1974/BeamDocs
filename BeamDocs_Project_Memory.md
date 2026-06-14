@@ -726,6 +726,12 @@ Engineering rules:
   privacy-bound use cases such as export, storage migration and the
   privacy-logging `DocumentAnalyzer` remain in `:app` until the later data/OCR
   boundary slices.
+- Modularization Slice 06 moved the documents Room/data boundary without
+  behavior changes: `:data:documents` owns `AppDatabase`, document/folder/
+  reminder/correction/OCR artifact entities and DAOs, migrations, mappers, and
+  repository implementations for documents, folders, reminders and correction
+  memory. `:app` remains the composition root for `Room.databaseBuilder`, Hilt
+  bindings, WorkManager workers/schedulers and app-local export/OCR adapters.
 
 ## Verification Commands
 

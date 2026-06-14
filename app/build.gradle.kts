@@ -65,6 +65,7 @@ dependencies {
     implementation(project(":core:security"))
     implementation(project(":core:storage"))
     implementation(project(":core:ui"))
+    implementation(project(":data:documents"))
     implementation(project(":domain:backup"))
     implementation(project(":domain:documents"))
     implementation(project(":domain:folders"))
@@ -94,17 +95,15 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
 
-    // Room
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-
     // Coroutines
     implementation(libs.coroutines.android)
     implementation(libs.coroutines.play.services)
 
     // JSON
     implementation(libs.kotlinx.serialization.json)
+
+    // Room composition root
+    implementation(libs.room.runtime)
 
     // ML Kit Document Scanner
     implementation(libs.mlkit.document.scanner)
