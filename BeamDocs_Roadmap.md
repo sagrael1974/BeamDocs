@@ -142,11 +142,17 @@ Planned slices:
     Firebase component/DataTransport runtime transitives; strict no-DataTransport
     feasibility remains a separate future architecture decision.
 
-- [ ] Slice 02 - Privacy Types And Logger
+- [x] Slice 02 - Privacy Types And Logger
   - Add privacy-safe logger and allowlisted metadata.
   - Add `SafeErrorCode`, `PrivacySafeString` and `DocumentRef` style value
     types.
   - Enforce redacted `toString()` and no raw `Exception.message` in UI/logs.
+  - Done locally: `PrivacyLogger`, `PrivacyMetadata`, `PrivacySafeString`,
+    `SafeErrorCode` and `DocumentRef` are implemented and used across OCR,
+    Smart, storage, signatures, share/export and backup/restore paths.
+  - Verification passed: `PrivacyTypesTest`, `PrivacyLoggingStaticTest`,
+    relevant feature tests using `PrivacyLogger`, `:app:compileDebugKotlin` and
+    `git diff --check`.
 
 - [x] Slice 03 - Operational URI Boundary
   - Add `OperationalUri` and `RedactedUri`.
@@ -178,39 +184,77 @@ Planned slices:
     `git diff --check`. Device smoke for share/open/print/SAF export remains a
     release QA check, not an implementation blocker.
 
-- [ ] Slice 05 - SecureDocumentStore Interface First
+- [x] Slice 05 - SecureDocumentStore Interface First
   - Add `SecureDocumentStore` as the gateway for PDF, thumbnail and OCR artifact
     reads/writes.
   - Introduce logical refs and read/write APIs.
   - Initially wrap existing storage where needed.
   - Block new raw public paths in Room.
+  - Done locally: `SecureDocumentStore` gates PDF, thumbnail and text-artifact
+    reads/writes; repository, scanner, OCR, export/share, signatures,
+    backup/restore and migration paths use the store contract instead of
+    creating new public raw paths directly.
+  - Verification passed: `SecureDocumentStoreBoundaryTest`,
+    `EncryptedSecureDocumentStoreTest`, repository/export/share tests,
+    `:app:compileDebugKotlin` and `git diff --check`.
 
-- [ ] Slice 06 - Keystore Envelope Encryption For New Documents
+- [x] Slice 06 - Keystore Envelope Encryption For New Documents
   - Add per-file encryption for new local document binaries/artifacts only.
   - Protect per-file DEK with Android Keystore app key.
   - Handle StrongBox/hardware-backed fallback and key invalidation cases.
   - Do not migrate existing storage in this slice.
+  - Done locally: `DocumentEnvelopeCipher`,
+    `AndroidKeystoreDocumentEncryptionKeyProvider` and
+    `EncryptedSecureDocumentStore` encrypt new local PDFs, thumbnails and OCR
+    text artifacts while materializing only short-lived readable operation
+    copies where Android APIs require files.
+  - Verification passed: `DocumentEnvelopeCipherTest`,
+    `EncryptedSecureDocumentStoreTest`, device encrypted-store smoke checks,
+    `:app:compileDebugKotlin` and `git diff --check`.
 
-- [ ] Slice 07 - `.bdbak` Backup Format Skeleton
+- [x] Slice 07 - `.bdbak` Backup Format Skeleton
   - Add archive limits and format constraints.
   - Define header, version, KDF params, salt/nonce material and AES-GCM AAD.
   - Add manifest schema, parser/writer limits and compatibility tests.
+  - Done locally: `.bdbak` header, manifest, entry models, format limits,
+    parser/build codec and compatibility/limit validation live in the backup
+    data layer.
+  - Verification passed: `BdbakArchiveCodecTest`, `:app:compileDebugKotlin`
+    and `git diff --check`.
 
-- [ ] Slice 08 - Encrypted Backup Create
+- [x] Slice 08 - Encrypted Backup Create
   - Add wipeable `BackupPassword` boundary.
   - Use PBKDF2-HMAC-SHA256 MVP KDF with versioned params and 300-800 ms target
     calibration.
   - Use AES-256-GCM with per-entry 12-byte CSPRNG nonce and no nonce reuse.
+  - Done locally: encrypted `.bdbak` creation uses versioned KDF params,
+    per-entry AES-GCM encryption, nonce tracking and authenticated metadata,
+    wired through `RunEncryptedBackupUseCase` and Settings backup UI state.
+  - Verification passed: `BdbakArchiveCodecTest`,
+    `SettingsViewModelBackupFlowTest`, `:app:compileDebugKotlin` and
+    `git diff --check`.
 
-- [ ] Slice 09 - Encrypted Restore Staging
+- [x] Slice 09 - Encrypted Restore Staging
   - Add encrypted restore staging inside `SecureDocumentStore`.
   - Validate header/AAD/manifest/entries before any main-index commit.
   - Wrong password, tamper or corruption must leave existing data unchanged.
+  - Done locally: `RunEncryptedRestoreUseCase` reads bounded `.bdbak` input and
+    `BdbakRestoreStager` validates parse/decryption/header/manifest/entry
+    consistency before any Room commit.
+  - Verification passed: `RunEncryptedRestoreUseCaseTest`,
+    `BdbakRestoreStagerTest`, tamper/wrong-password/entry mismatch tests,
+    `:app:compileDebugKotlin` and `git diff --check`.
 
-- [ ] Slice 10 - Restore Commit Merge-As-New
+- [x] Slice 10 - Restore Commit Merge-As-New
   - Commit restored documents as new committed copies.
   - Resolve logical ID/name collisions with new IDs and safe names.
   - Never overwrite existing committed documents by default.
+  - Done locally: `CommitBdbakRestoreUseCase` commits staged restore entries as
+    new documents, resolves name collisions, validates prepared artifacts and
+    avoids replacing existing committed documents.
+  - Verification passed: `CommitBdbakRestoreUseCaseTest`,
+    `SettingsViewModelBackupFlowTest`, `:app:compileDebugKotlin` and
+    `git diff --check`.
 
 - [x] Slice 11 - Existing Storage Migration
   - Existing committed PDF and thumbnail refs are migrated into
