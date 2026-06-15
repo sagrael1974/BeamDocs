@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,23 +47,33 @@ class SettingsViewModelBackupFlowTest {
     private lateinit var backupRepository: BackupRepository
     private lateinit var enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase
     private lateinit var backupSettingsFlow: MutableStateFlow<BackupSettings>
+    private lateinit var themeModeFlow: MutableStateFlow<ThemeMode>
+    private lateinit var languageFlow: MutableStateFlow<String>
+    private lateinit var proFlow: MutableStateFlow<Boolean>
+    private lateinit var appLockFlow: MutableStateFlow<Boolean>
+    private lateinit var savedSignatureFlow: MutableStateFlow<SignatureItem?>
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        themeModeFlow = MutableStateFlow(ThemeMode.SYSTEM)
+        languageFlow = MutableStateFlow("system")
         backupSettingsFlow = MutableStateFlow(BackupSettings())
+        proFlow = MutableStateFlow(false)
+        appLockFlow = MutableStateFlow(false)
+        savedSignatureFlow = MutableStateFlow(null)
         repository = mock {
-            on { themeModeFlow }.thenReturn(MutableStateFlow(ThemeMode.SYSTEM))
-            on { languageFlow }.thenReturn(MutableStateFlow("system"))
+            on { themeModeFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.themeModeFlow)
+            on { languageFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.languageFlow)
             on { backupSettingsFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.backupSettingsFlow)
             on { analyticsEnabledFlow }.thenReturn(MutableStateFlow(false))
-            on { appLockEnabledFlow }.thenReturn(MutableStateFlow(false))
+            on { appLockEnabledFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.appLockFlow)
         }
         proAccessManager = mock {
-            on { isProUnlockedFlow }.thenReturn(MutableStateFlow(false))
+            on { isProUnlockedFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.proFlow)
         }
         signatureRepository = mock {
-            on { savedSignatureFlow }.thenReturn(MutableStateFlow(null))
+            on { savedSignatureFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.savedSignatureFlow)
         }
         backupRepository = mock()
         enqueueAutoBackupCatchUp = mock()
@@ -194,6 +205,35 @@ class SettingsViewModelBackupFlowTest {
         advanceUntilIdle()
 
         verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
+    }
+
+    @Test
+    fun `settings route state is split by owner area`() = runTestWithDispatcher {
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.generalSettingsState.collect() }
+        backgroundScope.launch { viewModel.backupSettingsState.collect() }
+        backgroundScope.launch { viewModel.privacySettingsState.collect() }
+        backgroundScope.launch { viewModel.signatureSettingsState.collect() }
+        backgroundScope.launch { viewModel.debugProSettingsState.collect() }
+
+        themeModeFlow.value = ThemeMode.DARK
+        languageFlow.value = "pl"
+        backupSettingsFlow.value = availableSettings()
+        appLockFlow.value = true
+        proFlow.value = true
+        advanceUntilIdle()
+
+        assertEquals(
+            GeneralSettingsUiState(
+                themeMode = ThemeMode.DARK,
+                currentLanguage = "pl"
+            ),
+            viewModel.generalSettingsState.value
+        )
+        assertEquals(availableSettings(), viewModel.backupSettingsState.value.backupSettings)
+        assertEquals(true, viewModel.privacySettingsState.value.appLockEnabled)
+        assertEquals(true, viewModel.signatureSettingsState.value.isPro)
+        assertEquals(true, viewModel.debugProSettingsState.value.isPro)
     }
 
     private fun runTestWithDispatcher(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =

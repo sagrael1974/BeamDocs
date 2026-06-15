@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -77,6 +79,38 @@ class SettingsViewModel @Inject constructor(
             initialValue = BackupSettings()
         )
 
+    val generalSettingsState: StateFlow<GeneralSettingsUiState> = combine(
+        themeMode,
+        language
+    ) { themeMode, language ->
+        GeneralSettingsUiState(
+            themeMode = themeMode,
+            currentLanguage = language
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = GeneralSettingsUiState()
+    )
+
+    val backupSettingsState: StateFlow<BackupSettingsUiState> = combine(
+        backupSettings,
+        isBackupRunning,
+        autoRestoreState,
+        encryptedBackupState
+    ) { backupSettings, isBackupRunning, autoRestoreState, encryptedBackupState ->
+        BackupSettingsUiState(
+            backupSettings = backupSettings,
+            isBackupRunning = isBackupRunning,
+            autoRestoreState = autoRestoreState,
+            encryptedBackupState = encryptedBackupState
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = BackupSettingsUiState()
+    )
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             repository.setThemeMode(mode)
@@ -103,6 +137,15 @@ class SettingsViewModel @Inject constructor(
             initialValue = false
         )
 
+    val privacySettingsState: StateFlow<PrivacySettingsUiState> = appLockEnabled
+        .map { appLockEnabled ->
+            PrivacySettingsUiState(appLockEnabled = appLockEnabled)
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = PrivacySettingsUiState()
+        )
+
     fun setAnalyticsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setAnalyticsEnabled(enabled)
@@ -120,6 +163,28 @@ class SettingsViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = null
+        )
+
+    val signatureSettingsState: StateFlow<SignatureSettingsUiState> = combine(
+        isPro,
+        savedSignature
+    ) { isPro, savedSignature ->
+        SignatureSettingsUiState(
+            isPro = isPro,
+            savedSignature = savedSignature
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = SignatureSettingsUiState()
+    )
+
+    val debugProSettingsState: StateFlow<DebugProSettingsUiState> = isPro
+        .map { isPro -> DebugProSettingsUiState(isPro = isPro) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = DebugProSettingsUiState()
         )
 
     fun deleteSignature() {
@@ -436,6 +501,31 @@ class SettingsViewModel @Inject constructor(
         }
     }
 }
+
+data class GeneralSettingsUiState(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val currentLanguage: String = "system"
+)
+
+data class PrivacySettingsUiState(
+    val appLockEnabled: Boolean = false
+)
+
+data class BackupSettingsUiState(
+    val backupSettings: BackupSettings = BackupSettings(),
+    val isBackupRunning: Boolean = false,
+    val autoRestoreState: AutoRestoreUiState = AutoRestoreUiState(),
+    val encryptedBackupState: EncryptedBackupUiState = EncryptedBackupUiState()
+)
+
+data class SignatureSettingsUiState(
+    val isPro: Boolean = false,
+    val savedSignature: SignatureItem? = null
+)
+
+data class DebugProSettingsUiState(
+    val isPro: Boolean = false
+)
 
 data class AutoRestoreUiState(
     val isLoading: Boolean = false,

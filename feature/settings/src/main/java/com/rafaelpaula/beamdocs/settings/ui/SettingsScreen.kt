@@ -94,14 +94,13 @@ fun SettingsRoute(
     onNavigateToPaywall: (String) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
-    val language by viewModel.language.collectAsStateWithLifecycle()
+    val generalState by viewModel.generalSettingsState.collectAsStateWithLifecycle()
+    val proState by viewModel.debugProSettingsState.collectAsStateWithLifecycle()
 
     SettingsScreen(
-        themeMode = themeMode,
-        isPro = isPro,
-        currentLanguage = language,
+        themeMode = generalState.themeMode,
+        isPro = proState.isPro,
+        currentLanguage = generalState.currentLanguage,
         onThemeChanged = viewModel::setThemeMode,
         onLanguageChanged = viewModel::setLanguage,
         onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
@@ -117,10 +116,7 @@ fun BackupSettingsRoute(
     onNavigateBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
-    val backupSettings by viewModel.backupSettings.collectAsStateWithLifecycle()
-    val isBackupRunning by viewModel.isBackupRunning.collectAsStateWithLifecycle()
-    val autoRestoreState by viewModel.autoRestoreState.collectAsStateWithLifecycle()
-    val encryptedBackupState by viewModel.encryptedBackupState.collectAsStateWithLifecycle()
+    val backupState by viewModel.backupSettingsState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingBackupFolderIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
@@ -136,10 +132,10 @@ fun BackupSettingsRoute(
     }
 
     BackupSettingsScreen(
-        backupSettings = backupSettings,
-        isBackupRunning = isBackupRunning,
-        autoRestoreState = autoRestoreState,
-        encryptedBackupState = encryptedBackupState,
+        backupSettings = backupState.backupSettings,
+        isBackupRunning = backupState.isBackupRunning,
+        autoRestoreState = backupState.autoRestoreState,
+        encryptedBackupState = backupState.encryptedBackupState,
         snackbarHostState = snackbarHostState,
         pendingBackupFolderIntent = pendingBackupFolderIntent,
         onBackupFolderPickerConsumed = { pendingBackupFolderIntent = null },
@@ -165,8 +161,7 @@ fun SignatureSettingsRoute(
     onNavigateToPaywall: (String) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
-    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
-    val savedSignature by viewModel.savedSignature.collectAsStateWithLifecycle()
+    val signatureState by viewModel.signatureSettingsState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -181,8 +176,8 @@ fun SignatureSettingsRoute(
     }
 
     SignatureSettingsScreen(
-        isPro = isPro,
-        savedSignature = savedSignature,
+        isPro = signatureState.isPro,
+        savedSignature = signatureState.savedSignature,
         snackbarHostState = snackbarHostState,
         onDeleteSignature = viewModel::deleteSignature,
         onSignatureFromImage = viewModel::saveSignatureFromImage,
@@ -197,7 +192,7 @@ fun SettingsPrivacyRoute(
     onAppLockConfirmed: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
-    val appLockEnabled by viewModel.appLockEnabled.collectAsStateWithLifecycle()
+    val privacyState by viewModel.privacySettingsState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -210,7 +205,7 @@ fun SettingsPrivacyRoute(
         }
     }
     SettingsPrivacyScreen(
-        appLockEnabled = appLockEnabled,
+        appLockEnabled = privacyState.appLockEnabled,
         snackbarHostState = snackbarHostState,
         onAppLockChanged = { enabled ->
             if (!enabled) {
