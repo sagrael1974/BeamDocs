@@ -405,30 +405,6 @@ class ModuleDependencyDirectionTest {
         val architectureExceptions = listOf(
             ArchitectureException(
                 gate = Gate.FeatureViewModelPlatformBoundary,
-                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/ui/ScanViewModel.kt",
-                patternId = "android-context",
-                owner = "Stage 3 P1b Scan use-case ownership",
-                reason = "legacy scan/import hotspot still resolves SAF display names and MIME type in the ViewModel",
-                removalPlan = "move scan/import commit and SAF lookup orchestration into CommitScannedDocumentUseCase",
-            ),
-            ArchitectureException(
-                gate = Gate.FeatureViewModelPlatformBoundary,
-                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/ui/ScanViewModel.kt",
-                patternId = "content-resolver",
-                owner = "Stage 3 P1b Scan use-case ownership",
-                reason = "legacy scan/import hotspot still resolves SAF display names and MIME type in the ViewModel",
-                removalPlan = "move scan/import commit and SAF lookup orchestration into CommitScannedDocumentUseCase",
-            ),
-            ArchitectureException(
-                gate = Gate.FeatureViewModelPlatformBoundary,
-                sourceKey = "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/ui/ScanViewModel.kt",
-                patternId = "raw-path-api",
-                owner = "Stage 3 P1b Scan use-case ownership",
-                reason = "legacy scan/import hotspot still sequences secure storage, cleanup fallback and OCR enqueue from the ViewModel",
-                removalPlan = "move PDF path sequencing behind CommitScannedDocumentUseCase typed results",
-            ),
-            ArchitectureException(
-                gate = Gate.FeatureViewModelPlatformBoundary,
                 sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentViewModel.kt",
                 patternId = "bitmap-factory",
                 owner = "Stage 3 P1c Signature use-case ownership",

@@ -1,0 +1,283 @@
+package com.rafaelpaula.beamdocs.scanner.usecase
+
+import android.content.ContentResolver
+import android.content.Context
+import android.net.Uri
+import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
+import com.rafaelpaula.beamdocs.core.file.PdfValidationError
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
+import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
+import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupReason
+import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
+import com.rafaelpaula.beamdocs.scanner.ui.ScanError
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+class CommitScannedDocumentUseCaseTest {
+    private lateinit var documentStore: SecureDocumentStore
+    private lateinit var pdfScanEnhancer: PdfScanEnhancer
+    private lateinit var repository: DocumentsRepository
+    private lateinit var settingsRepository: DocumentSettingsRepository
+    private lateinit var ocrScheduler: OcrScheduler
+    private lateinit var errorTracker: ErrorTracker
+    private lateinit var context: Context
+    private lateinit var contentResolver: ContentResolver
+    private lateinit var quotaFlow: MutableStateFlow<ScanPageQuota>
+    private lateinit var useCase: CommitScannedDocumentUseCase
+
+    @Before
+    fun setUp() {
+        documentStore = mock()
+        pdfScanEnhancer = mock()
+        repository = mock()
+        quotaFlow = MutableStateFlow(ScanPageQuota(usedPages = 0))
+        settingsRepository = mock {
+            on { scanPageQuotaFlow }.thenReturn(quotaFlow)
+        }
+        ocrScheduler = mock()
+        errorTracker = mock()
+        context = mock()
+        contentResolver = mock()
+        whenever(context.contentResolver).thenReturn(contentResolver)
+        whenever(documentStore.securePdf(any())).thenAnswer { invocation ->
+            invocation.arguments[0] as String
+        }
+        useCase = CommitScannedDocumentUseCase(
+            documentStore = documentStore,
+            pdfScanEnhancer = pdfScanEnhancer,
+            repository = repository,
+            settingsRepository = settingsRepository,
+            ocrScheduler = ocrScheduler,
+            errorTracker = errorTracker,
+            privacyLogger = PrivacyLogger(),
+            context = context
+        )
+    }
+
+    @Test
+    fun `scan quota is enforced inside use case before storage work`() = runTest {
+        quotaFlow.value = ScanPageQuota(usedPages = 20)
+
+        val result = useCase(scanRequest(reportedPageCount = 1))
+
+        assertEquals(
+            CommitScannedDocumentResult.Failure(
+                error = ScanError.FreePageLimitReached,
+                analyticsKey = "free_monthly_page_limit_exceeded"
+            ),
+            result
+        )
+        verify(documentStore, never()).savePdf(any(), any())
+    }
+
+    @Test
+    fun `scan source uses enhanced pdf path for validation thumbnail and repository`() = runTest {
+        val request = scanRequest()
+        whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Enhanced("cleaned.pdf")
+        )
+        whenever(documentStore.validatePdf("cleaned.pdf")).thenReturn(
+            PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
+        )
+        whenever(documentStore.generateThumbnail("cleaned.pdf")).thenReturn("cleaned.jpg")
+        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
+
+        val result = useCase(request)
+
+        assertEquals(CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1), result)
+        verify(documentStore).validatePdf("cleaned.pdf")
+        verify(documentStore).generateThumbnail("cleaned.pdf")
+        verify(repository).saveDocument(
+            fileName = "Scan.pdf",
+            fileUri = "cleaned.pdf",
+            thumbnailUri = "cleaned.jpg",
+            pageCount = 1,
+            requiresSignature = false,
+            sourceType = "scan",
+            isPending = true
+        )
+        verify(documentStore).deleteArtifact("saved.pdf")
+    }
+
+    @Test
+    fun `scan source uses original pdf path when cleanup fails`() = runTest {
+        whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Failed(ScanCleanupReason.WriteFailed)
+        )
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(
+            PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
+        )
+        whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn(null)
+        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
+
+        val result = useCase(scanRequest())
+
+        assertEquals(CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1), result)
+        verify(repository).saveDocument(
+            fileName = "Scan.pdf",
+            fileUri = "saved.pdf",
+            thumbnailUri = null,
+            pageCount = 1,
+            requiresSignature = false,
+            sourceType = "scan",
+            isPending = true
+        )
+    }
+
+    @Test
+    fun `import source rejects non pdf before storage work`() = runTest {
+        val uri = mock<Uri>()
+        whenever(contentResolver.getType(uri)).thenReturn("image/png")
+
+        val result = useCase(importRequest(uri))
+
+        assertEquals(
+            CommitScannedDocumentResult.Failure(
+                error = ScanError.PdfUnreadable,
+                analyticsKey = "import_not_pdf"
+            ),
+            result
+        )
+        verify(documentStore, never()).savePdf(any(), any())
+    }
+
+    @Test
+    fun `import source skips enhancer and uses original saved pdf path`() = runTest {
+        val uri = mock<Uri>()
+        whenever(contentResolver.getType(uri)).thenReturn("application/pdf")
+        whenever(documentStore.savePdf(any(), eq("Import.pdf"))).thenReturn("import.pdf")
+        whenever(documentStore.validatePdf("import.pdf")).thenReturn(
+            PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
+        )
+        whenever(documentStore.generateThumbnail("import.pdf")).thenReturn(null)
+        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
+
+        val result = useCase(importRequest(uri))
+
+        assertEquals(CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1), result)
+        verify(pdfScanEnhancer, never()).enhanceScannedPdf(any())
+        verify(repository).saveDocument(
+            fileName = "Import.pdf",
+            fileUri = "import.pdf",
+            thumbnailUri = null,
+            pageCount = 1,
+            requiresSignature = false,
+            sourceType = "import",
+            isPending = true
+        )
+    }
+
+    @Test
+    fun `validation failure deletes draft artifacts and returns safe error`() = runTest {
+        whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Enhanced("cleaned.pdf")
+        )
+        whenever(documentStore.validatePdf("cleaned.pdf")).thenReturn(
+            PdfValidationResult.Invalid(PdfValidationError.TooManyPages)
+        )
+
+        val result = useCase(scanRequest())
+
+        assertEquals(
+            CommitScannedDocumentResult.Failure(
+                error = ScanError.PdfTooManyPages,
+                analyticsKey = "pdf_validation_too_many_pages"
+            ),
+            result
+        )
+        verify(documentStore).deleteArtifact("cleaned.pdf")
+        verify(documentStore).deleteArtifact("saved.pdf")
+        verify(repository, never()).saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `secure store failure deletes draft and thumbnail artifacts`() = runTest {
+        whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Skipped(ScanCleanupReason.QualityGuardFailed)
+        )
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(
+            PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
+        )
+        whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn("thumb.jpg")
+        whenever(documentStore.securePdf("saved.pdf")).thenReturn(null)
+
+        val result = useCase(scanRequest())
+
+        assertEquals(
+            CommitScannedDocumentResult.Failure(
+                error = ScanError.SaveFailed,
+                analyticsKey = "secure_store_failed"
+            ),
+            result
+        )
+        verify(documentStore).deleteArtifact("saved.pdf")
+        verify(documentStore).deleteArtifact("thumb.jpg")
+        verify(repository, never()).saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `ocr enqueue failure keeps pending document success and marks ocr failed`() = runTest {
+        whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Skipped(ScanCleanupReason.QualityGuardFailed)
+        )
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(
+            PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
+        )
+        whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn(null)
+        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
+        doThrow(IllegalStateException("worker failed")).whenever(ocrScheduler).enqueue(42L)
+
+        val result = useCase(scanRequest())
+
+        assertEquals(CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1), result)
+        verify(repository).updateOcrStatus(42L, null, OcrStatus.PENDING)
+        verify(repository).updateOcrStatus(42L, null, OcrStatus.FAILED)
+        verify(errorTracker).logNonFatal(any(), eq("ocr_enqueue_failed"))
+    }
+
+    private fun scanRequest(reportedPageCount: Int? = 1): CommitScannedDocumentRequest =
+        CommitScannedDocumentRequest(
+            requestedName = "Scan",
+            fallbackFileName = "Scan.pdf",
+            uri = OperationalUri.from(mock()),
+            reportedPageCount = reportedPageCount,
+            sourceType = "scan",
+            requiresSignature = false,
+            isProUnlocked = false
+        )
+
+    private fun importRequest(uri: Uri): CommitScannedDocumentRequest =
+        CommitScannedDocumentRequest(
+            requestedName = null,
+            fallbackFileName = "Import.pdf",
+            uri = OperationalUri.from(uri),
+            reportedPageCount = null,
+            sourceType = "import",
+            requiresSignature = false,
+            isProUnlocked = false
+        )
+}
