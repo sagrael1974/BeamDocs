@@ -56,6 +56,7 @@ artifacts and documentation.
 | OCR text and artifacts | Raw OCR text, canonical layout JSON, snippets, FTS data. | Local only; never log raw values. |
 | Smart metadata | Issuer, dates, amounts, document type evidence, confidence evidence. | Use stable keys; never log entity values. |
 | User metadata | Titles, folder names, reminders, correction memory. | Avoid logs and crash/debug strings. |
+| Notifications | Due-date notification titles, body text, lock-screen previews. | Privacy-aware copy only; no raw OCR, entity values, paths, URIs, backup details or technical errors. |
 | SAF URIs and local paths | Source/destination URIs, internal files, share targets. | Operational boundary only; do not persist raw values. |
 | Signatures | Saved signature images, placement artifacts, signed-copy temp data. | Local/private; Pro gate must remain stable. |
 | Backup material | Manifests, salts, nonces, password-derived keys, archive entries. | Versioned, bounded, validated and privacy-safe. |
@@ -70,6 +71,8 @@ BeamDocs should be designed against realistic mobile threats:
 - Another app or file picker provider observing files, paths or shared grants.
 - Android system backup copying private data unexpectedly.
 - Logs, crash reports or debug exports containing document content.
+- Lock-screen notifications exposing more document context than the user
+  expects.
 - Persisted raw SAF URIs or local paths leaking through Room, DataStore,
   `SavedStateHandle`, navigation args or UI state strings.
 - Malicious, corrupted or oversized PDFs and backup archives.
@@ -144,6 +147,9 @@ Out of scope unless explicitly approved:
 
 - SAF URIs should be represented as operational values such as
   `OperationalUri` and redacted for display/debug.
+- Scan/import PDF picker callbacks must wrap the selected Android `Uri` in
+  `OperationalUri` before calling `ScanViewModel`; the scan ViewModel public
+  API must not accept raw `Uri`.
 - Raw source or destination URIs must not flow into navigation args,
   `SavedStateHandle`, Room, DataStore, logs or UI state `toString()`.
 - Exception: the user-selected backup folder SAF permission token may be stored
@@ -178,7 +184,7 @@ Out of scope unless explicitly approved:
 
 - Current plaintext folder backup is compatibility-oriented and must not be
   expanded or marketed as secure backup.
-- The target secure backup format is `.bdbak`.
+- The secure backup format is `.bdbak`.
 - New `.bdbak` archives are written as format v2. v2 entry encryption
   authenticates the canonical header, canonical manifest and per-entry metadata
   such as ref, kind, byte size, created time and folder reference as AES-GCM
@@ -220,8 +226,10 @@ Out of scope unless explicitly approved:
 
 ## Privacy-First Trust Layer Program
 
-Implement the trust layer in small slices. Do not combine backup encryption,
-local storage encryption, migration and App Lock in one PR.
+Most trust-layer slices are now implemented and should be treated as baseline
+architecture. Use this table as the boundary map for regression protection and
+future changes. New trust-layer work still lands in small slices; do not combine
+backup encryption, local storage encryption, migration and App Lock in one PR.
 
 | Slice | Name | Scope | Exit gate |
 | ---: | --- | --- | --- |
@@ -338,6 +346,8 @@ Before completing a security/privacy slice, check:
 - App Lock/background hardening clears readable PDF/thumbnail/OCR temp/scanner
   UI caches where safe; do not treat debug `run-as` sandbox visibility as an
   App Lock failure.
+- Notification copy and lock-screen preview behavior avoid raw sensitive values
+  when reminders or background status are touched.
 - Tests or manual checks match the touched boundary.
 
 ---
@@ -352,5 +362,6 @@ Security/privacy release gates:
 - FileProvider roots are reviewed.
 - Backup/restore behavior is honest in UI copy.
 - App Lock is either not shipped or tested against bypass-prone lifecycle paths.
+- Due-date notification privacy is reviewed against lock-screen behavior.
 - Google Play Data Safety matches runtime behavior.
 - Final privacy/security risk note exists in release notes or project memory.

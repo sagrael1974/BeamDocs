@@ -424,10 +424,12 @@ Background process quality rules:
   validated `auto_manifest_<yyyy-MM>*.json` files; if a PDF is exported but the
   manifest write fails, the worker retries/fails instead of reporting a clean
   success.
-- Decide and document the encrypted-at-rest policy for PDFs, OCR text, Room
-  metadata and saved signatures before stronger privacy claims are made.
-- If backup is ever enabled later, backup/data-extraction rules must explicitly
-  exclude documents, signatures, OCR text, Room metadata and DataStore secrets.
+- Encrypted local storage and `.bdbak` backup/restore are current trust-layer
+  baseline behavior. Future flow changes must preserve secure document refs,
+  staged restore, merge-as-new semantics, cache cleanup and privacy-safe errors.
+- Due-date notifications are part of the privacy surface. They must avoid raw
+  OCR text, entity values, paths, SAF URIs, backup details and technical errors;
+  lock-screen preview behavior should be rechecked before release.
 
 ## Stable Keys
 

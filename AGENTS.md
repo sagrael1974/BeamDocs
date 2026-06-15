@@ -214,6 +214,26 @@ preferences.
 * Recent documents are primary content.
 * Home recent documents should include documents already placed in folders.
 
+### Folders
+
+* Folders is the organization surface, not a second Home dashboard.
+* `Unfiled` is a system entry: first, counted, and not renameable, pinnable or
+  deletable.
+* Folder search, view mode, pinned grouping and metadata must preserve the
+  `FolderHubUiMapper` sorting/status contract.
+* Folder UI must use existing local signals only; do not invent mock-only
+  states or badge meanings without a product decision.
+
+### Due Dates
+
+* Due dates are local reminders tied to committed documents.
+* PostScanReview due-date drafts commit only with `Save document` and are
+  deleted with `Discard`.
+* OCR may suggest one strong due date, but BeamDocs never creates reminders
+  automatically.
+* Notification copy must be privacy-aware and must not expose raw paths, OCR
+  text, entity values or technical errors.
+
 ### PostScanReview
 
 * PostScanReview is a check/decide/save screen.
@@ -239,6 +259,8 @@ preferences.
 * Paywall should appear before blocked Pro actions where possible.
 * Paywall is outcome-led, not a dense feature dump.
 * One-time purchase/no subscription copy must match current business rules.
+* Release/store-production work must explicitly remove or gate fake Pro
+  entitlements, hidden purchase toggles and debug-only entitlement paths.
 
 ### Signatures
 
@@ -246,6 +268,25 @@ preferences.
 * Signature onboarding uses scan/gallery, not on-screen drawing.
 * Signing belongs after save through document actions/detail.
 * After saving a signed copy, communicate that the original stays unchanged.
+
+### Data And Backup
+
+* Plain folder backup is compatibility/local export, not sync and not secure
+  backup marketing.
+* Encrypted backup uses the `.bdbak` path and restore defaults to merge-as-new.
+* Restore must validate and stage before committing; prepare/transaction failure
+  restores zero documents and leaves existing data unchanged.
+* Backup/restore UI must never imply BeamDocs cloud ownership.
+
+### App Lock And Trust Layer
+
+* App Lock is a UI/lifecycle/snapshot gate, not encryption.
+* Encrypted storage is the data-at-rest boundary; readable operation caches are
+  short-lived compatibility artifacts and must be cleared by policy.
+* Debug `adb run-as` sandbox visibility is expected in debug builds and is not
+  an App Lock bypass.
+* Sensitive routes must preserve the current secure-window and background gate
+  behavior unless a security slice explicitly changes it.
 
 ### OCR And Smart Organization
 
@@ -277,11 +318,15 @@ Never change the following without explicit request:
 * permission flow
 * account flow
 * scan/import/save flow
+* due-date/reminder scheduling and notification semantics
 * OCR background behavior
 * Smart Organization rules
+* backup/restore behavior
+* App Lock and secure-window behavior
 * signature repository behavior
 * signature onboarding
 * signature placement
+* release/debug entitlement boundaries
 * primary user workflows
 
 Do not add features, services, permissions, accounts, cloud sync, analytics,
@@ -309,48 +354,47 @@ direction change and the relevant source of truth is updated.
 | Change Free/Pro gates, billing semantics or purchase copy without explicit scope. | Changes the business contract. |
 | Change pending-vs-committed scan/import semantics without explicit scope. | Risks quota, visibility, cleanup and data-loss bugs. |
 | Treat App Lock as encryption or a data-at-rest boundary. | App Lock is a UX/security gate, not storage cryptography. |
+| Ship fake Pro entitlements, debug-only model/runtime assets or hidden toggles in release builds. | Breaks billing integrity, APK size expectations and release trust. |
 | Hide unfinished privacy/security-sensitive behavior behind flags instead of testing it. | Disabled code can still shape architecture and create future release risk. |
 
 ---
 
 ## Privacy-First Architecture Program
 
-BeamDocs is entering a staged privacy/trust architecture program. Implement it
-only as small, reviewable slices that end in a compiling app and targeted
-verification. Do not combine backup encryption, local storage encryption,
-migration and App Lock in one PR.
+BeamDocs now has an implemented privacy/trust baseline, documented in
+`BeamDocs_Project_Memory.md` and `BeamDocs_Security_Privacy_Architecture.md`.
+Treat that baseline as production architecture to preserve, not as optional
+future work.
 
-Current sequencing baseline:
+Current trust-layer baseline:
 
-1. Privacy baseline: remove external telemetry, confirm no real network
-   permissions, force `allowBackup=false`, and keep analytics no-op/local.
-2. Privacy types and logger: introduce privacy-safe logging, allowlisted
-   metadata, safe error codes, redacted value types and no `Exception.message`
-   in UI/logs.
-3. Operational URI boundary: keep SAF URIs only at operation boundaries through
-   `OperationalUri`/`RedactedUri`; do not persist or log raw URIs.
-4. SAF export and FileProvider hardening: use narrow SAF/FileProvider paths and
-   short-lived grants for PDF export/share/open.
-5. `SecureDocumentStore` interface first: make it the single gateway for
-   document PDF, thumbnail and OCR artifact reads/writes before encryption.
-6. Keystore envelope encryption for new local documents only; do not migrate
-   existing storage in the same slice.
-7. `.bdbak` format constraints and parser/writer skeleton before encrypted
-   backup creation.
-8. Encrypted backup creation with wipeable password material, versioned KDF
-   params and AES-GCM nonce discipline.
-9. Encrypted restore staging and validation with no main-index commit before
-   full success.
-10. Restore commit as merge-as-new; never overwrite existing committed
-    documents by default.
-11. Existing storage migration with crash resume, quarantine/rollback and
-    plaintext-leftover treatment as a security bug.
-12. `SecurityGate` / App Lock with BiometricPrompt or device credential,
-    sensitive-screen `FLAG_SECURE`, timeout handling and no custom PIN in v1.
+1. No direct telemetry SDKs or real network permissions; analytics remains
+   no-op/local unless Rafael approves a release product change.
+2. Privacy-safe logging uses `PrivacyLogger`, `SafeErrorCode`,
+   `PrivacyMetadata`, redacted value types and no raw `Exception.message`.
+3. SAF values use `OperationalUri`/`RedactedUri`; raw URI persistence is limited
+   to the approved backup-folder permission token boundary.
+4. Export/share/open use narrowed SAF/FileProvider paths and read-only grants.
+5. New PDFs, thumbnails and OCR/Smart artifacts route through
+   `SecureDocumentStore` and encrypted app-private storage.
+6. Existing storage migration is resumable and treats plaintext leftovers as
+   security issues reported only through safe counts.
+7. `.bdbak` backup/restore uses bounded parsing, encrypted entries, staging and
+   merge-as-new commit behavior.
+8. App Lock uses the security gate, system credential/biometric prompt,
+   timeout/background handling and secure-window behavior for sensitive routes.
+9. Readable PDF/thumbnail/OCR/scanner operation caches are compatibility
+   artifacts and must be cleared by cache policy, especially on background/App
+   Lock lock.
 
-Plaintext folder backup is compatibility-only during this program. Do not
-expand it or market it as secure backup. Default restore mode is merge-as-new;
-replace-all restore is out of scope unless explicitly approved.
+Future trust work must still land as small, reviewable slices that end in a
+compiling app and targeted verification. Do not combine backup format changes,
+storage encryption, migration, App Lock, billing or release hardening in one PR
+unless Rafael explicitly scopes that integration.
+
+Plaintext folder backup remains compatibility-only. Do not expand it or market
+it as secure backup. Default restore mode is merge-as-new; replace-all restore
+is out of scope unless explicitly approved.
 
 Any change touching storage, OCR, Smart metadata, signatures, export/share,
 backup/restore, billing, permissions, logs, external SDKs, crypto or App Lock
@@ -370,6 +414,7 @@ screenshots, generated files and documentation.
 | OCR text and OCR artifacts | Raw text, canonical OCR layout JSON, snippets, FTS content. | Local only; no raw logs, analytics, backups or diagnostics unless explicitly redacted for local QA. |
 | Smart metadata and entities | Issuer, dates, amounts, detected document type, confidence evidence. | Use stable keys for logic; never log raw entity values. |
 | User metadata | Titles, folder names, reminder notes, correction memory. | Avoid logs and crash text; preserve localization and explicit user intent. |
+| Notifications and reminders | Due-date notification titles, reminder body text, lock-screen previews. | Keep copy privacy-aware; never include raw paths, OCR text, entity values, URIs or technical errors. |
 | SAF URIs and local paths | Source/destination URIs, internal file paths, share targets. | Keep as operational boundary values; do not persist or include in UI state strings/logs. |
 | Signatures | Saved signature images, placed signature artifacts, signed-copy temp data. | Local/private only; Pro-gated behavior must remain stable. |
 | Backup material | Manifests, archive entries, salts, nonces, password-derived data. | Versioned, bounded, validated; password material must be wipeable and not stored as ordinary strings beyond UI boundary. |
@@ -503,6 +548,18 @@ Prefer `internal` components when they are only used inside one feature.
 Avoid letting screens grow into huge files with many unrelated sections, dialogs,
 sheets, action bars and helper composables.
 
+When touching a screen file that is already large, roughly 600+ lines, choose
+one of two paths:
+
+* make the narrow fix without expanding scope, or
+* create a dedicated component-extraction slice around one product area such as
+  backup actions, signature source selection, preview, OCR, folder search or a
+  destructive confirmation.
+
+Do not mix large-screen extraction with product behavior changes, navigation,
+storage, billing, migrations or privacy/security boundaries unless the task
+explicitly requires that integration.
+
 Do not extract new components during narrow cleanup tasks unless the task
 explicitly asks for it or a separate card covers that extraction.
 
@@ -556,6 +613,20 @@ Use `maxLines` and ellipsis only where overflow is real and acceptable. Do not
 hide critical action labels or change text hierarchy as a shortcut.
 
 Do not use visual polish to hide product or flow problems.
+
+For UI work, decide in this order:
+
+1. Flow clarity: primary action, secondary actions, destructive exits and back
+   behavior.
+2. Adaptive layout: small screens, 150%/200% font scale, long PL/DE labels and
+   system insets.
+3. Component reuse: shared BeamDocs components and feature-local internal
+   pieces.
+4. Token alignment: spacing, radius, color, typography and motion cleanup.
+5. Visual polish: final rhythm, density and micro-interactions.
+
+Token cleanup is not a substitute for a usable flow. If the flow or large-font
+behavior is unclear, fix that before chasing local `dp` values.
 
 ---
 
@@ -907,6 +978,7 @@ Use this verification map when choosing checks:
 | `SecureDocumentStore`, storage, migration or encryption | Repository/storage tests, failure/rollback tests, compile, `git diff --check`. |
 | Backup/restore | Format limit tests, wrong-password/tamper/corruption tests, merge-as-new tests, compile, `git diff --check`. |
 | App Lock / `FLAG_SECURE` | Route/background/timeout checks, sensitive-screen screenshot policy check, compile, `git diff --check`. |
+| Release/store-production candidate | Verify fake Pro entitlements and hidden toggles are removed or gated, debug-only model/runtime assets are excluded, release dependencies/permissions match Data Safety, compile or assemble release as scoped. |
 | UI layout or strings | Compile plus screenshot/device QA when practical, with PL/DE and 150%/200% font scale when relevant. |
 
 For UI changes, perform screenshot QA when practical, especially when changing:

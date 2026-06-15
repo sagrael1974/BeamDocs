@@ -314,6 +314,19 @@ Common state expectations:
 For UI work, the implementation is not complete until the visual behavior is
 checked against the relevant scale and state expectations.
 
+Design decisions should be made in this order:
+
+1. Flow clarity: primary action, secondary actions, destructive exits and back
+   behavior.
+2. Adaptive layout: narrow phones, long PL/DE labels, 150%/200% font scale and
+   system insets.
+3. Component reuse: existing Beam components first, feature-local components
+   when the pattern is not yet shared.
+4. Token alignment: spacing, radius, color, typography and motion.
+5. Final polish: rhythm, density and micro-interactions.
+
+Token cleanup is useful only when the screen flow remains clear and accessible.
+
 Before coding a UI slice:
 
 - Identify the exact screen/component.

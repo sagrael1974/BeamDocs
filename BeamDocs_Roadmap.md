@@ -6,7 +6,7 @@ This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
 project context; use this file as the practical sequencing guide.
 
-## Current Status - 2026-06-02
+## Current Status - 2026-06-14
 
 - Document Intelligence V4.0 is complete; major DI expansion is frozen.
 - Free users can search saved OCR text after recognition finishes. Pro should
@@ -513,15 +513,18 @@ Verification baseline for every slice:
   - Multi-agent review covered security, privacy, architecture, UI/UX, product
     quality, QA and release readiness. New Notion cards were added under
     `Audyt aplikacji 2026-05-24`.
-- Release blockers are now explicit: replace fake billing/pro toggles before
-  release, keep the implemented pending-vs-committed scan/import review
-  semantics covered by QA, and add memory/page/file-size guards for large PDFs
-  in import/OCR/signing.
-  - Important P1 follow-ups: PDF validation, sanitized diagnostics/logging,
-    encrypted-at-rest decision, OCR scheduling boundary, Flow-based document
-    observation, removing thumbnail side effects from read paths, splitting the
-    largest Compose screens, action hierarchy/font-scale QA, shared token
-    reconciliation, signature redesign and instrumented smoke tests.
+- Release blockers are now explicit and narrower: replace fake billing/Pro
+  toggles before release, verify no hidden entitlement bypass remains in release
+  builds, keep pending-vs-committed scan/import semantics covered by QA,
+  re-check large PDF memory/page/file-size guards for import/OCR/signing, keep
+  release builds free of debug-only LiteRT/model assets unless explicitly
+  approved, and run final Error States Map plus full P6 QA shortly before
+  deployment.
+  - Important P1 follow-ups now focus on release confidence rather than
+    re-deciding completed architecture: real-phone OCR v1 smoke, privacy-safe QA
+    exporter parity as new fixture types appear, focused `.bdbak` backup/restore
+    smoke, splitting the largest Compose screens, shared token reconciliation
+    and instrumented smoke tests.
 
 ## Current Principle
 
@@ -1820,39 +1823,23 @@ Commercial polish:
 ```text
 1. Keep major Document Intelligence expansion frozen.
 2. Treat P0/P0a as complete; do not redo.
-3. Done: P1 Home component split/behavior, manually verified.
-4. Clean P0b tokens only in files touched by the current work.
-5. Done: P2 Home search + quick filters polish.
-6. Done: P3 primary Scan direct-to-ML-Kit + secondary PDF import.
-7. Continue OCR Quality Pass P0 because OCR/Smart recognition is advertised
-   value. First guardrails are committed, worker status/retry logic is covered,
-   Flow-based Review/Detail observation is committed, and the preprocessing
-   slice has started with a focused `OcrImagePreprocessor`. Next OCR work should
-   verify this slice fully, then move to device/manual OCR checks or
-   partial-failure UX.
-8. Move OCR entity recognition into the Smart pipeline before adding a real
-   bundled model: create a domain-level detected-entity input, run the
-   `OcrTextEntityDetectorRegistry` outside Compose, pass typed entities into
-   `DocumentCandidateExtractor` / `DocumentUnderstandingEngine`, and extend the
-   benchmark with BIG/ZBK/payment fixtures. Keep UI highlighting as a consumer
-   of the same domain model, not the source of truth.
-9. Continue Smart Recognition V1 with `DocumentUnderstandingEngine`, entity
-   evidence and benchmark reporting before adding any bundled model. The latest
-   fixture / naming cleanup covers ING bank/FATCA cases without adding a global
-   bank list; the next model should compare against rules + entity evidence in
-   shadow mode.
-10. Done: Paywall v6 outcome rewrite and Free/Pro copy corrections.
-11. Done in v3 pass: Home bottom dock cleanup; verify Home recent documents and
-   final screenshots before closing the Home polish card.
-12. Done: P0b Slice 05/06 sheet/dialog and Paywall/Signature token polish;
-    keep future token cleanup scoped to touched files.
-13. Done: Rafael's PostScan fresh scan/import QA for sticky save, folder
-    picker, preview/actions and discard cleanup.
-14. Done: fresh-QA fixes stayed narrow to large-font Home/Settings layout and
-    localization strings; no PostScan workflow changes were needed.
-15. Stabilize main workflow (Phase 4) with focused smoke checks only.
-16. Continue Signature first-time + post-sign success if not already complete.
-17. Run final Error States Map re-audit and full P6 QA Matrix shortly before
+3. Treat P1/P2/P3/PostScan fresh QA, Paywall v6, P0b Slices 01-06 and the
+   privacy/trust-layer slices as completed baseline, not work to redo.
+4. During feature work, clean P0b tokens only in files touched by the current
+   slice; do not start a broad visual sweep.
+5. Keep OCR/Smart behavior fixture-guarded and honest. OCR v1 is locally green;
+   one real-phone smoke remains a release-confidence check.
+6. Keep Smart Recognition model work behind QA / Decision Gate. Release stays
+   NoOp and excludes LiteRT/model assets until a real benchmark proves value.
+7. Stabilize the main workflow with focused smoke checks: scan/import,
+   PostScanReview, save/discard, Detail open/share/sign, folders, due dates,
+   backup/restore and App Lock resume.
+8. Replace fake billing/Pro toggles and verify release entitlement boundaries
+   before any store-production candidate.
+9. Split oversized Compose screens only through dedicated product-area slices;
+   do not mix extraction with behavior or privacy/security changes.
+10. Run final Error States Map re-audit and full P6 QA Matrix shortly before
     deployment, after the main workflow is stable.
-18. Plan local backup/export (Phase 5).
+11. Keep local backup/export as implemented baseline; future backup work should
+    focus on `.bdbak` release smoke, restore failure behavior and copy clarity.
 ```

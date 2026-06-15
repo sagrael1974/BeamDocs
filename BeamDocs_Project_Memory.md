@@ -102,13 +102,19 @@ Current product decisions:
 - Paywall should appear before blocked Pro actions where possible.
 - Signature onboarding uses scan/gallery, not on-screen drawing.
 - Do not tie behavior to localized UI strings. Use stable keys/IDs.
-- BeamDocs now has a dedicated privacy-first trust-layer architecture program:
-  privacy baseline, privacy-safe logging/types, operational URI boundary,
-  export/FileProvider hardening, `SecureDocumentStore`, encryption for new
-  local documents, `.bdbak` encrypted backup, staged restore, migration and
-  App Lock. Implement it in small compiling slices; do not combine backup
-  encryption, local storage encryption, existing-data migration and App Lock in
-  one PR.
+- Due-date notifications are local reminders. Notification copy may use
+  approved document title metadata, but must never include raw OCR text, entity
+  values, local paths, SAF URIs, backup details or technical errors. Re-check
+  lock-screen privacy behavior before release if BeamDocs adds a stricter
+  private-notification mode.
+- BeamDocs now has a dedicated privacy-first trust-layer baseline:
+  privacy-safe logging/types, operational URI boundaries, hardened SAF export
+  and FileProvider sharing, `SecureDocumentStore`, encrypted local storage for
+  new documents/artifacts, `.bdbak` encrypted backup, staged merge-as-new
+  restore, existing-storage migration, readable cache cleanup and App Lock.
+  Preserve this baseline and extend it only through small compiling slices; do
+  not combine backup format changes, storage encryption, migration, App Lock,
+  billing or release hardening in one PR unless Rafael explicitly scopes it.
 - Privacy baseline decision: BeamDocs does not include direct Firebase,
   Crashlytics, Google services plugin/BOM, external analytics or crash upload
   SDKs, and removes `INTERNET` / `ACCESS_NETWORK_STATE` from the app manifest.
@@ -118,13 +124,13 @@ Current product decisions:
   exception, not as permission to add BeamDocs telemetry.
 - Operational URI boundary decision: Android picker callbacks should wrap
   selected user URIs immediately in `OperationalUri`; ViewModel/use-case entry
-  points for backup, restore, encrypted backup and signature import should not
-  accept raw `Uri`. The only approved persisted SAF raw token is the backup
-  folder permission token in DataStore, exposed to UI/state as
+  points for scan/import PDF, backup, restore, encrypted backup and signature
+  import should not accept raw `Uri`. The only approved persisted SAF raw token
+  is the backup folder permission token in DataStore, exposed to UI/state as
   `PersistedSafPermissionToken` with a redacted `toString()` and unwrapped only
   for `ContentResolver`/permission operations.
 - Current plaintext folder backup is compatibility-oriented and must not be
-  expanded or marketed as secure backup. The target secure backup format is
+  expanded or marketed as secure backup. The secure backup format is
   `.bdbak`; default restore mode remains merge-as-new.
 - `.bdbak` restore commit is prepare-then-commit. Before Room commit, any
   prepare/transaction failure must clean prepared artifacts and restore zero
@@ -797,6 +803,11 @@ Engineering rules:
   Kotlin sources from current module `src/main/java` roots, keeps the direct
   `Timber` exceptions limited to app bootstrap and the `PrivacyLogger`
   boundary, and reports violations with module, relative file and named pattern.
+- Architecture Hardening Stage 2 Slice 2 closed the scan/import PDF URI
+  boundary without behavior changes. The app-level `OpenDocument` callback wraps
+  the selected Android `Uri` in `OperationalUri` immediately, and
+  `ScanViewModel.importPdf` now accepts only `OperationalUri` so scan UI state
+  and ViewModel APIs do not expose raw SAF URIs.
 
 ## Verification Commands
 
@@ -1040,39 +1051,44 @@ Near-term:
   touched again, but Slice 06's immediate button/preview regressions are fixed.
 - Keep OCR/Smart recognition quality guarded by fixtures before expanding
   claims.
-- Cache cleanup on background/App Lock lock is implemented: readable
-  `SecureDocumentRead`, `SecureThumbnailRead`, OCR text-artifact temp files and
-  ML Kit scanner cache remnants are cleared where safe. Treat this as UI/cache
-  hygiene, not as a substitute for encrypted-at-rest storage.
-- Continue Smart Recognition V1 with QA / Decision Gate, comparing the shadow
-  model against rules on benchmark and real redacted OCR cases before any model
-  output can influence final document type, suggested name, folder, confidence
-  UI or user-visible behavior.
-- Smart Recognition QA / Decision Gate must include: manual scan/import flow
+- Keep the trust-layer baseline intact: encrypted storage, `.bdbak` backup,
+  staged restore, migration, readable-cache cleanup and App Lock are implemented
+  architecture, not open product questions. Future changes need targeted
+  regression tests and privacy notes.
+- Continue Smart Recognition V1 only through QA / Decision Gate work. Release
+  stays NoOp and LiteRT remains debug/benchmark-only until a real benchmark
+  over redacted fixtures justifies shipping model runtime/assets.
+- Smart Recognition QA / Decision Gate must include manual scan/import flow
   verification, logcat privacy check, benchmark snapshot (`runtimeAvailable`,
   `modelSignalCount`, coverage percent, p50/p95 latency and high-confidence
-  disagreements), and release-size verification. Current decision: release
-  stays NoOp and LiteRT remains debug/benchmark-only until a real model
-  benchmark justifies shipping the runtime.
+  disagreements), release-size verification and confirmation that model output
+  still does not affect final user-visible decisions.
 - Run a focused Pro PostScanReview smoke for Correction Memory V2 auto-prefill
   with a seeded strong learned-title rule, including undo, manual edit and Save
   learning behavior.
 
 Release blockers:
-- Replace fake billing/Pro toggles before release.
+- Replace fake billing/Pro toggles before release and verify no hidden
+  entitlement bypass remains in release builds.
 - Keep pending-vs-committed scan/import semantics covered by QA.
-- Add memory/page/file-size guards for large PDFs in import/OCR/signing.
+- Re-check memory/page/file-size guards for large PDFs in import/OCR/signing
+  with device or targeted tests where practical.
+- Confirm release builds exclude debug-only LiteRT/model assets unless a later
+  explicit release decision changes that.
+- Re-check due-date notification privacy, especially lock-screen previews and
+  document-title exposure.
 - Run a final Error States Map re-audit shortly before deployment, after the
   main workflow is stable. Treat it as release hardening for scan/import/save,
   OCR partial/failure, share/open/print and signed-copy failures rather than
   near-term feature work.
 
 Important P1 follow-ups:
-- PDF validation.
-- Sanitized diagnostics/logging.
-- Encrypted-at-rest decision.
-- OCR scheduling boundary hardening.
-- Flow-based document observation.
+- One real-phone OCR v1 smoke pass before treating OCR v1 as fully
+  device-validated.
+- Privacy-safe QA exporter redaction parity with app-side detectors when new
+  fixture types appear.
+- Focused backup/restore release smoke for `.bdbak`, wrong password, tamper,
+  merge-as-new and post-commit OCR scheduling behavior.
 - Split remaining oversized Compose screens.
 - Shared token reconciliation.
 - Instrumented smoke tests.

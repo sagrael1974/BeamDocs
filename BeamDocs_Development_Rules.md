@@ -175,7 +175,7 @@ code.
 
 - Current folder backup is compatibility-oriented, not the final secure backup
   format.
-- Target secure archive format is `.bdbak`.
+- Secure archive format is `.bdbak`.
 - Restore defaults to merge-as-new.
 - Restore never overwrites existing committed documents by default.
 - Validate archive/header/manifest/entries before committing.
@@ -349,6 +349,7 @@ code.
 | Backup/restore | Wrong-password, tamper, corruption and no-partial-commit tests where relevant. |
 | UI layout | Compile plus screenshot/device QA when practical, especially PL/DE 150%/200%. |
 | Privacy/security | Leak checks for raw URI/path/password/OCR/entity values where practical. |
+| Release/store-production candidate | Verify fake Pro entitlements and hidden toggles are removed/gated, debug-only model/runtime assets are excluded, release permissions/dependencies match Data Safety, and run the scoped release build/checks. |
 
 Always run `git diff --check` before final response for code or documentation
 changes unless blocked.
