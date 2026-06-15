@@ -4,10 +4,8 @@ import android.content.Context
 import android.provider.DocumentsContract
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.backup.data.BdbakEncryptedBackupCreator
-import com.rafaelpaula.beamdocs.backup.data.BdbakFormatError
 import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakPlainEntry
-import com.rafaelpaula.beamdocs.backup.data.WipeablePassword
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
@@ -95,18 +93,4 @@ class RunEncryptedBackupUseCase @Inject constructor(
             password.close()
         }
     }
-}
-
-data class EncryptedBackupResult(
-    val exported: Int,
-    val skipped: Int,
-    val error: EncryptedBackupError?
-) {
-    val hasIssues: Boolean = skipped > 0 || error != null
-}
-
-enum class EncryptedBackupError {
-    EMPTY_LIBRARY,
-    CREATE_FAILED,
-    WRITE_FAILED
 }

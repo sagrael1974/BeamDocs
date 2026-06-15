@@ -1,8 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.domain
 
-import com.rafaelpaula.beamdocs.backup.data.AutoRestoreErrorType
-import com.rafaelpaula.beamdocs.backup.data.AutoRestoreResult
-import com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef
+import com.rafaelpaula.beamdocs.backup.data.DataAutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupReader
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -16,7 +14,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.io.File
 import javax.inject.Inject
 
 class RunAutoRestoreUseCase @Inject constructor(
@@ -28,10 +25,17 @@ class RunAutoRestoreUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(selectedRef: AutoRestoreSelectedRef): AutoRestoreResult =
         withContext(Dispatchers.IO) {
-            if (!reader.isSameManifest(selectedRef)) {
+            val dataRef = selectedRef as? DataAutoRestoreSelectedRef
+                ?: return@withContext AutoRestoreResult(
+                    restored = 0,
+                    skipped = selectedRef.entryCount,
+                    failed = 0,
+                    errorType = AutoRestoreErrorType.MANIFEST_CHANGED
+                )
+            if (!reader.isSameManifest(dataRef)) {
                 return@withContext AutoRestoreResult(
                     restored = 0,
-                    skipped = selectedRef.entries.size,
+                    skipped = dataRef.entries.size,
                     failed = 0,
                     errorType = AutoRestoreErrorType.MANIFEST_CHANGED
                 )
@@ -43,7 +47,7 @@ class RunAutoRestoreUseCase @Inject constructor(
             var skipped = 0
             var failed = 0
 
-            selectedRef.entries.forEach { entry ->
+            dataRef.entries.forEach { entry ->
                 val document = entry.manifestDocument
                 val pdfUri = OperationalUri.from(entry.pdfUri)
                 val savedPath = runCatching {
@@ -94,7 +98,7 @@ class RunAutoRestoreUseCase @Inject constructor(
                             resolveRestoreFolderId(
                                 existingFolders = folders,
                                 folderName = folderName,
-                                restoreSource = selectedRef.sourceLabel
+                                restoreSource = dataRef.sourceLabel
                             )
                         }
                     }

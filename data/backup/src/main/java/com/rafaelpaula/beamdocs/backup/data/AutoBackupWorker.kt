@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.rafaelpaula.beamdocs.backup.domain.BackupErrorType
+import com.rafaelpaula.beamdocs.backup.domain.BackupResult
 import com.rafaelpaula.beamdocs.backup.domain.RunAutoBackupUseCase
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger

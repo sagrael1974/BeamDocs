@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.backup.domain
 
-import com.rafaelpaula.beamdocs.backup.data.AutoRestorePreview
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupReader
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import javax.inject.Inject

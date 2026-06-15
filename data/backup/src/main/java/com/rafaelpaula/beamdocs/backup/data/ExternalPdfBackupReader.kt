@@ -3,6 +3,8 @@ package com.rafaelpaula.beamdocs.backup.data
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestorePreview
+import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +31,7 @@ class ExternalPdfBackupReader @Inject constructor(
         }.getOrDefault(emptyList())
     }
 
-    suspend fun isSameManifest(ref: AutoRestoreSelectedRef): Boolean = withContext(Dispatchers.IO) {
+    internal suspend fun isSameManifest(ref: DataAutoRestoreSelectedRef): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val latest = when (ref.sourceType) {
                 RestoreBackupSourceType.AUTO -> manifestReader.readLatestCandidate(ref.sourceFolderUri, ref.sourceLabel)
@@ -54,7 +56,7 @@ class ExternalPdfBackupReader @Inject constructor(
         )
 
         return AutoRestorePreview(
-            selectedRef = AutoRestoreSelectedRef(
+            selectedRef = DataAutoRestoreSelectedRef(
                 sourceLabel = candidate.sourceLabel,
                 sourceType = sourceDir.sourceType,
                 manifestIdentity = candidate.identity,

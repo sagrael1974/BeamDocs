@@ -223,7 +223,10 @@ code.
 - `:core:platform` owns platform-facing contracts with no raw `Context`,
   `Activity`, `Window` or `ContentResolver` in public domain-facing APIs.
   Android implementations that need those runtime types stay in `:app` or later
-  data/platform adapter modules.
+  data/platform adapter modules. Backup's platform-facing repository contract
+  lives here because its public operations accept `OperationalUri`; UI-facing
+  backup result and restore models remain in `:domain:backup`, while
+  `:data:backup` owns SAF and archive implementation details.
 - `:core:security` owns App Lock policy/state and security contracts. App code
   may adapt those contracts to Hilt, Compose, credential prompts and
   `FLAG_SECURE`, but domain-facing security APIs should stay free of Android UI
@@ -268,7 +271,9 @@ code.
   models, repository contracts, classification and pure intelligence logic;
   `:domain:folders` owns folder models/contracts and folder alias policy;
   `:domain:ocr` owns OCR status/scheduler/artifact contracts and pure canonical
-  OCR value contracts; `:domain:backup` owns pure backup scheduling contracts;
+  OCR value contracts; `:domain:backup` owns pure backup scheduling contracts,
+  UI-facing backup result, restore preview, selected-ref, encrypted
+  backup/restore result and wipeable password models;
   `:domain:signatures` owns JVM-safe signature models, PDF signing contracts
   and signed-PDF outcome models. Domain modules must not import Android
   framework, Room, Compose or Dagger APIs. Keep Android, storage,
@@ -285,7 +290,10 @@ code.
   `.bdbak` archive format helpers, SAF backup readers/writers, backup/restore
   staging, auto-backup WorkManager adapter and Android-bound backup use cases.
   It may depend on data/domain/core modules needed for committed documents, but
-  must not depend on `:app` or feature/UI modules.
+  must not depend on `:app` or feature/UI modules. It implements the
+  `:core:platform` backup repository contract and maps internal DTOs/entities
+  and Android refs to `:domain:backup` UI-facing models before they reach
+  feature modules.
 - `:data:ocr` owns Android OCR adapters and OCR work orchestration: ML Kit text
   extraction, OCR render/preprocess helpers, OCR WorkManager worker/scheduler,
   processor and privacy-safe OCR flow observer. It may depend on
@@ -310,10 +318,9 @@ code.
   through `DocumentDetailController` and app-level navigation callbacks.
 - `:feature:settings` owns Settings, Privacy settings, Data & Backup settings
   route UI and saved-signature settings route wiring. It depends on
-  `:core:settings` for settings state/actions and `:core:platform` /
-  `:domain:signatures` for signature contracts. Its remaining direct data
-  dependency is the transitional backup boundary until the dedicated backup
-  contract slice.
+  `:core:settings` for settings state/actions, `:core:platform` for
+  platform-facing backup/signature contracts, and domain modules for clean
+  result/state models. It must not depend directly on data modules.
 - `:feature:signatures` owns the sign-document route, signature placement UI and
   signing ViewModel. It must not depend on `:feature:scan`; shared scanner
   behavior comes through `:core:scanner`, and saved-signature/PDF-signing work
@@ -326,10 +333,9 @@ code.
   domain must not depend on app/data/feature/UI contracts, data must not depend
   on app/feature, feature must not depend on app/data/feature, core must not
   depend on app/data/feature/UI contracts, and `:ui:document-contract` must not
-  depend on app/data/feature implementations. The only accepted transitional
-  exception is the existing Settings-to-backup data dependency called out in
-  `BeamDocs_Project_Memory.md`; do not add new exceptions without a specific
-  architecture decision and follow-up split plan.
+  depend on app/data/feature implementations. There are currently no accepted
+  production dependency-direction exceptions; do not add new exceptions without
+  a specific architecture decision and follow-up split plan.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.

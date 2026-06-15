@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.backup.data
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 
 internal class ManualBackupManifestReader(
     private val contentResolver: ContentResolver

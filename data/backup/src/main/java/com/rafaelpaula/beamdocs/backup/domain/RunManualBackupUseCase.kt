@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.backup.domain
 
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.backup.data.BackupNamePolicy
-import com.rafaelpaula.beamdocs.backup.data.BackupResult
 import com.rafaelpaula.beamdocs.backup.data.BackupSnapshot
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri

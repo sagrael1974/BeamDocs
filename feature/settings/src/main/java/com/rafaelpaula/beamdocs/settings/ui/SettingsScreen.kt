@@ -56,6 +56,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
@@ -463,7 +464,7 @@ fun BackupSettingsScreen(
     onChangeBackupFolder: () -> Unit,
     onAutoRestoreFromBackupFolder: () -> Unit,
     onAutoRestoreFolderSelected: (OperationalUri, Int, String?) -> Unit,
-    onAutoRestorePreviewSelected: (com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef) -> Unit,
+    onAutoRestorePreviewSelected: (AutoRestoreSelectedRef) -> Unit,
     onDismissAutoRestore: () -> Unit,
     onRunAutoRestore: () -> Unit,
     onCreateEncryptedBackup: (OperationalUri, CharArray) -> Unit,
@@ -1633,7 +1634,7 @@ private fun BackupRowActions(
 @Composable
 private fun AutoRestorePreviewSheet(
     state: AutoRestoreUiState,
-    onSelected: (com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef) -> Unit,
+    onSelected: (AutoRestoreSelectedRef) -> Unit,
     onRunRestore: () -> Unit,
     onDismiss: () -> Unit
 ) {

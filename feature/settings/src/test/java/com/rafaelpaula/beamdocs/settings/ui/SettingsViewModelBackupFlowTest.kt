@@ -1,17 +1,12 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
-import com.rafaelpaula.beamdocs.backup.data.BackupResult
-import com.rafaelpaula.beamdocs.backup.data.AutoRestorePreview
-import com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef
-import com.rafaelpaula.beamdocs.backup.data.RestoreBackupSourceType
-import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
+import com.rafaelpaula.beamdocs.backup.domain.BackupResult
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestorePreview
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
+import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
-import com.rafaelpaula.beamdocs.backup.domain.PreviewAutoRestoreUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunAutoRestoreUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunEncryptedBackupUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunEncryptedRestoreUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
@@ -48,13 +43,8 @@ class SettingsViewModelBackupFlowTest {
     private lateinit var repository: SettingsRepository
     private lateinit var purchaseManager: PurchaseManager
     private lateinit var signatureRepository: SavedSignatureRepository
-    private lateinit var runManualBackup: RunManualBackupUseCase
+    private lateinit var backupRepository: BackupRepository
     private lateinit var enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase
-    private lateinit var previewAutoRestoreUseCase: PreviewAutoRestoreUseCase
-    private lateinit var runAutoRestoreUseCase: RunAutoRestoreUseCase
-    private lateinit var runEncryptedBackupUseCase: RunEncryptedBackupUseCase
-    private lateinit var runEncryptedRestoreUseCase: RunEncryptedRestoreUseCase
-    private lateinit var externalPdfBackupWriter: ExternalPdfBackupWriter
     private lateinit var backupSettingsFlow: MutableStateFlow<BackupSettings>
 
     @Before
@@ -73,13 +63,8 @@ class SettingsViewModelBackupFlowTest {
         signatureRepository = mock {
             on { savedSignatureFlow }.thenReturn(MutableStateFlow(null))
         }
-        runManualBackup = mock()
+        backupRepository = mock()
         enqueueAutoBackupCatchUp = mock()
-        previewAutoRestoreUseCase = mock()
-        runAutoRestoreUseCase = mock()
-        runEncryptedBackupUseCase = mock()
-        runEncryptedRestoreUseCase = mock()
-        externalPdfBackupWriter = mock()
     }
 
     @After
@@ -98,7 +83,7 @@ class SettingsViewModelBackupFlowTest {
             SettingsEvent.OpenBackupFolderPicker(BackupFolderSelectionIntent.ManualBackup),
             viewModel.events.first()
         )
-        verify(runManualBackup, never()).invoke(any<OperationalUri>())
+        verify(backupRepository, never()).runManualBackup(any<OperationalUri>())
     }
 
     @Test
@@ -163,7 +148,9 @@ class SettingsViewModelBackupFlowTest {
 
     @Test
     fun `manual folder selected saves folder and starts backup`() = runTestWithDispatcher {
-        whenever(runManualBackup.invoke(any<OperationalUri>())).thenReturn(BackupResult(exported = 1, skipped = 0, failed = 0))
+        whenever(backupRepository.runManualBackup(any<OperationalUri>())).thenReturn(
+            BackupResult(exported = 1, skipped = 0, failed = 0)
+        )
         val viewModel = createViewModel()
         val uri = mock<android.net.Uri>()
 
@@ -176,23 +163,22 @@ class SettingsViewModelBackupFlowTest {
         advanceUntilIdle()
 
         verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
-        verify(runManualBackup).invoke(any<OperationalUri>())
+        verify(backupRepository).runManualBackup(any<OperationalUri>())
     }
 
     @Test
     fun `restore folder with manifest saves selected folder for future backups`() = runTestWithDispatcher {
         val viewModel = createViewModel()
         val uri = mock<android.net.Uri>()
-        whenever(previewAutoRestoreUseCase.invoke(any<OperationalUri>())).thenReturn(
+        whenever(backupRepository.previewAutoRestore(any<OperationalUri>())).thenReturn(
             listOf(
                 AutoRestorePreview(
-                    selectedRef = AutoRestoreSelectedRef.emptyForPreview(
+                    selectedRef = TestAutoRestoreSelectedRef(
                         sourceLabel = "2026-06",
                         sourceType = RestoreBackupSourceType.AUTO,
                         manifestIdentity = "auto_manifest_2026-06.json",
-                        manifestUri = mock(),
-                        sourceFolderUri = mock(),
-                        backupUpdatedAt = 1000L
+                        backupUpdatedAt = 1000L,
+                        entryCount = 0
                     ),
                     restorableCount = 1,
                     missingCount = 0,
@@ -217,13 +203,8 @@ class SettingsViewModelBackupFlowTest {
             repository = repository,
             purchaseManager = purchaseManager,
             signatureRepository = signatureRepository,
-            runManualBackup = runManualBackup,
+            backupRepository = backupRepository,
             enqueueAutoBackupCatchUp = enqueueAutoBackupCatchUp,
-            previewAutoRestoreUseCase = previewAutoRestoreUseCase,
-            runAutoRestoreUseCase = runAutoRestoreUseCase,
-            runEncryptedBackupUseCase = runEncryptedBackupUseCase,
-            runEncryptedRestoreUseCase = runEncryptedRestoreUseCase,
-            externalPdfBackupWriter = externalPdfBackupWriter
         )
 
     private fun availableSettings(): BackupSettings =
@@ -232,4 +213,12 @@ class SettingsViewModelBackupFlowTest {
             folderDisplayName = "BeamDocs",
             folderAccessState = BackupFolderAccessState.AVAILABLE
         )
+
+    private data class TestAutoRestoreSelectedRef(
+        override val sourceLabel: String,
+        override val sourceType: RestoreBackupSourceType,
+        override val manifestIdentity: String,
+        override val backupUpdatedAt: Long,
+        override val entryCount: Int
+    ) : AutoRestoreSelectedRef
 }

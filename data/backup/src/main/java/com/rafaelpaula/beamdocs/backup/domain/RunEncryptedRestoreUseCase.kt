@@ -8,7 +8,6 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageError
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
-import com.rafaelpaula.beamdocs.backup.data.WipeablePassword
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -137,22 +136,4 @@ internal fun InputStream.readBdbakArchiveBytes(
 internal sealed interface ArchiveReadResult {
     data class Success(val bytes: ByteArray) : ArchiveReadResult
     data object TooLarge : ArchiveReadResult
-}
-
-data class EncryptedRestoreResult(
-    val restored: Int,
-    val failed: Int,
-    val error: EncryptedRestoreError?
-) {
-    val hasIssues: Boolean = failed > 0 || error != null
-}
-
-enum class EncryptedRestoreError {
-    READ_FAILED,
-    ARCHIVE_TOO_LARGE,
-    INVALID_ARCHIVE,
-    WRONG_PASSWORD,
-    EMPTY_ARCHIVE,
-    COMMIT_FAILED,
-    RESTORE_FAILED
 }

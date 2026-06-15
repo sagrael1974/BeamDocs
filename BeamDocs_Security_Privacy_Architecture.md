@@ -204,6 +204,11 @@ Out of scope unless explicitly approved:
   deleted PDFs or thumbnails.
 - Wrong password, tamper, corruption or interrupted restore must leave existing
   data unchanged.
+- Backup UI consumes clean domain models plus the platform backup repository
+  contract; SAF readers/writers, manifest refs, `.bdbak` staging and raw Android
+  URI details remain inside `:data:backup`. Restore preview selected refs expose
+  only safe UI fields to feature modules while data keeps the operational URI
+  and entry list needed to restore.
 
 ### App Lock Boundary
 

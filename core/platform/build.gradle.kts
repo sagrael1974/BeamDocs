@@ -8,6 +8,7 @@ android {
 
 dependencies {
     api(project(":core:privacy"))
+    api(project(":domain:backup"))
     api(project(":domain:signatures"))
 
     api(libs.androidx.core.ktx)

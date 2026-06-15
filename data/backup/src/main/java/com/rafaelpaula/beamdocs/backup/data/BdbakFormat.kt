@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -468,29 +469,6 @@ internal enum class BdbakFormatError {
 internal const val BDBAK_FORMAT_VERSION = 2
 internal const val BDBAK_MIN_SUPPORTED_FORMAT_VERSION = 1
 internal const val BDBAK_MANIFEST_SCHEMA_VERSION = 1
-
-class WipeablePassword private constructor(
-    private val chars: CharArray
-) : AutoCloseable {
-    private var closed: Boolean = false
-
-    fun useCopy(): CharArray {
-        check(!closed) { "password_closed" }
-        return chars.copyOf()
-    }
-
-    fun isWiped(): Boolean = chars.all { it == '\u0000' }
-
-    override fun close() {
-        chars.fill('\u0000')
-        closed = true
-    }
-
-    companion object {
-        fun from(chars: CharArray): WipeablePassword =
-            WipeablePassword(chars.copyOf())
-    }
-}
 
 internal class BdbakEncryptedBackupCreator(
     private val random: SecureRandom = SecureRandom()

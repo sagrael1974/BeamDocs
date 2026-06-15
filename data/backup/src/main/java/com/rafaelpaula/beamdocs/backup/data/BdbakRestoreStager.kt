@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
+
 internal class BdbakRestoreStager(
     private val encryptedBackupCreator: BdbakEncryptedBackupCreator = BdbakEncryptedBackupCreator()
 ) {

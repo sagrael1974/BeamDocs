@@ -3,18 +3,13 @@ package com.rafaelpaula.beamdocs.settings.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.backup.data.AutoRestoreErrorType
-import com.rafaelpaula.beamdocs.backup.data.AutoRestorePreview
-import com.rafaelpaula.beamdocs.backup.data.AutoRestoreResult
-import com.rafaelpaula.beamdocs.backup.data.AutoRestoreSelectedRef
-import com.rafaelpaula.beamdocs.backup.data.BackupErrorType
-import com.rafaelpaula.beamdocs.backup.data.BackupResult
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreErrorType
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestorePreview
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreResult
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
+import com.rafaelpaula.beamdocs.backup.domain.BackupErrorType
+import com.rafaelpaula.beamdocs.backup.domain.BackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
-import com.rafaelpaula.beamdocs.backup.domain.PreviewAutoRestoreUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunAutoRestoreUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunEncryptedBackupUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunEncryptedRestoreUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
@@ -22,10 +17,10 @@ import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
-import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
-import com.rafaelpaula.beamdocs.backup.data.WipeablePassword
+import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,13 +37,8 @@ class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val purchaseManager: PurchaseManager,
     private val signatureRepository: SavedSignatureRepository,
-    private val runManualBackup: RunManualBackupUseCase,
+    private val backupRepository: BackupRepository,
     private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
-    private val previewAutoRestoreUseCase: PreviewAutoRestoreUseCase,
-    private val runAutoRestoreUseCase: RunAutoRestoreUseCase,
-    private val runEncryptedBackupUseCase: RunEncryptedBackupUseCase,
-    private val runEncryptedRestoreUseCase: RunEncryptedRestoreUseCase,
-    private val externalPdfBackupWriter: ExternalPdfBackupWriter
 ) : ViewModel() {
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -249,7 +239,7 @@ class SettingsViewModel @Inject constructor(
     fun refreshBackupFolderAccess() {
         val uriToken = backupSettings.value.treeUri ?: return
         viewModelScope.launch {
-            val state = if (externalPdfBackupWriter.validateAccess(uriToken.asOperationalUri())) {
+            val state = if (backupRepository.validateBackupFolderAccess(uriToken.asOperationalUri())) {
                 BackupFolderAccessState.AVAILABLE
             } else {
                 BackupFolderAccessState.ACCESS_LOST
@@ -278,7 +268,7 @@ class SettingsViewModel @Inject constructor(
             if (startedMessageRes != null) {
                 _events.send(SettingsEvent.ShowMessage(startedMessageRes))
             }
-            val result = runCatching { runManualBackup(treeUri) }
+            val result = runCatching { backupRepository.runManualBackup(treeUri) }
                 .getOrElse { BackupResult(0, 0, 0, BackupErrorType.IO_FAILURE) }
             val outcome = when {
                 result.errorType != null && result.exported == 0 -> BackupLastOutcomeState.FAILED
@@ -312,7 +302,7 @@ class SettingsViewModel @Inject constructor(
     fun previewAutoRestore(uri: OperationalUri, flags: Int, folderDisplayName: String? = null) {
         viewModelScope.launch {
             _autoRestoreState.value = AutoRestoreUiState(isLoading = true)
-            val previews = runCatching { previewAutoRestoreUseCase(uri) }.getOrDefault(emptyList())
+            val previews = runCatching { backupRepository.previewAutoRestore(uri) }.getOrDefault(emptyList())
             if (previews.isNotEmpty() && flags != 0) {
                 runCatching {
                     repository.saveBackupFolder(
@@ -365,7 +355,7 @@ class SettingsViewModel @Inject constructor(
         if (autoRestoreState.value.isRunning) return
         viewModelScope.launch {
             _autoRestoreState.value = _autoRestoreState.value.copy(isRunning = true)
-            val result = runCatching { runAutoRestoreUseCase(selected) }
+            val result = runCatching { backupRepository.runAutoRestore(selected) }
                 .getOrElse { AutoRestoreResult(0, selected.entryCount, 0, AutoRestoreErrorType.IO_FAILURE) }
             _autoRestoreState.value = _autoRestoreState.value.copy(isRunning = false, lastResult = result)
             _events.send(
@@ -396,7 +386,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _encryptedBackupState.value = _encryptedBackupState.value.copy(isCreating = true)
             val result = runCatching {
-                runEncryptedBackupUseCase(
+                backupRepository.createEncryptedBackup(
                     destination = destination,
                     password = password
                 )
@@ -429,7 +419,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _encryptedBackupState.value = _encryptedBackupState.value.copy(isRestoring = true)
             val result = runCatching {
-                runEncryptedRestoreUseCase(
+                backupRepository.restoreEncryptedBackup(
                     source = source,
                     password = password
                 )

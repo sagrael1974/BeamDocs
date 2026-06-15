@@ -15,7 +15,6 @@ dependencies {
     implementation(project(":core:scanner"))
     implementation(project(":core:settings"))
     implementation(project(":core:ui"))
-    implementation(project(":data:backup"))
     implementation(project(":domain:backup"))
     implementation(project(":domain:signatures"))
 

@@ -790,11 +790,10 @@ Engineering rules:
   instead of pretending to be `core.navigation`; `:core:navigation-contract`
   remains the route-string contract module. The old monolith package-boundary
   baseline is now empty, and `ModuleDependencyDirectionTest` is the permanent
-  Gradle dependency-direction gate for production project dependencies.
-  Current known transitional exceptions are limited to Settings UI depending
-  directly on the backup data module: `:feature:settings -> :data:backup`.
-  Remove that exception only after a dedicated backup contract/use-case split;
-  do not add new feature-to-data or feature-to-feature dependencies.
+  Gradle dependency-direction gate for production project dependencies. The
+  former Settings-to-backup data exception was removed by Architecture
+  Hardening Stage 2 Slice 5; do not add new feature-to-data or
+  feature-to-feature dependencies.
 - Architecture Hardening Stage 2 Slice 1 restored the privacy static test gate
   after modularization. `PrivacyLoggingStaticTest` now discovers production
   Kotlin sources from current module `src/main/java` roots, keeps the direct
@@ -822,6 +821,15 @@ Engineering rules:
   `:feature:settings -> :data:signatures` and
   `:feature:signatures -> :data:signatures` are no longer accepted
   transitional dependencies.
+- Architecture Hardening Stage 2 Slice 5 closed the backup UI boundary without
+  behavior changes. `:domain:backup` now owns UI-facing backup result, restore
+  preview, selected-ref, encrypted backup/restore result and wipeable password
+  models. The platform-facing backup repository contract lives in
+  `:core:platform` because it accepts `OperationalUri`; `:data:backup`
+  implements that contract and keeps SAF, reader/writer, `.bdbak` and restore
+  staging details internal. `:feature:settings -> :data:backup` is no longer an
+  accepted transitional dependency, and `ModuleDependencyDirectionTest` now has
+  no known production dependency-direction exceptions.
 
 ## Verification Commands
 

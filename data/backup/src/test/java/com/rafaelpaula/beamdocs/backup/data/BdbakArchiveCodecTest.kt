@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

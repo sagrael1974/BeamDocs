@@ -111,8 +111,6 @@ class ModuleDependencyDirectionTest {
         val rootDir: File = File("..").canonicalFile
         val includePattern = Regex("""include\("(:[^"]+)"\)""")
         val dependencyPattern = Regex("""(\w+)\(project\("(:[^"]+)"\)\)""")
-        val knownTransitionDependencies = setOf(
-            ModuleDependency(":feature:settings", ":data:backup"),
-        )
+        val knownTransitionDependencies = emptySet<ModuleDependency>()
     }
 }

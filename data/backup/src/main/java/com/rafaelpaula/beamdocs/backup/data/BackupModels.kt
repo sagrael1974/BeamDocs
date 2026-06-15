@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.backup.data
 
 import android.net.Uri
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
+import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 
@@ -24,85 +26,16 @@ data class AutoBackupDocument(
     val appVersion: String
 )
 
-data class BackupResult(
-    val exported: Int,
-    val skipped: Int,
-    val failed: Int,
-    val errorType: BackupErrorType? = null,
-    val manifestUpdated: Boolean? = null
-) {
-    val hasIssues: Boolean = skipped > 0 || failed > 0 || manifestUpdated == false
-}
-
-enum class BackupErrorType {
-    NO_FOLDER,
-    ACCESS_LOST,
-    ROOT_CREATE_FAILED,
-    IO_FAILURE
-}
-
-data class AutoRestorePreview(
-    val selectedRef: AutoRestoreSelectedRef,
-    val restorableCount: Int,
-    val missingCount: Int,
-    val invalidCount: Int,
-    val conflictCount: Int,
-    val folderNames: List<String>
-) {
-    val skippedCount: Int = missingCount + invalidCount + conflictCount
-}
-
-class AutoRestoreSelectedRef internal constructor(
-    val sourceLabel: String,
-    val sourceType: RestoreBackupSourceType,
-    val manifestIdentity: String,
+internal class DataAutoRestoreSelectedRef(
+    override val sourceLabel: String,
+    override val sourceType: RestoreBackupSourceType,
+    override val manifestIdentity: String,
     val manifestUri: Uri,
     val sourceFolderUri: Uri,
-    val backupUpdatedAt: Long,
+    override val backupUpdatedAt: Long,
     internal val entries: List<AutoRestoreValidEntry>
-) {
-    val entryCount: Int = entries.size
-
-    companion object {
-        fun emptyForPreview(
-            sourceLabel: String,
-            sourceType: RestoreBackupSourceType,
-            manifestIdentity: String,
-            manifestUri: Uri,
-            sourceFolderUri: Uri,
-            backupUpdatedAt: Long
-        ): AutoRestoreSelectedRef =
-            AutoRestoreSelectedRef(
-                sourceLabel = sourceLabel,
-                sourceType = sourceType,
-                manifestIdentity = manifestIdentity,
-                manifestUri = manifestUri,
-                sourceFolderUri = sourceFolderUri,
-                backupUpdatedAt = backupUpdatedAt,
-                entries = emptyList()
-            )
-    }
-}
-
-enum class RestoreBackupSourceType {
-    AUTO,
-    MANUAL
-}
-
-data class AutoRestoreResult(
-    val restored: Int,
-    val skipped: Int,
-    val failed: Int,
-    val errorType: AutoRestoreErrorType? = null
-) {
-    val hasIssues: Boolean = skipped > 0 || failed > 0 || errorType != null
-}
-
-enum class AutoRestoreErrorType {
-    NO_MANIFEST,
-    ACCESS_LOST,
-    MANIFEST_CHANGED,
-    IO_FAILURE
+) : AutoRestoreSelectedRef {
+    override val entryCount: Int = entries.size
 }
 
 internal data class AutoRestoreManifestCandidate(
