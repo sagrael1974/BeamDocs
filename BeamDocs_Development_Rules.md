@@ -1,6 +1,6 @@
 # BeamDocs Development Rules
 
-Last updated: 2026-06-14
+Last updated: 2026-06-15
 
 This file contains daily engineering rules for implementing BeamDocs. It is a
 practical companion to `AGENTS.md`, `BeamDocs_Project_Memory.md`,
@@ -341,6 +341,11 @@ code.
   dependency is not present. Domain modules must stay JVM-pure: no Android
   framework, Room, Compose, Dagger or Hilt imports. `javax.inject.Inject` is
   allowed because it matches the current lightweight domain construction style.
+- Architecture Hardening Stage 2 is the accepted dependency-direction baseline:
+  do not reintroduce feature-to-data Gradle dependencies, feature imports of
+  data implementation packages, domain Android/Room/Compose/Dagger/Hilt imports,
+  or app-shell navigation ownership outside `:app` without a documented
+  architecture decision and a small follow-up slice.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.

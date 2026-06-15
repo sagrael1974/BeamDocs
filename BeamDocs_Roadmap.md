@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-06-14
+Last updated: 2026-06-15
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -39,6 +39,13 @@ project context; use this file as the practical sequencing guide.
   folder move/picker sheets, create/rename folder dialogs and destructive
   confirmation surfaces, aligning them to one BeamDocs surface/spacing/action
   pattern without changing underlying folder/document behavior.
+- Architecture Hardening Stage 2 is closed on branch
+  `codex/architecture-hardening-stage-2`. The final baseline keeps `:app` as
+  the navigation/composition root, routes feature UI through core/domain
+  contracts instead of data implementations, removes accepted production
+  dependency-direction exceptions, and enforces the architecture gates through
+  `ModuleDependencyDirectionTest`. Remaining modular work should be separate
+  feature-extraction or release-hardening slices, not a continuation of Stage 2.
 - OCR v1 Foundation execution is now split into gated slices. Treat it as
   production hardening, not a UI redesign:
   - [x] Slice 00 - plan and scope: define `DocumentOcrArtifact` as the OCR
@@ -298,6 +305,36 @@ Verification baseline for every slice:
 - Targeted unit/config/manifest/storage tests where the slice changes logic.
 - Leak checks for raw URI/path/password/OCR/entity values where practical.
 - Failure/rollback tests for crypto, backup, restore and migration slices.
+
+## Architecture Hardening Stage 2 - 2026-06-15
+
+Status: closed. Stage 2 followed the post-modularization hardening plan and
+ended with documentation plus the full test/compile gate.
+
+Completed baseline:
+- Privacy static tests discover current module source roots and report module,
+  relative file and named pattern.
+- Scan/import PDF callbacks cross the privacy boundary through
+  `OperationalUri`; `ScanViewModel` does not expose raw picker `Uri` inputs.
+- Settings, signatures and backup feature UI depend on core/domain contracts,
+  while DataStore, SAF, `.bdbak`, restore staging and PDF signing
+  implementations stay in `:data:*`.
+- `ModuleDependencyDirectionTest` has no accepted production exceptions and
+  blocks feature-to-data dependencies/imports plus non-JVM-pure domain imports.
+- App-shell navigation structure is split into app-level destination and shell
+  component files while `NavHost`, route wiring, launchers, bottom shell/FAB and
+  protected flows remain in `:app`.
+
+Follow-ups outside Stage 2:
+- Split remaining oversized Compose screens only through dedicated product-area
+  slices.
+- Keep `:feature:backup` as a reserved boundary until a focused backup UI split
+  is explicitly scoped.
+- Run release-hardening checks for fake Pro entitlement removal, `.bdbak`
+  backup/restore smoke, App Lock resume behavior and final Data Safety review.
+- Do not add new architecture-gate exceptions without a specific decision,
+  documented rationale and a small removal plan.
+
 - Design implementation checkpoint from 2026-05-24:
   - Rafael provided `scanner (1).zip` as the current local mockup/design-canvas
     reference. Do not commit the archive; use the v3 files inside it as the

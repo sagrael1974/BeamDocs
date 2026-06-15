@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-14
+Last updated: 2026-06-15
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -844,6 +844,12 @@ Engineering rules:
   `AppShellComponents.kt`. `NavHost`, route wiring and protected flow behavior
   stay in `:app`; route strings, back behavior, Pro gates and scan/import/save
   flows were not changed.
+- Architecture Hardening Stage 2 is closed as the current modular baseline.
+  UI-facing feature modules consume core/domain contracts instead of data
+  implementations, `:app` remains the composition root for navigation,
+  launchers and Hilt binding aggregation, and the final gate passed with full
+  unit tests, `:app:compileDebugKotlin`, `git diff --check` and a clean scoped
+  status apart from local untracked build/QA artifacts.
 
 ## Verification Commands
 
