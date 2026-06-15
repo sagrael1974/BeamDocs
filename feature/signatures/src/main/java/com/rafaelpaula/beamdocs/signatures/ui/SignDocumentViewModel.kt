@@ -6,12 +6,13 @@ import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import com.rafaelpaula.beamdocs.signatures.data.PdfSigningRepository
-import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
-import com.rafaelpaula.beamdocs.signatures.data.SignedPdfOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
+import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SignDocumentViewModel @Inject constructor(
     private val documentsRepository: DocumentsRepository,
-    private val signatureRepository: SignatureRepository,
+    private val signatureRepository: SavedSignatureRepository,
     private val pdfSigningRepository: PdfSigningRepository,
     private val documentStore: SecureDocumentStore,
     private val stringResourceProvider: StringResourceProvider
@@ -48,6 +49,7 @@ class SignDocumentViewModel @Inject constructor(
             }
 
             val pagePreview = pdfSigningRepository.renderFirstPage(document.fileUri)
+            val pagePreviewBitmap = pagePreview?.decodeBitmap()
             val signature = signatureRepository.getDefaultSignature()
             val signaturePreview = signature?.filePath?.let { BitmapFactory.decodeFile(it) }
             val suggestion = pagePreview?.let { pdfSigningRepository.findSignatureField(it) }
@@ -62,7 +64,7 @@ class SignDocumentViewModel @Inject constructor(
             _uiState.value = SignDocumentUiState(
                 isLoading = false,
                 document = document,
-                pagePreview = pagePreview,
+                pagePreview = pagePreviewBitmap,
                 signaturePreview = signaturePreview,
                 signaturePath = signature?.filePath,
                 hasSavedSignature = signature != null,
@@ -193,4 +195,7 @@ class SignDocumentViewModel @Inject constructor(
     fun back() {
         _events.trySend(SignDocumentEvent.NavigateBack)
     }
+
+    private fun SignaturePagePreview.decodeBitmap() =
+        BitmapFactory.decodeByteArray(pngBytes, 0, sizeBytes)
 }

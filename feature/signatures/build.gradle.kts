@@ -13,7 +13,6 @@ dependencies {
     implementation(project(":core:scanner"))
     implementation(project(":core:storage"))
     implementation(project(":core:ui"))
-    implementation(project(":data:signatures"))
     implementation(project(":domain:documents"))
     implementation(project(":domain:signatures"))
     implementation(project(":ui:document-contract"))

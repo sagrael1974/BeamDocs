@@ -269,10 +269,11 @@ code.
   `:domain:folders` owns folder models/contracts and folder alias policy;
   `:domain:ocr` owns OCR status/scheduler/artifact contracts and pure canonical
   OCR value contracts; `:domain:backup` owns pure backup scheduling contracts;
-  `:domain:signatures` owns signature domain models. Domain modules must not
-  import Android framework, Room, Compose or Dagger APIs. Keep Android,
-  storage, privacy-logging and data-adapter implementations in `:app` or later
-  `:data:*` modules until their dedicated slices.
+  `:domain:signatures` owns JVM-safe signature models, PDF signing contracts
+  and signed-PDF outcome models. Domain modules must not import Android
+  framework, Room, Compose or Dagger APIs. Keep Android, storage,
+  privacy-logging and data-adapter implementations in `:app`, `:core:*` or
+  `:data:*` according to the relevant boundary.
 - `:data:documents` owns the documents Room boundary: `AppDatabase`,
   document/folder/reminder/correction/OCR artifact DAOs, entities, migrations,
   mappers and repository implementations for the domain repository contracts.
@@ -295,8 +296,9 @@ code.
   this module directly; data settings must not import app shell or feature/UI
   implementation packages.
 - `:data:signatures` owns saved-signature image storage/import processing and
-  PDF signing implementations. Signature UI/ViewModels remain in `:app` until
-  feature extraction; signature data code must not depend on `:app` or feature
+  PDF signing implementations. It implements `:domain:signatures` PDF signing
+  contracts and the Android/SAF-facing `SavedSignatureRepository` contract from
+  `:core:platform`. Signature data code must not depend on `:app` or feature
   modules.
 - `:feature:scan` owns the current scan/import UI state, scan ViewModel, ML Kit
   scanner launch wrapper and scan cleanup policy for the normal scan/import to
@@ -308,11 +310,15 @@ code.
   through `DocumentDetailController` and app-level navigation callbacks.
 - `:feature:settings` owns Settings, Privacy settings, Data & Backup settings
   route UI and saved-signature settings route wiring. It depends on
-  `:core:settings` for settings state/actions, while backup and signature
-  data dependencies remain transitional until their dedicated contract slices.
+  `:core:settings` for settings state/actions and `:core:platform` /
+  `:domain:signatures` for signature contracts. Its remaining direct data
+  dependency is the transitional backup boundary until the dedicated backup
+  contract slice.
 - `:feature:signatures` owns the sign-document route, signature placement UI and
   signing ViewModel. It must not depend on `:feature:scan`; shared scanner
-  behavior comes through `:core:scanner`.
+  behavior comes through `:core:scanner`, and saved-signature/PDF-signing work
+  must go through `:core:platform` / `:domain:signatures` contracts rather than
+  `:data:signatures`.
 - `:feature:backup` is the reserved backup feature boundary for a later split of
   backup-specific UI/contracts from Settings. Keep it free of direct
   `:feature:*` dependencies.
@@ -321,9 +327,9 @@ code.
   on app/feature, feature must not depend on app/data/feature, core must not
   depend on app/data/feature/UI contracts, and `:ui:document-contract` must not
   depend on app/data/feature implementations. The only accepted transitional
-  exceptions are the existing Settings/Signatures feature-to-data dependencies
-  called out in `BeamDocs_Project_Memory.md`; do not add new exceptions without
-  a specific architecture decision and follow-up split plan.
+  exception is the existing Settings-to-backup data dependency called out in
+  `BeamDocs_Project_Memory.md`; do not add new exceptions without a specific
+  architecture decision and follow-up split plan.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.

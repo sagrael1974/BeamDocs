@@ -22,7 +22,7 @@ import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
-import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
 import com.rafaelpaula.beamdocs.backup.data.WipeablePassword
@@ -41,7 +41,7 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val purchaseManager: PurchaseManager,
-    private val signatureRepository: SignatureRepository,
+    private val signatureRepository: SavedSignatureRepository,
     private val runManualBackup: RunManualBackupUseCase,
     private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
     private val previewAutoRestoreUseCase: PreviewAutoRestoreUseCase,

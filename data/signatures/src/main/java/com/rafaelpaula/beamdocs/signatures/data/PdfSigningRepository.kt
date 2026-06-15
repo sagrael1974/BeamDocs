@@ -21,12 +21,16 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import javax.inject.Inject
@@ -38,8 +42,8 @@ class PdfSigningRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val documentStore: SecureDocumentStore,
     private val privacyLogger: PrivacyLogger
-) {
-    suspend fun renderFirstPage(pdfPath: String, targetWidth: Int = PdfProcessingPolicy.SIGNING_PREVIEW_MAX_WIDTH): Bitmap? =
+) : com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository {
+    override suspend fun renderFirstPage(pdfPath: String, targetWidth: Int): SignaturePagePreview? =
         withContext(Dispatchers.IO) {
             runCatching {
                 documentStore.withReadablePdf(pdfPath, ReadablePdfPurpose.SIGNING) { pdfFile ->
@@ -49,7 +53,7 @@ class PdfSigningRepository @Inject constructor(
                         PdfRenderer(it).use { renderer ->
                             if (!PdfProcessingPolicy.isWithinPageLimit(renderer.pageCount)) return@withReadablePdf null
                             renderer.openPage(0).use { page ->
-                                renderPage(page, targetWidth)
+                                renderPage(page, targetWidth).toPagePreview()
                             }
                         }
                     }
@@ -57,53 +61,58 @@ class PdfSigningRepository @Inject constructor(
             }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_pdf_preview_failed")) }.getOrNull()
         }
 
-    suspend fun findSignatureField(pageBitmap: Bitmap): SignatureFieldSuggestion? {
-        val input = InputImage.fromBitmap(pageBitmap, 0)
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val text = suspendCancellableCoroutine<Text?> { continuation ->
-            recognizer.process(input)
-                .addOnSuccessListener { continuation.resume(it) }
-                .addOnFailureListener {
-                    privacyLogger.warn(SafeErrorCode.of("signature_field_ocr_failed"))
-                    continuation.resume(null)
+    override suspend fun findSignatureField(pagePreview: SignaturePagePreview): SignatureFieldSuggestion? {
+        val pageBitmap = pagePreview.decodeBitmap() ?: return null
+        return try {
+            val input = InputImage.fromBitmap(pageBitmap, 0)
+            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            val text = suspendCancellableCoroutine<Text?> { continuation ->
+                recognizer.process(input)
+                    .addOnSuccessListener { continuation.resume(it) }
+                    .addOnFailureListener {
+                        privacyLogger.warn(SafeErrorCode.of("signature_field_ocr_failed"))
+                        continuation.resume(null)
+                    }
+            } ?: return null
+
+            val pageWidth = pageBitmap.width.toFloat()
+            val pageHeight = pageBitmap.height.toFloat()
+            val keywords = listOf(
+                "signature",
+                "signed by",
+                "podpis",
+                "data i podpis",
+                "unterschrift"
+            )
+
+            val candidate = text.textBlocks
+                .flatMap { it.lines }
+                .firstOrNull { line ->
+                    val normalized = line.text.lowercase()
+                    keywords.any { normalized.contains(it) }
                 }
-        } ?: return null
+                ?: return null
 
-        val pageWidth = pageBitmap.width.toFloat()
-        val pageHeight = pageBitmap.height.toFloat()
-        val keywords = listOf(
-            "signature",
-            "signed by",
-            "podpis",
-            "data i podpis",
-            "unterschrift"
-        )
-
-        val candidate = text.textBlocks
-            .flatMap { it.lines }
-            .firstOrNull { line ->
-                val normalized = line.text.lowercase()
-                keywords.any { normalized.contains(it) }
+            val box = candidate.boundingBox ?: return null
+            val targetWidth = (pageWidth * 0.34f).coerceAtMost(pageWidth - 48f)
+            val x = if (box.centerX() < pageWidth * 0.55f) {
+                (box.right + 24f).coerceAtMost(pageWidth - targetWidth - 24f)
+            } else {
+                (box.left - targetWidth - 24f).coerceAtLeast(24f)
             }
-            ?: return null
+            val y = (box.top - pageHeight * 0.035f).coerceIn(24f, pageHeight - 120f)
 
-        val box = candidate.boundingBox ?: return null
-        val targetWidth = (pageWidth * 0.34f).coerceAtMost(pageWidth - 48f)
-        val x = if (box.centerX() < pageWidth * 0.55f) {
-            (box.right + 24f).coerceAtMost(pageWidth - targetWidth - 24f)
-        } else {
-            (box.left - targetWidth - 24f).coerceAtLeast(24f)
+            SignatureFieldSuggestion(
+                xPercent = x / pageWidth,
+                yPercent = y / pageHeight,
+                widthPercent = targetWidth / pageWidth
+            )
+        } finally {
+            pageBitmap.recycle()
         }
-        val y = (box.top - pageHeight * 0.035f).coerceIn(24f, pageHeight - 120f)
-
-        return SignatureFieldSuggestion(
-            xPercent = x / pageWidth,
-            yPercent = y / pageHeight,
-            widthPercent = targetWidth / pageWidth
-        )
     }
 
-    suspend fun createSignedCopy(
+    override suspend fun createSignedCopy(
         document: DocumentItem,
         signaturePath: String,
         placement: SignaturePlacement
@@ -182,6 +191,21 @@ class PdfSigningRepository @Inject constructor(
         return bitmap
     }
 
+    private fun Bitmap.toPagePreview(): SignaturePagePreview? {
+        return try {
+            val bytes = ByteArrayOutputStream().use { output ->
+                if (!compress(Bitmap.CompressFormat.PNG, 100, output)) return null
+                output.toByteArray()
+            }
+            SignaturePagePreview(bytes)
+        } finally {
+            recycle()
+        }
+    }
+
+    private fun SignaturePagePreview.decodeBitmap(): Bitmap? =
+        BitmapFactory.decodeByteArray(pngBytes, 0, sizeBytes)
+
     private fun drawSignature(
         canvas: Canvas,
         signature: Bitmap,
@@ -231,17 +255,3 @@ class PdfSigningRepository @Inject constructor(
         const val SIGNING_RENDER_MAX_WIDTH = PdfProcessingPolicy.SIGNING_RENDER_MAX_WIDTH
     }
 }
-
-sealed interface SignedPdfOutcome {
-    data class Success(val result: SignedPdfResult) : SignedPdfOutcome
-    data object SignatureMissing : SignedPdfOutcome
-    data object TooLarge : SignedPdfOutcome
-    data object TooManyPages : SignedPdfOutcome
-    data object UnreadablePdf : SignedPdfOutcome
-}
-
-data class SignedPdfResult(
-    val fileName: String,
-    val filePath: String,
-    val pageCount: Int
-)

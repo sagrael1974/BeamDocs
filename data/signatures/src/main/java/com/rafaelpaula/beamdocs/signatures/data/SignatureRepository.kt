@@ -10,6 +10,7 @@ import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
@@ -29,10 +30,10 @@ import javax.inject.Singleton
 class SignatureRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val privacyLogger: PrivacyLogger
-) {
+) : SavedSignatureRepository {
     private val signatureTrigger = MutableStateFlow(0)
 
-    val savedSignatureFlow: Flow<SignatureItem?> = signatureTrigger
+    override val savedSignatureFlow: Flow<SignatureItem?> = signatureTrigger
         .map { getDefaultSignature() }
         .flowOn(Dispatchers.IO)
 
@@ -46,13 +47,13 @@ class SignatureRepository @Inject constructor(
     private val defaultSignatureFile: File
         get() = File(signaturesDir, "default_signature.png")
 
-    suspend fun getDefaultSignature(): SignatureItem? = withContext(Dispatchers.IO) {
+    override suspend fun getDefaultSignature(): SignatureItem? = withContext(Dispatchers.IO) {
         defaultSignatureFile
             .takeIf { it.exists() }
             ?.let { SignatureItem(filePath = it.absolutePath, createdAt = it.lastModified()) }
     }
 
-    suspend fun saveSignatureFromImage(uri: OperationalUri): SignatureItem? = withContext(Dispatchers.IO) {
+    override suspend fun saveSignatureFromImage(uri: OperationalUri): SignatureItem? = withContext(Dispatchers.IO) {
         runCatching {
             val source = decodeSignatureBitmap(uri) ?: return@withContext null
             saveProcessed(source)
@@ -62,7 +63,7 @@ class SignatureRepository @Inject constructor(
         }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_image_import_failed")) }.getOrNull()
     }
 
-    suspend fun saveSignatureFromPdf(uri: OperationalUri): SignatureItem? = withContext(Dispatchers.IO) {
+    override suspend fun saveSignatureFromPdf(uri: OperationalUri): SignatureItem? = withContext(Dispatchers.IO) {
         runCatching {
             val pfd = context.contentResolver.openFileDescriptor(uri.unwrapForOperation(), "r") ?: return@withContext null
             pfd.use {
@@ -84,7 +85,7 @@ class SignatureRepository @Inject constructor(
         }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_pdf_import_failed")) }.getOrNull()
     }
 
-    suspend fun deleteDefaultSignature() = withContext(Dispatchers.IO) {
+    override suspend fun deleteDefaultSignature() = withContext(Dispatchers.IO) {
         if (defaultSignatureFile.exists()) {
             defaultSignatureFile.delete()
             refreshSignature()

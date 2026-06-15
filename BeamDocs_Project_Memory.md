@@ -791,13 +791,10 @@ Engineering rules:
   remains the route-string contract module. The old monolith package-boundary
   baseline is now empty, and `ModuleDependencyDirectionTest` is the permanent
   Gradle dependency-direction gate for production project dependencies.
-  Current known transitional exceptions are limited to Settings/Signatures UI
-  depending directly on backup/signature data modules:
-  `:feature:settings -> :data:backup`,
-  `:feature:settings -> :data:signatures` and
-  `:feature:signatures -> :data:signatures`. Remove those exceptions only after
-  a dedicated contract/use-case split; do not add new feature-to-data or
-  feature-to-feature dependencies.
+  Current known transitional exceptions are limited to Settings UI depending
+  directly on the backup data module: `:feature:settings -> :data:backup`.
+  Remove that exception only after a dedicated backup contract/use-case split;
+  do not add new feature-to-data or feature-to-feature dependencies.
 - Architecture Hardening Stage 2 Slice 1 restored the privacy static test gate
   after modularization. `PrivacyLoggingStaticTest` now discovers production
   Kotlin sources from current module `src/main/java` roots, keeps the direct
@@ -815,6 +812,16 @@ Engineering rules:
   `:data:settings` keeps the DataStore-backed `DataStoreSettingsRepository`
   implementation. `:feature:settings -> :data:settings` is no longer an
   accepted transitional dependency.
+- Architecture Hardening Stage 2 Slice 4 moved signature UI behind contracts
+  without behavior changes. `:domain:signatures` now owns JVM-safe PDF signing
+  contracts, preview/outcome models and signature placement models; the
+  Android/SAF-facing saved-signature import contract lives in `:core:platform`
+  as `SavedSignatureRepository` because it accepts `OperationalUri`.
+  `:data:signatures` implements those contracts and remains the only module
+  that owns saved-signature image processing and PDF signing implementation.
+  `:feature:settings -> :data:signatures` and
+  `:feature:signatures -> :data:signatures` are no longer accepted
+  transitional dependencies.
 
 ## Verification Commands
 

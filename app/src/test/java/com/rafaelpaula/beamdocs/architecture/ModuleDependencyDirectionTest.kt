@@ -113,8 +113,6 @@ class ModuleDependencyDirectionTest {
         val dependencyPattern = Regex("""(\w+)\(project\("(:[^"]+)"\)\)""")
         val knownTransitionDependencies = setOf(
             ModuleDependency(":feature:settings", ":data:backup"),
-            ModuleDependency(":feature:settings", ":data:signatures"),
-            ModuleDependency(":feature:signatures", ":data:signatures"),
         )
     }
 }

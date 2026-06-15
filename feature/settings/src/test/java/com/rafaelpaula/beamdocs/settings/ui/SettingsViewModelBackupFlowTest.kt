@@ -18,7 +18,7 @@ import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
-import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,7 +47,7 @@ class SettingsViewModelBackupFlowTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: SettingsRepository
     private lateinit var purchaseManager: PurchaseManager
-    private lateinit var signatureRepository: SignatureRepository
+    private lateinit var signatureRepository: SavedSignatureRepository
     private lateinit var runManualBackup: RunManualBackupUseCase
     private lateinit var enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase
     private lateinit var previewAutoRestoreUseCase: PreviewAutoRestoreUseCase
