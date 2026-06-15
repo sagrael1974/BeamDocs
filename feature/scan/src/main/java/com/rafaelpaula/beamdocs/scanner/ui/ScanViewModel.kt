@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.scanner.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
@@ -165,21 +164,20 @@ class ScanViewModel @Inject constructor(
         }
     }
 
-    fun importPdf(uri: Uri) {
+    fun importPdf(uri: OperationalUri) {
         currentFlowId = UUID.randomUUID().toString()
         scanRequiresSignature = false
-        val sourceUri = OperationalUri.from(uri)
         viewModelScope.launch {
-            if (!isImportablePdf(sourceUri)) {
+            if (!isImportablePdf(uri)) {
                 analytics.trackPdfSaveFailed(currentFlowId, "import_not_pdf")
                 _uiState.value = ScanUiState.Error(ScanError.PdfUnreadable)
                 return@launch
             }
-            val displayName = resolveDisplayName(sourceUri)
+            val displayName = resolveDisplayName(uri)
                 ?: pdfFileManager.generateFileName(isProUnlocked)
             saveDocument(
                 name = displayName.removeSuffix(".pdf"),
-                uri = sourceUri,
+                uri = uri,
                 pageCount = null,
                 sourceType = SOURCE_TYPE_IMPORT,
                 requiresSignature = false,

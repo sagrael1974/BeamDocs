@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
@@ -339,7 +340,7 @@ class ScanViewModelTest {
         whenever(documentStore.generateThumbnail("import.pdf")).thenReturn(null)
         whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
 
-        viewModel.importPdf(uri)
+        viewModel.importPdf(OperationalUri.from(uri))
         advanceUntilIdle()
 
         verify(pdfScanEnhancer, never()).enhanceScannedPdf(any())
