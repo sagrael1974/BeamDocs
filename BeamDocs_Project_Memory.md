@@ -830,6 +830,12 @@ Engineering rules:
   staging details internal. `:feature:settings -> :data:backup` is no longer an
   accepted transitional dependency, and `ModuleDependencyDirectionTest` now has
   no known production dependency-direction exceptions.
+- Architecture Hardening Stage 2 Slice 6 hardened the architecture gates
+  without behavior changes. `ModuleDependencyDirectionTest` now has no
+  transitional exception path, verifies production Gradle dependencies, blocks
+  `feature` production source imports of `*.data.*`, and keeps domain modules
+  JVM-pure by rejecting Android framework, Room, Compose, Dagger and Hilt
+  imports while allowing the existing `javax.inject.Inject` style.
 
 ## Verification Commands
 

@@ -336,6 +336,11 @@ code.
   depend on app/data/feature implementations. There are currently no accepted
   production dependency-direction exceptions; do not add new exceptions without
   a specific architecture decision and follow-up split plan.
+- The architecture gate also scans production Kotlin imports. Feature modules
+  must not import `*.data.*` implementation packages, even if a Gradle
+  dependency is not present. Domain modules must stay JVM-pure: no Android
+  framework, Room, Compose, Dagger or Hilt imports. `javax.inject.Inject` is
+  allowed because it matches the current lightweight domain construction style.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.
