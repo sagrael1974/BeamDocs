@@ -1,33 +1,33 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
-import android.graphics.BitmapFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
-import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
+import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
+import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
+import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyError
+import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyResult
+import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
+import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
+import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
+import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class SignDocumentViewModel @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
-    private val signatureRepository: SavedSignatureRepository,
-    private val pdfSigningRepository: PdfSigningRepository,
-    private val documentStore: SecureDocumentStore,
+    private val loadSigningSessionUseCase: LoadSigningSessionUseCase,
+    private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase,
+    private val saveSignedCopyUseCase: SaveSignedCopyUseCase,
     private val stringResourceProvider: StringResourceProvider
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SignDocumentUiState())
@@ -39,84 +39,44 @@ class SignDocumentViewModel @Inject constructor(
     fun load(documentId: Long) {
         viewModelScope.launch {
             _uiState.value = SignDocumentUiState(isLoading = true)
-            val document = documentsRepository.getDocument(documentId)
-            if (document == null) {
-                _uiState.value = SignDocumentUiState(
-                    isLoading = false,
-                    errorMessage = stringResourceProvider.getString(R.string.signature_error_document)
-                )
-                return@launch
+            _uiState.value = when (val result = loadSigningSessionUseCase(documentId)) {
+                LoadSigningSessionResult.DocumentMissing -> {
+                    SignDocumentUiState(
+                        isLoading = false,
+                        errorMessage = stringResourceProvider.getString(R.string.signature_error_document)
+                    )
+                }
+                is LoadSigningSessionResult.Success -> {
+                    SignDocumentUiState(
+                        isLoading = false,
+                        document = result.document,
+                        pagePreview = result.pagePreview,
+                        signaturePreview = result.signaturePreview,
+                        hasSavedSignature = result.hasSavedSignature,
+                        previewUnavailable = result.previewUnavailable,
+                        placement = result.placement,
+                        foundSignatureField = result.foundSignatureField
+                    )
+                }
             }
-
-            val pagePreview = pdfSigningRepository.renderFirstPage(document.fileUri)
-            val pagePreviewBitmap = pagePreview?.decodeBitmap()
-            val signature = signatureRepository.getDefaultSignature()
-            val signaturePreview = signature?.filePath?.let { BitmapFactory.decodeFile(it) }
-            val suggestion = pagePreview?.let { pdfSigningRepository.findSignatureField(it) }
-            val placement = suggestion?.let {
-                SignaturePlacement(
-                    xPercent = it.xPercent,
-                    yPercent = it.yPercent,
-                    widthPercent = it.widthPercent
-                )
-            } ?: SignDocumentUiState().placement
-
-            _uiState.value = SignDocumentUiState(
-                isLoading = false,
-                document = document,
-                pagePreview = pagePreviewBitmap,
-                signaturePreview = signaturePreview,
-                signaturePath = signature?.filePath,
-                hasSavedSignature = signature != null,
-                previewUnavailable = pagePreview == null,
-                placement = placement,
-                foundSignatureField = suggestion != null
-            )
         }
     }
 
     fun saveSignatureFromImage(uri: OperationalUri) {
         viewModelScope.launch {
-            val saved = signatureRepository.saveSignatureFromImage(uri)
-            if (saved == null) {
-                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
-                return@launch
-            }
-            _uiState.value = _uiState.value.copy(
-                signaturePath = saved.filePath,
-                signaturePreview = BitmapFactory.decodeFile(saved.filePath),
-                hasSavedSignature = true
-            )
+            selectSignature(SelectSigningSignatureRequest.Image(uri))
         }
     }
 
     fun saveSignatureFromPdf(uri: OperationalUri) {
         viewModelScope.launch {
-            val saved = signatureRepository.saveSignatureFromPdf(uri)
-            if (saved == null) {
-                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
-                return@launch
-            }
-            _uiState.value = _uiState.value.copy(
-                signaturePath = saved.filePath,
-                signaturePreview = BitmapFactory.decodeFile(saved.filePath),
-                hasSavedSignature = true
-            )
+            selectSignature(SelectSigningSignatureRequest.Pdf(uri))
         }
     }
 
     fun useSavedSignature() {
         viewModelScope.launch {
-            val savedSignature = signatureRepository.getDefaultSignature()
-            if (savedSignature == null) {
-                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
-                return@launch
-            }
-            _uiState.value = _uiState.value.copy(
-                signaturePath = savedSignature.filePath,
-                signaturePreview = BitmapFactory.decodeFile(savedSignature.filePath),
-                hasSavedSignature = true
-            )
+            selectSignature(SelectSigningSignatureRequest.Saved)
         }
     }
 
@@ -128,66 +88,27 @@ class SignDocumentViewModel @Inject constructor(
         val state = _uiState.value
         if (state.isSaving) return
         val document = state.document ?: return
-        val signaturePath = state.signaturePath ?: return
+        if (state.signaturePreview == null) return
+
         viewModelScope.launch {
             _uiState.value = state.copy(isSaving = true)
-            val result = when (val outcome = pdfSigningRepository.createSignedCopy(document, signaturePath, state.placement)) {
-                is SignedPdfOutcome.Success -> outcome.result
-                SignedPdfOutcome.SignatureMissing -> {
+            when (val result = saveSignedCopyUseCase(document.id, state.placement)) {
+                is SaveSignedCopyResult.Failure -> {
                     _uiState.value = _uiState.value.copy(isSaving = false)
-                    _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
-                    return@launch
+                    _events.send(SignDocumentEvent.ShowError(result.error.message()))
                 }
-                SignedPdfOutcome.TooLarge -> {
+                is SaveSignedCopyResult.Success -> {
                     _uiState.value = _uiState.value.copy(isSaving = false)
-                    _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.error_pdf_too_large)))
-                    return@launch
+                    if (result.document != null) {
+                        _events.send(SignDocumentEvent.SignedCopyReady(result.document))
+                    } else {
+                        _events.send(
+                            SignDocumentEvent.ShowSuccess(
+                                stringResourceProvider.getString(R.string.signature_signed_copy_success)
+                            )
+                        )
+                    }
                 }
-                SignedPdfOutcome.TooManyPages -> {
-                    _uiState.value = _uiState.value.copy(isSaving = false)
-                    _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.error_pdf_too_many_pages)))
-                    return@launch
-                }
-                SignedPdfOutcome.UnreadablePdf -> {
-                    _uiState.value = _uiState.value.copy(isSaving = false)
-                    _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.error_pdf_unreadable)))
-                    return@launch
-                }
-            }
-            val thumbnail = documentStore.generateThumbnail(result.filePath)
-            val securePath = documentStore.securePdf(result.filePath)
-            if (securePath == null) {
-                documentStore.deleteArtifact(result.filePath)
-                thumbnail?.let(documentStore::deleteArtifact)
-                _uiState.value = _uiState.value.copy(isSaving = false)
-                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
-                return@launch
-            }
-            val newId = try {
-                documentsRepository.saveSignedCopy(
-                    sourceDocumentId = document.id,
-                    fileName = result.fileName,
-                    fileUri = securePath,
-                    thumbnailUri = thumbnail,
-                    pageCount = result.pageCount
-                )
-            } catch (e: Exception) {
-                documentStore.deleteArtifact(securePath)
-                thumbnail?.let(documentStore::deleteArtifact)
-                _uiState.value = _uiState.value.copy(isSaving = false)
-                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
-                return@launch
-            }
-
-            // Cleanup: original no longer needs signature
-            documentsRepository.updateRequiresSignature(document.id, false)
-
-            val signedDocument = documentsRepository.getDocument(newId)
-            _uiState.value = _uiState.value.copy(isSaving = false)
-            if (signedDocument != null) {
-                _events.send(SignDocumentEvent.SignedCopyReady(signedDocument))
-            } else {
-                _events.send(SignDocumentEvent.ShowSuccess(stringResourceProvider.getString(R.string.signature_signed_copy_success)))
             }
         }
     }
@@ -196,6 +117,29 @@ class SignDocumentViewModel @Inject constructor(
         _events.trySend(SignDocumentEvent.NavigateBack)
     }
 
-    private fun SignaturePagePreview.decodeBitmap() =
-        BitmapFactory.decodeByteArray(pngBytes, 0, sizeBytes)
+    private suspend fun selectSignature(request: SelectSigningSignatureRequest) {
+        when (val result = selectSigningSignatureUseCase(request)) {
+            SelectSigningSignatureResult.Missing -> {
+                _events.send(SignDocumentEvent.ShowError(stringResourceProvider.getString(R.string.signature_error_save)))
+            }
+            is SelectSigningSignatureResult.Selected -> {
+                _uiState.value = _uiState.value.copy(
+                    signaturePreview = result.preview,
+                    hasSavedSignature = true
+                )
+            }
+        }
+    }
+
+    private fun SaveSignedCopyError.message(): String {
+        val resId = when (this) {
+            SaveSignedCopyError.TooLarge -> R.string.error_pdf_too_large
+            SaveSignedCopyError.TooManyPages -> R.string.error_pdf_too_many_pages
+            SaveSignedCopyError.UnreadablePdf -> R.string.error_pdf_unreadable
+            SaveSignedCopyError.DocumentMissing,
+            SaveSignedCopyError.SignatureMissing,
+            SaveSignedCopyError.SaveFailed -> R.string.signature_error_save
+        }
+        return stringResourceProvider.getString(resId)
+    }
 }

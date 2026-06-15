@@ -25,4 +25,9 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coroutines.android)
     implementation(libs.hilt.navigation.compose)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.mockito.core)
+    testImplementation(libs.mockito.kotlin)
+    testImplementation(libs.coroutines.test)
 }

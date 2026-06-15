@@ -1,0 +1,38 @@
+package com.rafaelpaula.beamdocs.signatures.usecase
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import javax.inject.Inject
+
+class SelectSigningSignatureUseCase @Inject constructor(
+    private val signatureRepository: SavedSignatureRepository
+) {
+    suspend operator fun invoke(request: SelectSigningSignatureRequest): SelectSigningSignatureResult {
+        val signature = when (request) {
+            is SelectSigningSignatureRequest.Image -> signatureRepository.saveSignatureFromImage(request.uri)
+            is SelectSigningSignatureRequest.Pdf -> signatureRepository.saveSignatureFromPdf(request.uri)
+            SelectSigningSignatureRequest.Saved -> signatureRepository.getDefaultSignature()
+        } ?: return SelectSigningSignatureResult.Missing
+
+        return SelectSigningSignatureResult.Selected(
+            preview = signature.decodePreview()
+        )
+    }
+
+    private fun SignatureItem.decodePreview(): Bitmap? =
+        BitmapFactory.decodeFile(filePath)
+}
+
+sealed interface SelectSigningSignatureRequest {
+    data class Image(val uri: OperationalUri) : SelectSigningSignatureRequest
+    data class Pdf(val uri: OperationalUri) : SelectSigningSignatureRequest
+    data object Saved : SelectSigningSignatureRequest
+}
+
+sealed interface SelectSigningSignatureResult {
+    data object Missing : SelectSigningSignatureResult
+    data class Selected(val preview: Bitmap?) : SelectSigningSignatureResult
+}

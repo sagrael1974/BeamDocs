@@ -10,7 +10,6 @@ data class SignDocumentUiState(
     val document: DocumentItem? = null,
     val pagePreview: Bitmap? = null,
     val signaturePreview: Bitmap? = null,
-    val signaturePath: String? = null,
     val hasSavedSignature: Boolean = false,
     val previewUnavailable: Boolean = false,
     val placement: SignaturePlacement = SignaturePlacement(
