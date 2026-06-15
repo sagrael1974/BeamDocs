@@ -836,6 +836,14 @@ Engineering rules:
   `feature` production source imports of `*.data.*`, and keeps domain modules
   JVM-pure by rejecting Android framework, Room, Compose, Dagger and Hilt
   imports while allowing the existing `javax.inject.Inject` style.
+- Architecture Hardening Stage 2 Slice 7 cleaned the app-shell navigation
+  structure without behavior changes. `NavGraph` remains in `:app` as the
+  composition root for launchers, App Lock, snackbar handling, bottom shell/FAB
+  orchestration and scan/import result effects, while app-level destination
+  wiring now lives in `AppDestinations.kt` and shell UI components in
+  `AppShellComponents.kt`. `NavHost`, route wiring and protected flow behavior
+  stay in `:app`; route strings, back behavior, Pro gates and scan/import/save
+  flows were not changed.
 
 ## Verification Commands
 
