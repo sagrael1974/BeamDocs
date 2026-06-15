@@ -15,8 +15,8 @@ object BeamSecurityPolicy {
     ): Boolean {
         if (!appLockEnabled) return false
         if (lastUnlockedAtMillis == null) return true
-        val referenceTime = lastBackgroundedAtMillis ?: lastUnlockedAtMillis
-        return nowMillis - referenceTime >= timeoutMillis
+        val backgroundedAtMillis = lastBackgroundedAtMillis ?: return false
+        return nowMillis - backgroundedAtMillis >= timeoutMillis
     }
 
     private val secureWindowRoutes = setOf(

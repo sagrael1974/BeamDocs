@@ -78,6 +78,9 @@ Rules:
   stack or regroup first.
 - Main phone content should usually feel compact at 20dp horizontal margins,
   unless an existing BeamDocs screen baseline says otherwise.
+- Bottom navigation uses its own shell surface token rather than the generic
+  floating surface token, so its contrast can be tuned without changing menus,
+  sheets or bulk action bars.
 
 ---
 
@@ -101,6 +104,9 @@ Use the existing Material/BeamDocs typography roles first. The target rhythm is:
 Rules:
 
 - Interactive text and important readable content should not go below 14sp.
+- The stylized serif `BeamBrandTitleStyle` is reserved for the Home/first-start
+  `BeamDocs` brand wordmark. Ordinary top-level screen titles should use the
+  sans-serif screen-title role, currently `BeamScreenTitleStyle`.
 - Document names should generally allow two lines before ellipsizing.
 - Long localized labels, especially Polish and German, must remain usable at
   150% and 200% font scale.

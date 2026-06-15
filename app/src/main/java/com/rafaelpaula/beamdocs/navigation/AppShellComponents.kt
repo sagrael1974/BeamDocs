@@ -71,7 +71,7 @@ internal fun BeamDocsBottomNavigation(
                 .widthIn(max = BeamDocsBottomNavMaxWidth)
                 .height(BeamDocsBottomNavHeight),
             shape = RoundedCornerShape(BeamRadius.sheet),
-            color = BeamSurface.surfaceFloating,
+            color = BeamSurface.bottomNavigationContainer,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             tonalElevation = BeamElevation.raised,
             shadowElevation = BeamElevation.floating,

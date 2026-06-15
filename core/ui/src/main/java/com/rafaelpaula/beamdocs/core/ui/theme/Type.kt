@@ -19,6 +19,14 @@ val BeamBrandTitleStyle = TextStyle(
     letterSpacing = 0.sp
 )
 
+val BeamScreenTitleStyle = TextStyle(
+    fontFamily = AppFontFamily,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 24.sp,
+    lineHeight = 32.sp,
+    letterSpacing = 0.sp
+)
+
 val AppTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = AppFontFamily,

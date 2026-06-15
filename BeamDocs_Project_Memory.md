@@ -855,6 +855,35 @@ Engineering rules:
   launchers and Hilt binding aggregation, and the final gate passed with full
   unit tests, `:app:compileDebugKotlin`, `git diff --check` and a clean scoped
   status apart from local untracked build/QA artifacts.
+- Architecture Hardening Stage 3 is implemented as the current boundary
+  baseline: release-safe billing uses `ProAccessManager`, regression gates cover
+  production source sets, scan/import and signing orchestration are behind
+  focused use cases, Settings ownership is split by area, and backup boundary
+  hygiene moved real platform/data ownership into `:data:backup`. Keep this
+  baseline intact; remaining allowlisted package or UI-size cleanup should land
+  only as focused follow-up slices.
+- Pre-RC sequencing is now release-first. Before optional large-screen UI
+  refactors, run the release gates in this order: baseline/scope cleanup,
+  billing/Pro boundary verification, privacy/trust release gate, OCR/Smart
+  release asset gate, then main workflow smoke. Settings/PostScan/FolderHub/
+  SignDocument refactors remain optional maintenance before RC and must be
+  behavior-preserving.
+- 2026-06-15 UI polish baseline: the Home `BeamDocs` wordmark keeps the brand
+  serif style, while ordinary top-level screen titles use the modern sans-serif
+  `BeamScreenTitleStyle`. Top-level headers align title text to the top of
+  their action row, and the Folders header locally offsets its 48dp action
+  buttons so search/view/add icons align visually with the title while keeping
+  touch targets intact.
+- 2026-06-15 shell visual baseline: bottom navigation uses
+  `BeamSurface.bottomNavigationContainer` instead of the generic floating
+  surface. Light theme uses the muted shell surface for a slightly darker,
+  clearer dock; dark theme keeps the raised dark surface. Do not tune bottom
+  navigation by changing dropdown/sheet/bulk-action `surfaceFloating`.
+- 2026-06-15 App Lock lifecycle fix: changing theme or language must not relock
+  an already-unlocked active session. App Lock now requires a real background
+  timestamp before applying the timeout policy; configuration changes are not
+  treated as user backgrounding. Real app backgrounding still locks immediately
+  when App Lock is enabled.
 
 ## Verification Commands
 
@@ -1115,8 +1144,8 @@ Near-term:
   learning behavior.
 
 Release blockers:
-- Replace fake billing/Pro toggles before release and verify no hidden
-  entitlement bypass remains in release builds.
+- Verify the Stage 3 billing/Pro release boundary before release and confirm no
+  hidden entitlement bypass remains in release builds.
 - Keep pending-vs-committed scan/import semantics covered by QA.
 - Re-check memory/page/file-size guards for large PDFs in import/OCR/signing
   with device or targeted tests where practical.

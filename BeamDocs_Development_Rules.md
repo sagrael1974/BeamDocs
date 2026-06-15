@@ -62,6 +62,12 @@ code.
   effects/events, not hidden mutable flags.
 - ViewModels call use cases/repositories; they do not directly access Room,
   files, ML Kit, BillingClient, Keystore or `ContentResolver`.
+- Production feature ViewModels should not own raw platform boundaries such as
+  `Context`, `ContentResolver`, `BitmapFactory`, direct `File`/raw path APIs or
+  raw `Uri` handling. Use feature effects, platform contracts, data adapters or
+  focused use cases instead. Test, tooling or technical-entrypoint exceptions
+  require an explicit architecture allowlist entry with owner, reason and
+  removal plan.
 - Do not put raw URI/path/password/OCR values in `SavedStateHandle`, nav args or
   debuggable state `toString()`.
 - UI state must be safe to inspect in logs/crash tools.
@@ -75,6 +81,14 @@ code.
 - Use cases own meaningful product operations, policies and orchestration.
 - Use cases should not exist just to pass one repository call through unless the
   existing architecture already uses that pattern for the feature.
+- UI-level guards may optimize the flow, but business rules such as quota,
+  eligibility and entitlement must be enforced again at the use-case or
+  application boundary before committing data or granting access.
+- Prefer small use cases with one public `invoke(...)` entrypoint when they own
+  real sequencing, cleanup, validation or error mapping. For signing, prefer
+  separate `LoadSigningSessionUseCase` and `SaveSignedCopyUseCase`, optionally
+  coordinated by a thin orchestration facade, instead of one large coordinator
+  that combines load and save responsibilities.
 - Repository reads should be side-effect free unless they are explicitly named
   maintenance/repair operations.
 - Document read paths must not regenerate thumbnails or write to Room.
@@ -346,6 +360,18 @@ code.
   data implementation packages, domain Android/Room/Compose/Dagger/Hilt imports,
   or app-shell navigation ownership outside `:app` without a documented
   architecture decision and a small follow-up slice.
+- Architecture Hardening Stage 3 is the accepted boundary baseline. Preserve the
+  release-safe billing boundary, regression gates, scan/signature use-case
+  ownership, Settings state split and backup data-boundary cleanup. Architecture
+  gates apply to production source sets and feature presentation code;
+  exceptions for test/tooling/generated/technical entrypoints must be explicit
+  and justified.
+- Pre-RC work follows release-first sequencing: baseline/scope cleanup, billing
+  and Pro boundary verification, privacy/trust gate, OCR/Smart release asset
+  gate, main workflow smoke, then optional behavior-preserving large-screen UI
+  refactors and cross-screen accessibility QA. Do not put optional UI
+  refactors ahead of release gates unless Rafael explicitly changes the
+  release priority.
 - Shared test helpers belong in `:test-utils:common` for JVM-neutral fixtures
   and `:test-utils:android` for Android/Robolectric/instrumentation helpers.
   Production modules must not depend on test utility modules.
@@ -378,6 +404,7 @@ code.
 | UI layout | Compile plus screenshot/device QA when practical, especially PL/DE 150%/200%. |
 | Privacy/security | Leak checks for raw URI/path/password/OCR/entity values where practical. |
 | Release/store-production candidate | Verify fake Pro entitlements and hidden toggles are removed/gated, debug-only model/runtime assets are excluded, release permissions/dependencies match Data Safety, and run the scoped release build/checks. |
+| Pre-RC release-first slice | Run the slice-specific gate, inspect scoped diff, keep unrelated parked changes untouched, commit only real slice changes, and push after each completed slice when requested. |
 
 Always run `git diff --check` before final response for code or documentation
 changes unless blocked.

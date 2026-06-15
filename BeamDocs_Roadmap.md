@@ -335,6 +335,87 @@ Follow-ups outside Stage 2:
 - Do not add new architecture-gate exceptions without a specific decision,
   documented rationale and a small removal plan.
 
+## Architecture Hardening Stage 3 - Enforced Boundaries And Use-Case Ownership
+
+Status: implemented. Stage 3 is now the current architecture boundary baseline,
+not upcoming work.
+
+Completed baseline:
+- Release-safe billing uses `ProAccessManager`; production callers can request
+  upgrade flow but cannot manually mutate Pro state.
+- Regression gates cover production source sets, feature presentation
+  boundaries, fake entitlement bypasses, feature-to-data imports and JVM-pure
+  domain modules.
+- Scan/import commit orchestration moved behind `CommitScannedDocumentUseCase`;
+  quota/eligibility is enforced at the use-case boundary.
+- Signing uses focused session/save/select use cases instead of ViewModel-owned
+  signing orchestration.
+- Settings state ownership is split by area, and backup platform/data ownership
+  moved behind `:data:backup`.
+- Remaining allowlisted package or screen-size cleanup is follow-up work and
+  should not be treated as a reason to redo Stage 3.
+
+## Pre-RC Release-First Plan
+
+Status: planned next execution sequence. This replaces the earlier idea of
+running large UI refactors before release blockers. Release gates come first;
+behavior-preserving UI refactors are optional maintenance before RC.
+
+Permanent rule:
+- Each slice starts with context + `git status --short`, keeps unrelated changes
+  untouched, implements narrowly, runs targeted verification, inspects scoped
+  diff, commits only real slice changes and pushes the branch when requested.
+
+Slices:
+- [ ] Slice 0 - Baseline and scope cleanup
+  - Confirm Stage 3 is the current baseline.
+  - Remove only local untracked build/QA scratch artifacts if they appear.
+  - Run `git diff --check` and review status before any commit.
+- [ ] Slice 1 - Billing and Pro boundary verification
+  - Verify release has no fake Pro bypass, hidden purchase toggle, hardcoded Pro
+    entitlement or manual Pro mutation.
+  - Keep `ProAccessManager` as the boundary; until BillingClient exists, release
+    upgrade remains fail-closed / billing unavailable.
+  - Run `ReleaseBillingBoundaryTest`, entitlement checks in
+    `ModuleDependencyDirectionTest`, compile and release assemble/check when the
+    environment allows.
+- [ ] Slice 2 - Privacy and trust release gate
+  - Verify `SecureDocumentStore`, encrypted storage, `.bdbak`, staged restore,
+    App Lock, secure-window/background gate and cache cleanup still hold.
+  - Run privacy baseline/logging/FileProvider/storage/backup/App Lock tests and
+    focused backup/restore smoke for wrong password, tamper and merge-as-new.
+- [ ] Slice 3 - OCR/Smart and release asset gate
+  - Verify OCR/Smart remain local, release excludes debug-only LiteRT/model
+    assets, and shadow model output does not affect final user-visible
+    decisions.
+  - Run corpus gate, release asset/source-set inspection, compile/release check
+    and a real-phone OCR smoke when available.
+- [ ] Slice 4 - Main workflow release smoke
+  - Smoke scan/import -> PostScanReview -> save/discard, Detail open/share/sign,
+    Folders search/unfiled/pinned, Due dates, Settings backup/restore/App Lock
+    and Paywall/Pro boundary.
+  - Commit only release-blocking fixes found by the smoke.
+- [ ] Slice 5 - Optional Settings screen refactor
+  - Behavior-preserving extraction only; no route, copy, backup/restore, App
+    Lock, state model or contract changes.
+- [ ] Slice 6 - Optional PostScanReview screen refactor
+  - Behavior-preserving extraction only; preserve sticky Save, OCR background
+    behavior, discard cleanup, quota and pending-vs-committed semantics.
+- [ ] Slice 7 - Optional FolderHub refactor
+  - Behavior-preserving extraction only; preserve `FolderHubUiMapper`, `Unfiled`
+    first/system behavior, counts, folder actions and metadata semantics.
+- [ ] Slice 8 - Optional SignDocument screen refactor
+  - Behavior-preserving extraction only; preserve Pro gate, signature repository,
+    signed-copy storage and original-unchanged semantics.
+- [ ] Slice 9 - Cross-screen Material and accessibility audit
+  - Check back behavior, sheet/dialog dismiss, destructive confirmations, focus
+    order, content descriptions, 48dp touch targets, PL/DE/EN and 150%/200%
+    font scale without visual redesign.
+- [ ] Slice 10 - Final release QA / RC gate
+  - Run full smoke, relevant tests, release assemble/check, `git diff --check`
+    and final scoped status review.
+  - Fix only release-blocking regressions before creating a release candidate.
+
 - Design implementation checkpoint from 2026-05-24:
   - Rafael provided `scanner (1).zip` as the current local mockup/design-canvas
     reference. Do not commit the archive; use the v3 files inside it as the

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -73,7 +74,7 @@ import coil.compose.SubcomposeAsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSemanticColors
@@ -356,20 +357,25 @@ private fun FolderHubHeader(
         summary.customFolderCount
     )
     Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
+        val actionTitleAlignmentOffset = (-8).dp
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Text(
                 text = stringResource(R.string.folders),
-                style = BeamBrandTitleStyle,
-                fontWeight = FontWeight.Normal,
+                style = BeamScreenTitleStyle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = onSearchClick, modifier = Modifier.size(BeamUi.minTouchTarget)) {
+            IconButton(
+                onClick = onSearchClick,
+                modifier = Modifier
+                    .offset(y = actionTitleAlignmentOffset)
+                    .size(BeamUi.minTouchTarget)
+            ) {
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = stringResource(R.string.folder_search_placeholder)
@@ -382,7 +388,9 @@ private fun FolderHubHeader(
                             if (viewMode == FolderViewMode.LIST) FolderViewMode.GRID else FolderViewMode.LIST
                         )
                     },
-                    modifier = Modifier.size(BeamUi.minTouchTarget)
+                    modifier = Modifier
+                        .offset(y = actionTitleAlignmentOffset)
+                        .size(BeamUi.minTouchTarget)
                 ) {
                     Icon(
                         imageVector = if (viewMode == FolderViewMode.LIST) Icons.Default.GridView else Icons.Default.ViewAgenda,
@@ -390,7 +398,12 @@ private fun FolderHubHeader(
                     )
                 }
             }
-            IconButton(onClick = onCreateFolderClick, modifier = Modifier.size(BeamUi.minTouchTarget)) {
+            IconButton(
+                onClick = onCreateFolderClick,
+                modifier = Modifier
+                    .offset(y = actionTitleAlignmentOffset)
+                    .size(BeamUi.minTouchTarget)
+            ) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = stringResource(R.string.new_folder_title),

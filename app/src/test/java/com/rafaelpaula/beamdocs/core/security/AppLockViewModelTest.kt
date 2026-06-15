@@ -118,6 +118,51 @@ class AppLockViewModelTest {
         assertEquals(listOf(false), cacheCleaner.includeExternalScannerCacheCalls)
     }
 
+    @Test
+    fun configurationChangeDoesNotLockContentWhenAppLockIsEnabled() = runTest(dispatcher) {
+        val appLockFlow = MutableSharedFlow<Boolean>(replay = 0)
+        val repository: SettingsRepository = mock()
+        val cacheCleaner = RecordingCacheCleaner()
+        whenever(repository.appLockEnabledFlow).thenReturn(appLockFlow)
+
+        val viewModel = AppLockViewModel(repository, cacheCleaner)
+        runCurrent()
+
+        appLockFlow.emit(true)
+        runCurrent()
+        viewModel.onUnlockSucceeded(nowMillis = 1_000L)
+
+        viewModel.onAppBackgrounded(
+            nowMillis = 2_000L,
+            configurationChangeInProgress = true
+        )
+
+        assertFalse(viewModel.uiState.value.isLocked)
+        assertEquals(null, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertEquals(emptyList<Boolean>(), cacheCleaner.includeExternalScannerCacheCalls)
+    }
+
+    @Test
+    fun repeatedEnabledSettingEmissionDoesNotRelockActiveSession() = runTest(dispatcher) {
+        val appLockFlow = MutableSharedFlow<Boolean>(replay = 0)
+        val repository: SettingsRepository = mock()
+        val cacheCleaner = RecordingCacheCleaner()
+        whenever(repository.appLockEnabledFlow).thenReturn(appLockFlow)
+
+        val viewModel = AppLockViewModel(repository, cacheCleaner)
+        runCurrent()
+
+        appLockFlow.emit(true)
+        runCurrent()
+        viewModel.onUnlockSucceeded(nowMillis = 1_000L)
+
+        appLockFlow.emit(true)
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.isLocked)
+        assertEquals(null, viewModel.uiState.value.lastBackgroundedAtMillis)
+    }
+
     private class RecordingCacheCleaner : SensitiveOperationCacheCleaner {
         val includeExternalScannerCacheCalls = mutableListOf<Boolean>()
 

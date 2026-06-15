@@ -109,6 +109,14 @@ Home is the document hub:
 - keep signing contextual, not as a competing Home dock action
 - enter selection mode for bulk actions
 
+### Settings
+
+Settings owns appearance, language, privacy, backup, signature and Pro entry
+points. Changing appearance or language may recreate the activity, but it must
+not be treated as user backgrounding for App Lock. An already-unlocked active
+session should stay visible after theme/locale changes; real backgrounding still
+locks according to the App Lock policy.
+
 ### Folders
 
 Folders is the top-level organization surface:

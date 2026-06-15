@@ -53,6 +53,15 @@ object BeamSurface {
         @ReadOnlyComposable
         get() = BeamColors.current.surfaceRaised
 
+    val bottomNavigationContainer: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (BeamColors.current.isDark) {
+            BeamColors.current.surfaceRaised
+        } else {
+            BeamColors.current.surfaceMuted
+        }
+
     val surfacePressed: Color
         @Composable
         @ReadOnlyComposable

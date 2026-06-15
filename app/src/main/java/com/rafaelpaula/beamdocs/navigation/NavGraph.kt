@@ -54,6 +54,7 @@ fun NavGraph(
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
+    val activity = context as? Activity
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
@@ -143,7 +144,8 @@ fun NavGraph(
                 Lifecycle.Event.ON_START -> appLockViewModel.onAppForegrounded()
                 Lifecycle.Event.ON_STOP -> appLockViewModel.onAppBackgrounded(
                     externalScannerActive = currentScanState is ScanUiState.Scanning ||
-                        currentScanState is ScanUiState.Saving
+                        currentScanState is ScanUiState.Saving,
+                    configurationChangeInProgress = activity?.isChangingConfigurations == true
                 )
                 else -> Unit
             }

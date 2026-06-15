@@ -51,8 +51,10 @@ class AppLockViewModel @Inject constructor(
 
     fun onAppBackgrounded(
         nowMillis: Long = System.currentTimeMillis(),
-        externalScannerActive: Boolean = false
+        externalScannerActive: Boolean = false,
+        configurationChangeInProgress: Boolean = false
     ) {
+        if (configurationChangeInProgress) return
         val current = _uiState.value
         if (current.appLockEnabled) {
             _uiState.value = current

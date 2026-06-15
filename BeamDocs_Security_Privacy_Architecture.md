@@ -225,7 +225,11 @@ Out of scope unless explicitly approved:
 - Sensitive screens should use `FLAG_SECURE` where appropriate:
   document preview, OCR viewer, signatures, backup and restore.
 - Unlock state must clear on timeout/background according to the final product
-  decision.
+  decision. Theme, locale or other configuration changes are not user
+  backgrounding events and must not relock an already-unlocked active session.
+  The timeout policy is evaluated only after a real background timestamp exists;
+  real app backgrounding still locks immediately under the current zero-timeout
+  App Lock policy.
 
 ---
 
