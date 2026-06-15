@@ -115,7 +115,9 @@ Settings owns appearance, language, privacy, backup, signature and Pro entry
 points. Changing appearance or language may recreate the activity, but it must
 not be treated as user backgrounding for App Lock. An already-unlocked active
 session should stay visible after theme/locale changes; real backgrounding still
-locks according to the App Lock policy.
+locks according to the App Lock policy. Opening Settings-owned trusted external
+targets such as the privacy policy or Play Store rating page should return to
+Settings without forcing the lock screen immediately.
 
 ### Folders
 

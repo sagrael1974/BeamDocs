@@ -39,7 +39,8 @@ internal fun BeamDocsAppNavHost(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit,
-    onAppLockConfirmed: () -> Unit
+    onAppLockConfirmed: () -> Unit,
+    onTrustedExternalActivityStarted: () -> Unit
 ) {
     NavHost(
         navController = navController,
@@ -273,7 +274,8 @@ internal fun BeamDocsAppNavHost(
                 },
                 onNavigateToPaywall = { source ->
                     navController.navigate(Routes.paywall(source))
-                }
+                },
+                onTrustedExternalActivityStarted = onTrustedExternalActivityStarted
             )
         }
 

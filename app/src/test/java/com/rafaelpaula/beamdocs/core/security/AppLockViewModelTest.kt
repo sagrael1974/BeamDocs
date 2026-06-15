@@ -163,6 +163,35 @@ class AppLockViewModelTest {
         assertEquals(null, viewModel.uiState.value.lastBackgroundedAtMillis)
     }
 
+    @Test
+    fun trustedExternalActivityDoesNotRelockButNextBackgroundStillLocks() = runTest(dispatcher) {
+        val appLockFlow = MutableSharedFlow<Boolean>(replay = 0)
+        val repository: SettingsRepository = mock()
+        val cacheCleaner = RecordingCacheCleaner()
+        whenever(repository.appLockEnabledFlow).thenReturn(appLockFlow)
+
+        val viewModel = AppLockViewModel(repository, cacheCleaner)
+        runCurrent()
+
+        appLockFlow.emit(true)
+        runCurrent()
+        viewModel.onUnlockSucceeded(nowMillis = 1_000L)
+
+        viewModel.onTrustedExternalActivityStarted()
+        viewModel.onAppBackgrounded(nowMillis = 2_000L)
+
+        assertFalse(viewModel.uiState.value.isLocked)
+        assertEquals(null, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertEquals(emptyList<Boolean>(), cacheCleaner.includeExternalScannerCacheCalls)
+
+        viewModel.onAppForegrounded(nowMillis = 3_000L)
+        viewModel.onAppBackgrounded(nowMillis = 4_000L)
+
+        assertTrue(viewModel.uiState.value.isLocked)
+        assertEquals(4_000L, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertEquals(listOf(true), cacheCleaner.includeExternalScannerCacheCalls)
+    }
+
     private class RecordingCacheCleaner : SensitiveOperationCacheCleaner {
         val includeExternalScannerCacheCalls = mutableListOf<Boolean>()
 

@@ -92,6 +92,7 @@ fun SettingsRoute(
     onNavigateToBackup: () -> Unit,
     onNavigateToSignature: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
+    onTrustedExternalActivityStarted: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val generalState by viewModel.generalSettingsState.collectAsStateWithLifecycle()
@@ -107,7 +108,8 @@ fun SettingsRoute(
         onBackupClick = onNavigateToBackup,
         onSignatureClick = onNavigateToSignature,
         onPrivacyClick = onNavigateToPrivacy,
-        onNavigateBack = onNavigateBack
+        onNavigateBack = onNavigateBack,
+        onTrustedExternalActivityStarted = onTrustedExternalActivityStarted
     )
 }
 
@@ -243,7 +245,8 @@ fun SettingsScreen(
     onBackupClick: () -> Unit,
     onSignatureClick: () -> Unit,
     onPrivacyClick: () -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onTrustedExternalActivityStarted: () -> Unit
 ) {
     val context = LocalContext.current
     var showThemeSheet by remember { mutableStateOf(false) }
@@ -370,6 +373,7 @@ fun SettingsScreen(
                             trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
                             onClick = {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sagrael1974.github.io/beamdocs-privacy/"))
+                                onTrustedExternalActivityStarted()
                                 context.startActivity(intent)
                             }
                         )
@@ -381,6 +385,7 @@ fun SettingsScreen(
                             last = true,
                             onClick = {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
+                                onTrustedExternalActivityStarted()
                                 try {
                                     context.startActivity(intent)
                                 } catch (e: Exception) {

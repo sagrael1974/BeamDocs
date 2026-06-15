@@ -218,7 +218,8 @@ fun NavGraph(
                     onScanClick = startScan,
                     onImportPdfClick = startImport,
                     onHomeEmptyChanged = { showHomeEmptyScanPulse = it },
-                    onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() }
+                    onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
+                    onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted
                 )
             }
         }

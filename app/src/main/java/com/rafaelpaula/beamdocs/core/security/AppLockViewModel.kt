@@ -26,6 +26,7 @@ class AppLockViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AppLockUiState())
     val uiState: StateFlow<AppLockUiState> = _uiState.asStateFlow()
+    private var trustedExternalActivityInProgress = false
 
     init {
         viewModelScope.launch {
@@ -55,6 +56,7 @@ class AppLockViewModel @Inject constructor(
         configurationChangeInProgress: Boolean = false
     ) {
         if (configurationChangeInProgress) return
+        if (trustedExternalActivityInProgress) return
         val current = _uiState.value
         if (current.appLockEnabled) {
             _uiState.value = current
@@ -65,7 +67,15 @@ class AppLockViewModel @Inject constructor(
     }
 
     fun onAppForegrounded(nowMillis: Long = System.currentTimeMillis()) {
+        if (trustedExternalActivityInProgress) {
+            trustedExternalActivityInProgress = false
+            return
+        }
         refreshLockState(nowMillis)
+    }
+
+    fun onTrustedExternalActivityStarted() {
+        trustedExternalActivityInProgress = true
     }
 
     fun onUnlockSucceeded(nowMillis: Long = System.currentTimeMillis()) {

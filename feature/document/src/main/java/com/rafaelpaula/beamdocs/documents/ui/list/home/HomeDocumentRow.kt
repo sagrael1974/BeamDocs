@@ -166,7 +166,7 @@ internal fun HomeDocumentRow(
             HomeDocumentMenu(
                 document = document,
                 onAction = onAction,
-                modifier = Modifier.align(Alignment.TopEnd)
+                modifier = Modifier.align(Alignment.CenterEnd)
             )
         }
     }

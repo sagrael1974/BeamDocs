@@ -230,6 +230,11 @@ Out of scope unless explicitly approved:
   The timeout policy is evaluated only after a real background timestamp exists;
   real app backgrounding still locks immediately under the current zero-timeout
   App Lock policy.
+- User-initiated trusted external activities from Settings, such as opening the
+  privacy policy or Play Store rating page, do not relock an already-unlocked
+  active session on immediate return. The trusted-external marker is one-shot
+  and cleared when BeamDocs foregrounds again; ordinary backgrounding still
+  locks immediately.
 
 ---
 
