@@ -135,6 +135,9 @@ code.
 - Forbidden log values: OCR text, document titles, file names, folder names,
   entity values, SAF URIs, local paths, signatures, password material and raw
   exception messages.
+- Privacy static tests must scan current production module source roots instead
+  of hard-coded monolith paths, and failures should identify module, relative
+  file and named pattern so boundary regressions are actionable.
 - Debug/QA exports must be redacted and local.
 - Do not add analytics, crash SDKs or telemetry without explicit product
   approval and documentation updates.

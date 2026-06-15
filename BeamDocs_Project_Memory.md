@@ -792,6 +792,11 @@ Engineering rules:
   `:feature:signatures -> :data:signatures`. Remove those exceptions only after
   a dedicated contract/use-case split; do not add new feature-to-data or
   feature-to-feature dependencies.
+- Architecture Hardening Stage 2 Slice 1 restored the privacy static test gate
+  after modularization. `PrivacyLoggingStaticTest` now discovers production
+  Kotlin sources from current module `src/main/java` roots, keeps the direct
+  `Timber` exceptions limited to app bootstrap and the `PrivacyLogger`
+  boundary, and reports violations with module, relative file and named pattern.
 
 ## Verification Commands
 
