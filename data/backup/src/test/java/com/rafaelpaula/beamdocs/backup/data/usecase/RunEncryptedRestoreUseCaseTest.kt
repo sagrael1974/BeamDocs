@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.backup.domain
+package com.rafaelpaula.beamdocs.backup.data.usecase
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertArrayEquals

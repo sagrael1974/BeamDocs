@@ -32,7 +32,34 @@ class DataBackupModuleBoundaryTest {
         )
     }
 
+    @Test
+    fun dataBackupProductionSourcesDoNotDeclareBackupDomainPackages() {
+        val violations = File("src/main/java")
+            .walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .mapNotNull { file ->
+                val packageLine = file.readLines()
+                    .firstOrNull { it.trim().startsWith("package ") }
+                    ?.trim()
+                    ?.removePrefix("package ")
+                if (packageLine == dataBackupDomainPackage) {
+                    file.relativeTo(File("src/main/java")).invariantSeparatorsPath
+                } else {
+                    null
+                }
+            }
+            .toList()
+
+        assertTrue(
+            ":data:backup production implementations must not live in the shared backup domain package:\n" +
+                violations.joinToString(separator = "\n"),
+            violations.isEmpty()
+        )
+    }
+
     private companion object {
+        const val dataBackupDomainPackage = "com.rafaelpaula.beamdocs.backup.domain"
+
         val forbiddenImports = listOf(
             "com.rafaelpaula.beamdocs.MainActivity",
             "com.rafaelpaula.beamdocs.ScannerApp",

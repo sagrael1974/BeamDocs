@@ -1,14 +1,17 @@
-package com.rafaelpaula.beamdocs.backup.domain
+package com.rafaelpaula.beamdocs.backup.data.usecase
 
 import android.content.Context
 import android.provider.DocumentsContract
-import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.backup.data.BdbakEncryptedBackupCreator
 import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakPlainEntry
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
+import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

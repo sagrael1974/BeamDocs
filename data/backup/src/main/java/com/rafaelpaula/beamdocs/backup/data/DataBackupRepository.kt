@@ -6,11 +6,11 @@ import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
-import com.rafaelpaula.beamdocs.backup.domain.PreviewAutoRestoreUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunAutoRestoreUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunEncryptedBackupUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunEncryptedRestoreUseCase
-import com.rafaelpaula.beamdocs.backup.domain.RunManualBackupUseCase
+import com.rafaelpaula.beamdocs.backup.data.usecase.PreviewAutoRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.data.usecase.RunAutoRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedBackupUseCase
+import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.data.usecase.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri

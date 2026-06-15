@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.backup.domain
+package com.rafaelpaula.beamdocs.backup.data.usecase
 
 import android.content.Context
 import android.database.Cursor
@@ -8,6 +8,9 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageError
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
+import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

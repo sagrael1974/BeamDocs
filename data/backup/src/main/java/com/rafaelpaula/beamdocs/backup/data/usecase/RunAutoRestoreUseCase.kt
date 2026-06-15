@@ -1,7 +1,10 @@
-package com.rafaelpaula.beamdocs.backup.domain
+package com.rafaelpaula.beamdocs.backup.data.usecase
 
 import com.rafaelpaula.beamdocs.backup.data.DataAutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupReader
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreErrorType
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreResult
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri

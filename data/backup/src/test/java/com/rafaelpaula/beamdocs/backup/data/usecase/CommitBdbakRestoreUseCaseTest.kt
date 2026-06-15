@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.backup.domain
+package com.rafaelpaula.beamdocs.backup.data.usecase
 
 import com.rafaelpaula.beamdocs.backup.data.BdbakHeader
 import com.rafaelpaula.beamdocs.backup.data.BdbakKdfParams
