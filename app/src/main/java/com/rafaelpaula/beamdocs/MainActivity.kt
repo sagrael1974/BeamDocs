@@ -10,7 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.navigation.NavGraph
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
-import com.rafaelpaula.beamdocs.core.ui.theme.ThemeMode
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import dagger.hilt.android.AndroidEntryPoint

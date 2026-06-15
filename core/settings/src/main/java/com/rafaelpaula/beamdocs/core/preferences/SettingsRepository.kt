@@ -1,0 +1,64 @@
+package com.rafaelpaula.beamdocs.core.preferences
+
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
+import kotlinx.coroutines.flow.Flow
+
+enum class BackupFolderAccessState {
+    NOT_SET,
+    AVAILABLE,
+    ACCESS_LOST
+}
+
+enum class BackupLastOutcomeState {
+    NEVER_RUN,
+    COMPLETED,
+    COMPLETED_WITH_ISSUES,
+    FAILED
+}
+
+data class BackupSettings(
+    val treeUri: PersistedSafPermissionToken? = null,
+    val folderDisplayName: String? = null,
+    val persistedPermissionFlags: Int = 0,
+    val autoBackupEnabled: Boolean = false,
+    val folderAccessState: BackupFolderAccessState = BackupFolderAccessState.NOT_SET,
+    val lastOutcome: BackupLastOutcomeState = BackupLastOutcomeState.NEVER_RUN,
+    val lastOutcomeAt: Long? = null,
+    val lastExportedCount: Int = 0,
+    val lastSkippedCount: Int = 0,
+    val lastFailedCount: Int = 0,
+    val lastErrorType: String? = null,
+    val initialFullBackupCompleted: Boolean = false
+)
+
+interface SettingsRepository {
+    val languageFlow: Flow<String>
+    val isProUnlockedFlow: Flow<Boolean>
+    val themeModeFlow: Flow<ThemeMode>
+    val appLockEnabledFlow: Flow<Boolean>
+    val backupSettingsFlow: Flow<BackupSettings>
+    val analyticsEnabledFlow: Flow<Boolean>
+
+    suspend fun setLanguage(language: String)
+    suspend fun setProStatus(unlocked: Boolean)
+    suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setAppLockEnabled(enabled: Boolean)
+    suspend fun saveBackupFolder(
+        uri: OperationalUri,
+        persistableFlags: Int,
+        folderDisplayName: String? = null,
+        releasePreviousPermission: Boolean = false
+    )
+    suspend fun setAutoBackupEnabled(enabled: Boolean)
+    suspend fun updateBackupFolderAccessState(state: BackupFolderAccessState)
+    suspend fun updateBackupOutcome(
+        outcome: BackupLastOutcomeState,
+        exportedCount: Int,
+        skippedCount: Int,
+        failedCount: Int,
+        errorType: String? = null,
+        initialFullBackupCompleted: Boolean = false
+    )
+    suspend fun setAnalyticsEnabled(enabled: Boolean)
+}

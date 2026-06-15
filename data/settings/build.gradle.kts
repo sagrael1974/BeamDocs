@@ -10,7 +10,7 @@ android {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:privacy"))
-    implementation(project(":core:ui"))
+    implementation(project(":core:settings"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.coroutines.android)

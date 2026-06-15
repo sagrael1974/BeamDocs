@@ -235,8 +235,13 @@ code.
   raw paths/URIs beyond existing logical refs and operation boundaries. It must
   not import app/domain document models; app adapters should map to small
   storage-facing models such as `ShareableDocument`.
+- `:core:settings` owns settings-facing contracts and clean settings models:
+  `SettingsRepository`, `BackupSettings`, backup access/outcome states and
+  `ThemeMode`. DataStore implementation details stay in `:data:settings`;
+  feature modules must consume these contracts instead of depending on data
+  settings.
 - `:core:ui` owns shared Compose UI only: BeamDocs theme, color/type/spacing/
-  radius/motion tokens, `ThemeMode` and proven reusable Beam components. Do not
+  radius/motion tokens and proven reusable Beam components. Do not
   move feature screens, ViewModels, navigation orchestration, DataStore
   repositories, billing logic or Android activity setup into this module.
 - `:core:navigation-contract` owns lightweight route and entry contracts that
@@ -285,9 +290,10 @@ code.
   processor and privacy-safe OCR flow observer. It may depend on
   `:data:documents` for OCR artifact status constants and repositories through
   domain contracts, but must not depend on `:app` or feature/UI modules.
-- `:data:settings` owns DataStore-backed app settings persistence. Settings UI
-  and ViewModels remain in `:app` until feature extraction; data settings must
-  not import app shell or feature/UI implementation packages.
+- `:data:settings` owns DataStore-backed app settings persistence and implements
+  the `:core:settings` contracts. Settings UI and ViewModels must not depend on
+  this module directly; data settings must not import app shell or feature/UI
+  implementation packages.
 - `:data:signatures` owns saved-signature image storage/import processing and
   PDF signing implementations. Signature UI/ViewModels remain in `:app` until
   feature extraction; signature data code must not depend on `:app` or feature
@@ -301,9 +307,9 @@ code.
   components. It must not depend on `:feature:document`; shared behavior flows
   through `DocumentDetailController` and app-level navigation callbacks.
 - `:feature:settings` owns Settings, Privacy settings, Data & Backup settings
-  route UI and saved-signature settings route wiring. It preserves existing
-  Settings behavior while backup/settings repository contracts are still being
-  untangled from data modules.
+  route UI and saved-signature settings route wiring. It depends on
+  `:core:settings` for settings state/actions, while backup and signature
+  data dependencies remain transitional until their dedicated contract slices.
 - `:feature:signatures` owns the sign-document route, signature placement UI and
   signing ViewModel. It must not depend on `:feature:scan`; shared scanner
   behavior comes through `:core:scanner`.

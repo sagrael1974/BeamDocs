@@ -17,9 +17,9 @@ android {
 
 dependencies {
     implementation(project(":core:privacy"))
+    implementation(project(":core:settings"))
     implementation(project(":core:storage"))
     implementation(project(":data:documents"))
-    implementation(project(":data:settings"))
     implementation(project(":domain:backup"))
     implementation(project(":domain:documents"))
     implementation(project(":domain:folders"))

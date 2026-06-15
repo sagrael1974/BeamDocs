@@ -65,6 +65,7 @@ dependencies {
     implementation(project(":core:privacy"))
     implementation(project(":core:scanner"))
     implementation(project(":core:security"))
+    implementation(project(":core:settings"))
     implementation(project(":core:storage"))
     implementation(project(":core:ui"))
     implementation(project(":data:backup"))

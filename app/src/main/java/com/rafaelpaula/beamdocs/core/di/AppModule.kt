@@ -40,6 +40,7 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.preferences.DataStoreSettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -175,8 +176,14 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindDocumentSettingsRepository(
-        impl: SettingsRepository
+        impl: DataStoreSettingsRepository
     ): DocumentSettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSettingsRepository(
+        impl: DataStoreSettingsRepository
+    ): SettingsRepository
 
     @Binds
     @Singleton

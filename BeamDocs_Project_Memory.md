@@ -792,8 +792,8 @@ Engineering rules:
   baseline is now empty, and `ModuleDependencyDirectionTest` is the permanent
   Gradle dependency-direction gate for production project dependencies.
   Current known transitional exceptions are limited to Settings/Signatures UI
-  depending directly on backup/settings/signature data modules:
-  `:feature:settings -> :data:backup`, `:feature:settings -> :data:settings`,
+  depending directly on backup/signature data modules:
+  `:feature:settings -> :data:backup`,
   `:feature:settings -> :data:signatures` and
   `:feature:signatures -> :data:signatures`. Remove those exceptions only after
   a dedicated contract/use-case split; do not add new feature-to-data or
@@ -808,6 +808,13 @@ Engineering rules:
   the selected Android `Uri` in `OperationalUri` immediately, and
   `ScanViewModel.importPdf` now accepts only `OperationalUri` so scan UI state
   and ViewModel APIs do not expose raw SAF URIs.
+- Architecture Hardening Stage 2 Slice 3 introduced `:core:settings` as the
+  settings contract boundary without behavior changes. Settings UI, App Lock,
+  fake billing and backup scheduling now depend on `SettingsRepository`,
+  `BackupSettings` and `ThemeMode` from the core settings contract, while
+  `:data:settings` keeps the DataStore-backed `DataStoreSettingsRepository`
+  implementation. `:feature:settings -> :data:settings` is no longer an
+  accepted transitional dependency.
 
 ## Verification Commands
 

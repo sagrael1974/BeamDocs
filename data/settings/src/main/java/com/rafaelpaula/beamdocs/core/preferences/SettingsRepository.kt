@@ -9,7 +9,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
-import com.rafaelpaula.beamdocs.core.ui.theme.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -22,38 +21,10 @@ import javax.inject.Singleton
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
-enum class BackupFolderAccessState {
-    NOT_SET,
-    AVAILABLE,
-    ACCESS_LOST
-}
-
-enum class BackupLastOutcomeState {
-    NEVER_RUN,
-    COMPLETED,
-    COMPLETED_WITH_ISSUES,
-    FAILED
-}
-
-data class BackupSettings(
-    val treeUri: PersistedSafPermissionToken? = null,
-    val folderDisplayName: String? = null,
-    val persistedPermissionFlags: Int = 0,
-    val autoBackupEnabled: Boolean = false,
-    val folderAccessState: BackupFolderAccessState = BackupFolderAccessState.NOT_SET,
-    val lastOutcome: BackupLastOutcomeState = BackupLastOutcomeState.NEVER_RUN,
-    val lastOutcomeAt: Long? = null,
-    val lastExportedCount: Int = 0,
-    val lastSkippedCount: Int = 0,
-    val lastFailedCount: Int = 0,
-    val lastErrorType: String? = null,
-    val initialFullBackupCompleted: Boolean = false
-)
-
 @Singleton
-class SettingsRepository @Inject constructor(
+class DataStoreSettingsRepository @Inject constructor(
     @ApplicationContext private val context: Context
-) : DocumentSettingsRepository {
+) : SettingsRepository, DocumentSettingsRepository {
     private val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
     private val LANGUAGE_KEY = stringPreferencesKey("app_language")
     private val IS_PRO_KEY = androidx.datastore.preferences.core.booleanPreferencesKey("is_pro_unlocked")
@@ -76,21 +47,21 @@ class SettingsRepository @Inject constructor(
     private val FOLDER_VIEW_MODE_USER_CHANGED_KEY = booleanPreferencesKey("folder_view_mode_user_changed")
     private val APP_LOCK_ENABLED_KEY = booleanPreferencesKey("app_lock_enabled")
 
-    val languageFlow: Flow<String> = context.dataStore.data.map { preferences ->
+    override val languageFlow: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[LANGUAGE_KEY] ?: "system"
     }
 
-    suspend fun setLanguage(language: String) {
+    override suspend fun setLanguage(language: String) {
         context.dataStore.edit { preferences ->
             preferences[LANGUAGE_KEY] = language
         }
     }
 
-    val isProUnlockedFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+    override val isProUnlockedFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[IS_PRO_KEY] ?: false
     }
 
-    suspend fun setProStatus(unlocked: Boolean) {
+    override suspend fun setProStatus(unlocked: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[IS_PRO_KEY] = unlocked
         }
@@ -132,7 +103,7 @@ class SettingsRepository @Inject constructor(
         }
     }
 
-    val themeModeFlow: Flow<ThemeMode> = context.dataStore.data.map { preferences ->
+    override val themeModeFlow: Flow<ThemeMode> = context.dataStore.data.map { preferences ->
         val themeName = preferences[THEME_MODE_KEY] ?: ThemeMode.SYSTEM.name
         try {
             ThemeMode.valueOf(themeName)
@@ -141,7 +112,7 @@ class SettingsRepository @Inject constructor(
         }
     }
 
-    suspend fun setThemeMode(mode: ThemeMode) {
+    override suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { preferences ->
             preferences[THEME_MODE_KEY] = mode.name
         }
@@ -164,17 +135,17 @@ class SettingsRepository @Inject constructor(
         }
     }
 
-    val appLockEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+    override val appLockEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[APP_LOCK_ENABLED_KEY] ?: false
     }
 
-    suspend fun setAppLockEnabled(enabled: Boolean) {
+    override suspend fun setAppLockEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[APP_LOCK_ENABLED_KEY] = enabled
         }
     }
 
-    val backupSettingsFlow: Flow<BackupSettings> = context.dataStore.data.map { preferences ->
+    override val backupSettingsFlow: Flow<BackupSettings> = context.dataStore.data.map { preferences ->
         BackupSettings(
             treeUri = preferences[BACKUP_TREE_URI_KEY]?.let(PersistedSafPermissionToken::fromRawToken),
             folderDisplayName = preferences[BACKUP_FOLDER_DISPLAY_NAME_KEY],
@@ -195,11 +166,11 @@ class SettingsRepository @Inject constructor(
         )
     }
 
-    suspend fun saveBackupFolder(
+    override suspend fun saveBackupFolder(
         uri: OperationalUri,
         persistableFlags: Int,
-        folderDisplayName: String? = null,
-        releasePreviousPermission: Boolean = false
+        folderDisplayName: String?,
+        releasePreviousPermission: Boolean
     ) {
         val previousUri = backupSettingsFlow.first().treeUri
         val safPermissionToken = uri.rawPersistablePermissionTokenForSafGrant()
@@ -223,26 +194,26 @@ class SettingsRepository @Inject constructor(
         }
     }
 
-    suspend fun setAutoBackupEnabled(enabled: Boolean) {
+    override suspend fun setAutoBackupEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             val hasFolder = preferences[BACKUP_TREE_URI_KEY]?.isNotBlank() == true
             preferences[BACKUP_ENABLED_KEY] = enabled && hasFolder
         }
     }
 
-    suspend fun updateBackupFolderAccessState(state: BackupFolderAccessState) {
+    override suspend fun updateBackupFolderAccessState(state: BackupFolderAccessState) {
         context.dataStore.edit { preferences ->
             preferences[BACKUP_FOLDER_ACCESS_STATE_KEY] = state.name
         }
     }
 
-    suspend fun updateBackupOutcome(
+    override suspend fun updateBackupOutcome(
         outcome: BackupLastOutcomeState,
         exportedCount: Int,
         skippedCount: Int,
         failedCount: Int,
-        errorType: String? = null,
-        initialFullBackupCompleted: Boolean = false
+        errorType: String?,
+        initialFullBackupCompleted: Boolean
     ) {
         context.dataStore.edit { preferences ->
             preferences[BACKUP_LAST_OUTCOME_KEY] = outcome.name
@@ -263,11 +234,11 @@ class SettingsRepository @Inject constructor(
 
     private val ANALYTICS_ENABLED_KEY = androidx.datastore.preferences.core.booleanPreferencesKey("analytics_enabled")
 
-    val analyticsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+    override val analyticsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[ANALYTICS_ENABLED_KEY] ?: false
     }
 
-    suspend fun setAnalyticsEnabled(enabled: Boolean) {
+    override suspend fun setAnalyticsEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[ANALYTICS_ENABLED_KEY] = enabled
         }
