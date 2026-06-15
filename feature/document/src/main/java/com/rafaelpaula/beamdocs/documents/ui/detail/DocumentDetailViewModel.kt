@@ -19,7 +19,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRep
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
-import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliases
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
@@ -53,7 +53,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val dueDateCandidateDetector: DocumentDueDateCandidateDetector,
     private val featureManager: FeatureManager,
     private val settingsRepository: DocumentSettingsRepository,
-    purchaseManager: PurchaseManager,
+    proAccessManager: ProAccessManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
     private val documentStore: SecureDocumentStore,
@@ -66,7 +66,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val _events = Channel<DocumentDetailEvent>(Channel.BUFFERED)
     override val events = _events.receiveAsFlow()
 
-    override val isPro: StateFlow<Boolean> = purchaseManager.isProUnlockedFlow
+    override val isPro: StateFlow<Boolean> = proAccessManager.isProUnlockedFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     override val folders = foldersRepository.getFolders()

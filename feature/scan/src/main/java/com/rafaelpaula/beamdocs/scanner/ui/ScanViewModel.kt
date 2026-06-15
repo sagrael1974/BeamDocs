@@ -23,7 +23,7 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
-import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -54,7 +54,7 @@ class ScanViewModel @Inject constructor(
     private val pdfScanEnhancer: PdfScanEnhancer,
     private val repository: DocumentsRepository,
     private val settingsRepository: DocumentSettingsRepository,
-    private val purchaseManager: PurchaseManager,
+    private val proAccessManager: ProAccessManager,
     private val featureManager: FeatureManager,
     private val ocrScheduler: OcrScheduler,
     private val analytics: AnalyticsTracker,
@@ -68,7 +68,7 @@ class ScanViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            purchaseManager.isProUnlockedFlow.collect {
+            proAccessManager.isProUnlockedFlow.collect {
                 isProUnlocked = it
             }
         }

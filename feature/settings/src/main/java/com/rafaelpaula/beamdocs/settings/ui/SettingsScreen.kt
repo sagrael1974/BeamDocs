@@ -104,7 +104,6 @@ fun SettingsRoute(
         currentLanguage = language,
         onThemeChanged = viewModel::setThemeMode,
         onLanguageChanged = viewModel::setLanguage,
-        onProStatusChanged = viewModel::setProStatus,
         onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
         onBackupClick = onNavigateToBackup,
         onSignatureClick = onNavigateToSignature,
@@ -245,7 +244,6 @@ fun SettingsScreen(
     currentLanguage: String,
     onThemeChanged: (ThemeMode) -> Unit,
     onLanguageChanged: (String) -> Unit,
-    onProStatusChanged: (Boolean) -> Unit,
     onUpgradeClick: () -> Unit,
     onBackupClick: () -> Unit,
     onSignatureClick: () -> Unit,
@@ -255,7 +253,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     var showThemeSheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
-    var versionTapCount by remember { mutableIntStateOf(0) }
 
     val palette = settingsPalette()
 
@@ -370,13 +367,6 @@ fun SettingsScreen(
                                     color = palette.textMuted
                                 )
                             },
-                            onClick = {
-                                versionTapCount++
-                                if (versionTapCount >= 5) {
-                                    onProStatusChanged(!isPro)
-                                    versionTapCount = 0
-                                }
-                            }
                         )
                         GroupedSettingsRow(
                             icon = Icons.Default.Policy,

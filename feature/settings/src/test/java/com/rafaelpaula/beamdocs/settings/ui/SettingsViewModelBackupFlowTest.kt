@@ -5,7 +5,7 @@ import com.rafaelpaula.beamdocs.backup.domain.AutoRestorePreview
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
-import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
@@ -41,7 +41,7 @@ import org.mockito.kotlin.whenever
 class SettingsViewModelBackupFlowTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: SettingsRepository
-    private lateinit var purchaseManager: PurchaseManager
+    private lateinit var proAccessManager: ProAccessManager
     private lateinit var signatureRepository: SavedSignatureRepository
     private lateinit var backupRepository: BackupRepository
     private lateinit var enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase
@@ -56,8 +56,9 @@ class SettingsViewModelBackupFlowTest {
             on { languageFlow }.thenReturn(MutableStateFlow("system"))
             on { backupSettingsFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.backupSettingsFlow)
             on { analyticsEnabledFlow }.thenReturn(MutableStateFlow(false))
+            on { appLockEnabledFlow }.thenReturn(MutableStateFlow(false))
         }
-        purchaseManager = mock {
+        proAccessManager = mock {
             on { isProUnlockedFlow }.thenReturn(MutableStateFlow(false))
         }
         signatureRepository = mock {
@@ -201,7 +202,7 @@ class SettingsViewModelBackupFlowTest {
     private fun createViewModel(): SettingsViewModel =
         SettingsViewModel(
             repository = repository,
-            purchaseManager = purchaseManager,
+            proAccessManager = proAccessManager,
             signatureRepository = signatureRepository,
             backupRepository = backupRepository,
             enqueueAutoBackupCatchUp = enqueueAutoBackupCatchUp,

@@ -51,7 +51,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.R
-import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
+import com.rafaelpaula.beamdocs.core.billing.ProUpgradeSource
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamIconButton
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
@@ -70,11 +71,11 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PaywallViewModel @Inject constructor(
-    private val purchaseManager: PurchaseManager,
+    private val proAccessManager: ProAccessManager,
     private val analytics: com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 ) : ViewModel() {
 
-    val isPro: StateFlow<Boolean> = purchaseManager.isProUnlockedFlow
+    val isPro: StateFlow<Boolean> = proAccessManager.isProUnlockedFlow
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -83,7 +84,7 @@ class PaywallViewModel @Inject constructor(
 
     fun unlockPro() {
         viewModelScope.launch {
-            purchaseManager.setProStatus(true)
+            proAccessManager.requestUpgrade(ProUpgradeSource.PAYWALL)
             analytics.trackPaywallClicked("paywall_screen")
         }
     }

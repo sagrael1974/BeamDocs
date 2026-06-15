@@ -6,17 +6,16 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Fake implementation of PurchaseManager for MVP.
- * Persists status in DataStore via SettingsRepository.
+ * Local entitlement reader used until Google Play Billing is implemented.
+ * Upgrade requests do not unlock Pro in release builds.
  */
 @Singleton
-class FakePurchaseManager @Inject constructor(
+class LocalProAccessManager @Inject constructor(
     private val settingsRepository: SettingsRepository
-) : PurchaseManager {
+) : ProAccessManager {
 
     override val isProUnlockedFlow: Flow<Boolean> = settingsRepository.isProUnlockedFlow
 
-    override suspend fun setProStatus(unlocked: Boolean) {
-        settingsRepository.setProStatus(unlocked)
-    }
+    override suspend fun requestUpgrade(source: ProUpgradeSource): ProUpgradeResult =
+        ProUpgradeResult.BillingUnavailable
 }

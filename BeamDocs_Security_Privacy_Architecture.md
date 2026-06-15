@@ -1,6 +1,6 @@
 # BeamDocs Security And Privacy Architecture
 
-Last updated: 2026-06-14
+Last updated: 2026-06-15
 
 This file is the security and privacy source of truth for BeamDocs. It defines
 the trust model, sensitive data boundaries, privacy-first architecture program,
@@ -329,6 +329,11 @@ BeamDocs should aim for the narrowest truthful Data Safety posture:
   behavior; BeamDocs must describe this as user-chosen export/backup, not
   BeamDocs cloud.
 - Billing data is handled by Google Play Billing when Pro is implemented.
+- Current release billing boundary is intentionally fail-closed:
+  `ProAccessManager` may read stored entitlement and accept upgrade requests,
+  but production source sets must not contain fake Pro managers, hidden
+  entitlement toggles or manual Pro status mutation. Until Google Play Billing
+  is implemented, release upgrade requests do not unlock Pro locally.
 
 Before release, verify the Data Safety form against actual dependencies,
 permissions, logging, backup/export behavior and any diagnostic tooling.

@@ -41,7 +41,6 @@ interface SettingsRepository {
     val analyticsEnabledFlow: Flow<Boolean>
 
     suspend fun setLanguage(language: String)
-    suspend fun setProStatus(unlocked: Boolean)
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setAppLockEnabled(enabled: Boolean)
     suspend fun saveBackupFolder(

@@ -10,7 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRep
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
-import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
@@ -50,7 +50,7 @@ class DocumentsViewModel @Inject constructor(
     private val remindersRepository: DocumentRemindersRepository,
     private val foldersRepository: FoldersRepository,
     private val settingsRepository: DocumentSettingsRepository,
-    private val purchaseManager: PurchaseManager,
+    private val proAccessManager: ProAccessManager,
     private val featureManager: FeatureManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
@@ -69,7 +69,7 @@ class DocumentsViewModel @Inject constructor(
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val isPro: StateFlow<Boolean> = purchaseManager.isProUnlockedFlow
+    val isPro: StateFlow<Boolean> = proAccessManager.isProUnlockedFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     fun trackUpsellShown(source: String) {

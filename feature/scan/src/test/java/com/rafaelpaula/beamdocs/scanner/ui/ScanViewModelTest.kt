@@ -8,7 +8,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
-import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
@@ -56,7 +56,7 @@ class ScanViewModelTest {
     private lateinit var pdfScanEnhancer: PdfScanEnhancer
     private lateinit var repository: DocumentsRepository
     private lateinit var settingsRepository: DocumentSettingsRepository
-    private lateinit var purchaseManager: PurchaseManager
+    private lateinit var proAccessManager: ProAccessManager
     private lateinit var featureManager: FeatureManager
     private lateinit var ocrScheduler: OcrScheduler
     private lateinit var analytics: AnalyticsTracker
@@ -81,7 +81,7 @@ class ScanViewModelTest {
         settingsRepository = mock {
             on { scanPageQuotaFlow }.thenReturn(quotaFlow)
         }
-        purchaseManager = mock {
+        proAccessManager = mock {
             on { isProUnlockedFlow }.thenReturn(proFlow)
         }
         featureManager = mock()
@@ -366,7 +366,7 @@ class ScanViewModelTest {
             pdfScanEnhancer = pdfScanEnhancer,
             repository = repository,
             settingsRepository = settingsRepository,
-            purchaseManager = purchaseManager,
+            proAccessManager = proAccessManager,
             featureManager = featureManager,
             ocrScheduler = ocrScheduler,
             analytics = analytics,

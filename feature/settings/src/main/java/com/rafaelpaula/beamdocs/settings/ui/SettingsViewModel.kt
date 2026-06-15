@@ -16,7 +16,7 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
-import com.rafaelpaula.beamdocs.core.billing.PurchaseManager
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
@@ -35,7 +35,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
-    private val purchaseManager: PurchaseManager,
+    private val proAccessManager: ProAccessManager,
     private val signatureRepository: SavedSignatureRepository,
     private val backupRepository: BackupRepository,
     private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
@@ -56,7 +56,7 @@ class SettingsViewModel @Inject constructor(
             initialValue = ThemeMode.SYSTEM
         )
 
-    val isPro: StateFlow<Boolean> = purchaseManager.isProUnlockedFlow
+    val isPro: StateFlow<Boolean> = proAccessManager.isProUnlockedFlow
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -86,12 +86,6 @@ class SettingsViewModel @Inject constructor(
     fun setLanguage(lang: String) {
         viewModelScope.launch {
             repository.setLanguage(lang)
-        }
-    }
-
-    fun setProStatus(unlocked: Boolean) {
-        viewModelScope.launch {
-            purchaseManager.setProStatus(unlocked)
         }
     }
 

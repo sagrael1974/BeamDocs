@@ -61,12 +61,6 @@ class DataStoreSettingsRepository @Inject constructor(
         preferences[IS_PRO_KEY] ?: false
     }
 
-    override suspend fun setProStatus(unlocked: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[IS_PRO_KEY] = unlocked
-        }
-    }
-
     override val scanCountFlow: Flow<Int> = context.dataStore.data.map { preferences ->
         preferences[SCAN_COUNT_KEY] ?: 0
     }

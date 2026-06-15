@@ -122,6 +122,11 @@ Current product decisions:
   scanner/OCR behavior even though they pull Firebase component discovery and
   DataTransport runtime classes transitively. Treat that as a documented ML Kit
   exception, not as permission to add BeamDocs telemetry.
+- Billing release boundary decision: Pro entitlement is read through
+  `ProAccessManager`; production callers may request an upgrade flow but must
+  not manually mutate Pro state. Until Google Play Billing is implemented,
+  release Paywall CTA clicks do not unlock Pro locally, and hidden/fake Pro
+  toggles are not allowed in production source sets.
 - Operational URI boundary decision: Android picker callbacks should wrap
   selected user URIs immediately in `OperationalUri`; ViewModel/use-case entry
   points for scan/import PDF, backup, restore, encrypted backup and signature
