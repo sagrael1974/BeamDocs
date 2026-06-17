@@ -165,6 +165,16 @@ code.
   PostScanReview.
 - Smart Organization uses stable domain keys and model values, not localized UI
   text.
+- Smart Naming V2 uses domain contracts from `:domain:documents`:
+  `DocumentNamingMode`, `DocumentNameDecision`, `PrivacySafetyScore`,
+  `SemanticConfidenceScore`, `SuppressionPolicyResult`, `NeutralNamePolicy`,
+  `FieldCandidate` and `ForbiddenNameCategory`. Decisions must follow the
+  explicit pipeline `extract -> validate -> privacy evaluate -> suppress/keep
+  -> neutral fallback/template render`; do not let UI strings, raw OCR snippets
+  or ad hoc regex-only checks become the decision boundary.
+- `DocumentNamingMode.DETAILED` is a free setting, not a privacy bypass.
+  Detailed v1 may only render a shortened validated document number after
+  anchor/format/privacy checks. Amounts must not be rendered into names.
 - Weak classification must not be rescued into confident suggestions by random
   entity evidence.
 - Keep raw OCR/entity values out of diagnostics and logs.
@@ -253,10 +263,10 @@ code.
   not import app/domain document models; app adapters should map to small
   storage-facing models such as `ShareableDocument`.
 - `:core:settings` owns settings-facing contracts and clean settings models:
-  `SettingsRepository`, `BackupSettings`, backup access/outcome states and
-  `ThemeMode`. DataStore implementation details stay in `:data:settings`;
-  feature modules must consume these contracts instead of depending on data
-  settings.
+  `SettingsRepository`, `BackupSettings`, backup access/outcome states,
+  `ThemeMode` and the user-facing `DocumentNamingMode` setting contract.
+  DataStore implementation details stay in `:data:settings`; feature modules
+  must consume these contracts instead of depending on data settings.
 - `:core:ui` owns shared Compose UI only: BeamDocs theme, color/type/spacing/
   radius/motion tokens and proven reusable Beam components. Do not
   move feature screens, ViewModels, navigation orchestration, DataStore
@@ -399,6 +409,7 @@ code.
 | Domain logic | Targeted unit tests plus compile. |
 | Room schema | Migration/DAO tests plus compile. |
 | OCR/Smart | Targeted intelligence tests plus privacy-safe log review when relevant. |
+| Smart Naming settings/contracts | Domain naming contract tests, Settings ViewModel tests when UI state changes, architecture dependency gate when module dependencies change, plus compile. |
 | Export/share/FileProvider | Targeted tests or manual smoke plus manifest/provider review. |
 | Backup/restore | Wrong-password, tamper, corruption and no-partial-commit tests where relevant. |
 | UI layout | Compile plus screenshot/device QA when practical, especially PL/DE 150%/200%. |

@@ -104,11 +104,18 @@ Current product decisions:
 - Do not tie behavior to localized UI strings. Use stable keys/IDs.
 - Smart Naming defaults to a privacy-first Private mode. Suggested names may
   use document date, localized type, safe issuer and safe known title, but must
-  not include extracted document numbers or amounts unless Rafael explicitly
-  approves a future Detailed naming option with clear privacy copy. The name
-  generator must filter obvious sensitive identifiers such as redacted tokens,
-  IBAN-like values, long personal/account numbers and person-like issuers before
-  surfacing a suggestion.
+  not include extracted document numbers or amounts in Private mode. Smart
+  Naming V2 Slice A is implemented as contract/settings groundwork only:
+  `DocumentNamingMode { PRIVATE, DETAILED }`, V2 decision/privacy/confidence
+  contract types, DataStore-backed `documentNamingModeFlow` defaulting to
+  `PRIVATE`, and a free Settings choice for Private/Detailed. Existing name
+  generation, OCR, extractors and ML Kit behavior are unchanged until later
+  slices wire the V2 pipeline. Detailed mode is not permission to include
+  amounts; V2 v1 may only add a shortened validated document number after
+  privacy evaluation in a later slice. The name generator must filter obvious
+  sensitive identifiers such as redacted tokens, IBAN-like values, long
+  personal/account numbers and person-like issuers before surfacing a
+  suggestion.
 - Due-date notifications are local reminders. Notification copy may use
   approved document title metadata, but must never include raw OCR text, entity
   values, local paths, SAF URIs, backup details or technical errors. Re-check
@@ -1156,6 +1163,11 @@ P6 required screenshot QA still includes broader matrix coverage:
 ## Open Follow-Ups
 
 Near-term:
+- Continue Smart Naming V2 through the approved slice order. Slice B should
+  extract the privacy safety evaluator/forbidden categories from the current
+  name generator without changing OCR, ML Kit, automatic renaming or amount
+  handling. Slice C may wire Detailed mode only for a shortened, validated
+  document number; amounts remain excluded from names.
 - Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
 - Re-check Paywall and Signature large-font behavior when those screens are
   touched again, but Slice 06's immediate button/preview regressions are fixed.

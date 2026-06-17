@@ -139,6 +139,12 @@ Out of scope unless explicitly approved:
   restore/read compatible only until migration removes them.
 - Smart Organization decisions must use stable model/domain keys, not localized
   UI strings.
+- Smart Naming V2 must treat document names as a privacy-sensitive derived
+  output. The user setting `DocumentNamingMode.DETAILED` can only relax naming
+  after explicit validation, privacy evaluation and suppression; it must not
+  render amounts, raw OCR snippets, raw entity values, emails, IBANs,
+  government IDs, medical identifiers, redacted tokens or long identifiers into
+  names. Private mode remains the default.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.
