@@ -128,6 +128,38 @@ class OcrWorkProcessorTest {
     }
 
     @Test
+    fun `process stores OCR success without smart metadata when recognition has no strong suggestion`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Loose note with no reliable document type",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            )
+        )
+        val analyzer = FakeAnalyzer(
+            result = analysisResult(
+                type = DocumentType.OTHER,
+                suggestedName = "Suggested name"
+            )
+        )
+
+        val outcome = processor(repository, extractor, analyzer).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        val update = requireNotNull(repository.successUpdate)
+        assertEquals("Loose note with no reliable document type", update.text)
+        assertNull(update.category)
+        assertNull(update.suggestedName)
+        assertNull(update.analysisType)
+        assertNull(update.analysisIssuer)
+        assertNull(update.analysisDate)
+        assertNull(update.analysisConfidence)
+        assertEquals(DocumentOcrArtifactStatus.READY, update.artifact?.status)
+    }
+
+    @Test
     fun `process marks no text when extraction is blank`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(

@@ -102,6 +102,13 @@ Current product decisions:
 - Paywall should appear before blocked Pro actions where possible.
 - Signature onboarding uses scan/gallery, not on-screen drawing.
 - Do not tie behavior to localized UI strings. Use stable keys/IDs.
+- Smart Naming defaults to a privacy-first Private mode. Suggested names may
+  use document date, localized type, safe issuer and safe known title, but must
+  not include extracted document numbers or amounts unless Rafael explicitly
+  approves a future Detailed naming option with clear privacy copy. The name
+  generator must filter obvious sensitive identifiers such as redacted tokens,
+  IBAN-like values, long personal/account numbers and person-like issuers before
+  surfacing a suggestion.
 - Due-date notifications are local reminders. Notification copy may use
   approved document title metadata, but must never include raw OCR text, entity
   values, local paths, SAF URIs, backup details or technical errors. Re-check

@@ -477,6 +477,10 @@ private fun PostScanReviewContent(
     val smartCategoryLabel = document.categoryLabel.takeIf {
         suggestionGate.showSmartSuggestion || (!isPro && suggestionGate.showFreeHint)
     }
+    val smartRecognitionState = AnalysisSummaryUi.rememberRecognitionState(
+        document = document,
+        hasUserFacingSmartSuggestion = suggestionGate.showSmartSuggestion
+    )
 
     BeamAdaptiveContent { metrics ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -568,6 +572,7 @@ private fun PostScanReviewContent(
             analysisSummary = analysisSummary.takeIf {
                 suggestionGate.showSmartSuggestion || (!isPro && suggestionGate.showFreeHint)
             },
+            recognitionState = smartRecognitionState,
             canUndoAutoPrefill = canUndoAutoPrefill,
             autoPrefilledFolder = autoPrefilledFolder,
             canCreateSuggestedFolder = canCreateSuggestedFolder,

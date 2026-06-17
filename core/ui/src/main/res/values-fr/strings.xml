@@ -556,6 +556,11 @@
     <string name="smart_auto_prefill_body">BeamDocs a suggéré un nom et un dossier à partir de l’OCR. Vérifiez-les avant d’enregistrer.</string>
     <string name="smart_auto_prefill_name_body">BeamDocs a suggéré un nom à partir de l’OCR. Vérifiez-le avant d’enregistrer.</string>
     <string name="smart_suggestion_inline">Suggestion : %1$s</string>
+    <string name="smart_recognition_proposal">Suggestion : %1$s</string>
+    <string name="smart_recognition_confidence">Confiance : %1$s</string>
+    <string name="smart_confidence_high">haute</string>
+    <string name="smart_confidence_medium">moyenne</string>
+    <string name="smart_no_strong_suggestion">Aucune suggestion forte</string>
     <string name="smart_create_folder">Creer le dossier</string>
     <string name="signature_optional_title">Pourrait nécessiter une signature ?</string>
     <string name="signature_marked_title">Marqué à signer</string>

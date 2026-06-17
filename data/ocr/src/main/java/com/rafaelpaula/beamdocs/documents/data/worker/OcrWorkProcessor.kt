@@ -17,6 +17,8 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionSuggestionStatus
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrDerivedEntityCacheBuilder
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrStructuralSegmenter
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
@@ -138,16 +140,21 @@ class OcrWorkProcessor @Inject constructor(
                         )
                     }
                 }
+                val userFacingType = analysis.recognitionSuggestedType.takeIf {
+                    analysis.recognitionStatus == RecognitionSuggestionStatus.SUGGESTION &&
+                        analysis.recognitionStrength != SuggestionStrength.LOW
+                }
+                val hasUserFacingSuggestion = userFacingType != null
 
                 repository.updateOcrSuccessWithArtifact(
                     id = documentId,
                     text = normalizedText,
-                    category = analysis.documentType.categoryKey,
-                    suggestedName = analysis.suggestedName,
-                    analysisType = analysis.documentType.name,
-                    analysisIssuer = analysis.entities.issuer,
-                    analysisDate = analysis.entities.date,
-                    analysisConfidence = analysis.confidence.overall,
+                    category = userFacingType?.categoryKey,
+                    suggestedName = analysis.suggestedName.takeIf { hasUserFacingSuggestion },
+                    analysisType = userFacingType?.name,
+                    analysisIssuer = analysis.entities.issuer.takeIf { hasUserFacingSuggestion },
+                    analysisDate = analysis.entities.date.takeIf { hasUserFacingSuggestion },
+                    analysisConfidence = analysis.confidence.overall.takeIf { hasUserFacingSuggestion },
                     artifact = artifactWrite,
                     derivedCache = derivedCache
                 )

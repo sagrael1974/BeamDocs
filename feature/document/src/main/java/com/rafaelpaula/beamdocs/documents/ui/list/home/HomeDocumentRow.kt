@@ -66,6 +66,36 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
+internal fun HomeDocumentCard(
+    document: DocumentUiModel,
+    thumbnailSize: Dp = BeamUi.thumbnailCompact,
+    isSelected: Boolean = false,
+    isSelectionMode: Boolean = false,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onAction: (DocumentsAction) -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BeamRadius.lg),
+        color = BeamSurface.surfaceRaised,
+        border = BorderStroke(BeamUi.borderThin, BeamSurface.borderSubtle)
+    ) {
+        HomeDocumentRow(
+            document = document,
+            thumbnailSize = thumbnailSize,
+            isSelected = isSelected,
+            isSelectionMode = isSelectionMode,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            onAction = onAction
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@Composable
 internal fun HomeDocumentRow(
     document: DocumentUiModel,
     thumbnailSize: Dp = BeamUi.thumbnailCompact, // fallback if not provided

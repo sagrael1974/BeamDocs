@@ -13,6 +13,20 @@ data class AnalysisSummaryUiModel(
     val parts: List<String>
 )
 
+enum class SmartRecognitionUiStrength {
+    HIGH,
+    MEDIUM
+}
+
+sealed interface SmartRecognitionUiState {
+    data class Suggestion(
+        val typeLabel: String,
+        val strength: SmartRecognitionUiStrength
+    ) : SmartRecognitionUiState
+
+    data object NoStrongSuggestion : SmartRecognitionUiState
+}
+
 data class SmartSuggestionGate(
     val showSmartSuggestion: Boolean,
     val canAutoPrefill: Boolean,
@@ -30,6 +44,21 @@ object AnalysisSummaryUi {
             issuer = document.analysisIssuer,
             typeLabel = typeLabel,
             date = document.analysisDate,
+        )
+    }
+
+    @Composable
+    fun rememberRecognitionState(
+        document: DocumentDetailUiModel,
+        hasUserFacingSmartSuggestion: Boolean
+    ): SmartRecognitionUiState? {
+        val type = document.analysisType?.let(::documentTypeForName)
+        val typeLabel = type?.let { stringResource(getTypeLabelRes(it)) }
+        return buildRecognitionState(
+            ocrStatus = document.ocrStatus,
+            confidence = document.analysisConfidence,
+            typeLabel = typeLabel,
+            hasUserFacingSmartSuggestion = hasUserFacingSmartSuggestion
         )
     }
 
@@ -56,6 +85,28 @@ object AnalysisSummaryUi {
         if (parts.isEmpty()) return null
 
         return AnalysisSummaryUiModel(prefixRes, parts)
+    }
+
+    fun buildRecognitionState(
+        ocrStatus: OcrStatus,
+        confidence: Float?,
+        typeLabel: String?,
+        hasUserFacingSmartSuggestion: Boolean
+    ): SmartRecognitionUiState? {
+        if (ocrStatus != OcrStatus.DONE) return null
+        if (!hasUserFacingSmartSuggestion) {
+            return SmartRecognitionUiState.NoStrongSuggestion
+        }
+        val label = typeLabel?.takeIf { it.isNotBlank() } ?: return SmartRecognitionUiState.NoStrongSuggestion
+        val strength = if (RecognitionThresholds.isDetected(confidence)) {
+            SmartRecognitionUiStrength.HIGH
+        } else {
+            SmartRecognitionUiStrength.MEDIUM
+        }
+        return SmartRecognitionUiState.Suggestion(
+            typeLabel = label,
+            strength = strength
+        )
     }
 
     fun buildSuggestionGate(

@@ -18,18 +18,17 @@ class DocumentNameGenerator @Inject constructor() {
         createdAtMillis: Long
     ): String {
         val date = entities.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
-        val issuer = entities.issuer?.let { sanitizeIssuer(it) }
+        val issuer = entities.issuer
+            ?.let { sanitizeIssuer(it) }
+            ?.takeUnless(::looksPrivacyUnsafeIssuer)
         val typeName = getTypeName(type, entities.language)
-        val documentTitle = entities.documentTitle?.let { sanitize(it) }
-        val number = entities.documentNumber
+        val documentTitle = entities.documentTitle
             ?.let { sanitize(it) }
-            ?.takeIf(::looksLikeDocumentReference)
-            ?.takeUnless(::looksLikeTechnicalCode)
-        val amount = entities.amount?.let { sanitize(it) }
+            ?.takeUnless(::looksPrivacyUnsafeNamePart)
 
         val name = when {
             RecognitionThresholds.isDetected(confidence.overall) ->
-                DocumentNamingPolicy.highConfidenceParts(type, issuer, typeName, documentTitle, date, number, amount)
+                DocumentNamingPolicy.highConfidenceParts(type, issuer, typeName, documentTitle, date)
                     .joinToString(" ")
             RecognitionThresholds.isVisible(confidence.overall) ->
                 DocumentNamingPolicy.mediumConfidenceParts(type, issuer, typeName, documentTitle, date)
@@ -179,6 +178,64 @@ class DocumentNameGenerator @Inject constructor() {
             sanitized.contains(Regex("(?i)\\bING[-\\s]?(?:DiBa|DiBo|DiRo)?\\b")) -> "ING"
             else -> sanitized
         }
+    }
+
+    private fun looksPrivacyUnsafeIssuer(value: String): Boolean =
+        looksPrivacyUnsafeNamePart(value) ||
+            (looksLikePersonName(value) && !looksLikeInstitutionName(value))
+
+    private fun looksPrivacyUnsafeNamePart(value: String): Boolean {
+        val normalized = value.lowercase(Locale.US)
+        val compact = normalized.replace(Regex("[^a-z0-9]"), "")
+        val digits = value.filter { it.isDigit() }
+
+        return normalized.contains("redacted") ||
+            normalized.contains("@") ||
+            Regex("\\b[A-Z]{2}\\d{2}[A-Z0-9]{10,30}\\b", RegexOption.IGNORE_CASE).containsMatchIn(value) ||
+            digits.length >= 11 ||
+            compact.contains("pesel") ||
+            compact.contains("iban")
+    }
+
+    private fun looksLikePersonName(value: String): Boolean {
+        val words = value
+            .split(Regex("\\s+"))
+            .filter { it.any(Char::isLetter) }
+            .filterNot { it.length <= 2 }
+
+        return words.size in 2..3 &&
+            words.all { word ->
+                word.firstOrNull()?.isUpperCase() == true &&
+                    word.drop(1).any(Char::isLowerCase)
+            }
+    }
+
+    private fun looksLikeInstitutionName(value: String): Boolean {
+        val normalized = value.lowercase(Locale.US)
+        return listOf(
+            "bank",
+            "insurance",
+            "assurance",
+            "seguro",
+            "ubezpieczenie",
+            "urzad",
+            "poczta",
+            "clinic",
+            "klinika",
+            "praxis",
+            "med",
+            "service",
+            "agentur",
+            "administracja",
+            "zarzad",
+            "gmbh",
+            "inc",
+            "ltd",
+            "llc",
+            "sp",
+            "s.a",
+            "ag"
+        ).any { normalized.contains(it) }
     }
 
     private fun normalizeName(value: String): String {

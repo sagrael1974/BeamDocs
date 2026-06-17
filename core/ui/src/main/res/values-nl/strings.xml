@@ -556,6 +556,11 @@
     <string name="smart_auto_prefill_body">BeamDocs stelde naam en map voor op basis van OCR. Controleer ze voor het opslaan.</string>
     <string name="smart_auto_prefill_name_body">BeamDocs stelde een naam voor op basis van OCR. Controleer die voor het opslaan.</string>
     <string name="smart_suggestion_inline">Suggestie: %1$s</string>
+    <string name="smart_recognition_proposal">Suggestie: %1$s</string>
+    <string name="smart_recognition_confidence">Zekerheid: %1$s</string>
+    <string name="smart_confidence_high">hoog</string>
+    <string name="smart_confidence_medium">gemiddeld</string>
+    <string name="smart_no_strong_suggestion">Geen sterk voorstel</string>
     <string name="smart_create_folder">Map maken</string>
     <string name="signature_optional_title">Heeft ondertekening nodig?</string>
     <string name="signature_marked_title">Gemarkeerd om te ondertekenen</string>

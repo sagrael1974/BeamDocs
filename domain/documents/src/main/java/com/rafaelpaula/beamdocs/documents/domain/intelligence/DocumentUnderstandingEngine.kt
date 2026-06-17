@@ -33,14 +33,19 @@ class DocumentUnderstandingEngine @Inject constructor(
             createdAtMillis = createdAtMillis
         )
 
+        val recognition = SmartRecognitionResult.from(candidateSet, confidence, correctionMemoryBoost)
+
         return DocumentUnderstandingResult(
             analysis = DocumentAnalysisResult(
                 suggestedName = suggestedName,
                 documentType = selected.type,
                 entities = entities,
-                confidence = confidence
+                confidence = confidence,
+                recognitionStatus = recognition.status,
+                recognitionSuggestedType = recognition.suggestedType,
+                recognitionStrength = recognition.strength
             ),
-            recognition = SmartRecognitionResult.from(candidateSet, confidence, correctionMemoryBoost),
+            recognition = recognition,
             selectedCandidate = selected,
             candidates = candidateSet.candidates,
             detectedEntities = candidateSet.detectedEntities,

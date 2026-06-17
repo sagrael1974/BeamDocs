@@ -20,7 +20,48 @@ class DocumentNameGeneratorTest {
         val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0.9f, 0f)
         
         val name = generator.generate(DocumentType.INVOICE, entities, confidence, 0L)
-        assertEquals("Apple Invoice 2026-05-14 FV-123", name)
+        assertEquals("Apple Invoice 2026-05-14", name)
+    }
+
+    @Test
+    fun `private naming should not include receipt amount`() {
+        val entities = DocumentEntities(
+            issuer = "Shop",
+            date = "2026-05-14",
+            amount = "999.00 EUR"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0f, 0.9f)
+
+        val name = generator.generate(DocumentType.RECEIPT, entities, confidence, 0L)
+
+        assertEquals("Shop Receipt 2026-05-14", name)
+    }
+
+    @Test
+    fun `private naming should drop person-like issuer`() {
+        val entities = DocumentEntities(
+            issuer = "Anna Kowalska",
+            date = "2026-05-14"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.MEDICAL, entities, confidence, 0L)
+
+        assertEquals("Medical 2026-05-14", name)
+    }
+
+    @Test
+    fun `private naming should drop identifier-like title`() {
+        val entities = DocumentEntities(
+            issuer = "ING",
+            documentTitle = "IBAN DE12 5001 0517 5433 5989 49",
+            date = "2026-05-14"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.BANK, entities, confidence, 0L)
+
+        assertEquals("ING Bank 2026-05-14", name)
     }
 
     @Test

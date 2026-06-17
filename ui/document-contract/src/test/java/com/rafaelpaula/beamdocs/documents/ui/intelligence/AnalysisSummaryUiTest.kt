@@ -78,6 +78,60 @@ class AnalysisSummaryUiTest {
     }
 
     @Test
+    fun `recognition state maps low or ambiguous result to no strong suggestion`() {
+        val state = AnalysisSummaryUi.buildRecognitionState(
+            ocrStatus = OcrStatus.DONE,
+            confidence = RecognitionThresholds.MIN_VISIBLE_CONFIDENCE - 0.01f,
+            typeLabel = "invoice",
+            hasUserFacingSmartSuggestion = false
+        )
+
+        assertEquals(SmartRecognitionUiState.NoStrongSuggestion, state)
+    }
+
+    @Test
+    fun `recognition state exposes medium user facing suggestion`() {
+        val state = AnalysisSummaryUi.buildRecognitionState(
+            ocrStatus = OcrStatus.DONE,
+            confidence = RecognitionThresholds.MIN_VISIBLE_CONFIDENCE,
+            typeLabel = "invoice",
+            hasUserFacingSmartSuggestion = true
+        )
+
+        assertEquals(
+            SmartRecognitionUiState.Suggestion("invoice", SmartRecognitionUiStrength.MEDIUM),
+            state
+        )
+    }
+
+    @Test
+    fun `recognition state exposes high user facing suggestion`() {
+        val state = AnalysisSummaryUi.buildRecognitionState(
+            ocrStatus = OcrStatus.DONE,
+            confidence = RecognitionThresholds.MIN_DETECTED_CONFIDENCE,
+            typeLabel = "invoice",
+            hasUserFacingSmartSuggestion = true
+        )
+
+        assertEquals(
+            SmartRecognitionUiState.Suggestion("invoice", SmartRecognitionUiStrength.HIGH),
+            state
+        )
+    }
+
+    @Test
+    fun `recognition state stays hidden while OCR is not done`() {
+        val state = AnalysisSummaryUi.buildRecognitionState(
+            ocrStatus = OcrStatus.PROCESSING,
+            confidence = RecognitionThresholds.MIN_DETECTED_CONFIDENCE,
+            typeLabel = "invoice",
+            hasUserFacingSmartSuggestion = true
+        )
+
+        assertNull(state)
+    }
+
+    @Test
     fun `suggestion gate allows visible medium suggestions but not auto prefill`() {
         val gate = AnalysisSummaryUi.buildSuggestionGate(
             ocrStatus = OcrStatus.DONE,

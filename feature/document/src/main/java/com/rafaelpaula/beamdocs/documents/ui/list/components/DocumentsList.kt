@@ -50,19 +50,18 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DocumentsList(
     documents: List<DocumentUiModel>,
-    isPro: Boolean,
     selectedIds: Set<Long>,
     searchQuery: String,
     currentFilter: FolderFilter,
     quickFilter: QuickFilter?,
     hasActiveViewFilter: Boolean,
     onAction: (DocumentsAction) -> Unit,
-    onRequestDelete: (Long) -> Unit,
     showNextStepHint: Boolean,
     listState: LazyListState,
     modifier: Modifier = Modifier
@@ -98,9 +97,8 @@ internal fun DocumentsList(
     ) {
         items(documents, key = { it.id }) { doc ->
             val isSelected = selectedIds.contains(doc.id)
-            DocumentCard(
+            HomeDocumentCard(
                 document = doc,
-                isPro = isPro,
                 isSelected = isSelected,
                 isSelectionMode = selectedIds.isNotEmpty(),
                 onClick = {
@@ -111,8 +109,6 @@ internal fun DocumentsList(
                     }
                 },
                 onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
-                onDeleteClick = { onRequestDelete(doc.id) },
-                onShareClick = { onAction(DocumentsAction.ShareClick(doc)) },
                 onAction = onAction,
                 modifier = Modifier.padding(horizontal = BeamUi.space16).animateItem()
             )

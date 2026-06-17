@@ -636,6 +636,11 @@
     <string name="smart_auto_prefill_name_body">BeamDocs suggested a name from OCR. Check it before saving.</string>
     <string name="smart_postscan_title">Suggested by BeamDocs</string>
     <string name="smart_suggestion_inline">Suggestion: %1$s</string>
+    <string name="smart_recognition_proposal">Suggestion: %1$s</string>
+    <string name="smart_recognition_confidence">Confidence: %1$s</string>
+    <string name="smart_confidence_high">high</string>
+    <string name="smart_confidence_medium">medium</string>
+    <string name="smart_no_strong_suggestion">No strong suggestion</string>
     <string name="smart_create_folder">Create folder</string>
     <string name="reminder_sheet_title">Add due date</string>
     <string name="reminder_sheet_body">Save a local due date for this document. BeamDocs can remind you about a day before.</string>

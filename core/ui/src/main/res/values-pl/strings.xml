@@ -611,6 +611,11 @@
     <string name="smart_auto_prefill_name_body">BeamDocs zaproponował nazwę na podstawie OCR. Sprawdź ją przed zapisem.</string>
     <string name="smart_postscan_title">Sugerowane przez BeamDocs</string>
     <string name="smart_suggestion_inline">Propozycja: %1$s</string>
+    <string name="smart_recognition_proposal">Propozycja: %1$s</string>
+    <string name="smart_recognition_confidence">Pewność: %1$s</string>
+    <string name="smart_confidence_high">wysoka</string>
+    <string name="smart_confidence_medium">średnia</string>
+    <string name="smart_no_strong_suggestion">Brak mocnej propozycji</string>
     <string name="smart_create_folder">Utwórz folder</string>
     <string name="reminder_sheet_title">Dodaj termin</string>
     <string name="reminder_sheet_body">Zapisz lokalny termin dla tego dokumentu. BeamDocs może przypomnieć około dzień wcześniej.</string>

@@ -15,18 +15,16 @@ internal object DocumentNamingPolicy {
         issuer: String?,
         typeName: String,
         documentTitle: String?,
-        date: String,
-        number: String?,
-        amount: String?
+        date: String
     ): List<String> {
         return when (type) {
-            DocumentType.RECEIPT -> listOfNotNull(issuer, typeName, date, amount)
+            DocumentType.RECEIPT -> listOfNotNull(issuer, typeName, date)
             DocumentType.HOUSING_FEES -> listOfNotNull(issuer, typeName, date)
             DocumentType.MEDICAL -> listOfNotNull(issuer, typeName, date)
             DocumentType.BANK -> listOfNotNull(issuer, documentTitle ?: typeName, date)
-            DocumentType.TAX -> listOfNotNull(issuer, documentTitle ?: typeName, date, number)
+            DocumentType.TAX -> listOfNotNull(issuer, documentTitle ?: typeName, date)
             DocumentType.OFFICIAL_LETTER -> listOfNotNull(issuer, documentTitle ?: typeName)
-            else -> listOfNotNull(issuer, typeName, date, number)
+            else -> listOfNotNull(issuer, typeName, date)
         }
     }
 

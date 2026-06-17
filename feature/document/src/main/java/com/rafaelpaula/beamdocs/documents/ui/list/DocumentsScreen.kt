@@ -326,14 +326,12 @@ fun DocumentsScreen(
 
                                 DocumentsList(
                                     documents = state.documents,
-                                    isPro = isPro,
                                     selectedIds = selectedIds,
                                     searchQuery = searchQuery,
                                     currentFilter = currentFilter,
                                     quickFilter = quickFilter,
                                     hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
                                     onAction = handleAction,
-                                    onRequestDelete = { onAction(DocumentsAction.DeleteClick(it)) },
                                     showNextStepHint = folders.isEmpty() &&
                                         state.documents.isNotEmpty() &&
                                         searchQuery.isEmpty() &&

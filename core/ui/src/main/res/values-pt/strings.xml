@@ -556,6 +556,11 @@
     <string name="smart_auto_prefill_body">O BeamDocs sugeriu nome e pasta a partir do OCR. Verifique antes de guardar.</string>
     <string name="smart_auto_prefill_name_body">O BeamDocs sugeriu um nome a partir do OCR. Verifique antes de guardar.</string>
     <string name="smart_suggestion_inline">Sugestão: %1$s</string>
+    <string name="smart_recognition_proposal">Sugestão: %1$s</string>
+    <string name="smart_recognition_confidence">Confiança: %1$s</string>
+    <string name="smart_confidence_high">alta</string>
+    <string name="smart_confidence_medium">média</string>
+    <string name="smart_no_strong_suggestion">Sem sugestão forte</string>
     <string name="smart_create_folder">Criar pasta</string>
     <string name="signature_optional_title">Pode precisar de assinatura?</string>
     <string name="signature_marked_title">Marcado para assinar</string>
