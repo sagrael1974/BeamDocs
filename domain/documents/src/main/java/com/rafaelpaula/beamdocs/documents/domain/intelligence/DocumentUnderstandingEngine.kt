@@ -39,6 +39,7 @@ class DocumentUnderstandingEngine @Inject constructor(
                 entities = entities,
                 confidence = confidence
             ),
+            recognition = SmartRecognitionResult.from(candidateSet, confidence),
             selectedCandidate = selected,
             candidates = candidateSet.candidates,
             detectedEntities = candidateSet.detectedEntities,
