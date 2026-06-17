@@ -33,10 +33,8 @@ data class SmartRecognitionResult(
             confidence: ConfidenceBreakdown
         ): SmartRecognitionResult {
             val selected = candidateSet.selected
-            val strength = strengthFor(confidence.overall)
-            val userFacingType = selected.type.takeIf {
-                it != DocumentType.OTHER && strength != SuggestionStrength.LOW
-            }
+            val resolution = FinalDocumentTypeResolver().resolve(candidateSet, confidence)
+            val userFacingType = resolution.suggestedType
             val status = if (userFacingType == null) {
                 RecognitionSuggestionStatus.NO_STRONG_SUGGESTION
             } else {
@@ -47,8 +45,8 @@ data class SmartRecognitionResult(
                 status = status,
                 suggestedType = userFacingType,
                 suggestedFolderCategoryKey = userFacingType?.categoryKey,
-                strength = strength,
-                score = selected.score,
+                strength = resolution.strength,
+                score = resolution.score,
                 topCandidate = selected.toSmartRecognitionCandidate(),
                 secondCandidate = candidateSet.candidates
                     .filterNot { it.isSelected }
@@ -60,12 +58,6 @@ data class SmartRecognitionResult(
                 evidence = selected.evidence.map { it.toSmartRecognitionEvidence() },
                 conflicts = selected.penalties.map { it.toSmartRecognitionConflict() }
             )
-        }
-
-        private fun strengthFor(confidence: Float): SuggestionStrength = when {
-            RecognitionThresholds.isDetected(confidence) -> SuggestionStrength.HIGH
-            RecognitionThresholds.isVisible(confidence) -> SuggestionStrength.MEDIUM
-            else -> SuggestionStrength.LOW
         }
     }
 }

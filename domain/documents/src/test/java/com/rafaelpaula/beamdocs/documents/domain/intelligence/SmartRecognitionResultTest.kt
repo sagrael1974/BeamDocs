@@ -67,7 +67,8 @@ class SmartRecognitionResultTest {
             candidateSet = candidateSet(
                 selectedType = DocumentType.INVOICE,
                 score = 6f,
-                confidence = 0.6f
+                confidence = 0.6f,
+                alternateConfidence = 0.2f
             ),
             confidence = confidence(overall = 0.6f)
         )
@@ -82,7 +83,8 @@ class SmartRecognitionResultTest {
     private fun candidateSet(
         selectedType: DocumentType,
         score: Float,
-        confidence: Float
+        confidence: Float,
+        alternateConfidence: Float = (confidence - 0.1f).coerceAtLeast(0.1f)
     ): DocumentCandidateSet {
         val selected = DocumentCandidate(
             type = selectedType,
@@ -103,7 +105,7 @@ class SmartRecognitionResultTest {
         val alternate = DocumentCandidate(
             type = DocumentType.RECEIPT,
             score = (score - 1f).coerceAtLeast(0f),
-            confidence = (confidence - 0.1f).coerceAtLeast(0.1f),
+            confidence = alternateConfidence,
             entities = DocumentEntities(),
             evidence = emptyList(),
             isSelected = false
