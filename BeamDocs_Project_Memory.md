@@ -1047,6 +1047,15 @@ Smart Recognition V1 Shadow Slice C closure from 2026-06-01:
   next model step should be a real LiteRT benchmark over the fixture set, not
   the fake-runtime benchmark, reporting coverage, agreement/disagreement,
   confidence, latency, per-type behavior and high-confidence wrong cases.
+- Local Smart Recognition v1 Slice 3 is implemented as a domain-only confidence
+  guard. User-facing Smart suggestions now require type-specific minimum
+  evidence packs for invoice, receipt, bank, insurance, official/tax, medical,
+  car, housing/contract and work categories instead of accepting any single base
+  signal. Strong conflict guards prevent invoice suggestions from amount/date-
+  like support alone, block IBAN-only bank suggestions, keep receipt-with-NIP
+  from becoming an invoice, and suppress high-confidence invoice suggestions for
+  pro forma/offer contexts. The change does not add cloud processing, UI wiring,
+  model influence, data-model changes or raw OCR/entity logging.
 
 Correction Memory V2 closure from 2026-06-01:
 - `Correction Memory V2 - Shadow + Folder` is implemented and marked Done in

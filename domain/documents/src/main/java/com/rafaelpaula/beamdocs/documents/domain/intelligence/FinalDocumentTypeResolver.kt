@@ -16,7 +16,7 @@ class FinalDocumentTypeResolver {
         val score = (confidence.overall * SCORE_SCALE).coerceIn(0f, SCORE_SCALE)
         val margin = ((selected.confidence - (second?.confidence ?: 0f)) * SCORE_SCALE)
             .coerceAtLeast(0f)
-        val hasEvidencePack = selected.hasBaseEvidencePack()
+        val hasEvidencePack = DocumentTypeEvidencePolicy.hasMinimumEvidencePack(selected)
         val hasStrongConflict = selected.penalties.any {
             kotlin.math.abs(it.weight) >= SmartRecognitionThresholds.STRONG_CONFLICT_WEIGHT
         }
@@ -44,24 +44,8 @@ class FinalDocumentTypeResolver {
             hasStrongConflict = hasStrongConflict
         )
     }
-
-    private fun DocumentCandidate.hasBaseEvidencePack(): Boolean =
-        evidence.any { item ->
-            item.documentType == type &&
-                item.weight > 0f &&
-                item.evidenceType in BASE_EVIDENCE_TYPES
-        }
-
     private companion object {
         private const val SCORE_SCALE = 100f
-
-        private val BASE_EVIDENCE_TYPES = setOf(
-            EvidenceType.KEYWORD,
-            EvidenceType.PHRASE,
-            EvidenceType.REGEX,
-            EvidenceType.ISSUER_MATCH,
-            EvidenceType.STRUCTURE
-        )
     }
 }
 

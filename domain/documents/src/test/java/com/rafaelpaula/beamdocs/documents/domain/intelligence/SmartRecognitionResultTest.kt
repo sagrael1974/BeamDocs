@@ -91,7 +91,22 @@ class SmartRecognitionResultTest {
             score = score,
             confidence = confidence,
             entities = DocumentEntities(),
-            evidence = listOf(
+            evidence = if (selectedType == DocumentType.INVOICE) listOf(
+                EvidenceItem(
+                    documentType = DocumentType.INVOICE,
+                    evidenceType = EvidenceType.PHRASE,
+                    text = "faktura vat",
+                    weight = (score - 1f).coerceAtLeast(0.1f),
+                    reason = "Test invoice anchor"
+                ),
+                EvidenceItem(
+                    documentType = DocumentType.INVOICE,
+                    evidenceType = EvidenceType.KEYWORD,
+                    text = "nip",
+                    weight = 1f,
+                    reason = "Test tax identifier"
+                )
+            ) else listOf(
                 EvidenceItem(
                     documentType = selectedType.takeUnless { it == DocumentType.OTHER },
                     evidenceType = EvidenceType.KEYWORD,

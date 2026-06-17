@@ -96,22 +96,43 @@ class FinalDocumentTypeResolverTest {
         secondScore: Float,
         secondConfidence: Float,
         selectedEvidenceType: EvidenceType = EvidenceType.KEYWORD,
+        selectedEvidenceText: String = "faktura vat",
         penalties: List<EvidencePenalty> = emptyList()
     ): DocumentCandidateSet {
+        val selectedEvidence = if (selectedEvidenceType == EvidenceType.KEYWORD) {
+            listOf(
+                EvidenceItem(
+                    documentType = DocumentType.INVOICE,
+                    evidenceType = EvidenceType.PHRASE,
+                    text = selectedEvidenceText,
+                    weight = selectedScore - 1f,
+                    reason = "Test invoice anchor"
+                ),
+                EvidenceItem(
+                    documentType = DocumentType.INVOICE,
+                    evidenceType = EvidenceType.KEYWORD,
+                    text = "nip",
+                    weight = 1f,
+                    reason = "Test tax identifier"
+                )
+            )
+        } else {
+            listOf(
+                EvidenceItem(
+                    documentType = DocumentType.INVOICE,
+                    evidenceType = selectedEvidenceType,
+                    text = selectedEvidenceText,
+                    weight = selectedScore,
+                    reason = "Test signal"
+                )
+            )
+        }
         val selected = DocumentCandidate(
             type = DocumentType.INVOICE,
             score = selectedScore,
             confidence = selectedConfidence,
             entities = DocumentEntities(),
-            evidence = listOf(
-                EvidenceItem(
-                    documentType = DocumentType.INVOICE,
-                    evidenceType = selectedEvidenceType,
-                    text = "test_signal",
-                    weight = selectedScore,
-                    reason = "Test signal"
-                )
-            ),
+            evidence = selectedEvidence,
             penalties = penalties,
             isSelected = true
         )

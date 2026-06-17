@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentCandidate
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentCandidateSet
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentTypeEvidencePolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceItem
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidencePenalty
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceType
@@ -147,9 +148,11 @@ class DocumentCandidateExtractor @Inject constructor(
         text: OcrDocumentText,
         evidence: List<EvidenceItem>
     ): List<EvidencePenalty> {
-        if (type != DocumentType.BANK) return emptyList()
-
         val penalties = mutableListOf<EvidencePenalty>()
+        penalties += DocumentTypeEvidencePolicy.strongConflictsFor(type, text, evidence)
+
+        if (type != DocumentType.BANK) return penalties
+
         if (text.matchingReady.contains("rejestru dluznikow") ||
             text.matchingReady.contains("powiadomienie o wpisaniu")
         ) {

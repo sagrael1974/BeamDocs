@@ -193,6 +193,64 @@ class DocumentCandidateExtractorTest {
         )
     }
 
+    @Test
+    fun `pro forma invoice-like document is blocked from high confidence invoice suggestion`() {
+        val text = textCleaner.cleanToDocumentText(
+            """
+                Oferta pro forma
+                Faktura VAT
+                NIP: 1234567890
+                Kwota: 1200,00 PLN
+            """.trimIndent()
+        )
+
+        val result = extractor.extract(text)
+
+        assertEquals(DocumentType.INVOICE, result.selected.type)
+        assertTrue(
+            "Pro forma context should attach a strong invoice conflict",
+            result.selected.penalties.any { it.text == "pro_forma_or_offer" }
+        )
+    }
+
+    @Test
+    fun `receipt with tax id does not become invoice by conflict policy`() {
+        val text = textCleaner.cleanToDocumentText(
+            """
+                Paragon fiskalny
+                NIP: 1234567890
+                Suma: 45,00 PLN
+            """.trimIndent()
+        )
+
+        val result = extractor.extract(text)
+
+        assertEquals(DocumentType.RECEIPT, result.selected.type)
+        assertTrue(
+            "Receipt with NIP should keep receipt evidence stronger than invoice",
+            result.selected.score > (result.classification.secondBestScore)
+        )
+    }
+
+    @Test
+    fun `bank alternate from iban only carries strong conflict`() {
+        val text = textCleaner.cleanToDocumentText(
+            """
+                Informacja dla klienta
+                IBAN PL61 1090 1014 0000 0712 1981 2874
+            """.trimIndent()
+        )
+
+        val result = extractor.extract(text)
+
+        val bankCandidate = result.candidates.firstOrNull { it.type == DocumentType.BANK }
+        assertNotNull("IBAN should be retained only as an alternate bank signal", bankCandidate)
+        assertTrue(
+            "IBAN-only bank signal must be conflict-guarded",
+            bankCandidate!!.penalties.any { it.text == "generic_bank_identifier_only" }
+        )
+    }
+
     private fun cleanFixture(name: String) =
         textCleaner.cleanToDocumentText(readFixture(name))
 
