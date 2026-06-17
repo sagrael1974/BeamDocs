@@ -89,3 +89,26 @@ enum class ForbiddenNameCategory {
     REDACTED_TOKEN,
     TECHNICAL_OCR_FRAGMENT
 }
+
+enum class SmartNamingShadowEvent {
+    SHOWN,
+    APPLIED,
+    EDITED,
+    IGNORED
+}
+
+data class SmartNamingLeakageMetrics(
+    val privacyLeakageRate: Float = 0f,
+    val identifierLeakageCount: Int = 0,
+    val personNameLeakageCount: Int = 0,
+    val forbiddenAmountInNameCount: Int = 0,
+    val safeSuggestionCoverage: Float = 0f,
+    val suppressionRate: Float = 0f
+)
+
+data class SmartNamingShadowStatsSnapshot(
+    val eventCounts: Map<SmartNamingShadowEvent, Int> =
+        SmartNamingShadowEvent.entries.associateWith { 0 },
+    val decisionCount: Int = 0,
+    val leakageMetrics: SmartNamingLeakageMetrics = SmartNamingLeakageMetrics()
+)

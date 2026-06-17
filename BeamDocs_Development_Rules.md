@@ -183,6 +183,11 @@ code.
   closed-list semantic confidence components before any later pipeline stage can
   consider them. Amount candidates remain `LOW` privacy and must not render into
   document names.
+- Smart Naming V2 shadow stats are local aggregate counters only. They may
+  record `SHOWN`, `APPLIED`, `EDITED` and `IGNORED`, suppression counts,
+  safe-suggestion coverage and leakage counts, but must not persist or expose
+  raw suggested names, OCR text, issuer/title values, entity values, paths or
+  URIs. Shadow stats must not call or train Correction Memory.
 - Weak classification must not be rescued into confident suggestions by random
   entity evidence.
 - Keep raw OCR/entity values out of diagnostics and logs.

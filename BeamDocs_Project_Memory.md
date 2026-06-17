@@ -127,8 +127,15 @@ Current product decisions:
   layout source metadata and semantic confidence components from the closed V2
   component list. Slice D does not render names, add new automatic rename
   behavior, change ML Kit/OCR runtime behavior or allow amounts into names.
-  OCR extraction, ML Kit behavior, classification and automatic renaming
-  semantics are otherwise unchanged.
+  Smart Naming V2 Slice E is implemented as privacy-leakage metrics and local
+  shadow stats: `privacyLeakageRate`, identifier/person/amount leakage counts,
+  `safeSuggestionCoverage`, `suppressionRate`, plus aggregate `SHOWN`,
+  `APPLIED`, `EDITED` and `IGNORED` counters. Shadow snapshots contain counts
+  only and do not store raw suggested names, OCR text, issuer/title values,
+  paths, URIs or entity values. These stats are separate from Correction Memory
+  and never train learned naming/folder behavior. OCR extraction, ML Kit
+  behavior, classification and automatic renaming semantics are otherwise
+  unchanged.
 - Due-date notifications are local reminders. Notification copy may use
   approved document title metadata, but must never include raw OCR text, entity
   values, local paths, SAF URIs, backup details or technical errors. Re-check

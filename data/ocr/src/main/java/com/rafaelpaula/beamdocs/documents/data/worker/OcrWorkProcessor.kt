@@ -24,6 +24,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrDeri
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrStructuralSegmenter
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import kotlinx.coroutines.flow.first
@@ -38,6 +40,7 @@ class OcrWorkProcessor @Inject constructor(
     private val textCleaner: TextCleaner,
     private val flowObserver: OcrFlowObserver,
     private val privacyLogger: PrivacyLogger,
+    private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
     private val derivedEntityCacheBuilder: OcrDerivedEntityCacheBuilder = OcrDerivedEntityCacheBuilder.default(),
     private val structuralSegmenter: OcrStructuralSegmenter = OcrStructuralSegmenter()
 ) {
@@ -149,6 +152,9 @@ class OcrWorkProcessor @Inject constructor(
                         analysis.recognitionStrength != SuggestionStrength.LOW
                 }
                 val hasUserFacingSuggestion = userFacingType != null
+                if (hasUserFacingSuggestion) {
+                    smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.SHOWN)
+                }
 
                 repository.updateOcrSuccessWithArtifact(
                     id = documentId,

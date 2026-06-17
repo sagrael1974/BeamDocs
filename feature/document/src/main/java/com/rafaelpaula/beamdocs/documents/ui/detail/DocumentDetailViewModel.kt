@@ -36,6 +36,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import java.time.LocalDate
@@ -57,7 +59,8 @@ class DocumentDetailViewModel @Inject constructor(
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
     private val documentStore: SecureDocumentStore,
-    private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+    private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository,
+    private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder
 ) : ViewModel(), DocumentDetailController {
 
     private val _uiState = MutableStateFlow<DocumentDetailUiState>(DocumentDetailUiState.Loading)
@@ -183,7 +186,7 @@ class DocumentDetailViewModel @Inject constructor(
                 retryOcr()
 
             is DocumentDetailAction.ApplySuggestedName ->
-                renameDocument(action.name)
+                applySuggestedName(action.name)
 
             is DocumentDetailAction.ApplySmartSuggestion ->
                 applySmartSuggestion(action.name, action.category, action.folderName)
@@ -290,6 +293,7 @@ class DocumentDetailViewModel @Inject constructor(
                 demoteMemoryFolderIfCorrected(doc, targetFolderId)
                 repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
                 foldersRepository.recordFolderPreference(category, targetFolderId)
+                smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
 
                 // Record correction memory (Explicit user action: Apply)
                 correctionMemoryRepository.recordFolderCorrection(
@@ -312,6 +316,7 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateSmartMetadata(doc.id, doc.category, null)
+                smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.IGNORED)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "ignore_smart_suggestion_failed")
             }
@@ -333,6 +338,7 @@ class DocumentDetailViewModel @Inject constructor(
                 if (trimmedName.isNotBlank() && trimmedName != doc.displayName) {
                     repository.renameDocument(doc.id, trimmedName)
                     if (recordTitleCorrection) {
+                        smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.EDITED)
                         recordTitleCorrectionIfChanged(doc, trimmedName)
                     }
                 }
@@ -468,6 +474,20 @@ class DocumentDetailViewModel @Inject constructor(
             title = trimmedName,
             confidence = doc.analysisConfidence
         )
+    }
+
+    private fun applySuggestedName(name: String) {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                repository.renameDocument(doc.id, name)
+                smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
+                recordTitleCorrectionIfChanged(doc, name)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "rename_document_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_rename_failed))
+            }
+        }
     }
 
     private suspend fun demoteMemoryFolderIfCorrected(

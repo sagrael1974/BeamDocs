@@ -154,6 +154,12 @@ Out of scope unless explicitly approved:
   metadata and semantic confidence components; they do not render names, persist
   raw OCR/entity values, add diagnostics or change automatic rename behavior.
   Amount candidates remain `LOW` privacy and are extraction evidence only.
+- Smart Naming V2 Slice E adds privacy-leakage metrics and local shadow stats.
+  The allowed shadow surface is aggregate-only: leakage rates/counts,
+  safe-suggestion coverage, suppression rate and `SHOWN` / `APPLIED` /
+  `EDITED` / `IGNORED` counters. Shadow stats must not contain raw suggested
+  names, OCR text, issuer/title values, paths, URIs or entity values, and must
+  stay separate from Correction Memory learning.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.

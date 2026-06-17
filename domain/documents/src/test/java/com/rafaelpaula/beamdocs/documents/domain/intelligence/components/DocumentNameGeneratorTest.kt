@@ -4,13 +4,17 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdow
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class DocumentNameGeneratorTest {
 
-    private val generator = DocumentNameGenerator(PrivacySafetyEvaluator())
+    private val shadowStatsRecorder = SmartNamingShadowStatsRecorder()
+    private val generator = DocumentNameGenerator(PrivacySafetyEvaluator(), shadowStatsRecorder)
 
     @Test
     fun `should generate high confidence invoice name`() {
@@ -150,6 +154,29 @@ class DocumentNameGeneratorTest {
         val name = generator.generate(DocumentType.MEDICAL, entities, confidence, 0L)
 
         assertEquals("Medical 2026-05-14", name)
+    }
+
+    @Test
+    fun `decision records suppressed private fields without leaking them to metrics snapshot`() {
+        val entities = DocumentEntities(
+            issuer = "Anna Kowalska",
+            date = "2026-05-14",
+            amount = "999.00 EUR"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0f, 0.9f)
+
+        val decision = generator.decide(DocumentType.MEDICAL, entities, confidence, 0L)
+        val snapshot = shadowStatsRecorder.snapshot()
+
+        assertEquals("Medical 2026-05-14", decision.suggestedName)
+        assertEquals(PrivacySafetyBand.HIGH, decision.suppression.finalPrivacyBand)
+        assertEquals(1, decision.suppression.suppressedForPrivacy.size)
+        assertEquals(1, decision.suppression.suppressedForPolicy.size)
+        assertEquals(1f, snapshot.leakageMetrics.safeSuggestionCoverage)
+        assertEquals(0, snapshot.leakageMetrics.personNameLeakageCount)
+        assertEquals(0, snapshot.leakageMetrics.forbiddenAmountInNameCount)
+        assertFalse(snapshot.toString().contains("Anna Kowalska"))
+        assertFalse(snapshot.toString().contains("999.00"))
     }
 
     @Test
