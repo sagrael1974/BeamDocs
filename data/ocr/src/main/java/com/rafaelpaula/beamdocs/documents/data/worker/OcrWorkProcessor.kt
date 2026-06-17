@@ -18,6 +18,8 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.NoOpDocumentLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionSuggestionStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrDerivedEntityCacheBuilder
@@ -42,7 +44,8 @@ class OcrWorkProcessor @Inject constructor(
     private val privacyLogger: PrivacyLogger,
     private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
     private val derivedEntityCacheBuilder: OcrDerivedEntityCacheBuilder = OcrDerivedEntityCacheBuilder.default(),
-    private val structuralSegmenter: OcrStructuralSegmenter = OcrStructuralSegmenter()
+    private val structuralSegmenter: OcrStructuralSegmenter = OcrStructuralSegmenter(),
+    private val languageDetector: DocumentLanguageDetector = NoOpDocumentLanguageDetector
 ) {
 
     suspend fun process(documentId: Long, runAttemptCount: Int): OcrWorkOutcome {
@@ -121,7 +124,17 @@ class OcrWorkProcessor @Inject constructor(
                 val analysis = try {
                     flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_STARTED)
                     val namingMode = settingsRepository.documentNamingModeFlow.first()
-                    analyzer.analyze(documentText, document.createdAt, namingMode)
+                    val detectedLanguage = runCatching { languageDetector.detect(documentText) }
+                        .getOrElse {
+                            privacyLogger.debug(SafeErrorCode.of("language_id_detection_failed"), ocrMetadata(documentId))
+                            null
+                        }
+                    analyzer.analyze(
+                        ocrText = documentText,
+                        createdAtMillis = document.createdAt,
+                        namingMode = namingMode,
+                        detectedLanguage = detectedLanguage
+                    )
                 } catch (e: Exception) {
                     privacyLogger.error(SafeErrorCode.of("document_analysis_failed"), ocrMetadata(documentId))
                     repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)

@@ -15,6 +15,7 @@ coroutines = "1.9.0"
 kotlinxSerializationJson = "1.7.3"
 javaxInject = "1"
 mlkitDocumentScanner = "16.0.0-beta1"
+mlkitLanguageId = "17.0.6"
 coil = "2.7.0"
 timber = "5.0.1"
 datastore = "1.1.1"
@@ -70,6 +71,7 @@ javax-inject = { group = "javax.inject", name = "javax.inject", version.ref = "j
 
 # ML Kit
 mlkit-document-scanner = { group = "com.google.android.gms", name = "play-services-mlkit-document-scanner", version.ref = "mlkitDocumentScanner" }
+mlkit-language-id = { group = "com.google.mlkit", name = "language-id", version.ref = "mlkitLanguageId" }
 mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
 

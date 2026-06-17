@@ -19,4 +19,11 @@ interface DocumentIntelligenceAnalyzer {
         createdAtMillis: Long,
         namingMode: DocumentNamingMode
     ): DocumentAnalysisResult = analyze(ocrText, createdAtMillis)
+
+    fun analyze(
+        ocrText: OcrDocumentText,
+        createdAtMillis: Long,
+        namingMode: DocumentNamingMode,
+        detectedLanguage: DetectedLanguage?
+    ): DocumentAnalysisResult = analyze(ocrText, createdAtMillis, namingMode)
 }

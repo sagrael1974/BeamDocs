@@ -188,6 +188,13 @@ code.
   safe-suggestion coverage and leakage counts, but must not persist or expose
   raw suggested names, OCR text, issuer/title values, entity values, paths or
   URIs. Shadow stats must not call or train Correction Memory.
+- Smart Naming V2 Language ID is an optional local enhancer. Keep ML Kit
+  Language ID in `:data:ocr`; domain code should consume only
+  `DetectedLanguage(code, confidenceBand)` and continue to fall back to the
+  existing keyword heuristic when detection is unavailable, failed or low
+  confidence. Do not persist or log raw OCR text, language samples, suggested
+  names, issuer/title values, paths, URIs or entity values for language
+  detection.
 - Weak classification must not be rescued into confident suggestions by random
   entity evidence.
 - Keep raw OCR/entity values out of diagnostics and logs.

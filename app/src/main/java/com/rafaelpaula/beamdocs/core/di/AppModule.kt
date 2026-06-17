@@ -17,8 +17,10 @@ import com.rafaelpaula.beamdocs.documents.data.export.SafPdfDestinationWriter
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
 import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.core.ocr.AndroidMlKitLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.GlobalOcrTextEntityDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityDetectorRegistry
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.PolishOcrTextEntityDetector
@@ -208,6 +210,12 @@ abstract class RepositoryModule {
     abstract fun bindOcrTextExtractor(
         impl: OcrManager
     ): OcrTextExtractor
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentLanguageDetector(
+        impl: AndroidMlKitLanguageDetector
+    ): DocumentLanguageDetector
 
     @Binds
     @Singleton

@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguageConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
@@ -8,9 +10,14 @@ import javax.inject.Inject
 
 class DocumentEntityExtractor @Inject constructor() {
 
-    fun extract(text: OcrDocumentText, type: DocumentType): DocumentEntities {
+    fun extract(
+        text: OcrDocumentText,
+        type: DocumentType,
+        detectedLanguage: DetectedLanguage? = null
+    ): DocumentEntities {
         val normalizedText = text.matchingReady
         val casedText = text.extractionReady
+        val heuristicLanguage = inferDocumentLanguage(text.matchingReady)
         
         return DocumentEntities(
             issuer = extractIssuer(text),
@@ -18,7 +25,7 @@ class DocumentEntityExtractor @Inject constructor() {
             date = extractDate(text),
             amount = extractAmount(normalizedText),
             documentNumber = extractReference(type, casedText),
-            language = inferDocumentLanguage(text.matchingReady)
+            language = chooseDocumentLanguage(detectedLanguage, heuristicLanguage)
         )
     }
 
@@ -36,6 +43,19 @@ class DocumentEntityExtractor @Inject constructor() {
             }
         )
         return extract(documentText, type)
+    }
+
+    private fun chooseDocumentLanguage(
+        detectedLanguage: DetectedLanguage?,
+        heuristicLanguage: String?
+    ): String? {
+        val detectedCode = detectedLanguage?.code?.substringBefore("-")
+        return when (detectedLanguage?.confidenceBand) {
+            DetectedLanguageConfidenceBand.HIGH -> detectedCode
+            DetectedLanguageConfidenceBand.MEDIUM -> heuristicLanguage ?: detectedCode
+            DetectedLanguageConfidenceBand.LOW,
+            null -> heuristicLanguage
+        }
     }
 
     private fun extractDocumentTitle(type: DocumentType, text: OcrDocumentText): String? {

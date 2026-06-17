@@ -135,7 +135,13 @@ Current product decisions:
   paths, URIs or entity values. These stats are separate from Correction Memory
   and never train learned naming/folder behavior. OCR extraction, ML Kit
   behavior, classification and automatic renaming semantics are otherwise
-  unchanged.
+  unchanged. Smart Naming V2 Slice F is implemented as an on-device language
+  enhancer: bundled ML Kit Language ID runs in `:data:ocr` after local OCR and
+  passes only `DetectedLanguage(code, confidenceBand)` into the domain analyzer.
+  Domain logic remains ML Kit-free and falls back to the existing keyword
+  heuristic when Language ID is unavailable or low confidence. No raw OCR text,
+  suggested names, issuer/title values, paths, URIs or entity values are logged
+  or persisted for language detection.
 - Due-date notifications are local reminders. Notification copy may use
   approved document title metadata, but must never include raw OCR text, entity
   values, local paths, SAF URIs, backup details or technical errors. Re-check
@@ -665,8 +671,11 @@ Naming policy:
   data dates.
 - Document language is independent from app UI locale.
 - Generated type labels follow detected document language when confident
-  enough, with EN fallback for unknown language. This is independent from UI
-  locale strings.
+  enough, with EN fallback for unknown language. ML Kit Language ID is an
+  optional local enhancer after OCR; high-confidence results may guide naming
+  language, medium-confidence results only fill gaps when the keyword heuristic
+  is missing, and low/unavailable results fall back to the heuristic. This is
+  independent from UI locale strings.
 - The generator filters known OCR fragments such as `erred`/`ered` and `seria`
   when they are not meaningful document numbers.
 
@@ -1185,8 +1194,10 @@ P6 required screenshot QA still includes broader matrix coverage:
 Near-term:
 - Continue Smart Naming V2 through the approved slice order. Slice C may wire
   Detailed mode only for a shortened, validated document number; amounts remain
-  excluded from names. Do not add new field extractors, shadow stats or ML Kit
-  language ID before the approved later slices.
+  excluded from names. Slices A-F are now implemented; the remaining approved
+  Smart Naming V2 work is PostScan/Detail UX polish that consumes the
+  `DocumentNameDecision` contract without exposing raw OCR snippets or
+  technical suppression details.
 - Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
 - Re-check Paywall and Signature large-font behavior when those screens are
   touched again, but Slice 06's immediate button/preview regressions are fixed.

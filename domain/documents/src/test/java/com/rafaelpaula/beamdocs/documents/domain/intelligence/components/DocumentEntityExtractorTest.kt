@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguageConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
@@ -30,6 +32,56 @@ class DocumentEntityExtractorTest {
         val entities = extractor.extract(text, DocumentType.INSURANCE)
         
         assertEquals("AOK Nordwest", entities.issuer)
+    }
+
+    @Test
+    fun `high confidence detected language overrides heuristic language`() {
+        val text = cleaner.cleanToDocumentText(
+            "Faktura VAT nr FV/123/2026\n" +
+                "Data wystawienia: 14.05.2026\n" +
+                "Sprzedawca: Apple Inc."
+        )
+
+        val entities = extractor.extract(
+            text = text,
+            type = DocumentType.INVOICE,
+            detectedLanguage = DetectedLanguage("de", DetectedLanguageConfidenceBand.HIGH)
+        )
+
+        assertEquals("de", entities.language)
+    }
+
+    @Test
+    fun `medium confidence detected language fills only when heuristic is missing`() {
+        val heuristicText = cleaner.cleanToDocumentText("Faktura VAT\nData wystawienia: 14.05.2026")
+        val neutralText = cleaner.cleanToDocumentText("Reference document\nCase notes\nApproved")
+
+        val heuristicEntities = extractor.extract(
+            text = heuristicText,
+            type = DocumentType.INVOICE,
+            detectedLanguage = DetectedLanguage("de", DetectedLanguageConfidenceBand.MEDIUM)
+        )
+        val fallbackEntities = extractor.extract(
+            text = neutralText,
+            type = DocumentType.NOTE,
+            detectedLanguage = DetectedLanguage("en", DetectedLanguageConfidenceBand.MEDIUM)
+        )
+
+        assertEquals("pl", heuristicEntities.language)
+        assertEquals("en", fallbackEntities.language)
+    }
+
+    @Test
+    fun `low confidence detected language keeps heuristic fallback`() {
+        val text = cleaner.cleanToDocumentText("Rechnung\nVersicherung\nFinanzamt")
+
+        val entities = extractor.extract(
+            text = text,
+            type = DocumentType.INVOICE,
+            detectedLanguage = DetectedLanguage("pl", DetectedLanguageConfidenceBand.LOW)
+        )
+
+        assertEquals("de", entities.language)
     }
 
     @Test

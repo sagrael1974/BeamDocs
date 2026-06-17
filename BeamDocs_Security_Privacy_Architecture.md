@@ -160,6 +160,13 @@ Out of scope unless explicitly approved:
   `EDITED` / `IGNORED` counters. Shadow stats must not contain raw suggested
   names, OCR text, issuer/title values, paths, URIs or entity values, and must
   stay separate from Correction Memory learning.
+- Smart Naming V2 Slice F adds bundled on-device ML Kit Language ID as a
+  `:data:ocr` enhancer after local OCR. The domain boundary receives only
+  `DetectedLanguage(code, confidenceBand)` and has no ML Kit dependency. The
+  existing keyword heuristic remains the fallback for unavailable, failed or
+  low-confidence language detection. Language ID must not log, persist or export
+  raw OCR text, suggested names, issuer/title values, paths, URIs or entity
+  values.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.

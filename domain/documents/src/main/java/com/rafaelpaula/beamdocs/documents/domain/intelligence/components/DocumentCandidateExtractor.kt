@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentCandidate
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentCandidateSet
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentTypeEvidencePolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceItem
@@ -22,7 +23,8 @@ class DocumentCandidateExtractor @Inject constructor(
 
     fun extract(
         text: OcrDocumentText,
-        detectedEntities: List<OcrTextEntitySpan> = emptyList()
+        detectedEntities: List<OcrTextEntitySpan> = emptyList(),
+        detectedLanguage: DetectedLanguage? = null
     ): DocumentCandidateSet {
         val classification = typeClassifier.classify(text)
         val positiveEvidenceByType = classification.evidence
@@ -52,7 +54,7 @@ class DocumentCandidateExtractor @Inject constructor(
                 entities = if (type == DocumentType.OTHER && evidence.isEmpty()) {
                     DocumentEntities()
                 } else {
-                    entityExtractor.extract(text, type)
+                    entityExtractor.extract(text, type, detectedLanguage)
                 },
                 evidence = evidence,
                 penalties = detectPenalties(type, text, evidence),

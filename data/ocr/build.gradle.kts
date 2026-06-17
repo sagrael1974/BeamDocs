@@ -21,6 +21,7 @@ dependencies {
     ksp(libs.hilt.compiler.androidx)
     implementation(libs.coroutines.android)
     implementation(libs.coroutines.play.services)
+    implementation(libs.mlkit.language.id)
     implementation(libs.mlkit.text.recognition)
 
     testImplementation(libs.junit)

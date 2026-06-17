@@ -45,9 +45,22 @@ class DocumentAnalyzer @Inject constructor(
         createdAtMillis: Long,
         namingMode: DocumentNamingMode
     ): DocumentAnalysisResult {
+        return analyze(ocrText, createdAtMillis, namingMode, detectedLanguage = null)
+    }
+
+    override fun analyze(
+        ocrText: OcrDocumentText,
+        createdAtMillis: Long,
+        namingMode: DocumentNamingMode,
+        detectedLanguage: DetectedLanguage?
+    ): DocumentAnalysisResult {
         val text = ocrText
         val detectedEntities = entityReader.read(text).entities
-        val candidateSet = candidateExtractor.extract(text, detectedEntities)
+        val candidateSet = candidateExtractor.extract(
+            text = text,
+            detectedEntities = detectedEntities,
+            detectedLanguage = detectedLanguage
+        )
         val modelSignal = modelClassifier.classify(text, candidateSet)
         val understanding = understandingEngine.understand(
             candidateSet = candidateSet,

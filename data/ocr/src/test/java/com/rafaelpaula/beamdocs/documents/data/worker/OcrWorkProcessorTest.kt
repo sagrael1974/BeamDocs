@@ -19,9 +19,12 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguageConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
@@ -418,6 +421,60 @@ class OcrWorkProcessorTest {
     }
 
     @Test
+    fun `process passes detected language to analyzer without persisting it as smart metadata`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Rechnung\nVersicherung\nFinanzamt",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            )
+        )
+        val analyzer = FakeAnalyzer()
+        val language = DetectedLanguage("de", DetectedLanguageConfidenceBand.HIGH)
+        val languageDetector = FakeLanguageDetector(result = language)
+
+        processor(
+            repository = repository,
+            extractor = extractor,
+            analyzer = analyzer,
+            languageDetector = languageDetector
+        ).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(language, analyzer.receivedDetectedLanguage)
+        assertEquals("Rechnung\nVersicherung\nFinanzamt", languageDetector.receivedText?.rawText)
+        assertNull(repository.successUpdate?.analysisType)
+        assertNull(repository.successUpdate?.analysisIssuer)
+        assertNull(repository.successUpdate?.analysisDate)
+    }
+
+    @Test
+    fun `process falls back when language detector fails`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Readable text",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            )
+        )
+        val analyzer = FakeAnalyzer()
+
+        val outcome = processor(
+            repository = repository,
+            extractor = extractor,
+            analyzer = analyzer,
+            languageDetector = FakeLanguageDetector(error = IllegalStateException("unavailable"))
+        ).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertNull(analyzer.receivedDetectedLanguage)
+        assertEquals(OcrFlowEvent.SUCCESS_WRITTEN, repository.flowObserver.events.last().event)
+    }
+
+    @Test
     fun `process preserves native PDF text source for analyzer`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(
@@ -442,7 +499,8 @@ class OcrWorkProcessorTest {
         repository: FakeDocumentsRepository,
         extractor: FakeOcrTextExtractor,
         analyzer: FakeAnalyzer = FakeAnalyzer(),
-        settingsRepository: SettingsRepository = FakeSettingsRepository()
+        settingsRepository: SettingsRepository = FakeSettingsRepository(),
+        languageDetector: DocumentLanguageDetector = FakeLanguageDetector()
     ) = OcrWorkProcessor(
         repository,
         extractor,
@@ -451,7 +509,8 @@ class OcrWorkProcessorTest {
         settingsRepository,
         TextCleaner(),
         repository.flowObserver,
-        PrivacyLogger()
+        PrivacyLogger(),
+        languageDetector = languageDetector
     )
 
     private fun analysisResult(
@@ -558,6 +617,8 @@ class OcrWorkProcessorTest {
             private set
         var receivedNamingMode: DocumentNamingMode? = null
             private set
+        var receivedDetectedLanguage: DetectedLanguage? = null
+            private set
 
         override fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult {
             error?.let { throw it }
@@ -592,6 +653,34 @@ class OcrWorkProcessorTest {
             receivedText = ocrText.rawText
             receivedDocumentText = ocrText
             receivedNamingMode = namingMode
+            return result
+        }
+
+        override fun analyze(
+            ocrText: OcrDocumentText,
+            createdAtMillis: Long,
+            namingMode: DocumentNamingMode,
+            detectedLanguage: DetectedLanguage?
+        ): DocumentAnalysisResult {
+            error?.let { throw it }
+            receivedText = ocrText.rawText
+            receivedDocumentText = ocrText
+            receivedNamingMode = namingMode
+            receivedDetectedLanguage = detectedLanguage
+            return result
+        }
+    }
+
+    private class FakeLanguageDetector(
+        private val result: DetectedLanguage? = null,
+        private val error: Exception? = null
+    ) : DocumentLanguageDetector {
+        var receivedText: OcrDocumentText? = null
+            private set
+
+        override suspend fun detect(text: OcrDocumentText): DetectedLanguage? {
+            receivedText = text
+            error?.let { throw it }
             return result
         }
     }
