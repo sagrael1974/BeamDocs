@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.intelligence
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -176,5 +177,47 @@ class AnalysisSummaryUiTest {
         assertFalse(gate.showSmartSuggestion)
         assertFalse(gate.canAutoPrefill)
         assertFalse(gate.showFreeHint)
+    }
+
+    @Test
+    fun `name privacy state shows kept private for suppressed safe decision`() {
+        val state = AnalysisSummaryUi.buildNamePrivacyState(
+            ocrStatus = OcrStatus.DONE,
+            finalPrivacyBand = PrivacySafetyBand.HIGH,
+            suppressedFieldCount = 2,
+            hasAnalysisSummary = true,
+            hasVisibleSmartSuggestion = false,
+            hasLearnedTitleProposal = false
+        )
+
+        assertEquals(SmartNamePrivacyUiState.KeptPrivate, state)
+    }
+
+    @Test
+    fun `name privacy state stays hidden when actionable suggestion exists`() {
+        val state = AnalysisSummaryUi.buildNamePrivacyState(
+            ocrStatus = OcrStatus.DONE,
+            finalPrivacyBand = PrivacySafetyBand.HIGH,
+            suppressedFieldCount = 1,
+            hasAnalysisSummary = true,
+            hasVisibleSmartSuggestion = true,
+            hasLearnedTitleProposal = false
+        )
+
+        assertNull(state)
+    }
+
+    @Test
+    fun `name privacy state does not expose low privacy decision`() {
+        val state = AnalysisSummaryUi.buildNamePrivacyState(
+            ocrStatus = OcrStatus.DONE,
+            finalPrivacyBand = PrivacySafetyBand.LOW,
+            suppressedFieldCount = 1,
+            hasAnalysisSummary = true,
+            hasVisibleSmartSuggestion = false,
+            hasLearnedTitleProposal = false
+        )
+
+        assertNull(state)
     }
 }

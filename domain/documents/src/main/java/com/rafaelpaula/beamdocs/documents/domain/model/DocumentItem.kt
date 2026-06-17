@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.model
 
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+
 /**
  * Domain model for a scanned document.
  * Decoupled from the Room entity.
@@ -23,6 +25,8 @@ data class DocumentItem(
     val analysisIssuer: String? = null,
     val analysisDate: String? = null,
     val analysisConfidence: Float? = null,
+    val namingFinalPrivacyBand: PrivacySafetyBand? = null,
+    val namingSuppressedFieldCount: Int = 0,
     val isPending: Boolean = false
 )
 

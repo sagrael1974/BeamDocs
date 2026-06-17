@@ -85,7 +85,9 @@ interface DocumentsDao {
             analysisType = :analysisType,
             analysisIssuer = :analysisIssuer,
             analysisDate = :analysisDate,
-            analysisConfidence = :analysisConfidence
+            analysisConfidence = :analysisConfidence,
+            namingFinalPrivacyBand = :namingFinalPrivacyBand,
+            namingSuppressedFieldCount = :namingSuppressedFieldCount
         WHERE id = :id
     """)
     suspend fun updateOcrSuccessWithAnalysis(
@@ -96,7 +98,9 @@ interface DocumentsDao {
         analysisType: String?,
         analysisIssuer: String?,
         analysisDate: String?,
-        analysisConfidence: Float?
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: String?,
+        namingSuppressedFieldCount: Int
     )
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -118,6 +122,8 @@ interface DocumentsDao {
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        namingFinalPrivacyBand: String?,
+        namingSuppressedFieldCount: Int,
         artifact: DocumentOcrArtifactEntity,
         derivedCache: DocumentOcrDerivedCacheEntity?
     ) {
@@ -129,7 +135,9 @@ interface DocumentsDao {
             analysisType = analysisType,
             analysisIssuer = analysisIssuer,
             analysisDate = analysisDate,
-            analysisConfidence = analysisConfidence
+            analysisConfidence = analysisConfidence,
+            namingFinalPrivacyBand = namingFinalPrivacyBand,
+            namingSuppressedFieldCount = namingSuppressedFieldCount
         )
         upsertOcrArtifact(artifact)
         if (derivedCache != null) {
@@ -144,7 +152,9 @@ interface DocumentsDao {
             analysisType = :analysisType,
             analysisIssuer = :analysisIssuer,
             analysisDate = :analysisDate,
-            analysisConfidence = :analysisConfidence
+            analysisConfidence = :analysisConfidence,
+            namingFinalPrivacyBand = :namingFinalPrivacyBand,
+            namingSuppressedFieldCount = :namingSuppressedFieldCount
         WHERE id = :id
     """)
     suspend fun updateDocumentAnalysis(
@@ -154,6 +164,8 @@ interface DocumentsDao {
         analysisType: String?,
         analysisIssuer: String?,
         analysisDate: String?,
-        analysisConfidence: Float?
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: String?,
+        namingSuppressedFieldCount: Int
     )
 }

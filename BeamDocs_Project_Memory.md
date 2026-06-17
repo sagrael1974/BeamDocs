@@ -1192,12 +1192,16 @@ P6 required screenshot QA still includes broader matrix coverage:
 ## Open Follow-Ups
 
 Near-term:
-- Continue Smart Naming V2 through the approved slice order. Slice C may wire
-  Detailed mode only for a shortened, validated document number; amounts remain
-  excluded from names. Slices A-F are now implemented; the remaining approved
-  Smart Naming V2 work is PostScan/Detail UX polish that consumes the
-  `DocumentNameDecision` contract without exposing raw OCR snippets or
-  technical suppression details.
+- Smart Naming V2 approved slices A-G are now implemented. Detailed mode may
+  use only a shortened, validated document number; amounts remain excluded from
+  names. Smart Naming V2 Slice G:
+  OCR now carries the `DocumentNameDecision` through the local analysis result
+  and persists only safe UI aggregates (`namingFinalPrivacyBand` and
+  `namingSuppressedFieldCount`) on the document row. PostScanReview and Detail
+  use those aggregates to show a calm `Kept private` / localized privacy hint
+  when sensitive naming fields were suppressed. The UI still does not expose raw
+  OCR snippets, issuer/title/entity values, paths, URIs or technical
+  suppression reason codes.
 - Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
 - Re-check Paywall and Signature large-font behavior when those screens are
   touched again, but Slice 06's immediate button/preview regressions are fixed.

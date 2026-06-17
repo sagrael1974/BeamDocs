@@ -411,6 +411,8 @@
     <string name="smart_suggestion_title">BeamDocs przygotowa&#322; porz&#261;dek</string>
     <string name="smart_recognized">Rozpoznano</string>
     <string name="smart_suggested_name">Sugerowana nazwa</string>
+    <string name="smart_name_kept_private">Zachowano prywatność</string>
+    <string name="smart_name_privacy_note">BeamDocs pominął w sugerowanej nazwie wrażliwe szczegóły.</string>
     <string name="learned_title_title">Nazwa nauczona z poprawek</string>
     <string name="learned_title_body">BeamDocs rozpoznał wzorzec nazwy, który wcześniej zaakceptowałeś. Użyj go tylko, jeśli pasuje do tego dokumentu.</string>
     <string name="learned_title_use_name">Użyj nazwy</string>

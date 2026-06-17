@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 
 data class AnalysisSummaryUiModel(
@@ -32,6 +33,10 @@ data class SmartSuggestionGate(
     val canAutoPrefill: Boolean,
     val showFreeHint: Boolean
 )
+
+sealed interface SmartNamePrivacyUiState {
+    data object KeptPrivate : SmartNamePrivacyUiState
+}
 
 object AnalysisSummaryUi {
 
@@ -133,6 +138,41 @@ object AnalysisSummaryUi {
                 hasActionableName,
             showFreeHint = visibleAnalysis && hasCategoryLabel
         )
+    }
+
+    fun buildNamePrivacyState(
+        document: DocumentDetailUiModel,
+        suggestionGate: SmartSuggestionGate,
+        learnedTitleProposal: String?
+    ): SmartNamePrivacyUiState? =
+        buildNamePrivacyState(
+            ocrStatus = document.ocrStatus,
+            finalPrivacyBand = document.namingFinalPrivacyBand,
+            suppressedFieldCount = document.namingSuppressedFieldCount,
+            hasAnalysisSummary = buildSummary(
+                confidence = document.analysisConfidence,
+                issuer = document.analysisIssuer,
+                typeLabel = document.analysisType,
+                date = document.analysisDate
+            ) != null,
+            hasVisibleSmartSuggestion = suggestionGate.showSmartSuggestion,
+            hasLearnedTitleProposal = !learnedTitleProposal.isNullOrBlank()
+        )
+
+    fun buildNamePrivacyState(
+        ocrStatus: OcrStatus,
+        finalPrivacyBand: PrivacySafetyBand?,
+        suppressedFieldCount: Int,
+        hasAnalysisSummary: Boolean,
+        hasVisibleSmartSuggestion: Boolean,
+        hasLearnedTitleProposal: Boolean
+    ): SmartNamePrivacyUiState? {
+        if (ocrStatus != OcrStatus.DONE) return null
+        if (!hasAnalysisSummary) return null
+        if (hasVisibleSmartSuggestion || hasLearnedTitleProposal) return null
+        if (finalPrivacyBand != PrivacySafetyBand.HIGH) return null
+        if (suppressedFieldCount <= 0) return null
+        return SmartNamePrivacyUiState.KeptPrivate
     }
 
     private fun getTypeLabelRes(type: DocumentType): Int {

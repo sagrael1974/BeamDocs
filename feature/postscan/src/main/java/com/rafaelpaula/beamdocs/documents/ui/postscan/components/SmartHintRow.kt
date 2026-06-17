@@ -29,6 +29,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUiModel
+import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartRecognitionUiState
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartRecognitionUiStrength
 
@@ -42,6 +43,7 @@ internal fun SmartHintRow(
     categoryLabelRes: Int?,
     analysisSummary: AnalysisSummaryUiModel?,
     recognitionState: SmartRecognitionUiState?,
+    namePrivacyState: SmartNamePrivacyUiState?,
     canUndoAutoPrefill: Boolean,
     autoPrefilledFolder: Boolean,
     canCreateSuggestedFolder: Boolean,
@@ -56,6 +58,10 @@ internal fun SmartHintRow(
         summary.parts.joinToString(" · ")
     } ?: categoryLabelRes?.let { stringResource(it) }
     val recognitionSuggestion = recognitionState as? SmartRecognitionUiState.Suggestion
+    val keptPrivateText = when (namePrivacyState) {
+        SmartNamePrivacyUiState.KeptPrivate -> stringResource(R.string.smart_name_kept_private)
+        null -> null
+    }
     val recognitionText = when (recognitionState) {
         is SmartRecognitionUiState.Suggestion -> stringResource(
             R.string.smart_recognition_proposal,
@@ -75,6 +81,7 @@ internal fun SmartHintRow(
     val folderText = proposedFolderName
         ?: categoryLabelRes?.takeIf { isPro && ocrReady }?.let { stringResource(it) }
     val shouldShowCard = ocrInProgress ||
+        keptPrivateText != null ||
         recognitionText != null ||
         recognizedText != null ||
         suggestedName != null ||
@@ -108,11 +115,15 @@ internal fun SmartHintRow(
     }
     val titleValue = when {
         ocrInProgress -> stringResource(R.string.smart_analyzing_body)
+        keptPrivateText != null -> keptPrivateText
         recognitionText != null -> recognitionText
         else -> learnedTitleProposal ?: suggestedName ?: recognizedText ?: folderText ?: return
     }
     val suggestionDetailText = listOfNotNull(
         confidenceText,
+        keptPrivateText
+            ?.takeIf { it != titleValue }
+            ?.let { stringResource(R.string.smart_name_privacy_note) },
         recognizedText
             ?.takeIf { it != titleValue }
             ?.let { stringResource(R.string.smart_recognized) + ": " + it },
@@ -130,6 +141,7 @@ internal fun SmartHintRow(
         ocrInProgress -> stringResource(R.string.ocr_status_running)
         canUndoAutoPrefill -> stringResource(R.string.smart_prefill_applied)
         learnedTitleProposal != null -> stringResource(R.string.learned_title_body)
+        keptPrivateText != null -> stringResource(R.string.smart_name_privacy_note)
         else -> suggestionDetailText
     }
 

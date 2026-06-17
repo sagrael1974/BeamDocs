@@ -481,6 +481,11 @@ private fun PostScanReviewContent(
         document = document,
         hasUserFacingSmartSuggestion = suggestionGate.showSmartSuggestion
     )
+    val namePrivacyState = AnalysisSummaryUi.buildNamePrivacyState(
+        document = document,
+        suggestionGate = suggestionGate,
+        learnedTitleProposal = learnedTitleProposal.takeIf { isPro }
+    )
 
     BeamAdaptiveContent { metrics ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -573,6 +578,7 @@ private fun PostScanReviewContent(
                 suggestionGate.showSmartSuggestion || (!isPro && suggestionGate.showFreeHint)
             },
             recognitionState = smartRecognitionState,
+            namePrivacyState = namePrivacyState,
             canUndoAutoPrefill = canUndoAutoPrefill,
             autoPrefilledFolder = autoPrefilledFolder,
             canCreateSuggestedFolder = canCreateSuggestedFolder,

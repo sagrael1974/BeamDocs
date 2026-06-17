@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.domain.repository
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -50,7 +51,9 @@ interface DocumentsRepository {
         analysisType: String?,
         analysisIssuer: String?,
         analysisDate: String?,
-        analysisConfidence: Float?
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand? = null,
+        namingSuppressedFieldCount: Int = 0
     )
     suspend fun updateOcrSuccessWithArtifact(
         id: Long,
@@ -61,6 +64,8 @@ interface DocumentsRepository {
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand? = null,
+        namingSuppressedFieldCount: Int = 0,
         artifact: OcrArtifactWrite,
         derivedCache: OcrDerivedCacheWrite? = null
     )
@@ -71,7 +76,9 @@ interface DocumentsRepository {
         analysisType: String?,
         analysisIssuer: String?,
         analysisDate: String?,
-        analysisConfidence: Float?
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand? = null,
+        namingSuppressedFieldCount: Int = 0
     )
 }
 

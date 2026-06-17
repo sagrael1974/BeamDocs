@@ -32,6 +32,12 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCle
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNameDecision
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.SemanticConfidenceScore
+import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
@@ -79,6 +85,8 @@ class OcrWorkProcessorTest {
                 analysisIssuer = "Acme",
                 analysisDate = "2026-05-26",
                 analysisConfidence = 0.82f,
+                namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
+                namingSuppressedFieldCount = 0,
                 artifact = repository.successUpdate?.artifact,
                 derivedCache = repository.successUpdate?.derivedCache
             ),
@@ -518,6 +526,7 @@ class OcrWorkProcessorTest {
         suggestedName: String = "Suggested name"
     ) = DocumentAnalysisResult(
         suggestedName = suggestedName,
+        nameDecision = nameDecision(suggestedName),
         documentType = type,
         entities = DocumentEntities(
             issuer = "Acme",
@@ -531,6 +540,17 @@ class OcrWorkProcessorTest {
             number = 0.0f,
             amount = 0.0f
         )
+    )
+
+    private fun nameDecision(
+        suggestedName: String,
+        finalPrivacyBand: PrivacySafetyBand = PrivacySafetyBand.HIGH
+    ) = DocumentNameDecision(
+        mode = DocumentNamingMode.PRIVATE,
+        suggestedName = suggestedName,
+        privacySafety = PrivacySafetyScore(1f, finalPrivacyBand),
+        semanticConfidence = SemanticConfidenceScore(0.82f, SemanticConfidenceBand.HIGH),
+        suppression = SuppressionPolicyResult(finalPrivacyBand = finalPrivacyBand)
     )
 
     private class FakeOcrTextExtractor(
@@ -753,7 +773,9 @@ class OcrWorkProcessorTest {
             analysisType: String?,
             analysisIssuer: String?,
             analysisDate: String?,
-            analysisConfidence: Float?
+            analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
         ) {
             successUpdate = SuccessUpdate(
                 id = id,
@@ -776,6 +798,8 @@ class OcrWorkProcessorTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int,
             artifact: OcrArtifactWrite,
             derivedCache: OcrDerivedCacheWrite?
         ) {
@@ -788,6 +812,8 @@ class OcrWorkProcessorTest {
                 analysisIssuer = analysisIssuer,
                 analysisDate = analysisDate,
                 analysisConfidence = analysisConfidence,
+                namingFinalPrivacyBand = namingFinalPrivacyBand,
+                namingSuppressedFieldCount = namingSuppressedFieldCount,
                 artifact = artifact,
                 derivedCache = derivedCache
             )
@@ -834,7 +860,9 @@ class OcrWorkProcessorTest {
             analysisType: String?,
             analysisIssuer: String?,
             analysisDate: String?,
-            analysisConfidence: Float?
+            analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
         ): Unit = unsupported()
 
         private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
@@ -855,6 +883,8 @@ class OcrWorkProcessorTest {
         val analysisIssuer: String?,
         val analysisDate: String?,
         val analysisConfidence: Float?,
+        val namingFinalPrivacyBand: PrivacySafetyBand? = null,
+        val namingSuppressedFieldCount: Int = 0,
         val artifact: OcrArtifactWrite? = null,
         val derivedCache: OcrDerivedCacheWrite? = null
     )

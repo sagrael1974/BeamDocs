@@ -109,6 +109,11 @@ internal fun DetailContent(
     )
     val learnedTitleProposal = document.learnedTitleProposal
     val categoryLabel = document.categoryLabel
+    val namePrivacyState = AnalysisSummaryUi.buildNamePrivacyState(
+        document = document,
+        suggestionGate = suggestionGate,
+        learnedTitleProposal = learnedTitleProposal.takeIf { isPro }
+    )
 
     Box(
         modifier = Modifier
@@ -179,6 +184,8 @@ internal fun DetailContent(
                         categoryLabel = stringResource(categoryLabel),
                         palette = palette
                     )
+                } else if (namePrivacyState != null) {
+                    DetailInlinePrivacyHint(palette = palette)
                 }
 
                 Spacer(Modifier.weight(1f, fill = false))
@@ -216,6 +223,51 @@ internal fun DetailContent(
                 Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
             }
         )
+    }
+}
+
+@Composable
+private fun DetailInlinePrivacyHint(
+    palette: PostScanPalette
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = palette.primaryCont,
+        shape = RoundedCornerShape(BeamRadius.lg),
+        border = BorderStroke(BeamUi.borderThin, palette.smartSuggestionBorder)
+    ) {
+        Row(
+            modifier = Modifier.padding(BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Icon(
+                imageVector = Icons.Default.AutoAwesome,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                Text(
+                    text = stringResource(R.string.smart_name_kept_private),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.primary,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.smart_name_privacy_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSub,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }
 

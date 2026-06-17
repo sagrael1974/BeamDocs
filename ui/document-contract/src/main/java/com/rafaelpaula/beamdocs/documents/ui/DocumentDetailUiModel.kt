@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import java.text.SimpleDateFormat
 import java.util.*
@@ -39,6 +40,8 @@ data class DocumentDetailUiModel(
     val analysisIssuer: String? = null,
     val analysisDate: String? = null,
     val analysisConfidence: Float? = null,
+    val namingFinalPrivacyBand: PrivacySafetyBand? = null,
+    val namingSuppressedFieldCount: Int = 0,
     val dueDateCandidate: DocumentDueDateCandidate? = null,
     val isPending: Boolean = false
 )
@@ -88,6 +91,8 @@ fun DocumentItem.toDetailUiModel(
         analysisIssuer = analysisIssuer.takeIf { smartReady },
         analysisDate = analysisDate.takeIf { smartReady },
         analysisConfidence = analysisConfidence.takeIf { smartReady },
+        namingFinalPrivacyBand = namingFinalPrivacyBand.takeIf { smartReady },
+        namingSuppressedFieldCount = namingSuppressedFieldCount.takeIf { smartReady } ?: 0,
         dueDateCandidate = dueDateCandidate.takeIf { smartReady },
         isPending = isPending
     )

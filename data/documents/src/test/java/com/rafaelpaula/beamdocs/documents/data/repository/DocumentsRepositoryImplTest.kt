@@ -411,7 +411,9 @@ class DocumentsRepositoryImplTest {
                 analysisType == null &&
                 analysisIssuer == null &&
                 analysisDate == null &&
-                analysisConfidence == null
+                analysisConfidence == null &&
+                namingFinalPrivacyBand == null &&
+                namingSuppressedFieldCount == 0
         })
     }
 
@@ -436,7 +438,9 @@ class DocumentsRepositoryImplTest {
             analysisType = "BANK",
             analysisIssuer = "BNP PARIBAS",
             analysisDate = "2026-05-10",
-            analysisConfidence = 0.91f
+            analysisConfidence = 0.91f,
+            namingFinalPrivacyBand = null,
+            namingSuppressedFieldCount = 0
         )
     }
 
@@ -482,6 +486,8 @@ class DocumentsRepositoryImplTest {
             analysisIssuer = eq("BNP PARIBAS"),
             analysisDate = eq("2026-05-10"),
             analysisConfidence = eq(0.91f),
+            namingFinalPrivacyBand = isNull(),
+            namingSuppressedFieldCount = eq(0),
             artifact = argThat {
                 documentId == 7L &&
                     status == DocumentOcrArtifactStatus.READY &&
@@ -547,6 +553,8 @@ class DocumentsRepositoryImplTest {
             analysisIssuer = isNull(),
             analysisDate = isNull(),
             analysisConfidence = eq(0.7f),
+            namingFinalPrivacyBand = isNull(),
+            namingSuppressedFieldCount = eq(0),
             artifact = any(),
             derivedCache = argThat {
                 documentId == 7L &&

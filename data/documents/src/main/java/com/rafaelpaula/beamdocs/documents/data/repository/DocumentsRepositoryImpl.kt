@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
@@ -176,7 +177,9 @@ class DocumentsRepositoryImpl @Inject constructor(
                 analysisType = if (shouldClearAnalysis) null else entity.analysisType,
                 analysisIssuer = if (shouldClearAnalysis) null else entity.analysisIssuer,
                 analysisDate = if (shouldClearAnalysis) null else entity.analysisDate,
-                analysisConfidence = if (shouldClearAnalysis) null else entity.analysisConfidence
+                analysisConfidence = if (shouldClearAnalysis) null else entity.analysisConfidence,
+                namingFinalPrivacyBand = if (shouldClearAnalysis) null else entity.namingFinalPrivacyBand,
+                namingSuppressedFieldCount = if (shouldClearAnalysis) 0 else entity.namingSuppressedFieldCount
             )
         )
     }
@@ -233,7 +236,9 @@ class DocumentsRepositoryImpl @Inject constructor(
         analysisType: String?,
         analysisIssuer: String?,
         analysisDate: String?,
-        analysisConfidence: Float?
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand?,
+        namingSuppressedFieldCount: Int
     ) {
         dao.updateOcrSuccessWithAnalysis(
             id = id,
@@ -243,7 +248,9 @@ class DocumentsRepositoryImpl @Inject constructor(
             analysisType = analysisType,
             analysisIssuer = analysisIssuer,
             analysisDate = analysisDate,
-            analysisConfidence = analysisConfidence
+            analysisConfidence = analysisConfidence,
+            namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
+            namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0)
         )
     }
 
@@ -256,6 +263,8 @@ class DocumentsRepositoryImpl @Inject constructor(
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand?,
+        namingSuppressedFieldCount: Int,
         artifact: OcrArtifactWrite,
         derivedCache: OcrDerivedCacheWrite?
     ) {
@@ -281,6 +290,8 @@ class DocumentsRepositoryImpl @Inject constructor(
                 analysisIssuer = analysisIssuer,
                 analysisDate = analysisDate,
                 analysisConfidence = analysisConfidence,
+                namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
+                namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
                 artifact = requireNotNull(artifactEntity),
                 derivedCache = derivedCacheEntity
             )
@@ -302,7 +313,9 @@ class DocumentsRepositoryImpl @Inject constructor(
         analysisType: String?,
         analysisIssuer: String?,
         analysisDate: String?,
-        analysisConfidence: Float?
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand?,
+        namingSuppressedFieldCount: Int
     ) {
         dao.updateDocumentAnalysis(
             id = id,
@@ -311,7 +324,9 @@ class DocumentsRepositoryImpl @Inject constructor(
             analysisType = analysisType,
             analysisIssuer = analysisIssuer,
             analysisDate = analysisDate,
-            analysisConfidence = analysisConfidence
+            analysisConfidence = analysisConfidence,
+            namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
+            namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0)
         )
     }
 

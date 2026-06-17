@@ -375,6 +375,8 @@
     <string name="smart_suggestion_title">BeamDocs preparou este documento</string>
     <string name="smart_recognized">Reconhecido</string>
     <string name="smart_suggested_name">Nome sugerido</string>
+    <string name="smart_name_kept_private">Mantido privado</string>
+    <string name="smart_name_privacy_note">O BeamDocs deixou detalhes sensíveis fora do nome sugerido.</string>
     <string name="learned_title_title">Nome aprendido com suas correções</string>
     <string name="learned_title_body">O BeamDocs reconheceu um padrão de nome que você já aceitou. Use-o apenas se combinar com este documento.</string>
     <string name="learned_title_use_name">Usar nome</string>

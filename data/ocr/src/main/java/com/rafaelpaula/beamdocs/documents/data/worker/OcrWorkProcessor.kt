@@ -178,6 +178,8 @@ class OcrWorkProcessor @Inject constructor(
                     analysisIssuer = analysis.entities.issuer.takeIf { hasUserFacingSuggestion },
                     analysisDate = analysis.entities.date.takeIf { hasUserFacingSuggestion },
                     analysisConfidence = analysis.confidence.overall.takeIf { hasUserFacingSuggestion },
+                    namingFinalPrivacyBand = analysis.nameDecision.suppression.finalPrivacyBand,
+                    namingSuppressedFieldCount = analysis.nameDecision.suppression.suppressedFieldCount(),
                     artifact = artifactWrite,
                     derivedCache = derivedCache
                 )
@@ -223,6 +225,9 @@ class OcrWorkProcessor @Inject constructor(
         confidence >= 0.4f -> "MEDIUM"
         else -> "LOW"
     }
+
+    private fun com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult.suppressedFieldCount(): Int =
+        suppressedForPrivacy.size + suppressedForLowValidity.size + suppressedForPolicy.size
 
     private fun ocrMetadata(
         documentId: Long,

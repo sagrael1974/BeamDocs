@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.data.local
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 
 fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     id = id,
@@ -22,6 +23,8 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     analysisIssuer = analysisIssuer,
     analysisDate = analysisDate,
     analysisConfidence = analysisConfidence,
+    namingFinalPrivacyBand = namingFinalPrivacyBand.toPrivacySafetyBandOrNull(),
+    namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
     isPending = isPending
 )
 
@@ -44,8 +47,13 @@ fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     analysisIssuer = analysisIssuer,
     analysisDate = analysisDate,
     analysisConfidence = analysisConfidence,
+    namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
+    namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
     isPending = isPending
 )
+
+private fun String?.toPrivacySafetyBandOrNull(): PrivacySafetyBand? =
+    this?.let { value -> PrivacySafetyBand.entries.find { it.name == value } }
 
 fun FolderEntity.toDomain(): com.rafaelpaula.beamdocs.documents.domain.model.FolderItem =
     com.rafaelpaula.beamdocs.documents.domain.model.FolderItem(

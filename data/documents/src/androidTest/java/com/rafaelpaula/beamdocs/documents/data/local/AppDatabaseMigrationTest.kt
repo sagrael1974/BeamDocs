@@ -50,6 +50,65 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate16To17AddsSafeNamingDecisionAggregates() {
+        helper.createDatabase(TEST_DB, 16).apply {
+            createVersion15Schema()
+            execSQL("ALTER TABLE folders ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0")
+            execSQL("""
+                INSERT INTO documents (
+                    id,
+                    fileName,
+                    fileUri,
+                    createdAt,
+                    pageCount,
+                    ocrStatus,
+                    requiresSignature,
+                    sourceType,
+                    isPending
+                ) VALUES (
+                    1,
+                    'scan.pdf',
+                    'secure-ref',
+                    100,
+                    1,
+                    'DONE',
+                    0,
+                    'scan',
+                    0
+                )
+            """.trimIndent())
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            17,
+            true,
+            AppDatabase.MIGRATION_16_17
+        )
+
+        db.query("PRAGMA table_info(`documents`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            val columns = mutableSetOf<String>()
+            while (cursor.moveToNext()) {
+                columns += cursor.getString(nameIndex)
+            }
+            assertTrue(columns.contains("namingFinalPrivacyBand"))
+            assertTrue(columns.contains("namingSuppressedFieldCount"))
+        }
+
+        db.query("""
+            SELECT namingFinalPrivacyBand, namingSuppressedFieldCount
+            FROM documents
+            WHERE id = 1
+        """.trimIndent()).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertTrue(cursor.isNull(0))
+            assertEquals(0, cursor.getInt(1))
+        }
+    }
+
     private fun SupportSQLiteDatabase.createVersion15Schema() {
         execSQL("""
             CREATE TABLE IF NOT EXISTS `documents` (

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -35,6 +36,8 @@ class DocumentDetailUiModelTest {
             assertNull(uiModel.analysisIssuer)
             assertNull(uiModel.analysisDate)
             assertNull(uiModel.analysisConfidence)
+            assertNull(uiModel.namingFinalPrivacyBand)
+            assertEquals(0, uiModel.namingSuppressedFieldCount)
         }
     }
 
@@ -56,6 +59,8 @@ class DocumentDetailUiModelTest {
         assertEquals("BNP PARIBAS", uiModel.analysisIssuer)
         assertEquals("2026-05-10", uiModel.analysisDate)
         assertEquals(0.91f, uiModel.analysisConfidence)
+        assertEquals(PrivacySafetyBand.HIGH, uiModel.namingFinalPrivacyBand)
+        assertEquals(2, uiModel.namingSuppressedFieldCount)
     }
 
     private fun recognizedDocument(status: OcrStatus) = DocumentItem(
@@ -73,6 +78,8 @@ class DocumentDetailUiModelTest {
         analysisType = "BANK",
         analysisIssuer = "BNP PARIBAS",
         analysisDate = "2026-05-10",
-        analysisConfidence = 0.91f
+        analysisConfidence = 0.91f,
+        namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
+        namingSuppressedFieldCount = 2
     )
 }

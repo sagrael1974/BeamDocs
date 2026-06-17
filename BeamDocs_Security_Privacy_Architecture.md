@@ -167,6 +167,12 @@ Out of scope unless explicitly approved:
   low-confidence language detection. Language ID must not log, persist or export
   raw OCR text, suggested names, issuer/title values, paths, URIs or entity
   values.
+- Smart Naming V2 Slice G exposes naming privacy to PostScanReview and Detail
+  through safe aggregates only. The OCR pipeline may persist
+  `namingFinalPrivacyBand` and `namingSuppressedFieldCount` so UI can say that
+  sensitive details were kept out of a suggested name. It must not persist or
+  display raw suppressed candidates, OCR snippets, issuer/title/entity values,
+  paths, URIs or technical suppression reason codes.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.

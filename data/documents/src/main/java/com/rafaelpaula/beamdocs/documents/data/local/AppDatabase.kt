@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DocumentCorrectionPreferenceEntity::class,
         DocumentCorrectionMemoryRuleEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -300,6 +300,13 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_15_16 = object : Migration(15, 16) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE folders ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE documents ADD COLUMN namingFinalPrivacyBand TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE documents ADD COLUMN namingSuppressedFieldCount INTEGER NOT NULL DEFAULT 0")
             }
         }
 
