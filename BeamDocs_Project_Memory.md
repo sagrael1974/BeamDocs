@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-15
+Last updated: 2026-06-17
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -1065,6 +1065,15 @@ Smart Recognition V1 Shadow Slice C closure from 2026-06-01:
   evidence pack, beat a strong conflict, create a suggestion from `LOW`, or
   change the selected document type. Existing folder/title correction memory is
   unchanged.
+- Local Smart Recognition v1 Slice 6 is implemented as a domain-local corpus
+  benchmark/report over the synthetic privacy-safe fixture corpus. The gate
+  reports expected vs actual type, strength, score, top/second candidate,
+  margin, stable evidence keys, conflict keys, forbidden high-confidence hits
+  and abstention rate. It fails on high-confidence wrong predictions,
+  non-abstaining negative/adversarial cases, forbidden high-confidence types
+  and report output that leaks raw fixture text, paths, SAF URIs, emails or
+  synthetic entity-like values. The report is test/QA local only and does not
+  change runtime Smart Recognition, UI wiring, model influence or logging.
 
 Correction Memory V2 closure from 2026-06-01:
 - `Correction Memory V2 - Shadow + Folder` is implemented and marked Done in
