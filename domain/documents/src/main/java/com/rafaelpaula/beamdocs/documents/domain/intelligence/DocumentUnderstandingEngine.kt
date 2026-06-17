@@ -19,7 +19,8 @@ class DocumentUnderstandingEngine @Inject constructor(
     fun understand(
         candidateSet: DocumentCandidateSet,
         createdAtMillis: Long,
-        modelSignal: ModelUnderstandingSignal? = null
+        modelSignal: ModelUnderstandingSignal? = null,
+        correctionMemoryBoost: CorrectionMemoryTypeBoost? = null
     ): DocumentUnderstandingResult {
         val selected = candidateSet.selected
         val typeResult = candidateSet.classification
@@ -39,7 +40,7 @@ class DocumentUnderstandingEngine @Inject constructor(
                 entities = entities,
                 confidence = confidence
             ),
-            recognition = SmartRecognitionResult.from(candidateSet, confidence),
+            recognition = SmartRecognitionResult.from(candidateSet, confidence, correctionMemoryBoost),
             selectedCandidate = selected,
             candidates = candidateSet.candidates,
             detectedEntities = candidateSet.detectedEntities,

@@ -1,5 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.domain.repository
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemorySignalFingerprint
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTypeBoost
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 
 data class CorrectionMemoryFolderSuggestion(
@@ -41,6 +44,14 @@ interface CorrectionMemoryRepository {
         confidence: Float?
     )
 
+    suspend fun recordDocumentTypeCorrection(
+        analysisType: String?,
+        issuer: String?,
+        signalFingerprint: CorrectionMemorySignalFingerprint?,
+        correctedType: DocumentType?,
+        confidence: Float?
+    )
+
     suspend fun getPreferredFolderForAnalysis(
         analysisType: String?,
         issuer: String?,
@@ -55,6 +66,14 @@ interface CorrectionMemoryRepository {
         analysisDate: String? = null,
         createdAtMillis: Long? = null
     ): CorrectionMemoryTitleSignal?
+
+    suspend fun getDocumentTypeBoost(
+        analysisType: String?,
+        issuer: String?,
+        signalFingerprint: CorrectionMemorySignalFingerprint?,
+        candidateType: DocumentType?,
+        confidence: Float?
+    ): CorrectionMemoryTypeBoost?
 
     suspend fun demoteRule(ruleId: String?, reason: String? = null)
 

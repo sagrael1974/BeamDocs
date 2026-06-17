@@ -5,8 +5,11 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionMemoryRul
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceEntity
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderEntity
+import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl.Companion.TARGET_KIND_DOCUMENT_TYPE
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl.Companion.TARGET_KIND_FOLDER
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl.Companion.TARGET_KIND_TITLE
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemorySignalFingerprint
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_TITLE_KEY
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -531,6 +534,98 @@ class CorrectionMemoryRepositoryImplTest {
     }
 
     @Test
+    fun `recordDocumentTypeCorrection stores safe fingerprint as local signal bucket`() = runTest {
+        val fingerprint = CorrectionMemorySignalFingerprint(
+            "TYPE=INVOICE|EVIDENCE=KEYWORD:2|ENTITY=AMOUNT|STRUCTURE=NONE|PACK=1|CONFLICT=NONE"
+        )
+
+        repository.recordDocumentTypeCorrection(
+            analysisType = "invoice",
+            issuer = "ACME",
+            signalFingerprint = fingerprint,
+            correctedType = DocumentType.INVOICE,
+            confidence = 0.8f
+        )
+
+        verify(dao).incrementRule(
+            ruleId = eq("INVOICE|ACME|${fingerprint.value.replace("|", " ")}|DOCUMENT_TYPE|INVOICE"),
+            analysisType = eq("INVOICE"),
+            issuerKey = eq("ACME"),
+            titleKey = eq(fingerprint.value),
+            targetKind = eq(TARGET_KIND_DOCUMENT_TYPE),
+            targetKey = eq("INVOICE"),
+            now = any()
+        )
+    }
+
+    @Test
+    fun `getDocumentTypeBoost requires repeated matching corrections`() = runTest {
+        val fingerprint = CorrectionMemorySignalFingerprint("TYPE=INVOICE|EVIDENCE=KEYWORD:2|PACK=1")
+        whenever(dao.getRulesForAnalysis("INVOICE", "ACME", fingerprint.value, TARGET_KIND_DOCUMENT_TYPE))
+            .thenReturn(
+                listOf(
+                    rule(
+                        targetKind = TARGET_KIND_DOCUMENT_TYPE,
+                        targetKey = "INVOICE",
+                        titleKey = fingerprint.value,
+                        positiveCount = 1,
+                        negativeCount = 0
+                    )
+                )
+            )
+
+        val result = repository.getDocumentTypeBoost(
+            analysisType = "invoice",
+            issuer = "ACME",
+            signalFingerprint = fingerprint,
+            candidateType = DocumentType.INVOICE,
+            confidence = 0.8f
+        )
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `getDocumentTypeBoost returns clear matching winner`() = runTest {
+        val fingerprint = CorrectionMemorySignalFingerprint("TYPE=INVOICE|EVIDENCE=KEYWORD:2|PACK=1")
+        whenever(dao.getRulesForAnalysis("INVOICE", "ACME", fingerprint.value, TARGET_KIND_DOCUMENT_TYPE))
+            .thenReturn(
+                listOf(
+                    rule(
+                        targetKind = TARGET_KIND_DOCUMENT_TYPE,
+                        targetKey = "INVOICE",
+                        titleKey = fingerprint.value,
+                        positiveCount = 3,
+                        negativeCount = 0,
+                        lastUsedAt = 200L
+                    ),
+                    rule(
+                        targetKind = TARGET_KIND_DOCUMENT_TYPE,
+                        targetKey = "RECEIPT",
+                        titleKey = fingerprint.value,
+                        positiveCount = 1,
+                        negativeCount = 0,
+                        lastUsedAt = 300L
+                    )
+                )
+            )
+
+        val result = repository.getDocumentTypeBoost(
+            analysisType = "invoice",
+            issuer = "ACME",
+            signalFingerprint = fingerprint,
+            candidateType = DocumentType.INVOICE,
+            confidence = 0.8f
+        )
+
+        assertEquals(DocumentType.INVOICE, result?.targetType)
+        assertEquals(fingerprint, result?.signalFingerprint)
+        assertEquals(3, result?.positiveCount)
+        assertEquals(75, result?.score)
+        assertEquals(50, result?.scoreGap)
+    }
+
+    @Test
     fun `getPreferredFolderForAnalysis skips unsupported analysis keys`() = runTest {
         assertNull(repository.getPreferredFolderForAnalysis("other", "ACME", 0.9f))
         assertNull(repository.getPreferredFolderForAnalysis("invoice", "ACME", 0.39f))
@@ -558,15 +653,16 @@ class CorrectionMemoryRepositoryImplTest {
     private fun rule(
         targetKind: String = TARGET_KIND_FOLDER,
         targetKey: String,
+        titleKey: String = NO_TITLE_KEY,
         positiveCount: Int,
         negativeCount: Int,
         lastUsedAt: Long = 100L
     ): DocumentCorrectionMemoryRuleEntity =
         DocumentCorrectionMemoryRuleEntity(
-            ruleId = "BANK|ISSUER|__NONE__|$targetKind|$targetKey",
+            ruleId = "BANK|ISSUER|$titleKey|$targetKind|$targetKey",
             analysisType = "BANK",
             normalizedIssuerKey = "ISSUER",
-            normalizedTitleKey = NO_TITLE_KEY,
+            normalizedTitleKey = titleKey,
             targetKind = targetKind,
             targetKey = targetKey,
             positiveCount = positiveCount,

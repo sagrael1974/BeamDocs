@@ -5,7 +5,10 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenc
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryKeyNormalizer
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemorySignalFingerprint
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTitlePatternPolicy
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTypeBoost
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_ISSUER_KEY
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_TITLE_KEY
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
@@ -23,11 +26,13 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
     companion object {
         const val TARGET_KIND_FOLDER = "FOLDER"
         const val TARGET_KIND_TITLE = "TITLE"
+        const val TARGET_KIND_DOCUMENT_TYPE = "DOCUMENT_TYPE"
 
         private const val MIN_WRITE_CONFIDENCE = 0.4f
         private const val MIN_V4_SUGGESTION_COUNT = 2
         private const val MIN_V2_FOLDER_SCORE = 70
         private const val MIN_V2_TITLE_SCORE = 70
+        private const val MIN_TYPE_BOOST_SCORE = 50
         private const val MIN_SCORE_GAP = 15
         private const val PRUNE_WEAK_RULE_AGE_MS = 30L * 24L * 60L * 60L * 1000L
         private const val MAX_RULES_PER_BUCKET = 20
@@ -128,6 +133,48 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
         )
     }
 
+    override suspend fun recordDocumentTypeCorrection(
+        analysisType: String?,
+        issuer: String?,
+        signalFingerprint: CorrectionMemorySignalFingerprint?,
+        correctedType: DocumentType?,
+        confidence: Float?
+    ) {
+        val type = CorrectionMemoryKeyNormalizer.normalizeType(analysisType)
+        val issuerKey = CorrectionMemoryKeyNormalizer.normalizeIssuer(issuer)
+        if (
+            type == null ||
+            type == "OTHER" ||
+            signalFingerprint == null ||
+            correctedType == null ||
+            correctedType == DocumentType.OTHER ||
+            (confidence ?: 0f) < MIN_WRITE_CONFIDENCE ||
+            issuerKey == NO_ISSUER_KEY
+        ) {
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        val ruleId = ruleId(
+            type = type,
+            issuerKey = issuerKey,
+            titleKey = signalFingerprint.value,
+            targetKind = TARGET_KIND_DOCUMENT_TYPE,
+            targetKey = correctedType.name
+        )
+        dao.incrementRule(
+            ruleId = ruleId,
+            analysisType = type,
+            issuerKey = issuerKey,
+            titleKey = signalFingerprint.value,
+            targetKind = TARGET_KIND_DOCUMENT_TYPE,
+            targetKey = correctedType.name,
+            now = now
+        )
+        pruneWeakRules(now)
+        pruneBucket(type, issuerKey)
+    }
+
     override suspend fun getPreferredFolderForAnalysis(
         analysisType: String?,
         issuer: String?,
@@ -195,6 +242,59 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
             negativeCount = best.first.negativeCount,
             score = best.second,
             scoreGap = best.second - secondScore
+        )
+    }
+
+    override suspend fun getDocumentTypeBoost(
+        analysisType: String?,
+        issuer: String?,
+        signalFingerprint: CorrectionMemorySignalFingerprint?,
+        candidateType: DocumentType?,
+        confidence: Float?
+    ): CorrectionMemoryTypeBoost? {
+        val type = CorrectionMemoryKeyNormalizer.normalizeType(analysisType)
+        val issuerKey = CorrectionMemoryKeyNormalizer.normalizeIssuer(issuer)
+        if (
+            type == null ||
+            type == "OTHER" ||
+            signalFingerprint == null ||
+            candidateType == null ||
+            candidateType == DocumentType.OTHER ||
+            candidateType.name != type ||
+            (confidence ?: 0f) < MIN_WRITE_CONFIDENCE ||
+            issuerKey == NO_ISSUER_KEY
+        ) {
+            return null
+        }
+
+        val rules = dao.getRulesForAnalysis(
+            analysisType = type,
+            issuerKey = issuerKey,
+            titleKey = signalFingerprint.value,
+            targetKind = TARGET_KIND_DOCUMENT_TYPE
+        )
+        val ranked = rules.filter { it.isUsable() && it.targetKey == candidateType.name }
+            .map { it to it.score() }
+            .sortedWith(compareByDescending<Pair<DocumentCorrectionMemoryRuleEntity, Int>> { it.second }
+                .thenByDescending { it.first.lastUsedAt })
+
+        val best = ranked.firstOrNull() ?: return null
+        val secondScore = rules
+            .filter { it.isUsable() && it.targetKey != candidateType.name }
+            .maxOfOrNull { it.score() } ?: 0
+
+        if (best.second < MIN_TYPE_BOOST_SCORE || best.second - secondScore < MIN_SCORE_GAP) {
+            return null
+        }
+
+        return CorrectionMemoryTypeBoost(
+            targetType = candidateType,
+            signalFingerprint = signalFingerprint,
+            positiveCount = best.first.positiveCount,
+            negativeCount = best.first.negativeCount,
+            score = best.second,
+            scoreGap = best.second - secondScore,
+            sourceRuleId = best.first.ruleId
         )
     }
 

@@ -30,10 +30,15 @@ data class SmartRecognitionResult(
     companion object {
         fun from(
             candidateSet: DocumentCandidateSet,
-            confidence: ConfidenceBreakdown
+            confidence: ConfidenceBreakdown,
+            correctionMemoryBoost: CorrectionMemoryTypeBoost? = null
         ): SmartRecognitionResult {
             val selected = candidateSet.selected
-            val resolution = FinalDocumentTypeResolver().resolve(candidateSet, confidence)
+            val resolution = FinalDocumentTypeResolver().resolve(
+                candidateSet = candidateSet,
+                confidence = confidence,
+                correctionMemoryBoost = correctionMemoryBoost
+            )
             val userFacingType = resolution.suggestedType
             val status = if (userFacingType == null) {
                 RecognitionSuggestionStatus.NO_STRONG_SUGGESTION

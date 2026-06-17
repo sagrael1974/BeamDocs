@@ -1056,6 +1056,15 @@ Smart Recognition V1 Shadow Slice C closure from 2026-06-01:
   from becoming an invoice, and suppress high-confidence invoice suggestions for
   pro forma/offer contexts. The change does not add cloud processing, UI wiring,
   model influence, data-model changes or raw OCR/entity logging.
+- Local Smart Recognition v1 Slice 4 is implemented as Correction Memory Safety
+  for document-type confidence only. Learned type memory stores a privacy-safe
+  signal fingerprint built from stable signal buckets, entity/structure types,
+  evidence-pack state and conflict keys, not raw OCR, vendor strings, entity
+  values or file paths. A learned boost can only promote an already eligible
+  base `MEDIUM` Smart Recognition result to `HIGH`; it cannot replace a missing
+  evidence pack, beat a strong conflict, create a suggestion from `LOW`, or
+  change the selected document type. Existing folder/title correction memory is
+  unchanged.
 
 Correction Memory V2 closure from 2026-06-01:
 - `Correction Memory V2 - Shadow + Folder` is implemented and marked Done in

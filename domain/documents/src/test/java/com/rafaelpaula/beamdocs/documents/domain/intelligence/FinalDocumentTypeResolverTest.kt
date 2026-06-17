@@ -90,6 +90,126 @@ class FinalDocumentTypeResolverTest {
         assertFalse(result.hasStrongConflict)
     }
 
+    @Test
+    fun `correction memory boost can promote medium to high only after base eligibility passes`() {
+        val set = candidateSet(
+            selectedScore = 6f,
+            selectedConfidence = 0.6f,
+            secondScore = 5f,
+            secondConfidence = 0.52f
+        )
+        val fingerprint = CorrectionMemorySignalFingerprintPolicy.from(set)!!
+
+        val result = resolver.resolve(
+            candidateSet = set,
+            confidence = confidence(overall = 0.62f),
+            correctionMemoryBoost = CorrectionMemoryTypeBoost(
+                targetType = DocumentType.INVOICE,
+                signalFingerprint = fingerprint,
+                positiveCount = 3,
+                negativeCount = 0,
+                score = 75,
+                scoreGap = 75,
+                sourceRuleId = "rule-1"
+            )
+        )
+
+        assertEquals(SuggestionStrength.HIGH, result.strength)
+        assertEquals(DocumentType.INVOICE, result.suggestedType)
+        assertTrue(result.correctionMemoryBoostApplied)
+        assertEquals("rule-1", result.correctionMemoryRuleId)
+    }
+
+    @Test
+    fun `correction memory boost does not create high from low base signal`() {
+        val set = candidateSet(
+            selectedScore = 3f,
+            selectedConfidence = 0.3f,
+            secondScore = 1f,
+            secondConfidence = 0.1f
+        )
+
+        val result = resolver.resolve(
+            candidateSet = set,
+            confidence = confidence(overall = 0.35f),
+            correctionMemoryBoost = strongBoost(set)
+        )
+
+        assertEquals(SuggestionStrength.LOW, result.strength)
+        assertNull(result.suggestedType)
+        assertFalse(result.correctionMemoryBoostApplied)
+    }
+
+    @Test
+    fun `correction memory boost cannot replace missing evidence pack`() {
+        val set = candidateSet(
+            selectedScore = 9f,
+            selectedConfidence = 0.9f,
+            secondScore = 1f,
+            secondConfidence = 0.1f,
+            selectedEvidenceType = EvidenceType.ENTITY
+        )
+
+        val result = resolver.resolve(
+            candidateSet = set,
+            confidence = confidence(overall = 0.9f),
+            correctionMemoryBoost = strongBoost(set)
+        )
+
+        assertEquals(SuggestionStrength.LOW, result.strength)
+        assertNull(result.suggestedType)
+        assertFalse(result.hasEvidencePack)
+        assertFalse(result.correctionMemoryBoostApplied)
+    }
+
+    @Test
+    fun `strong conflict always beats correction memory boost`() {
+        val set = candidateSet(
+            selectedScore = 7f,
+            selectedConfidence = 0.7f,
+            secondScore = 2f,
+            secondConfidence = 0.2f,
+            penalties = listOf(
+                EvidencePenalty(
+                    type = DocumentType.INVOICE,
+                    reason = "Test conflict",
+                    weight = -SmartRecognitionThresholds.STRONG_CONFLICT_WEIGHT,
+                    text = "test_conflict"
+                )
+            )
+        )
+
+        val result = resolver.resolve(
+            candidateSet = set,
+            confidence = confidence(overall = 0.7f),
+            correctionMemoryBoost = strongBoost(set)
+        )
+
+        assertEquals(SuggestionStrength.LOW, result.strength)
+        assertNull(result.suggestedType)
+        assertTrue(result.hasStrongConflict)
+        assertFalse(result.correctionMemoryBoostApplied)
+    }
+
+    @Test
+    fun `signal fingerprint uses safe buckets instead of raw OCR or vendor values`() {
+        val set = candidateSet(
+            selectedScore = 7f,
+            selectedConfidence = 0.7f,
+            secondScore = 2f,
+            secondConfidence = 0.2f,
+            selectedEvidenceText = "ACME Vendor 123"
+        )
+
+        val fingerprint = CorrectionMemorySignalFingerprintPolicy.from(set)!!.value
+
+        assertTrue(fingerprint.contains("TYPE=INVOICE"))
+        assertTrue(fingerprint.contains("EVIDENCE="))
+        assertFalse(fingerprint.contains("ACME"))
+        assertFalse(fingerprint.contains("Vendor"))
+        assertFalse(fingerprint.contains("123"))
+    }
+
     private fun candidateSet(
         selectedScore: Float,
         selectedConfidence: Float,
@@ -167,5 +287,16 @@ class FinalDocumentTypeResolverTest {
             date = 0f,
             number = 0f,
             amount = 0f
+        )
+
+    private fun strongBoost(set: DocumentCandidateSet): CorrectionMemoryTypeBoost =
+        CorrectionMemoryTypeBoost(
+            targetType = set.selected.type,
+            signalFingerprint = CorrectionMemorySignalFingerprintPolicy.from(set)!!,
+            positiveCount = 3,
+            negativeCount = 0,
+            score = 75,
+            scoreGap = 75,
+            sourceRuleId = "rule-1"
         )
 }

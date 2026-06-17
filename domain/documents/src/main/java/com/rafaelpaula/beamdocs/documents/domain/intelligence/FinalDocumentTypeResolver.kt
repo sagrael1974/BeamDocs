@@ -4,7 +4,8 @@ class FinalDocumentTypeResolver {
 
     fun resolve(
         candidateSet: DocumentCandidateSet,
-        confidence: ConfidenceBreakdown
+        confidence: ConfidenceBreakdown,
+        correctionMemoryBoost: CorrectionMemoryTypeBoost? = null
     ): FinalDocumentTypeResolution {
         val selected = candidateSet.selected
         val second = candidateSet.candidates
@@ -20,13 +21,36 @@ class FinalDocumentTypeResolver {
         val hasStrongConflict = selected.penalties.any {
             kotlin.math.abs(it.weight) >= SmartRecognitionThresholds.STRONG_CONFLICT_WEIGHT
         }
-        val finalStrength = when {
+        val baseStrength = when {
             selected.type == DocumentType.OTHER -> SuggestionStrength.LOW
             !hasEvidencePack || hasStrongConflict -> SuggestionStrength.LOW
             score >= SmartRecognitionThresholds.HIGH_SCORE &&
                 margin >= SmartRecognitionThresholds.HIGH_MARGIN -> SuggestionStrength.HIGH
             score >= SmartRecognitionThresholds.MEDIUM_SCORE -> SuggestionStrength.MEDIUM
             else -> SuggestionStrength.LOW
+        }
+        val boostCanApply = baseStrength == SuggestionStrength.MEDIUM &&
+            hasEvidencePack &&
+            !hasStrongConflict &&
+            correctionMemoryBoost?.canBoost(selected.type) == true
+        val boostedScore = if (boostCanApply) {
+            score + requireNotNull(correctionMemoryBoost).scoreBoost
+        } else {
+            score
+        }
+        val boostedMargin = if (boostCanApply) {
+            margin + requireNotNull(correctionMemoryBoost).marginBoost
+        } else {
+            margin
+        }
+        val finalStrength = if (
+            boostCanApply &&
+            boostedScore >= SmartRecognitionThresholds.HIGH_SCORE &&
+            boostedMargin >= SmartRecognitionThresholds.HIGH_MARGIN
+        ) {
+            SuggestionStrength.HIGH
+        } else {
+            baseStrength
         }
         val suggestedType = selected.type.takeIf {
             it != DocumentType.OTHER &&
@@ -41,7 +65,16 @@ class FinalDocumentTypeResolver {
             score = score,
             margin = margin,
             hasEvidencePack = hasEvidencePack,
-            hasStrongConflict = hasStrongConflict
+            hasStrongConflict = hasStrongConflict,
+            correctionMemoryBoostApplied = finalStrength == SuggestionStrength.HIGH &&
+                baseStrength == SuggestionStrength.MEDIUM,
+            correctionMemoryRuleId = correctionMemoryBoost
+                ?.sourceRuleId
+                ?.takeIf { finalStrength == SuggestionStrength.HIGH && baseStrength == SuggestionStrength.MEDIUM },
+            signalFingerprint = correctionMemoryBoost
+                ?.signalFingerprint
+                ?.value
+                ?.takeIf { finalStrength == SuggestionStrength.HIGH && baseStrength == SuggestionStrength.MEDIUM }
         )
     }
     private companion object {
@@ -55,5 +88,8 @@ data class FinalDocumentTypeResolution(
     val score: Float,
     val margin: Float,
     val hasEvidencePack: Boolean,
-    val hasStrongConflict: Boolean
+    val hasStrongConflict: Boolean,
+    val correctionMemoryBoostApplied: Boolean = false,
+    val correctionMemoryRuleId: String? = null,
+    val signalFingerprint: String? = null
 )
