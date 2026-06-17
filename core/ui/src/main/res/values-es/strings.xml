@@ -438,6 +438,13 @@
     <string name="settings_my_signature">Mi firma</string>
     <string name="settings_my_signature_desc">Firma local para PDFs.</string>
     <string name="settings_documents_section">Documentos</string>
+    <string name="smart_naming_mode_title">Nombre inteligente</string>
+    <string name="smart_naming_mode_choose">Elegir modo de nombre inteligente</string>
+    <string name="smart_naming_mode_private">Privado</string>
+    <string name="smart_naming_mode_private_desc">Mantiene nombres neutrales y evita números de documento, importes e identificadores personales.</string>
+    <string name="smart_naming_mode_detailed">Detallado</string>
+    <string name="smart_naming_mode_detailed_desc">Permite más detalle tras controles de privacidad. Los importes nunca se añaden a los nombres.</string>
+    <string name="smart_naming_mode_note">Esto solo define la política de nombres para futuras sugerencias de Smart Naming V2.</string>
     <string name="settings_privacy_security_section">Privacidad y seguridad</string>
     <string name="settings_document_protection">Protección de documentos</string>
     <string name="settings_data_backup_desc">Copias de seguridad y recuperación de datos</string>

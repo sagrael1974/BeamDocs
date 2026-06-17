@@ -19,6 +19,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -72,6 +73,13 @@ class SettingsViewModel @Inject constructor(
             initialValue = "system"
         )
 
+    val documentNamingMode: StateFlow<DocumentNamingMode> = repository.documentNamingModeFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = DocumentNamingMode.PRIVATE
+        )
+
     val backupSettings: StateFlow<BackupSettings> = repository.backupSettingsFlow
         .stateIn(
             scope = viewModelScope,
@@ -81,11 +89,13 @@ class SettingsViewModel @Inject constructor(
 
     val generalSettingsState: StateFlow<GeneralSettingsUiState> = combine(
         themeMode,
-        language
-    ) { themeMode, language ->
+        language,
+        documentNamingMode
+    ) { themeMode, language, documentNamingMode ->
         GeneralSettingsUiState(
             themeMode = themeMode,
-            currentLanguage = language
+            currentLanguage = language,
+            documentNamingMode = documentNamingMode
         )
     }.stateIn(
         scope = viewModelScope,
@@ -120,6 +130,12 @@ class SettingsViewModel @Inject constructor(
     fun setLanguage(lang: String) {
         viewModelScope.launch {
             repository.setLanguage(lang)
+        }
+    }
+
+    fun setDocumentNamingMode(mode: DocumentNamingMode) {
+        viewModelScope.launch {
+            repository.setDocumentNamingMode(mode)
         }
     }
 
@@ -504,7 +520,8 @@ class SettingsViewModel @Inject constructor(
 
 data class GeneralSettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val currentLanguage: String = "system"
+    val currentLanguage: String = "system",
+    val documentNamingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE
 )
 
 data class PrivacySettingsUiState(

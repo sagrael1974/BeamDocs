@@ -7,6 +7,8 @@ android {
 }
 
 dependencies {
+    api(project(":domain:documents"))
+
     implementation(project(":core:privacy"))
 
     implementation(libs.coroutines.core)

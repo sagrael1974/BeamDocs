@@ -81,6 +81,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceAltDark
 import com.rafaelpaula.beamdocs.core.ui.theme.Teal400
 import com.rafaelpaula.beamdocs.core.ui.theme.Teal600
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -102,8 +103,10 @@ fun SettingsRoute(
         themeMode = generalState.themeMode,
         isPro = proState.isPro,
         currentLanguage = generalState.currentLanguage,
+        documentNamingMode = generalState.documentNamingMode,
         onThemeChanged = viewModel::setThemeMode,
         onLanguageChanged = viewModel::setLanguage,
+        onDocumentNamingModeChanged = viewModel::setDocumentNamingMode,
         onUpgradeClick = { onNavigateToPaywall(PaywallSource.SETTINGS) },
         onBackupClick = onNavigateToBackup,
         onSignatureClick = onNavigateToSignature,
@@ -239,8 +242,10 @@ fun SettingsScreen(
     themeMode: ThemeMode,
     isPro: Boolean,
     currentLanguage: String,
+    documentNamingMode: DocumentNamingMode,
     onThemeChanged: (ThemeMode) -> Unit,
     onLanguageChanged: (String) -> Unit,
+    onDocumentNamingModeChanged: (DocumentNamingMode) -> Unit,
     onUpgradeClick: () -> Unit,
     onBackupClick: () -> Unit,
     onSignatureClick: () -> Unit,
@@ -251,6 +256,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     var showThemeSheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
+    var showDocumentNamingSheet by remember { mutableStateOf(false) }
 
     val palette = settingsPalette()
 
@@ -324,6 +330,15 @@ fun SettingsScreen(
 
                 item {
                     SettingsSectionCard(title = stringResource(R.string.settings_documents_section)) {
+                        GroupedSettingsRow(
+                            icon = Icons.Default.AutoAwesome,
+                            title = stringResource(R.string.smart_naming_mode_title),
+                            subtitle = when (documentNamingMode) {
+                                DocumentNamingMode.PRIVATE -> stringResource(R.string.smart_naming_mode_private)
+                                DocumentNamingMode.DETAILED -> stringResource(R.string.smart_naming_mode_detailed)
+                            },
+                            onClick = { showDocumentNamingSheet = true }
+                        )
                         GroupedSettingsRow(
                             icon = Icons.Default.Draw,
                             title = stringResource(R.string.settings_my_signature),
@@ -432,6 +447,99 @@ fun SettingsScreen(
                     showLanguageSheet = false
                 },
                 onDismiss = { showLanguageSheet = false }
+            )
+        }
+
+        if (showDocumentNamingSheet) {
+            DocumentNamingModeSelectionSheet(
+                currentMode = documentNamingMode,
+                onModeSelected = { mode ->
+                    onDocumentNamingModeChanged(mode)
+                    showDocumentNamingSheet = false
+                },
+                onDismiss = { showDocumentNamingSheet = false }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DocumentNamingModeSelectionSheet(
+    currentMode: DocumentNamingMode,
+    onModeSelected: (DocumentNamingMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            Text(
+                text = stringResource(R.string.smart_naming_mode_choose),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            DocumentNamingModeOption(
+                title = stringResource(R.string.smart_naming_mode_private),
+                body = stringResource(R.string.smart_naming_mode_private_desc),
+                selected = currentMode == DocumentNamingMode.PRIVATE,
+                onClick = { onModeSelected(DocumentNamingMode.PRIVATE) }
+            )
+            DocumentNamingModeOption(
+                title = stringResource(R.string.smart_naming_mode_detailed),
+                body = stringResource(R.string.smart_naming_mode_detailed_desc),
+                selected = currentMode == DocumentNamingMode.DETAILED,
+                onClick = { onModeSelected(DocumentNamingMode.DETAILED) }
+            )
+            Text(
+                text = stringResource(R.string.smart_naming_mode_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = BeamUi.space8, bottom = BeamUi.space20)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DocumentNamingModeOption(
+    title: String,
+    body: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

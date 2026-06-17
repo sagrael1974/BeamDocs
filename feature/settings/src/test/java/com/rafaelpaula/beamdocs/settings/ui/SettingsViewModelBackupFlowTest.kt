@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,6 +49,7 @@ class SettingsViewModelBackupFlowTest {
     private lateinit var enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase
     private lateinit var backupSettingsFlow: MutableStateFlow<BackupSettings>
     private lateinit var themeModeFlow: MutableStateFlow<ThemeMode>
+    private lateinit var documentNamingModeFlow: MutableStateFlow<DocumentNamingMode>
     private lateinit var languageFlow: MutableStateFlow<String>
     private lateinit var proFlow: MutableStateFlow<Boolean>
     private lateinit var appLockFlow: MutableStateFlow<Boolean>
@@ -57,6 +59,7 @@ class SettingsViewModelBackupFlowTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         themeModeFlow = MutableStateFlow(ThemeMode.SYSTEM)
+        documentNamingModeFlow = MutableStateFlow(DocumentNamingMode.PRIVATE)
         languageFlow = MutableStateFlow("system")
         backupSettingsFlow = MutableStateFlow(BackupSettings())
         proFlow = MutableStateFlow(false)
@@ -64,6 +67,7 @@ class SettingsViewModelBackupFlowTest {
         savedSignatureFlow = MutableStateFlow(null)
         repository = mock {
             on { themeModeFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.themeModeFlow)
+            on { documentNamingModeFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.documentNamingModeFlow)
             on { languageFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.languageFlow)
             on { backupSettingsFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.backupSettingsFlow)
             on { analyticsEnabledFlow }.thenReturn(MutableStateFlow(false))
@@ -217,6 +221,7 @@ class SettingsViewModelBackupFlowTest {
         backgroundScope.launch { viewModel.debugProSettingsState.collect() }
 
         themeModeFlow.value = ThemeMode.DARK
+        documentNamingModeFlow.value = DocumentNamingMode.DETAILED
         languageFlow.value = "pl"
         backupSettingsFlow.value = availableSettings()
         appLockFlow.value = true
@@ -226,7 +231,8 @@ class SettingsViewModelBackupFlowTest {
         assertEquals(
             GeneralSettingsUiState(
                 themeMode = ThemeMode.DARK,
-                currentLanguage = "pl"
+                currentLanguage = "pl",
+                documentNamingMode = DocumentNamingMode.DETAILED
             ),
             viewModel.generalSettingsState.value
         )

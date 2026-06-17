@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -26,6 +27,7 @@ class DataStoreSettingsRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) : SettingsRepository, DocumentSettingsRepository {
     private val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
+    private val DOCUMENT_NAMING_MODE_KEY = stringPreferencesKey("document_naming_mode")
     private val LANGUAGE_KEY = stringPreferencesKey("app_language")
     private val IS_PRO_KEY = androidx.datastore.preferences.core.booleanPreferencesKey("is_pro_unlocked")
     private val SCAN_COUNT_KEY = intPreferencesKey("scan_count")
@@ -109,6 +111,18 @@ class DataStoreSettingsRepository @Inject constructor(
     override suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { preferences ->
             preferences[THEME_MODE_KEY] = mode.name
+        }
+    }
+
+    override val documentNamingModeFlow: Flow<DocumentNamingMode> = context.dataStore.data.map { preferences ->
+        preferences[DOCUMENT_NAMING_MODE_KEY]
+            ?.let { value -> enumValueOrNull<DocumentNamingMode>(value) }
+            ?: DocumentNamingMode.PRIVATE
+    }
+
+    override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) {
+        context.dataStore.edit { preferences ->
+            preferences[DOCUMENT_NAMING_MODE_KEY] = mode.name
         }
     }
 

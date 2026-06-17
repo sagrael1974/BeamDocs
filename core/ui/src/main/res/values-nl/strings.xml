@@ -438,6 +438,13 @@
     <string name="settings_my_signature">Mijn handtekening</string>
     <string name="settings_my_signature_desc">Lokale handtekening voor PDF\'s.</string>
     <string name="settings_documents_section">Documenten</string>
+    <string name="smart_naming_mode_title">Slimme naamgeving</string>
+    <string name="smart_naming_mode_choose">Kies slimme naamgevingsmodus</string>
+    <string name="smart_naming_mode_private">Privé</string>
+    <string name="smart_naming_mode_private_desc">Houdt namen neutraal en vermijdt documentnummers, bedragen en persoonlijke identificatie.</string>
+    <string name="smart_naming_mode_detailed">Gedetailleerd</string>
+    <string name="smart_naming_mode_detailed_desc">Staat meer detail toe na privacycontroles. Bedragen worden nog steeds nooit aan namen toegevoegd.</string>
+    <string name="smart_naming_mode_note">Dit stelt alleen het naamgevingsbeleid in voor toekomstige Smart Naming V2-suggesties.</string>
     <string name="settings_privacy_security_section">Privacy en beveiliging</string>
     <string name="settings_document_protection">Documentbescherming</string>
     <string name="settings_data_backup_desc">Back-ups en gegevensherstel</string>

@@ -475,6 +475,13 @@
     <string name="settings_my_signature">Mój podpis</string>
     <string name="settings_my_signature_desc">Lokalna sygnatura dla PDF.</string>
     <string name="settings_documents_section">Dokumenty</string>
+    <string name="smart_naming_mode_title">Smart Naming</string>
+    <string name="smart_naming_mode_choose">Wybierz tryb Smart Naming</string>
+    <string name="smart_naming_mode_private">Prywatny</string>
+    <string name="smart_naming_mode_private_desc">Zachowuje neutralne nazwy i unika numerów dokumentów, kwot oraz identyfikatorów osobistych.</string>
+    <string name="smart_naming_mode_detailed">Szczegółowy</string>
+    <string name="smart_naming_mode_detailed_desc">Pozwala na więcej szczegółów po kontroli prywatności. Kwoty nadal nigdy nie trafiają do nazw.</string>
+    <string name="smart_naming_mode_note">To ustawia tylko politykę nazw dla przyszłych sugestii Smart Naming V2.</string>
     <string name="settings_privacy_security_section">Prywatność i bezpieczeństwo</string>
     <string name="settings_document_protection">Ochrona dokumentów</string>
     <string name="settings_data_backup_desc">Kopie zapasowe i odzyskiwanie danych</string>
