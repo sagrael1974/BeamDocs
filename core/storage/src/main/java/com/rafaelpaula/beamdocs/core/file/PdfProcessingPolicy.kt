@@ -9,6 +9,13 @@ object PdfProcessingPolicy {
     const val MAX_SIGNING_RENDER_PIXELS = 4_000_000L
     const val SIGNING_RENDER_MAX_WIDTH = 1_600
     const val SIGNING_PREVIEW_MAX_WIDTH = 1_200
+    const val A4_WIDTH_PT = 595
+    const val A4_HEIGHT_PT = 842
+    const val A4_TOLERANCE_PT = 3
+    const val A4_MARGIN_PT = 32
+    const val A4_TARGET_DPI = 300
+    const val A4_MAX_MEGAPIXELS_PER_PAGE = 9.0
+    const val A4_MAX_BYTES_PER_PAGE = 36L * 1024L * 1024L
 
     fun isWithinFileSizeLimit(sizeBytes: Long): Boolean = sizeBytes <= MAX_PDF_FILE_BYTES
 
@@ -38,4 +45,28 @@ object PdfProcessingPolicy {
             height = (rawHeight * scale).toInt().coerceAtLeast(1)
         )
     }
+
+    fun calculateA4NormalizationRenderSize(pageWidthPt: Int, pageHeightPt: Int): BitmapSize? {
+        if (pageWidthPt <= 0 || pageHeightPt <= 0) return null
+
+        val rawWidthPx = pageWidthPt / POINTS_PER_INCH * A4_TARGET_DPI
+        val rawHeightPx = pageHeightPt / POINTS_PER_INCH * A4_TARGET_DPI
+        val rawPixels = rawWidthPx * rawHeightPx
+        if (!rawPixels.isFinite() || rawPixels <= 0f) return null
+
+        val maxPixelsByBytes = A4_MAX_BYTES_PER_PAGE / BYTES_PER_ARGB_8888_PIXEL
+        val capPixels = minOf(
+            (A4_MAX_MEGAPIXELS_PER_PAGE * 1_000_000.0).toLong(),
+            maxPixelsByBytes
+        ).coerceAtLeast(1L)
+        val scale = minOf(1f, kotlin.math.sqrt(capPixels.toFloat() / rawPixels))
+
+        return BitmapSize(
+            width = kotlin.math.round(rawWidthPx * scale).toInt().coerceAtLeast(1),
+            height = kotlin.math.round(rawHeightPx * scale).toInt().coerceAtLeast(1)
+        )
+    }
+
+    private const val POINTS_PER_INCH = 72f
+    private const val BYTES_PER_ARGB_8888_PIXEL = 4L
 }

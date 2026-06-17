@@ -212,6 +212,11 @@ code.
 - Sharing/exporting creates a copy outside BeamDocs; UI copy should be honest.
 - The original document should remain unchanged unless the user explicitly
   performs a destructive edit.
+- A4 normalization v1 belongs to `:core:storage` as a render-based PDF policy:
+  output pages are portrait A4 (`595 x 842 pt`), content is fit-centered with
+  the shared margin, any source page failure rejects the whole output, and the
+  rasterized copy does not promise preservation of text layers, vectors,
+  forms or original PDF technical properties.
 
 ---
 

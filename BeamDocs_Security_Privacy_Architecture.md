@@ -128,6 +128,11 @@ Out of scope unless explicitly approved:
   display because Android image loaders require a readable file path.
 - Temporary files must be scoped, named safely, cleaned after success/failure
   and excluded from broad sharing.
+- PDF normalization and future A4-copy operations are document-processing
+  storage work: readable inputs and rasterized temp outputs must remain
+  app-private, be validated before commit, be deleted on failure, and report
+  only safe reason codes/counts. They must not log raw paths, SAF URIs,
+  document names, OCR text, entity values or raw exception messages.
 
 ### OCR And Smart Boundary
 
