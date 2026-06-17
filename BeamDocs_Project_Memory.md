@@ -114,11 +114,14 @@ Current product decisions:
   are `MEDIUM` suppression candidates instead of a global hard ban, and
   forbidden values such as redacted tokens, e-mails, IBAN-like values,
   account/long identifiers, government/medical IDs, amounts and OCR fragments
-  evaluate to `LOW` and never render into Private names. OCR, extractors, ML
-  Kit behavior, automatic renaming and Detailed rendering are unchanged until
-  later slices wire the V2 pipeline. Detailed mode is not permission to include
-  amounts; V2 v1 may only add a shortened validated document number after
-  privacy evaluation in a later slice.
+  evaluate to `LOW` and never render into Private names. Smart Naming V2 Slice
+  C wires the free `DETAILED` setting into the OCR Smart Naming path without new
+  extractors: Detailed mode may append only a shortened 4-6 character document
+  number suffix after the existing anchored extractor, format checks,
+  confidence guard and privacy evaluation pass. Amounts, account-like values,
+  IBANs, government/medical IDs, redacted tokens and OCR fragments remain
+  excluded from names. OCR extraction, ML Kit behavior, classification and
+  automatic renaming semantics are otherwise unchanged.
 - Due-date notifications are local reminders. Notification copy may use
   approved document title metadata, but must never include raw OCR text, entity
   values, local paths, SAF URIs, backup details or technical errors. Re-check

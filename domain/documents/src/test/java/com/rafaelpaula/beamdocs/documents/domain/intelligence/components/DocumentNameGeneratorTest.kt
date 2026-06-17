@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -22,6 +23,106 @@ class DocumentNameGeneratorTest {
         
         val name = generator.generate(DocumentType.INVOICE, entities, confidence, 0L)
         assertEquals("Apple Invoice 2026-05-14", name)
+    }
+
+    @Test
+    fun `private naming should not include document number`() {
+        val entities = DocumentEntities(
+            issuer = "Apple",
+            date = "2026-05-14",
+            documentNumber = "FV-2026-000123"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0.7f, 0f)
+
+        val name = generator.generate(
+            type = DocumentType.INVOICE,
+            entities = entities,
+            confidence = confidence,
+            createdAtMillis = 0L,
+            mode = DocumentNamingMode.PRIVATE
+        )
+
+        assertEquals("Apple Invoice 2026-05-14", name)
+    }
+
+    @Test
+    fun `detailed naming should append shortened validated document number`() {
+        val entities = DocumentEntities(
+            issuer = "Apple",
+            date = "2026-05-14",
+            documentNumber = "FV-2026-000123"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0.7f, 0f)
+
+        val name = generator.generate(
+            type = DocumentType.INVOICE,
+            entities = entities,
+            confidence = confidence,
+            createdAtMillis = 0L,
+            mode = DocumentNamingMode.DETAILED
+        )
+
+        assertEquals("Apple Invoice 2026-05-14 #000123", name)
+    }
+
+    @Test
+    fun `detailed naming should not append low confidence document number`() {
+        val entities = DocumentEntities(
+            issuer = "Apple",
+            date = "2026-05-14",
+            documentNumber = "FV-2026-000123"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0.69f, 0f)
+
+        val name = generator.generate(
+            type = DocumentType.INVOICE,
+            entities = entities,
+            confidence = confidence,
+            createdAtMillis = 0L,
+            mode = DocumentNamingMode.DETAILED
+        )
+
+        assertEquals("Apple Invoice 2026-05-14", name)
+    }
+
+    @Test
+    fun `detailed naming should not append account-like document number`() {
+        val entities = DocumentEntities(
+            issuer = "ING",
+            date = "2026-05-14",
+            documentNumber = "123456789012"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0.7f, 0f)
+
+        val name = generator.generate(
+            type = DocumentType.BANK,
+            entities = entities,
+            confidence = confidence,
+            createdAtMillis = 0L,
+            mode = DocumentNamingMode.DETAILED
+        )
+
+        assertEquals("ING Bank 2026-05-14", name)
+    }
+
+    @Test
+    fun `detailed naming should not append amount-like document number`() {
+        val entities = DocumentEntities(
+            issuer = "Shop",
+            date = "2026-05-14",
+            documentNumber = "999.00"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0.9f, 0.7f, 0f)
+
+        val name = generator.generate(
+            type = DocumentType.RECEIPT,
+            entities = entities,
+            confidence = confidence,
+            createdAtMillis = 0L,
+            mode = DocumentNamingMode.DETAILED
+        )
+
+        assertEquals("Shop Receipt 2026-05-14", name)
     }
 
     @Test

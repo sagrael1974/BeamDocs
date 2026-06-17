@@ -117,6 +117,7 @@ class PrivacySafetyEvaluator @Inject constructor() {
         const val FIELD_GENERIC = "generic"
         const val FIELD_ISSUER = "issuer"
         const val FIELD_TITLE = "title"
+        const val FIELD_DOCUMENT_NUMBER = "document_number"
 
         private const val ACCOUNT_NUMBER_DIGIT_THRESHOLD = 11
         private const val LONG_IDENTIFIER_LENGTH = 12

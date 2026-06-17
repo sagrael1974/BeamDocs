@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import javax.inject.Inject
 import java.util.Locale
 
@@ -23,16 +24,37 @@ class DocumentAnalyzer @Inject constructor(
 ) : DocumentIntelligenceAnalyzer {
 
     override fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult {
+        return analyze(ocrText, createdAtMillis, DocumentNamingMode.PRIVATE)
+    }
+
+    override fun analyze(
+        ocrText: String,
+        createdAtMillis: Long,
+        namingMode: DocumentNamingMode
+    ): DocumentAnalysisResult {
         val text = textCleaner.cleanToDocumentText(ocrText)
-        return analyze(text, createdAtMillis)
+        return analyze(text, createdAtMillis, namingMode)
     }
 
     override fun analyze(ocrText: OcrDocumentText, createdAtMillis: Long): DocumentAnalysisResult {
+        return analyze(ocrText, createdAtMillis, DocumentNamingMode.PRIVATE)
+    }
+
+    override fun analyze(
+        ocrText: OcrDocumentText,
+        createdAtMillis: Long,
+        namingMode: DocumentNamingMode
+    ): DocumentAnalysisResult {
         val text = ocrText
         val detectedEntities = entityReader.read(text).entities
         val candidateSet = candidateExtractor.extract(text, detectedEntities)
         val modelSignal = modelClassifier.classify(text, candidateSet)
-        val understanding = understandingEngine.understand(candidateSet, createdAtMillis, modelSignal)
+        val understanding = understandingEngine.understand(
+            candidateSet = candidateSet,
+            createdAtMillis = createdAtMillis,
+            modelSignal = modelSignal,
+            namingMode = namingMode
+        )
         val typeResult = candidateSet.classification
 
         privacyLogger.debug(

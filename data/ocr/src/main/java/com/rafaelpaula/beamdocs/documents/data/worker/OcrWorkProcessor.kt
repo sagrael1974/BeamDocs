@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrQualityScorer
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -25,6 +26,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCle
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 class OcrWorkProcessor @Inject constructor(
@@ -32,6 +34,7 @@ class OcrWorkProcessor @Inject constructor(
     private val ocrTextExtractor: OcrTextExtractor,
     private val documentStore: SecureDocumentStore,
     private val analyzer: DocumentIntelligenceAnalyzer,
+    private val settingsRepository: SettingsRepository,
     private val textCleaner: TextCleaner,
     private val flowObserver: OcrFlowObserver,
     private val privacyLogger: PrivacyLogger,
@@ -114,7 +117,8 @@ class OcrWorkProcessor @Inject constructor(
                 )
                 val analysis = try {
                     flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_STARTED)
-                    analyzer.analyze(documentText, document.createdAt)
+                    val namingMode = settingsRepository.documentNamingModeFlow.first()
+                    analyzer.analyze(documentText, document.createdAt, namingMode)
                 } catch (e: Exception) {
                     privacyLogger.error(SafeErrorCode.of("document_analysis_failed"), ocrMetadata(documentId))
                     repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)

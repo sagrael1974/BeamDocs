@@ -12,6 +12,10 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextBlock
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
@@ -24,11 +28,13 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -393,6 +399,25 @@ class OcrWorkProcessorTest {
     }
 
     @Test
+    fun `process passes detailed naming mode from settings to analyzer`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val extractor = FakeOcrTextExtractor(
+            result = OcrExtractionResult(
+                text = "Invoice FV/123/2026\nSeller ACME Energy GmbH",
+                pageCount = 1,
+                successfulPages = 1,
+                failedPages = 0
+            )
+        )
+        val analyzer = FakeAnalyzer()
+        val settingsRepository = FakeSettingsRepository(DocumentNamingMode.DETAILED)
+
+        processor(repository, extractor, analyzer, settingsRepository).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(DocumentNamingMode.DETAILED, analyzer.receivedNamingMode)
+    }
+
+    @Test
     fun `process preserves native PDF text source for analyzer`() = runTest {
         val repository = FakeDocumentsRepository()
         val extractor = FakeOcrTextExtractor(
@@ -416,12 +441,14 @@ class OcrWorkProcessorTest {
     private fun processor(
         repository: FakeDocumentsRepository,
         extractor: FakeOcrTextExtractor,
-        analyzer: FakeAnalyzer = FakeAnalyzer()
+        analyzer: FakeAnalyzer = FakeAnalyzer(),
+        settingsRepository: SettingsRepository = FakeSettingsRepository()
     ) = OcrWorkProcessor(
         repository,
         extractor,
         FakeSecureDocumentStore,
         analyzer,
+        settingsRepository,
         TextCleaner(),
         repository.flowObserver,
         PrivacyLogger()
@@ -529,10 +556,23 @@ class OcrWorkProcessorTest {
             private set
         var receivedDocumentText: OcrDocumentText? = null
             private set
+        var receivedNamingMode: DocumentNamingMode? = null
+            private set
 
         override fun analyze(ocrText: String, createdAtMillis: Long): DocumentAnalysisResult {
             error?.let { throw it }
             receivedText = ocrText
+            return result
+        }
+
+        override fun analyze(
+            ocrText: String,
+            createdAtMillis: Long,
+            namingMode: DocumentNamingMode
+        ): DocumentAnalysisResult {
+            error?.let { throw it }
+            receivedText = ocrText
+            receivedNamingMode = namingMode
             return result
         }
 
@@ -542,6 +582,54 @@ class OcrWorkProcessorTest {
             receivedDocumentText = ocrText
             return result
         }
+
+        override fun analyze(
+            ocrText: OcrDocumentText,
+            createdAtMillis: Long,
+            namingMode: DocumentNamingMode
+        ): DocumentAnalysisResult {
+            error?.let { throw it }
+            receivedText = ocrText.rawText
+            receivedDocumentText = ocrText
+            receivedNamingMode = namingMode
+            return result
+        }
+    }
+
+    private class FakeSettingsRepository(
+        initialNamingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE
+    ) : SettingsRepository {
+        override val languageFlow: Flow<String> = MutableStateFlow("system")
+        override val isProUnlockedFlow: Flow<Boolean> = MutableStateFlow(false)
+        override val themeModeFlow: Flow<ThemeMode> = MutableStateFlow(ThemeMode.SYSTEM)
+        override val documentNamingModeFlow: Flow<DocumentNamingMode> = MutableStateFlow(initialNamingMode)
+        override val appLockEnabledFlow: Flow<Boolean> = MutableStateFlow(false)
+        override val backupSettingsFlow: Flow<BackupSettings> = MutableStateFlow(BackupSettings())
+        override val analyticsEnabledFlow: Flow<Boolean> = MutableStateFlow(false)
+
+        override suspend fun setLanguage(language: String) = Unit
+        override suspend fun setThemeMode(mode: ThemeMode) = Unit
+        override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) = Unit
+        override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
+        override suspend fun saveBackupFolder(
+            uri: OperationalUri,
+            persistableFlags: Int,
+            folderDisplayName: String?,
+            releasePreviousPermission: Boolean
+        ) = Unit
+        override suspend fun setAutoBackupEnabled(enabled: Boolean) = Unit
+        override suspend fun updateBackupFolderAccessState(
+            state: com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
+        ) = Unit
+        override suspend fun updateBackupOutcome(
+            outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState,
+            exportedCount: Int,
+            skippedCount: Int,
+            failedCount: Int,
+            errorType: String?,
+            initialFullBackupCompleted: Boolean
+        ) = Unit
+        override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
     }
 
     private class FakeDocumentsRepository : DocumentsRepository {

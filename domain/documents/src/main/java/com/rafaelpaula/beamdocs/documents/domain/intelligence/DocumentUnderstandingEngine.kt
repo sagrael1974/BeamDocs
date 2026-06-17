@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.ConfidenceScorer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentNameGenerator
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import javax.inject.Inject
 
 /**
@@ -20,7 +21,8 @@ class DocumentUnderstandingEngine @Inject constructor(
         candidateSet: DocumentCandidateSet,
         createdAtMillis: Long,
         modelSignal: ModelUnderstandingSignal? = null,
-        correctionMemoryBoost: CorrectionMemoryTypeBoost? = null
+        correctionMemoryBoost: CorrectionMemoryTypeBoost? = null,
+        namingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE
     ): DocumentUnderstandingResult {
         val selected = candidateSet.selected
         val typeResult = candidateSet.classification
@@ -30,7 +32,8 @@ class DocumentUnderstandingEngine @Inject constructor(
             type = selected.type,
             entities = entities,
             confidence = confidence,
-            createdAtMillis = createdAtMillis
+            createdAtMillis = createdAtMillis,
+            mode = namingMode
         )
 
         val recognition = SmartRecognitionResult.from(candidateSet, confidence, correctionMemoryBoost)

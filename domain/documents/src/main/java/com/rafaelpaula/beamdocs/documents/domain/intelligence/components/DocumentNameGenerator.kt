@@ -4,6 +4,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdow
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.ForbiddenNameCategory
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -18,7 +20,8 @@ class DocumentNameGenerator @Inject constructor(
         type: DocumentType,
         entities: DocumentEntities,
         confidence: ConfidenceBreakdown,
-        createdAtMillis: Long
+        createdAtMillis: Long,
+        mode: DocumentNamingMode = DocumentNamingMode.PRIVATE
     ): String {
         val date = entities.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
         val issuer = entities.issuer
@@ -28,18 +31,23 @@ class DocumentNameGenerator @Inject constructor(
         val documentTitle = entities.documentTitle
             ?.let { sanitize(it) }
             ?.takeIf { privacySafetyEvaluator.isSafeForPrivateName(it, PrivacySafetyEvaluator.FIELD_TITLE) }
+        val detailedDocumentNumber = entities.documentNumber
+            ?.let { sanitizedDocumentNumber(it) }
+            ?.takeIf { mode == DocumentNamingMode.DETAILED }
+            ?.takeIf { isDetailedDocumentNumberSafe(it, confidence) }
+            ?.let { shortenDocumentNumber(it) }
+            ?.takeIf { privacySafetyEvaluator.isSafeForPrivateName(it, PrivacySafetyEvaluator.FIELD_DOCUMENT_NUMBER) }
+            ?.let { "#$it" }
 
-        val name = when {
+        val parts = when {
             RecognitionThresholds.isDetected(confidence.overall) ->
                 DocumentNamingPolicy.highConfidenceParts(type, issuer, typeName, documentTitle, date)
-                    .joinToString(" ")
             RecognitionThresholds.isVisible(confidence.overall) ->
                 DocumentNamingPolicy.mediumConfidenceParts(type, issuer, typeName, documentTitle, date)
-                    .joinToString(" ")
             else ->
                 DocumentNamingPolicy.lowConfidenceParts(documentTitle, date)
-                    .joinToString(" ")
         }
+        val name = (parts + listOfNotNull(detailedDocumentNumber)).joinToString(" ")
 
         return normalizeName(name).take(72).trim()
     }
@@ -183,6 +191,30 @@ class DocumentNameGenerator @Inject constructor(
         }
     }
 
+    private fun sanitizedDocumentNumber(value: String): String =
+        value
+            .replace(Regex("[^A-Za-z0-9._/-]+"), "")
+            .trim('.', '-', '_', '/', ' ')
+
+    private fun isDetailedDocumentNumberSafe(value: String, confidence: ConfidenceBreakdown): Boolean {
+        val compact = value.replace(Regex("[^A-Za-z0-9]"), "")
+        if (compact.length !in 4..18) return false
+        if (!compact.any(Char::isDigit)) return false
+        if (compact.all(Char::isDigit) && compact.length > 8) return false
+        if (confidence.number < MIN_DETAILED_NUMBER_CONFIDENCE) return false
+        val rawPrivacy = privacySafetyEvaluator.evaluate(value, PrivacySafetyEvaluator.FIELD_DOCUMENT_NUMBER)
+        val disallowedRawCategories = rawPrivacy.forbiddenCategories - ForbiddenNameCategory.LONG_IDENTIFIER
+        if (disallowedRawCategories.isNotEmpty()) return false
+
+        val shortened = shortenDocumentNumber(value)
+        return privacySafetyEvaluator.isSafeForPrivateName(shortened, PrivacySafetyEvaluator.FIELD_DOCUMENT_NUMBER)
+    }
+
+    private fun shortenDocumentNumber(value: String): String {
+        val compact = value.replace(Regex("[^A-Za-z0-9]"), "")
+        return compact.takeLast(DETAILED_NUMBER_SUFFIX_LENGTH)
+    }
+
     private fun normalizeName(value: String): String {
         return value
             .replace(Regex("\\s+"), " ")
@@ -196,6 +228,11 @@ class DocumentNameGenerator @Inject constructor(
                 )
             }
             .trim()
+    }
+
+    private companion object {
+        private const val MIN_DETAILED_NUMBER_CONFIDENCE = 0.7f
+        private const val DETAILED_NUMBER_SUFFIX_LENGTH = 6
     }
 
 }
