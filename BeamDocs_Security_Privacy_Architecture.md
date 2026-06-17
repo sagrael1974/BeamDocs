@@ -148,6 +148,12 @@ Out of scope unless explicitly approved:
   domain `PrivacySafetyEvaluator` before rendering current name fields:
   `HIGH` fields may render, person-like issuers are `MEDIUM` suppression
   candidates, and `LOW` fields are never rendered into Private names.
+- Smart Naming V2 Slice D adds local, layout-aware field candidate extractors
+  for issuer, document date, document number and amount. These extractors only
+  produce `FieldCandidate` values with privacy safety, anchor/format/layout
+  metadata and semantic confidence components; they do not render names, persist
+  raw OCR/entity values, add diagnostics or change automatic rename behavior.
+  Amount candidates remain `LOW` privacy and are extraction evidence only.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.

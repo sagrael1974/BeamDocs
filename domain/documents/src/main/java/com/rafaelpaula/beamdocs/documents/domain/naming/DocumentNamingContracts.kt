@@ -69,7 +69,12 @@ data class FieldCandidate<T>(
     val fieldKey: String,
     val privacySafety: PrivacySafetyScore,
     val semanticConfidence: SemanticConfidenceScore,
-    val forbiddenCategories: Set<ForbiddenNameCategory> = emptySet()
+    val forbiddenCategories: Set<ForbiddenNameCategory> = emptySet(),
+    val anchor: String? = null,
+    val format: String? = null,
+    val sourcePageIndex: Int? = null,
+    val sourceBlockIndex: Int? = null,
+    val sourceLineIndex: Int? = null
 )
 
 enum class ForbiddenNameCategory {

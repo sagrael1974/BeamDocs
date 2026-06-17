@@ -120,8 +120,15 @@ Current product decisions:
   number suffix after the existing anchored extractor, format checks,
   confidence guard and privacy evaluation pass. Amounts, account-like values,
   IBANs, government/medical IDs, redacted tokens and OCR fragments remain
-  excluded from names. OCR extraction, ML Kit behavior, classification and
-  automatic renaming semantics are otherwise unchanged.
+  excluded from names. Smart Naming V2 Slice D is implemented as a domain-only
+  layout-aware extraction layer: `IssuerFieldExtractor`,
+  `DocumentDateFieldExtractor`, `DocumentNumberFieldExtractor` and
+  `AmountFieldExtractor` produce `FieldCandidate` values with anchor, format,
+  layout source metadata and semantic confidence components from the closed V2
+  component list. Slice D does not render names, add new automatic rename
+  behavior, change ML Kit/OCR runtime behavior or allow amounts into names.
+  OCR extraction, ML Kit behavior, classification and automatic renaming
+  semantics are otherwise unchanged.
 - Due-date notifications are local reminders. Notification copy may use
   approved document title metadata, but must never include raw OCR text, entity
   values, local paths, SAF URIs, backup details or technical errors. Re-check

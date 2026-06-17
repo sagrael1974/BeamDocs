@@ -175,6 +175,14 @@ code.
 - `DocumentNamingMode.DETAILED` is a free setting, not a privacy bypass.
   Detailed v1 may only render a shortened validated document number after
   anchor/format/privacy checks. Amounts must not be rendered into names.
+- Smart Naming V2 layout-aware extractors live in the domain naming boundary
+  and are candidate producers only. `IssuerFieldExtractor`,
+  `DocumentDateFieldExtractor`, `DocumentNumberFieldExtractor` and
+  `AmountFieldExtractor` may use OCR layout hints, anchors and format checks,
+  but they must return `FieldCandidate` values with privacy evaluation and
+  closed-list semantic confidence components before any later pipeline stage can
+  consider them. Amount candidates remain `LOW` privacy and must not render into
+  document names.
 - Weak classification must not be rescued into confident suggestions by random
   entity evidence.
 - Keep raw OCR/entity values out of diagnostics and logs.
