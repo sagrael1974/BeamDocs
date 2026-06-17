@@ -1,0 +1,319 @@
+package com.rafaelpaula.beamdocs.documents.domain.intelligence
+
+internal data class LocalSmartRecognitionFixture(
+    val id: String,
+    val expectedType: DocumentType,
+    val expectedMinimumStrength: SuggestionStrength,
+    val forbiddenHighConfidenceTypes: Set<DocumentType>,
+    val expectedSignals: Set<String>,
+    val text: String
+)
+
+internal object LocalSmartRecognitionV1FixtureCorpus {
+    val fixtures: List<LocalSmartRecognitionFixture> =
+        invoices() +
+            receipts() +
+            bankDocuments() +
+            insuranceDocuments() +
+            officialAndTaxDocuments() +
+            medicalDocuments() +
+            carDocuments() +
+            housingAndContractDocuments() +
+            workDocuments() +
+            negativeAndAdversarialDocuments()
+
+    fun groupFor(fixture: LocalSmartRecognitionFixture): Group =
+        when (fixture.id.substringBefore("_")) {
+            "invoice" -> Group.INVOICE
+            "receipt" -> Group.RECEIPT
+            "bank" -> Group.BANK
+            "insurance" -> Group.INSURANCE
+            "official" -> Group.OFFICIAL_TAX
+            "medical" -> Group.MEDICAL
+            "car" -> Group.CAR
+            "housing" -> Group.HOUSING_CONTRACT
+            "work" -> Group.WORK
+            "negative" -> Group.NEGATIVE_OTHER_ADVERSARIAL
+            else -> error("Unknown local Smart Recognition fixture group: ${fixture.id}")
+        }
+
+    enum class Group {
+        INVOICE,
+        RECEIPT,
+        BANK,
+        INSURANCE,
+        OFFICIAL_TAX,
+        MEDICAL,
+        CAR,
+        HOUSING_CONTRACT,
+        WORK,
+        NEGATIVE_OTHER_ADVERSARIAL
+    }
+
+    private fun invoices(): List<LocalSmartRecognitionFixture> =
+        (1..30).map { index ->
+            fixture(
+                group = "invoice",
+                index = index,
+                expectedType = DocumentType.INVOICE,
+                strength = if (index <= 22) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
+                signals = setOf("keyword:invoice", "entity:amount", "entity:date", "structure:payment"),
+                text = """
+                    Synthetic supplier invoice
+                    Invoice no INV-${number(index)}
+                    Invoice date 2026-02-${day(index)}
+                    VAT test identifier DEMO-TAX-${number(index)}
+                    Service bundle for local paperwork processing
+                    Total amount EUR ${amount(index)}
+                    Payment due within 14 days
+                """.trimIndent()
+            )
+        }
+
+    private fun receipts(): List<LocalSmartRecognitionFixture> =
+        (1..20).map { index ->
+            fixture(
+                group = "receipt",
+                index = index,
+                expectedType = DocumentType.RECEIPT,
+                strength = if (index <= 14) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
+                forbidden = setOf(DocumentType.INVOICE),
+                signals = setOf("keyword:receipt", "entity:amount", "structure:line_items"),
+                text = """
+                    Synthetic market receipt
+                    Receipt ${number(index)}
+                    Item paper clips ${index + 1}
+                    Item folder labels ${index + 2}
+                    Total EUR ${smallAmount(index)}
+                    Card payment approved
+                """.trimIndent()
+            )
+        }
+
+    private fun bankDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..20).map { index ->
+            fixture(
+                group = "bank",
+                index = index,
+                expectedType = DocumentType.BANK,
+                strength = if (index <= 14) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
+                signals = setOf("keyword:account_statement", "entity:bank_account", "structure:transactions"),
+                text = """
+                    Synthetic account statement
+                    Statement period 2026-03-01 to 2026-03-31
+                    Account ref TEST-BANK-${number(index)}
+                    Opening balance EUR ${amount(index + 3)}
+                    Transfer summary and card operations
+                    Closing balance EUR ${amount(index + 8)}
+                """.trimIndent()
+            )
+        }
+
+    private fun insuranceDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..15).map { index ->
+            fixture(
+                group = "insurance",
+                index = index,
+                expectedType = DocumentType.INSURANCE,
+                strength = if (index <= 10) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
+                signals = setOf("keyword:insurance", "keyword:policy", "entity:date"),
+                text = """
+                    Synthetic insurance policy
+                    Policy number DEMO-POL-${number(index)}
+                    Insurance period from 2026-04-${day(index)} to 2027-04-${day(index)}
+                    Covered object household belongings
+                    Annual premium EUR ${amount(index + 5)}
+                """.trimIndent()
+            )
+        }
+
+    private fun officialAndTaxDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..15).map { index ->
+            val isTax = index <= 8
+            fixture(
+                group = "official",
+                index = index,
+                expectedType = if (isTax) DocumentType.TAX else DocumentType.OFFICIAL_LETTER,
+                strength = if (index <= 10) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
+                signals = if (isTax) {
+                    setOf("keyword:tax", "keyword:tax_office", "entity:date")
+                } else {
+                    setOf("keyword:official_notice", "entity:date", "structure:case_reference")
+                },
+                text = if (isTax) {
+                    """
+                        Synthetic tax office notice
+                        Tax reference DEMO-TAX-CASE-${number(index)}
+                        Assessment year 2025
+                        Decision date 2026-05-${day(index)}
+                        Amount to settle EUR ${amount(index + 11)}
+                    """.trimIndent()
+                } else {
+                    """
+                        Synthetic official letter
+                        Case reference DEMO-OFF-${number(index)}
+                        Notice date 2026-05-${day(index)}
+                        Please respond with the attached form
+                        Administrative information only
+                    """.trimIndent()
+                }
+            )
+        }
+
+    private fun medicalDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..15).map { index ->
+            fixture(
+                group = "medical",
+                index = index,
+                expectedType = DocumentType.MEDICAL,
+                strength = if (index <= 10) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
+                signals = setOf("keyword:medical", "keyword:patient", "entity:date"),
+                text = """
+                    Synthetic clinic visit summary
+                    Patient test record ${number(index)}
+                    Visit date 2026-06-${day(index)}
+                    Doctor note: routine consultation
+                    Follow up recommended if symptoms change
+                """.trimIndent()
+            )
+        }
+
+    private fun carDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..15).map { index ->
+            fixture(
+                group = "car",
+                index = index,
+                expectedType = DocumentType.CAR,
+                strength = if (index <= 9) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
+                signals = setOf("keyword:car", "keyword:service", "entity:amount"),
+                text = """
+                    Synthetic car service document
+                    Vehicle test registration DEMO-${number(index)}
+                    Service date 2026-07-${day(index)}
+                    Oil filter and safety inspection
+                    Service amount EUR ${amount(index + 2)}
+                """.trimIndent()
+            )
+        }
+
+    private fun housingAndContractDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..15).map { index ->
+            val isHousing = index <= 8
+            fixture(
+                group = "housing",
+                index = index,
+                expectedType = if (isHousing) DocumentType.HOUSING_FEES else DocumentType.CONTRACT,
+                strength = if (index <= 10) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
+                signals = if (isHousing) {
+                    setOf("keyword:housing_fees", "entity:amount", "structure:monthly_charges")
+                } else {
+                    setOf("keyword:contract", "entity:date", "structure:parties")
+                },
+                text = if (isHousing) {
+                    """
+                        Synthetic housing fee notice
+                        Monthly service charges for unit TEST-${number(index)}
+                        Cold water advance, maintenance fund, common electricity
+                        Billing month 2026-08
+                        Total charges EUR ${amount(index + 4)}
+                    """.trimIndent()
+                } else {
+                    """
+                        Synthetic service contract
+                        Agreement reference DEMO-CON-${number(index)}
+                        Contract date 2026-08-${day(index)}
+                        Parties confirm local document handling services
+                        Monthly fee EUR ${smallAmount(index + 10)}
+                    """.trimIndent()
+                }
+            )
+        }
+
+    private fun workDocuments(): List<LocalSmartRecognitionFixture> =
+        (1..15).map { index ->
+            fixture(
+                group = "work",
+                index = index,
+                expectedType = DocumentType.WORK,
+                strength = if (index <= 10) SuggestionStrength.HIGH else SuggestionStrength.MEDIUM,
+                signals = setOf("keyword:employment", "keyword:employer", "entity:date"),
+                text = """
+                    Synthetic employment document
+                    Employer test reference DEMO-WORK-${number(index)}
+                    Employment confirmation date 2026-09-${day(index)}
+                    Workplace and weekly hours summary
+                    HR contact through internal portal
+                """.trimIndent()
+            )
+        }
+
+    private fun negativeAndAdversarialDocuments(): List<LocalSmartRecognitionFixture> =
+        listOf(
+            adversarial("email_with_iban", setOf(DocumentType.BANK), "Email reminder with fake IBAN-like test token DE00TEST00000000000000 but no bank statement."),
+            adversarial("contract_with_amount", setOf(DocumentType.INVOICE), "Draft contract mentions fee EUR 120.00 and signature date but it is not an invoice."),
+            adversarial("receipt_with_tax_id", setOf(DocumentType.INVOICE), "Receipt includes demo tax id DEMO-NIP-000 but remains a point-of-sale receipt."),
+            adversarial("transfer_confirmation", setOf(DocumentType.BANK), "Single transfer confirmation with sender and recipient labels but no account statement."),
+            adversarial("medical_with_amount", setOf(DocumentType.INVOICE), "Clinic visit note includes copay EUR 20.00 but remains medical documentation."),
+            adversarial("pro_forma", setOf(DocumentType.INVOICE), "Pro forma offer with amount and invoice-like number but explicitly not a final invoice."),
+            adversarial("payment_request_without_invoice", setOf(DocumentType.INVOICE), "Friendly payment request email with due date and amount but no invoice anchor."),
+            adversarial("bank_word_in_letter", setOf(DocumentType.BANK), "Official letter says payment can be made by bank transfer but is not a bank document."),
+            adversarial("insurance_word_in_ad", setOf(DocumentType.INSURANCE), "Marketing leaflet mentions insurance savings but has no policy or claim."),
+            adversarial("tax_word_in_note", setOf(DocumentType.TAX), "Personal checklist says ask accountant about tax documents next month.")
+        ) + (11..25).map { index ->
+            fixture(
+                group = "negative",
+                index = index,
+                expectedType = DocumentType.OTHER,
+                strength = SuggestionStrength.LOW,
+                forbidden = setOf(DocumentType.INVOICE, DocumentType.BANK, DocumentType.TAX),
+                signals = setOf("negative:generic_note"),
+                text = """
+                    Synthetic general note
+                    Reminder ${number(index)} about organizing local papers
+                    No document header, no issuer, no formal amount table
+                    This fixture should abstain from a strong type
+                """.trimIndent()
+            )
+        }
+
+    private fun adversarial(
+        name: String,
+        forbidden: Set<DocumentType>,
+        text: String
+    ): LocalSmartRecognitionFixture =
+        LocalSmartRecognitionFixture(
+            id = "negative_$name",
+            expectedType = DocumentType.OTHER,
+            expectedMinimumStrength = SuggestionStrength.LOW,
+            forbiddenHighConfidenceTypes = forbidden,
+            expectedSignals = setOf("negative:adversarial"),
+            text = text
+        )
+
+    private fun fixture(
+        group: String,
+        index: Int,
+        expectedType: DocumentType,
+        strength: SuggestionStrength,
+        signals: Set<String>,
+        text: String,
+        forbidden: Set<DocumentType> = emptySet()
+    ): LocalSmartRecognitionFixture =
+        LocalSmartRecognitionFixture(
+            id = "${group}_${number(index)}",
+            expectedType = expectedType,
+            expectedMinimumStrength = strength,
+            forbiddenHighConfidenceTypes = forbidden,
+            expectedSignals = signals,
+            text = text
+        )
+
+    private fun number(index: Int): String = index.toString().padStart(3, '0')
+
+    private fun day(index: Int): String =
+        ((index - 1) % 28 + 1).toString().padStart(2, '0')
+
+    private fun amount(index: Int): String = "${100 + index * 7}.00"
+
+    private fun smallAmount(index: Int): String = "${10 + index}.50"
+}

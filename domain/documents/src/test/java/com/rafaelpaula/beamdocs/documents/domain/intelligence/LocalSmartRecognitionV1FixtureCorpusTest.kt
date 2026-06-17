@@ -1,0 +1,104 @@
+package com.rafaelpaula.beamdocs.documents.domain.intelligence
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LocalSmartRecognitionV1FixtureCorpusTest {
+
+    @Test
+    fun `fixture corpus has expected slice 5 category counts`() {
+        val counts = fixtures.groupingBy(LocalSmartRecognitionV1FixtureCorpus::groupFor).eachCount()
+
+        assertEquals(30, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INVOICE))
+        assertEquals(20, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.RECEIPT))
+        assertEquals(20, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.BANK))
+        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.INSURANCE))
+        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.OFFICIAL_TAX))
+        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.MEDICAL))
+        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.CAR))
+        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.HOUSING_CONTRACT))
+        assertEquals(15, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.WORK))
+        assertEquals(25, counts.getValue(LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL))
+        assertEquals(185, fixtures.size)
+    }
+
+    @Test
+    fun `fixture format is complete and privacy safe`() {
+        val ids = fixtures.map { it.id }
+        assertEquals("Fixture ids must be unique", ids.size, ids.toSet().size)
+
+        fixtures.forEach { fixture ->
+            assertTrue("id is required", fixture.id.isNotBlank())
+            assertTrue("text is required for ${fixture.id}", fixture.text.isNotBlank())
+            assertTrue(
+                "expected signals are required for ${fixture.id}",
+                fixture.expectedSignals.isNotEmpty()
+            )
+            assertFalse(
+                "fixture text must not contain local file paths: ${fixture.id}",
+                WINDOWS_PATH_PATTERN.containsMatchIn(fixture.text)
+            )
+            assertFalse(
+                "fixture text must not contain SAF URIs: ${fixture.id}",
+                fixture.text.contains("content://", ignoreCase = true)
+            )
+            assertFalse(
+                "fixture text must not contain raw personal emails: ${fixture.id}",
+                RAW_EMAIL_PATTERN.containsMatchIn(fixture.text)
+            )
+        }
+    }
+
+    @Test
+    fun `adversarial fixtures cover required false-positive traps`() {
+        val adversarialIds = fixtures
+            .filter { it.expectedSignals.contains("negative:adversarial") }
+            .map { it.id }
+            .toSet()
+
+        assertTrue("email with IBAN adversarial fixture missing", "negative_email_with_iban" in adversarialIds)
+        assertTrue(
+            "contract with amount adversarial fixture missing",
+            "negative_contract_with_amount" in adversarialIds
+        )
+        assertTrue(
+            "receipt with tax id adversarial fixture missing",
+            "negative_receipt_with_tax_id" in adversarialIds
+        )
+        assertTrue(
+            "transfer confirmation adversarial fixture missing",
+            "negative_transfer_confirmation" in adversarialIds
+        )
+        assertTrue(
+            "medical with amount adversarial fixture missing",
+            "negative_medical_with_amount" in adversarialIds
+        )
+        assertTrue("pro forma adversarial fixture missing", "negative_pro_forma" in adversarialIds)
+    }
+
+    @Test
+    fun `negative fixtures require abstention and define forbidden high confidence types`() {
+        val negativeFixtures = fixtures.filter {
+            LocalSmartRecognitionV1FixtureCorpus.groupFor(it) ==
+                LocalSmartRecognitionV1FixtureCorpus.Group.NEGATIVE_OTHER_ADVERSARIAL
+        }
+
+        assertTrue(negativeFixtures.isNotEmpty())
+        negativeFixtures.forEach { fixture ->
+            assertEquals(DocumentType.OTHER, fixture.expectedType)
+            assertEquals(SuggestionStrength.LOW, fixture.expectedMinimumStrength)
+            assertTrue(
+                "negative fixture must define forbidden high-confidence types: ${fixture.id}",
+                fixture.forbiddenHighConfidenceTypes.isNotEmpty()
+            )
+        }
+    }
+
+    private companion object {
+        val fixtures: List<LocalSmartRecognitionFixture> = LocalSmartRecognitionV1FixtureCorpus.fixtures
+        val WINDOWS_PATH_PATTERN = Regex("""[A-Za-z]:\\[^\\]+""")
+        val RAW_EMAIL_PATTERN = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
+    }
+}
