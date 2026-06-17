@@ -4,12 +4,15 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdow
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
-class DocumentNameGenerator @Inject constructor() {
+class DocumentNameGenerator @Inject constructor(
+    private val privacySafetyEvaluator: PrivacySafetyEvaluator
+) {
 
     fun generate(
         type: DocumentType,
@@ -20,11 +23,11 @@ class DocumentNameGenerator @Inject constructor() {
         val date = entities.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(createdAtMillis))
         val issuer = entities.issuer
             ?.let { sanitizeIssuer(it) }
-            ?.takeUnless(::looksPrivacyUnsafeIssuer)
+            ?.takeIf { privacySafetyEvaluator.isSafeForPrivateName(it, PrivacySafetyEvaluator.FIELD_ISSUER) }
         val typeName = getTypeName(type, entities.language)
         val documentTitle = entities.documentTitle
             ?.let { sanitize(it) }
-            ?.takeUnless(::looksPrivacyUnsafeNamePart)
+            ?.takeIf { privacySafetyEvaluator.isSafeForPrivateName(it, PrivacySafetyEvaluator.FIELD_TITLE) }
 
         val name = when {
             RecognitionThresholds.isDetected(confidence.overall) ->
@@ -180,64 +183,6 @@ class DocumentNameGenerator @Inject constructor() {
         }
     }
 
-    private fun looksPrivacyUnsafeIssuer(value: String): Boolean =
-        looksPrivacyUnsafeNamePart(value) ||
-            (looksLikePersonName(value) && !looksLikeInstitutionName(value))
-
-    private fun looksPrivacyUnsafeNamePart(value: String): Boolean {
-        val normalized = value.lowercase(Locale.US)
-        val compact = normalized.replace(Regex("[^a-z0-9]"), "")
-        val digits = value.filter { it.isDigit() }
-
-        return normalized.contains("redacted") ||
-            normalized.contains("@") ||
-            Regex("\\b[A-Z]{2}\\d{2}[A-Z0-9]{10,30}\\b", RegexOption.IGNORE_CASE).containsMatchIn(value) ||
-            digits.length >= 11 ||
-            compact.contains("pesel") ||
-            compact.contains("iban")
-    }
-
-    private fun looksLikePersonName(value: String): Boolean {
-        val words = value
-            .split(Regex("\\s+"))
-            .filter { it.any(Char::isLetter) }
-            .filterNot { it.length <= 2 }
-
-        return words.size in 2..3 &&
-            words.all { word ->
-                word.firstOrNull()?.isUpperCase() == true &&
-                    word.drop(1).any(Char::isLowerCase)
-            }
-    }
-
-    private fun looksLikeInstitutionName(value: String): Boolean {
-        val normalized = value.lowercase(Locale.US)
-        return listOf(
-            "bank",
-            "insurance",
-            "assurance",
-            "seguro",
-            "ubezpieczenie",
-            "urzad",
-            "poczta",
-            "clinic",
-            "klinika",
-            "praxis",
-            "med",
-            "service",
-            "agentur",
-            "administracja",
-            "zarzad",
-            "gmbh",
-            "inc",
-            "ltd",
-            "llc",
-            "sp",
-            "s.a",
-            "ag"
-        ).any { normalized.contains(it) }
-    }
-
     private fun normalizeName(value: String): String {
         return value
             .replace(Regex("\\s+"), " ")
@@ -253,20 +198,4 @@ class DocumentNameGenerator @Inject constructor() {
             .trim()
     }
 
-    private fun looksLikeTechnicalCode(value: String): Boolean {
-        val compact = value.replace(Regex("[^A-Za-z0-9]"), "")
-        return compact.length >= 8 &&
-            compact.any { it.isLetter() } &&
-            compact.any { it.isDigit() } &&
-            compact.count { it.isDigit() } >= 3
-    }
-
-    private fun looksLikeDocumentReference(value: String): Boolean {
-        val normalized = value.lowercase(Locale.US)
-        val compact = normalized.replace(Regex("[^a-z0-9]"), "")
-        val blockedFragments = setOf("ered", "erred", "for", "tionality", "seria", "nr", "no")
-        return compact.any { it.isDigit() } &&
-            compact !in blockedFragments &&
-            !normalized.startsWith("redacted")
-    }
 }

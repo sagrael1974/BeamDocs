@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentTypeClassifier
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -27,7 +28,7 @@ class LiteRtDocumentTypeModelClassifierInstrumentedTest {
     )
     private val understandingEngine = DocumentUnderstandingEngine(
         ConfidenceScorer(),
-        DocumentNameGenerator()
+        DocumentNameGenerator(PrivacySafetyEvaluator())
     )
 
     @Test

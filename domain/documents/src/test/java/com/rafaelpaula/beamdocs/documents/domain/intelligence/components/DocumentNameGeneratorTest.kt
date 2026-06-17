@@ -3,12 +3,13 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.ConfidenceBreakdown
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DocumentNameGeneratorTest {
 
-    private val generator = DocumentNameGenerator()
+    private val generator = DocumentNameGenerator(PrivacySafetyEvaluator())
 
     @Test
     fun `should generate high confidence invoice name`() {

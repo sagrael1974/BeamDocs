@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.*
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -17,7 +18,7 @@ class DocumentAnalyzerTest {
         ),
         DocumentUnderstandingEngine(
             ConfidenceScorer(),
-            DocumentNameGenerator()
+            DocumentNameGenerator(PrivacySafetyEvaluator())
         ),
         NoOpDocumentTypeModelClassifier()
     )

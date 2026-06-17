@@ -1,6 +1,6 @@
 # BeamDocs Security And Privacy Architecture
 
-Last updated: 2026-06-15
+Last updated: 2026-06-17
 
 This file is the security and privacy source of truth for BeamDocs. It defines
 the trust model, sensitive data boundaries, privacy-first architecture program,
@@ -144,7 +144,10 @@ Out of scope unless explicitly approved:
   after explicit validation, privacy evaluation and suppression; it must not
   render amounts, raw OCR snippets, raw entity values, emails, IBANs,
   government IDs, medical identifiers, redacted tokens or long identifiers into
-  names. Private mode remains the default.
+  names. Private mode remains the default. The current Slice B baseline uses a
+  domain `PrivacySafetyEvaluator` before rendering current name fields:
+  `HIGH` fields may render, person-like issuers are `MEDIUM` suppression
+  candidates, and `LOW` fields are never rendered into Private names.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.

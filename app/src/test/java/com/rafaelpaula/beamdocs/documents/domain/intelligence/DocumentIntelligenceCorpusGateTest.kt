@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentTypeClassifier
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,7 +26,7 @@ class DocumentIntelligenceCorpusGateTest {
     )
     private val understandingEngine = DocumentUnderstandingEngine(
         ConfidenceScorer(),
-        DocumentNameGenerator()
+        DocumentNameGenerator(PrivacySafetyEvaluator())
     )
     private val analyzer = DocumentAnalyzer(
         textCleaner,
