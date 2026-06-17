@@ -633,6 +633,9 @@
     <string name="reminder_notification_body">%1$s steht bald an.</string>
     <string name="signature_optional_title">Könnte Unterschrift benötigen?</string>
     <string name="signature_marked_title">Zur Unterschrift markiert</string>
+    <string name="detail_action_create_a4_copy">A4-Kopie erstellen</string>
+    <string name="detail_a4_copy_success">A4-Kopie erstellt. Das Original blieb unverändert.</string>
+    <string name="detail_a4_copy_error">A4-Kopie konnte nicht erstellt werden.</string>
     <string name="search_empty_for_query">Keine Ergebnisse für: %1$s</string>
     <string name="clear_search">Suche löschen</string>
     <string name="ocr_search_pro_hint">Die Suche umfasst gespeicherten OCR-Text, sobald die Erkennung fertig ist.</string>

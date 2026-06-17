@@ -59,6 +59,8 @@ class DocumentDetailViewModel @Inject constructor(
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
     private val documentStore: SecureDocumentStore,
+    private val a4CopyEligibilityResolver: DocumentA4CopyEligibilityResolver,
+    private val createA4CopyUseCase: CreateA4CopyUseCase,
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository,
     private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder
 ) : ViewModel(), DocumentDetailController {
@@ -84,6 +86,7 @@ class DocumentDetailViewModel @Inject constructor(
     private var flowId: String = ""
     private var observedDocumentId: Long? = null
     private var documentObserverJob: Job? = null
+    private var isCreatingA4Copy: Boolean = false
 
     override fun loadDocument(id: Long) {
         if (observedDocumentId == id && documentObserverJob?.isActive == true) return
@@ -124,6 +127,7 @@ class DocumentDetailViewModel @Inject constructor(
                     null
                 }
                 _uiState.value = if (documentStore.exists(doc.fileUri)) {
+                    val canCreateA4Copy = a4CopyEligibilityResolver.canCreateA4Copy(doc)
                     DocumentDetailUiState.Success(
                         doc.toDetailUiModel(
                             preferredFolderName = preferredFolderName,
@@ -133,8 +137,10 @@ class DocumentDetailViewModel @Inject constructor(
                             canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
                             folderName = folderName,
                             ocrLayoutJson = ocrLayoutJson,
-                            dueDateCandidate = dueDateCandidate
-                        )
+                            dueDateCandidate = dueDateCandidate,
+                            canCreateA4Copy = canCreateA4Copy
+                        ),
+                        isCreatingA4Copy = isCreatingA4Copy
                     )
                 } else {
                     DocumentDetailUiState.FileNotFound
@@ -163,6 +169,9 @@ class DocumentDetailViewModel @Inject constructor(
                 val doc = currentDoc() ?: return
                 _events.trySend(DocumentDetailEvent.PrintDocument(doc))
             }
+
+            is DocumentDetailAction.CreateA4Copy ->
+                createA4Copy()
 
             is DocumentDetailAction.SignClick -> {
                 val doc = currentDoc() ?: return
@@ -532,6 +541,34 @@ class DocumentDetailViewModel @Inject constructor(
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
             }
         }
+    }
+
+    private fun createA4Copy() {
+        val doc = currentDoc() ?: return
+        if (!doc.canCreateA4Copy || isCreatingA4Copy) return
+
+        viewModelScope.launch {
+            setA4CopyProcessing(true)
+            val result = try {
+                createA4CopyUseCase(doc.id)
+            } catch (_: Exception) {
+                CreateA4CopyResult.Failure(CreateA4CopyError.SaveFailed)
+            } finally {
+                setA4CopyProcessing(false)
+            }
+            when (result) {
+                is CreateA4CopyResult.Success ->
+                    _events.send(DocumentDetailEvent.ShowMessage(R.string.detail_a4_copy_success))
+                is CreateA4CopyResult.Failure ->
+                    _events.send(DocumentDetailEvent.ShowError(R.string.detail_a4_copy_error))
+            }
+        }
+    }
+
+    private fun setA4CopyProcessing(isProcessing: Boolean) {
+        isCreatingA4Copy = isProcessing
+        val current = _uiState.value as? DocumentDetailUiState.Success ?: return
+        _uiState.value = current.copy(isCreatingA4Copy = isProcessing)
     }
 
     private fun DocumentDueDateCandidate.isTodayOrFuture(): Boolean =

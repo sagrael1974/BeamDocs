@@ -4,6 +4,10 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
+import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationFailureReason
+import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
+import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
+import com.rafaelpaula.beamdocs.core.file.PdfLayoutPolicy
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -18,11 +22,13 @@ import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupReason
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanError
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doThrow
@@ -35,6 +41,7 @@ import org.mockito.kotlin.whenever
 class CommitScannedDocumentUseCaseTest {
     private lateinit var documentStore: SecureDocumentStore
     private lateinit var pdfScanEnhancer: PdfScanEnhancer
+    private lateinit var pdfA4Normalizer: PdfA4Normalizer
     private lateinit var repository: DocumentsRepository
     private lateinit var settingsRepository: DocumentSettingsRepository
     private lateinit var ocrScheduler: OcrScheduler
@@ -48,6 +55,7 @@ class CommitScannedDocumentUseCaseTest {
     fun setUp() {
         documentStore = mock()
         pdfScanEnhancer = mock()
+        pdfA4Normalizer = mock()
         repository = mock()
         quotaFlow = MutableStateFlow(ScanPageQuota(usedPages = 0))
         settingsRepository = mock {
@@ -61,9 +69,16 @@ class CommitScannedDocumentUseCaseTest {
         whenever(documentStore.securePdf(any())).thenAnswer { invocation ->
             invocation.arguments[0] as String
         }
+        whenever(documentStore.createDocumentFile(any())).thenReturn(
+            File("build/test-a4/a4-normalized.pdf")
+        )
+        whenever(pdfA4Normalizer.normalize(any(), any(), any())).thenReturn(
+            PdfA4NormalizationResult.Failure(PdfA4NormalizationFailureReason.PAGE_RENDER_FAILED)
+        )
         useCase = CommitScannedDocumentUseCase(
             documentStore = documentStore,
             pdfScanEnhancer = pdfScanEnhancer,
+            pdfA4Normalizer = pdfA4Normalizer,
             repository = repository,
             settingsRepository = settingsRepository,
             ocrScheduler = ocrScheduler,
@@ -90,40 +105,60 @@ class CommitScannedDocumentUseCaseTest {
     }
 
     @Test
-    fun `scan source uses enhanced pdf path for validation thumbnail and repository`() = runTest {
+    fun `scan source normalizes enhanced pdf to A4 before validation thumbnail and repository`() = runTest {
         val request = scanRequest()
         whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
         whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
             ScanCleanupResult.Enhanced("cleaned.pdf")
         )
-        whenever(documentStore.validatePdf("cleaned.pdf")).thenReturn(
+        whenever(
+            pdfA4Normalizer.normalize(
+                eq(File("cleaned.pdf")),
+                argThat { name.endsWith(".a4.pdf") },
+                eq(PdfLayoutPolicy.A4PortraitFit)
+            )
+        ).thenReturn(PdfA4NormalizationResult.SuccessRasterizedA4(pageCount = 1))
+        whenever(documentStore.validatePdf(argThat { endsWith(".a4.pdf") })).thenReturn(
             PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
         )
-        whenever(documentStore.generateThumbnail("cleaned.pdf")).thenReturn("cleaned.jpg")
-        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
+        whenever(documentStore.generateThumbnail(argThat { endsWith(".a4.pdf") })).thenReturn("a4.jpg")
+        whenever(documentStore.securePdf(argThat { endsWith(".a4.pdf") })).thenReturn("secure-a4.bdpdf")
+        whenever(
+            repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())
+        ).thenReturn(42L)
 
         val result = useCase(request)
 
         assertEquals(CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1), result)
-        verify(documentStore).validatePdf("cleaned.pdf")
-        verify(documentStore).generateThumbnail("cleaned.pdf")
+        verify(documentStore).validatePdf(argThat { endsWith(".a4.pdf") })
+        verify(documentStore).generateThumbnail(argThat { endsWith(".a4.pdf") })
         verify(repository).saveDocument(
             fileName = "Scan.pdf",
-            fileUri = "cleaned.pdf",
-            thumbnailUri = "cleaned.jpg",
+            fileUri = "secure-a4.bdpdf",
+            thumbnailUri = "a4.jpg",
             pageCount = 1,
             requiresSignature = false,
             sourceType = "scan",
             isPending = true
         )
         verify(documentStore).deleteArtifact("saved.pdf")
+        verify(documentStore).deleteArtifact("cleaned.pdf")
     }
 
     @Test
-    fun `scan source uses original pdf path when cleanup fails`() = runTest {
+    fun `scan source falls back to cleanup path when A4 normalization fails`() = runTest {
         whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
         whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
             ScanCleanupResult.Failed(ScanCleanupReason.WriteFailed)
+        )
+        whenever(
+            pdfA4Normalizer.normalize(
+                eq(File("saved.pdf")),
+                argThat { name.endsWith(".a4.pdf") },
+                eq(PdfLayoutPolicy.A4PortraitFit)
+            )
+        ).thenReturn(
+            PdfA4NormalizationResult.Failure(PdfA4NormalizationFailureReason.PAGE_RENDER_FAILED)
         )
         whenever(documentStore.validatePdf("saved.pdf")).thenReturn(
             PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
@@ -134,6 +169,7 @@ class CommitScannedDocumentUseCaseTest {
         val result = useCase(scanRequest())
 
         assertEquals(CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1), result)
+        verify(documentStore).validatePdf("saved.pdf")
         verify(repository).saveDocument(
             fileName = "Scan.pdf",
             fileUri = "saved.pdf",
@@ -177,6 +213,7 @@ class CommitScannedDocumentUseCaseTest {
 
         assertEquals(CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1), result)
         verify(pdfScanEnhancer, never()).enhanceScannedPdf(any())
+        verify(pdfA4Normalizer, never()).normalize(any(), any(), any())
         verify(repository).saveDocument(
             fileName = "Import.pdf",
             fileUri = "import.pdf",
@@ -194,7 +231,14 @@ class CommitScannedDocumentUseCaseTest {
         whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
             ScanCleanupResult.Enhanced("cleaned.pdf")
         )
-        whenever(documentStore.validatePdf("cleaned.pdf")).thenReturn(
+        whenever(
+            pdfA4Normalizer.normalize(
+                eq(File("cleaned.pdf")),
+                argThat { name.endsWith(".a4.pdf") },
+                eq(PdfLayoutPolicy.A4PortraitFit)
+            )
+        ).thenReturn(PdfA4NormalizationResult.SuccessRasterizedA4(pageCount = 1))
+        whenever(documentStore.validatePdf(argThat { endsWith(".a4.pdf") })).thenReturn(
             PdfValidationResult.Invalid(PdfValidationError.TooManyPages)
         )
 
@@ -207,6 +251,7 @@ class CommitScannedDocumentUseCaseTest {
             ),
             result
         )
+        verify(documentStore).deleteArtifact(argThat { endsWith(".a4.pdf") })
         verify(documentStore).deleteArtifact("cleaned.pdf")
         verify(documentStore).deleteArtifact("saved.pdf")
         verify(repository, never()).saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())

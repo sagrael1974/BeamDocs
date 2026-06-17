@@ -43,6 +43,7 @@ data class DocumentDetailUiModel(
     val namingFinalPrivacyBand: PrivacySafetyBand? = null,
     val namingSuppressedFieldCount: Int = 0,
     val dueDateCandidate: DocumentDueDateCandidate? = null,
+    val canCreateA4Copy: Boolean = false,
     val isPending: Boolean = false
 )
 
@@ -56,7 +57,8 @@ fun DocumentItem.toDetailUiModel(
     canAutoPrefillLearnedTitle: Boolean = false,
     folderName: String? = null,
     ocrLayoutJson: String? = null,
-    dueDateCandidate: DocumentDueDateCandidate? = null
+    dueDateCandidate: DocumentDueDateCandidate? = null,
+    canCreateA4Copy: Boolean = false
 ): DocumentDetailUiModel {
     val smartReady = ocrStatus == OcrStatus.DONE
     val safeCategory = category.takeIf { smartReady }
@@ -94,6 +96,7 @@ fun DocumentItem.toDetailUiModel(
         namingFinalPrivacyBand = namingFinalPrivacyBand.takeIf { smartReady },
         namingSuppressedFieldCount = namingSuppressedFieldCount.takeIf { smartReady } ?: 0,
         dueDateCandidate = dueDateCandidate.takeIf { smartReady },
+        canCreateA4Copy = canCreateA4Copy,
         isPending = isPending
     )
 }

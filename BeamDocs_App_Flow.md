@@ -70,6 +70,7 @@ graph TD
     Detail -->|"Open PDF"| Detail
     Detail -->|"Share"| Detail
     Detail -->|"Rename / Move / Delete"| Detail
+    Detail -->|"Create A4 copy for eligible import"| Detail
     Detail -->|"Sign document"| Sign
     Detail -->|"Premium action blocked"| Paywall
 
@@ -144,7 +145,7 @@ Scan uses Google ML Kit Document Scanner through `ScannerClient`.
 Flow:
 
 ```text
-check quota -> open ML Kit -> receive PDF -> save local file -> Auto Clean scan PDF -> create pending document row -> enqueue OCR -> PostScanReview
+check quota -> open ML Kit -> receive PDF -> save local file -> Auto Clean scan PDF -> A4 normalize scan PDF -> create pending document row -> enqueue OCR -> PostScanReview
 ```
 
 Current contract after the 2026-05-25 Flow P0 pass: scan/import creates a
@@ -189,6 +190,13 @@ effective path. If any page fails render, cleanup, guard or output validation,
 the whole cleaned output is discarded and BeamDocs silently falls back to the
 original saved PDF without user-facing errors. Imported PDFs bypass Auto Clean
 and keep their original quality/path.
+
+A4 normalization applies only to normal scan PDFs after Auto Clean and before
+validation, thumbnail generation, secure storage and OCR. The v1 policy renders
+the effective scan PDF into portrait A4 pages with fit-centered content. If A4
+normalization fails, BeamDocs falls back to the previous effective scan PDF with
+only a privacy-safe reason-code log. Imported PDFs bypass automatic A4
+normalization and remain unchanged.
 
 Imported PDFs must be validated before deep processing: readable PDF structure,
 reasonable size/page limits, corrupted/encrypted/0-page handling and a clean
@@ -257,6 +265,12 @@ Detail is a maintenance panel, not the main post-scan decision screen:
 - show name, metadata, folder, category and OCR status
 - expose copy OCR text when useful
 - offer context-aware primary action
+- show `Create A4 copy` in the overflow menu only for committed imported
+  originals that are not portrait A4 under the v1 A4 policy; scans, pending
+  drafts and signed copies do not get this Detail action
+- create the A4 copy as a new committed document, leave the original unchanged,
+  queue OCR for the copy best-effort and report success/failure with
+  privacy-safe snackbar copy
 - keep rename, move and share secondary
 - keep delete visually separated and protected
 

@@ -12,7 +12,7 @@ class PdfA4NormalizerTest {
         val input = root.resolve("missing.pdf")
         val output = root.resolve("output.pdf")
 
-        val result = PdfA4Normalizer().normalize(input, output)
+        val result = PdfA4Normalizer(PdfPageFormatInspector()).normalize(input, output)
 
         assertEquals(
             PdfA4NormalizationResult.Failure(PdfA4NormalizationFailureReason.OPEN_FAILED),

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditOff
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -95,6 +96,9 @@ fun DocumentDetailRoute(
 
                 is DocumentDetailEvent.NavigateToPaywall ->
                     onNavigateToPaywall(event.source)
+
+                is DocumentDetailEvent.ShowMessage ->
+                    snackbarHostState.showSnackbar(context.getString(event.messageRes))
 
                 is DocumentDetailEvent.ShowError ->
                     snackbarHostState.showSnackbar(context.getString(event.messageRes))
@@ -236,7 +240,8 @@ fun DocumentDetailScreen(
                     }
                 },
                 actions = {
-                    val doc = (uiState as? DocumentDetailUiState.Success)?.document
+                    val successState = uiState as? DocumentDetailUiState.Success
+                    val doc = successState?.document
                     if (doc != null) {
                         IconButton(onClick = { onAction(DocumentDetailAction.ShareClick) }) {
                             Icon(
@@ -260,6 +265,17 @@ fun DocumentDetailScreen(
                                     onClick = { showMenu = false; showMoveDialog = true },
                                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) }
                                 )
+                                if (doc.canCreateA4Copy) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.detail_action_create_a4_copy)) },
+                                        onClick = {
+                                            showMenu = false
+                                            onAction(DocumentDetailAction.CreateA4Copy)
+                                        },
+                                        enabled = !successState.isCreatingA4Copy,
+                                        leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) }
+                                    )
+                                }
                                 if (!doc.isSignedCopy) {
                                     if (doc.requiresSignature) {
                                         DropdownMenuItem(

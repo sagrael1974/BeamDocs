@@ -38,6 +38,7 @@ class DocumentDetailUiModelTest {
             assertNull(uiModel.analysisConfidence)
             assertNull(uiModel.namingFinalPrivacyBand)
             assertEquals(0, uiModel.namingSuppressedFieldCount)
+            assertEquals(false, uiModel.canCreateA4Copy)
         }
     }
 
@@ -61,6 +62,17 @@ class DocumentDetailUiModelTest {
         assertEquals(0.91f, uiModel.analysisConfidence)
         assertEquals(PrivacySafetyBand.HIGH, uiModel.namingFinalPrivacyBand)
         assertEquals(2, uiModel.namingSuppressedFieldCount)
+    }
+
+    @Test
+    fun `toDetailUiModel keeps A4 copy eligibility independent from OCR smart state`() {
+        val uiModel = recognizedDocument(OcrStatus.PROCESSING).toDetailUiModel(
+            canCreateA4Copy = true
+        )
+
+        assertEquals(true, uiModel.canCreateA4Copy)
+        assertNull(uiModel.category)
+        assertNull(uiModel.suggestedName)
     }
 
     private fun recognizedDocument(status: OcrStatus) = DocumentItem(

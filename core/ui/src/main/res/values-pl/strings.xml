@@ -650,6 +650,9 @@
     <string name="reminder_notification_body">Zbliża się: %1$s.</string>
     <string name="signature_optional_title">Wymaga podpisu?</string>
     <string name="signature_marked_title">Oznaczono do podpisu</string>
+    <string name="detail_action_create_a4_copy">Utwórz kopię A4</string>
+    <string name="detail_a4_copy_success">Kopia A4 została utworzona. Oryginał pozostał bez zmian.</string>
+    <string name="detail_a4_copy_error">Nie udało się utworzyć kopii A4.</string>
     <string name="search_empty_for_query">Brak wyników dla: %1$s</string>
     <string name="clear_search">Wyczyść wyszukiwanie</string>
     <string name="ocr_search_pro_hint">Wyszukiwanie obejmuje zapisany tekst OCR po zakończeniu rozpoznawania.</string>

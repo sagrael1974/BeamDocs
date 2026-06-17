@@ -573,6 +573,9 @@
     <string name="smart_create_folder">Criar pasta</string>
     <string name="signature_optional_title">Pode precisar de assinatura?</string>
     <string name="signature_marked_title">Marcado para assinar</string>
+    <string name="detail_action_create_a4_copy">Criar cópia A4</string>
+    <string name="detail_a4_copy_success">Cópia A4 criada. O original ficou inalterado.</string>
+    <string name="detail_a4_copy_error">Não foi possível criar a cópia A4.</string>
     <string name="search_empty_for_query">Sem resultados para: %1$s</string>
     <string name="clear_search">Limpar pesquisa</string>
     <string name="ocr_search_pro_hint">A pesquisa inclui texto OCR salvo quando o reconhecimento termina.</string>

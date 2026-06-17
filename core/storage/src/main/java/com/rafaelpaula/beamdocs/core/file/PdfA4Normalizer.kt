@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import javax.inject.Inject
 
 sealed interface PdfA4NormalizationResult {
     data class SuccessRasterizedA4(val pageCount: Int) : PdfA4NormalizationResult
@@ -27,8 +28,8 @@ enum class PdfA4NormalizationFailureReason {
     OUTPUT_WRITE_FAILED
 }
 
-class PdfA4Normalizer(
-    private val inspector: PdfPageFormatInspector = PdfPageFormatInspector()
+class PdfA4Normalizer @Inject constructor(
+    private val inspector: PdfPageFormatInspector
 ) {
     fun normalize(
         inputFile: File,

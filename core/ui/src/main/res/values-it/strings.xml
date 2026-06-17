@@ -573,6 +573,9 @@
     <string name="smart_create_folder">Crea cartella</string>
     <string name="signature_optional_title">Richiede una firma?</string>
     <string name="signature_marked_title">Contrassegnato da firmare</string>
+    <string name="detail_action_create_a4_copy">Crea copia A4</string>
+    <string name="detail_a4_copy_success">Copia A4 creata. L’originale è rimasto invariato.</string>
+    <string name="detail_a4_copy_error">Impossibile creare la copia A4.</string>
     <string name="search_empty_for_query">Nessun risultato per: %1$s</string>
     <string name="clear_search">Cancella ricerca</string>
     <string name="ocr_search_pro_hint">La ricerca include il testo OCR salvato quando il riconoscimento è finito.</string>

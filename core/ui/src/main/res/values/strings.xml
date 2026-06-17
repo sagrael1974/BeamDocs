@@ -675,6 +675,9 @@
     <string name="reminder_notification_body">%1$s is coming up.</string>
     <string name="signature_optional_title">Could need a signature?</string>
     <string name="signature_marked_title">Marked to sign</string>
+    <string name="detail_action_create_a4_copy">Create A4 copy</string>
+    <string name="detail_a4_copy_success">A4 copy created. The original stayed unchanged.</string>
+    <string name="detail_a4_copy_error">Could not create A4 copy.</string>
     <string name="search_empty_for_query">No results for: %1$s</string>
     <string name="clear_search">Clear search</string>
     <string name="ocr_search_pro_hint">Search includes saved OCR text after recognition finishes.</string>

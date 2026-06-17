@@ -4,6 +4,9 @@ import android.content.Context
 import android.provider.OpenableColumns
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.NotEnoughSpaceException
+import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
+import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
+import com.rafaelpaula.beamdocs.core.file.PdfLayoutPolicy
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -23,13 +26,16 @@ import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanError
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import java.util.Locale
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
 class CommitScannedDocumentUseCase @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val pdfScanEnhancer: PdfScanEnhancer,
+    private val pdfA4Normalizer: PdfA4Normalizer,
     private val repository: DocumentsRepository,
     private val settingsRepository: DocumentSettingsRepository,
     private val ocrScheduler: OcrScheduler,
@@ -65,10 +71,10 @@ class CommitScannedDocumentUseCase @Inject constructor(
             )
         }
 
-        val effectivePath = resolveEffectivePdfPath(savedPath, request.sourceType)
-        val validation = documentStore.validatePdf(effectivePath)
+        val effectivePdf = resolveEffectivePdfPath(savedPath, request.sourceType)
+        val validation = documentStore.validatePdf(effectivePdf.path)
         if (validation is PdfValidationResult.Invalid) {
-            deleteDraftArtifacts(savedPath = savedPath, effectivePath = effectivePath)
+            deleteDraftArtifacts(effectivePdf = effectivePdf)
             return CommitScannedDocumentResult.Failure(
                 error = validation.error.toScanError(),
                 analyticsKey = "pdf_validation_${validation.error.analyticsKey}"
@@ -87,12 +93,11 @@ class CommitScannedDocumentUseCase @Inject constructor(
             )
         }
 
-        val thumbnailPath = documentStore.generateThumbnail(effectivePath)
-        val securePath = documentStore.securePdf(effectivePath)
+        val thumbnailPath = documentStore.generateThumbnail(effectivePdf.path)
+        val securePath = documentStore.securePdf(effectivePdf.path)
         if (securePath == null) {
             deleteDraftArtifacts(
-                savedPath = savedPath,
-                effectivePath = effectivePath,
+                effectivePdf = effectivePdf,
                 thumbnailPath = thumbnailPath
             )
             return CommitScannedDocumentResult.Failure(
@@ -101,9 +106,7 @@ class CommitScannedDocumentUseCase @Inject constructor(
             )
         }
 
-        if (effectivePath != savedPath) {
-            documentStore.deleteArtifact(savedPath)
-        }
+        effectivePdf.plainArtifactsToDeleteAfterSecure.forEach(documentStore::deleteArtifact)
 
         val documentId = try {
             repository.saveDocument(
@@ -166,9 +169,9 @@ class CommitScannedDocumentUseCase @Inject constructor(
     private suspend fun resolveEffectivePdfPath(
         savedPath: String,
         sourceType: String
-    ): String {
-        if (sourceType != SOURCE_TYPE_SCAN) return savedPath
-        return when (val result = pdfScanEnhancer.enhanceScannedPdf(savedPath)) {
+    ): EffectivePdfPath {
+        if (sourceType != SOURCE_TYPE_SCAN) return EffectivePdfPath(path = savedPath)
+        val cleanupPath = when (val result = pdfScanEnhancer.enhanceScannedPdf(savedPath)) {
             is ScanCleanupResult.Enhanced -> result.filePath
             is ScanCleanupResult.Failed -> {
                 privacyLogger.debug(SafeErrorCode.of("scan_cleanup_fallback_${result.reason.name.lowercase()}"))
@@ -179,6 +182,37 @@ class CommitScannedDocumentUseCase @Inject constructor(
                 savedPath
             }
         }
+        val normalizedOutput = createA4OutputFile(cleanupPath)
+        return when (val result = pdfA4Normalizer.normalize(
+            inputFile = File(cleanupPath),
+            outputFile = normalizedOutput,
+            policy = PdfLayoutPolicy.A4PortraitFit
+        )) {
+            is PdfA4NormalizationResult.SuccessRasterizedA4 -> EffectivePdfPath(
+                path = normalizedOutput.absolutePath,
+                plainArtifactsToDeleteAfterSecure = listOf(savedPath, cleanupPath)
+                    .filterNot { it == normalizedOutput.absolutePath }
+                    .distinct()
+            )
+            is PdfA4NormalizationResult.Failure -> {
+                normalizedOutput.takeIf { it.exists() }?.delete()
+                privacyLogger.debug(
+                    SafeErrorCode.of("scan_a4_normalization_fallback_${result.reason.name.lowercase()}")
+                )
+                EffectivePdfPath(
+                    path = cleanupPath,
+                    plainArtifactsToDeleteAfterSecure = listOf(savedPath)
+                        .filterNot { it == cleanupPath }
+                        .distinct()
+                )
+            }
+        }
+    }
+
+    private fun createA4OutputFile(inputPath: String): File {
+        val input = File(inputPath)
+        val parent = input.parentFile ?: documentStore.createDocumentFile("a4-normalized.pdf").parentFile
+        return File(parent, "${input.nameWithoutExtension}-${UUID.randomUUID()}.a4.pdf")
     }
 
     private fun resolveFileName(request: CommitScannedDocumentRequest): String {
@@ -239,14 +273,13 @@ class CommitScannedDocumentUseCase @Inject constructor(
     }
 
     private fun deleteDraftArtifacts(
-        savedPath: String,
-        effectivePath: String,
+        effectivePdf: EffectivePdfPath,
         thumbnailPath: String? = null
     ) {
-        documentStore.deleteArtifact(effectivePath)
-        if (effectivePath != savedPath) {
-            documentStore.deleteArtifact(savedPath)
-        }
+        listOf(effectivePdf.path)
+            .plus(effectivePdf.plainArtifactsToDeleteAfterSecure)
+            .distinct()
+            .forEach(documentStore::deleteArtifact)
         thumbnailPath?.let(documentStore::deleteArtifact)
     }
 
@@ -297,3 +330,8 @@ private fun PdfValidationError.toScanError(): ScanError {
 
 private const val PDF_MIME_TYPE = "application/pdf"
 private const val PDF_FILE_EXTENSION = ".pdf"
+
+private data class EffectivePdfPath(
+    val path: String,
+    val plainArtifactsToDeleteAfterSecure: List<String> = emptyList()
+)

@@ -99,6 +99,24 @@ Current product decisions:
   relying only on TTL cleanup.
 - Normal scan does not ask about signing. Signing belongs after save through
   document actions/detail.
+- New normal scan PDFs are normalized to portrait A4 after Auto Clean and
+  before validation, thumbnails, secure storage and OCR. A4 normalization is
+  render-based and failure-safe: when normalization fails with a typed storage
+  reason, BeamDocs logs only the safe reason code and falls back to the prior
+  effective scan PDF. Imported PDFs are not automatically normalized.
+- Detail can create a separate A4 copy for committed imported originals that
+  are not portrait A4 under the v1 policy. The copy is render-based/rasterized,
+  saved as a new committed local document named from the current title with an
+  `A4` suffix, queued for OCR best-effort, and the original import stays
+  unchanged. Signed copies, pending drafts and already portrait-A4 imports do
+  not expose the action.
+- A4 normalization/localization QA baseline from 2026-06-17: EN, PL, DE, ES,
+  FR, IT, NL and PT include the Detail `Create A4 copy` action plus success and
+  error snackbar copy. Automated A4 regression gates cover storage policy,
+  scan commit normalization, Detail eligibility/action state and A4-copy
+  creation cleanup paths. Device smoke for real scan/import/open/share preview
+  remains deferred until a QA device is attached; `adb devices` returned no
+  connected device during this slice.
 - Paywall should appear before blocked Pro actions where possible.
 - Signature onboarding uses scan/gallery, not on-screen drawing.
 - Do not tie behavior to localized UI strings. Use stable keys/IDs.

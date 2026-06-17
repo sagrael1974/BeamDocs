@@ -573,6 +573,9 @@
     <string name="smart_create_folder">Creer le dossier</string>
     <string name="signature_optional_title">Pourrait nécessiter une signature ?</string>
     <string name="signature_marked_title">Marqué à signer</string>
+    <string name="detail_action_create_a4_copy">Créer une copie A4</string>
+    <string name="detail_a4_copy_success">Copie A4 créée. L’original est resté inchangé.</string>
+    <string name="detail_a4_copy_error">Impossible de créer la copie A4.</string>
     <string name="search_empty_for_query">Aucun résultat pour : %1$s</string>
     <string name="clear_search">Effacer la recherche</string>
     <string name="ocr_search_pro_hint">La recherche inclut le texte OCR enregistré une fois la reconnaissance terminée.</string>

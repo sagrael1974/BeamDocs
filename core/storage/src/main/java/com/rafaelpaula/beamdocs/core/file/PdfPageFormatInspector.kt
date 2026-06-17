@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.core.file
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import java.io.File
+import javax.inject.Inject
 
 data class PdfPageFormatInspection(
     val pageCount: Int,
@@ -15,7 +16,7 @@ data class PdfPageFormatInspection(
     val maxDeviationPt: Int
 )
 
-class PdfPageFormatInspector {
+class PdfPageFormatInspector @Inject constructor() {
     fun inspect(
         pdfFile: File,
         policy: PdfLayoutPolicy = PdfLayoutPolicy.A4PortraitFit

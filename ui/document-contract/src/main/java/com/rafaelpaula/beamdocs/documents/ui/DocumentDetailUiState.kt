@@ -4,7 +4,10 @@ import androidx.annotation.StringRes
 
 sealed class DocumentDetailUiState {
     data object Loading : DocumentDetailUiState()
-    data class Success(val document: DocumentDetailUiModel) : DocumentDetailUiState()
+    data class Success(
+        val document: DocumentDetailUiModel,
+        val isCreatingA4Copy: Boolean = false
+    ) : DocumentDetailUiState()
     data object FileNotFound : DocumentDetailUiState()
     data class Error(val message: String) : DocumentDetailUiState()
 }
@@ -16,6 +19,7 @@ sealed class DocumentDetailEvent {
     data class PrintDocument(val uiModel: DocumentDetailUiModel) : DocumentDetailEvent()
     data class NavigateToSignDocument(val documentId: Long) : DocumentDetailEvent()
     data class NavigateToPaywall(val source: String) : DocumentDetailEvent()
+    data class ShowMessage(@StringRes val messageRes: Int) : DocumentDetailEvent()
     data class ShowError(@StringRes val messageRes: Int) : DocumentDetailEvent()
     data class FolderCreated(val folderId: Long) : DocumentDetailEvent()
     data class ReminderSaved(val notificationsEnabled: Boolean) : DocumentDetailEvent()
