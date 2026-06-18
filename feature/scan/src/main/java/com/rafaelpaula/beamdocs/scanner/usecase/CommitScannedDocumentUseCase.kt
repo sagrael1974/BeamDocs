@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.scanner.usecase
 
 import android.content.Context
 import android.provider.OpenableColumns
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.NotEnoughSpaceException
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
@@ -30,7 +31,12 @@ import java.io.File
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
 
 class CommitScannedDocumentUseCase @Inject constructor(
     private val documentStore: SecureDocumentStore,
@@ -41,104 +47,129 @@ class CommitScannedDocumentUseCase @Inject constructor(
     private val ocrScheduler: OcrScheduler,
     private val errorTracker: ErrorTracker,
     private val privacyLogger: PrivacyLogger,
+    private val dispatchers: CoroutineDispatchers,
     @ApplicationContext private val context: Context
 ) {
-    suspend operator fun invoke(request: CommitScannedDocumentRequest): CommitScannedDocumentResult {
-        val quotaFailure = validateQuota(request)
-        if (quotaFailure != null) return quotaFailure
-
-        if (request.sourceType == SOURCE_TYPE_IMPORT && !isImportablePdf(request.uri)) {
-            return CommitScannedDocumentResult.Failure(
-                error = ScanError.PdfUnreadable,
-                analyticsKey = "import_not_pdf"
-            )
+    suspend operator fun invoke(request: CommitScannedDocumentRequest): CommitScannedDocumentResult =
+        withContext(dispatchers.io) {
+            commitOnIo(request)
         }
 
-        val fileName = resolveFileName(request)
-        val savedPath = try {
-            documentStore.savePdf(request.uri, fileName)
-        } catch (e: NotEnoughSpaceException) {
-            return CommitScannedDocumentResult.Failure(
-                error = ScanError.NoStorage,
-                analyticsKey = "no_storage"
-            )
-        }
+    private suspend fun commitOnIo(request: CommitScannedDocumentRequest): CommitScannedDocumentResult {
+        val draftArtifacts = DraftCommitArtifacts(documentStore)
+        try {
+            val quotaFailure = validateQuota(request)
+            if (quotaFailure != null) return quotaFailure
+            coroutineContext.ensureActive()
 
-        if (savedPath == null) {
-            return CommitScannedDocumentResult.Failure(
-                error = ScanError.SaveFailed,
-                analyticsKey = "save_io_error"
-            )
-        }
-
-        val effectivePdf = resolveEffectivePdfPath(savedPath, request.sourceType)
-        val validation = documentStore.validatePdf(effectivePdf.path)
-        if (validation is PdfValidationResult.Invalid) {
-            deleteDraftArtifacts(effectivePdf = effectivePdf)
-            return CommitScannedDocumentResult.Failure(
-                error = validation.error.toScanError(),
-                analyticsKey = "pdf_validation_${validation.error.analyticsKey}"
-            )
-        }
-
-        val resolvedPageCount = (validation as PdfValidationResult.Valid).pageCount
-        val reportedPageCount = request.reportedPageCount
-        if (reportedPageCount != null && reportedPageCount != resolvedPageCount) {
-            privacyLogger.debug(
-                SafeErrorCode.of("scan_page_count_corrected"),
-                PrivacyMetadata.of(
-                    "reportedPages" to PrivacySafeString.count(reportedPageCount),
-                    "resolvedPages" to PrivacySafeString.count(resolvedPageCount)
+            if (request.sourceType == SOURCE_TYPE_IMPORT && !isImportablePdf(request.uri)) {
+                return CommitScannedDocumentResult.Failure(
+                    error = ScanError.PdfUnreadable,
+                    analyticsKey = "import_not_pdf"
                 )
+            }
+            coroutineContext.ensureActive()
+
+            val fileName = resolveFileName(request)
+            val savedPath = try {
+                documentStore.savePdf(request.uri, fileName)
+            } catch (e: NotEnoughSpaceException) {
+                return CommitScannedDocumentResult.Failure(
+                    error = ScanError.NoStorage,
+                    analyticsKey = "no_storage"
+                )
+            }
+
+            if (savedPath == null) {
+                return CommitScannedDocumentResult.Failure(
+                    error = ScanError.SaveFailed,
+                    analyticsKey = "save_io_error"
+                )
+            }
+            draftArtifacts.savedPlainPath = savedPath
+            coroutineContext.ensureActive()
+
+            val effectivePdf = resolveEffectivePdfPath(savedPath, request.sourceType)
+            draftArtifacts.effectivePdf = effectivePdf
+            coroutineContext.ensureActive()
+            val validation = documentStore.validatePdf(effectivePdf.path)
+            if (validation is PdfValidationResult.Invalid) {
+                draftArtifacts.cleanupBeforeRoomRow()
+                return CommitScannedDocumentResult.Failure(
+                    error = validation.error.toScanError(),
+                    analyticsKey = "pdf_validation_${validation.error.analyticsKey}"
+                )
+            }
+            coroutineContext.ensureActive()
+
+            val resolvedPageCount = (validation as PdfValidationResult.Valid).pageCount
+            val reportedPageCount = request.reportedPageCount
+            if (reportedPageCount != null && reportedPageCount != resolvedPageCount) {
+                privacyLogger.debug(
+                    SafeErrorCode.of("scan_page_count_corrected"),
+                    PrivacyMetadata.of(
+                        "reportedPages" to PrivacySafeString.count(reportedPageCount),
+                        "resolvedPages" to PrivacySafeString.count(resolvedPageCount)
+                    )
+                )
+            }
+
+            val thumbnailPath = documentStore.generateThumbnail(effectivePdf.path)
+            draftArtifacts.thumbnailPath = thumbnailPath
+            coroutineContext.ensureActive()
+            val securePath = documentStore.securePdf(effectivePdf.path)
+            draftArtifacts.securePdfPath = securePath
+            if (securePath == null) {
+                draftArtifacts.cleanupBeforeRoomRow()
+                return CommitScannedDocumentResult.Failure(
+                    error = ScanError.SaveFailed,
+                    analyticsKey = "secure_store_failed"
+                )
+            }
+            coroutineContext.ensureActive()
+
+            effectivePdf.plainArtifactsToDeleteAfterSecure.forEach(documentStore::deleteArtifact)
+            coroutineContext.ensureActive()
+
+            val documentId = try {
+                repository.saveDocument(
+                    fileName = fileName,
+                    fileUri = securePath,
+                    thumbnailUri = thumbnailPath,
+                    pageCount = resolvedPageCount,
+                    requiresSignature = request.requiresSignature,
+                    sourceType = request.sourceType,
+                    isPending = true
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                privacyLogger.error(SafeErrorCode.of("scan_db_insert_failed"))
+                errorTracker.logNonFatal(e, "db_save_failed")
+                draftArtifacts.cleanupBeforeRoomRow()
+                return CommitScannedDocumentResult.Failure(
+                    error = ScanError.SaveFailed,
+                    analyticsKey = "db_save_failed"
+                )
+            }
+            draftArtifacts.documentId = documentId
+
+            privacyLogger.debug(
+                SafeErrorCode.of("scan_pending_document_created"),
+                documentMetadata(documentId)
             )
+            enqueueOcrWork(documentId)
+
+            return CommitScannedDocumentResult.Success(
+                documentId = documentId,
+                pageCount = resolvedPageCount
+            )
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) {
+                draftArtifacts.cleanupBeforeRoomRow()
+            }
+            throw e
         }
-
-        val thumbnailPath = documentStore.generateThumbnail(effectivePdf.path)
-        val securePath = documentStore.securePdf(effectivePdf.path)
-        if (securePath == null) {
-            deleteDraftArtifacts(
-                effectivePdf = effectivePdf,
-                thumbnailPath = thumbnailPath
-            )
-            return CommitScannedDocumentResult.Failure(
-                error = ScanError.SaveFailed,
-                analyticsKey = "secure_store_failed"
-            )
-        }
-
-        effectivePdf.plainArtifactsToDeleteAfterSecure.forEach(documentStore::deleteArtifact)
-
-        val documentId = try {
-            repository.saveDocument(
-                fileName = fileName,
-                fileUri = securePath,
-                thumbnailUri = thumbnailPath,
-                pageCount = resolvedPageCount,
-                requiresSignature = request.requiresSignature,
-                sourceType = request.sourceType,
-                isPending = true
-            )
-        } catch (e: Exception) {
-            privacyLogger.error(SafeErrorCode.of("scan_db_insert_failed"))
-            errorTracker.logNonFatal(e, "db_save_failed")
-            documentStore.deleteArtifact(securePath)
-            thumbnailPath?.let(documentStore::deleteArtifact)
-            return CommitScannedDocumentResult.Failure(
-                error = ScanError.SaveFailed,
-                analyticsKey = "db_save_failed"
-            )
-        }
-
-        privacyLogger.debug(
-            SafeErrorCode.of("scan_pending_document_created"),
-            documentMetadata(documentId)
-        )
-        enqueueOcrWork(documentId)
-
-        return CommitScannedDocumentResult.Success(
-            documentId = documentId,
-            pageCount = resolvedPageCount
-        )
     }
 
     private suspend fun validateQuota(
@@ -263,6 +294,8 @@ class CommitScannedDocumentUseCase @Inject constructor(
         try {
             repository.updateOcrStatus(documentId, null, OcrStatus.PENDING)
             ocrScheduler.enqueue(documentId)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             privacyLogger.error(SafeErrorCode.of("ocr_enqueue_failed"), documentMetadata(documentId))
             errorTracker.logNonFatal(e, "ocr_enqueue_failed")
@@ -272,19 +305,32 @@ class CommitScannedDocumentUseCase @Inject constructor(
         }
     }
 
-    private fun deleteDraftArtifacts(
-        effectivePdf: EffectivePdfPath,
-        thumbnailPath: String? = null
-    ) {
-        listOf(effectivePdf.path)
-            .plus(effectivePdf.plainArtifactsToDeleteAfterSecure)
-            .distinct()
-            .forEach(documentStore::deleteArtifact)
-        thumbnailPath?.let(documentStore::deleteArtifact)
-    }
-
     private fun documentMetadata(documentId: Long): PrivacyMetadata =
         PrivacyMetadata.of("documentRef" to DocumentRef.fromId(documentId).asMetadataValue())
+}
+
+private class DraftCommitArtifacts(
+    private val documentStore: SecureDocumentStore
+) {
+    var savedPlainPath: String? = null
+    var effectivePdf: EffectivePdfPath? = null
+    var thumbnailPath: String? = null
+    var securePdfPath: String? = null
+    var documentId: Long? = null
+
+    fun cleanupBeforeRoomRow() {
+        if (documentId != null) return
+
+        val paths = buildList {
+            savedPlainPath?.let(::add)
+            effectivePdf?.path?.let(::add)
+            effectivePdf?.plainArtifactsToDeleteAfterSecure?.let(::addAll)
+            thumbnailPath?.let(::add)
+            securePdfPath?.let(::add)
+        }
+
+        paths.distinct().forEach(documentStore::deleteArtifact)
+    }
 }
 
 data class CommitScannedDocumentRequest(

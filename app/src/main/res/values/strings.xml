@@ -11,6 +11,9 @@
     <string name="no_documents_message">Tap the button below to scan your first document.</string>
     <string name="loading">Loading…</string>
     <string name="saving">Saving…</string>
+    <string name="preparing_review_scan">Preparing scan for review…</string>
+    <string name="preparing_review_import">Preparing PDF for review…</string>
+    <string name="preparing_review_taking_longer">Still preparing your document…</string>
     <string name="search_placeholder">Search documents…</string>
     <string name="search_documents_pro">Search documents</string>
     <string name="search_documents_text_hint">Search documents, text...</string>

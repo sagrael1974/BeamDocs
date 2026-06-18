@@ -11,6 +11,9 @@
     <string name="no_documents_message">Tocca il pulsante qui sotto per scansionare il tuo primo documento.</string>
     <string name="loading">Caricamento…</string>
     <string name="saving">Salvataggio…</string>
+    <string name="preparing_review_scan">Preparazione scansione per revisione…</string>
+    <string name="preparing_review_import">Preparazione PDF per revisione…</string>
+    <string name="preparing_review_taking_longer">Stiamo ancora preparando il documento…</string>
 
     <!-- Document Messages -->
     <string name="document_saved">PDF salvato</string>

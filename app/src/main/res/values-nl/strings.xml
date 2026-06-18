@@ -11,6 +11,9 @@
     <string name="no_documents_message">Tik op de knop hieronder om uw eerste document te scannen.</string>
     <string name="loading">Laden…</string>
     <string name="saving">Opslaan…</string>
+    <string name="preparing_review_scan">Scan voorbereiden voor controle…</string>
+    <string name="preparing_review_import">PDF voorbereiden voor controle…</string>
+    <string name="preparing_review_taking_longer">Document wordt nog voorbereid…</string>
 
     <!-- Document Messages -->
     <string name="document_saved">PDF opgeslagen</string>

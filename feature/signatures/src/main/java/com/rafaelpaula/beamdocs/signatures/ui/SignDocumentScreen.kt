@@ -112,6 +112,7 @@ fun SignDocumentRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
+    val shareManager = remember(context) { ShareManager(context) }
     val scope = rememberCoroutineScope()
     var signedCopy by remember { mutableStateOf<DocumentItem?>(null) }
 
@@ -152,21 +153,19 @@ fun SignDocumentRoute(
                 onNavigateToSignedDocument(copy.id)
             },
             onShare = {
-                val intent = ShareManager(context).buildShareIntent(copy.toShareableDocument())
-                if (intent == null) {
-                    scope.launch {
+                scope.launch {
+                    val intent = shareManager.buildShareIntent(copy.toShareableDocument(), awaitPrepared = false)
+                    if (intent == null) {
                         snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
-                    }
-                } else {
-                    runCatching {
-                        context.startActivity(
-                            android.content.Intent.createChooser(
-                                intent,
-                                context.getString(R.string.share_signed_copy)
+                    } else {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent.createChooser(
+                                    intent,
+                                    context.getString(R.string.share_signed_copy)
+                                )
                             )
-                        )
-                    }.onFailure {
-                        scope.launch {
+                        }.onFailure {
                             snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
                         }
                     }

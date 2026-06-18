@@ -11,6 +11,9 @@
     <string name="no_documents_message">Dotknij przycisku poniżej, aby zeskanować swój pierwszy dokument.</string>
     <string name="loading">Ładowanie…</string>
     <string name="saving">Zapisywanie…</string>
+    <string name="preparing_review_scan">Przygotowujemy skan do sprawdzenia…</string>
+    <string name="preparing_review_import">Przygotowujemy PDF do sprawdzenia…</string>
+    <string name="preparing_review_taking_longer">Nadal przygotowujemy dokument…</string>
     <string name="search_placeholder">Szukaj dokumentów…</string>
 
     <!-- Document Messages -->

@@ -112,6 +112,106 @@ class ShareManagerTest {
         assertFalse(grantFlags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `view intent async materializes secure copy on dispatcher and grants read only`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val source = File(filesDir, "SecureDocuments/scan.bdpdf").also {
+            it.parentFile?.mkdirs()
+            it.writeText("encrypted-v1")
+        }
+        val store = CountingDocumentStore(cacheDir = cacheDir, secure = true)
+        var grantFlags = 0
+        val manager = newShareManager(
+            store = store,
+            dispatcher = dispatcher,
+            viewIntentFactory = { _, flags ->
+                grantFlags = flags
+                mock()
+            }
+        )
+
+        val deferred = async { manager.buildViewIntentAsync(document(source)) }
+
+        assertFalse(deferred.isCompleted)
+        assertEquals(0, store.copyCount.get())
+
+        runCurrent()
+        val intent = deferred.await()
+
+        assertNotNull(intent)
+        assertEquals(1, store.copyCount.get())
+        assertTrue(grantFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        assertFalse(grantFlags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `print adapter async materializes secure copy on dispatcher`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val source = File(filesDir, "SecureDocuments/scan.bdpdf").also {
+            it.parentFile?.mkdirs()
+            it.writeText("encrypted-v1")
+        }
+        val store = CountingDocumentStore(cacheDir = cacheDir, secure = true)
+        val manager = newShareManager(store, dispatcher)
+
+        val deferred = async { manager.buildPrintAdapterAsync(document(source), "Scan") }
+
+        assertFalse(deferred.isCompleted)
+        assertEquals(0, store.copyCount.get())
+
+        runCurrent()
+
+        assertNotNull(deferred.await())
+        assertEquals(1, store.copyCount.get())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `bulk share async materializes secure copies on dispatcher and grants read only`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val source = File(filesDir, "SecureDocuments/scan.bdpdf").also {
+            it.parentFile?.mkdirs()
+            it.writeText("encrypted-v1")
+        }
+        val store = CountingDocumentStore(cacheDir = cacheDir, secure = true)
+        var grantFlags = 0
+        var uriCount = 0
+        val manager = newShareManager(
+            store = store,
+            dispatcher = dispatcher,
+            bulkShareIntentFactory = { uris, flags ->
+                uriCount = uris.size
+                grantFlags = flags
+                mock()
+            }
+        )
+
+        val deferred = async { manager.buildBulkShareIntentAsync(listOf(document(source))) }
+
+        assertFalse(deferred.isCompleted)
+        assertEquals(0, store.copyCount.get())
+
+        runCurrent()
+        val intent = deferred.await()
+
+        assertNotNull(intent)
+        assertEquals(1, store.copyCount.get())
+        assertEquals(1, uriCount)
+        assertTrue(grantFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        assertFalse(grantFlags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0)
+    }
+
+    @Test
+    fun `bulk share async returns null when every file is invalid`() = runTest {
+        val outsidePdf = File(filesDir.parentFile, "outside.pdf").also {
+            it.writeText("%PDF")
+        }
+
+        assertNull(shareManager.buildBulkShareIntentAsync(listOf(document(outsidePdf))))
+    }
+
     @Test
     fun `expired prepared copy is materialized again`() = runTest {
         val source = File(filesDir, "SecureDocuments/scan.bdpdf").also {
@@ -217,7 +317,19 @@ class ShareManagerTest {
             streamUri: Uri,
             subject: String,
             grantFlags: Int
-        ) -> Intent = { _, _, _, flags ->
+        ) -> Intent = { _, _, _, _ ->
+            mock()
+        },
+        bulkShareIntentFactory: (
+            streamUris: ArrayList<Uri>,
+            grantFlags: Int
+        ) -> Intent = { _, _ ->
+            mock()
+        },
+        viewIntentFactory: (
+            streamUri: Uri,
+            grantFlags: Int
+        ) -> Intent = { _, _ ->
             mock()
         }
     ): ShareManager =
@@ -227,7 +339,9 @@ class ShareManagerTest {
             ioDispatcher = dispatcher,
             clock = { nowMillis },
             contentUriFactory = { mock<Uri>() },
-            sendIntentFactory = sendIntentFactory
+            sendIntentFactory = sendIntentFactory,
+            bulkShareIntentFactory = bulkShareIntentFactory,
+            viewIntentFactory = viewIntentFactory
         )
 
     private object PlaintextTestDocumentStore : SecureDocumentStore {

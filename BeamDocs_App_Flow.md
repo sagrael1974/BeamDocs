@@ -149,6 +149,13 @@ Flow:
 check quota -> open ML Kit -> receive PDF -> save local file -> Auto Clean scan PDF -> A4 normalize scan PDF -> create pending document row -> enqueue OCR -> PostScanReview
 ```
 
+P0 performance note from 2026-06-18: after scanner/import returns, the commit
+pipeline must run heavy PDF work on IO and keep the user inside a blocking
+Preparing Review transition until the matching `postScanReview/{id}` route is
+current. The overlay may change copy after roughly 8-10 seconds, but it must not
+drop back to Home or expose tappable/backable content underneath. Errors and
+cancellations clear the overlay and use the existing snackbar/error path.
+
 Current contract after the 2026-05-25 Flow P0 pass: scan/import creates a
 technical local file and a hidden pending document row. The document is not
 shown in library lists/search/folder counts until PostScanReview commits it.

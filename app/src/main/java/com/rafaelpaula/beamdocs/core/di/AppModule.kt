@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.di
 
 import android.content.Context
 import androidx.room.Room
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.backup.data.WorkManagerAutoBackupScheduler
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
@@ -59,6 +60,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -138,6 +140,15 @@ object DatabaseModule {
         OcrTextEntityDetectorRegistry(
             globalDetectors = listOf(globalDetector),
             countrySpecificDetectors = mapOf("PL" to listOf(polishDetector))
+        )
+
+    @Provides
+    @Singleton
+    fun provideCoroutineDispatchers(): CoroutineDispatchers =
+        CoroutineDispatchers(
+            main = Dispatchers.Main,
+            io = Dispatchers.IO,
+            default = Dispatchers.Default
         )
 }
 

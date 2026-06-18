@@ -172,10 +172,10 @@ fun DocumentDetailRoute(
                     }
 
                 is DocumentDetailEvent.OpenDocument ->
-                    handleOpen(context, event.uiModel, viewModel)
+                    handleOpen(context, event.uiModel, viewModel, shareManager)
 
                 is DocumentDetailEvent.PrintDocument ->
-                    handlePrint(context, event.uiModel, viewModel)
+                    handlePrint(context, event.uiModel, viewModel, shareManager)
 
                 is DocumentDetailEvent.NavigateToSignDocument ->
                     onNavigateToSignDocument(event.documentId)
@@ -244,13 +244,14 @@ private suspend fun handleShare(
     }
 }
 
-private fun handleOpen(
+private suspend fun handleOpen(
     context: Context,
     doc: DocumentDetailUiModel,
-    viewModel: DocumentDetailViewModel
+    viewModel: DocumentDetailViewModel,
+    shareManager: ShareManager
 ) {
     val domainDoc = doc.toDomainForShare()
-    val intent = ShareManager(context).buildViewIntent(domainDoc.toShareableDocument())
+    val intent = shareManager.buildViewIntentAsync(domainDoc.toShareableDocument())
     if (intent == null) {
         viewModel.onOpenFailed("file_missing_or_uri_failed")
         return
@@ -264,13 +265,14 @@ private fun handleOpen(
     }
 }
 
-private fun handlePrint(
+private suspend fun handlePrint(
     context: Context,
     doc: DocumentDetailUiModel,
-    viewModel: DocumentDetailViewModel
+    viewModel: DocumentDetailViewModel,
+    shareManager: ShareManager
 ) {
     val domainDoc = doc.toDomainForShare()
-    val adapter = ShareManager(context).buildPrintAdapter(domainDoc.toShareableDocument(), doc.displayName)
+    val adapter = shareManager.buildPrintAdapterAsync(domainDoc.toShareableDocument(), doc.displayName)
     if (adapter == null) {
         viewModel.onPrintFailed("file_missing_or_uri_failed")
         return

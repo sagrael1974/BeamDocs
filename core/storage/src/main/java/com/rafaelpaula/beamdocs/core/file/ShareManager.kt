@@ -92,6 +92,32 @@ class ShareManager @Inject constructor(
             clipData = ClipData.newUri(context.contentResolver, PDF_CLIP_LABEL, streamUri)
             addFlags(grantFlags)
         }
+    },
+    private val bulkShareIntentFactory: (
+        streamUris: ArrayList<Uri>,
+        grantFlags: Int
+    ) -> Intent = { streamUris, grantFlags ->
+        Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = PDF_MIME_TYPE
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, streamUris)
+            clipData = streamUris.firstOrNull()?.let { first ->
+                ClipData(PDF_CLIP_LABEL, arrayOf(PDF_MIME_TYPE), ClipData.Item(first)).apply {
+                    streamUris.drop(1).forEach { uri -> addItem(ClipData.Item(uri)) }
+                }
+            }
+            addFlags(grantFlags)
+        }
+    },
+    private val viewIntentFactory: (
+        streamUri: Uri,
+        grantFlags: Int
+    ) -> Intent = { streamUri, grantFlags ->
+        Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(streamUri, PDF_MIME_TYPE)
+            clipData = ClipData.newUri(context.contentResolver, PDF_CLIP_LABEL, streamUri)
+            addFlags(grantFlags)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
     }
 ) {
     private val stateLock = Any()
@@ -214,13 +240,13 @@ class ShareManager @Inject constructor(
             }
         }
         if (uris.isEmpty()) return null
-        return Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-            type = "application/pdf"
-            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-            clipData = buildClipData(uris)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+        return bulkShareIntentFactory(uris, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
+
+    suspend fun buildBulkShareIntentAsync(documents: List<ShareableDocument>): Intent? =
+        withContext(ioDispatcher) {
+            buildBulkShareIntent(documents)
+        }
 
     /**
      * Build an ACTION_VIEW intent to open the PDF in an external viewer.
@@ -230,12 +256,7 @@ class ShareManager @Inject constructor(
         return try {
             val contentUri = buildPdfContentUri(document, SafeErrorCode.of("view_file_unavailable"))
                 ?: return null
-            Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(contentUri, "application/pdf")
-                clipData = ClipData.newUri(context.contentResolver, PDF_CLIP_LABEL, contentUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+            viewIntentFactory(contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (e: Exception) {
             privacyLogger.error(
                 SafeErrorCode.of("view_intent_failed"),
@@ -245,11 +266,24 @@ class ShareManager @Inject constructor(
         }
     }
 
+    suspend fun buildViewIntentAsync(document: ShareableDocument): Intent? =
+        withContext(ioDispatcher) {
+            buildViewIntent(document)
+        }
+
     fun buildPrintAdapter(document: ShareableDocument, jobName: String): PdfPrintDocumentAdapter? {
         val contentUri = buildPdfContentUri(document, SafeErrorCode.of("print_file_unavailable"))
             ?: return null
         return PdfPrintDocumentAdapter(context, contentUri, jobName)
     }
+
+    suspend fun buildPrintAdapterAsync(
+        document: ShareableDocument,
+        jobName: String
+    ): PdfPrintDocumentAdapter? =
+        withContext(ioDispatcher) {
+            buildPrintAdapter(document, jobName)
+        }
 
     private fun buildPdfContentUri(document: ShareableDocument, unavailableCode: SafeErrorCode): Uri? {
         val purpose = when (unavailableCode.value) {

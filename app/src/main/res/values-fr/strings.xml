@@ -11,6 +11,9 @@
     <string name="no_documents_message">Appuyez sur le bouton ci-dessous pour scanner votre premier document.</string>
     <string name="loading">Chargement…</string>
     <string name="saving">Enregistrement…</string>
+    <string name="preparing_review_scan">Préparation du scan pour vérification…</string>
+    <string name="preparing_review_import">Préparation du PDF pour vérification…</string>
+    <string name="preparing_review_taking_longer">Le document est encore en préparation…</string>
 
     <!-- Document Messages -->
     <string name="document_saved">PDF enregistré</string>

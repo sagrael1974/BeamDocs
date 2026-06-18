@@ -24,6 +24,9 @@
     <string name="modified_at">Geändert am %s</string>
     <string name="loading">Wird geladen…</string>
     <string name="saving">Wird gespeichert…</string>
+    <string name="preparing_review_scan">Scan wird zur Prüfung vorbereitet…</string>
+    <string name="preparing_review_import">PDF wird zur Prüfung vorbereitet…</string>
+    <string name="preparing_review_taking_longer">Dokument wird weiter vorbereitet…</string>
     <string name="search_placeholder">Dokumente suchen…</string>
     <string name="search_documents_pro">Dokumente durchsuchen</string>
     <string name="search_documents_text_hint">Dokumente, Text suchen...</string>

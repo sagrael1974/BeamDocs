@@ -154,6 +154,17 @@ Current product decisions:
   valid canonical PDF path under the allowed FileProvider roots and a read-only
   share grant; prepared share state is cleared when Detail backgrounds or
   disposes for App Lock/background safety.
+- P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
+  runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
+  pending-review model, inserts only a hidden pending row before PostScanReview,
+  and cleans copied/processed artifacts on failure or cancellation before any
+  Room row exists. Root navigation owns a blocking Preparing Review overlay so
+  scan/import cannot flash Home between scanner/import and PostScanReview; slow
+  commits only switch copy to a taking-longer state. Share/open/print/bulk
+  intent preparation now uses the existing `ShareManager` suspend APIs so
+  secure copy materialization, validation and FileProvider URI creation stay
+  off Main while UI launch/print calls remain on Main. FileProvider exposure
+  remains canonical-root checked, PDF-only, `ClipData` backed and read-only.
 - A4 normalization/localization QA baseline from 2026-06-17: EN, PL, DE, ES,
   FR, IT, NL and PT include the Detail `Create A4 copy` action plus success and
   error snackbar copy. Automated A4 regression gates cover storage policy,

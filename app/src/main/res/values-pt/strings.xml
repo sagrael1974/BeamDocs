@@ -29,6 +29,9 @@
     <string name="no_documents_message">Toque no botão abaixo para escanear seu primeiro documento.</string>
     <string name="loading">Carregando…</string>
     <string name="saving">Salvando…</string>
+    <string name="preparing_review_scan">Preparando digitalização para revisar…</string>
+    <string name="preparing_review_import">Preparando PDF para revisar…</string>
+    <string name="preparing_review_taking_longer">Ainda estamos preparando o documento…</string>
 
     <!-- Document Messages -->
     <string name="document_saved">PDF salvo</string>

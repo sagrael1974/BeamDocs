@@ -4,16 +4,28 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -22,10 +34,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -46,6 +62,7 @@ import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
 import com.rafaelpaula.beamdocs.scanner.ui.toMessageRes
 import com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource
+import kotlinx.coroutines.delay
 
 @Composable
 fun NavGraph(
@@ -63,6 +80,10 @@ fun NavGraph(
     val lifecycleOwner = LocalLifecycleOwner.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val currentPostScanReviewId = backStackEntry
+        ?.arguments
+        ?.getLong("id")
+        ?.takeIf { currentRoute == Routes.POST_SCAN_REVIEW }
     SecureWindowForRoute(
         route = currentRoute,
         appLockEnabled = appLockState.appLockEnabled
@@ -70,6 +91,8 @@ fun NavGraph(
     val showShell = currentRoute in topLevelRoutes
     val showScanFab = currentRoute in scanFabRoutes
     var showHomeEmptyScanPulse by remember { mutableStateOf(false) }
+    var preparingReviewSource by remember { mutableStateOf<PreparingReviewSource?>(null) }
+    var preparingReviewTransition by remember { mutableStateOf<PreparingReviewTransition?>(null) }
     val scanLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
@@ -92,35 +115,58 @@ fun NavGraph(
     }
 
     val startScan = {
+        preparingReviewSource = PreparingReviewSource.Scan
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature = false)
     }
     val startImport = {
+        preparingReviewSource = PreparingReviewSource.Import
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         importPdfLauncher.launch(arrayOf(PDF_MIME_TYPE))
     }
 
     LaunchedEffect(scanState) {
         when (val state = scanState) {
+            is ScanUiState.Saving -> {
+                if (preparingReviewTransition == null) {
+                    preparingReviewTransition = PreparingReviewTransition(
+                        source = preparingReviewSource ?: PreparingReviewSource.Scan
+                    )
+                }
+            }
             is ScanUiState.Success -> {
-                scanViewModel.resetState()
+                preparingReviewTransition = preparingReviewTransition
+                    ?.copy(documentId = state.documentId)
+                    ?: PreparingReviewTransition(
+                        documentId = state.documentId,
+                        source = preparingReviewSource ?: PreparingReviewSource.Scan
+                    )
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 navController.navigate(Routes.postScanReview(state.documentId)) {
                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
                     launchSingleTop = true
                 }
+                scanViewModel.resetState()
                 snackbarHostState.showSnackbar(context.getString(R.string.scan_ready_to_review))
             }
             is ScanUiState.ImportSuccess -> {
-                scanViewModel.resetState()
+                preparingReviewTransition = preparingReviewTransition
+                    ?.copy(documentId = state.documentId, source = PreparingReviewSource.Import)
+                    ?: PreparingReviewTransition(
+                        documentId = state.documentId,
+                        source = PreparingReviewSource.Import
+                    )
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 navController.navigate(Routes.postScanReview(state.documentId)) {
                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
                     launchSingleTop = true
                 }
+                scanViewModel.resetState()
                 snackbarHostState.showSnackbar(context.getString(R.string.import_ready_to_review))
             }
             is ScanUiState.Error -> {
+                preparingReviewTransition = null
+                preparingReviewSource = null
                 val result = snackbarHostState.showSnackbar(
                     message = context.getString(state.error.toMessageRes()),
                     actionLabel = state.error.toActionRes()?.let(context::getString)
@@ -134,8 +180,27 @@ fun NavGraph(
                 }
                 scanViewModel.resetState()
             }
+            is ScanUiState.Cancelled -> {
+                preparingReviewTransition = null
+                preparingReviewSource = null
+                scanViewModel.resetState()
+            }
             else -> Unit
         }
+    }
+
+    LaunchedEffect(preparingReviewTransition?.documentId, currentRoute, currentPostScanReviewId) {
+        val targetDocumentId = preparingReviewTransition?.documentId ?: return@LaunchedEffect
+        if (currentRoute == Routes.POST_SCAN_REVIEW && currentPostScanReviewId == targetDocumentId) {
+            preparingReviewTransition = null
+            preparingReviewSource = null
+        }
+    }
+
+    LaunchedEffect(preparingReviewTransition != null) {
+        if (preparingReviewTransition == null) return@LaunchedEffect
+        delay(PREPARING_REVIEW_LONG_DELAY_MILLIS)
+        preparingReviewTransition = preparingReviewTransition?.copy(tookLong = true)
     }
 
     DisposableEffect(lifecycleOwner, appLockState.appLockEnabled) {
@@ -160,7 +225,17 @@ fun NavGraph(
         // App Lock owns navigation while locked; do not let Back move routes underneath it.
     }
 
-    BackHandler(enabled = !appLockState.isInitializing && !appLockState.isLocked && currentRoute in topLevelRoutes && currentRoute != Routes.DOCUMENTS) {
+    BackHandler(enabled = preparingReviewTransition != null) {
+        // The scan/import commit is preparing a pending review. Keep navigation stable until it resolves.
+    }
+
+    BackHandler(
+        enabled = preparingReviewTransition == null &&
+            !appLockState.isInitializing &&
+            !appLockState.isLocked &&
+            currentRoute in topLevelRoutes &&
+            currentRoute != Routes.DOCUMENTS
+    ) {
         navController.navigate(Routes.DOCUMENTS) {
             popUpTo(Routes.DOCUMENTS) { inclusive = false }
             launchSingleTop = true
@@ -221,8 +296,67 @@ fun NavGraph(
                     onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted
                 )
             }
+            preparingReviewTransition?.let { transition ->
+                PreparingReviewOverlay(transition = transition)
+            }
         }
     }
 }
 
 private const val PDF_MIME_TYPE = "application/pdf"
+private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L
+
+private enum class PreparingReviewSource {
+    Scan,
+    Import
+}
+
+private data class PreparingReviewTransition(
+    val documentId: Long? = null,
+    val source: PreparingReviewSource,
+    val tookLong: Boolean = false
+)
+
+@Composable
+private fun PreparingReviewOverlay(
+    transition: PreparingReviewTransition
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val message = when {
+        transition.tookLong -> stringResource(R.string.preparing_review_taking_longer)
+        transition.source == PreparingReviewSource.Import -> stringResource(R.string.preparing_review_import)
+        else -> stringResource(R.string.preparing_review_scan)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {}
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            modifier = Modifier
+                .padding(BeamUi.space24)
+                .widthIn(max = 360.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(BeamUi.space24),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
+                Spacer(Modifier.height(BeamUi.space16))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}

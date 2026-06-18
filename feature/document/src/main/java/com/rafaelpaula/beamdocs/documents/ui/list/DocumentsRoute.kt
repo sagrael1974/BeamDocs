@@ -65,6 +65,7 @@ fun DocumentsRoute(
     val folderViewModeUserChanged by viewModel.folderViewModeUserChanged.collectAsStateWithLifecycle()
     val routeScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val shareManager = remember(context) { ShareManager(context) }
     var folderToDelete by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
@@ -160,7 +161,7 @@ fun DocumentsRoute(
                 is DocumentsEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
                 is DocumentsEvent.ShareSelectedDocuments -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    val intent = ShareManager(context).buildBulkShareIntent(
+                    val intent = shareManager.buildBulkShareIntentAsync(
                         event.documents.map { it.toShareableDocument() }
                     )
                     if (intent != null) {
@@ -241,21 +242,17 @@ fun DocumentsRoute(
                         createdAt = 0L,
                         pageCount = action.document.pageCount
                     )
-                    val intent = ShareManager(context).buildShareIntent(document.toShareableDocument())
-                    if (intent != null) {
-                        try {
-                            context.startActivity(Intent.createChooser(intent, null))
-                        } catch (e: ActivityNotFoundException) {
-                            routeScope.launch {
+                    routeScope.launch {
+                        val intent = shareManager.buildShareIntent(document.toShareableDocument(), awaitPrepared = false)
+                        if (intent != null) {
+                            try {
+                                context.startActivity(Intent.createChooser(intent, null))
+                            } catch (e: ActivityNotFoundException) {
+                                snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
+                            } catch (e: Exception) {
                                 snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
                             }
-                        } catch (e: Exception) {
-                            routeScope.launch {
-                                snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
-                            }
-                        }
-                    } else {
-                        routeScope.launch {
+                        } else {
                             snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
                         }
                     }

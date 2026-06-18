@@ -219,6 +219,13 @@ Out of scope unless explicitly approved:
   extension and grant read access through `ClipData` plus
   `FLAG_GRANT_READ_URI_PERMISSION`. Do not add write grants to share/open/print
   intents.
+- Share/open/print/bulk preparation must keep secure readable-copy
+  materialization, file validation and FileProvider URI creation off Main
+  through the existing `ShareManager` suspend APIs. UI code may start the
+  chooser/activity or call `PrintManager.print()` only after it receives a
+  validated intent/adapter. `SHARE` may use the short prepared-share TTL/cache;
+  `VIEW` and `PRINT` must not rely on aggressive immediate cleanup after the
+  external consumer has been handed its read-only URI.
 - Detail Share may prewarm a prepared share only after explicit user intent and
   reuse it for a short 60s TTL. Reuse must be keyed by logical document key and
   source fingerprint, deduplicated per in-flight document, invalidated on

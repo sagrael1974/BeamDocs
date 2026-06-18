@@ -97,6 +97,7 @@ fun PdfViewerRoute(
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val shareManager = remember(context) { ShareManager(context) }
 
     LaunchedEffect(documentId) {
         viewModel.loadDocument(documentId)
@@ -106,13 +107,13 @@ fun PdfViewerRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is PdfViewerEvent.OpenExternally ->
-                    handleOpenExternally(context, event.document, snackbarHostState)
+                    handleOpenExternally(context, event.document, snackbarHostState, shareManager)
 
                 is PdfViewerEvent.PrintDocument ->
-                    handlePrint(context, event.document, event.jobName, snackbarHostState)
+                    handlePrint(context, event.document, event.jobName, snackbarHostState, shareManager)
 
                 is PdfViewerEvent.ShareDocument ->
-                    handleShare(context, event.document, snackbarHostState)
+                    handleShare(context, event.document, snackbarHostState, shareManager)
 
                 is PdfViewerEvent.ShowError ->
                     snackbarHostState.showSnackbar(context.getString(event.messageRes))
@@ -627,9 +628,10 @@ private class PageTransformState {
 private suspend fun handleShare(
     context: Context,
     document: DocumentItem,
-    snackbarHostState: SnackbarHostState
+    snackbarHostState: SnackbarHostState,
+    shareManager: ShareManager
 ) {
-    val intent = ShareManager(context).buildShareIntent(document.toShareableDocument())
+    val intent = shareManager.buildShareIntent(document.toShareableDocument(), awaitPrepared = false)
     if (intent == null) {
         snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
         return
@@ -646,9 +648,10 @@ private suspend fun handleShare(
 private suspend fun handleOpenExternally(
     context: Context,
     document: DocumentItem,
-    snackbarHostState: SnackbarHostState
+    snackbarHostState: SnackbarHostState,
+    shareManager: ShareManager
 ) {
-    val intent = ShareManager(context).buildViewIntent(document.toShareableDocument())
+    val intent = shareManager.buildViewIntentAsync(document.toShareableDocument())
     if (intent == null) {
         snackbarHostState.showSnackbar(context.getString(R.string.error_open_no_app))
         return
@@ -666,9 +669,10 @@ private suspend fun handlePrint(
     context: Context,
     document: DocumentItem,
     jobName: String,
-    snackbarHostState: SnackbarHostState
+    snackbarHostState: SnackbarHostState,
+    shareManager: ShareManager
 ) {
-    val adapter = ShareManager(context).buildPrintAdapter(document.toShareableDocument(), jobName)
+    val adapter = shareManager.buildPrintAdapterAsync(document.toShareableDocument(), jobName)
     if (adapter == null) {
         snackbarHostState.showSnackbar(context.getString(R.string.error_print_failed))
         return

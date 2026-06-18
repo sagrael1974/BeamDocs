@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.scanner.usecase
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationFailureReason
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
@@ -23,9 +24,12 @@ import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupReason
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanError
 import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.argThat
@@ -84,6 +88,11 @@ class CommitScannedDocumentUseCaseTest {
             ocrScheduler = ocrScheduler,
             errorTracker = errorTracker,
             privacyLogger = PrivacyLogger(),
+            dispatchers = CoroutineDispatchers(
+                main = Dispatchers.Unconfined,
+                io = Dispatchers.Unconfined,
+                default = Dispatchers.Unconfined
+            ),
             context = context
         )
     }
@@ -302,6 +311,62 @@ class CommitScannedDocumentUseCaseTest {
         verify(repository).updateOcrStatus(42L, null, OcrStatus.PENDING)
         verify(repository).updateOcrStatus(42L, null, OcrStatus.FAILED)
         verify(errorTracker).logNonFatal(any(), eq("ocr_enqueue_failed"))
+    }
+
+    @Test
+    fun `room save failure cleans draft artifacts and returns save failure`() = runTest {
+        whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Skipped(ScanCleanupReason.QualityGuardFailed)
+        )
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(
+            PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
+        )
+        whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn("thumb.jpg")
+        whenever(documentStore.securePdf("saved.pdf")).thenReturn("secure.bdpdf")
+        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any()))
+            .thenThrow(IllegalStateException("db unavailable"))
+
+        val result = useCase(scanRequest())
+
+        assertEquals(
+            CommitScannedDocumentResult.Failure(
+                error = ScanError.SaveFailed,
+                analyticsKey = "db_save_failed"
+            ),
+            result
+        )
+        verify(documentStore).deleteArtifact("saved.pdf")
+        verify(documentStore).deleteArtifact("thumb.jpg")
+        verify(documentStore).deleteArtifact("secure.bdpdf")
+        verify(errorTracker).logNonFatal(any(), eq("db_save_failed"))
+    }
+
+    @Test
+    fun `cancellation before room row cleans draft artifacts and rethrows without save failure analytics`() = runTest {
+        whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Skipped(ScanCleanupReason.QualityGuardFailed)
+        )
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(
+            PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
+        )
+        whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn("thumb.jpg")
+        whenever(documentStore.securePdf("saved.pdf")).thenReturn("secure.bdpdf")
+        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any()))
+            .thenThrow(CancellationException("cancelled"))
+
+        try {
+            useCase(scanRequest())
+            fail("Expected cancellation to be rethrown")
+        } catch (expected: CancellationException) {
+            // Expected: cancellation is control flow, not a save failure result.
+        }
+
+        verify(documentStore).deleteArtifact("saved.pdf")
+        verify(documentStore).deleteArtifact("thumb.jpg")
+        verify(documentStore).deleteArtifact("secure.bdpdf")
+        verify(errorTracker, never()).logNonFatal(any(), eq("db_save_failed"))
     }
 
     private fun scanRequest(reportedPageCount: Int? = 1): CommitScannedDocumentRequest =

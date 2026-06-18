@@ -152,6 +152,7 @@ fun PostScanReviewRoute(
     val folders by controller.folders.collectAsStateWithLifecycle()
     val scanPageQuota by controller.scanPageQuota.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val shareManager = remember(context) { ShareManager(context) }
     val reviewDocument = (uiState as? DocumentDetailUiState.Success)?.document
     var showExitDiscardDialog by remember(reviewDocument?.id) { mutableStateOf(false) }
     val requestBack: () -> Unit = {
@@ -178,9 +179,9 @@ fun PostScanReviewRoute(
                 is DocumentDetailEvent.NavigateBack -> onNavigateBack()
                 is DocumentDetailEvent.PostScanReviewSaved -> onNavigateToDocuments()
                 is DocumentDetailEvent.PostScanReviewDiscarded -> onNavigateToDocuments()
-                is DocumentDetailEvent.ShareDocument -> handleShare(context, event.uiModel, controller)
-                is DocumentDetailEvent.OpenDocument -> handleOpen(context, event.uiModel, controller)
-                is DocumentDetailEvent.PrintDocument -> handlePrint(context, event.uiModel, controller)
+                is DocumentDetailEvent.ShareDocument -> handleShare(context, event.uiModel, controller, shareManager)
+                is DocumentDetailEvent.OpenDocument -> handleOpen(context, event.uiModel, controller, shareManager)
+                is DocumentDetailEvent.PrintDocument -> handlePrint(context, event.uiModel, controller, shareManager)
                 is DocumentDetailEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentDetailEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
                 is DocumentDetailEvent.ShowError -> {
@@ -1310,12 +1311,13 @@ private fun DiscardScanDialog(
     )
 }
 
-private fun handleShare(
+private suspend fun handleShare(
     context: Context,
     doc: DocumentDetailUiModel,
-    controller: DocumentDetailController
+    controller: DocumentDetailController,
+    shareManager: ShareManager
 ) {
-    val intent = ShareManager(context).buildShareIntent(doc.toDomainForPostScan().toShareableDocument())
+    val intent = shareManager.buildShareIntent(doc.toDomainForPostScan().toShareableDocument(), awaitPrepared = false)
     if (intent != null) {
         try {
             context.startActivity(Intent.createChooser(intent, null))
@@ -1330,12 +1332,13 @@ private fun handleShare(
     }
 }
 
-private fun handleOpen(
+private suspend fun handleOpen(
     context: Context,
     doc: DocumentDetailUiModel,
-    controller: DocumentDetailController
+    controller: DocumentDetailController,
+    shareManager: ShareManager
 ) {
-    val intent = ShareManager(context).buildViewIntent(doc.toDomainForPostScan().toShareableDocument())
+    val intent = shareManager.buildViewIntentAsync(doc.toDomainForPostScan().toShareableDocument())
     if (intent == null) {
         controller.onOpenFailed("file_missing_or_uri_failed")
         return
@@ -1349,13 +1352,14 @@ private fun handleOpen(
     }
 }
 
-private fun handlePrint(
+private suspend fun handlePrint(
     context: Context,
     doc: DocumentDetailUiModel,
-    controller: DocumentDetailController
+    controller: DocumentDetailController,
+    shareManager: ShareManager
 ) {
     val domainDoc = doc.toDomainForPostScan()
-    val adapter = ShareManager(context).buildPrintAdapter(domainDoc.toShareableDocument(), doc.displayName)
+    val adapter = shareManager.buildPrintAdapterAsync(domainDoc.toShareableDocument(), doc.displayName)
     if (adapter == null) {
         controller.onPrintFailed("file_missing_or_uri_failed")
         return
