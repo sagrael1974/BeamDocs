@@ -1,6 +1,6 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-06-15
+Last updated: 2026-06-18
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
@@ -46,6 +46,13 @@ project context; use this file as the practical sequencing guide.
   dependency-direction exceptions, and enforces the architecture gates through
   `ModuleDependencyDirectionTest`. Remaining modular work should be separate
   feature-extraction or release-hardening slices, not a continuation of Stage 2.
+- Scan quality toggle is a future product slice after performance QA, not part
+  of the current fast-default scan path. The technical hook exists as internal
+  `ScanProcessingMode.HIGH_QUALITY`, which can run Auto Clean and A4
+  rasterization, while production scanning stays `FAST` so PostScanReview opens
+  quickly. A later slice should decide the UX copy and placement, likely a
+  small explicit option such as "Higher quality, slower", then wire UI state and
+  persistence without changing import PDF semantics.
 - OCR v1 Foundation execution is now split into gated slices. Treat it as
   production hardening, not a UI redesign:
   - [x] Slice 00 - plan and scope: define `DocumentOcrArtifact` as the OCR
