@@ -88,6 +88,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
+import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -102,7 +103,7 @@ fun PdfViewerRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val routeScope = rememberCoroutineScope()
-    val shareManager = remember(context) { ShareManager(context) }
+    val shareManager = rememberShareManager(context)
     var isPreparingShare by remember { mutableStateOf(false) }
 
     LaunchedEffect(documentId) {

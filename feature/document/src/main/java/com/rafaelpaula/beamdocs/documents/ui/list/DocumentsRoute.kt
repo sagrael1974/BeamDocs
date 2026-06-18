@@ -18,11 +18,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
+import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteFolderConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderOptionsBottomSheet
@@ -65,7 +65,7 @@ fun DocumentsRoute(
     val folderViewModeUserChanged by viewModel.folderViewModeUserChanged.collectAsStateWithLifecycle()
     val routeScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    val shareManager = remember(context) { ShareManager(context) }
+    val shareManager = rememberShareManager(context)
     var folderToDelete by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }

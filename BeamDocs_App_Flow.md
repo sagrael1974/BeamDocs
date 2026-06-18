@@ -380,6 +380,10 @@ Background process quality rules:
 
 - OCR text, analysis metadata and `DONE` status should become visible as one
   coherent state for UI consumers.
+- Home/list startup may enqueue maintenance work, but must not run heavy
+  thumbnail repair directly in `DocumentsViewModel.init`. Thumbnail repair is a
+  deduplicated WorkManager job using unique `KEEP` policy so cold start can
+  render the library without waiting on repository repair work.
 - Current guarded baseline: successful OCR+Smart metadata is persisted through
   one atomic DAO update (`updateOcrSuccessWithAnalysis`). Non-`DONE` status
   updates clear stale Smart metadata, while partial failures may keep readable

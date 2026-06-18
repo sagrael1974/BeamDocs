@@ -125,7 +125,12 @@ Out of scope unless explicitly approved:
 - Read paths such as `getDocuments()`, `getDocument()` and
   `getDocumentFlow()` must not repair metadata or write Room rows. They may
   resolve an encrypted thumbnail ref into a short-lived readable cache path for
-  display because Android image loaders require a readable file path.
+  display because Android image loaders require a readable file path. The
+  readable thumbnail cache may reuse the same short-lived cache file for the
+  same secure thumbnail ref to avoid repeated decrypt/materialize work, but it
+  must stay under `cacheDir/SecureThumbnailRead`, remain outside FileProvider
+  roots, expire by store policy and be cleared by App Lock/background cache
+  cleanup.
 - Temporary files must be scoped, named safely, cleaned after success/failure
   and excluded from broad sharing.
 - PDF normalization and A4-copy operations are document-processing storage

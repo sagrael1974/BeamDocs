@@ -477,6 +477,22 @@ class ModuleDependencyDirectionTest {
             ),
             ArchitectureException(
                 gate = Gate.PackageConvention,
+                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/DocumentThumbnailRepairWorker.kt",
+                patternId = "data-package-outside-data-module",
+                owner = "Startup performance repair slice",
+                reason = "app-owned Hilt WorkManager entrypoint follows existing legacy worker package while repair orchestration stays off UI startup",
+                removalPlan = "move thumbnail repair worker adapter to data/documents or an app worker package with explicit bindings",
+            ),
+            ArchitectureException(
+                gate = Gate.PackageConvention,
+                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/WorkManagerDocumentThumbnailRepairScheduler.kt",
+                patternId = "data-package-outside-data-module",
+                owner = "Startup performance repair slice",
+                reason = "app-owned WorkManager scheduler follows existing legacy worker package while ViewModel depends only on a domain contract",
+                removalPlan = "move thumbnail repair scheduler adapter to data/documents or an app worker package with explicit bindings",
+            ),
+            ArchitectureException(
+                gate = Gate.PackageConvention,
                 sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/WorkManagerReminderScheduler.kt",
                 patternId = "data-package-outside-data-module",
                 owner = "Stage 3 P3 Boundary hygiene",

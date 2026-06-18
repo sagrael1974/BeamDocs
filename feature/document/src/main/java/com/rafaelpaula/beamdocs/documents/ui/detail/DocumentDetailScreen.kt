@@ -82,11 +82,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.file.ShareManager
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
+import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingContent
@@ -122,7 +123,7 @@ fun DocumentDetailRoute(
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val routeScope = androidx.compose.runtime.rememberCoroutineScope()
-    val shareManager = remember(context) { ShareManager(context) }
+    val shareManager = rememberShareManager(context)
     var isPreparingShare by remember { mutableStateOf(false) }
 
     LaunchedEffect(documentId) {

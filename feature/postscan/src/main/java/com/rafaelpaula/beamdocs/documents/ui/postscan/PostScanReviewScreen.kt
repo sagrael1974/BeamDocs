@@ -126,6 +126,7 @@ import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
+import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
@@ -152,7 +153,7 @@ fun PostScanReviewRoute(
     val folders by controller.folders.collectAsStateWithLifecycle()
     val scanPageQuota by controller.scanPageQuota.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val shareManager = remember(context) { ShareManager(context) }
+    val shareManager = rememberShareManager(context)
     val reviewDocument = (uiState as? DocumentDetailUiState.Success)?.document
     var showExitDiscardDialog by remember(reviewDocument?.id) { mutableStateOf(false) }
     val requestBack: () -> Unit = {

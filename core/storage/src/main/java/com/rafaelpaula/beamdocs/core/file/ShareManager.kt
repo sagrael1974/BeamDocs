@@ -5,17 +5,23 @@ import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.Constants.DOCUMENTS_DIR
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
 import java.io.File
 import java.util.ArrayList
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
@@ -66,11 +72,11 @@ sealed interface SharePreparationState {
 }
 
 @Singleton
-class ShareManager @Inject constructor(
+class ShareManager internal constructor(
     private val context: Context,
-    private val documentStore: SecureDocumentStore = SecureDocumentStoreFactory.create(context),
+    private val documentStore: SecureDocumentStore,
     private val privacyLogger: PrivacyLogger = PrivacyLogger(),
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val ioDispatcher: CoroutineDispatcher,
     private val clock: () -> Long = System::currentTimeMillis,
     private val contentUriFactory: (File) -> Uri? = { file ->
         FileProvider.getUriForFile(
@@ -120,6 +126,19 @@ class ShareManager @Inject constructor(
         }
     }
 ) {
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        documentStore: SecureDocumentStore,
+        privacyLogger: PrivacyLogger,
+        dispatchers: CoroutineDispatchers
+    ) : this(
+        context = context,
+        documentStore = documentStore,
+        privacyLogger = privacyLogger,
+        ioDispatcher = dispatchers.io
+    )
+
     private val stateLock = Any()
     private val preparedShares = mutableMapOf<ShareDocumentKey, PreparedShare>()
     private val inFlightPreparations = mutableMapOf<ShareDocumentKey, Deferred<Result<PreparedShare>>>()
@@ -162,8 +181,10 @@ class ShareManager @Inject constructor(
     }
 
     suspend fun prepareShare(document: ShareableDocument): SharePreparationState {
+        val startedAt = clock()
         val key = ShareDocumentKey.from(document)
         validPreparedShare(document)?.let { preparedShare ->
+            logSharePrepareTiming(document, startedAt, "cache", preparedShare.isFastPath)
             return SharePreparationState.Ready(key, preparedShare.isFastPath)
         }
 
@@ -185,6 +206,7 @@ class ShareManager @Inject constructor(
         }
 
         deferred.second?.let { preparedShare ->
+            logSharePrepareTiming(document, startedAt, "cache", preparedShare.isFastPath)
             return SharePreparationState.Ready(key, preparedShare.isFastPath)
         }
 
@@ -200,9 +222,13 @@ class ShareManager @Inject constructor(
             }
         }
         return result.fold(
-            onSuccess = { preparedShare -> SharePreparationState.Ready(key, preparedShare.isFastPath) },
+            onSuccess = { preparedShare ->
+                logSharePrepareTiming(document, startedAt, "prepared", preparedShare.isFastPath)
+                SharePreparationState.Ready(key, preparedShare.isFastPath)
+            },
             onFailure = {
                 privacyLogger.warn(SafeErrorCode.of("share_prepare_failed"), documentMetadata(document))
+                logSharePrepareTiming(document, startedAt, "failed", isFastPath = false)
                 SharePreparationState.Failed(key)
             }
         )
@@ -403,6 +429,23 @@ class ShareManager @Inject constructor(
     private fun documentMetadata(document: ShareableDocument): PrivacyMetadata =
         PrivacyMetadata.of("documentRef" to DocumentRef.fromId(document.id).asMetadataValue())
 
+    private fun logSharePrepareTiming(
+        document: ShareableDocument,
+        startedAtMillis: Long,
+        status: String,
+        isFastPath: Boolean
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("share_prepare_timing"),
+            PrivacyMetadata.of(
+                "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
+                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "status" to PrivacySafeString.safe(status),
+                "fastPath" to PrivacySafeString.flag(isFastPath)
+            )
+        )
+    }
+
     private data class SourceFingerprint(
         val length: Long,
         val lastModified: Long,
@@ -425,4 +468,17 @@ class ShareManager @Inject constructor(
         const val SECURE_DOCUMENT_READ_DIR = "SecureDocumentRead"
         const val PREPARED_SHARE_TTL_MILLIS = 60_000L
     }
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface ShareManagerEntryPoint {
+    fun shareManager(): ShareManager
+}
+
+object ShareManagerEntryPoints {
+    fun from(context: Context): ShareManager =
+        EntryPointAccessors
+            .fromApplication(context.applicationContext, ShareManagerEntryPoint::class.java)
+            .shareManager()
 }

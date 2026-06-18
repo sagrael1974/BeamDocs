@@ -1,6 +1,11 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import android.graphics.Bitmap
+import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -19,12 +24,14 @@ import javax.inject.Singleton
 
 @Singleton
 class PdfPageRepository @Inject constructor(
-    private val sessionManager: PdfViewerSessionManager
+    private val sessionManager: PdfViewerSessionManager,
+    privacyLogger: PrivacyLogger
 ) : Closeable {
     private val delegate = PdfPageRepositoryDelegate(
         sessionManager = sessionManager,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-        dispatcher = Dispatchers.IO
+        dispatcher = Dispatchers.IO,
+        privacyLogger = privacyLogger
     )
 
     suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult =
@@ -85,15 +92,19 @@ internal class PdfPageRepositoryDelegate(
     private val sessionManager: PdfViewerSessionGateway,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
-    private val cachePageCount: Int = PdfProcessingPolicy.VIEWER_CACHE_PAGE_COUNT
+    private val cachePageCount: Int = PdfProcessingPolicy.VIEWER_CACHE_PAGE_COUNT,
+    private val privacyLogger: PrivacyLogger = PrivacyLogger(),
+    private val clock: () -> Long = System::currentTimeMillis
 ) : Closeable {
     private val mutex = Mutex()
     private var activeSession: ActivePdfDocumentSession? = null
 
-    suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult =
-        mutex.withLock {
+    suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult {
+        val startedAt = clock()
+        return mutex.withLock {
             val current = activeSession
             if (current?.documentId == documentId && !current.closed) {
+                logOpenTiming(documentId, startedAt, status = "ready", reusedSession = true)
                 return@withLock PdfPageOpenResult.Success(
                     pageCount = current.pageCount,
                     reusedSession = true
@@ -104,7 +115,10 @@ internal class PdfPageRepositoryDelegate(
             activeSession = null
 
             when (val openResult = sessionManager.openSession(pdfPath)) {
-                is PdfViewerSessionOpenResult.Error -> PdfPageOpenResult.Error(openResult.error)
+                is PdfViewerSessionOpenResult.Error -> {
+                    logOpenTiming(documentId, startedAt, status = "error", reusedSession = false)
+                    PdfPageOpenResult.Error(openResult.error)
+                }
                 is PdfViewerSessionOpenResult.Success -> {
                     val session = ActivePdfDocumentSession(
                         documentId = documentId,
@@ -116,6 +130,7 @@ internal class PdfPageRepositoryDelegate(
                         processRenderJobs(session)
                     }
                     activeSession = session
+                    logOpenTiming(documentId, startedAt, status = "ready", reusedSession = false)
                     PdfPageOpenResult.Success(
                         pageCount = session.pageCount,
                         reusedSession = false
@@ -123,6 +138,7 @@ internal class PdfPageRepositoryDelegate(
                 }
             }
         }
+    }
 
     suspend fun renderPage(
         documentId: Long,
@@ -130,10 +146,18 @@ internal class PdfPageRepositoryDelegate(
         targetWidthPx: Int,
         priority: PdfPageRenderPriority
     ): PdfPageResult {
+        val startedAt = clock()
         val session = mutex.withLock { activeSession?.takeIf { it.documentId == documentId && !it.closed } }
-            ?: return PdfPageResult.SessionError(PdfViewerSessionError.SOURCE_UNAVAILABLE)
+            ?: return PdfPageResult.SessionError(PdfViewerSessionError.SOURCE_UNAVAILABLE).also { result ->
+                if (pageIndex == FIRST_PAGE_INDEX) {
+                    logFirstPageRenderTiming(documentId, startedAt, status = "error", fromCache = false)
+                }
+            }
 
         session.cache[pageIndex]?.let { bitmap ->
+            if (pageIndex == FIRST_PAGE_INDEX) {
+                logFirstPageRenderTiming(documentId, startedAt, status = "ready", fromCache = true)
+            }
             return PdfPageResult.Ready(pageIndex = pageIndex, bitmap = bitmap, fromCache = true)
         }
 
@@ -146,7 +170,17 @@ internal class PdfPageRepositoryDelegate(
                 result = deferred
             )
         )
-        return deferred.await()
+        return deferred.await().also { result ->
+            if (pageIndex == FIRST_PAGE_INDEX) {
+                val status = when (result) {
+                    is PdfPageResult.Ready -> "ready"
+                    is PdfPageResult.Error,
+                    is PdfPageResult.SessionError -> "error"
+                }
+                val fromCache = (result as? PdfPageResult.Ready)?.fromCache == true
+                logFirstPageRenderTiming(documentId, startedAt, status, fromCache)
+            }
+        }
     }
 
     suspend fun prefetchAdjacent(documentId: Long, visiblePageIndex: Int, targetWidthPx: Int) {
@@ -219,6 +253,40 @@ internal class PdfPageRepositoryDelegate(
             }
         }
     }
+
+    private fun logOpenTiming(
+        documentId: Long,
+        startedAtMillis: Long,
+        status: String,
+        reusedSession: Boolean
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("pdf_page_open_timing"),
+            PrivacyMetadata.of(
+                "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
+                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "status" to PrivacySafeString.safe(status),
+                "reused" to PrivacySafeString.flag(reusedSession)
+            )
+        )
+    }
+
+    private fun logFirstPageRenderTiming(
+        documentId: Long,
+        startedAtMillis: Long,
+        status: String,
+        fromCache: Boolean
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("pdf_first_page_render_timing"),
+            PrivacyMetadata.of(
+                "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
+                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "status" to PrivacySafeString.safe(status),
+                "fromCache" to PrivacySafeString.flag(fromCache)
+            )
+        )
+    }
 }
 
 private class ActivePdfDocumentSession(
@@ -274,6 +342,7 @@ internal class PdfViewerLruCache<K, V>(
 }
 
 private const val ADJACENT_PREFETCH_RADIUS = 2
+private const val FIRST_PAGE_INDEX = 0
 
 internal class PdfRenderJobQueue {
     private val sequence = AtomicLong()

@@ -18,7 +18,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.usecase.RepairDocumentThumbnailsUseCase
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -57,13 +57,13 @@ class DocumentsViewModel @Inject constructor(
     private val stringResourceProvider: StringResourceProvider,
     private val ocrScheduler: OcrScheduler,
     private val deleteDocumentReminder: DeleteDocumentReminderUseCase,
-    private val repairDocumentThumbnails: RepairDocumentThumbnailsUseCase,
+    private val thumbnailRepairScheduler: DocumentThumbnailRepairScheduler,
     private val privacyLogger: PrivacyLogger
 ) : ViewModel() {
 
     init {
         cleanupStalePendingDrafts()
-        repairThumbnails()
+        enqueueThumbnailRepair()
     }
 
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
@@ -672,19 +672,11 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
-    private fun repairThumbnails() {
-        viewModelScope.launch {
-            try {
-                val repairedCount = repairDocumentThumbnails()
-                if (repairedCount > 0) {
-                    privacyLogger.debug(
-                        SafeErrorCode.of("document_thumbnails_repaired"),
-                        PrivacyMetadata.of("count" to PrivacySafeString.count(repairedCount))
-                    )
-                }
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "repair_document_thumbnails_failed")
-            }
+    private fun enqueueThumbnailRepair() {
+        try {
+            thumbnailRepairScheduler.enqueue()
+        } catch (e: Exception) {
+            errorTracker.logNonFatal(e, "enqueue_thumbnail_repair_failed")
         }
     }
 }

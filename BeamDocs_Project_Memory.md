@@ -154,6 +154,18 @@ Current product decisions:
   valid canonical PDF path under the allowed FileProvider roots and a read-only
   share grant; prepared share state is cleared when Detail backgrounds or
   disposes for App Lock/background safety.
+- Startup/preview/share performance Stage 1 from 2026-06-18 is implemented as
+  a low-risk architecture cleanup. `ShareManager` is a Hilt singleton resolved
+  through a shared UI helper instead of being manually created in composables,
+  while preserving prepared-share TTL, in-flight dedupe and lifecycle cleanup.
+  Home/list `DocumentsViewModel` no longer runs thumbnail repair directly
+  during init; it only enqueues a unique `KEEP` WorkManager repair job.
+  Encrypted thumbnail readable paths now reuse an existing short-lived
+  `SecureThumbnailRead` cache file for the same secure thumbnail ref instead
+  of decrypting into a new random JPG on every list/detail mapping. Viewer and
+  share storage leases remain separate in this stage; deeper shared readable
+  PDF lease or lazy visible-only thumbnail resolution belongs to Stage 2 only
+  after timing evidence shows it is still needed.
 - P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
   runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
   pending-review model, inserts only a hidden pending row before PostScanReview,

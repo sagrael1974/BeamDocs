@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.security.MessageDigest
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,6 +18,9 @@ class EncryptedSecureDocumentStore @Inject constructor(
     private val cipher: DocumentEnvelopeCipher,
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) : SecureDocumentStore, SecureDocumentMigrationStore {
+    private val thumbnailCacheLock = Any()
+    private val readableThumbnailCacheBySecurePath = mutableMapOf<String, File>()
+
     private val secureDocumentsDir: File
         get() = File(context.filesDir, SECURE_DOCUMENTS_DIR).also { it.mkdirs() }
 
@@ -231,12 +235,22 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val thumbnailFile = File(thumbnailPath)
         if (!cipher.isEncrypted(thumbnailFile)) return thumbnailPath
         cleanupReadableThumbnailCache(expiredOnly = true)
-        val readableFile = createReadableThumbnailTempFile(thumbnailFile)
+        reusableReadableThumbnail(thumbnailFile)?.let { readableFile ->
+            return readableFile.absolutePath
+        }
+        val readableFile = createReadableThumbnailCacheFile(thumbnailFile)
         return runCatching {
             cipher.decrypt(thumbnailFile, readableFile)
+            readableFile.setLastModified(System.currentTimeMillis())
+            synchronized(thumbnailCacheLock) {
+                readableThumbnailCacheBySecurePath[thumbnailFile.absolutePath] = readableFile
+            }
             readableFile.absolutePath
         }.onFailure {
             readableFile.delete()
+            synchronized(thumbnailCacheLock) {
+                readableThumbnailCacheBySecurePath.remove(thumbnailFile.absolutePath)
+            }
             privacyLogger.error(SafeErrorCode.of("secure_thumbnail_materialize_failed"))
         }.getOrDefault(thumbnailPath)
     }
@@ -312,11 +326,24 @@ class EncryptedSecureDocumentStore @Inject constructor(
         return File(readableCacheDir, "$safeBase-${UUID.randomUUID()}.pdf")
     }
 
-    private fun createReadableThumbnailTempFile(source: File): File {
+    private fun createReadableThumbnailCacheFile(source: File): File {
         val safeBase = FileNamingUtils.sanitizePdfFileName(source.nameWithoutExtension)
             .removeSuffix(".pdf")
             .ifBlank { "thumbnail" }
-        return File(readableThumbnailCacheDir, "$safeBase-${UUID.randomUUID()}.jpg")
+        return File(readableThumbnailCacheDir, "$safeBase-${source.absolutePath.stableCacheKey()}.jpg")
+    }
+
+    private fun reusableReadableThumbnail(source: File): File? {
+        val cutoff = System.currentTimeMillis() - READABLE_CACHE_TTL_MILLIS
+        val cached = synchronized(thumbnailCacheLock) {
+            readableThumbnailCacheBySecurePath[source.absolutePath]
+                ?.takeIf { file -> file.exists() && file.isFile && file.canRead() && file.lastModified() >= cutoff }
+                ?: createReadableThumbnailCacheFile(source)
+                    .takeIf { file -> file.exists() && file.isFile && file.canRead() && file.lastModified() >= cutoff }
+                    ?.also { file -> readableThumbnailCacheBySecurePath[source.absolutePath] = file }
+        } ?: return null
+        cached.setLastModified(System.currentTimeMillis())
+        return cached
     }
 
     private fun secureGeneratedThumbnail(plainThumbnailPath: String): String? {
@@ -367,6 +394,9 @@ class EncryptedSecureDocumentStore @Inject constructor(
                     (!expiredOnly || file.lastModified() < cutoff)
             }
             ?.forEach { file -> runCatching { file.delete() } }
+        synchronized(thumbnailCacheLock) {
+            readableThumbnailCacheBySecurePath.entries.removeAll { (_, file) -> !file.exists() }
+        }
     }
 
     private fun cleanupReadableThumbnailCache(expiredOnly: Boolean) {
@@ -484,4 +514,9 @@ class EncryptedSecureDocumentStore @Inject constructor(
         const val MIGRATION_JOURNAL_DIR = "StorageMigrationJournal"
         const val MIGRATION_JOURNAL_FILE = "prepared.tsv"
     }
+}
+
+private fun String.stableCacheKey(): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest(toByteArray(Charsets.UTF_8))
+    return digest.take(12).joinToString(separator = "") { byte -> "%02x".format(byte) }
 }

@@ -34,6 +34,7 @@ import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryReposi
 import com.rafaelpaula.beamdocs.documents.data.worker.OcrFlowObserver
 import com.rafaelpaula.beamdocs.documents.data.worker.TimberOcrFlowObserver
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentStorageMigrationScheduler
+import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentThumbnailRepairScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerOcrScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerReminderScheduler
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
@@ -51,6 +52,7 @@ import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import com.rafaelpaula.beamdocs.scanner.cleanup.AndroidPdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import dagger.Binds
@@ -252,6 +254,12 @@ abstract class RepositoryModule {
     abstract fun bindDocumentStorageMigrationScheduler(
         impl: WorkManagerDocumentStorageMigrationScheduler
     ): DocumentStorageMigrationScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentThumbnailRepairScheduler(
+        impl: WorkManagerDocumentThumbnailRepairScheduler
+    ): DocumentThumbnailRepairScheduler
 
     @Binds
     @Singleton

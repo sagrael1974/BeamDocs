@@ -113,6 +113,41 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
+    fun `readable thumbnail path reuses existing cache for same secure ref`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val pdfFileManager = mock<PdfFileManager>()
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val plainThumbnailBytes = byteArrayOf(1, 3, 5, 7)
+        whenever(pdfFileManager.generateThumbnail(any())).thenAnswer {
+            root.resolve("plain-thumb.jpg").also { file ->
+                file.writeBytes(plainThumbnailBytes)
+            }.absolutePath
+        }
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = pdfFileManager,
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
+
+        val firstReadablePath = store.readableThumbnailPath(thumbnailPath)
+        val secondReadablePath = store.readableThumbnailPath(thumbnailPath)
+
+        assertEquals(firstReadablePath, secondReadablePath)
+        assertArrayEquals(plainThumbnailBytes, File(secondReadablePath).readBytes())
+        assertEquals(
+            listOf(File(firstReadablePath).name),
+            root.resolve("cache/SecureThumbnailRead").list()?.toList().orEmpty()
+        )
+    }
+
+    @Test
     fun `text artifacts are encrypted readable and deletable by ref`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {
