@@ -1,5 +1,6 @@
 plugins {
     id("beamdocs.android.library")
+    id("beamdocs.android.hilt")
 }
 
 android {
