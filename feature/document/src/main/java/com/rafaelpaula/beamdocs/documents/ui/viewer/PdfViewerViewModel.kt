@@ -42,6 +42,11 @@ class PdfViewerViewModel @Inject constructor(
     private var activeExternalDocument: PdfViewerDocument? = null
     private var visibleRenderJob: Job? = null
     private var preloadJob: Job? = null
+    private var prefetchJob: Job? = null
+    private var restoreRequest: ViewerRestoreRequest? = null
+    private var lastTargetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX
+    private val renderedPageWidths = mutableMapOf<Int, Int>()
+    private val pendingRenderWidths = mutableMapOf<Int, Int>()
 
     fun loadDocument(documentId: Long, initialPage: Int = 0, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         preloadJob?.cancel()
@@ -53,10 +58,12 @@ class PdfViewerViewModel @Inject constructor(
                 return@launch
             }
             activeExternalDocument = document
+            val restoredPage = initialPage.takeUnless { it == 0 && activeDocument?.documentId == documentId }
+                ?: _uiState.value.visiblePage
             openDocument(
                 documentId = document.id,
                 pdfPath = document.fileUri,
-                initialPage = initialPage,
+                initialPage = restoredPage,
                 targetWidthPx = targetWidthPx,
                 title = document.displayName,
                 thumbnailUri = document.thumbnailUri
@@ -83,16 +90,21 @@ class PdfViewerViewModel @Inject constructor(
         title: String?,
         thumbnailUri: String?
     ) {
+        lastTargetWidthPx = targetWidthPx
         preloadJob?.cancel()
         val current = activeDocument
         if (current?.documentId == documentId && current.pdfPath == pdfPath) {
             _uiState.value = _uiState.value.copy(documentTitle = title, thumbnailUri = thumbnailUri)
             renderPage(initialPage, targetWidthPx, PdfPageRenderPriority.VISIBLE)
+            scheduleAdjacentPrefetch(initialPage, targetWidthPx)
             return
         }
 
         activeDocument = ActiveViewerDocument(documentId = documentId, pdfPath = pdfPath)
         visibleRenderJob?.cancel()
+        prefetchJob?.cancel()
+        renderedPageWidths.clear()
+        pendingRenderWidths.clear()
         _uiState.value = PdfViewerUiState(
             documentTitle = title,
             thumbnailUri = thumbnailUri,
@@ -102,21 +114,25 @@ class PdfViewerViewModel @Inject constructor(
         viewModelScope.launch {
             when (val openResult = pageLoader.openDocument(documentId, pdfPath)) {
                 is PdfPageOpenResult.Error -> {
+                    if (activeDocument?.documentId != documentId) return@launch
                     _uiState.value = PdfViewerUiState(viewerError = openResult.error)
                 }
                 is PdfPageOpenResult.Success -> {
+                    if (activeDocument?.documentId != documentId) return@launch
+                    val restoredPage = initialPage.coerceIn(0, (openResult.pageCount - 1).coerceAtLeast(0))
                     _uiState.value = _uiState.value.copy(
                         pageCount = openResult.pageCount,
-                        visiblePage = initialPage.coerceIn(0, (openResult.pageCount - 1).coerceAtLeast(0)),
+                        visiblePage = restoredPage,
                         isSessionOpening = false,
                         viewerError = null,
-                        slots = pageSlots(openResult.pageCount, initialPage)
+                        slots = pageSlots(openResult.pageCount, restoredPage)
                     )
                     renderPage(
-                        pageIndex = _uiState.value.visiblePage,
+                        pageIndex = restoredPage,
                         targetWidthPx = targetWidthPx,
                         priority = PdfPageRenderPriority.VISIBLE
                     )
+                    scheduleAdjacentPrefetch(restoredPage, targetWidthPx)
                 }
             }
         }
@@ -137,17 +153,22 @@ class PdfViewerViewModel @Inject constructor(
     fun onVisiblePageChanged(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         val pageCount = _uiState.value.pageCount
         if (pageIndex !in 0 until pageCount) return
+        lastTargetWidthPx = targetWidthPx
         _uiState.value = _uiState.value.copy(visiblePage = pageIndex)
         renderPage(pageIndex, targetWidthPx, PdfPageRenderPriority.VISIBLE)
-        activeDocument?.let { document ->
-            viewModelScope.launch {
-                pageLoader.prefetchAdjacent(document.documentId, pageIndex, targetWidthPx)
-            }
-        }
+        scheduleAdjacentPrefetch(pageIndex, targetWidthPx)
+    }
+
+    fun retryPage(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
+        val pageCount = _uiState.value.pageCount
+        if (pageIndex !in 0 until pageCount) return
+        lastTargetWidthPx = targetWidthPx
+        renderPage(pageIndex, targetWidthPx, PdfPageRenderPriority.VISIBLE)
     }
 
     fun startConditionalPreload(documentId: Long, pdfPath: String, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         preloadJob?.cancel()
+        lastTargetWidthPx = targetWidthPx
         preloadJob = viewModelScope.launch {
             // UX constant, tuned via local profiling.
             delay(PRELOAD_DELAY_MS)
@@ -165,6 +186,7 @@ class PdfViewerViewModel @Inject constructor(
                         slots = pageSlots(openResult.pageCount, 0)
                     )
                     renderPage(0, targetWidthPx, PdfPageRenderPriority.DELAYED_PRELOAD)
+                    scheduleAdjacentPrefetch(0, targetWidthPx)
                 }
             }
         }
@@ -177,7 +199,18 @@ class PdfViewerViewModel @Inject constructor(
 
     fun onBackgroundedOrLocked() {
         cancelConditionalPreload()
-        closeActiveDocument()
+        closeActiveDocument(preserveRestore = true)
+    }
+
+    fun restoreAfterBackgroundIfNeeded() {
+        val request = restoreRequest ?: return
+        if (activeDocument != null) return
+        restoreRequest = null
+        loadDocument(
+            documentId = request.documentId,
+            initialPage = request.visiblePage,
+            targetWidthPx = request.targetWidthPx
+        )
     }
 
     override fun onCleared() {
@@ -187,9 +220,18 @@ class PdfViewerViewModel @Inject constructor(
 
     private fun renderPage(pageIndex: Int, targetWidthPx: Int, priority: PdfPageRenderPriority) {
         val document = activeDocument ?: return
+        if (
+            renderedPageWidths[pageIndex] == targetWidthPx &&
+            _uiState.value.slots[pageIndex] is PdfViewerPageSlot.Ready
+        ) {
+            return
+        }
+        if (pendingRenderWidths[pageIndex] == targetWidthPx) return
         if (priority == PdfPageRenderPriority.VISIBLE) {
             visibleRenderJob?.cancel()
+            pendingRenderWidths.clear()
         }
+        pendingRenderWidths[pageIndex] = targetWidthPx
         _uiState.value = _uiState.value.withSlot(pageIndex, PdfViewerPageSlot.Loading)
         val job = viewModelScope.launch {
             val result = pageLoader.renderPage(
@@ -198,13 +240,21 @@ class PdfViewerViewModel @Inject constructor(
                 targetWidthPx = targetWidthPx,
                 priority = priority
             )
+            if (activeDocument?.documentId != document.documentId) return@launch
+            pendingRenderWidths.remove(pageIndex)
             _uiState.value = when (result) {
-                is PdfPageResult.Error ->
+                is PdfPageResult.Error -> {
+                    renderedPageWidths.remove(pageIndex)
                     _uiState.value.withSlot(pageIndex, PdfViewerPageSlot.Error(result.error))
-                is PdfPageResult.Ready ->
+                }
+                is PdfPageResult.Ready -> {
+                    renderedPageWidths[pageIndex] = targetWidthPx
                     _uiState.value.withSlot(pageIndex, PdfViewerPageSlot.Ready(result.bitmap))
-                is PdfPageResult.SessionError ->
+                }
+                is PdfPageResult.SessionError -> {
+                    renderedPageWidths.remove(pageIndex)
                     _uiState.value.copy(viewerError = result.error)
+                }
             }
         }
         if (priority == PdfPageRenderPriority.VISIBLE) {
@@ -212,15 +262,39 @@ class PdfViewerViewModel @Inject constructor(
         }
     }
 
-    private fun closeActiveDocument() {
+    private fun scheduleAdjacentPrefetch(pageIndex: Int, targetWidthPx: Int) {
         val document = activeDocument ?: return
+        prefetchJob?.cancel()
+        prefetchJob = viewModelScope.launch {
+            pageLoader.prefetchAdjacent(document.documentId, pageIndex, targetWidthPx)
+        }
+    }
+
+    private fun closeActiveDocument(preserveRestore: Boolean = false) {
+        val document = activeDocument ?: return
+        if (preserveRestore) {
+            restoreRequest = ViewerRestoreRequest(
+                documentId = document.documentId,
+                visiblePage = _uiState.value.visiblePage,
+                targetWidthPx = lastTargetWidthPx
+            )
+        } else {
+            restoreRequest = null
+        }
         activeDocument = null
         activeExternalDocument = null
         visibleRenderJob?.cancel()
+        prefetchJob?.cancel()
+        renderedPageWidths.clear()
+        pendingRenderWidths.clear()
         viewModelScope.launch {
             pageLoader.closeDocument(document.documentId)
         }
-        _uiState.value = PdfViewerUiState()
+        _uiState.value = if (preserveRestore) {
+            _uiState.value.copy(slots = emptyMap(), isSessionOpening = false, viewerError = null)
+        } else {
+            PdfViewerUiState()
+        }
     }
 
     private fun pageSlots(pageCount: Int, loadingPage: Int): Map<Int, PdfViewerPageSlot> =
@@ -245,6 +319,12 @@ class PdfViewerViewModel @Inject constructor(
     private data class ActiveViewerDocument(
         val documentId: Long,
         val pdfPath: String
+    )
+
+    private data class ViewerRestoreRequest(
+        val documentId: Long,
+        val visiblePage: Int,
+        val targetWidthPx: Int
     )
 
     private companion object {

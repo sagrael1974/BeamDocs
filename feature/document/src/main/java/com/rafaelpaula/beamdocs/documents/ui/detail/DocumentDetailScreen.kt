@@ -5,33 +5,48 @@ import android.content.Context
 import android.content.Intent
 import android.print.PrintAttributes
 import android.print.PrintManager
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.automirrored.filled.TextSnippet
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditOff
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,10 +54,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -53,13 +83,20 @@ import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
+import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
+import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceContent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 
 @Composable
@@ -69,7 +106,6 @@ fun DocumentDetailRoute(
     onNavigateBack: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
-    onNavigateToPdfViewer: (Long) -> Unit,
     onNavigateToDocuments: () -> Unit,
     viewModel: DocumentDetailViewModel = hiltViewModel(),
     pdfViewerViewModel: PdfViewerViewModel = hiltViewModel()
@@ -77,7 +113,7 @@ fun DocumentDetailRoute(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -86,27 +122,26 @@ fun DocumentDetailRoute(
     }
 
     val previewDocument = (uiState as? DocumentDetailUiState.Success)?.document
-    LaunchedEffect(previewDocument?.id, previewDocument?.fileUri) {
+    LaunchedEffect(previewDocument?.id) {
         if (previewDocument != null) {
-            pdfViewerViewModel.startConditionalPreload(
-                documentId = previewDocument.id,
-                pdfPath = previewDocument.fileUri
-            )
+            pdfViewerViewModel.loadDocument(documentId = previewDocument.id)
         } else {
-            pdfViewerViewModel.cancelConditionalPreload()
+            pdfViewerViewModel.onBackgroundedOrLocked()
         }
     }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                pdfViewerViewModel.onBackgroundedOrLocked()
+            when (event) {
+                Lifecycle.Event.ON_START -> pdfViewerViewModel.restoreAfterBackgroundIfNeeded()
+                Lifecycle.Event.ON_STOP -> pdfViewerViewModel.onBackgroundedOrLocked()
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            pdfViewerViewModel.cancelConditionalPreload()
+            pdfViewerViewModel.onBackgroundedOrLocked()
         }
     }
 
@@ -154,11 +189,11 @@ fun DocumentDetailRoute(
 
     DocumentDetailScreen(
         uiState = uiState,
-        isPro = isPro,
-        isReviewMode = isReviewMode,
         folders = folders,
+        pdfViewerState = pdfViewerState,
         snackbarHostState = snackbarHostState,
-        onPreviewClick = onNavigateToPdfViewer,
+        onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
+        onRetryPage = pdfViewerViewModel::retryPage,
         onAction = viewModel::onAction
     )
 }
@@ -243,25 +278,46 @@ private fun DocumentDetailUiModel.toDomainForShare() = DocumentItem(
 @Composable
 fun DocumentDetailScreen(
     uiState: DocumentDetailUiState,
-    isPro: Boolean,
-    isReviewMode: Boolean,
     folders: List<FolderItem>,
+    pdfViewerState: PdfViewerUiState,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    onPreviewClick: (Long) -> Unit,
+    onVisiblePageChanged: (Int, Int) -> Unit,
+    onRetryPage: (Int, Int) -> Unit,
     onAction: (DocumentDetailAction) -> Unit
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var showMoveDialog by remember { mutableStateOf(false) }
+    var showOverflowSheet by remember { mutableStateOf(false) }
+    var showOcrTextViewer by remember { mutableStateOf(false) }
+    val successState = uiState as? DocumentDetailUiState.Success
+    val doc = successState?.document
+    val ocrText = doc?.extractedText?.takeIf { it.isNotBlank() }
+    val overflowSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val ocrSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
+    val textCopiedMessage = stringResource(R.string.ocr_text_copied)
     val palette = postScanPalette()
+    val analysisSummary = doc?.let { AnalysisSummaryUi.rememberSummary(it) }
+    val analysisSummaryText = analysisSummary?.let { summary ->
+        "${stringResource(summary.prefixRes)}: ${summary.parts.joinToString(", ")}"
+    }
+    val privacyNote = doc
+        ?.takeIf { it.namingSuppressedFieldCount > 0 }
+        ?.let { stringResource(R.string.smart_name_privacy_note) }
 
     Scaffold(
         containerColor = palette.bg,
         topBar = {
             TopAppBar(
+                modifier = Modifier.semantics {
+                    isTraversalGroup = true
+                    traversalIndex = DetailTopBarTraversalIndex
+                },
                 title = {
                     Text(
-                        text = "",
+                        text = (uiState as? DocumentDetailUiState.Success)?.document?.displayName.orEmpty(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium
@@ -276,73 +332,12 @@ fun DocumentDetailScreen(
                     }
                 },
                 actions = {
-                    val successState = uiState as? DocumentDetailUiState.Success
-                    val doc = successState?.document
                     if (doc != null) {
-                        IconButton(onClick = { onAction(DocumentDetailAction.ShareClick) }) {
+                        IconButton(onClick = { showOverflowSheet = true }) {
                             Icon(
-                                Icons.Default.Share,
-                                contentDescription = stringResource(R.string.share)
+                                Icons.Default.MoreVert,
+                                contentDescription = stringResource(R.string.post_scan_more_actions)
                             )
-                        }
-                        var showMenu by remember { mutableStateOf(false) }
-                        Box {
-                            IconButton(onClick = { showMenu = true }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = null)
-                            }
-                            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.open_pdf)) },
-                                    onClick = { showMenu = false; onAction(DocumentDetailAction.OpenPdfClick) },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.rename)) },
-                                    onClick = { showMenu = false; showRenameDialog = true },
-                                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.detail_action_move_short)) },
-                                    onClick = { showMenu = false; showMoveDialog = true },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) }
-                                )
-                                if (doc.canCreateA4Copy) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.detail_action_create_a4_copy)) },
-                                        onClick = {
-                                            showMenu = false
-                                            onAction(DocumentDetailAction.CreateA4Copy)
-                                        },
-                                        enabled = !successState.isCreatingA4Copy,
-                                        leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) }
-                                    )
-                                }
-                                if (!doc.isSignedCopy) {
-                                    if (doc.requiresSignature) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.action_sign_now)) },
-                                            onClick = { showMenu = false; onAction(DocumentDetailAction.SignClick) },
-                                            leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.action_remove_to_sign)) },
-                                            onClick = { showMenu = false; onAction(DocumentDetailAction.RemoveRequiresSignature) },
-                                            leadingIcon = { Icon(Icons.Default.EditOff, contentDescription = null) }
-                                        )
-                                    } else {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.sign_document_action_short)) },
-                                            onClick = { showMenu = false; onAction(DocumentDetailAction.SignClick) },
-                                            leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.action_mark_to_sign)) },
-                                            onClick = { showMenu = false; onAction(DocumentDetailAction.MarkRequiresSignature) },
-                                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
-                                        )
-                                    }
-                                }
-                            }
                         }
                     }
                 },
@@ -353,7 +348,18 @@ fun DocumentDetailScreen(
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (doc != null) {
+                DetailBottomRail(
+                    canSign = !doc.isSignedCopy,
+                    onShare = { onAction(DocumentDetailAction.ShareClick) },
+                    onText = { showOcrTextViewer = true },
+                    onFolder = { showMoveDialog = true },
+                    onSign = { onAction(DocumentDetailAction.SignClick) }
+                )
+            }
+        }
     ) { padding ->
         Box(
             modifier = Modifier
@@ -367,22 +373,60 @@ fun DocumentDetailScreen(
                     onBack = { onAction(DocumentDetailAction.BackClick) }
                 )
                 is DocumentDetailUiState.Error -> DetailErrorContent(message = state.message)
-                is DocumentDetailUiState.Success -> DetailContent(
-                    document = state.document,
-                    isPro = isPro,
-                    folders = folders,
-                    onPreviewClick = { onPreviewClick(state.document.id) },
-                    onDelete = { showDeleteDialog = true },
-                    onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) },
-                    onApplySmartSuggestion = { name, category, folderName ->
-                        onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
-                    },
-                    onApplySuggestedName = { name ->
-                        onAction(DocumentDetailAction.ApplySuggestedName(name))
-                    },
-                    onIgnoreSmartSuggestion = { onAction(DocumentDetailAction.IgnoreSmartSuggestion) }
+                is DocumentDetailUiState.Success -> PdfWorkspaceContent(
+                    uiState = pdfViewerState,
+                    onVisiblePageChanged = onVisiblePageChanged,
+                    pageLayout = PdfWorkspacePageLayout.Horizontal,
+                    onRetryPage = onRetryPage,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
+            DetailPageIndicator(
+                visiblePage = pdfViewerState.visiblePage,
+                pageCount = pdfViewerState.pageCount,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+    }
+
+    if (showOverflowSheet && successState != null) {
+        val sheetDocument = successState.document
+        ModalBottomSheet(
+            onDismissRequest = { showOverflowSheet = false },
+            sheetState = overflowSheetState
+        ) {
+            DetailOverflowSheetContent(
+                document = sheetDocument,
+                isCreatingA4Copy = successState.isCreatingA4Copy,
+                onOpenExternally = {
+                    showOverflowSheet = false
+                    onAction(DocumentDetailAction.OpenPdfClick)
+                },
+                onPrint = {
+                    showOverflowSheet = false
+                    onAction(DocumentDetailAction.PrintClick)
+                },
+                onRename = {
+                    showOverflowSheet = false
+                    showRenameDialog = true
+                },
+                onCreateA4Copy = {
+                    showOverflowSheet = false
+                    onAction(DocumentDetailAction.CreateA4Copy)
+                },
+                onMarkRequiresSignature = {
+                    showOverflowSheet = false
+                    onAction(DocumentDetailAction.MarkRequiresSignature)
+                },
+                onRemoveRequiresSignature = {
+                    showOverflowSheet = false
+                    onAction(DocumentDetailAction.RemoveRequiresSignature)
+                },
+                onDelete = {
+                    showOverflowSheet = false
+                    showDeleteDialog = true
+                }
+            )
         }
     }
 
@@ -405,6 +449,34 @@ fun DocumentDetailScreen(
                 }
             }
         )
+    }
+
+    if (showOcrTextViewer && doc != null) {
+        ModalBottomSheet(
+            onDismissRequest = { showOcrTextViewer = false },
+            sheetState = ocrSheetState
+        ) {
+            OcrTextViewerSheetContent(
+                title = stringResource(R.string.ocr_text_title),
+                text = ocrText,
+                ocrStatus = doc.ocrStatus,
+                layoutJson = doc.ocrLayoutJson,
+                smartSummary = analysisSummaryText,
+                suggestedName = doc.suggestedName,
+                folderName = doc.preferredFolderName ?: doc.folderName,
+                privacyNote = privacyNote,
+                canRetryOcr = doc.ocrStatus.needsRecovery,
+                onCopyAll = { text ->
+                    clipboardManager.setText(AnnotatedString(text))
+                    Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
+                },
+                onShareText = { text -> sharePlainText(context, text) },
+                onRetryOcr = {
+                    showOcrTextViewer = false
+                    onAction(DocumentDetailAction.RetryOcr)
+                }
+            )
+        }
     }
 
     if (showRenameDialog) {
@@ -433,3 +505,283 @@ fun DocumentDetailScreen(
         )
     }
 }
+
+@Composable
+private fun DetailBottomRail(
+    canSign: Boolean,
+    onShare: () -> Unit,
+    onText: () -> Unit,
+    onFolder: () -> Unit,
+    onSign: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.semantics {
+            isTraversalGroup = true
+            traversalIndex = DetailBottomRailTraversalIndex
+        },
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = BeamUi.space4
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            DetailRailAction(
+                icon = Icons.Default.Share,
+                label = stringResource(R.string.share),
+                onClick = onShare,
+                modifier = Modifier.weight(1f)
+            )
+            DetailRailAction(
+                icon = Icons.AutoMirrored.Filled.TextSnippet,
+                label = stringResource(R.string.detail_rail_text),
+                onClick = onText,
+                modifier = Modifier.weight(1f)
+            )
+            DetailRailAction(
+                icon = Icons.Default.Folder,
+                label = stringResource(R.string.smart_folder),
+                onClick = onFolder,
+                modifier = Modifier.weight(1f)
+            )
+            DetailRailAction(
+                icon = Icons.Default.Draw,
+                label = stringResource(R.string.sign_document_action_short),
+                onClick = onSign,
+                enabled = canSign,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailRailAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val contentColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledActionAlpha)
+    }
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .heightIn(min = BeamUi.minTouchTarget)
+            .semantics(mergeDescendants = true) {
+                contentDescription = label
+                role = Role.Button
+                if (!enabled) {
+                    disabled()
+                }
+            },
+        enabled = enabled,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.md),
+        color = Color.Transparent,
+        contentColor = contentColor
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(DetailRailIconSize)
+            )
+            Spacer(Modifier.size(BeamUi.space4))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailOverflowSheetContent(
+    document: DocumentDetailUiModel,
+    isCreatingA4Copy: Boolean,
+    onOpenExternally: () -> Unit,
+    onPrint: () -> Unit,
+    onRename: () -> Unit,
+    onCreateA4Copy: () -> Unit,
+    onMarkRequiresSignature: () -> Unit,
+    onRemoveRequiresSignature: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = BeamUi.space16)
+            .padding(bottom = BeamUi.space20)
+    ) {
+        DetailOverflowAction(
+            icon = Icons.AutoMirrored.Filled.OpenInNew,
+            label = stringResource(R.string.detail_action_open_externally),
+            onClick = onOpenExternally
+        )
+        DetailOverflowAction(
+            icon = Icons.Default.Print,
+            label = stringResource(R.string.post_scan_action_print),
+            onClick = onPrint
+        )
+        DetailOverflowAction(
+            icon = Icons.Default.Edit,
+            label = stringResource(R.string.rename),
+            onClick = onRename
+        )
+        if (document.canCreateA4Copy) {
+            DetailOverflowAction(
+                icon = Icons.Default.PictureAsPdf,
+                label = stringResource(R.string.detail_action_create_a4_copy),
+                onClick = onCreateA4Copy,
+                enabled = !isCreatingA4Copy
+            )
+        }
+        if (!document.isSignedCopy) {
+            if (document.requiresSignature) {
+                DetailOverflowAction(
+                    icon = Icons.Default.EditOff,
+                    label = stringResource(R.string.action_remove_to_sign),
+                    onClick = onRemoveRequiresSignature
+                )
+            } else {
+                DetailOverflowAction(
+                    icon = Icons.Default.Edit,
+                    label = stringResource(R.string.action_mark_to_sign),
+                    onClick = onMarkRequiresSignature
+                )
+            }
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = BeamUi.space8),
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+        DetailOverflowAction(
+            icon = Icons.Default.DeleteOutline,
+            label = stringResource(R.string.delete),
+            onClick = onDelete,
+            destructive = true
+        )
+    }
+}
+
+@Composable
+private fun DetailOverflowAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    destructive: Boolean = false
+) {
+    val contentColor = when {
+        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledActionAlpha)
+        destructive -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget),
+        enabled = enabled,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.md),
+        color = Color.Transparent,
+        contentColor = contentColor
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(DetailOverflowIconSize)
+            )
+            Spacer(Modifier.size(BeamUi.space12))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailPageIndicator(
+    visiblePage: Int,
+    pageCount: Int,
+    modifier: Modifier = Modifier
+) {
+    if (pageCount <= 0) return
+    val displayPage = visiblePage.coerceIn(0, pageCount - 1) + 1
+    val accessibilityLabel = stringResource(
+        R.string.pdf_viewer_page_indicator,
+        displayPage,
+        pageCount
+    )
+
+    Surface(
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(bottom = BeamUi.space16)
+            .widthIn(max = DetailPageIndicatorMaxWidth)
+            .clearAndSetSemantics {
+                contentDescription = accessibilityLabel
+                traversalIndex = DetailPageIndicatorTraversalIndex
+            },
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.pill),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = BeamUi.space4
+    ) {
+        Text(
+            text = "$displayPage / $pageCount",
+            modifier = Modifier.padding(
+                horizontal = BeamUi.space12,
+                vertical = BeamUi.space8
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+private fun sharePlainText(context: Context, text: String) {
+    if (text.isBlank()) return
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    try {
+        context.startActivity(Intent.createChooser(intent, null))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, context.getString(R.string.error_share_no_app), Toast.LENGTH_SHORT).show()
+    }
+}
+
+private val DetailPageIndicatorMaxWidth = 132.dp
+private val DetailRailIconSize = 22.dp
+private val DetailOverflowIconSize = 24.dp
+
+private const val DetailTopBarTraversalIndex = 0f
+private const val DetailPageIndicatorTraversalIndex = 1.5f
+private const val DetailBottomRailTraversalIndex = 2f
+private const val DisabledActionAlpha = 0.38f

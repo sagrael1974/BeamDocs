@@ -47,6 +47,7 @@
     <string name="post_scan_review_pdf_title">PDF prüfen</string>
     <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
+    <string name="detail_action_open_externally">Extern öffnen</string>
     <string name="pdf_viewer_rotate_view">Ansicht drehen</string>
     <string name="pdf_viewer_page_indicator">Seite %1$d von %2$d</string>
     <string name="pdf_viewer_error">Dieses PDF konnte nicht geöffnet werden.</string>
@@ -300,6 +301,7 @@
     <string name="ocr_text_copy_all">Gesamten Text kopieren</string>
     <string name="ocr_text_copied">OCR-Text kopiert</string>
     <string name="ocr_text_title">Erkannter Text</string>
+    <string name="detail_rail_text">Text</string>
     <string name="ocr_entity_amount">Betrag</string>
     <string name="ocr_entity_iban">IBAN</string>
     <string name="ocr_entity_bank_account">Kontonummer</string>

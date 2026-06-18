@@ -18,6 +18,7 @@
 
     <!-- Document Detail -->
     <string name="open_pdf">Ouvrir le PDF</string>
+    <string name="detail_action_open_externally">Ouvrir en externe</string>
     <string name="pdf_viewer_rotate_view">Faire pivoter la vue</string>
     <string name="pdf_viewer_page_indicator">Page %1$d sur %2$d</string>
     <string name="pdf_viewer_error">Impossible d’ouvrir ce PDF.</string>
@@ -339,6 +340,7 @@
     <string name="ocr_text_copy">Copier le texte</string>
     <string name="ocr_text_copied">Texte OCR copié</string>
     <string name="ocr_text_title">Texte reconnu</string>
+    <string name="detail_rail_text">Texte</string>
     <string name="ocr_text_available_body">Le texte OCR est disponible. Il reste replié jusqu’à ce que vous vouliez vérifier ou copier des détails.</string>
     <string name="ocr_text_empty_body">Aucun texte reconnu n’est encore disponible pour ce document.</string>
     <string name="detail_section_preview">Aperçu</string>

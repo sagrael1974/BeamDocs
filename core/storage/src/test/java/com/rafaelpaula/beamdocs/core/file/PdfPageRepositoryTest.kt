@@ -96,6 +96,18 @@ class PdfPageRepositoryTest {
         assertTrue(cache.containsKey(0))
     }
 
+    @Test
+    fun `prefetch renders two pages on either side within document bounds`() = runBlocking {
+        val gateway = FakeSessionGateway()
+        val repository = delegate(gateway)
+
+        repository.openDocument(documentId = 7L, pdfPath = "secure-ref")
+        repository.prefetchAdjacent(documentId = 7L, visiblePageIndex = 2, targetWidthPx = 1_000)
+
+        assertEquals(listOf(0, 1, 3), gateway.sessions.single().renderCalls.map { it.pageIndex })
+        repository.close()
+    }
+
     private fun delegate(gateway: PdfViewerSessionGateway): PdfPageRepositoryDelegate =
         PdfPageRepositoryDelegate(
             sessionManager = gateway,
@@ -120,11 +132,19 @@ private class FakePdfViewerSession(
     override val pageCount: Int
 ) : PdfViewerSession {
     var closed = false
+    val renderCalls = mutableListOf<FakeRenderCall>()
 
-    override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): PdfViewerPageRenderResult =
-        PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.RENDER_FAILED)
+    override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): PdfViewerPageRenderResult {
+        renderCalls += FakeRenderCall(pageIndex, targetWidthPx)
+        return PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.RENDER_FAILED)
+    }
 
     override fun close() {
         closed = true
     }
 }
+
+private data class FakeRenderCall(
+    val pageIndex: Int,
+    val targetWidthPx: Int
+)

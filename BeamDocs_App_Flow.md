@@ -67,7 +67,8 @@ graph TD
     Reminders -->|"Open due document"| Detail
     Reminders -->|"Delete due date"| Reminders
 
-    Detail -->|"Open PDF"| Detail
+    Detail -->|"PDF workspace"| Detail
+    Detail -->|"Overflow: Open externally"| Detail
     Detail -->|"Share"| Detail
     Detail -->|"Rename / Move / Delete"| Detail
     Detail -->|"Create A4 copy for eligible import"| Detail
@@ -259,32 +260,36 @@ not reminder permission or WorkManager state.
 
 ### Document Detail
 
-Detail is a maintenance panel, not the main post-scan decision screen:
+Detail is the saved-document workspace, not the main post-scan decision screen:
 
-- preview document
+- preview and read the document in the local PDF workspace
 - show name, metadata, folder, category and OCR status
-- expose copy OCR text when useful
-- offer context-aware primary action
+- expose OCR text through the Text bottom-rail action
+- offer fast bottom-rail actions for Share, Text, Folder and Sign
 - show `Create A4 copy` in the overflow menu only for committed imported
   originals that are not portrait A4 under the v1 A4 policy; scans, pending
   drafts and signed copies do not get this Detail action
 - create the A4 copy as a new committed document, leave the original unchanged,
   queue OCR for the copy best-effort and report success/failure with
   privacy-safe snackbar copy
-- keep rename, move and share secondary
+- keep Open externally, Print, Rename, Create A4 copy, mark/remove signature
+  requirement and Delete in overflow
 - keep delete visually separated and protected
 
-The 2026-05-24 v3 pass made Detail more visual and action-led: larger preview,
-primary Open PDF / Sign overlay, compact secondary actions, combined OCR card
-and separated destructive delete row.
-OCR copy actions should be visible only when recognized text exists, and should
-give user feedback after copying.
+Detail V2 makes the local PDF workspace the default document-open flow.
+External preview is explicit-only through overflow `Open externally`; tapping a
+document from Home, Folders, search, reminders or signed-copy return paths must
+not launch an external PDF viewer. Print also stays in overflow. The bottom page
+indicator visually uses `1 / N` while accessibility labels use localized
+`Page 1 of N` copy.
 
 Primary action rules:
 
-- requires signature -> Sign document
-- signed copy -> Open signed PDF
-- normal document -> Open PDF
+- bottom rail Share -> BeamDocs share path
+- bottom rail Text -> OCR bottom sheet with copy/share/retry
+- bottom rail Folder -> move-to-folder dialog
+- bottom rail Sign -> sign document when eligible
+- overflow Open externally -> external PDF viewer via explicit user choice only
 
 ### Sign Document
 

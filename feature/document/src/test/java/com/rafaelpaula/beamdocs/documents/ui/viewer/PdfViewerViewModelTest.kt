@@ -93,12 +93,68 @@ class PdfViewerViewModelTest {
         runCurrent()
 
         assertEquals(listOf(10L), loader.closeCalls)
-        assertEquals(PdfViewerUiState(), viewModel.uiState.value)
+        assertTrue(viewModel.uiState.value.slots.isEmpty())
+    }
+
+    @Test
+    fun `restore after background reopens document at last visible page`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver(
+            document = PdfViewerDocument(
+                id = 10L,
+                fileName = "document.pdf",
+                displayName = "Document",
+                fileUri = "secure-ref",
+                thumbnailUri = null,
+                pageCount = 5
+            )
+        )
+        val viewModel = PdfViewerViewModel(loader, resolver)
+
+        viewModel.loadDocument(documentId = 10L)
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 3, targetWidthPx = 900)
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+        viewModel.restoreAfterBackgroundIfNeeded()
+        runCurrent()
+
+        assertEquals(listOf(10L), loader.closeCalls)
+        assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
+        assertEquals(3, viewModel.uiState.value.visiblePage)
+        assertTrue(
+            loader.renderCalls.any {
+                it.documentId == 10L &&
+                    it.pageIndex == 3 &&
+                    it.priority == PdfPageRenderPriority.VISIBLE
+            }
+        )
+    }
+
+    @Test
+    fun `visible page change cancels stale prefetch and keeps latest request`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 1, targetWidthPx = 900)
+        viewModel.onVisiblePageChanged(pageIndex = 2, targetWidthPx = 900)
+        runCurrent()
+
+        assertEquals(PrefetchCall(documentId = 10L, visiblePageIndex = 2, targetWidthPx = 900), loader.prefetchCalls.last())
     }
 }
 
-private class FakePdfViewerDocumentResolver : PdfViewerDocumentResolver {
-    override suspend fun getDocument(documentId: Long): PdfViewerDocument? = null
+private class FakePdfViewerDocumentResolver(
+    private val document: PdfViewerDocument? = null
+) : PdfViewerDocumentResolver {
+    override suspend fun getDocument(documentId: Long): PdfViewerDocument? = document?.takeIf { it.id == documentId }
 }
 
 private class FakePdfViewerPageLoader(
@@ -109,6 +165,7 @@ private class FakePdfViewerPageLoader(
 ) : PdfViewerPageLoader {
     val openCalls = mutableListOf<Pair<Long, String>>()
     val renderCalls = mutableListOf<RenderCall>()
+    val prefetchCalls = mutableListOf<PrefetchCall>()
     val closeCalls = mutableListOf<Long>()
 
     override suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult {
@@ -126,7 +183,9 @@ private class FakePdfViewerPageLoader(
         return PdfPageResult.Error(pageIndex, PdfViewerPageRenderError.RENDER_FAILED)
     }
 
-    override suspend fun prefetchAdjacent(documentId: Long, visiblePageIndex: Int, targetWidthPx: Int) = Unit
+    override suspend fun prefetchAdjacent(documentId: Long, visiblePageIndex: Int, targetWidthPx: Int) {
+        prefetchCalls += PrefetchCall(documentId, visiblePageIndex, targetWidthPx)
+    }
 
     override suspend fun closeDocument(documentId: Long) {
         closeCalls += documentId
@@ -137,4 +196,10 @@ private data class RenderCall(
     val documentId: Long,
     val pageIndex: Int,
     val priority: PdfPageRenderPriority
+)
+
+private data class PrefetchCall(
+    val documentId: Long,
+    val visiblePageIndex: Int,
+    val targetWidthPx: Int
 )

@@ -175,6 +175,7 @@ Preferred BeamDocs component vocabulary:
 | `BeamEmptyState` | Calm empty/result/error state with one clear next action. |
 | `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. |
 | `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |
+| Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets and allow labels to wrap before truncating. |
 
 Rules:
 
@@ -184,6 +185,9 @@ Rules:
 - Feature-only components should stay near the feature and be `internal` when
   practical.
 - Do not extract during narrow cleanup unless extraction is the actual slice.
+- Document-workspace page indicators should be compact visual affordances, not
+  navigation controls. Use `1 / N` visually, but provide localized accessibility
+  labels such as `Page 1 of N`.
 
 ---
 
@@ -280,6 +284,10 @@ Requirements:
 - Layout must remain usable at 150% and 200% font scale.
 - German and Polish labels need special attention in chips, action bars,
   sheets, settings rows and bottom bars.
+- Full-screen or workspace-like document surfaces should use Compose traversal
+  groups when the natural TalkBack order would otherwise be ambiguous. For
+  Detail-style workspaces, prefer top bar -> document workspace/page indicator
+  -> bottom rail.
 
 Document items should communicate, when available:
 

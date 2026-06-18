@@ -193,11 +193,6 @@ internal fun BeamDocsAppNavHost(
                         launchSingleTop = true
                     }
                 },
-                onNavigateToPdfViewer = { documentId ->
-                    navController.navigate(Routes.pdfViewer(documentId)) {
-                        launchSingleTop = true
-                    }
-                },
                 onNavigateToDocuments = {
                     navController.navigate(Routes.DOCUMENTS) {
                         popUpTo(Routes.DOCUMENTS) { inclusive = true }

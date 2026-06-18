@@ -426,14 +426,21 @@ PostScanReview:
   into due dates.
 
 Document Detail:
-- Larger preview, primary Open/Sign path, compact secondary actions.
-- Long document names above the PDF preview should use calmer title typography
-  and wrap to two lines before ellipsizing.
-- Current detail polish keeps the PDF preview as the dominant surface, moves
-  share to the top bar, keeps rename/move/sign in the overflow menu, shows OCR
-  as a compact row with show/copy actions, and keeps delete visible as a
-  separated destructive footer.
-- OCR section supports opening full-screen OCR text and copy-all feedback.
+- Detail V2 is the default and only in-app PDF workspace after opening a saved
+  document. The main surface is a horizontal local PDF workspace with a bottom
+  page indicator and a bottom rail for Share, Text, Folder and Sign.
+- External PDF preview is explicit-only through overflow `Open externally`;
+  document taps and primary preview paths must stay inside BeamDocs.
+- The Text rail action opens OCR in a bottom sheet with copy/share/retry actions
+  and canonical OCR block rhythm when available; OCR text is not part of the
+  main Detail content.
+- Overflow owns Open externally, Print, Rename, Create A4 copy, mark/remove
+  signature requirement and Delete. Delete remains protected and visually
+  separated.
+- The PDF workspace uses the viewer session/cache model: typed privacy-safe
+  errors, local render slots, LRU page cache, bounded adjacent prefetch,
+  double-tap zoom, zoomed-page pan, and background/App Lock session cleanup with
+  last-page restore when the document is still available.
 - OCR text viewer now preserves canonical OCR block rhythm for readability:
   Detail feeds it the READY canonical OCR artifact layout JSON when available
   and falls back to the extracted text snapshot when no artifact layout exists.

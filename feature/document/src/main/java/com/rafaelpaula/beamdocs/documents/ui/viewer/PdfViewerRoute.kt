@@ -7,7 +7,8 @@ import android.graphics.Bitmap
 import android.print.PrintAttributes
 import android.print.PrintManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -16,12 +17,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -40,6 +44,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -58,10 +63,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -112,8 +122,10 @@ fun PdfViewerRoute(
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                viewModel.onBackgroundedOrLocked()
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.restoreAfterBackgroundIfNeeded()
+                Lifecycle.Event.ON_STOP -> viewModel.onBackgroundedOrLocked()
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -145,15 +157,17 @@ internal fun PdfViewerScreen(
     onPrintClick: () -> Unit,
     onOpenExternallyClick: () -> Unit
 ) {
-    val listState = rememberLazyListState()
     val rotationRequests = remember { mutableStateMapOf<Int, Int>() }
-    val density = LocalDensity.current
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
+                modifier = Modifier.semantics {
+                    isTraversalGroup = true
+                    traversalIndex = PdfViewerTopBarTraversalIndex
+                },
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(BeamUi.compactPillPaddingVertical)) {
                         Text(
@@ -221,34 +235,97 @@ internal fun PdfViewerScreen(
             )
         }
     ) { padding ->
-        BoxWithConstraints(
+        PdfWorkspaceContent(
+            uiState = uiState,
+            onVisiblePageChanged = onVisiblePageChanged,
+            rotationRequests = rotationRequests,
+            onRetryPage = onVisiblePageChanged,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-        ) {
-            val targetWidthPx = with(density) {
-                maxWidth.toPx().toInt().coerceAtLeast(MinRenderWidthPx)
+        )
+    }
+}
+
+@Composable
+internal fun PdfWorkspaceContent(
+    uiState: PdfViewerUiState,
+    onVisiblePageChanged: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier,
+    pageLayout: PdfWorkspacePageLayout = PdfWorkspacePageLayout.Vertical,
+    rotationRequests: Map<Int, Int> = emptyMap(),
+    onRetryPage: ((Int, Int) -> Unit)? = null
+) {
+    val listState = rememberLazyListState()
+    val pagerState = rememberPagerState(pageCount = { uiState.pageCount.coerceAtLeast(1) })
+    val density = LocalDensity.current
+
+    BoxWithConstraints(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+            .semantics {
+                isTraversalGroup = true
+                traversalIndex = PdfWorkspaceTraversalIndex
             }
-            val pageIndexes = remember(uiState.pageCount) {
-                if (uiState.pageCount > 0) {
-                    (0 until uiState.pageCount).toList()
-                } else {
-                    listOf(0)
+    ) {
+        val targetWidthPx = with(density) {
+            maxWidth.toPx().toInt().coerceAtLeast(MinRenderWidthPx)
+        }
+        val pageIndexes = remember(uiState.pageCount) {
+            if (uiState.pageCount > 0) {
+                (0 until uiState.pageCount).toList()
+            } else {
+                listOf(0)
+            }
+        }
+
+        when {
+            uiState.viewerError != null -> PdfViewerErrorContent()
+            pageLayout == PdfWorkspacePageLayout.Horizontal -> {
+                LaunchedEffect(pagerState, uiState.pageCount, targetWidthPx) {
+                    snapshotFlow { pagerState.currentPage }
+                        .distinctUntilChanged()
+                        .collect { pageIndex ->
+                            onVisiblePageChanged(pageIndex, targetWidthPx)
+                        }
+                }
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = BeamUi.space12),
+                    pageSpacing = BeamUi.space12
+                ) { pageIndex ->
+                    val slot = pageSlot(uiState = uiState, pageIndex = pageIndex)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(vertical = BeamUi.space12),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PdfViewerPageItem(
+                            pageIndex = pageIndex,
+                            slot = slot,
+                            thumbnailUri = uiState.thumbnailUri.takeIf { pageIndex == 0 },
+                            rotationRequest = rotationRequests[pageIndex] ?: 0,
+                            onRetryPage = onRetryPage?.let { retry ->
+                                { retry(pageIndex, targetWidthPx) }
+                            },
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .aspectRatio(DefaultPdfPageAspectRatio)
+                        )
+                    }
                 }
             }
-
-            LaunchedEffect(listState, uiState.pageCount, targetWidthPx) {
-                snapshotFlow { listState.firstVisibleItemIndex }
-                    .distinctUntilChanged()
-                    .collect { pageIndex ->
-                        onVisiblePageChanged(pageIndex, targetWidthPx)
-                    }
-            }
-
-            when {
-                uiState.viewerError != null -> PdfViewerErrorContent()
-                else -> LazyColumn(
+            else -> {
+                LaunchedEffect(listState, uiState.pageCount, targetWidthPx) {
+                    snapshotFlow { listState.firstVisibleItemIndex }
+                        .distinctUntilChanged()
+                        .collect { pageIndex ->
+                            onVisiblePageChanged(pageIndex, targetWidthPx)
+                        }
+                }
+                LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
@@ -261,16 +338,14 @@ internal fun PdfViewerScreen(
                         items = pageIndexes,
                         key = { pageIndex -> "pdf-page-$pageIndex" }
                     ) { pageIndex ->
-                        val slot = if (uiState.pageCount == 0) {
-                            PdfViewerPageSlot.Loading
-                        } else {
-                            uiState.slots[pageIndex] ?: PdfViewerPageSlot.Empty
-                        }
                         PdfViewerPageItem(
                             pageIndex = pageIndex,
-                            slot = slot,
+                            slot = pageSlot(uiState = uiState, pageIndex = pageIndex),
                             thumbnailUri = uiState.thumbnailUri.takeIf { pageIndex == 0 },
-                            rotationRequest = rotationRequests[pageIndex] ?: 0
+                            rotationRequest = rotationRequests[pageIndex] ?: 0,
+                            onRetryPage = onRetryPage?.let { retry ->
+                                { retry(pageIndex, targetWidthPx) }
+                            }
                         )
                     }
                 }
@@ -279,12 +354,28 @@ internal fun PdfViewerScreen(
     }
 }
 
+internal enum class PdfWorkspacePageLayout {
+    Vertical,
+    Horizontal
+}
+
+private fun pageSlot(uiState: PdfViewerUiState, pageIndex: Int): PdfViewerPageSlot =
+    if (uiState.pageCount == 0) {
+        PdfViewerPageSlot.Loading
+    } else {
+        uiState.slots[pageIndex] ?: PdfViewerPageSlot.Empty
+    }
+
 @Composable
 private fun PdfViewerPageItem(
     pageIndex: Int,
     slot: PdfViewerPageSlot,
     thumbnailUri: String?,
-    rotationRequest: Int
+    rotationRequest: Int,
+    modifier: Modifier = Modifier
+        .fillMaxWidth()
+        .aspectRatio(DefaultPdfPageAspectRatio),
+    onRetryPage: (() -> Unit)? = null
 ) {
     val transformState = remember(pageIndex) { PageTransformState() }
     LaunchedEffect(rotationRequest) {
@@ -294,35 +385,62 @@ private fun PdfViewerPageItem(
     }
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(DefaultPdfPageAspectRatio),
+        modifier = modifier,
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(BeamRadius.md),
         tonalElevation = 1.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(pageIndex) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        transformState.applyTransform(pan = pan, zoom = zoom)
-                    }
-                }
-                .padding(BeamUi.space8),
-            contentAlignment = Alignment.Center
+        PdfPageTransformContainer(
+            transformState = transformState,
+            modifier = Modifier.fillMaxSize()
         ) {
             when (slot) {
                 PdfViewerPageSlot.Empty,
                 PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(thumbnailUri = thumbnailUri)
 
-                is PdfViewerPageSlot.Error -> PdfViewerPageError()
+                is PdfViewerPageSlot.Error -> PdfViewerPageError(onRetryPage = onRetryPage)
                 is PdfViewerPageSlot.Ready -> PdfPageBitmap(
                     bitmap = slot.bitmap,
                     transformState = transformState
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PdfPageTransformContainer(
+    transformState: PageTransformState,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    var containerSize by remember { mutableStateOf(IntSize.Zero) }
+    Box(
+        modifier = modifier
+            .onSizeChanged { containerSize = it }
+            .pointerInput(transformState, containerSize) {
+                detectTapGestures(
+                    onDoubleTap = { tapOffset ->
+                        transformState.toggleZoom(tapOffset, containerSize)
+                    }
+                )
+            }
+            .then(
+                if (transformState.isZoomed) {
+                    Modifier.pointerInput(transformState, containerSize) {
+                        detectDragGestures { change, dragAmount ->
+                            change.consume()
+                            transformState.pan(dragAmount, containerSize)
+                        }
+                    }
+                } else {
+                    Modifier
+                }
+            )
+            .padding(BeamUi.space8),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
     }
 }
 
@@ -384,22 +502,34 @@ private fun PdfViewerPlaceholder(thumbnailUri: String?) {
 }
 
 @Composable
-private fun PdfViewerPageError() {
-    Row(
+private fun PdfViewerPageError(
+    onRetryPage: (() -> Unit)? = null
+) {
+    Column(
         modifier = Modifier.padding(BeamUi.space20),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {
-        Icon(
-            imageVector = Icons.Default.Description,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.error
-        )
-        Text(
-            text = stringResource(R.string.pdf_viewer_error),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Description,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error
+            )
+            Text(
+                text = stringResource(R.string.pdf_viewer_error),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        if (onRetryPage != null) {
+            TextButton(onClick = onRetryPage) {
+                Text(stringResource(R.string.retry))
+            }
+        }
     }
 }
 
@@ -427,18 +557,56 @@ private class PageTransformState {
     var rotationDegrees by mutableStateOf(0)
         private set
 
-    fun applyTransform(pan: Offset, zoom: Float) {
-        val newScale = (scale * zoom).coerceIn(MinScale, MaxScale)
-        scale = newScale
-        offset = if (newScale <= MinScale) {
-            Offset.Zero
-        } else {
-            offset + pan
+    val isZoomed: Boolean
+        get() = scale > MinScale
+
+    fun toggleZoom(tapOffset: Offset, containerSize: IntSize) {
+        if (isZoomed) {
+            resetZoom()
+            return
         }
+
+        scale = DoubleTapZoomScale
+        offset = initialZoomOffset(tapOffset, containerSize)
+            .coerceToBounds(containerSize, scale)
+    }
+
+    fun pan(delta: Offset, containerSize: IntSize) {
+        if (!isZoomed) return
+        offset = (offset + delta).coerceToBounds(containerSize, scale)
+    }
+
+    private fun resetZoom() {
+        scale = MinScale
+        offset = Offset.Zero
+    }
+
+    private fun initialZoomOffset(tapOffset: Offset, containerSize: IntSize): Offset {
+        if (containerSize.width <= 0 || containerSize.height <= 0) return Offset.Zero
+        val containerCenter = Offset(
+            x = containerSize.width / 2f,
+            y = containerSize.height / 2f
+        )
+        return (containerCenter - tapOffset) * (DoubleTapZoomScale - MinScale)
+    }
+
+    private fun Offset.coerceToBounds(containerSize: IntSize, currentScale: Float): Offset {
+        if (currentScale <= MinScale || containerSize.width <= 0 || containerSize.height <= 0) {
+            return Offset.Zero
+        }
+        val maxX = ((containerSize.width * (currentScale - MinScale)) / 2f).coerceAtLeast(0f)
+        val maxY = ((containerSize.height * (currentScale - MinScale)) / 2f).coerceAtLeast(0f)
+        return Offset(
+            x = x.coerceIn(-maxX, maxX),
+            y = y.coerceIn(-maxY, maxY)
+        )
     }
 
     fun rotateClockwise() {
         rotationDegrees = (rotationDegrees + QuarterTurnDegrees) % FullTurnDegrees
+        if (!isZoomed) {
+            offset = Offset.Zero
+        }
     }
 }
 
@@ -507,8 +675,10 @@ private suspend fun handlePrint(
 }
 
 private const val MinScale = 1f
-private const val MaxScale = 5f
+private const val DoubleTapZoomScale = 2f
 private const val QuarterTurnDegrees = 90
 private const val FullTurnDegrees = 360
 private const val MinRenderWidthPx = 600
 private const val DefaultPdfPageAspectRatio = 0.707f
+private const val PdfViewerTopBarTraversalIndex = 0f
+private const val PdfWorkspaceTraversalIndex = 1f

@@ -153,7 +153,8 @@ internal class PdfPageRepositoryDelegate(
         val session = mutex.withLock { activeSession?.takeIf { it.documentId == documentId && !it.closed } }
             ?: return
 
-        listOf(visiblePageIndex - 1, visiblePageIndex + 1)
+        ((visiblePageIndex - ADJACENT_PREFETCH_RADIUS)..(visiblePageIndex + ADJACENT_PREFETCH_RADIUS))
+            .filterNot { pageIndex -> pageIndex == visiblePageIndex }
             .filter { pageIndex -> pageIndex in 0 until session.pageCount }
             .filterNot { pageIndex -> session.cache.containsKey(pageIndex) }
             .forEach { pageIndex ->
@@ -271,6 +272,8 @@ internal class PdfViewerLruCache<K, V>(
         const val LOAD_FACTOR = 0.75f
     }
 }
+
+private const val ADJACENT_PREFETCH_RADIUS = 2
 
 internal class PdfRenderJobQueue {
     private val sequence = AtomicLong()

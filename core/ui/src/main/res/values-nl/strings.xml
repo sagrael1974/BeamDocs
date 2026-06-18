@@ -18,6 +18,7 @@
 
     <!-- Document Detail -->
     <string name="open_pdf">PDF openen</string>
+    <string name="detail_action_open_externally">Extern openen</string>
     <string name="pdf_viewer_rotate_view">Weergave draaien</string>
     <string name="pdf_viewer_page_indicator">Pagina %1$d van %2$d</string>
     <string name="pdf_viewer_error">Deze PDF kon niet worden geopend.</string>
@@ -339,6 +340,7 @@
     <string name="ocr_text_copy">Tekst kopieren</string>
     <string name="ocr_text_copied">OCR-tekst gekopieerd</string>
     <string name="ocr_text_title">Herkende tekst</string>
+    <string name="detail_rail_text">Tekst</string>
     <string name="ocr_text_available_body">OCR-tekst is beschikbaar. Die blijft ingeklapt tot je details wilt controleren of kopiëren.</string>
     <string name="ocr_text_empty_body">Er is nog geen herkende tekst beschikbaar voor dit document.</string>
     <string name="detail_section_preview">Voorbeeld</string>

@@ -32,6 +32,7 @@
     <string name="post_scan_review_pdf_title">Review PDF</string>
     <string name="post_scan_save">Save document</string>
     <string name="open_pdf">Open PDF</string>
+    <string name="detail_action_open_externally">Open externally</string>
     <string name="pdf_viewer_rotate_view">Rotate view</string>
     <string name="pdf_viewer_page_indicator">Page %1$d of %2$d</string>
     <string name="pdf_viewer_error">Could not open this PDF.</string>
@@ -318,6 +319,7 @@
     <string name="ocr_text_copy_all">Copy all text</string>
     <string name="ocr_text_copied">OCR text copied</string>
     <string name="ocr_text_title">Recognized text</string>
+    <string name="detail_rail_text">Text</string>
     <string name="ocr_entity_amount">Amount</string>
     <string name="ocr_entity_iban">IBAN</string>
     <string name="ocr_entity_bank_account">Bank account</string>
