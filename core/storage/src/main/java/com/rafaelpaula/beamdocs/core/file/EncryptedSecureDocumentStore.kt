@@ -81,6 +81,17 @@ class EncryptedSecureDocumentStore @Inject constructor(
         }
     }
 
+    override fun openReadablePdfScope(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose
+    ): ReadablePdfScope? {
+        val readableFile = prepareReadablePdf(pdfPath, forceTempCopy = false) ?: return null
+        val shouldDelete = readableFile.parentFile?.canonicalFile == readableCacheDir.canonicalFile
+        return ReadablePdfScope(readableFile) {
+            if (shouldDelete) readableFile.delete()
+        }
+    }
+
     override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? {
         cleanupReadableCache(expiredOnly = true)
         val storedFile = File(pdfPath)

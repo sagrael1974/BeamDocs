@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerRoute
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
@@ -192,12 +193,28 @@ internal fun BeamDocsAppNavHost(
                         launchSingleTop = true
                     }
                 },
+                onNavigateToPdfViewer = { documentId ->
+                    navController.navigate(Routes.pdfViewer(documentId)) {
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToDocuments = {
                     navController.navigate(Routes.DOCUMENTS) {
                         popUpTo(Routes.DOCUMENTS) { inclusive = true }
                         launchSingleTop = true
                     }
                 }
+            )
+        }
+
+        composable(
+            route = Routes.PDF_VIEWER,
+            arguments = listOf(navArgument("id") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getLong("id") ?: return@composable
+            PdfViewerRoute(
+                documentId = id,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

@@ -83,7 +83,7 @@ internal fun DetailContent(
     document: DocumentDetailUiModel,
     isPro: Boolean,
     folders: List<FolderItem>,
-    onOpenPdf: () -> Unit,
+    onPreviewClick: () -> Unit,
     onDelete: () -> Unit,
     onRetryOcr: () -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
@@ -133,7 +133,7 @@ internal fun DetailContent(
                     document = document,
                     palette = palette,
                     adaptivePolicy = metrics.adaptivePolicy,
-                    onOpenPdf = onOpenPdf
+                    onPreviewClick = onPreviewClick
                 )
 
                 DetailTextCard(
@@ -276,7 +276,7 @@ private fun DetailPreviewSection(
     document: DocumentDetailUiModel,
     palette: PostScanPalette,
     adaptivePolicy: BeamUi.AdaptivePolicy,
-    onOpenPdf: () -> Unit
+    onPreviewClick: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -300,7 +300,7 @@ private fun DetailPreviewSection(
         DetailPreviewHero(
             document = document,
             palette = palette,
-            onOpenPdf = onOpenPdf
+            onPreviewClick = onPreviewClick
         )
         DetailMetaChips(document = document, palette = palette)
     }
@@ -310,7 +310,7 @@ private fun DetailPreviewSection(
 private fun DetailPreviewHero(
     document: DocumentDetailUiModel,
     palette: PostScanPalette,
-    onOpenPdf: () -> Unit
+    onPreviewClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -318,7 +318,7 @@ private fun DetailPreviewHero(
             .height(BeamUi.Preview.documentDetailHeight)
             .clip(RoundedCornerShape(BeamRadius.lg))
             .background(palette.surfaceVar)
-            .clickable(onClick = onOpenPdf),
+            .clickable(onClick = onPreviewClick),
         contentAlignment = Alignment.Center
     ) {
         if (document.thumbnailUri != null) {

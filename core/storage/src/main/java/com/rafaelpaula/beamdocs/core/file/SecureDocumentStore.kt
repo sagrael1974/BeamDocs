@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import java.io.Closeable
 import java.io.File
 
 interface SecureDocumentStore {
@@ -19,6 +20,11 @@ interface SecureDocumentStore {
         purpose: ReadablePdfPurpose,
         block: suspend (File) -> T
     ): T?
+
+    fun openReadablePdfScope(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose
+    ): ReadablePdfScope? = null
 
     fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File?
 
@@ -43,6 +49,15 @@ interface SecureDocumentStore {
     fun createDocumentFile(fileName: String): File
 
     fun deleteArtifact(path: String)
+}
+
+class ReadablePdfScope(
+    val file: File,
+    private val onClose: () -> Unit = {}
+) : Closeable {
+    override fun close() {
+        onClose()
+    }
 }
 
 enum class ReadablePdfPurpose {

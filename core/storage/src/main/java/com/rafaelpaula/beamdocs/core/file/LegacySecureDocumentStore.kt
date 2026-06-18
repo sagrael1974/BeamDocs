@@ -33,6 +33,14 @@ class LegacySecureDocumentStore @Inject constructor(
         return block(file)
     }
 
+    override fun openReadablePdfScope(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose
+    ): ReadablePdfScope? =
+        File(pdfPath)
+            .takeIf { it.exists() && it.isFile && it.canRead() }
+            ?.let { ReadablePdfScope(it) }
+
     override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? =
         File(pdfPath).takeIf { it.exists() && it.isFile && it.canRead() }
 

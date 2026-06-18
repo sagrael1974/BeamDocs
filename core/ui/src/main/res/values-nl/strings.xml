@@ -18,6 +18,9 @@
 
     <!-- Document Detail -->
     <string name="open_pdf">PDF openen</string>
+    <string name="pdf_viewer_rotate_view">Weergave draaien</string>
+    <string name="pdf_viewer_page_indicator">Pagina %1$d van %2$d</string>
+    <string name="pdf_viewer_error">Deze PDF kon niet worden geopend.</string>
     <string name="share_pdf">PDF delen</string>
     <string name="action_share">Delen</string>
     <string name="share">Delen</string>

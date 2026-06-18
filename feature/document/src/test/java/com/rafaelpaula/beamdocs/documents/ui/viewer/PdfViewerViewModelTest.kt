@@ -1,0 +1,140 @@
+package com.rafaelpaula.beamdocs.documents.ui.viewer
+
+import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
+import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
+import com.rafaelpaula.beamdocs.core.file.PdfPageResult
+import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PdfViewerViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `cancel conditional preload before delay prevents session open`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader()
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.startConditionalPreload(documentId = 10L, pdfPath = "secure-ref")
+        viewModel.cancelConditionalPreload()
+        advanceTimeBy(500L)
+        runCurrent()
+
+        assertTrue(loader.openCalls.isEmpty())
+    }
+
+    @Test
+    fun `conditional preload opens document and renders first page after delay`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader()
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.startConditionalPreload(documentId = 10L, pdfPath = "secure-ref")
+        advanceTimeBy(400L)
+        runCurrent()
+
+        assertEquals(listOf(10L to "secure-ref"), loader.openCalls)
+        assertEquals(
+            listOf(RenderCall(documentId = 10L, pageIndex = 0, priority = PdfPageRenderPriority.DELAYED_PRELOAD)),
+            loader.renderCalls
+        )
+        assertEquals(2, viewModel.uiState.value.pageCount)
+        assertEquals(
+            PdfViewerPageSlot.Error(PdfViewerPageRenderError.RENDER_FAILED),
+            viewModel.uiState.value.slots[0]
+        )
+    }
+
+    @Test
+    fun `open document error becomes safe viewer error`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Error(PdfViewerSessionError.OPEN_FAILED)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+
+        assertEquals(PdfViewerSessionError.OPEN_FAILED, viewModel.uiState.value.viewerError)
+        assertEquals(0, viewModel.uiState.value.pageCount)
+    }
+
+    @Test
+    fun `background or app lock cancels preload and closes active document`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader()
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.startConditionalPreload(documentId = 10L, pdfPath = "secure-ref")
+        advanceTimeBy(400L)
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+
+        assertEquals(listOf(10L), loader.closeCalls)
+        assertEquals(PdfViewerUiState(), viewModel.uiState.value)
+    }
+}
+
+private class FakePdfViewerDocumentResolver : PdfViewerDocumentResolver {
+    override suspend fun getDocument(documentId: Long): PdfViewerDocument? = null
+}
+
+private class FakePdfViewerPageLoader(
+    private val openResult: PdfPageOpenResult = PdfPageOpenResult.Success(
+        pageCount = 2,
+        reusedSession = false
+    )
+) : PdfViewerPageLoader {
+    val openCalls = mutableListOf<Pair<Long, String>>()
+    val renderCalls = mutableListOf<RenderCall>()
+    val closeCalls = mutableListOf<Long>()
+
+    override suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult {
+        openCalls += documentId to pdfPath
+        return openResult
+    }
+
+    override suspend fun renderPage(
+        documentId: Long,
+        pageIndex: Int,
+        targetWidthPx: Int,
+        priority: PdfPageRenderPriority
+    ): PdfPageResult {
+        renderCalls += RenderCall(documentId, pageIndex, priority)
+        return PdfPageResult.Error(pageIndex, PdfViewerPageRenderError.RENDER_FAILED)
+    }
+
+    override suspend fun prefetchAdjacent(documentId: Long, visiblePageIndex: Int, targetWidthPx: Int) = Unit
+
+    override suspend fun closeDocument(documentId: Long) {
+        closeCalls += documentId
+    }
+}
+
+private data class RenderCall(
+    val documentId: Long,
+    val pageIndex: Int,
+    val priority: PdfPageRenderPriority
+)

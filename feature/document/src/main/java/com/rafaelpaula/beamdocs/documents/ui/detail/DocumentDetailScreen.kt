@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditOff
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -32,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +44,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -55,6 +60,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingCont
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 
 @Composable
 fun DocumentDetailRoute(
@@ -63,10 +69,13 @@ fun DocumentDetailRoute(
     onNavigateBack: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
+    onNavigateToPdfViewer: (Long) -> Unit,
     onNavigateToDocuments: () -> Unit,
-    viewModel: DocumentDetailViewModel = hiltViewModel()
+    viewModel: DocumentDetailViewModel = hiltViewModel(),
+    pdfViewerViewModel: PdfViewerViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
@@ -74,6 +83,31 @@ fun DocumentDetailRoute(
 
     LaunchedEffect(documentId) {
         viewModel.loadDocument(documentId)
+    }
+
+    val previewDocument = (uiState as? DocumentDetailUiState.Success)?.document
+    LaunchedEffect(previewDocument?.id, previewDocument?.fileUri) {
+        if (previewDocument != null) {
+            pdfViewerViewModel.startConditionalPreload(
+                documentId = previewDocument.id,
+                pdfPath = previewDocument.fileUri
+            )
+        } else {
+            pdfViewerViewModel.cancelConditionalPreload()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                pdfViewerViewModel.onBackgroundedOrLocked()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            pdfViewerViewModel.cancelConditionalPreload()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -124,6 +158,7 @@ fun DocumentDetailRoute(
         isReviewMode = isReviewMode,
         folders = folders,
         snackbarHostState = snackbarHostState,
+        onPreviewClick = onNavigateToPdfViewer,
         onAction = viewModel::onAction
     )
 }
@@ -212,6 +247,7 @@ fun DocumentDetailScreen(
     isReviewMode: Boolean,
     folders: List<FolderItem>,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onPreviewClick: (Long) -> Unit,
     onAction: (DocumentDetailAction) -> Unit
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -255,6 +291,11 @@ fun DocumentDetailScreen(
                                 Icon(Icons.Default.MoreVert, contentDescription = null)
                             }
                             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.open_pdf)) },
+                                    onClick = { showMenu = false; onAction(DocumentDetailAction.OpenPdfClick) },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) }
+                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.rename)) },
                                     onClick = { showMenu = false; showRenameDialog = true },
@@ -330,7 +371,7 @@ fun DocumentDetailScreen(
                     document = state.document,
                     isPro = isPro,
                     folders = folders,
-                    onOpenPdf = { onAction(DocumentDetailAction.OpenPdfClick) },
+                    onPreviewClick = { onPreviewClick(state.document.id) },
                     onDelete = { showDeleteDialog = true },
                     onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) },
                     onApplySmartSuggestion = { name, category, folderName ->

@@ -110,6 +110,43 @@ Current product decisions:
   `A4` suffix, queued for OCR best-effort, and the original import stays
   unchanged. Signed copies, pending drafts and already portrait-A4 imports do
   not expose the action.
+- In-app PDF Viewer V1 Slice 1 is implemented as a `:core:storage` session
+  foundation only. `PdfViewerSessionManager` opens readable PDFs through
+  `SecureDocumentStore` with `ReadablePdfPurpose.PREVIEW_RENDER`, keeps
+  `PdfRenderer`/descriptor lifetime inside the readable scope, exposes only
+  typed page count/render results, serializes page renders per session and maps
+  missing/corrupt/empty PDFs to privacy-safe errors. Detail still uses the
+  existing external/open behavior until later viewer UI slices wire navigation.
+- In-app PDF Viewer V1 Slice 2 adds the `:core:storage` page repository/cache
+  layer. `PdfPageRepository` owns one active in-process viewer session,
+  reuses it for same-document re-entry, closes the prior session when another
+  document opens, queues render jobs by `VISIBLE > ADJACENT_PREFETCH >
+  DELAYED_PRELOAD`, keeps a session-local synchronized LRU cache of 5 pages and
+  prefetches only adjacent in-range pages. The layer still exposes typed
+  session/page errors only and does not change Detail navigation or user-facing
+  viewer behavior yet.
+- In-app PDF Viewer V1 Slice 3 adds `PdfViewerViewModel` in
+  `:feature:document`. Viewer state is slot-based (`Empty`, `Loading`,
+  `Ready(bitmap)`, `Error`) with page count, visible page, session-opening and
+  typed viewer error fields. Detail now starts a cancellable page-0 preload
+  after a 400 ms profiling-tuned delay while a committed document is visible,
+  and cancels/closes the viewer session when Detail leaves or the app stops
+  for background/App Lock. The tap/open behavior is still unchanged until the
+  later Compose viewer/navigation slice.
+- In-app PDF Viewer V1 Slice 4 wires the first local viewer UI. Navigation uses
+  only `documentId` (`pdfViewer/{id}`); the viewer ViewModel resolves the local
+  document internally and keeps raw PDF paths out of route args. Detail preview
+  taps now open the in-app viewer, while external `Open PDF` remains a
+  deliberate menu action. The viewer is a secure-window route, renders pages in
+  a `LazyColumn` with stable page keys, reports the visible page for prioritized
+  rendering/prefetch, shows thumbnail/placeholder before page 0 is ready and
+  keeps zoom/pan/90-degree rotation as local, view-only per-page UI state.
+- In-app PDF Viewer V1 Slice 5 completed the cleanup/QA pass without widening
+  FileProvider roots or replacing existing `ShareManager` share/print/open
+  paths. The viewer route now closes the active session/cache on `ON_STOP` as
+  well as route disposal/back and ViewModel clearing, covering background and
+  App Lock transitions. Debug-only render/cache metrics remain a follow-up
+  rather than production state.
 - A4 normalization/localization QA baseline from 2026-06-17: EN, PL, DE, ES,
   FR, IT, NL and PT include the Detail `Create A4 copy` action plus success and
   error snackbar copy. Automated A4 regression gates cover storage policy,

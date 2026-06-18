@@ -7,6 +7,8 @@ object PdfProcessingPolicy {
     const val MAX_PDF_FILE_BYTES = 50L * 1024L * 1024L
     const val MAX_OCR_PIXELS = 5_000_000L
     const val MAX_SIGNING_RENDER_PIXELS = 4_000_000L
+    const val MAX_VIEWER_RENDER_PIXELS = 6_000_000L
+    const val VIEWER_CACHE_PAGE_COUNT = 5
     const val SIGNING_RENDER_MAX_WIDTH = 1_600
     const val SIGNING_PREVIEW_MAX_WIDTH = 1_200
     const val A4_WIDTH_PT = 595
@@ -45,6 +47,18 @@ object PdfProcessingPolicy {
             height = (rawHeight * scale).toInt().coerceAtLeast(1)
         )
     }
+
+    fun calculateViewerRenderSize(
+        pageWidth: Int,
+        pageHeight: Int,
+        targetWidth: Int
+    ): BitmapSize =
+        calculateBoundedBitmapSize(
+            pageWidth = pageWidth,
+            pageHeight = pageHeight,
+            targetWidth = targetWidth,
+            maxPixels = MAX_VIEWER_RENDER_PIXELS
+        )
 
     fun calculateA4NormalizationRenderSize(pageWidthPt: Int, pageHeightPt: Int): BitmapSize? {
         if (pageWidthPt <= 0 || pageHeightPt <= 0) return null

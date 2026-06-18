@@ -21,6 +21,7 @@ object BeamSecurityPolicy {
 
     private val secureWindowRoutes = setOf(
         BeamSecurityRoutes.DOCUMENT_DETAIL,
+        BeamSecurityRoutes.PDF_VIEWER,
         BeamSecurityRoutes.POST_SCAN_REVIEW,
         BeamSecurityRoutes.SIGN_DOCUMENT,
         BeamSecurityRoutes.SETTINGS_BACKUP,
