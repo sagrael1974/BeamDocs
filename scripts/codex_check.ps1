@@ -1,0 +1,96 @@
+param(
+    [ValidateSet("docs", "kotlin", "ui", "privacy", "release", "all")]
+    [string]$Mode = "kotlin"
+)
+
+$ErrorActionPreference = "Stop"
+
+function Run-Step {
+    param(
+        [string]$Name,
+        [scriptblock]$Command
+    )
+
+    Write-Host ""
+    Write-Host "==> $Name"
+    & $Command
+    if ($LASTEXITCODE -ne $null -and $LASTEXITCODE -ne 0) {
+        throw "Step failed: $Name"
+    }
+}
+
+function Setup-AndroidEnv {
+    if (-not $env:ANDROID_HOME) {
+        $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA "Android\Sdk"
+    }
+    $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+    Write-Host "ANDROID_HOME=$env:ANDROID_HOME"
+}
+
+function Run-Gradle {
+    param([string[]]$Args)
+    Setup-AndroidEnv
+    & ".\gradlew.bat" @Args
+}
+
+Run-Step "git diff whitespace check" {
+    git diff --check
+}
+
+switch ($Mode) {
+    "docs" {
+        Write-Host "Docs mode complete."
+    }
+    "kotlin" {
+        Run-Step "architecture boundary tests" {
+            Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.architecture.*", "--console=plain")
+        }
+        Run-Step "compile debug Kotlin" {
+            Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
+        }
+    }
+    "ui" {
+        Run-Step "compile debug Kotlin" {
+            Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
+        }
+        Run-Step "Android lint debug" {
+            Run-Gradle @(":app:lintDebug", "--console=plain")
+        }
+    }
+    "privacy" {
+        Run-Step "core privacy tests" {
+            Run-Gradle @(":core:privacy:test", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
+        }
+        Run-Step "app privacy tests" {
+            Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
+        }
+        Run-Step "compile debug Kotlin" {
+            Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
+        }
+    }
+    "release" {
+        Run-Step "release billing boundary tests" {
+            Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.billing.*", "--console=plain")
+        }
+        Run-Step "assemble release" {
+            Run-Gradle @(":app:assembleRelease", "--console=plain")
+        }
+    }
+    "all" {
+        Run-Step "architecture boundary tests" {
+            Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.architecture.*", "--console=plain")
+        }
+        Run-Step "core privacy tests" {
+            Run-Gradle @(":core:privacy:test", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
+        }
+        Run-Step "compile debug Kotlin" {
+            Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
+        }
+        Run-Step "Android lint debug" {
+            Run-Gradle @(":app:lintDebug", "--console=plain")
+        }
+    }
+}
+
+Write-Host ""
+Write-Host "Codex check passed: $Mode"

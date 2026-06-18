@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -58,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -98,6 +102,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceContent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun DocumentDetailRoute(
@@ -116,6 +121,9 @@ fun DocumentDetailRoute(
     val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val routeScope = androidx.compose.runtime.rememberCoroutineScope()
+    val shareManager = remember(context) { ShareManager(context) }
+    var isPreparingShare by remember { mutableStateOf(false) }
 
     LaunchedEffect(documentId) {
         viewModel.loadDocument(documentId)
@@ -134,7 +142,10 @@ fun DocumentDetailRoute(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> pdfViewerViewModel.restoreAfterBackgroundIfNeeded()
-                Lifecycle.Event.ON_STOP -> pdfViewerViewModel.onBackgroundedOrLocked()
+                Lifecycle.Event.ON_STOP -> {
+                    pdfViewerViewModel.onBackgroundedOrLocked()
+                    shareManager.clearPreparedShare()
+                }
                 else -> Unit
             }
         }
@@ -142,6 +153,7 @@ fun DocumentDetailRoute(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             pdfViewerViewModel.onBackgroundedOrLocked()
+            shareManager.clearPreparedShare()
         }
     }
 
@@ -152,7 +164,12 @@ fun DocumentDetailRoute(
                     onNavigateBack()
 
                 is DocumentDetailEvent.ShareDocument ->
-                    handleShare(context, event.uiModel, viewModel)
+                    try {
+                        isPreparingShare = true
+                        handleShare(context, event.uiModel, viewModel, shareManager)
+                    } finally {
+                        isPreparingShare = false
+                    }
 
                 is DocumentDetailEvent.OpenDocument ->
                     handleOpen(context, event.uiModel, viewModel)
@@ -191,20 +208,28 @@ fun DocumentDetailRoute(
         uiState = uiState,
         folders = folders,
         pdfViewerState = pdfViewerState,
+        isPreparingShare = isPreparingShare,
         snackbarHostState = snackbarHostState,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
         onRetryPage = pdfViewerViewModel::retryPage,
+        onSharePress = {
+            val document = (uiState as? DocumentDetailUiState.Success)?.document ?: return@DocumentDetailScreen
+            routeScope.launch {
+                shareManager.prepareShare(document.toDomainForShare().toShareableDocument())
+            }
+        },
         onAction = viewModel::onAction
     )
 }
 
-private fun handleShare(
+private suspend fun handleShare(
     context: Context,
     doc: DocumentDetailUiModel,
-    viewModel: DocumentDetailViewModel
+    viewModel: DocumentDetailViewModel,
+    shareManager: ShareManager
 ) {
     val domainDoc = doc.toDomainForShare()
-    val intent = ShareManager(context).buildShareIntent(domainDoc.toShareableDocument())
+    val intent = shareManager.buildShareIntent(domainDoc.toShareableDocument(), awaitPrepared = true)
     if (intent != null) {
         try {
             context.startActivity(Intent.createChooser(intent, null))
@@ -280,9 +305,11 @@ fun DocumentDetailScreen(
     uiState: DocumentDetailUiState,
     folders: List<FolderItem>,
     pdfViewerState: PdfViewerUiState,
+    isPreparingShare: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
+    onSharePress: () -> Unit,
     onAction: (DocumentDetailAction) -> Unit
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -306,6 +333,9 @@ fun DocumentDetailScreen(
     val privacyNote = doc
         ?.takeIf { it.namingSuppressedFieldCount > 0 }
         ?.let { stringResource(R.string.smart_name_privacy_note) }
+    val previewPdfState = doc?.let { document ->
+        pdfViewerState.withDetailMetadataFallback(document)
+    } ?: pdfViewerState
 
     Scaffold(
         containerColor = palette.bg,
@@ -353,6 +383,8 @@ fun DocumentDetailScreen(
             if (doc != null) {
                 DetailBottomRail(
                     canSign = !doc.isSignedCopy,
+                    isPreparingShare = isPreparingShare,
+                    onSharePress = onSharePress,
                     onShare = { onAction(DocumentDetailAction.ShareClick) },
                     onText = { showOcrTextViewer = true },
                     onFolder = { showMoveDialog = true },
@@ -374,16 +406,17 @@ fun DocumentDetailScreen(
                 )
                 is DocumentDetailUiState.Error -> DetailErrorContent(message = state.message)
                 is DocumentDetailUiState.Success -> PdfWorkspaceContent(
-                    uiState = pdfViewerState,
+                    uiState = previewPdfState,
                     onVisiblePageChanged = onVisiblePageChanged,
                     pageLayout = PdfWorkspacePageLayout.Horizontal,
                     onRetryPage = onRetryPage,
+                    showLoadingIndicator = false,
                     modifier = Modifier.fillMaxSize()
                 )
             }
             DetailPageIndicator(
-                visiblePage = pdfViewerState.visiblePage,
-                pageCount = pdfViewerState.pageCount,
+                visiblePage = previewPdfState.visiblePage,
+                pageCount = previewPdfState.pageCount,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
@@ -506,9 +539,21 @@ fun DocumentDetailScreen(
     }
 }
 
+private fun PdfViewerUiState.withDetailMetadataFallback(
+    document: DocumentDetailUiModel
+): PdfViewerUiState =
+    copy(
+        documentTitle = documentTitle ?: document.displayName,
+        thumbnailUri = thumbnailUri ?: document.thumbnailUri,
+        pageCount = pageCount.takeIf { it > 0 } ?: document.pageCount.coerceAtLeast(1),
+        visiblePage = visiblePage.coerceAtLeast(0)
+    )
+
 @Composable
 private fun DetailBottomRail(
     canSign: Boolean,
+    isPreparingShare: Boolean,
+    onSharePress: () -> Unit,
     onShare: () -> Unit,
     onText: () -> Unit,
     onFolder: () -> Unit,
@@ -533,6 +578,8 @@ private fun DetailBottomRail(
                 icon = Icons.Default.Share,
                 label = stringResource(R.string.share),
                 onClick = onShare,
+                onPress = onSharePress,
+                isLoading = isPreparingShare,
                 modifier = Modifier.weight(1f)
             )
             DetailRailAction(
@@ -564,9 +611,12 @@ private fun DetailRailAction(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
+    onPress: (() -> Unit)? = null
 ) {
-    val contentColor = if (enabled) {
+    val actionEnabled = enabled && !isLoading
+    val contentColor = if (actionEnabled) {
         MaterialTheme.colorScheme.onSurface
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledActionAlpha)
@@ -576,14 +626,26 @@ private fun DetailRailAction(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = BeamUi.minTouchTarget)
+            .then(
+                if (onPress != null && actionEnabled) {
+                    Modifier.pointerInput(onPress) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            onPress()
+                        }
+                    }
+                } else {
+                    Modifier
+                }
+            )
             .semantics(mergeDescendants = true) {
                 contentDescription = label
                 role = Role.Button
-                if (!enabled) {
+                if (!actionEnabled) {
                     disabled()
                 }
             },
-        enabled = enabled,
+        enabled = actionEnabled,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.md),
         color = Color.Transparent,
         contentColor = contentColor
@@ -593,11 +655,18 @@ private fun DetailRailAction(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(DetailRailIconSize)
-            )
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(DetailRailIconSize),
+                    strokeWidth = BeamUi.borderThin * 2
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(DetailRailIconSize)
+                )
+            }
             Spacer(Modifier.size(BeamUi.space4))
             Text(
                 text = label,

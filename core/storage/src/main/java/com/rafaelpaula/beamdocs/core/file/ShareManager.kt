@@ -12,6 +12,13 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import java.io.File
 import java.util.ArrayList
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,12 +28,76 @@ data class ShareableDocument(
     val fileUri: String
 )
 
+class ShareDocumentKey internal constructor(
+    internal val documentId: Long,
+    internal val fileUri: String,
+    internal val fileName: String
+) {
+    override fun equals(other: Any?): Boolean =
+        other is ShareDocumentKey &&
+            documentId == other.documentId &&
+            fileUri == other.fileUri &&
+            fileName == other.fileName
+
+    override fun hashCode(): Int {
+        var result = documentId.hashCode()
+        result = 31 * result + fileUri.hashCode()
+        result = 31 * result + fileName.hashCode()
+        return result
+    }
+
+    override fun toString(): String = "ShareDocumentKey(documentRef=${DocumentRef.fromId(documentId)})"
+
+    companion object {
+        fun from(document: ShareableDocument): ShareDocumentKey =
+            ShareDocumentKey(
+                documentId = document.id,
+                fileUri = document.fileUri,
+                fileName = document.fileName
+            )
+    }
+}
+
+sealed interface SharePreparationState {
+    data object Idle : SharePreparationState
+    data object Preparing : SharePreparationState
+    data class Ready(val documentKey: ShareDocumentKey, val isFastPath: Boolean) : SharePreparationState
+    data class Failed(val documentKey: ShareDocumentKey) : SharePreparationState
+}
+
 @Singleton
 class ShareManager @Inject constructor(
     private val context: Context,
     private val documentStore: SecureDocumentStore = SecureDocumentStoreFactory.create(context),
-    private val privacyLogger: PrivacyLogger = PrivacyLogger()
+    private val privacyLogger: PrivacyLogger = PrivacyLogger(),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val contentUriFactory: (File) -> Uri? = { file ->
+        FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            file
+        )
+    },
+    private val sendIntentFactory: (
+        mimeType: String,
+        streamUri: Uri,
+        subject: String,
+        grantFlags: Int
+    ) -> Intent = { mimeType, streamUri, subject, grantFlags ->
+        Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, streamUri)
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            clipData = ClipData.newUri(context.contentResolver, PDF_CLIP_LABEL, streamUri)
+            addFlags(grantFlags)
+        }
+    }
 ) {
+    private val stateLock = Any()
+    private val preparedShares = mutableMapOf<ShareDocumentKey, PreparedShare>()
+    private val inFlightPreparations = mutableMapOf<ShareDocumentKey, Deferred<Result<PreparedShare>>>()
+    private val preparationScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     /**
      * Build a share Intent for the given [document].
@@ -34,21 +105,93 @@ class ShareManager @Inject constructor(
      */
     fun buildShareIntent(document: ShareableDocument): Intent? {
         return try {
-            val contentUri = buildPdfContentUri(document, SafeErrorCode.of("share_file_unavailable"))
-                ?: return null
-            Intent(Intent.ACTION_SEND).apply {
-                type = "application/pdf"
-                putExtra(Intent.EXTRA_STREAM, contentUri)
-                putExtra(Intent.EXTRA_SUBJECT, document.fileName)
-                clipData = ClipData.newUri(context.contentResolver, PDF_CLIP_LABEL, contentUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val preparedShare = validPreparedShare(document)
+                ?: createPreparedShare(document, ReadablePdfPurpose.SHARE)
+                ?: return null.also {
+                    privacyLogger.warn(SafeErrorCode.of("share_file_unavailable"), documentMetadata(document))
+                }
+            synchronized(stateLock) {
+                preparedShares[ShareDocumentKey.from(document)] = preparedShare
             }
+            buildSendIntent(document, preparedShare)
         } catch (e: Exception) {
             privacyLogger.error(
                 SafeErrorCode.of("share_intent_failed"),
                 documentMetadata(document)
             )
             null
+        }
+    }
+
+    suspend fun buildShareIntent(document: ShareableDocument, awaitPrepared: Boolean): Intent? {
+        if (!awaitPrepared) return withContext(ioDispatcher) { buildShareIntent(document) }
+        return when (prepareShare(document)) {
+            is SharePreparationState.Ready -> withContext(ioDispatcher) {
+                validPreparedShare(document)?.let { preparedShare ->
+                    buildSendIntent(document, preparedShare)
+                }
+            }
+            else -> null
+        }
+    }
+
+    suspend fun prepareShare(document: ShareableDocument): SharePreparationState {
+        val key = ShareDocumentKey.from(document)
+        validPreparedShare(document)?.let { preparedShare ->
+            return SharePreparationState.Ready(key, preparedShare.isFastPath)
+        }
+
+        val deferred = synchronized(stateLock) {
+            validPreparedShareLocked(document)?.let { preparedShare ->
+                return@synchronized null to preparedShare
+            }
+            inFlightPreparations[key]?.let { existing ->
+                return@synchronized existing to null
+            }
+            val created = preparationScope.async {
+                runCatching {
+                    createPreparedShare(document, ReadablePdfPurpose.SHARE)
+                        ?: error("share_prepare_unavailable")
+                }
+            }
+            inFlightPreparations[key] = created
+            created to null
+        }
+
+        deferred.second?.let { preparedShare ->
+            return SharePreparationState.Ready(key, preparedShare.isFastPath)
+        }
+
+        val preparation = deferred.first ?: return SharePreparationState.Failed(key)
+        val result = runCatching { preparation.await() }
+            .getOrElse { Result.failure(it) }
+        synchronized(stateLock) {
+            if (inFlightPreparations[key] === preparation) {
+                inFlightPreparations.remove(key)
+            }
+            result.getOrNull()?.let { preparedShare ->
+                preparedShares[key] = preparedShare
+            }
+        }
+        return result.fold(
+            onSuccess = { preparedShare -> SharePreparationState.Ready(key, preparedShare.isFastPath) },
+            onFailure = {
+                privacyLogger.warn(SafeErrorCode.of("share_prepare_failed"), documentMetadata(document))
+                SharePreparationState.Failed(key)
+            }
+        )
+    }
+
+    fun clearPreparedShare(documentKey: ShareDocumentKey? = null) {
+        synchronized(stateLock) {
+            if (documentKey == null) {
+                preparedShares.clear()
+                inFlightPreparations.values.forEach { it.cancel() }
+                inFlightPreparations.clear()
+            } else {
+                preparedShares.remove(documentKey)
+                inFlightPreparations.remove(documentKey)?.cancel()
+            }
         }
     }
 
@@ -114,7 +257,7 @@ class ShareManager @Inject constructor(
             "print_file_unavailable" -> ReadablePdfPurpose.PRINT
             else -> ReadablePdfPurpose.SHARE
         }
-        val file = documentStore.createShareablePdfCopy(document.fileUri, purpose)
+        val file = createPreparedShare(document, purpose)?.file
             ?: return null.also {
                 privacyLogger.warn(unavailableCode, documentMetadata(document))
             }
@@ -122,10 +265,72 @@ class ShareManager @Inject constructor(
             privacyLogger.warn(unavailableCode, documentMetadata(document))
             return null
         }
-        return FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.provider",
-            file
+        return contentUriFactory(file)
+    }
+
+    private fun buildSendIntent(document: ShareableDocument, preparedShare: PreparedShare): Intent =
+        sendIntentFactory(
+            preparedShare.mimeType,
+            preparedShare.uri,
+            document.fileName,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+
+    private fun createPreparedShare(document: ShareableDocument, purpose: ReadablePdfPurpose): PreparedShare? {
+        val key = ShareDocumentKey.from(document)
+        val sourceFingerprint = sourceFingerprint(document.fileUri) ?: return null
+        val sourceFile = File(document.fileUri)
+        val fastPathFile = sourceFile.takeIf {
+            !sourceFingerprint.isSecure && isShareablePdfFile(it)
+        }
+        val shareFile = fastPathFile ?: documentStore.createShareablePdfCopy(document.fileUri, purpose)
+        if (shareFile == null || !isShareablePdfFile(shareFile)) {
+            privacyLogger.warn(SafeErrorCode.of("share_file_unavailable"), documentMetadata(document))
+            return null
+        }
+        val contentUri = contentUriFactory(shareFile) ?: return null
+        return PreparedShare(
+            key = key,
+            file = shareFile,
+            uri = contentUri,
+            mimeType = PDF_MIME_TYPE,
+            sourceFingerprint = sourceFingerprint,
+            createdAtMillis = clock(),
+            isFastPath = fastPathFile != null
+        )
+    }
+
+    private fun validPreparedShare(document: ShareableDocument): PreparedShare? =
+        synchronized(stateLock) {
+            validPreparedShareLocked(document)
+        }
+
+    private fun validPreparedShareLocked(document: ShareableDocument): PreparedShare? {
+        val key = ShareDocumentKey.from(document)
+        val preparedShare = preparedShares[key] ?: return null
+        val now = clock()
+        if (now - preparedShare.createdAtMillis > PREPARED_SHARE_TTL_MILLIS) {
+            preparedShares.remove(key)
+            return null
+        }
+        val currentFingerprint = sourceFingerprint(document.fileUri) ?: run {
+            preparedShares.remove(key)
+            return null
+        }
+        if (currentFingerprint != preparedShare.sourceFingerprint || !isShareablePdfFile(preparedShare.file)) {
+            preparedShares.remove(key)
+            return null
+        }
+        return preparedShare
+    }
+
+    private fun sourceFingerprint(fileUri: String): SourceFingerprint? {
+        val sourceFile = File(fileUri)
+        if (!sourceFile.exists() || !sourceFile.isFile || !sourceFile.canRead()) return null
+        return SourceFingerprint(
+            length = sourceFile.length(),
+            lastModified = sourceFile.lastModified(),
+            isSecure = documentStore.isSecurePath(fileUri)
         )
     }
 
@@ -133,9 +338,17 @@ class ShareManager @Inject constructor(
         if (!file.exists() || !file.isFile || !file.canRead()) return false
         if (!file.extension.equals("pdf", ignoreCase = true)) return false
         val filePath = runCatching { file.canonicalFile.toPath() }.getOrNull() ?: return false
-        return allowedDocumentRoots().any { root ->
+        return allowedDocumentRoots().filter(::isNarrowAllowedRoot).any { root ->
             filePath.startsWith(root)
         }
+    }
+
+    private fun isNarrowAllowedRoot(root: java.nio.file.Path): Boolean {
+        val rootFile = root.toFile()
+        val rootPath = rootFile.absolutePath
+        if (root.parent == null) return false
+        if (rootPath == File.separator || rootPath == "." || rootPath.endsWith("${File.separator}.")) return false
+        return root.fileName?.toString()?.isNotBlank() == true
     }
 
     private fun allowedDocumentRoots() = buildList {
@@ -156,8 +369,26 @@ class ShareManager @Inject constructor(
     private fun documentMetadata(document: ShareableDocument): PrivacyMetadata =
         PrivacyMetadata.of("documentRef" to DocumentRef.fromId(document.id).asMetadataValue())
 
+    private data class SourceFingerprint(
+        val length: Long,
+        val lastModified: Long,
+        val isSecure: Boolean
+    )
+
+    private data class PreparedShare(
+        val key: ShareDocumentKey,
+        val file: File,
+        val uri: Uri,
+        val mimeType: String,
+        val sourceFingerprint: SourceFingerprint,
+        val createdAtMillis: Long,
+        val isFastPath: Boolean
+    )
+
     private companion object {
+        const val PDF_MIME_TYPE = "application/pdf"
         const val PDF_CLIP_LABEL = "pdf"
         const val SECURE_DOCUMENT_READ_DIR = "SecureDocumentRead"
+        const val PREPARED_SHARE_TTL_MILLIS = 60_000L
     }
 }

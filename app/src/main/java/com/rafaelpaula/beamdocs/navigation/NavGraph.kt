@@ -211,7 +211,6 @@ fun NavGraph(
             } else {
                 BeamDocsAppNavHost(
                     navController = navController,
-                    showShell = showShell,
                     shellPadding = shellPadding,
                     scanState = scanState,
                     snackbarHostState = snackbarHostState,

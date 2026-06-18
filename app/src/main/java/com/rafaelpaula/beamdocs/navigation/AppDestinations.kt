@@ -1,6 +1,10 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -33,7 +37,6 @@ import com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute
 @Composable
 internal fun BeamDocsAppNavHost(
     navController: NavHostController,
-    showShell: Boolean,
     shellPadding: PaddingValues,
     scanState: ScanUiState,
     snackbarHostState: SnackbarHostState,
@@ -46,52 +49,54 @@ internal fun BeamDocsAppNavHost(
     NavHost(
         navController = navController,
         startDestination = Routes.DOCUMENTS,
-        modifier = Modifier.padding(if (showShell) shellPadding else PaddingValues())
+        modifier = Modifier.fillMaxSize()
     ) {
         composable(Routes.DOCUMENTS) {
             val documentsViewModel: DocumentsViewModel = hiltViewModel()
-            DocumentsRoute(
-                topLevelMode = DocumentsTopLevelMode.Home,
-                isScanning = scanState is ScanUiState.Scanning,
-                isSaving = scanState is ScanUiState.Saving,
-                snackbarHostState = snackbarHostState,
-                onNavigateToDetail = { id ->
-                    navController.navigate(Routes.documentDetail(id)) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToReminders = {
-                    navController.navigate(Routes.DOCUMENT_REMINDERS) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToPostScanReview = { id ->
-                    navController.navigate(Routes.postScanReview(id)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToSettings = {
-                    navController.navigate(Routes.SETTINGS) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToSignDocument = { id ->
-                    navController.navigate(Routes.signDocument(id)) {
-                        launchSingleTop = true
-                    }
-                },
-                onScanClick = onScanClick,
-                onImportPdfClick = onImportPdfClick,
-                onHomeEmptyChanged = onHomeEmptyChanged,
-                viewModel = documentsViewModel
-            )
+            TopLevelDestination(shellPadding) {
+                DocumentsRoute(
+                    topLevelMode = DocumentsTopLevelMode.Home,
+                    isScanning = scanState is ScanUiState.Scanning,
+                    isSaving = scanState is ScanUiState.Saving,
+                    snackbarHostState = snackbarHostState,
+                    onNavigateToDetail = { id ->
+                        navController.navigate(Routes.documentDetail(id)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToReminders = {
+                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPostScanReview = { id ->
+                        navController.navigate(Routes.postScanReview(id)) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToSettings = {
+                        navController.navigate(Routes.SETTINGS) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source)) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToSignDocument = { id ->
+                        navController.navigate(Routes.signDocument(id)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onScanClick = onScanClick,
+                    onImportPdfClick = onImportPdfClick,
+                    onHomeEmptyChanged = onHomeEmptyChanged,
+                    viewModel = documentsViewModel
+                )
+            }
         }
 
         composable(Routes.FOLDERS) {
@@ -99,48 +104,50 @@ internal fun BeamDocsAppNavHost(
                 navController.getBackStackEntry(Routes.DOCUMENTS)
             }
             val documentsViewModel: DocumentsViewModel = hiltViewModel(documentsBackStackEntry)
-            DocumentsRoute(
-                topLevelMode = DocumentsTopLevelMode.Folders,
-                isScanning = scanState is ScanUiState.Scanning,
-                isSaving = scanState is ScanUiState.Saving,
-                snackbarHostState = snackbarHostState,
-                onNavigateToDetail = { id ->
-                    navController.navigate(Routes.documentDetail(id)) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToReminders = {
-                    navController.navigate(Routes.DOCUMENT_REMINDERS) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToPostScanReview = { id ->
-                    navController.navigate(Routes.postScanReview(id)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToSettings = {
-                    navController.navigate(Routes.SETTINGS) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToSignDocument = { id ->
-                    navController.navigate(Routes.signDocument(id)) {
-                        launchSingleTop = true
-                    }
-                },
-                onScanClick = onScanClick,
-                onImportPdfClick = onImportPdfClick,
-                onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                viewModel = documentsViewModel
-            )
+            TopLevelDestination(shellPadding) {
+                DocumentsRoute(
+                    topLevelMode = DocumentsTopLevelMode.Folders,
+                    isScanning = scanState is ScanUiState.Scanning,
+                    isSaving = scanState is ScanUiState.Saving,
+                    snackbarHostState = snackbarHostState,
+                    onNavigateToDetail = { id ->
+                        navController.navigate(Routes.documentDetail(id)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToReminders = {
+                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPostScanReview = { id ->
+                        navController.navigate(Routes.postScanReview(id)) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToSettings = {
+                        navController.navigate(Routes.SETTINGS) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source)) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToSignDocument = { id ->
+                        navController.navigate(Routes.signDocument(id)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onScanClick = onScanClick,
+                    onImportPdfClick = onImportPdfClick,
+                    onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    viewModel = documentsViewModel
+                )
+            }
         }
 
         composable(Routes.DOCUMENT_REMINDERS) {
@@ -148,23 +155,25 @@ internal fun BeamDocsAppNavHost(
                 navController.getBackStackEntry(Routes.DOCUMENTS)
             }
             val documentsViewModel: DocumentsViewModel = hiltViewModel(documentsBackStackEntry)
-            DocumentRemindersRoute(
-                showBackButton = false,
-                snackbarHostState = snackbarHostState,
-                hostSnackbar = false,
-                onNavigateBack = {
-                    navController.navigate(Routes.DOCUMENTS) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToDetail = { id ->
-                    navController.navigate(Routes.documentDetail(id)) {
-                        launchSingleTop = true
-                    }
-                },
-                viewModel = documentsViewModel
-            )
+            TopLevelDestination(shellPadding) {
+                DocumentRemindersRoute(
+                    showBackButton = false,
+                    snackbarHostState = snackbarHostState,
+                    hostSnackbar = false,
+                    onNavigateBack = {
+                        navController.navigate(Routes.DOCUMENTS) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToDetail = { id ->
+                        navController.navigate(Routes.documentDetail(id)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    viewModel = documentsViewModel
+                )
+            }
         }
 
         composable(
@@ -204,7 +213,9 @@ internal fun BeamDocsAppNavHost(
 
         composable(
             route = Routes.PDF_VIEWER,
-            arguments = listOf(navArgument("id") { type = NavType.LongType })
+            arguments = listOf(navArgument("id") { type = NavType.LongType }),
+            popExitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None }
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
             PdfViewerRoute(
@@ -262,33 +273,35 @@ internal fun BeamDocsAppNavHost(
         }
 
         composable(Routes.SETTINGS) {
-            SettingsRoute(
-                onNavigateBack = {
-                    navController.navigate(Routes.DOCUMENTS) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToPrivacy = {
-                    navController.navigate(Routes.SETTINGS_PRIVACY) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToBackup = {
-                    navController.navigate(Routes.SETTINGS_BACKUP) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToSignature = {
-                    navController.navigate(Routes.SETTINGS_SIGNATURE) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source))
-                },
-                onTrustedExternalActivityStarted = onTrustedExternalActivityStarted
-            )
+            TopLevelDestination(shellPadding) {
+                SettingsRoute(
+                    onNavigateBack = {
+                        navController.navigate(Routes.DOCUMENTS) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPrivacy = {
+                        navController.navigate(Routes.SETTINGS_PRIVACY) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToBackup = {
+                        navController.navigate(Routes.SETTINGS_BACKUP) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToSignature = {
+                        navController.navigate(Routes.SETTINGS_SIGNATURE) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source))
+                    },
+                    onTrustedExternalActivityStarted = onTrustedExternalActivityStarted
+                )
+            }
         }
 
         composable(Routes.SETTINGS_BACKUP) {
@@ -325,5 +338,19 @@ internal fun BeamDocsAppNavHost(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
+    }
+}
+
+@Composable
+private fun TopLevelDestination(
+    shellPadding: PaddingValues,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(shellPadding)
+    ) {
+        content()
     }
 }

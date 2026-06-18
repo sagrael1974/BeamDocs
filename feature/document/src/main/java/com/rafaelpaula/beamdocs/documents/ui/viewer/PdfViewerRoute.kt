@@ -254,7 +254,8 @@ internal fun PdfWorkspaceContent(
     modifier: Modifier = Modifier,
     pageLayout: PdfWorkspacePageLayout = PdfWorkspacePageLayout.Vertical,
     rotationRequests: Map<Int, Int> = emptyMap(),
-    onRetryPage: ((Int, Int) -> Unit)? = null
+    onRetryPage: ((Int, Int) -> Unit)? = null,
+    showLoadingIndicator: Boolean = true
 ) {
     val listState = rememberLazyListState()
     val pagerState = rememberPagerState(pageCount = { uiState.pageCount.coerceAtLeast(1) })
@@ -307,6 +308,7 @@ internal fun PdfWorkspaceContent(
                             slot = slot,
                             thumbnailUri = uiState.thumbnailUri.takeIf { pageIndex == 0 },
                             rotationRequest = rotationRequests[pageIndex] ?: 0,
+                            showLoadingIndicator = showLoadingIndicator,
                             onRetryPage = onRetryPage?.let { retry ->
                                 { retry(pageIndex, targetWidthPx) }
                             },
@@ -343,6 +345,7 @@ internal fun PdfWorkspaceContent(
                             slot = pageSlot(uiState = uiState, pageIndex = pageIndex),
                             thumbnailUri = uiState.thumbnailUri.takeIf { pageIndex == 0 },
                             rotationRequest = rotationRequests[pageIndex] ?: 0,
+                            showLoadingIndicator = showLoadingIndicator,
                             onRetryPage = onRetryPage?.let { retry ->
                                 { retry(pageIndex, targetWidthPx) }
                             }
@@ -372,6 +375,7 @@ private fun PdfViewerPageItem(
     slot: PdfViewerPageSlot,
     thumbnailUri: String?,
     rotationRequest: Int,
+    showLoadingIndicator: Boolean,
     modifier: Modifier = Modifier
         .fillMaxWidth()
         .aspectRatio(DefaultPdfPageAspectRatio),
@@ -396,7 +400,10 @@ private fun PdfViewerPageItem(
         ) {
             when (slot) {
                 PdfViewerPageSlot.Empty,
-                PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(thumbnailUri = thumbnailUri)
+                PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(
+                    thumbnailUri = thumbnailUri,
+                    showLoadingIndicator = showLoadingIndicator
+                )
 
                 is PdfViewerPageSlot.Error -> PdfViewerPageError(onRetryPage = onRetryPage)
                 is PdfViewerPageSlot.Ready -> PdfPageBitmap(
@@ -466,7 +473,10 @@ private fun PdfPageBitmap(
 }
 
 @Composable
-private fun PdfViewerPlaceholder(thumbnailUri: String?) {
+private fun PdfViewerPlaceholder(
+    thumbnailUri: String?,
+    showLoadingIndicator: Boolean
+) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -478,12 +488,14 @@ private fun PdfViewerPlaceholder(thumbnailUri: String?) {
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize()
             )
-            CircularProgressIndicator(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(BeamUi.space12)
-                    .size(BeamUi.iconLg)
-            )
+            if (showLoadingIndicator) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(BeamUi.space12)
+                        .size(BeamUi.iconLg)
+                )
+            }
         } else {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -495,7 +507,9 @@ private fun PdfViewerPlaceholder(thumbnailUri: String?) {
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(BeamUi.thumbnailDetail)
                 )
-                CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
+                if (showLoadingIndicator) {
+                    CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
+                }
             }
         }
     }

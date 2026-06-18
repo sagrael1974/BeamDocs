@@ -1,0 +1,32 @@
+# BeamDocs Documentation Index
+
+BeamDocs documentation is organized for progressive disclosure. Start with the
+smallest file that can answer the task, then load deeper context only when the
+work requires it.
+
+## Agent And Harness
+
+- `AGENTS.md` - short agent map and repository entry point.
+- `docs/codex/PROJECT_HARNESS.md` - Codex-ready local development harness.
+- `docs/codex/COMMANDS.md` - install, build, test, lint and QA commands.
+- `docs/codex/TASK_ROUTING.md` - context and verification routing by task type.
+- `docs/codex/ACCEPTANCE_CRITERIA.md` - done criteria by change type.
+- `docs/codex/REVIEW_CHECKLIST.md` - practical code review checklist.
+- `docs/codex/FEEDBACK_LOOPS.md` - reproducible local feedback loops.
+
+## Product And Architecture
+
+- `BeamDocs_Project_Memory.md` - current product baseline and decisions.
+- `ARCHITECTURE.md` - top-level module and dependency map.
+- `BeamDocs_Development_Rules.md` - implementation rules and verification map.
+- `BeamDocs_Security_Privacy_Architecture.md` - privacy/security source of
+  truth.
+- `BeamDocs_App_Flow.md` - navigation and workflow source of truth.
+- `BeamDocs_UI_System.md` - UI system and layout QA expectations.
+- `BeamDocs_Roadmap.md` - sequencing, phases and release priorities.
+
+## Local Artifacts
+
+Generated build outputs, device screenshots, XML dumps, design exports and
+temporary QA files are scratch artifacts. Keep them out of commits unless Rafael
+explicitly asks to preserve a specific artifact.

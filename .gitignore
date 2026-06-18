@@ -11,8 +11,12 @@
 .DS_Store
 /build
 /build-logic/build
+/data/*/build
+/domain/*/build
+/feature/*/build
 /core/*/build
 /test-utils/*/build
+/ui/*/build
 /captures
 .externalNativeBuild
 .cxx

@@ -1,6 +1,6 @@
 # BeamDocs Security And Privacy Architecture
 
-Last updated: 2026-06-17
+Last updated: 2026-06-18
 
 This file is the security and privacy source of truth for BeamDocs. It defines
 the trust model, sensitive data boundaries, privacy-first architecture program,
@@ -214,11 +214,18 @@ Out of scope unless explicitly approved:
   `SecureThumbnailRead`, OCR text-artifact temp files or secure implementation
   folders such as `SecureDocuments`, `SecureThumbnails` or
   `SecureTextArtifacts`.
-- Share/open/print must materialize only PDF copies through
-  `:core:storage` / `SecureDocumentStore.createShareablePdfCopy`, validate the
-  canonical path against the allowed PDF roots, require a `.pdf` extension and
-  grant read access through `ClipData` plus `FLAG_GRANT_READ_URI_PERMISSION`.
-  Do not add write grants to share/open/print intents.
+- Share/open/print must expose only validated PDFs through `:core:storage`,
+  validate the canonical path against the allowed PDF roots, require a `.pdf`
+  extension and grant read access through `ClipData` plus
+  `FLAG_GRANT_READ_URI_PERMISSION`. Do not add write grants to share/open/print
+  intents.
+- Detail Share may prewarm a prepared share only after explicit user intent and
+  reuse it for a short 60s TTL. Reuse must be keyed by logical document key and
+  source fingerprint, deduplicated per in-flight document, invalidated on
+  mismatch/expiry/background/App Lock, and fast-path plaintext PDFs only when
+  the canonical path is under a narrow configured FileProvider root. If a safe
+  fingerprint or canonical-root validation is unavailable, fall back to
+  on-demand materialization or fail closed.
 
 ### Backup And Restore Boundary
 

@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-17
+Last updated: 2026-06-18
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -147,6 +147,13 @@ Current product decisions:
   well as route disposal/back and ViewModel clearing, covering background and
   App Lock transitions. Debug-only render/cache metrics remain a follow-up
   rather than production state.
+- Detail Share now prewarms the readable PDF only after explicit Share intent
+  such as pointer-down on the Share action, reuses it through a short 60s
+  in-memory prepared-share cache, and deduplicates concurrent prepare/build
+  work per document key. Cache reuse requires a matching source fingerprint,
+  valid canonical PDF path under the allowed FileProvider roots and a read-only
+  share grant; prepared share state is cleared when Detail backgrounds or
+  disposes for App Lock/background safety.
 - A4 normalization/localization QA baseline from 2026-06-17: EN, PL, DE, ES,
   FR, IT, NL and PT include the Detail `Create A4 copy` action plus success and
   error snackbar copy. Automated A4 regression gates cover storage policy,
