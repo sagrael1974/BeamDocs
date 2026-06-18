@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":domain:documents"))
     implementation(project(":domain:folders"))
+    implementation(project(":domain:ocr"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.material.icons.extended)

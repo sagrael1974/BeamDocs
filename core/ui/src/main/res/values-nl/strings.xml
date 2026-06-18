@@ -253,6 +253,7 @@
     <string name="search_placeholder">Documenten zoeken...</string>
     <string name="post_scan_review_title">Scan controleren</string>
     <string name="post_scan_review_pdf_title">PDF controleren</string>
+    <string name="post_scan_review_short_title">Controleren</string>
     <string name="post_scan_save">Document opslaan</string>
     <string name="cd_clear_selection">Selectie wissen</string>
     <string name="cd_move_to_folder">Naar map verplaatsen</string>
@@ -454,6 +455,10 @@
     <string name="smart_naming_mode_note">Dit stelt alleen het naamgevingsbeleid in voor toekomstige Smart Naming V2-suggesties.</string>
     <string name="settings_privacy_security_section">Privacy en beveiliging</string>
     <string name="settings_document_protection">Documentbescherming</string>
+    <string name="qa_screenshots_title">Screenshots toestaan</string>
+    <string name="qa_screenshots_desc">Tijdelijke debugschakelaar voor QA-screenshots. Schakelt vensterbeveiliging uit tot herstart of tot je hem uitzet.</string>
+    <string name="qa_pro_access_title">Pro-toegang inschakelen</string>
+    <string name="qa_pro_access_desc">Tijdelijke debugschakelaar voor QA. Ontgrendelt Pro-poorten alleen in deze sessie.</string>
     <string name="settings_data_backup_desc">Back-ups en gegevensherstel</string>
     <string name="settings_signature_section_title">Opgeslagen handtekening</string>
     <string name="settings_signature_private_title">Lokaal en privé</string>
@@ -605,6 +610,13 @@
     <string name="smart_postscan_title">Voorgesteld door BeamDocs</string>
     <string name="post_scan_more_actions">Meer acties</string>
     <string name="post_scan_action_add_reminder">Datum toevoegen</string>
+    <string name="post_scan_action_view_text">Tekst bekijken</string>
+    <string name="post_scan_action_more">Meer</string>
+    <string name="post_scan_action_smart_suggestions_pro">Smart-suggesties (Pro)</string>
+    <string name="post_scan_action_document_info">Documentinfo</string>
+    <string name="post_scan_action_discard">Verwerpen</string>
+    <string name="post_scan_discard_draft">Concept weggooien</string>
+    <string name="post_scan_due_date_add">Toevoegen</string>
     <string name="reminder_sheet_title">Datum toevoegen</string>
     <string name="reminder_sheet_body">Bewaar een lokale datum voor dit document. BeamDocs kan je ongeveer een dag eerder herinneren.</string>
     <string name="reminder_title_label">Titel</string>

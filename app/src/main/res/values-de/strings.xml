@@ -48,6 +48,7 @@
     <!-- Document Detail -->
     <string name="post_scan_review_title">Scan prüfen</string>
     <string name="post_scan_review_pdf_title">PDF prüfen</string>
+    <string name="post_scan_review_short_title">Prüfen</string>
     <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
     <string name="share_pdf">PDF teilen</string>
@@ -581,8 +582,14 @@
     <string name="post_scan_action_preview">Vorschau</string>
     <string name="post_scan_action_share">Teilen</string>
     <string name="post_scan_action_print">Drucken</string>
+    <string name="post_scan_action_view_text">Text anzeigen</string>
+    <string name="post_scan_action_more">Mehr</string>
     <string name="post_scan_action_add_reminder">Termin hinzufügen</string>
+    <string name="post_scan_action_smart_suggestions_pro">Smart-Vorschläge (Pro)</string>
+    <string name="post_scan_action_document_info">Dokumentinfo</string>
     <string name="post_scan_action_discard">Verwerfen</string>
+    <string name="post_scan_discard_draft">Entwurf verwerfen</string>
+    <string name="post_scan_due_date_add">Hinzufügen</string>
     <string name="post_scan_more_actions">Weitere Aktionen</string>
     <string name="post_scan_preview_hint">Tippen, um die Vorschau zu öffnen</string>
     <string name="post_scan_discard_title">Scan verwerfen?</string>

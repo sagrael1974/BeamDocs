@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.print.PrintAttributes
 import android.print.PrintManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
@@ -34,23 +35,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.TipsAndUpdates
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -92,16 +86,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.file.PdfPageRenderer
@@ -123,6 +117,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
@@ -292,11 +287,7 @@ private fun PostScanReviewScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    val titleRes = when ((uiState as? DocumentDetailUiState.Success)?.document?.sourceType) {
-                        SOURCE_TYPE_IMPORT -> R.string.post_scan_review_pdf_title
-                        else -> R.string.post_scan_review_title
-                    }
-                    Text(stringResource(titleRes))
+                    Text(stringResource(R.string.post_scan_review_short_title))
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -309,9 +300,9 @@ private fun PostScanReviewScreen(
                 actions = {
                     if (uiState is DocumentDetailUiState.Success) {
                         PostScanOverflowMenu(
-                            onShare = onShare,
-                            onPrint = onPrint,
                             onAddReminder = { openReminderSheet(null, DocumentReminderSource.MANUAL) },
+                            onSmartSuggestions = {},
+                            onDocumentInfo = {},
                             onDiscard = onRequestDiscardConfirmation
                         )
                     }
@@ -363,6 +354,7 @@ private fun PostScanReviewScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PostScanReviewContent(
     document: DocumentDetailUiModel,
@@ -405,11 +397,15 @@ private fun PostScanReviewContent(
     var showFolderPicker by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var showOcrRecovery by remember(document.id, document.ocrStatus) { mutableStateOf(true) }
-    var ignoredDueDateSuggestionKey by remember(document.id) { mutableStateOf<String?>(null) }
+    var selectedDueDateIso by remember(document.id) { mutableStateOf<String?>(null) }
+    var showOcrTextViewer by remember(document.id) { mutableStateOf(false) }
     var showFullPreview by remember { mutableStateOf(false) }
+    var showMoreActions by remember { mutableStateOf(false) }
     var previewBitmap by remember(document.id) { mutableStateOf<Bitmap?>(null) }
     var isPreviewLoading by remember(document.id) { mutableStateOf(false) }
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    val textCopiedMessage = stringResource(R.string.ocr_text_copied)
     val documentStore = remember(context) { SecureDocumentStoreFactory.create(context) }
 
     val proposedFolderName = document.preferredFolderName
@@ -488,6 +484,16 @@ private fun PostScanReviewContent(
         suggestionGate = suggestionGate,
         learnedTitleProposal = learnedTitleProposal.takeIf { isPro }
     )
+    val dueDateSuggestion = document.dueDateCandidate
+    val dueDateValue = selectedDueDateIso
+        ?.toDisplayDueDate()
+        ?: dueDateSuggestion?.dueDate?.toDisplayDueDate()
+    val analysisSummaryText = analysisSummary?.parts?.joinToString(" - ")
+    val privacyNote = when (namePrivacyState) {
+        com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState.KeptPrivate ->
+            stringResource(R.string.smart_name_privacy_note)
+        null -> null
+    }
 
     BeamAdaptiveContent { metrics ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -522,6 +528,15 @@ private fun PostScanReviewContent(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             OcrStatusPill(document.ocrStatus)
+            if (!document.extractedText.isNullOrBlank()) {
+                TextButton(onClick = { showOcrTextViewer = true }) {
+                    Text(
+                        text = stringResource(R.string.post_scan_action_view_text),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
             Spacer(Modifier.weight(1f))
             Text(
                 text = metadataText,
@@ -542,73 +557,19 @@ private fun PostScanReviewContent(
             )
         }
 
-        PostScanDetailsCard(
-            name = name,
-            onNameChange = {
-                name = it
-                titleCorrectionIsExplicit = true
-                canUndoAutoPrefill = false
-            },
-            selectedFolderName = selectedFolder?.name,
-            proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
-            onClick = { showFolderPicker = true }
+        PostScanToolRail(
+            onShare = onShare,
+            onPrint = onPrint,
+            onMore = { showMoreActions = true }
         )
 
-        document.dueDateCandidate
-            ?.takeIf { "${it.dueDate}|${it.sourceText}" != ignoredDueDateSuggestionKey }
-            ?.let { candidate ->
-            DueDateSuggestionCard(
-                dueDate = candidate.dueDate,
-                sourceText = candidate.sourceText,
-                onAdd = {
-                    onOpenReminderSheet(candidate.dueDate, DocumentReminderSource.OCR_SUGGESTED)
-                },
-                onIgnore = {
-                    ignoredDueDateSuggestionKey = "${candidate.dueDate}|${candidate.sourceText}"
-                }
-            )
-        }
-
-        SmartHintRow(
-            isPro = isPro,
-            ocrStatus = document.ocrStatus,
-            suggestedName = smartSuggestedName,
-            learnedTitleProposal = learnedTitleProposal.takeIf { isPro },
-            proposedFolderName = smartProposedFolderName,
-            categoryLabelRes = smartCategoryLabel,
-            analysisSummary = analysisSummary.takeIf {
-                suggestionGate.showSmartSuggestion || (!isPro && suggestionGate.showFreeHint)
-            },
-            recognitionState = smartRecognitionState,
-            namePrivacyState = namePrivacyState,
-            canUndoAutoPrefill = canUndoAutoPrefill,
-            autoPrefilledFolder = autoPrefilledFolder,
-            canCreateSuggestedFolder = canCreateSuggestedFolder,
-            onUndoAutoPrefill = {
-                name = document.displayName
-                selectedFolderId = document.folderId
-                canUndoAutoPrefill = false
-                autoPrefilledFolder = false
-                titleCorrectionIsExplicit = false
-                showProposedFolder = false
-            },
-            onApplyManual = {
-                suggestedName?.let { name = it }
-                titleCorrectionIsExplicit = suggestedName != null
-                showProposedFolder = true
-                if (!proposedFolderName.isNullOrBlank()) {
-                    val matched = folders.firstOrNull { it.name.equals(proposedFolderName, ignoreCase = true) }
-                    if (matched != null) {
-                        selectedFolderId = matched.id
-                    }
-                }
-            },
-            onApplyLearnedTitle = {
-                learnedTitleProposal?.let { name = it }
-                titleCorrectionIsExplicit = learnedTitleProposal != null
-            },
-            onCreateSuggestedFolder = {
-                suggestedFolderName?.let(onCreateFolder)
+        PostScanDueDateRow(
+            dueDateValue = dueDateValue,
+            dueDateIsSuggested = selectedDueDateIso == null && dueDateSuggestion != null,
+            onClick = {
+                onOpenReminderSheet(dueDateSuggestion?.dueDate, dueDateSuggestion?.let {
+                    DocumentReminderSource.OCR_SUGGESTED
+                } ?: DocumentReminderSource.MANUAL)
             }
         )
 
@@ -633,11 +594,12 @@ private fun PostScanReviewContent(
                 shadowElevation = BeamUi.stickyBottomElevation,
                 color = palette.surface
             ) {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space12)
-                        .padding(bottom = metrics.adaptivePolicy.bottomBarContentPadding)
+                        .padding(bottom = metrics.adaptivePolicy.bottomBarContentPadding),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     SaveActions(
                         isNameValid = name.isNotBlank(),
@@ -653,6 +615,15 @@ private fun PostScanReviewContent(
                             )
                         }
                     )
+                    TextButton(
+                        onClick = onRequestDiscardConfirmation,
+                        modifier = Modifier.padding(top = BeamUi.space4)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.post_scan_discard_draft),
+                            color = palette.danger
+                        )
+                    }
                 }
             }
         }
@@ -694,7 +665,78 @@ private fun PostScanReviewContent(
             onDismiss = onDismissReminderSheet,
             onSave = { title, dueDate, offsetDays, source ->
                 onAddReminder(title, dueDate, offsetDays, source)
+                selectedDueDateIso = dueDate
                 onDismissReminderSheet()
+            }
+        )
+    }
+
+    if (showMoreActions) {
+        PostScanMoreActionsSheet(
+            name = name,
+            onNameChange = {
+                name = it
+                titleCorrectionIsExplicit = true
+                canUndoAutoPrefill = false
+            },
+            selectedFolderName = selectedFolder?.name,
+            proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
+            onDismiss = { showMoreActions = false },
+            onFolderClick = {
+                showMoreActions = false
+                showFolderPicker = true
+            },
+            onAddReminder = {
+                showMoreActions = false
+                onOpenReminderSheet(null, DocumentReminderSource.MANUAL)
+            },
+            onDiscard = {
+                showMoreActions = false
+                onRequestDiscardConfirmation()
+            },
+            smartContent = {
+                SmartHintRow(
+                    isPro = isPro,
+                    ocrStatus = document.ocrStatus,
+                    suggestedName = smartSuggestedName,
+                    learnedTitleProposal = learnedTitleProposal.takeIf { isPro },
+                    proposedFolderName = smartProposedFolderName,
+                    categoryLabelRes = smartCategoryLabel,
+                    analysisSummary = analysisSummary.takeIf {
+                        suggestionGate.showSmartSuggestion || (!isPro && suggestionGate.showFreeHint)
+                    },
+                    recognitionState = smartRecognitionState,
+                    namePrivacyState = namePrivacyState,
+                    canUndoAutoPrefill = canUndoAutoPrefill,
+                    autoPrefilledFolder = autoPrefilledFolder,
+                    canCreateSuggestedFolder = canCreateSuggestedFolder,
+                    onUndoAutoPrefill = {
+                        name = document.displayName
+                        selectedFolderId = document.folderId
+                        canUndoAutoPrefill = false
+                        autoPrefilledFolder = false
+                        titleCorrectionIsExplicit = false
+                        showProposedFolder = false
+                    },
+                    onApplyManual = {
+                        suggestedName?.let { name = it }
+                        titleCorrectionIsExplicit = suggestedName != null
+                        showProposedFolder = true
+                        if (!proposedFolderName.isNullOrBlank()) {
+                            val matched = folders.firstOrNull { it.name.equals(proposedFolderName, ignoreCase = true) }
+                            if (matched != null) {
+                                selectedFolderId = matched.id
+                            }
+                        }
+                    },
+                    onApplyLearnedTitle = {
+                        learnedTitleProposal?.let { name = it }
+                        titleCorrectionIsExplicit = learnedTitleProposal != null
+                    },
+                    onCreateSuggestedFolder = {
+                        suggestedFolderName?.let(onCreateFolder)
+                    }
+                )
             }
         )
     }
@@ -721,77 +763,404 @@ private fun PostScanReviewContent(
             onPrint = onPrint
         )
     }
+
+    if (showOcrTextViewer) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showOcrTextViewer = false },
+            sheetState = sheetState
+        ) {
+            OcrTextViewerSheetContent(
+                title = stringResource(R.string.ocr_text_title),
+                text = document.extractedText,
+                ocrStatus = document.ocrStatus,
+                layoutJson = document.ocrLayoutJson,
+                smartSummary = analysisSummaryText,
+                suggestedName = document.suggestedName,
+                folderName = document.preferredFolderName ?: document.folderName,
+                privacyNote = privacyNote,
+                canRetryOcr = document.ocrStatus.needsRecovery,
+                onCopyAll = { text ->
+                    clipboardManager.setText(AnnotatedString(text))
+                    Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
+                },
+                onShareText = { text -> sharePlainText(context, text) },
+                onRetryOcr = {
+                    showOcrTextViewer = false
+                    onRetryOcr()
+                }
+            )
+        }
+    }
 }
 
 @Composable
-private fun DueDateSuggestionCard(
-    dueDate: String,
-    sourceText: String,
-    onAdd: () -> Unit,
-    onIgnore: () -> Unit
+private fun PostScanToolRail(
+    onShare: () -> Unit,
+    onPrint: () -> Unit,
+    onMore: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(BeamRadius.lg),
+        border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(BeamUi.space8),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PostScanToolButton(
+                label = stringResource(R.string.post_scan_action_share),
+                icon = Icons.Default.Share,
+                onClick = onShare,
+                modifier = Modifier.weight(1f)
+            )
+            PostScanToolButton(
+                label = stringResource(R.string.post_scan_action_print),
+                icon = Icons.Default.Print,
+                onClick = onPrint,
+                modifier = Modifier.weight(1f)
+            )
+            PostScanToolButton(
+                label = stringResource(R.string.post_scan_action_more),
+                icon = Icons.Default.MoreVert,
+                onClick = onMore,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PostScanToolButton(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    muted: Boolean = false
+) {
+    val contentColor = if (muted) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
+        shape = RoundedCornerShape(BeamRadius.md),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            horizontal = BeamUi.space8,
+            vertical = BeamUi.space8
+        )
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(BeamUi.iconSm)
+        )
+        Spacer(Modifier.width(BeamUi.space4))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun PostScanDueDateRow(
+    dueDateValue: String?,
+    dueDateIsSuggested: Boolean,
+    onClick: () -> Unit
 ) {
     val palette = postScanPalette()
     Surface(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         color = palette.surface,
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BeamUi.minTouchTarget)
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Event,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
+            Text(
+                text = stringResource(R.string.reminder_due_date_label),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = dueDateValue ?: stringResource(R.string.post_scan_due_date_add),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (dueDateValue == null) palette.textMuted else palette.text,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (dueDateIsSuggested) {
+                Text(
+                    text = stringResource(R.string.reminder_ocr_suggestion_title),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = stringResource(R.string.change_signature_photo),
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.primary,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PostScanMoreActionsSheet(
+    name: String,
+    onNameChange: (String) -> Unit,
+    selectedFolderName: String?,
+    proposedFolderName: String?,
+    onDismiss: () -> Unit,
+    onFolderClick: () -> Unit,
+    onAddReminder: () -> Unit,
+    onDiscard: () -> Unit,
+    smartContent: @Composable () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val folderValue = selectedFolderName
+        ?: proposedFolderName
+        ?: stringResource(R.string.no_folder)
+    val hasProposedFolder = selectedFolderName == null && proposedFolderName != null
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(BeamUi.space12),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                .padding(horizontal = BeamUi.space20)
+                .padding(bottom = BeamUi.space24),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
-            Row(
+            Text(
+                text = stringResource(R.string.post_scan_more_actions),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(bottom = BeamUi.space8)
+            )
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(BeamRadius.lg),
+                border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Event,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                ) {
-                    Text(
-                        text = stringResource(R.string.reminder_ocr_suggestion_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.textMuted,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(R.string.reminder_ocr_suggestion_body, dueDate.toDisplayDueDate()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.text,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = stringResource(R.string.reminder_ocr_suggestion_source, sourceText),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textMuted,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = BeamUi.minTouchTarget)
+                            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Description,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.review_document_name_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            BasicTextField(
+                                value = name,
+                                onValueChange = onNameChange,
+                                singleLine = false,
+                                maxLines = 2,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Surface(
+                        onClick = onFolderClick,
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = BeamUi.minTouchTarget)
+                                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Folder,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(BeamUi.iconSm)
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.review_folder_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = folderValue,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (hasProposedFolder) {
+                                    Text(
+                                        text = stringResource(R.string.smart_proposed_folder),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(BeamUi.iconSm)
+                            )
+                        }
+                    }
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = onIgnore) {
-                    Text(stringResource(R.string.smart_ignore))
-                }
-                TextButton(onClick = onAdd) {
-                    Text(stringResource(R.string.post_scan_action_add_reminder))
-                }
-            }
+            smartContent()
+            PostScanMoreActionRow(
+                label = stringResource(R.string.post_scan_action_add_reminder),
+                icon = Icons.Default.Event,
+                onClick = onAddReminder
+            )
+            PostScanMoreActionRow(
+                label = stringResource(R.string.post_scan_action_smart_suggestions_pro),
+                icon = Icons.Default.TipsAndUpdates,
+                enabled = false,
+                onClick = {}
+            )
+            PostScanMoreActionRow(
+                label = stringResource(R.string.post_scan_action_document_info),
+                icon = Icons.Default.Info,
+                enabled = false,
+                onClick = {}
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = BeamUi.space4),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+            PostScanMoreActionRow(
+                label = stringResource(R.string.post_scan_action_discard),
+                icon = Icons.Default.DeleteOutline,
+                destructive = true,
+                onClick = onDiscard
+            )
+        }
+    }
+}
+
+@Composable
+private fun PostScanMoreActionRow(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    destructive: Boolean = false
+) {
+    val color = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.52f)
+        destructive -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(BeamRadius.md)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BeamUi.minTouchTarget)
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = color,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -1025,9 +1394,9 @@ private fun ReminderDatePickerDialog(
 
 @Composable
 private fun PostScanOverflowMenu(
-    onShare: () -> Unit,
-    onPrint: () -> Unit,
     onAddReminder: () -> Unit,
+    onSmartSuggestions: () -> Unit,
+    onDocumentInfo: () -> Unit,
     onDiscard: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -1043,32 +1412,6 @@ private fun PostScanOverflowMenu(
         onDismissRequest = { expanded = false }
     ) {
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.post_scan_action_share)) },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Share,
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                expanded = false
-                onShare()
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.post_scan_action_print)) },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Print,
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                expanded = false
-                onPrint()
-            }
-        )
-        DropdownMenuItem(
             text = { Text(stringResource(R.string.post_scan_action_add_reminder)) },
             leadingIcon = {
                 Icon(
@@ -1081,6 +1424,21 @@ private fun PostScanOverflowMenu(
                 onAddReminder()
             }
         )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.post_scan_action_smart_suggestions_pro)) },
+            enabled = false,
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.TipsAndUpdates,
+                    contentDescription = null
+                )
+            },
+            onClick = {
+                expanded = false
+                onSmartSuggestions()
+            }
+        )
+        HorizontalDivider()
         DropdownMenuItem(
             text = {
                 Text(
@@ -1100,6 +1458,21 @@ private fun PostScanOverflowMenu(
                 onDiscard()
             }
         )
+        HorizontalDivider()
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.post_scan_action_document_info)) },
+            enabled = false,
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null
+                )
+            },
+            onClick = {
+                expanded = false
+                onDocumentInfo()
+            }
+        )
     }
 }
 
@@ -1109,7 +1482,10 @@ private fun PostScanDetailsCard(
     onNameChange: (String) -> Unit,
     selectedFolderName: String?,
     proposedFolderName: String?,
-    onClick: () -> Unit
+    dueDateValue: String?,
+    dueDateIsSuggested: Boolean,
+    onFolderClick: () -> Unit,
+    onDueDateClick: () -> Unit
 ) {
     val palette = postScanPalette()
     val hasProposedFolder = selectedFolderName == null && proposedFolderName != null
@@ -1193,7 +1569,7 @@ private fun PostScanDetailsCard(
                 HorizontalDivider(color = palette.borderSoft)
 
                 Surface(
-                    onClick = onClick,
+                    onClick = onFolderClick,
                     color = palette.surface
                 ) {
                     Row(
@@ -1237,6 +1613,65 @@ private fun PostScanDetailsCard(
                             if (hasProposedFolder) {
                                 Text(
                                     text = stringResource(R.string.smart_proposed_folder),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.primary,
+                                    maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = palette.textTertiary,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = palette.borderSoft)
+
+                Surface(
+                    onClick = onDueDateClick,
+                    color = palette.surface
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = rowMinHeight)
+                            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Event,
+                            contentDescription = null,
+                            tint = palette.textMuted,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.reminder_due_date_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.textMuted,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = dueDateValue ?: stringResource(R.string.post_scan_due_date_add),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (dueDateValue == null) palette.textMuted else palette.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (dueDateIsSuggested) {
+                                Text(
+                                    text = stringResource(R.string.reminder_ocr_suggestion_title),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.primary,
                                     maxLines = if (policy.allowFunctionalTextWrap) 2 else 1,
@@ -1378,6 +1813,19 @@ private suspend fun handlePrint(
         )
     } catch (e: Exception) {
         controller.onPrintFailed("print_start_failed")
+    }
+}
+
+private fun sharePlainText(context: Context, text: String) {
+    if (text.isBlank()) return
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    try {
+        context.startActivity(Intent.createChooser(intent, null))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, context.getString(R.string.error_share_no_app), Toast.LENGTH_SHORT).show()
     }
 }
 

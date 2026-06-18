@@ -25,6 +25,7 @@
     <!-- Document Detail -->
     <string name="post_scan_review_title">Sprawdź skan</string>
     <string name="post_scan_review_pdf_title">Sprawdź PDF</string>
+    <string name="post_scan_review_short_title">Przegląd</string>
     <string name="post_scan_save">Zapisz dokument</string>
     <string name="open_pdf">Otwórz PDF</string>
     <string name="share_pdf">Udostępnij PDF</string>
@@ -598,8 +599,14 @@
     <string name="post_scan_action_preview">Podgląd</string>
     <string name="post_scan_action_share">Udostępnij</string>
     <string name="post_scan_action_print">Drukuj</string>
+    <string name="post_scan_action_view_text">Pokaż tekst</string>
+    <string name="post_scan_action_more">Więcej</string>
     <string name="post_scan_action_add_reminder">Dodaj termin</string>
+    <string name="post_scan_action_smart_suggestions_pro">Sugestie Smart (Pro)</string>
+    <string name="post_scan_action_document_info">Informacje o dokumencie</string>
     <string name="post_scan_action_discard">Odrzuć</string>
+    <string name="post_scan_discard_draft">Odrzuć szkic</string>
+    <string name="post_scan_due_date_add">Dodaj</string>
     <string name="post_scan_more_actions">Więcej akcji</string>
     <string name="post_scan_preview_hint">Dotknij, aby otworzyć podgląd</string>
     <string name="post_scan_discard_title">Odrzucić skan?</string>

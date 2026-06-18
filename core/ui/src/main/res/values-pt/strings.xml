@@ -253,6 +253,7 @@
     <string name="search_placeholder">Pesquisar documentos...</string>
     <string name="post_scan_review_title">Revisar digitalização</string>
     <string name="post_scan_review_pdf_title">Revisar PDF</string>
+    <string name="post_scan_review_short_title">Revisar</string>
     <string name="post_scan_save">Salvar documento</string>
     <string name="cd_clear_selection">Limpar seleção</string>
     <string name="cd_move_to_folder">Mover para pasta</string>
@@ -454,6 +455,10 @@
     <string name="smart_naming_mode_note">Isto define apenas a política de nomes para futuras sugestões do Smart Naming V2.</string>
     <string name="settings_privacy_security_section">Privacidade e segurança</string>
     <string name="settings_document_protection">Proteção de documentos</string>
+    <string name="qa_screenshots_title">Permitir capturas</string>
+    <string name="qa_screenshots_desc">Alternador temporário de debug para capturas de QA. Desativa a proteção da janela até reiniciar o app ou desligar.</string>
+    <string name="qa_pro_access_title">Ativar acesso Pro</string>
+    <string name="qa_pro_access_desc">Alternador temporário de debug para QA. Desbloqueia recursos Pro apenas nesta sessão.</string>
     <string name="settings_data_backup_desc">Backups e recuperação de dados</string>
     <string name="settings_signature_section_title">Assinatura salva</string>
     <string name="settings_signature_private_title">Local e privada</string>
@@ -605,6 +610,13 @@
     <string name="smart_postscan_title">Sugerido pelo BeamDocs</string>
     <string name="post_scan_more_actions">Mais a&#231;&#245;es</string>
     <string name="post_scan_action_add_reminder">Adicionar data</string>
+    <string name="post_scan_action_view_text">Ver texto</string>
+    <string name="post_scan_action_more">Mais</string>
+    <string name="post_scan_action_smart_suggestions_pro">Sugestões Smart (Pro)</string>
+    <string name="post_scan_action_document_info">Informações do documento</string>
+    <string name="post_scan_action_discard">Descartar</string>
+    <string name="post_scan_discard_draft">Descartar rascunho</string>
+    <string name="post_scan_due_date_add">Adicionar</string>
     <string name="reminder_sheet_title">Adicionar data</string>
     <string name="reminder_sheet_body">Guarde uma data local para este documento. O BeamDocs pode lembrar cerca de um dia antes.</string>
     <string name="reminder_title_label">T&#237;tulo</string>

@@ -252,6 +252,7 @@
     <string name="search_placeholder">Rechercher des documents...</string>
     <string name="post_scan_review_title">Vérifier le scan</string>
     <string name="post_scan_review_pdf_title">Verifier le PDF</string>
+    <string name="post_scan_review_short_title">Vérifier</string>
     <string name="post_scan_save">Enregistrer le document</string>
     <string name="retry">Réessayer</string>
     <string name="cd_clear_selection">Effacer la sélection</string>
@@ -454,6 +455,10 @@
     <string name="smart_naming_mode_note">Cela définit uniquement la politique de nommage pour les futures suggestions Smart Naming V2.</string>
     <string name="settings_privacy_security_section">Confidentialité et sécurité</string>
     <string name="settings_document_protection">Protection des documents</string>
+    <string name="qa_screenshots_title">Autoriser les captures</string>
+    <string name="qa_screenshots_desc">Interrupteur de débogage temporaire pour les captures QA. Il désactive la protection de fenêtre jusqu’au redémarrage ou sa désactivation.</string>
+    <string name="qa_pro_access_title">Activer l’accès Pro</string>
+    <string name="qa_pro_access_desc">Interrupteur de débogage temporaire pour QA. Déverrouille les accès Pro uniquement pour cette session.</string>
     <string name="settings_data_backup_desc">Sauvegardes et récupération des données</string>
     <string name="settings_signature_section_title">Signature enregistrée</string>
     <string name="settings_signature_private_title">Local et privé</string>
@@ -605,6 +610,13 @@
     <string name="smart_postscan_title">Sugg&#233;r&#233; par BeamDocs</string>
     <string name="post_scan_more_actions">Plus d\'actions</string>
     <string name="post_scan_action_add_reminder">Ajouter une &#233;ch&#233;ance</string>
+    <string name="post_scan_action_view_text">Voir le texte</string>
+    <string name="post_scan_action_more">Plus</string>
+    <string name="post_scan_action_smart_suggestions_pro">Suggestions Smart (Pro)</string>
+    <string name="post_scan_action_document_info">Infos du document</string>
+    <string name="post_scan_action_discard">Ignorer</string>
+    <string name="post_scan_discard_draft">Ignorer le brouillon</string>
+    <string name="post_scan_due_date_add">Ajouter</string>
     <string name="reminder_sheet_title">Ajouter une &#233;ch&#233;ance</string>
     <string name="reminder_sheet_body">Enregistrez une &#233;ch&#233;ance locale pour ce document. BeamDocs peut vous rappeler environ un jour avant.</string>
     <string name="reminder_title_label">Titre</string>

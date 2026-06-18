@@ -44,7 +44,9 @@ internal fun BeamDocsAppNavHost(
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit,
     onAppLockConfirmed: () -> Unit,
-    onTrustedExternalActivityStarted: () -> Unit
+    onTrustedExternalActivityStarted: () -> Unit,
+    screenshotsAllowedForQa: Boolean,
+    onScreenshotsAllowedForQaChanged: (Boolean) -> Unit
 ) {
     NavHost(
         navController = navController,
@@ -299,7 +301,9 @@ internal fun BeamDocsAppNavHost(
                     onNavigateToPaywall = { source ->
                         navController.navigate(Routes.paywall(source))
                     },
-                    onTrustedExternalActivityStarted = onTrustedExternalActivityStarted
+                    onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
+                    screenshotsAllowedForQa = screenshotsAllowedForQa,
+                    onScreenshotsAllowedForQaChanged = onScreenshotsAllowedForQaChanged
                 )
             }
         }

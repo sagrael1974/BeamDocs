@@ -22,6 +22,7 @@
     <!-- Document Detail -->
     <string name="post_scan_review_title">Sprawdź skan</string>
     <string name="post_scan_review_pdf_title">Sprawdź PDF</string>
+    <string name="post_scan_review_short_title">Przegląd</string>
     <string name="post_scan_save">Zapisz dokument</string>
     <string name="open_pdf">Otwórz PDF</string>
     <string name="detail_action_open_externally">Otwórz zewnętrznie</string>
@@ -491,6 +492,10 @@
     <string name="smart_naming_mode_note">To ustawia tylko politykę nazw dla przyszłych sugestii Smart Naming V2.</string>
     <string name="settings_privacy_security_section">Prywatność i bezpieczeństwo</string>
     <string name="settings_document_protection">Ochrona dokumentów</string>
+    <string name="qa_screenshots_title">Zezwalaj na zrzuty ekranu</string>
+    <string name="qa_screenshots_desc">Tymczasowy przełącznik debug do QA. Wyłącza ochronę okna do restartu aplikacji albo ponownego wyłączenia.</string>
+    <string name="qa_pro_access_title">Włącz dostęp Pro</string>
+    <string name="qa_pro_access_desc">Tymczasowy przełącznik debug do QA. Odblokowuje bramki Pro tylko w tej sesji.</string>
     <string name="settings_data_backup_desc">Kopie zapasowe i odzyskiwanie danych</string>
     <string name="settings_signature_section_title">Zapisany podpis</string>
     <string name="settings_signature_private_title">Lokalnie i prywatnie</string>
@@ -607,8 +612,14 @@
     <string name="post_scan_action_preview">Podgląd</string>
     <string name="post_scan_action_share">Udostępnij</string>
     <string name="post_scan_action_print">Drukuj</string>
+    <string name="post_scan_action_view_text">Pokaż tekst</string>
+    <string name="post_scan_action_more">Więcej</string>
     <string name="post_scan_action_add_reminder">Dodaj termin</string>
+    <string name="post_scan_action_smart_suggestions_pro">Sugestie Smart (Pro)</string>
+    <string name="post_scan_action_document_info">Informacje o dokumencie</string>
     <string name="post_scan_action_discard">Odrzuć</string>
+    <string name="post_scan_discard_draft">Odrzuć szkic</string>
+    <string name="post_scan_due_date_add">Dodaj</string>
     <string name="post_scan_more_actions">Więcej akcji</string>
     <string name="post_scan_preview_hint">Dotknij, aby otworzyć podgląd</string>
     <string name="post_scan_discard_title">Odrzucić skan?</string>

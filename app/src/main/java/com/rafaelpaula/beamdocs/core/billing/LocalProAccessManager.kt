@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.billing
 
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -11,10 +12,16 @@ import javax.inject.Singleton
  */
 @Singleton
 class LocalProAccessManager @Inject constructor(
-    private val settingsRepository: SettingsRepository
+    settingsRepository: SettingsRepository,
+    debugController: ProEntitlementDebugController
 ) : ProAccessManager {
 
-    override val isProUnlockedFlow: Flow<Boolean> = settingsRepository.isProUnlockedFlow
+    override val isProUnlockedFlow: Flow<Boolean> = combine(
+        settingsRepository.isProUnlockedFlow,
+        debugController.overrideEnabledFlow
+    ) { storedEntitlement, debugOverride ->
+        storedEntitlement || debugOverride
+    }
 
     override suspend fun requestUpgrade(source: ProUpgradeSource): ProUpgradeResult =
         ProUpgradeResult.BillingUnavailable

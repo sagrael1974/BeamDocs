@@ -218,6 +218,14 @@ Current product decisions:
   remains deferred until a QA device is attached; `adb devices` returned no
   connected device during this slice.
 - Paywall should appear before blocked Pro actions where possible.
+- Temporary QA/debug toggles from 2026-06-18 are intentionally not product
+  features: Settings may expose `Allow screenshots` and `Enable Pro access`
+  only in debuggable builds. Screenshot QA temporarily bypasses secure-window
+  protection for the current process so Rafael can capture review/detail
+  screens. Pro QA uses an in-memory `ProAccessManager` override for the current
+  process only; it must not write fake purchases or Pro state to DataStore and
+  must not ship as a release entitlement path. Both toggles reset on app
+  restart and must be removed or proven release-invisible before a store build.
 - Signature onboarding uses scan/gallery, not on-screen drawing.
 - Do not tie behavior to localized UI strings. Use stable keys/IDs.
 - Smart Naming defaults to a privacy-first Private mode. Suggested names may

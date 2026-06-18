@@ -296,6 +296,11 @@ Out of scope unless explicitly approved:
   globally to app routes to protect recents/background snapshots.
 - Sensitive screens should use `FLAG_SECURE` where appropriate:
   document preview, OCR viewer, signatures, backup and restore.
+- Temporary screenshot QA may bypass secure-window protection only in
+  debuggable builds, only through an explicit Settings debug toggle, and only
+  for the current process. It must not persist, must reset on restart and must
+  not be visible or reachable in release builds. Do not treat this QA path as a
+  change to the App Lock or storage encryption boundary.
 - Unlock state must clear on timeout/background according to the final product
   decision. Theme, locale or other configuration changes are not user
   backgrounding events and must not relock an already-unlocked active session.
@@ -420,6 +425,10 @@ BeamDocs should aim for the narrowest truthful Data Safety posture:
   but production source sets must not contain fake Pro managers, hidden
   entitlement toggles or manual Pro status mutation. Until Google Play Billing
   is implemented, release upgrade requests do not unlock Pro locally.
+- Temporary Pro QA may layer an in-memory debuggable-build override behind
+  `ProAccessManager` so existing feature gates can be screenshot-tested as Pro.
+  This override must not persist to DataStore, must reset on app restart, must
+  be release-invisible and must not become a purchase/entitlement source.
 
 Before release, verify the Data Safety form against actual dependencies,
 permissions, logging, backup/export behavior and any diagnostic tooling.
@@ -433,6 +442,8 @@ Before completing a security/privacy slice, check:
 - No new broad storage permission.
 - No new external network path for document data.
 - No raw sensitive values in logs, UI state strings, Room, DataStore or nav args.
+- Debug screenshot and Pro QA toggles are unavailable in release builds and do
+  not persist state across app restarts.
 - FileProvider exposes only intended paths.
 - Temporary files are cleaned on success/failure.
 - Destructive operations preserve confirmation/undo behavior where appropriate.

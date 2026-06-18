@@ -253,6 +253,7 @@
     <string name="search_placeholder">Cerca documenti...</string>
     <string name="post_scan_review_title">Rivedi scansione</string>
     <string name="post_scan_review_pdf_title">Rivedi PDF</string>
+    <string name="post_scan_review_short_title">Rivedi</string>
     <string name="post_scan_save">Salva documento</string>
     <string name="cd_clear_selection">Cancella selezione</string>
     <string name="cd_move_to_folder">Sposta nella cartella</string>
@@ -454,6 +455,10 @@
     <string name="smart_naming_mode_note">Imposta solo la politica dei nomi per i futuri suggerimenti Smart Naming V2.</string>
     <string name="settings_privacy_security_section">Privacy e sicurezza</string>
     <string name="settings_document_protection">Protezione documenti</string>
+    <string name="qa_screenshots_title">Consenti screenshot</string>
+    <string name="qa_screenshots_desc">Interruttore debug temporaneo per screenshot QA. Disattiva la protezione finestra fino al riavvio dell\'app o alla disattivazione.</string>
+    <string name="qa_pro_access_title">Attiva accesso Pro</string>
+    <string name="qa_pro_access_desc">Interruttore debug temporaneo per QA. Sblocca i gate Pro solo in questa sessione.</string>
     <string name="settings_data_backup_desc">Backup e recupero dati</string>
     <string name="settings_signature_section_title">Firma salvata</string>
     <string name="settings_signature_private_title">Locale e privata</string>
@@ -605,6 +610,13 @@
     <string name="smart_postscan_title">Suggerito da BeamDocs</string>
     <string name="post_scan_more_actions">Altre azioni</string>
     <string name="post_scan_action_add_reminder">Aggiungi scadenza</string>
+    <string name="post_scan_action_view_text">Vedi testo</string>
+    <string name="post_scan_action_more">Altro</string>
+    <string name="post_scan_action_smart_suggestions_pro">Suggerimenti Smart (Pro)</string>
+    <string name="post_scan_action_document_info">Info documento</string>
+    <string name="post_scan_action_discard">Scarta</string>
+    <string name="post_scan_discard_draft">Scarta bozza</string>
+    <string name="post_scan_due_date_add">Aggiungi</string>
     <string name="reminder_sheet_title">Aggiungi scadenza</string>
     <string name="reminder_sheet_body">Salva una scadenza locale per questo documento. BeamDocs pu&#242; ricordartela circa un giorno prima.</string>
     <string name="reminder_title_label">Titolo</string>

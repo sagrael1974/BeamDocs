@@ -56,7 +56,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun OcrTextViewerDialog(
+fun OcrTextViewerDialog(
     title: String,
     text: String,
     layoutJson: String? = null,
@@ -178,7 +178,7 @@ internal fun OcrTextViewerDialog(
 }
 
 @Composable
-internal fun OcrTextViewerSheetContent(
+fun OcrTextViewerSheetContent(
     title: String,
     text: String?,
     ocrStatus: OcrStatus,
@@ -409,7 +409,7 @@ private data class OcrLayoutData(
     val wordCountText: String
 )
 
-internal fun buildHighlightedBlockText(
+fun buildHighlightedBlockText(
     block: OcrTextBlock,
     entitySpans: List<OcrTextEntitySpan>,
     highlightStyle: SpanStyle

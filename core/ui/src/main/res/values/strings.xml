@@ -495,6 +495,10 @@
     <string name="smart_naming_mode_note">This only sets the naming policy for future Smart Naming V2 suggestions.</string>
     <string name="settings_privacy_security_section">Privacy &amp; Security</string>
     <string name="settings_document_protection">Document protection</string>
+    <string name="qa_screenshots_title">Allow screenshots</string>
+    <string name="qa_screenshots_desc">Temporary debug switch for QA screenshots. It disables secure-window protection until the app restarts or you turn it off.</string>
+    <string name="qa_pro_access_title">Enable Pro access</string>
+    <string name="qa_pro_access_desc">Temporary debug switch for QA. Unlocks Pro gates in this session only.</string>
     <string name="settings_data_backup_desc">Backups and data recovery</string>
     <string name="settings_signature_section_title">Saved signature</string>
     <string name="settings_signature_private_title">Local and private</string>
@@ -629,11 +633,18 @@
     <string name="action_remove_to_sign_short">Remove</string>
 
     <!-- Post-Scan Review -->
+    <string name="post_scan_review_short_title">Review</string>
     <string name="post_scan_action_preview">Preview</string>
     <string name="post_scan_action_share">Share</string>
     <string name="post_scan_action_print">Print</string>
+    <string name="post_scan_action_view_text">View text</string>
+    <string name="post_scan_action_more">More</string>
     <string name="post_scan_action_add_reminder">Add due date</string>
+    <string name="post_scan_action_smart_suggestions_pro">Smart suggestions (Pro)</string>
+    <string name="post_scan_action_document_info">Document info</string>
     <string name="post_scan_action_discard">Discard</string>
+    <string name="post_scan_discard_draft">Discard draft</string>
+    <string name="post_scan_due_date_add">Add</string>
     <string name="post_scan_more_actions">More actions</string>
     <string name="post_scan_preview_hint">Tap to open preview</string>
     <string name="post_scan_discard_title">Discard scan?</string>

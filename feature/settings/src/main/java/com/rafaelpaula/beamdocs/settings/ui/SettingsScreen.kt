@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
 import android.app.Activity
+import android.content.pm.ApplicationInfo
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
@@ -94,6 +95,8 @@ fun SettingsRoute(
     onNavigateToSignature: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
+    screenshotsAllowedForQa: Boolean,
+    onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val generalState by viewModel.generalSettingsState.collectAsStateWithLifecycle()
@@ -112,7 +115,12 @@ fun SettingsRoute(
         onSignatureClick = onNavigateToSignature,
         onPrivacyClick = onNavigateToPrivacy,
         onNavigateBack = onNavigateBack,
-        onTrustedExternalActivityStarted = onTrustedExternalActivityStarted
+        onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
+        screenshotsAllowedForQa = screenshotsAllowedForQa,
+        onScreenshotsAllowedForQaChanged = onScreenshotsAllowedForQaChanged,
+        proOverrideAvailableForQa = proState.debugOverrideAvailable,
+        proOverrideEnabledForQa = proState.debugOverrideEnabled,
+        onProOverrideForQaChanged = viewModel::setDebugProOverrideEnabled
     )
 }
 
@@ -251,9 +259,19 @@ fun SettingsScreen(
     onSignatureClick: () -> Unit,
     onPrivacyClick: () -> Unit,
     onNavigateBack: () -> Unit,
-    onTrustedExternalActivityStarted: () -> Unit
+    onTrustedExternalActivityStarted: () -> Unit,
+    screenshotsAllowedForQa: Boolean,
+    onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
+    proOverrideAvailableForQa: Boolean,
+    proOverrideEnabledForQa: Boolean,
+    onProOverrideForQaChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    val showScreenshotQaToggle = remember(context) {
+        context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    }
+    val showProQaToggle = proOverrideAvailableForQa
+    val showAnyQaToggle = showScreenshotQaToggle || showProQaToggle
     var showThemeSheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showDocumentNamingSheet by remember { mutableStateOf(false) }
@@ -361,9 +379,39 @@ fun SettingsScreen(
                             icon = Icons.Default.Security,
                             title = stringResource(R.string.settings_document_protection),
                             subtitle = stringResource(R.string.privacy_summary_desc),
-                            last = true,
+                            last = !showAnyQaToggle,
                             onClick = onPrivacyClick
                         )
+                        if (showScreenshotQaToggle) {
+                            GroupedSettingsRow(
+                                icon = Icons.Default.BugReport,
+                                title = stringResource(R.string.qa_screenshots_title),
+                                subtitle = stringResource(R.string.qa_screenshots_desc),
+                                last = !showProQaToggle,
+                                trailing = {
+                                    Switch(
+                                        checked = screenshotsAllowedForQa,
+                                        onCheckedChange = onScreenshotsAllowedForQaChanged
+                                    )
+                                },
+                                onClick = { onScreenshotsAllowedForQaChanged(!screenshotsAllowedForQa) }
+                            )
+                        }
+                        if (showProQaToggle) {
+                            GroupedSettingsRow(
+                                icon = Icons.Default.StarRate,
+                                title = stringResource(R.string.qa_pro_access_title),
+                                subtitle = stringResource(R.string.qa_pro_access_desc),
+                                last = true,
+                                trailing = {
+                                    Switch(
+                                        checked = proOverrideEnabledForQa,
+                                        onCheckedChange = onProOverrideForQaChanged
+                                    )
+                                },
+                                onClick = { onProOverrideForQaChanged(!proOverrideEnabledForQa) }
+                            )
+                        }
                     }
                 }
 

@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
+import com.rafaelpaula.beamdocs.core.billing.ProEntitlementDebugController
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
@@ -39,6 +40,7 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val proAccessManager: ProAccessManager,
+    private val proEntitlementDebugController: ProEntitlementDebugController,
     private val signatureRepository: SavedSignatureRepository,
     private val backupRepository: BackupRepository,
     private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
@@ -195,13 +197,25 @@ class SettingsViewModel @Inject constructor(
         initialValue = SignatureSettingsUiState()
     )
 
-    val debugProSettingsState: StateFlow<DebugProSettingsUiState> = isPro
-        .map { isPro -> DebugProSettingsUiState(isPro = isPro) }
+    val debugProSettingsState: StateFlow<DebugProSettingsUiState> = combine(
+        isPro,
+        proEntitlementDebugController.overrideEnabledFlow
+    ) { isPro, debugOverrideEnabled ->
+        DebugProSettingsUiState(
+            isPro = isPro,
+            debugOverrideAvailable = proEntitlementDebugController.isAvailable,
+            debugOverrideEnabled = debugOverrideEnabled
+        )
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = DebugProSettingsUiState()
         )
+
+    fun setDebugProOverrideEnabled(enabled: Boolean) {
+        proEntitlementDebugController.setOverrideEnabled(enabled)
+    }
 
     fun deleteSignature() {
         viewModelScope.launch {
@@ -541,7 +555,9 @@ data class SignatureSettingsUiState(
 )
 
 data class DebugProSettingsUiState(
-    val isPro: Boolean = false
+    val isPro: Boolean = false,
+    val debugOverrideAvailable: Boolean = false,
+    val debugOverrideEnabled: Boolean = false
 )
 
 data class AutoRestoreUiState(

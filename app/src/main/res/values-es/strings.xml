@@ -252,6 +252,7 @@
     <string name="search_placeholder">Buscar documentos...</string>
     <string name="post_scan_review_title">Revisar escaneo</string>
     <string name="post_scan_review_pdf_title">Revisar PDF</string>
+    <string name="post_scan_review_short_title">Revisar</string>
     <string name="post_scan_save">Guardar documento</string>
     <string name="cd_clear_selection">Borrar selección</string>
     <string name="cd_move_to_folder">Mover a carpeta</string>
@@ -588,6 +589,13 @@
     <string name="smart_postscan_title">Sugerido por BeamDocs</string>
     <string name="post_scan_more_actions">M&#225;s acciones</string>
     <string name="post_scan_action_add_reminder">A&#241;adir fecha</string>
+    <string name="post_scan_action_view_text">Ver texto</string>
+    <string name="post_scan_action_more">Más</string>
+    <string name="post_scan_action_smart_suggestions_pro">Sugerencias Smart (Pro)</string>
+    <string name="post_scan_action_document_info">Información del documento</string>
+    <string name="post_scan_action_discard">Descartar</string>
+    <string name="post_scan_discard_draft">Descartar borrador</string>
+    <string name="post_scan_due_date_add">A&#241;adir</string>
     <string name="reminder_sheet_title">A&#241;adir fecha</string>
     <string name="reminder_sheet_body">Guarda una fecha local para este documento. BeamDocs puede avisarte aproximadamente un d&#237;a antes.</string>
     <string name="reminder_title_label">T&#237;tulo</string>

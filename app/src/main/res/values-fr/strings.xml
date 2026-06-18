@@ -251,6 +251,7 @@
     <string name="search_placeholder">Rechercher des documents...</string>
     <string name="post_scan_review_title">Vérifier le scan</string>
     <string name="post_scan_review_pdf_title">Verifier le PDF</string>
+    <string name="post_scan_review_short_title">Vérifier</string>
     <string name="post_scan_save">Enregistrer le document</string>
     <string name="retry">Réessayer</string>
     <string name="cd_clear_selection">Effacer la sélection</string>
@@ -588,6 +589,13 @@
     <string name="smart_postscan_title">Sugg&#233;r&#233; par BeamDocs</string>
     <string name="post_scan_more_actions">Plus d\'actions</string>
     <string name="post_scan_action_add_reminder">Ajouter une &#233;ch&#233;ance</string>
+    <string name="post_scan_action_view_text">Voir le texte</string>
+    <string name="post_scan_action_more">Plus</string>
+    <string name="post_scan_action_smart_suggestions_pro">Suggestions Smart (Pro)</string>
+    <string name="post_scan_action_document_info">Infos du document</string>
+    <string name="post_scan_action_discard">Ignorer</string>
+    <string name="post_scan_discard_draft">Ignorer le brouillon</string>
+    <string name="post_scan_due_date_add">Ajouter</string>
     <string name="reminder_sheet_title">Ajouter une &#233;ch&#233;ance</string>
     <string name="reminder_sheet_body">Enregistrez une &#233;ch&#233;ance locale pour ce document. BeamDocs peut vous rappeler environ un jour avant.</string>
     <string name="reminder_title_label">Titre</string>

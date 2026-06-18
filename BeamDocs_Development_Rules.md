@@ -1,6 +1,6 @@
 # BeamDocs Development Rules
 
-Last updated: 2026-06-15
+Last updated: 2026-06-18
 
 This file contains daily engineering rules for implementing BeamDocs. It is a
 practical companion to `AGENTS.md`, `BeamDocs_Project_Memory.md`,
@@ -243,8 +243,21 @@ code.
 - Do not implement a custom PIN in v1 unless explicitly approved.
 - Sensitive screens may use `FLAG_SECURE`: document preview, OCR viewer,
   signatures, backup and restore.
+- Temporary screenshot QA toggles must be debuggable-build only, explicit in
+  Settings, in-memory/non-persistent and reset on app restart. They must not
+  change App Lock, encryption or storage policy.
 - Test background/resume, timeout, deep-link and recents behavior when App Lock
   is touched.
+
+## Billing And Pro Debug Rules
+
+- Production entitlement decisions flow through `ProAccessManager`.
+- Do not add manual Pro mutation APIs, fake purchase managers or hidden release
+  entitlement toggles.
+- Temporary Pro QA overrides must be debuggable-build only, in-memory,
+  non-persistent and reset on app restart. They may wrap `ProAccessManager` for
+  local screenshot/flow QA, but must not write fake Pro state to DataStore or
+  become a purchase source.
 
 ---
 
@@ -439,7 +452,7 @@ code.
 | Backup/restore | Wrong-password, tamper, corruption and no-partial-commit tests where relevant. |
 | UI layout | Compile plus screenshot/device QA when practical, especially PL/DE 150%/200%. |
 | Privacy/security | Leak checks for raw URI/path/password/OCR/entity values where practical. |
-| Release/store-production candidate | Verify fake Pro entitlements and hidden toggles are removed/gated, debug-only model/runtime assets are excluded, release permissions/dependencies match Data Safety, and run the scoped release build/checks. |
+| Release/store-production candidate | Verify fake Pro entitlements and hidden toggles are removed/gated, debug-only screenshot/Pro QA toggles are release-invisible, debug-only model/runtime assets are excluded, release permissions/dependencies match Data Safety, and run the scoped release build/checks. |
 | Pre-RC release-first slice | Run the slice-specific gate, inspect scoped diff, keep unrelated parked changes untouched, commit only real slice changes, and push after each completed slice when requested. |
 
 Always run `git diff --check` before final response for code or documentation

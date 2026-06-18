@@ -84,9 +84,11 @@ fun NavGraph(
         ?.arguments
         ?.getLong("id")
         ?.takeIf { currentRoute == Routes.POST_SCAN_REVIEW }
+    var screenshotsAllowedForQa by remember { mutableStateOf(false) }
     SecureWindowForRoute(
         route = currentRoute,
-        appLockEnabled = appLockState.appLockEnabled
+        appLockEnabled = appLockState.appLockEnabled,
+        screenshotsAllowedForQa = screenshotsAllowedForQa
     )
     val showShell = currentRoute in topLevelRoutes
     val showScanFab = currentRoute in scanFabRoutes
@@ -293,7 +295,9 @@ fun NavGraph(
                     onImportPdfClick = startImport,
                     onHomeEmptyChanged = { showHomeEmptyScanPulse = it },
                     onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
-                    onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted
+                    onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
+                    screenshotsAllowedForQa = screenshotsAllowedForQa,
+                    onScreenshotsAllowedForQaChanged = { screenshotsAllowedForQa = it }
                 )
             }
             preparingReviewTransition?.let { transition ->

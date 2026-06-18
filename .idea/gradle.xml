@@ -4,6 +4,17 @@
   <component name="GradleSettings">
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
+        <compositeConfiguration>
+          <compositeBuild compositeDefinitionSource="SCRIPT">
+            <builds>
+              <build path="$PROJECT_DIR$/build-logic" name="beamdocs-build-logic">
+                <projects>
+                  <project path="$PROJECT_DIR$/build-logic" />
+                </projects>
+              </build>
+            </builds>
+          </compositeBuild>
+        </compositeConfiguration>
         <option name="testRunner" value="CHOOSE_PER_TEST" />
         <option name="externalProjectPath" value="$PROJECT_DIR$" />
         <option name="gradleJvm" value="#GRADLE_LOCAL_JAVA_HOME" />
@@ -11,6 +22,43 @@
           <set>
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/app" />
+            <option value="$PROJECT_DIR$/build-logic" />
+            <option value="$PROJECT_DIR$/core" />
+            <option value="$PROJECT_DIR$/core/common" />
+            <option value="$PROJECT_DIR$/core/navigation-contract" />
+            <option value="$PROJECT_DIR$/core/platform" />
+            <option value="$PROJECT_DIR$/core/privacy" />
+            <option value="$PROJECT_DIR$/core/scanner" />
+            <option value="$PROJECT_DIR$/core/security" />
+            <option value="$PROJECT_DIR$/core/settings" />
+            <option value="$PROJECT_DIR$/core/storage" />
+            <option value="$PROJECT_DIR$/core/ui" />
+            <option value="$PROJECT_DIR$/data" />
+            <option value="$PROJECT_DIR$/data/backup" />
+            <option value="$PROJECT_DIR$/data/documents" />
+            <option value="$PROJECT_DIR$/data/ocr" />
+            <option value="$PROJECT_DIR$/data/settings" />
+            <option value="$PROJECT_DIR$/data/signatures" />
+            <option value="$PROJECT_DIR$/domain" />
+            <option value="$PROJECT_DIR$/domain/backup" />
+            <option value="$PROJECT_DIR$/domain/documents" />
+            <option value="$PROJECT_DIR$/domain/folders" />
+            <option value="$PROJECT_DIR$/domain/ocr" />
+            <option value="$PROJECT_DIR$/domain/signatures" />
+            <option value="$PROJECT_DIR$/feature" />
+            <option value="$PROJECT_DIR$/feature/backup" />
+            <option value="$PROJECT_DIR$/feature/document" />
+            <option value="$PROJECT_DIR$/feature/folders" />
+            <option value="$PROJECT_DIR$/feature/home" />
+            <option value="$PROJECT_DIR$/feature/postscan" />
+            <option value="$PROJECT_DIR$/feature/scan" />
+            <option value="$PROJECT_DIR$/feature/settings" />
+            <option value="$PROJECT_DIR$/feature/signatures" />
+            <option value="$PROJECT_DIR$/test-utils" />
+            <option value="$PROJECT_DIR$/test-utils/android" />
+            <option value="$PROJECT_DIR$/test-utils/common" />
+            <option value="$PROJECT_DIR$/ui" />
+            <option value="$PROJECT_DIR$/ui/document-contract" />
           </set>
         </option>
       </GradleProjectSettings>
