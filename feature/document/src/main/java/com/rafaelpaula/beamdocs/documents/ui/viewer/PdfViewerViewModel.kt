@@ -142,6 +142,10 @@ class PdfViewerViewModel @Inject constructor(
         emitExternalAction { PdfViewerEvent.ShareDocument(it.toDomainDocument()) }
     }
 
+    fun onSharePress() {
+        emitExternalAction { PdfViewerEvent.PrepareShareDocument(it.toDomainDocument()) }
+    }
+
     fun onPrintClick() {
         emitExternalAction { PdfViewerEvent.PrintDocument(it.toDomainDocument(), it.displayName) }
     }
@@ -351,6 +355,7 @@ sealed interface PdfViewerPageSlot {
 }
 
 sealed interface PdfViewerEvent {
+    data class PrepareShareDocument(val document: DocumentItem) : PdfViewerEvent
     data class ShareDocument(val document: DocumentItem) : PdfViewerEvent
     data class PrintDocument(val document: DocumentItem, val jobName: String) : PdfViewerEvent
     data class OpenExternally(val document: DocumentItem) : PdfViewerEvent

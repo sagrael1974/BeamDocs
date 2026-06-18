@@ -15,7 +15,7 @@ object PdfProcessingPolicy {
     const val A4_HEIGHT_PT = 842
     const val A4_TOLERANCE_PT = 3
     const val A4_MARGIN_PT = 32
-    const val A4_TARGET_DPI = 300
+    const val A4_TARGET_DPI = 240
     const val A4_MAX_MEGAPIXELS_PER_PAGE = 9.0
     const val A4_MAX_BYTES_PER_PAGE = 36L * 1024L * 1024L
 

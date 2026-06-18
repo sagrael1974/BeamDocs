@@ -48,4 +48,18 @@ class PdfA4PolicyTest {
         assertTrue(renderSize.width > 0)
         assertTrue(renderSize.height > 0)
     }
+
+    @Test
+    fun `A4 normalization uses compact document render target`() {
+        val renderSize = requireNotNull(
+            PdfProcessingPolicy.calculateA4NormalizationRenderSize(
+                pageWidthPt = PdfProcessingPolicy.A4_WIDTH_PT,
+                pageHeightPt = PdfProcessingPolicy.A4_HEIGHT_PT
+            )
+        )
+
+        // Pins the 240 DPI compact A4 contract used for new scan PDFs.
+        assertEquals(1_983, renderSize.width)
+        assertEquals(2_807, renderSize.height)
+    }
 }

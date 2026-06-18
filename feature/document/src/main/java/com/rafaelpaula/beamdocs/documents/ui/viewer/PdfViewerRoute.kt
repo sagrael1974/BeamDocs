@@ -6,6 +6,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.print.PrintAttributes
 import android.print.PrintManager
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -54,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -86,6 +89,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 @Composable
 fun PdfViewerRoute(
@@ -97,7 +101,9 @@ fun PdfViewerRoute(
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val routeScope = rememberCoroutineScope()
     val shareManager = remember(context) { ShareManager(context) }
+    var isPreparingShare by remember { mutableStateOf(false) }
 
     LaunchedEffect(documentId) {
         viewModel.loadDocument(documentId)
@@ -113,7 +119,17 @@ fun PdfViewerRoute(
                     handlePrint(context, event.document, event.jobName, snackbarHostState, shareManager)
 
                 is PdfViewerEvent.ShareDocument ->
-                    handleShare(context, event.document, snackbarHostState, shareManager)
+                    try {
+                        isPreparingShare = true
+                        handleShare(context, event.document, snackbarHostState, shareManager)
+                    } finally {
+                        isPreparingShare = false
+                    }
+
+                is PdfViewerEvent.PrepareShareDocument ->
+                    routeScope.launch {
+                        shareManager.prepareShare(event.document.toShareableDocument())
+                    }
 
                 is PdfViewerEvent.ShowError ->
                     snackbarHostState.showSnackbar(context.getString(event.messageRes))
@@ -125,7 +141,10 @@ fun PdfViewerRoute(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> viewModel.restoreAfterBackgroundIfNeeded()
-                Lifecycle.Event.ON_STOP -> viewModel.onBackgroundedOrLocked()
+                Lifecycle.Event.ON_STOP -> {
+                    viewModel.onBackgroundedOrLocked()
+                    shareManager.clearPreparedShare()
+                }
                 else -> Unit
             }
         }
@@ -133,14 +152,17 @@ fun PdfViewerRoute(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             viewModel.onBackgroundedOrLocked()
+            shareManager.clearPreparedShare()
         }
     }
 
     PdfViewerScreen(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
+        isPreparingShare = isPreparingShare,
         onNavigateBack = onNavigateBack,
         onVisiblePageChanged = viewModel::onVisiblePageChanged,
+        onSharePress = viewModel::onSharePress,
         onShareClick = viewModel::onShareClick,
         onPrintClick = viewModel::onPrintClick,
         onOpenExternallyClick = viewModel::onOpenExternallyClick
@@ -152,8 +174,10 @@ fun PdfViewerRoute(
 internal fun PdfViewerScreen(
     uiState: PdfViewerUiState,
     snackbarHostState: SnackbarHostState,
+    isPreparingShare: Boolean,
     onNavigateBack: () -> Unit,
     onVisiblePageChanged: (Int, Int) -> Unit,
+    onSharePress: () -> Unit,
     onShareClick: () -> Unit,
     onPrintClick: () -> Unit,
     onOpenExternallyClick: () -> Unit
@@ -201,11 +225,29 @@ internal fun PdfViewerScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onShareClick) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = stringResource(R.string.cd_share_document)
-                        )
+                    IconButton(
+                        modifier = Modifier.pointerInput(onSharePress, isPreparingShare) {
+                            if (!isPreparingShare) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    onSharePress()
+                                }
+                            }
+                        },
+                        onClick = onShareClick,
+                        enabled = !isPreparingShare
+                    ) {
+                        if (isPreparingShare) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(BeamUi.iconMd),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = stringResource(R.string.cd_share_document)
+                            )
+                        }
                     }
                     IconButton(onClick = onPrintClick) {
                         Icon(
@@ -631,7 +673,7 @@ private suspend fun handleShare(
     snackbarHostState: SnackbarHostState,
     shareManager: ShareManager
 ) {
-    val intent = shareManager.buildShareIntent(document.toShareableDocument(), awaitPrepared = false)
+    val intent = shareManager.buildShareIntent(document.toShareableDocument(), awaitPrepared = true)
     if (intent == null) {
         snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
         return
