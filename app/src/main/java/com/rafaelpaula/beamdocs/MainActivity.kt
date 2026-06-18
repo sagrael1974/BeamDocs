@@ -4,8 +4,13 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.navigation.NavGraph
@@ -25,10 +30,21 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var documentStorageMigrationScheduler: DocumentStorageMigrationScheduler
 
+    @Inject
+    lateinit var privacyLogger: PrivacyLogger
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        val onCreateStartedAt = System.currentTimeMillis()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val migrationEnqueueStartedAt = System.currentTimeMillis()
         documentStorageMigrationScheduler.enqueue()
+        privacyLogger.debug(
+            SafeErrorCode.of("storage_migration_enqueue_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - migrationEnqueueStartedAt)
+            )
+        )
 
         // Sync locale with preferences before setting content
         lifecycleScope.launch {
@@ -46,12 +62,28 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val setContentStartedAt = System.currentTimeMillis()
         setContent {
+            LaunchedEffect(Unit) {
+                privacyLogger.debug(
+                    SafeErrorCode.of("main_activity_first_composition_timing"),
+                    PrivacyMetadata.of(
+                        "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - setContentStartedAt)
+                    )
+                )
+            }
             val themeMode by settingsRepository.themeModeFlow.collectAsState(initial = ThemeMode.SYSTEM)
 
             ScannerAppTheme(themeMode = themeMode) {
                 NavGraph()
             }
         }
+        privacyLogger.debug(
+            SafeErrorCode.of("main_activity_on_create_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - onCreateStartedAt),
+                "savedState" to PrivacySafeString.flag(savedInstanceState != null)
+            )
+        )
     }
 }

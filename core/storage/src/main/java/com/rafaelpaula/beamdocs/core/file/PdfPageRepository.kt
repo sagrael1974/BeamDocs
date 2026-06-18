@@ -149,12 +149,14 @@ internal class PdfPageRepositoryDelegate(
         val startedAt = clock()
         val session = mutex.withLock { activeSession?.takeIf { it.documentId == documentId && !it.closed } }
             ?: return PdfPageResult.SessionError(PdfViewerSessionError.SOURCE_UNAVAILABLE).also { result ->
+                logRenderRequestTiming(documentId, startedAt, pageIndex, priority, status = "session_error", fromCache = false)
                 if (pageIndex == FIRST_PAGE_INDEX) {
                     logFirstPageRenderTiming(documentId, startedAt, status = "error", fromCache = false)
                 }
             }
 
         session.cache[pageIndex]?.let { bitmap ->
+            logRenderRequestTiming(documentId, startedAt, pageIndex, priority, status = "cache", fromCache = true)
             if (pageIndex == FIRST_PAGE_INDEX) {
                 logFirstPageRenderTiming(documentId, startedAt, status = "ready", fromCache = true)
             }
@@ -171,13 +173,14 @@ internal class PdfPageRepositoryDelegate(
             )
         )
         return deferred.await().also { result ->
+            val status = when (result) {
+                is PdfPageResult.Ready -> "ready"
+                is PdfPageResult.Error -> "page_error"
+                is PdfPageResult.SessionError -> "session_error"
+            }
+            val fromCache = (result as? PdfPageResult.Ready)?.fromCache == true
+            logRenderRequestTiming(documentId, startedAt, pageIndex, priority, status, fromCache)
             if (pageIndex == FIRST_PAGE_INDEX) {
-                val status = when (result) {
-                    is PdfPageResult.Ready -> "ready"
-                    is PdfPageResult.Error,
-                    is PdfPageResult.SessionError -> "error"
-                }
-                val fromCache = (result as? PdfPageResult.Ready)?.fromCache == true
                 logFirstPageRenderTiming(documentId, startedAt, status, fromCache)
             }
         }
@@ -191,6 +194,9 @@ internal class PdfPageRepositoryDelegate(
             .filterNot { pageIndex -> pageIndex == visiblePageIndex }
             .filter { pageIndex -> pageIndex in 0 until session.pageCount }
             .filterNot { pageIndex -> session.cache.containsKey(pageIndex) }
+            .also { candidates ->
+                logPrefetchTiming(documentId, visiblePageIndex, candidates.size)
+            }
             .forEach { pageIndex ->
                 session.queue.enqueue(
                     PdfRenderJob(
@@ -224,8 +230,10 @@ internal class PdfPageRepositoryDelegate(
     private suspend fun processRenderJobs(session: ActivePdfDocumentSession) {
         while (!session.closed) {
             val job = session.queue.take() ?: return
+            val startedAt = clock()
             if (session.closed) {
                 job.result.complete(PdfPageResult.Error(job.pageIndex, PdfViewerPageRenderError.SESSION_CLOSED))
+                logRenderWorkerTiming(startedAt, job.pageIndex, job.priority, status = "session_closed", fromCache = false)
                 continue
             }
             val cached = session.cache[job.pageIndex]
@@ -233,12 +241,14 @@ internal class PdfPageRepositoryDelegate(
                 job.result.complete(
                     PdfPageResult.Ready(pageIndex = job.pageIndex, bitmap = cached, fromCache = true)
                 )
+                logRenderWorkerTiming(startedAt, job.pageIndex, job.priority, status = "cache", fromCache = true)
                 continue
             }
 
             when (val renderResult = session.session.renderPage(job.pageIndex, job.targetWidthPx)) {
                 is PdfViewerPageRenderResult.Error -> {
                     job.result.complete(PdfPageResult.Error(job.pageIndex, renderResult.error))
+                    logRenderWorkerTiming(startedAt, job.pageIndex, job.priority, status = "page_error", fromCache = false)
                 }
                 is PdfViewerPageRenderResult.Ready -> {
                     session.cache[job.pageIndex] = renderResult.bitmap
@@ -249,6 +259,7 @@ internal class PdfPageRepositoryDelegate(
                             fromCache = false
                         )
                     )
+                    logRenderWorkerTiming(startedAt, job.pageIndex, job.priority, status = "ready", fromCache = false)
                 }
             }
         }
@@ -284,6 +295,61 @@ internal class PdfPageRepositoryDelegate(
                 "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
                 "status" to PrivacySafeString.safe(status),
                 "fromCache" to PrivacySafeString.flag(fromCache)
+            )
+        )
+    }
+
+    private fun logRenderRequestTiming(
+        documentId: Long,
+        startedAtMillis: Long,
+        pageIndex: Int,
+        priority: PdfPageRenderPriority,
+        status: String,
+        fromCache: Boolean
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("pdf_render_request_timing"),
+            PrivacyMetadata.of(
+                "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
+                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "pageIndex" to PrivacySafeString.count(pageIndex),
+                "priority" to PrivacySafeString.safe(priority.name.lowercase()),
+                "status" to PrivacySafeString.safe(status),
+                "fromCache" to PrivacySafeString.flag(fromCache)
+            )
+        )
+    }
+
+    private fun logRenderWorkerTiming(
+        startedAtMillis: Long,
+        pageIndex: Int,
+        priority: PdfPageRenderPriority,
+        status: String,
+        fromCache: Boolean
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("pdf_render_worker_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "pageIndex" to PrivacySafeString.count(pageIndex),
+                "priority" to PrivacySafeString.safe(priority.name.lowercase()),
+                "status" to PrivacySafeString.safe(status),
+                "fromCache" to PrivacySafeString.flag(fromCache)
+            )
+        )
+    }
+
+    private fun logPrefetchTiming(
+        documentId: Long,
+        visiblePageIndex: Int,
+        enqueueCount: Int
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("pdf_prefetch_enqueue_timing"),
+            PrivacyMetadata.of(
+                "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
+                "visiblePageIndex" to PrivacySafeString.count(visiblePageIndex),
+                "enqueueCount" to PrivacySafeString.count(enqueueCount)
             )
         )
     }

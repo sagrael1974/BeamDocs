@@ -104,11 +104,17 @@ Out of scope unless explicitly approved:
   public paths or raw artifact payloads.
 - The encrypted store keeps new PDFs, thumbnails and OCR artifact payloads in
   app-private encrypted files. UI display may materialize short-lived decrypted
-  PDF/thumbnail cache copies only for the current operation; those cache copies
-  must stay outside FileProvider share roots and be cleaned by store policy.
+  PDF/thumbnail cache copies only for the current operation or short reusable
+  read window. Reusable readable PDFs must use opaque cache names, source
+  fingerprints, TTL bounds no longer than the store readable-cache policy,
+  per-ref single-flight and background/App Lock cleanup. Thumbnail readable
+  copies must stay under `cacheDir/SecureThumbnailRead` and outside FileProvider
+  roots; readable PDF copies may use the existing narrow
+  `cacheDir/SecureDocumentRead` FileProvider root only after canonical-root and
+  PDF validation.
 - Readable operation caches are not the at-rest encryption boundary. They are
-  short-lived compatibility/cache artifacts for Android renderers, OCR artifact
-  reads and external scanner UI. `cacheDir/SecureDocumentRead`,
+  short-lived compatibility/cache artifacts for Android renderers, share/open
+  intents, OCR artifact reads and external scanner UI. `cacheDir/SecureDocumentRead`,
   `cacheDir/SecureThumbnailRead`, root OCR text-artifact temp files and ML Kit
   scanner cache such as `cacheDir/mlkit_docscan_ui_client` are aggressively
   cleared when the app backgrounds into App Lock, not only by TTL cleanup. ML
@@ -125,10 +131,11 @@ Out of scope unless explicitly approved:
 - Read paths such as `getDocuments()`, `getDocument()` and
   `getDocumentFlow()` must not repair metadata or write Room rows. They may
   resolve an encrypted thumbnail ref into a short-lived readable cache path for
-  display because Android image loaders require a readable file path. The
-  readable thumbnail cache may reuse the same short-lived cache file for the
-  same secure thumbnail ref to avoid repeated decrypt/materialize work, but it
-  must stay under `cacheDir/SecureThumbnailRead`, remain outside FileProvider
+  display because Android image loaders require a readable file path. Thumbnail
+  resolution for list/detail read APIs should run on the IO dispatcher, not on
+  Main. The readable thumbnail cache may reuse the same short-lived cache file
+  for the same secure thumbnail ref and dedupe concurrent materialization, but
+  it must stay under `cacheDir/SecureThumbnailRead`, remain outside FileProvider
   roots, expire by store policy and be cleared by App Lock/background cache
   cleanup.
 - Temporary files must be scoped, named safely, cleaned after success/failure
@@ -366,6 +373,11 @@ Privacy Types And Logger baseline:
   dropping them.
 - `DocumentRef` is the log-safe document identity marker; raw document IDs,
   paths, URIs, OCR snippets and user labels must not be logged.
+- Performance diagnostics may log timing events for app startup, list mapping,
+  thumbnail cache reuse, secure PDF materialization, viewer open/render, share
+  preparation, maintenance workers and scan/import commit steps. Allowed
+  metadata remains limited to durations, counts, enum-like statuses, booleans
+  and `DocumentRef.asMetadataValue()`.
 
 Allowed:
 

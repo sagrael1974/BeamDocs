@@ -24,8 +24,9 @@ class DocumentThumbnailRepairWorker @AssistedInject constructor(
     private val privacyLogger: PrivacyLogger
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result =
-        runCatching {
+    override suspend fun doWork(): Result {
+        val startedAt = System.currentTimeMillis()
+        return runCatching {
             val repairedCount = repairDocumentThumbnails()
             if (repairedCount > 0) {
                 privacyLogger.debug(
@@ -33,10 +34,27 @@ class DocumentThumbnailRepairWorker @AssistedInject constructor(
                     PrivacyMetadata.of("count" to PrivacySafeString.count(repairedCount))
                 )
             }
+            privacyLogger.debug(
+                SafeErrorCode.of("thumbnail_repair_worker_timing"),
+                PrivacyMetadata.of(
+                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                    "status" to PrivacySafeString.safe("success"),
+                    "repairedCount" to PrivacySafeString.count(repairedCount)
+                )
+            )
             Result.success()
         }.getOrElse {
+            privacyLogger.warn(
+                SafeErrorCode.of("thumbnail_repair_worker_timing"),
+                PrivacyMetadata.of(
+                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                    "status" to PrivacySafeString.safe("retry"),
+                    "repairedCount" to PrivacySafeString.count(0)
+                )
+            )
             Result.retry()
         }
+    }
 
     companion object {
         const val UNIQUE_WORK_NAME = "document_thumbnail_repair"

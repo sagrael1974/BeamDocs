@@ -68,14 +68,15 @@ Current product decisions:
   and existing PDF structure validation.
 - PostScanReview is a check/decide/save screen. OCR runs in the background and
   must not block preview, share, print, discard or save.
-- Normal scans run through local Auto Clean before validation, thumbnail,
-  pending Room row and OCR. Auto Clean is fail-safe and image-based: it uses
-  Android `PdfRenderer`/`PdfDocument`, per-page render sizing, adaptive local
-  background cleanup for shadows/uneven paper, grayscale contrast mapping,
-  modest dark-edge text strengthening, conservative per-page quality guards,
-  privacy-safe reason-code logs and fallback to the original ML Kit PDF on
-  skip/failure. If any page fails cleanup/guard/output validation, the whole
-  cleaned output is discarded. Imported PDFs are not rasterized by Auto Clean.
+- Normal scans default to a fast local PDF path after ML Kit output is copied
+  into app storage. BeamDocs inspects the saved ML Kit PDF and, when it already
+  satisfies the portrait A4 policy, uses it directly for validation, thumbnail,
+  pending Room row and OCR. If the saved scan is not portrait A4, BeamDocs runs
+  A4 normalization on that saved PDF and falls back to the saved PDF on failure.
+  The existing Auto Clean raster enhancement remains available only through the
+  internal `ScanProcessingMode.HIGH_QUALITY` policy for a future explicit
+  quality path; no Settings UI or user toggle is shipped for it yet. Imported
+  PDFs are not rasterized by Auto Clean or automatically A4-normalized.
 - New local PDFs, generated thumbnails and canonical OCR/Smart artifact
   payloads are routed through `SecureDocumentStore`. The encrypted store writes
   new local PDFs to `filesDir/SecureDocuments`, thumbnails to
@@ -99,11 +100,13 @@ Current product decisions:
   relying only on TTL cleanup.
 - Normal scan does not ask about signing. Signing belongs after save through
   document actions/detail.
-- New normal scan PDFs are normalized to portrait A4 after Auto Clean and
-  before validation, thumbnails, secure storage and OCR. A4 normalization is
-  render-based and failure-safe: when normalization fails with a typed storage
-  reason, BeamDocs logs only the safe reason code and falls back to the prior
-  effective scan PDF. Imported PDFs are not automatically normalized.
+- New normal scan PDFs are inspected for portrait A4 before validation,
+  thumbnails, secure storage and OCR. A4 normalization runs only when the saved
+  ML Kit PDF does not already satisfy the v1 portrait A4 policy or inspection
+  is unavailable. A4 normalization is render-based and failure-safe: when it
+  fails with a typed storage reason, BeamDocs logs only the safe reason code and
+  falls back to the prior effective scan PDF. Imported PDFs are not
+  automatically normalized.
 - Detail can create a separate A4 copy for committed imported originals that
   are not portrait A4 under the v1 policy. The copy is render-based/rasterized,
   saved as a new committed local document named from the current title with an
@@ -162,10 +165,32 @@ Current product decisions:
   during init; it only enqueues a unique `KEEP` WorkManager repair job.
   Encrypted thumbnail readable paths now reuse an existing short-lived
   `SecureThumbnailRead` cache file for the same secure thumbnail ref instead
-  of decrypting into a new random JPG on every list/detail mapping. Viewer and
-  share storage leases remain separate in this stage; deeper shared readable
-  PDF lease or lazy visible-only thumbnail resolution belongs to Stage 2 only
-  after timing evidence shows it is still needed.
+  of decrypting into a new random JPG on every list/detail mapping. Stage 2
+  later reused readable PDF materialization across viewer/share and moved
+  thumbnail read resolution off Main for the primary read APIs.
+- Startup/preview/share performance Stage 2 from 2026-06-18 is implemented.
+  `SecureDocumentRead` remains the existing FileProvider root, but readable PDF
+  materialization now reuses a short-lived opaque cached PDF per secure ref when
+  the source fingerprint still matches. Viewer and share use the same reusable
+  readable PDF cache with TTL, fingerprint mismatch invalidation, per-ref
+  single-flight and App Lock/background cleanup through the existing sensitive
+  cache policy. Readable thumbnail materialization also has per-ref
+  single-flight, and `DocumentsRepositoryImpl` resolves display thumbnail paths
+  on the IO dispatcher for `getDocuments()`, `getDocument()` and
+  `getDocumentFlow()` so cache misses do not block Main-thread list/detail
+  mapping. Scan commit now defaults to the fast ML Kit PDF path, skips Auto
+  Clean unless `ScanProcessingMode.HIGH_QUALITY` is explicitly requested
+  internally, and avoids A4 rasterization when the saved ML Kit PDF is already
+  portrait A4.
+- Performance diagnostics from 2026-06-18 add privacy-safe timing logs across
+  app startup, document list mapping, readable thumbnail reuse, PDF readable
+  materialization, viewer session/renderer/page rendering, share preparation,
+  thumbnail repair scheduling/worker execution and scan/import commit steps.
+  These logs use `PrivacyLogger` with safe counts/status flags only. They do
+  not log document titles, file names, paths, SAF URIs, OCR text, raw entity
+  values or raw document identifiers. Use `privacy_event=*timing` in logcat to
+  correlate slow flows and decide whether further lazy visible-only thumbnail
+  resolution is still needed.
 - P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
   runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
   pending-review model, inserts only a hidden pending row before PostScanReview,
@@ -612,7 +637,7 @@ OCR engine:
   capped 3000px long-edge target, only when the capped render size is
   meaningfully larger than baseline. Baseline OCR wins ties and remains the
   fallback on retry failure. This improves small-text recognition without
-  changing the saved PDF, Auto Clean output, OCR persistence contract or
+  changing the saved PDF, scan processing output, OCR persistence contract or
   `OcrQualityScorer` thresholds.
 - BeamDocs-specific intelligence is the local post-OCR layer:
   classification, suggested names, folder suggestions, confidence scoring,

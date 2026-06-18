@@ -13,6 +13,7 @@ dependencies {
     api(project(":domain:backup"))
 
     implementation(project(":core:privacy"))
+    implementation(project(":core:common"))
     implementation(project(":core:storage"))
 
     implementation(libs.androidx.core.ktx)

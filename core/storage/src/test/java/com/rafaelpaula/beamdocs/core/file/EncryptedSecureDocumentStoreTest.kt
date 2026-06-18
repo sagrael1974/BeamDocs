@@ -13,6 +13,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 
@@ -49,7 +50,40 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
-    fun `shareable pdf copies are unique and ttl cleanup removes old copies`() {
+    fun `shareable pdf copy reuses readable viewer cache`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+
+        val viewerScope = requireNotNull(store.openReadablePdfScope(securePath, ReadablePdfPurpose.PREVIEW_RENDER))
+        val viewerFile = viewerScope.file
+
+        viewerScope.close()
+        val shareFile = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE))
+
+        assertTrue(viewerFile.exists())
+        assertEquals(viewerFile.absolutePath, shareFile.absolutePath)
+        assertTrue(shareFile.name.matches(Regex("""pdf-[0-9a-f]{24}\.pdf""")))
+        assertFalse(shareFile.name.contains("scan", ignoreCase = true))
+        assertEquals(listOf<Byte>(7, 8, 9, 10), shareFile.readBytes().toList())
+        assertEquals(
+            listOf(shareFile.name),
+            root.resolve("cache/SecureDocumentRead").list()?.toList().orEmpty()
+        )
+    }
+
+    @Test
+    fun `expired readable pdf cache is materialized again`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {
             on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
@@ -65,17 +99,80 @@ class EncryptedSecureDocumentStoreTest {
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
 
         val first = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE))
+        first.writeBytes(byteArrayOf(99, 99, 99))
+        first.setLastModified(System.currentTimeMillis() - 11 * 60 * 1000L)
         val second = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE))
 
-        assertNotEquals(first.name, second.name)
-        assertEquals(listOf<Byte>(7, 8, 9, 10), first.readBytes().toList())
+        assertEquals(first.absolutePath, second.absolutePath)
         assertEquals(listOf<Byte>(7, 8, 9, 10), second.readBytes().toList())
+    }
 
-        first.setLastModified(System.currentTimeMillis() - 11 * 60 * 1000L)
-        requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE))
+    @Test
+    fun `readable pdf cache refreshes when secure source fingerprint changes`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = cipher
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
 
-        assertFalse(first.exists())
-        assertTrue(second.exists())
+        val first = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE))
+        val replacement = root.resolve("replacement.pdf").also { it.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6)) }
+        cipher.encrypt(replacement, File(securePath))
+        File(securePath).setLastModified(System.currentTimeMillis() + 2_000L)
+        val second = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE))
+
+        assertEquals(first.absolutePath, second.absolutePath)
+        assertEquals(listOf<Byte>(1, 2, 3, 4, 5, 6), second.readBytes().toList())
+    }
+
+    @Test
+    fun `concurrent readable pdf requests share one cache file`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val results = mutableListOf<File?>()
+        val threads = List(2) {
+            Thread {
+                ready.countDown()
+                start.await()
+                val file = store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE)
+                synchronized(results) { results += file }
+            }
+        }
+
+        threads.forEach { it.start() }
+        ready.await()
+        start.countDown()
+        threads.forEach { it.join() }
+
+        val readableFiles = synchronized(results) { results.filterNotNull() }
+        assertEquals(2, readableFiles.size)
+        assertEquals(1, readableFiles.map { it.absolutePath }.distinct().size)
+        assertEquals(
+            listOf(requireNotNull(readableFiles.first()).name),
+            root.resolve("cache/SecureDocumentRead").list()?.toList().orEmpty()
+        )
     }
 
     @Test
@@ -143,6 +240,56 @@ class EncryptedSecureDocumentStoreTest {
         assertArrayEquals(plainThumbnailBytes, File(secondReadablePath).readBytes())
         assertEquals(
             listOf(File(firstReadablePath).name),
+            root.resolve("cache/SecureThumbnailRead").list()?.toList().orEmpty()
+        )
+    }
+
+    @Test
+    fun `concurrent readable thumbnail requests share one cache file`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val pdfFileManager = mock<PdfFileManager>()
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val plainThumbnailBytes = byteArrayOf(1, 3, 5, 7)
+        whenever(pdfFileManager.generateThumbnail(any())).thenAnswer {
+            root.resolve("plain-thumb.jpg").also { file ->
+                file.writeBytes(plainThumbnailBytes)
+            }.absolutePath
+        }
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = pdfFileManager,
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val results = mutableListOf<String>()
+        val threads = List(2) {
+            Thread {
+                ready.countDown()
+                start.await()
+                val readablePath = store.readableThumbnailPath(thumbnailPath)
+                synchronized(results) { results += readablePath }
+            }
+        }
+
+        threads.forEach { it.start() }
+        ready.await()
+        start.countDown()
+        threads.forEach { it.join() }
+
+        val readablePaths = synchronized(results) { results.toList() }
+        assertEquals(2, readablePaths.size)
+        assertEquals(1, readablePaths.distinct().size)
+        assertArrayEquals(plainThumbnailBytes, File(readablePaths.first()).readBytes())
+        assertEquals(
+            listOf(File(readablePaths.first()).name),
             root.resolve("cache/SecureThumbnailRead").list()?.toList().orEmpty()
         )
     }

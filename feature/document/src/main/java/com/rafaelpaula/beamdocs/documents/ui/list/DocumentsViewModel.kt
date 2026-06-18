@@ -149,6 +149,7 @@ class DocumentsViewModel @Inject constructor(
             repository.getDocuments(),
             remindersRepository.observeCommittedReminders()
         ) { docs: List<DocumentItem>, reminders ->
+            val startedAt = System.currentTimeMillis()
             val filter = filters.folderFilter
             val sortedDocs = when (order) {
                 SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
@@ -208,7 +209,7 @@ class DocumentsViewModel @Inject constructor(
                 quickFilteredDocs
             }
 
-            if (
+            val state = if (
                 finalDocs.isEmpty() &&
                 filter is FolderFilter.All &&
                 query.isEmpty() &&
@@ -225,6 +226,22 @@ class DocumentsViewModel @Inject constructor(
                     allReminders = allReminderUiModels
                 )
             }
+            logUiStateTiming(
+                startedAt = startedAt,
+                inputCount = docs.size,
+                finalCount = finalDocs.size,
+                folderCount = folderList.size,
+                reminderCount = reminders.size,
+                queryActive = query.isNotBlank(),
+                quickFilterActive = activeQuickFilter != null,
+                state = when (state) {
+                    DocumentsUiState.Empty -> "empty"
+                    is DocumentsUiState.Success -> "success"
+                    is DocumentsUiState.Error -> "error"
+                    DocumentsUiState.Loading -> "loading"
+                }
+            )
+            state
         }
     }.catch { e ->
         privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))
@@ -656,6 +673,7 @@ class DocumentsViewModel @Inject constructor(
 
     private fun cleanupStalePendingDrafts() {
         viewModelScope.launch {
+            val startedAt = System.currentTimeMillis()
             try {
                 val cutoffMillis = System.currentTimeMillis() - PENDING_DRAFT_CLEANUP_AGE_MS
                 val deletedIds = repository.cleanupPendingDocumentsOlderThan(cutoffMillis)
@@ -666,18 +684,75 @@ class DocumentsViewModel @Inject constructor(
                         PrivacyMetadata.of("count" to PrivacySafeString.count(deletedIds.size))
                     )
                 }
+                logCleanupPendingDraftsTiming(startedAt, status = "ready", deletedCount = deletedIds.size)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "cleanup_pending_drafts_failed")
+                logCleanupPendingDraftsTiming(startedAt, status = "failed", deletedCount = 0)
             }
         }
     }
 
     private fun enqueueThumbnailRepair() {
+        val startedAt = System.currentTimeMillis()
         try {
             thumbnailRepairScheduler.enqueue()
+            privacyLogger.debug(
+                SafeErrorCode.of("thumbnail_repair_enqueue_timing"),
+                PrivacyMetadata.of(
+                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                    "status" to PrivacySafeString.safe("enqueued")
+                )
+            )
         } catch (e: Exception) {
             errorTracker.logNonFatal(e, "enqueue_thumbnail_repair_failed")
+            privacyLogger.warn(
+                SafeErrorCode.of("thumbnail_repair_enqueue_timing"),
+                PrivacyMetadata.of(
+                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                    "status" to PrivacySafeString.safe("failed")
+                )
+            )
         }
+    }
+
+    private fun logUiStateTiming(
+        startedAt: Long,
+        inputCount: Int,
+        finalCount: Int,
+        folderCount: Int,
+        reminderCount: Int,
+        queryActive: Boolean,
+        quickFilterActive: Boolean,
+        state: String
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("documents_ui_state_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "inputCount" to PrivacySafeString.count(inputCount),
+                "finalCount" to PrivacySafeString.count(finalCount),
+                "folderCount" to PrivacySafeString.count(folderCount),
+                "reminderCount" to PrivacySafeString.count(reminderCount),
+                "queryActive" to PrivacySafeString.flag(queryActive),
+                "quickFilterActive" to PrivacySafeString.flag(quickFilterActive),
+                "state" to PrivacySafeString.safe(state)
+            )
+        )
+    }
+
+    private fun logCleanupPendingDraftsTiming(
+        startedAt: Long,
+        status: String,
+        deletedCount: Int
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("pending_drafts_cleanup_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "status" to PrivacySafeString.safe(status),
+                "deletedCount" to PrivacySafeString.count(deletedCount)
+            )
+        )
     }
 }
 

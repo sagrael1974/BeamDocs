@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.file.NotEnoughSpaceException
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
 import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
 import com.rafaelpaula.beamdocs.core.file.PdfLayoutPolicy
+import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -42,6 +43,7 @@ class CommitScannedDocumentUseCase @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val pdfScanEnhancer: PdfScanEnhancer,
     private val pdfA4Normalizer: PdfA4Normalizer,
+    private val pdfPageFormatInspector: PdfPageFormatInspector,
     private val repository: DocumentsRepository,
     private val settingsRepository: DocumentSettingsRepository,
     private val ocrScheduler: OcrScheduler,
@@ -56,24 +58,34 @@ class CommitScannedDocumentUseCase @Inject constructor(
         }
 
     private suspend fun commitOnIo(request: CommitScannedDocumentRequest): CommitScannedDocumentResult {
+        val commitStartedAt = System.currentTimeMillis()
         val draftArtifacts = DraftCommitArtifacts(documentStore)
         try {
+            val quotaStartedAt = System.currentTimeMillis()
             val quotaFailure = validateQuota(request)
+            logCommitStepTiming(quotaStartedAt, request.sourceType, "quota", status = if (quotaFailure == null) "ready" else "blocked")
             if (quotaFailure != null) return quotaFailure
             coroutineContext.ensureActive()
 
+            val importValidationStartedAt = System.currentTimeMillis()
             if (request.sourceType == SOURCE_TYPE_IMPORT && !isImportablePdf(request.uri)) {
+                logCommitStepTiming(importValidationStartedAt, request.sourceType, "import_validation", status = "failed")
                 return CommitScannedDocumentResult.Failure(
                     error = ScanError.PdfUnreadable,
                     analyticsKey = "import_not_pdf"
                 )
             }
+            logCommitStepTiming(importValidationStartedAt, request.sourceType, "import_validation", status = "ready")
             coroutineContext.ensureActive()
 
+            val namingStartedAt = System.currentTimeMillis()
             val fileName = resolveFileName(request)
+            logCommitStepTiming(namingStartedAt, request.sourceType, "resolve_name", status = "ready")
+            val saveStartedAt = System.currentTimeMillis()
             val savedPath = try {
                 documentStore.savePdf(request.uri, fileName)
             } catch (e: NotEnoughSpaceException) {
+                logCommitStepTiming(saveStartedAt, request.sourceType, "save_pdf", status = "no_storage")
                 return CommitScannedDocumentResult.Failure(
                     error = ScanError.NoStorage,
                     analyticsKey = "no_storage"
@@ -81,25 +93,36 @@ class CommitScannedDocumentUseCase @Inject constructor(
             }
 
             if (savedPath == null) {
+                logCommitStepTiming(saveStartedAt, request.sourceType, "save_pdf", status = "failed")
                 return CommitScannedDocumentResult.Failure(
                     error = ScanError.SaveFailed,
                     analyticsKey = "save_io_error"
                 )
             }
+            logCommitStepTiming(saveStartedAt, request.sourceType, "save_pdf", status = "ready")
             draftArtifacts.savedPlainPath = savedPath
             coroutineContext.ensureActive()
 
-            val effectivePdf = resolveEffectivePdfPath(savedPath, request.sourceType)
+            val effectiveStartedAt = System.currentTimeMillis()
+            val effectivePdf = resolveEffectivePdfPath(
+                savedPath = savedPath,
+                sourceType = request.sourceType,
+                processingMode = request.processingMode
+            )
+            logCommitStepTiming(effectiveStartedAt, request.sourceType, "effective_pdf", status = "ready")
             draftArtifacts.effectivePdf = effectivePdf
             coroutineContext.ensureActive()
+            val validationStartedAt = System.currentTimeMillis()
             val validation = documentStore.validatePdf(effectivePdf.path)
             if (validation is PdfValidationResult.Invalid) {
                 draftArtifacts.cleanupBeforeRoomRow()
+                logCommitStepTiming(validationStartedAt, request.sourceType, "validate_pdf", status = "failed")
                 return CommitScannedDocumentResult.Failure(
                     error = validation.error.toScanError(),
                     analyticsKey = "pdf_validation_${validation.error.analyticsKey}"
                 )
             }
+            logCommitStepTiming(validationStartedAt, request.sourceType, "validate_pdf", status = "ready")
             coroutineContext.ensureActive()
 
             val resolvedPageCount = (validation as PdfValidationResult.Valid).pageCount
@@ -114,23 +137,36 @@ class CommitScannedDocumentUseCase @Inject constructor(
                 )
             }
 
+            val thumbnailStartedAt = System.currentTimeMillis()
             val thumbnailPath = documentStore.generateThumbnail(effectivePdf.path)
+            logCommitStepTiming(
+                thumbnailStartedAt,
+                request.sourceType,
+                "generate_thumbnail",
+                status = if (thumbnailPath == null) "missing" else "ready"
+            )
             draftArtifacts.thumbnailPath = thumbnailPath
             coroutineContext.ensureActive()
+            val secureStartedAt = System.currentTimeMillis()
             val securePath = documentStore.securePdf(effectivePdf.path)
             draftArtifacts.securePdfPath = securePath
             if (securePath == null) {
                 draftArtifacts.cleanupBeforeRoomRow()
+                logCommitStepTiming(secureStartedAt, request.sourceType, "secure_pdf", status = "failed")
                 return CommitScannedDocumentResult.Failure(
                     error = ScanError.SaveFailed,
                     analyticsKey = "secure_store_failed"
                 )
             }
+            logCommitStepTiming(secureStartedAt, request.sourceType, "secure_pdf", status = "ready")
             coroutineContext.ensureActive()
 
+            val cleanupStartedAt = System.currentTimeMillis()
             effectivePdf.plainArtifactsToDeleteAfterSecure.forEach(documentStore::deleteArtifact)
+            logCommitStepTiming(cleanupStartedAt, request.sourceType, "cleanup_plain_artifacts", status = "ready")
             coroutineContext.ensureActive()
 
+            val dbStartedAt = System.currentTimeMillis()
             val documentId = try {
                 repository.saveDocument(
                     fileName = fileName,
@@ -147,27 +183,34 @@ class CommitScannedDocumentUseCase @Inject constructor(
                 privacyLogger.error(SafeErrorCode.of("scan_db_insert_failed"))
                 errorTracker.logNonFatal(e, "db_save_failed")
                 draftArtifacts.cleanupBeforeRoomRow()
+                logCommitStepTiming(dbStartedAt, request.sourceType, "db_insert", status = "failed")
                 return CommitScannedDocumentResult.Failure(
                     error = ScanError.SaveFailed,
                     analyticsKey = "db_save_failed"
                 )
             }
+            logCommitStepTiming(dbStartedAt, request.sourceType, "db_insert", status = "ready")
             draftArtifacts.documentId = documentId
 
             privacyLogger.debug(
                 SafeErrorCode.of("scan_pending_document_created"),
                 documentMetadata(documentId)
             )
+            val ocrStartedAt = System.currentTimeMillis()
             enqueueOcrWork(documentId)
+            logCommitStepTiming(ocrStartedAt, request.sourceType, "enqueue_ocr", status = "ready")
 
             return CommitScannedDocumentResult.Success(
                 documentId = documentId,
                 pageCount = resolvedPageCount
-            )
+            ).also {
+                logCommitTotalTiming(commitStartedAt, request.sourceType, status = "success", pageCount = resolvedPageCount)
+            }
         } catch (e: CancellationException) {
             withContext(NonCancellable) {
                 draftArtifacts.cleanupBeforeRoomRow()
             }
+            logCommitTotalTiming(commitStartedAt, request.sourceType, status = "cancelled", pageCount = 0)
             throw e
         }
     }
@@ -199,43 +242,96 @@ class CommitScannedDocumentUseCase @Inject constructor(
 
     private suspend fun resolveEffectivePdfPath(
         savedPath: String,
-        sourceType: String
+        sourceType: String,
+        processingMode: ScanProcessingMode
     ): EffectivePdfPath {
         if (sourceType != SOURCE_TYPE_SCAN) return EffectivePdfPath(path = savedPath)
-        val cleanupPath = when (val result = pdfScanEnhancer.enhanceScannedPdf(savedPath)) {
-            is ScanCleanupResult.Enhanced -> result.filePath
-            is ScanCleanupResult.Failed -> {
-                privacyLogger.debug(SafeErrorCode.of("scan_cleanup_fallback_${result.reason.name.lowercase()}"))
-                savedPath
-            }
-            is ScanCleanupResult.Skipped -> {
-                privacyLogger.debug(SafeErrorCode.of("scan_cleanup_skipped_${result.reason.name.lowercase()}"))
-                savedPath
-            }
+
+        val processingBase = resolveScanProcessingBase(
+            savedPath = savedPath,
+            sourceType = sourceType,
+            processingMode = processingMode
+        )
+        val inspectionStartedAt = System.currentTimeMillis()
+        val inspection = pdfPageFormatInspector.inspect(File(processingBase.path), PdfLayoutPolicy.A4PortraitFit)
+        if (inspection?.allPagesPortraitA4 == true) {
+            logCommitStepTiming(inspectionStartedAt, sourceType, "scan_a4_inspection", status = "portrait_a4")
+            return EffectivePdfPath(
+                path = processingBase.path,
+                plainArtifactsToDeleteAfterSecure = processingBase.plainArtifactsToDeleteAfterSecure
+            )
         }
-        val normalizedOutput = createA4OutputFile(cleanupPath)
+        logCommitStepTiming(
+            inspectionStartedAt,
+            sourceType,
+            "scan_a4_inspection",
+            status = if (inspection == null) "unavailable" else "needs_normalization"
+        )
+
+        val normalizedOutput = createA4OutputFile(processingBase.path)
+        val normalizationStartedAt = System.currentTimeMillis()
         return when (val result = pdfA4Normalizer.normalize(
-            inputFile = File(cleanupPath),
+            inputFile = File(processingBase.path),
             outputFile = normalizedOutput,
             policy = PdfLayoutPolicy.A4PortraitFit
         )) {
-            is PdfA4NormalizationResult.SuccessRasterizedA4 -> EffectivePdfPath(
-                path = normalizedOutput.absolutePath,
-                plainArtifactsToDeleteAfterSecure = listOf(savedPath, cleanupPath)
-                    .filterNot { it == normalizedOutput.absolutePath }
-                    .distinct()
-            )
+            is PdfA4NormalizationResult.SuccessRasterizedA4 -> {
+                logCommitStepTiming(normalizationStartedAt, sourceType, "scan_a4_normalization", status = "ready")
+                EffectivePdfPath(
+                    path = normalizedOutput.absolutePath,
+                    plainArtifactsToDeleteAfterSecure = (processingBase.plainArtifactsToDeleteAfterSecure + processingBase.path)
+                        .filterNot { it == normalizedOutput.absolutePath }
+                        .distinct()
+                )
+            }
             is PdfA4NormalizationResult.Failure -> {
                 normalizedOutput.takeIf { it.exists() }?.delete()
                 privacyLogger.debug(
                     SafeErrorCode.of("scan_a4_normalization_fallback_${result.reason.name.lowercase()}")
                 )
+                logCommitStepTiming(normalizationStartedAt, sourceType, "scan_a4_normalization", status = "fallback")
                 EffectivePdfPath(
-                    path = cleanupPath,
+                    path = processingBase.path,
+                    plainArtifactsToDeleteAfterSecure = processingBase.plainArtifactsToDeleteAfterSecure
+                )
+            }
+        }
+    }
+
+    private suspend fun resolveScanProcessingBase(
+        savedPath: String,
+        sourceType: String,
+        processingMode: ScanProcessingMode
+    ): ScanProcessingBase {
+        if (processingMode == ScanProcessingMode.FAST) {
+            logCommitStepTiming(System.currentTimeMillis(), sourceType, "scan_cleanup", status = "fast_skipped")
+            return ScanProcessingBase(path = savedPath)
+        }
+
+        val cleanupStartedAt = System.currentTimeMillis()
+        return when (val result = pdfScanEnhancer.enhanceScannedPdf(savedPath)) {
+            is ScanCleanupResult.Enhanced -> {
+                logCommitStepTiming(cleanupStartedAt, sourceType, "scan_cleanup", status = "enhanced")
+                ScanProcessingBase(
+                    path = result.filePath,
                     plainArtifactsToDeleteAfterSecure = listOf(savedPath)
-                        .filterNot { it == cleanupPath }
+                        .filterNot { it == result.filePath }
                         .distinct()
                 )
+            }
+            is ScanCleanupResult.Skipped -> {
+                privacyLogger.debug(
+                    SafeErrorCode.of("scan_cleanup_skipped_${result.reason.name.lowercase()}")
+                )
+                logCommitStepTiming(cleanupStartedAt, sourceType, "scan_cleanup", status = "skipped")
+                ScanProcessingBase(path = savedPath)
+            }
+            is ScanCleanupResult.Failed -> {
+                privacyLogger.debug(
+                    SafeErrorCode.of("scan_cleanup_fallback_${result.reason.name.lowercase()}")
+                )
+                logCommitStepTiming(cleanupStartedAt, sourceType, "scan_cleanup", status = "fallback")
+                ScanProcessingBase(path = savedPath)
             }
         }
     }
@@ -307,6 +403,40 @@ class CommitScannedDocumentUseCase @Inject constructor(
 
     private fun documentMetadata(documentId: Long): PrivacyMetadata =
         PrivacyMetadata.of("documentRef" to DocumentRef.fromId(documentId).asMetadataValue())
+
+    private fun logCommitStepTiming(
+        startedAt: Long,
+        sourceType: String,
+        step: String,
+        status: String
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("scan_commit_step_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "sourceType" to PrivacySafeString.safe(sourceType),
+                "step" to PrivacySafeString.safe(step),
+                "status" to PrivacySafeString.safe(status)
+            )
+        )
+    }
+
+    private fun logCommitTotalTiming(
+        startedAt: Long,
+        sourceType: String,
+        status: String,
+        pageCount: Int
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("scan_commit_total_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "sourceType" to PrivacySafeString.safe(sourceType),
+                "status" to PrivacySafeString.safe(status),
+                "pageCount" to PrivacySafeString.count(pageCount)
+            )
+        )
+    }
 }
 
 private class DraftCommitArtifacts(
@@ -340,8 +470,14 @@ data class CommitScannedDocumentRequest(
     val reportedPageCount: Int?,
     val sourceType: String,
     val requiresSignature: Boolean,
-    val isProUnlocked: Boolean
+    val isProUnlocked: Boolean,
+    val processingMode: ScanProcessingMode = ScanProcessingMode.FAST
 )
+
+enum class ScanProcessingMode {
+    FAST,
+    HIGH_QUALITY
+}
 
 sealed interface CommitScannedDocumentResult {
     data class Success(
@@ -378,6 +514,11 @@ private const val PDF_MIME_TYPE = "application/pdf"
 private const val PDF_FILE_EXTENSION = ".pdf"
 
 private data class EffectivePdfPath(
+    val path: String,
+    val plainArtifactsToDeleteAfterSecure: List<String> = emptyList()
+)
+
+private data class ScanProcessingBase(
     val path: String,
     val plainArtifactsToDeleteAfterSecure: List<String> = emptyList()
 )

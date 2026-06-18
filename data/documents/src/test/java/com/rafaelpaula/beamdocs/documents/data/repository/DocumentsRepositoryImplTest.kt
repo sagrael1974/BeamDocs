@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
@@ -12,7 +13,9 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -20,6 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.*
 import java.io.File
+import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsRepositoryImplTest {
@@ -50,7 +54,13 @@ class DocumentsRepositoryImplTest {
         whenever(documentStore.readTextArtifact(anyOrNull())).thenAnswer { invocation ->
             invocation.arguments[0] as? String
         }
-        repository = DocumentsRepositoryImpl(dao, artifactDao, documentStore, autoBackupScheduler)
+        repository = DocumentsRepositoryImpl(
+            dao = dao,
+            artifactDao = artifactDao,
+            documentStore = documentStore,
+            autoBackupScheduler = autoBackupScheduler,
+            dispatchers = testDispatchers()
+        )
     }
 
     @Test
@@ -177,6 +187,33 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals(duplicateThumbnail, documents[1].thumbnailUri)
         verify(dao, never()).update(any())
         verify(documentStore, never()).generateThumbnail(any())
+    }
+
+    @Test
+    fun `getDocuments resolves readable thumbnails on io dispatcher`() = runTest {
+        val ioDispatcher = RecordingDispatcher()
+        repository = DocumentsRepositoryImpl(
+            dao = dao,
+            artifactDao = artifactDao,
+            documentStore = documentStore,
+            autoBackupScheduler = autoBackupScheduler,
+            dispatchers = testDispatchers(io = ioDispatcher)
+        )
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "First.pdf",
+            fileUri = "secure/first.bdpdf",
+            thumbnailUri = "secure/first.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getAll()).thenReturn(flowOf(listOf(entity)))
+        whenever(documentStore.readableThumbnailPath("secure/first.bdthumb")).thenReturn("cache/readable-first.jpg")
+
+        val result = repository.getDocuments().first()
+
+        org.junit.Assert.assertEquals("cache/readable-first.jpg", result.single().thumbnailUri)
+        org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
     }
 
     @Test
@@ -614,4 +651,23 @@ class DocumentsRepositoryImplTest {
 
     private fun secureRef(kind: SecureTextArtifactKind, text: String): String =
         "secure://${kind.name}/${text.hashCode()}"
+
+    private fun testDispatchers(
+        io: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Unconfined
+    ): CoroutineDispatchers =
+        CoroutineDispatchers(
+            main = Dispatchers.Unconfined,
+            io = io,
+            default = Dispatchers.Unconfined
+        )
+
+    private class RecordingDispatcher : CoroutineDispatcher() {
+        var dispatchCount: Int = 0
+            private set
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            dispatchCount += 1
+            block.run()
+        }
+    }
 }

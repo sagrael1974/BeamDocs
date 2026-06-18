@@ -4,6 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -15,13 +19,15 @@ import java.io.File
 import javax.inject.Inject
 
 class PdfViewerSessionManager @Inject constructor(
-    private val documentStore: SecureDocumentStore
+    private val documentStore: SecureDocumentStore,
+    privacyLogger: PrivacyLogger
 ) : PdfViewerSessionGateway {
     private val delegate = PdfViewerSessionManagerDelegate(
         documentStore = documentStore,
         rendererFactory = AndroidPdfViewerRendererFactory(),
         bitmapRenderer = AndroidPdfViewerBitmapRenderer(),
-        dispatcher = Dispatchers.IO
+        dispatcher = Dispatchers.IO,
+        privacyLogger = privacyLogger
     )
 
     suspend fun <T> withSession(
@@ -75,7 +81,9 @@ internal class PdfViewerSessionManagerDelegate(
     private val documentStore: SecureDocumentStore,
     private val rendererFactory: PdfViewerRendererFactory,
     private val bitmapRenderer: PdfViewerBitmapRenderer,
-    private val dispatcher: CoroutineDispatcher
+    private val dispatcher: CoroutineDispatcher,
+    private val privacyLogger: PrivacyLogger = PrivacyLogger(),
+    private val clock: () -> Long = System::currentTimeMillis
 ) {
     suspend fun <T> withSession(
         pdfPath: String,
@@ -97,11 +105,19 @@ internal class PdfViewerSessionManagerDelegate(
 
     suspend fun openSession(pdfPath: String): PdfViewerSessionOpenResult =
         withContext(dispatcher) {
+            val startedAt = clock()
+            val readableStartedAt = clock()
             val readableScope = documentStore.openReadablePdfScope(
                 pdfPath = pdfPath,
                 purpose = ReadablePdfPurpose.PREVIEW_RENDER
-            ) ?: return@withContext PdfViewerSessionOpenResult.Error(PdfViewerSessionError.SOURCE_UNAVAILABLE)
+            ) ?: run {
+                logViewerSessionReadableTiming(readableStartedAt, status = "source_unavailable")
+                logViewerSessionOpenTiming(startedAt, status = "source_unavailable", pageCount = 0)
+                return@withContext PdfViewerSessionOpenResult.Error(PdfViewerSessionError.SOURCE_UNAVAILABLE)
+            }
+            logViewerSessionReadableTiming(readableStartedAt, status = "ready")
 
+            val rendererStartedAt = clock()
             val renderer = try {
                 rendererFactory.open(readableScope.file)
             } catch (cancellation: CancellationException) {
@@ -109,29 +125,70 @@ internal class PdfViewerSessionManagerDelegate(
                 throw cancellation
             } catch (_: Throwable) {
                 readableScope.close()
+                logViewerRendererOpenTiming(rendererStartedAt, status = "failed", pageCount = 0)
+                logViewerSessionOpenTiming(startedAt, status = "open_failed", pageCount = 0)
                 return@withContext PdfViewerSessionOpenResult.Error(PdfViewerSessionError.OPEN_FAILED)
             }
+            logViewerRendererOpenTiming(rendererStartedAt, status = "ready", pageCount = renderer.pageCount)
 
             if (renderer.pageCount <= 0) {
                 renderer.close()
                 readableScope.close()
+                logViewerSessionOpenTiming(startedAt, status = "empty", pageCount = 0)
                 return@withContext PdfViewerSessionOpenResult.Error(PdfViewerSessionError.EMPTY_DOCUMENT)
             }
 
+            logViewerSessionOpenTiming(startedAt, status = "ready", pageCount = renderer.pageCount)
             PdfViewerSessionOpenResult.Success(
                 DefaultPdfViewerSession(
                     renderer = renderer,
                     bitmapRenderer = bitmapRenderer,
-                    readableScope = readableScope
+                    readableScope = readableScope,
+                    privacyLogger = privacyLogger,
+                    clock = clock
                 )
             )
         }
+
+    private fun logViewerSessionReadableTiming(startedAt: Long, status: String) {
+        privacyLogger.debug(
+            SafeErrorCode.of("pdf_viewer_readable_scope_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(clock() - startedAt),
+                "status" to PrivacySafeString.safe(status)
+            )
+        )
+    }
+
+    private fun logViewerRendererOpenTiming(startedAt: Long, status: String, pageCount: Int) {
+        privacyLogger.debug(
+            SafeErrorCode.of("pdf_renderer_open_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(clock() - startedAt),
+                "status" to PrivacySafeString.safe(status),
+                "pageCount" to PrivacySafeString.count(pageCount)
+            )
+        )
+    }
+
+    private fun logViewerSessionOpenTiming(startedAt: Long, status: String, pageCount: Int) {
+        privacyLogger.debug(
+            SafeErrorCode.of("pdf_viewer_session_open_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(clock() - startedAt),
+                "status" to PrivacySafeString.safe(status),
+                "pageCount" to PrivacySafeString.count(pageCount)
+            )
+        )
+    }
 }
 
 private class DefaultPdfViewerSession(
     private val renderer: PdfViewerRenderer,
     private val bitmapRenderer: PdfViewerBitmapRenderer,
-    private val readableScope: ReadablePdfScope
+    private val readableScope: ReadablePdfScope,
+    private val privacyLogger: PrivacyLogger,
+    private val clock: () -> Long
 ) : PdfViewerSession {
     private val renderMutex = Mutex()
     private var closed = false
@@ -140,10 +197,13 @@ private class DefaultPdfViewerSession(
 
     override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): PdfViewerPageRenderResult =
         renderMutex.withLock {
+            val startedAt = clock()
             if (closed) {
+                logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "session_closed")
                 return@withLock PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.SESSION_CLOSED)
             }
             if (pageIndex !in 0 until pageCount) {
+                logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "out_of_range")
                 return@withLock PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.PAGE_OUT_OF_RANGE)
             }
 
@@ -157,10 +217,13 @@ private class DefaultPdfViewerSession(
                 )
                 PdfViewerPageRenderResult.Ready(
                     bitmapRenderer.render(page, size.width, size.height)
-                )
+                ).also {
+                    logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "ready")
+                }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Throwable) {
+                logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "failed")
                 PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.RENDER_FAILED)
             } finally {
                 page?.close()
@@ -175,6 +238,23 @@ private class DefaultPdfViewerSession(
         } finally {
             readableScope.close()
         }
+    }
+
+    private fun logRenderTiming(
+        startedAt: Long,
+        pageIndex: Int,
+        targetWidthPx: Int,
+        status: String
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("pdf_page_render_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(clock() - startedAt),
+                "pageIndex" to PrivacySafeString.count(pageIndex),
+                "targetWidthPx" to PrivacySafeString.count(targetWidthPx),
+                "status" to PrivacySafeString.safe(status)
+            )
+        )
     }
 }
 

@@ -188,11 +188,13 @@ class ShareManager internal constructor(
             return SharePreparationState.Ready(key, preparedShare.isFastPath)
         }
 
+        var joinedInFlight = false
         val deferred = synchronized(stateLock) {
             validPreparedShareLocked(document)?.let { preparedShare ->
                 return@synchronized null to preparedShare
             }
             inFlightPreparations[key]?.let { existing ->
+                joinedInFlight = true
                 return@synchronized existing to null
             }
             val created = preparationScope.async {
@@ -223,7 +225,8 @@ class ShareManager internal constructor(
         }
         return result.fold(
             onSuccess = { preparedShare ->
-                logSharePrepareTiming(document, startedAt, "prepared", preparedShare.isFastPath)
+                val status = if (joinedInFlight) "joined" else "prepared"
+                logSharePrepareTiming(document, startedAt, status, preparedShare.isFastPath)
                 SharePreparationState.Ready(key, preparedShare.isFastPath)
             },
             onFailure = {
@@ -337,18 +340,35 @@ class ShareManager internal constructor(
         )
 
     private fun createPreparedShare(document: ShareableDocument, purpose: ReadablePdfPurpose): PreparedShare? {
+        val startedAt = clock()
         val key = ShareDocumentKey.from(document)
         val sourceFingerprint = sourceFingerprint(document.fileUri) ?: return null
         val sourceFile = File(document.fileUri)
         val fastPathFile = sourceFile.takeIf {
             !sourceFingerprint.isSecure && isShareablePdfFile(it)
         }
+        val materializeStartedAt = clock()
         val shareFile = fastPathFile ?: documentStore.createShareablePdfCopy(document.fileUri, purpose)
+        logShareMaterializeTiming(
+            document = document,
+            startedAtMillis = materializeStartedAt,
+            purpose = purpose,
+            status = if (shareFile == null) "unavailable" else "ready",
+            fastPath = fastPathFile != null
+        )
         if (shareFile == null || !isShareablePdfFile(shareFile)) {
             privacyLogger.warn(SafeErrorCode.of("share_file_unavailable"), documentMetadata(document))
+            logShareCreateTiming(document, startedAt, purpose, status = "file_unavailable", fastPath = fastPathFile != null)
             return null
         }
-        val contentUri = contentUriFactory(shareFile) ?: return null
+        val uriStartedAt = clock()
+        val contentUri = contentUriFactory(shareFile) ?: run {
+            logShareUriTiming(document, uriStartedAt, purpose, status = "failed")
+            logShareCreateTiming(document, startedAt, purpose, status = "uri_failed", fastPath = fastPathFile != null)
+            return null
+        }
+        logShareUriTiming(document, uriStartedAt, purpose, status = "ready")
+        logShareCreateTiming(document, startedAt, purpose, status = "ready", fastPath = fastPathFile != null)
         return PreparedShare(
             key = key,
             file = shareFile,
@@ -442,6 +462,61 @@ class ShareManager internal constructor(
                 "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
                 "status" to PrivacySafeString.safe(status),
                 "fastPath" to PrivacySafeString.flag(isFastPath)
+            )
+        )
+    }
+
+    private fun logShareMaterializeTiming(
+        document: ShareableDocument,
+        startedAtMillis: Long,
+        purpose: ReadablePdfPurpose,
+        status: String,
+        fastPath: Boolean
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("share_materialize_timing"),
+            PrivacyMetadata.of(
+                "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
+                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
+                "status" to PrivacySafeString.safe(status),
+                "fastPath" to PrivacySafeString.flag(fastPath)
+            )
+        )
+    }
+
+    private fun logShareUriTiming(
+        document: ShareableDocument,
+        startedAtMillis: Long,
+        purpose: ReadablePdfPurpose,
+        status: String
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("share_uri_timing"),
+            PrivacyMetadata.of(
+                "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
+                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
+                "status" to PrivacySafeString.safe(status)
+            )
+        )
+    }
+
+    private fun logShareCreateTiming(
+        document: ShareableDocument,
+        startedAtMillis: Long,
+        purpose: ReadablePdfPurpose,
+        status: String,
+        fastPath: Boolean
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("share_create_timing"),
+            PrivacyMetadata.of(
+                "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
+                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
+                "status" to PrivacySafeString.safe(status),
+                "fastPath" to PrivacySafeString.flag(fastPath)
             )
         )
     }

@@ -2,6 +2,12 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
@@ -20,6 +26,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -27,20 +34,58 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val dao: DocumentsDao,
     private val artifactDao: DocumentOcrArtifactDao,
     private val documentStore: SecureDocumentStore,
-    private val autoBackupScheduler: AutoBackupScheduler
+    private val autoBackupScheduler: AutoBackupScheduler,
+    private val dispatchers: CoroutineDispatchers,
+    private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) : DocumentsRepository {
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
-        dao.getAll().map { list -> list.map { it.toDomainForDisplay() } }
+        dao.getAll().map { list ->
+            val startedAt = System.currentTimeMillis()
+            mapDocumentsForDisplay(list).also {
+                logDocumentsMapTiming(
+                    startedAt = startedAt,
+                    count = list.size,
+                    thumbnailCount = list.count { entity -> !entity.thumbnailUri.isNullOrBlank() },
+                    source = "list"
+                )
+            }
+        }
 
     override suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> =
         dao.getAllSnapshot().map { it.toDomain() }
 
     override suspend fun getDocument(id: Long): DocumentItem? =
-        dao.getById(id)?.toDomainForDisplay()
+        run {
+            val startedAt = System.currentTimeMillis()
+            dao.getById(id)?.let { mapDocumentForDisplay(it) }.also { document ->
+                privacyLogger.debug(
+                    SafeErrorCode.of("document_detail_map_timing"),
+                    PrivacyMetadata.of(
+                        "documentRef" to DocumentRef.fromId(id).asMetadataValue(),
+                        "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                        "status" to PrivacySafeString.safe(if (document == null) "missing" else "ready"),
+                        "hasThumbnail" to PrivacySafeString.flag(document?.thumbnailUri != null)
+                    )
+                )
+            }
+        }
 
     override fun getDocumentFlow(id: Long): Flow<DocumentItem?> =
-        dao.observeById(id).map { entity -> entity?.toDomainForDisplay() }
+        dao.observeById(id).map { entity ->
+            val startedAt = System.currentTimeMillis()
+            entity?.let { mapDocumentForDisplay(it) }.also { document ->
+                privacyLogger.debug(
+                    SafeErrorCode.of("document_detail_flow_map_timing"),
+                    PrivacyMetadata.of(
+                        "documentRef" to DocumentRef.fromId(id).asMetadataValue(),
+                        "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                        "status" to PrivacySafeString.safe(if (document == null) "missing" else "ready"),
+                        "hasThumbnail" to PrivacySafeString.flag(document?.thumbnailUri != null)
+                    )
+                )
+            }
+        }
 
     override suspend fun getReadyOcrLayoutJson(id: Long): String? =
         artifactDao.getByDocumentId(id)
@@ -422,6 +467,33 @@ class DocumentsRepositoryImpl @Inject constructor(
         toDomain().copy(
             thumbnailUri = thumbnailUri?.let(documentStore::readableThumbnailPath)
         )
+
+    private suspend fun mapDocumentsForDisplay(entities: List<DocumentEntity>): List<DocumentItem> =
+        withContext(dispatchers.io) {
+            entities.map { it.toDomainForDisplay() }
+        }
+
+    private suspend fun mapDocumentForDisplay(entity: DocumentEntity): DocumentItem =
+        withContext(dispatchers.io) {
+            entity.toDomainForDisplay()
+        }
+
+    private fun logDocumentsMapTiming(
+        startedAt: Long,
+        count: Int,
+        thumbnailCount: Int,
+        source: String
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("documents_map_timing"),
+            PrivacyMetadata.of(
+                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "count" to PrivacySafeString.count(count),
+                "thumbnailCount" to PrivacySafeString.count(thumbnailCount),
+                "source" to PrivacySafeString.safe(source)
+            )
+        )
+    }
 
     private suspend fun deleteStoredOcrArtifacts(documentId: Long) {
         deleteStoredOcrArtifactRefs(artifactDao.getByDocumentId(documentId))
