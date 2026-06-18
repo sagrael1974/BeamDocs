@@ -107,9 +107,15 @@ Out of scope unless explicitly approved:
   PDF/thumbnail cache copies only for the current operation or short reusable
   read window. Reusable readable PDFs must use opaque cache names, source
   fingerprints, TTL bounds no longer than the store readable-cache policy,
-  per-ref single-flight and background/App Lock cleanup. Thumbnail readable
-  copies must stay under `cacheDir/SecureThumbnailRead` and outside FileProvider
-  roots; readable PDF copies may use the existing narrow
+  per-ref single-flight and background/App Lock cleanup. Freshly secured PDFs
+  may seed this readable cache from the just-processed plaintext before the
+  plaintext source is deleted, but the seeded file must follow the same opaque
+  naming, fingerprint, TTL and cleanup rules as decrypted cache misses. Internal
+  encrypted PDF read scopes, including OCR, validation, backup/export, signing
+  and thumbnail generation, may reuse this same fingerprinted readable cache
+  instead of producing independent per-operation decrypted temp files.
+  Thumbnail readable copies must stay under `cacheDir/SecureThumbnailRead` and
+  outside FileProvider roots; readable PDF copies may use the existing narrow
   `cacheDir/SecureDocumentRead` FileProvider root only after canonical-root and
   PDF validation.
 - Readable operation caches are not the at-rest encryption boundary. They are

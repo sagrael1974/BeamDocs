@@ -27,7 +27,7 @@ class DocumentEnvelopeCipher @Inject constructor(
                 rawOutput.write(HEADER)
                 rawOutput.write(nonce)
                 CipherOutputStream(rawOutput, cipher).use { encryptedOutput ->
-                    input.copyTo(encryptedOutput)
+                    input.copyTo(encryptedOutput, bufferSize = IO_BUFFER_BYTES)
                 }
             }
         }
@@ -45,7 +45,7 @@ class DocumentEnvelopeCipher @Inject constructor(
             outputFile.parentFile?.mkdirs()
             CipherInputStream(rawInput, cipher).use { decryptedInput ->
                 FileOutputStream(outputFile).use { output ->
-                    decryptedInput.copyTo(output)
+                    decryptedInput.copyTo(output, bufferSize = IO_BUFFER_BYTES)
                 }
             }
         }
@@ -76,5 +76,6 @@ class DocumentEnvelopeCipher @Inject constructor(
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val NONCE_BYTES = 12
         const val TAG_BITS = 128
+        const val IO_BUFFER_BYTES = 256 * 1024
     }
 }

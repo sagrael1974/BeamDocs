@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
+import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupReason
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanError
 import java.io.File
@@ -157,23 +158,16 @@ class CommitScannedDocumentUseCaseTest {
     }
 
     @Test
-    fun `scan source normalizes saved ML Kit pdf when it is not portrait A4`() = runTest {
+    fun `fast scan uses saved ML Kit pdf directly when it is not portrait A4`() = runTest {
         whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
         whenever(pdfPageFormatInspector.inspect(eq(File("saved.pdf")), eq(PdfLayoutPolicy.A4PortraitFit))).thenReturn(
             nonA4Inspection()
         )
-        whenever(
-            pdfA4Normalizer.normalize(
-                eq(File("saved.pdf")),
-                argThat { name.endsWith(".a4.pdf") },
-                eq(PdfLayoutPolicy.A4PortraitFit)
-            )
-        ).thenReturn(PdfA4NormalizationResult.SuccessRasterizedA4(pageCount = 1))
-        whenever(documentStore.validatePdf(argThat { endsWith(".a4.pdf") })).thenReturn(
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(
             PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
         )
-        whenever(documentStore.generateThumbnail(argThat { endsWith(".a4.pdf") })).thenReturn("a4.jpg")
-        whenever(documentStore.securePdf(argThat { endsWith(".a4.pdf") })).thenReturn("secure-a4.bdpdf")
+        whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn("scan.jpg")
+        whenever(documentStore.securePdf("saved.pdf")).thenReturn("secure-scan.bdpdf")
         whenever(
             repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())
         ).thenReturn(42L)
@@ -182,18 +176,18 @@ class CommitScannedDocumentUseCaseTest {
 
         assertEquals(CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1), result)
         verify(pdfScanEnhancer, never()).enhanceScannedPdf(any())
-        verify(documentStore).validatePdf(argThat { endsWith(".a4.pdf") })
-        verify(documentStore).generateThumbnail(argThat { endsWith(".a4.pdf") })
+        verify(pdfA4Normalizer, never()).normalize(any(), any(), any())
+        verify(documentStore).validatePdf("saved.pdf")
+        verify(documentStore).generateThumbnail("saved.pdf")
         verify(repository).saveDocument(
             fileName = "Scan.pdf",
-            fileUri = "secure-a4.bdpdf",
-            thumbnailUri = "a4.jpg",
+            fileUri = "secure-scan.bdpdf",
+            thumbnailUri = "scan.jpg",
             pageCount = 1,
             requiresSignature = false,
             sourceType = "scan",
             isPending = true
         )
-        verify(documentStore).deleteArtifact("saved.pdf")
     }
 
     @Test
@@ -276,6 +270,9 @@ class CommitScannedDocumentUseCaseTest {
     @Test
     fun `scan source falls back to saved ML Kit pdf when A4 normalization fails`() = runTest {
         whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Skipped(ScanCleanupReason.QualityGuardFailed)
+        )
         whenever(pdfPageFormatInspector.inspect(eq(File("saved.pdf")), eq(PdfLayoutPolicy.A4PortraitFit))).thenReturn(
             nonA4Inspection()
         )
@@ -294,10 +291,9 @@ class CommitScannedDocumentUseCaseTest {
         whenever(documentStore.generateThumbnail("saved.pdf")).thenReturn(null)
         whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())).thenReturn(42L)
 
-        val result = useCase(scanRequest())
+        val result = useCase(scanRequest(processingMode = ScanProcessingMode.HIGH_QUALITY))
 
         assertEquals(CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1), result)
-        verify(pdfScanEnhancer, never()).enhanceScannedPdf(any())
         verify(documentStore).validatePdf("saved.pdf")
         verify(repository).saveDocument(
             fileName = "Scan.pdf",
@@ -357,6 +353,9 @@ class CommitScannedDocumentUseCaseTest {
     @Test
     fun `validation failure deletes draft artifacts and returns safe error`() = runTest {
         whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfScanEnhancer.enhanceScannedPdf("saved.pdf")).thenReturn(
+            ScanCleanupResult.Skipped(ScanCleanupReason.QualityGuardFailed)
+        )
         whenever(pdfPageFormatInspector.inspect(eq(File("saved.pdf")), eq(PdfLayoutPolicy.A4PortraitFit))).thenReturn(
             nonA4Inspection()
         )
@@ -371,7 +370,7 @@ class CommitScannedDocumentUseCaseTest {
             PdfValidationResult.Invalid(PdfValidationError.TooManyPages)
         )
 
-        val result = useCase(scanRequest())
+        val result = useCase(scanRequest(processingMode = ScanProcessingMode.HIGH_QUALITY))
 
         assertEquals(
             CommitScannedDocumentResult.Failure(

@@ -69,14 +69,16 @@ Current product decisions:
 - PostScanReview is a check/decide/save screen. OCR runs in the background and
   must not block preview, share, print, discard or save.
 - Normal scans default to a fast local PDF path after ML Kit output is copied
-  into app storage. BeamDocs inspects the saved ML Kit PDF and, when it already
-  satisfies the portrait A4 policy, uses it directly for validation, thumbnail,
-  pending Room row and OCR. If the saved scan is not portrait A4, BeamDocs runs
-  A4 normalization on that saved PDF and falls back to the saved PDF on failure.
-  The existing Auto Clean raster enhancement remains available only through the
-  internal `ScanProcessingMode.HIGH_QUALITY` policy for a future explicit
-  quality path; no Settings UI or user toggle is shipped for it yet. Imported
-  PDFs are not rasterized by Auto Clean or automatically A4-normalized.
+  into app storage. BeamDocs inspects the saved ML Kit PDF for diagnostics and,
+  when it already satisfies the portrait A4 policy, records that in safe timing
+  logs. In default `ScanProcessingMode.FAST`, non-A4 ML Kit output is still used
+  directly for validation, thumbnail, pending Room row and OCR so the user can
+  reach PostScanReview quickly; hidden A4 rasterization is not allowed to block
+  review. The existing Auto Clean raster enhancement and automatic A4
+  normalization remain available only through the internal
+  `ScanProcessingMode.HIGH_QUALITY` policy for a future explicit quality path;
+  no Settings UI or user toggle is shipped for it yet. Imported PDFs are not
+  rasterized by Auto Clean or automatically A4-normalized.
 - New local PDFs, generated thumbnails and canonical OCR/Smart artifact
   payloads are routed through `SecureDocumentStore`. The encrypted store writes
   new local PDFs to `filesDir/SecureDocuments`, thumbnails to
@@ -174,14 +176,20 @@ Current product decisions:
   the source fingerprint still matches. Viewer and share use the same reusable
   readable PDF cache with TTL, fingerprint mismatch invalidation, per-ref
   single-flight and App Lock/background cleanup through the existing sensitive
-  cache policy. Readable thumbnail materialization also has per-ref
+  cache policy. OCR, validation, backup/export/signing and thumbnail generation
+  reads go through the same reusable readable PDF path for encrypted PDFs
+  instead of creating and deleting a separate decrypted temp copy for each
+  operation. Fresh secure PDF writes seed that readable cache from the
+  just-validated plaintext before plaintext cleanup, so the first viewer/share
+  or OCR pass after a scan does not need to decrypt the encrypted PDF again.
+  Readable thumbnail materialization also has per-ref
   single-flight, and `DocumentsRepositoryImpl` resolves display thumbnail paths
   on the IO dispatcher for `getDocuments()`, `getDocument()` and
   `getDocumentFlow()` so cache misses do not block Main-thread list/detail
   mapping. Scan commit now defaults to the fast ML Kit PDF path, skips Auto
-  Clean unless `ScanProcessingMode.HIGH_QUALITY` is explicitly requested
-  internally, and avoids A4 rasterization when the saved ML Kit PDF is already
-  portrait A4.
+  Clean and hidden A4 rasterization unless `ScanProcessingMode.HIGH_QUALITY` is
+  explicitly requested internally, and records whether the saved ML Kit PDF is
+  already portrait A4 through privacy-safe timing metadata.
 - Performance diagnostics from 2026-06-18 add privacy-safe timing logs across
   app startup, document list mapping, readable thumbnail reuse, PDF readable
   materialization, viewer session/renderer/page rendering, share preparation,

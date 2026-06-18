@@ -267,6 +267,13 @@ class CommitScannedDocumentUseCase @Inject constructor(
             "scan_a4_inspection",
             status = if (inspection == null) "unavailable" else "needs_normalization"
         )
+        if (processingMode == ScanProcessingMode.FAST) {
+            logCommitStepTiming(System.currentTimeMillis(), sourceType, "scan_a4_normalization", status = "fast_deferred")
+            return EffectivePdfPath(
+                path = processingBase.path,
+                plainArtifactsToDeleteAfterSecure = processingBase.plainArtifactsToDeleteAfterSecure
+            )
+        }
 
         val normalizedOutput = createA4OutputFile(processingBase.path)
         val normalizationStartedAt = System.currentTimeMillis()

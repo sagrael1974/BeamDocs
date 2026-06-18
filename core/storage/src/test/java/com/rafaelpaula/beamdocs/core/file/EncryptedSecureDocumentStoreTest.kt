@@ -46,7 +46,65 @@ class EncryptedSecureDocumentStoreTest {
         assertTrue(store.exists(securePath))
         assertEquals(listOf<Byte>(7, 8, 9, 10), readableBytes?.toList())
         assertNotEquals(readableBytes?.toList(), java.io.File(securePath).readBytes().toList())
-        assertEquals(emptyList<String>(), root.resolve("cache/SecureDocumentRead").list()?.toList().orEmpty())
+        assertEquals(1, root.resolve("cache/SecureDocumentRead").list()?.size ?: 0)
+    }
+
+    @Test
+    fun `secure pdf seeds reusable readable cache from plaintext source`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val seededCacheFiles = root.resolve("cache/SecureDocumentRead").listFiles().orEmpty()
+        val shareFile = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE))
+
+        assertFalse(source.exists())
+        assertEquals(1, seededCacheFiles.size)
+        assertEquals(seededCacheFiles.single().absolutePath, shareFile.absolutePath)
+        assertTrue(shareFile.name.matches(Regex("""pdf-[0-9a-f]{24}\.pdf""")))
+        assertFalse(shareFile.name.contains("scan", ignoreCase = true))
+        assertEquals(listOf<Byte>(7, 8, 9, 10), shareFile.readBytes().toList())
+    }
+
+    @Test
+    fun `readable pdf scope uses seeded cache without deleting it after OCR read`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val seededCacheFile = root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().single()
+
+        val ocrReadablePath = store.withReadablePdf(securePath, ReadablePdfPurpose.OCR) { readable ->
+            assertEquals(seededCacheFile.absolutePath, readable.absolutePath)
+            assertEquals(listOf<Byte>(7, 8, 9, 10), readable.readBytes().toList())
+            readable.absolutePath
+        }
+
+        assertEquals(seededCacheFile.absolutePath, ocrReadablePath)
+        assertTrue(seededCacheFile.exists())
+        assertEquals(
+            listOf(seededCacheFile.name),
+            root.resolve("cache/SecureDocumentRead").list()?.toList().orEmpty()
+        )
     }
 
     @Test

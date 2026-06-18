@@ -192,19 +192,19 @@ bottom Scan action.
 Normal scans default to fast processing. After ML Kit output has been copied
 into app storage, BeamDocs treats the saved ML Kit PDF as the base file,
 inspects whether it already satisfies the portrait A4 policy, and uses it
-directly when it does. If it is not portrait A4 or inspection is unavailable,
-BeamDocs runs A4 normalization on the saved PDF before validation, thumbnail
-generation, secure storage and OCR. The v1 policy renders the effective scan
-PDF into portrait A4 pages with fit-centered content. If A4 normalization
-fails, BeamDocs falls back to the saved PDF with only a privacy-safe reason-code
-log. Imported PDFs bypass automatic A4 normalization and remain unchanged.
+directly for validation, thumbnail generation, secure storage and OCR in the
+default `ScanProcessingMode.FAST` path. If it is not portrait A4 or inspection
+is unavailable, FAST records privacy-safe timing metadata and keeps the saved
+ML Kit PDF instead of blocking PostScanReview on hidden A4 rasterization.
+Imported PDFs bypass automatic A4 normalization and remain unchanged.
 
 Auto Clean is no longer part of the default scan commit path. The existing
 renderer-based enhancement remains available behind the internal
 `ScanProcessingMode.HIGH_QUALITY` policy for a future explicit quality path.
-That high-quality path runs Auto Clean before A4 inspection/normalization and
-uses the same fail-safe fallback behavior. There is currently no Settings UI,
-DataStore setting or user-facing scan-quality toggle.
+That high-quality path runs Auto Clean before A4 inspection/normalization,
+renders non-A4 effective scans into portrait A4 pages with fit-centered content,
+and uses the same fail-safe fallback behavior. There is currently no Settings
+UI, DataStore setting or user-facing scan-quality toggle.
 
 Imported PDFs must be validated before deep processing: readable PDF structure,
 reasonable size/page limits, corrupted/encrypted/0-page handling and a clean
