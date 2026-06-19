@@ -464,22 +464,26 @@ Folders:
 PostScanReview:
 - Product role: check scan/import, decide, save intentionally.
 - Current direction is preview-first without forcing scroll on normal scans:
-  the PDF preview should dominate roughly half of the review screen, with
-  preview opened by tapping the PDF and share/print/discard living in the
-  top-right overflow menu.
+  the PDF preview is the hero of the screen, with OCR text exposed as a small
+  contextual chip on the preview instead of a separate status block below it.
 - Preview is clickable and opens an in-app full-screen preview.
 - Long pending document names should remain readable: the review name field and
   full-screen preview title wrap to two lines with calmer typography instead of
   forcing a single clipped line.
-- Quick actions: Preview, Share, Print, Discard.
+- Quick actions below preview: Share, Add, Sign. Add opens the editable review
+  details sheet; Sign saves the pending review and continues into signing.
+  Print and destructive/supporting actions live in overflow.
 - Discard is protected/destructive and deletes the pending draft.
-- Save document is the only sticky primary CTA.
+- The sticky bottom decision row keeps Discard and Save document together, with
+  Save document as the dominant primary action.
 - Pending scan/import rows stay hidden from Home/list/search/folder counts until
   saved; quota is counted on commit, not initial capture.
 - OCR failure/partial text copy should be honest and recoverable.
-- Smart suggestion is one calm card, not log-like stacked messages.
-- Suggested name should be visible before folder text.
-- Proposed folder should be shown directly when relevant.
+- Smart/OCR name and folder suggestions may auto-fill the pending review state
+  when confidence and gating allow it. The user should see the applied name and
+  folder immediately, get a compact `Undo` affordance, and still be able to edit
+  name/folder in the details sheet before committing. No suggested metadata is
+  final until `Save document`.
 - PostScanReview now supports local document due-date drafts. The overflow menu
   includes `Add due date`; the modal sheet saves a pending reminder draft that
   commits only with `Save document` and is deleted with `Discard`. Strong OCR

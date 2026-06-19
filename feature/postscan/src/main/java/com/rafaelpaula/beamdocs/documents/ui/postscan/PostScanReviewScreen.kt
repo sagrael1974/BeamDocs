@@ -35,9 +35,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Event
@@ -131,6 +132,8 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
+
+private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
 
 @Composable
 fun PostScanReviewRoute(
@@ -300,6 +303,7 @@ private fun PostScanReviewScreen(
                     if (uiState is DocumentDetailUiState.Success) {
                         PostScanOverflowMenu(
                             onAddReminder = { openReminderSheet(null, DocumentReminderSource.MANUAL) },
+                            onPrint = onPrint,
                             onSmartSuggestions = {},
                             onDocumentInfo = {},
                             onDiscard = onRequestDiscardConfirmation
@@ -391,7 +395,6 @@ private fun PostScanReviewContent(
     var hasAutoPrefilledSuggestion by remember(document.id) { mutableStateOf(false) }
     var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
     var titleCorrectionIsExplicit by remember(document.id) { mutableStateOf(false) }
-    var autoPrefilledFolder by remember(document.id) { mutableStateOf(false) }
     var showProposedFolder by remember(document.id) { mutableStateOf(true) }
     var showFolderPicker by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
@@ -399,6 +402,7 @@ private fun PostScanReviewContent(
     var selectedDueDateIso by remember(document.id) { mutableStateOf<String?>(null) }
     var showOcrTextViewer by remember(document.id) { mutableStateOf(false) }
     var showFullPreview by remember { mutableStateOf(false) }
+    var showDetailsSheet by remember { mutableStateOf(false) }
     var previewBitmap by remember(document.id) { mutableStateOf<Bitmap?>(null) }
     var isPreviewLoading by remember(document.id) { mutableStateOf(false) }
     val context = LocalContext.current
@@ -423,21 +427,6 @@ private fun PostScanReviewContent(
         hasCategoryLabel = document.categoryLabel != null
     )
 
-    LaunchedEffect(
-        document.id,
-        document.ocrStatus,
-        learnedTitleProposal,
-        document.canAutoPrefillLearnedTitle
-    ) {
-        val canAutoPrefill = isPro &&
-            document.canAutoPrefillLearnedTitle &&
-            learnedTitleProposal != null
-        if (!canAutoPrefill || hasAutoPrefilledSuggestion) return@LaunchedEffect
-        name = learnedTitleProposal
-        hasAutoPrefilledSuggestion = true
-        canUndoAutoPrefill = true
-    }
-
     LaunchedEffect(createdFolderId) {
         val folderId = createdFolderId ?: return@LaunchedEffect
         selectedFolderId = folderId
@@ -460,42 +449,78 @@ private fun PostScanReviewContent(
     val suggestedFolderName = proposedFolderName
         ?.takeIf { showProposedFolder }
         ?.takeIf { it.isNotBlank() && it.length <= MAX_FOLDER_NAME_LENGTH }
-    val suggestedFolderExists = suggestedFolderName != null &&
-        folders.any { it.name.equals(suggestedFolderName, ignoreCase = true) }
-    val canCreateSuggestedFolder = isPro &&
-        canCreateFolder &&
-        suggestedFolderName != null &&
-        !suggestedFolderExists
+    LaunchedEffect(
+        document.id,
+        document.ocrStatus,
+        suggestedName,
+        suggestedFolderName,
+        learnedTitleProposal,
+        folders
+    ) {
+        if (hasAutoPrefilledSuggestion) return@LaunchedEffect
+        var applied = false
+        val autoName = learnedTitleProposal
+            ?.takeIf { isPro && document.canAutoPrefillLearnedTitle }
+            ?: suggestedName
+        if (!autoName.isNullOrBlank() && autoName != name) {
+            name = autoName
+            titleCorrectionIsExplicit = false
+            applied = true
+        }
+        if (!suggestedFolderName.isNullOrBlank()) {
+            val matchedFolder = folders.firstOrNull {
+                it.name.equals(suggestedFolderName, ignoreCase = true)
+            }
+            selectedFolderId = matchedFolder?.id
+            showProposedFolder = true
+            applied = true
+        }
+        if (applied) {
+            hasAutoPrefilledSuggestion = true
+            canUndoAutoPrefill = true
+        }
+    }
 
     val palette = postScanPalette()
-    val smartSuggestedName = suggestedName.takeIf { suggestionGate.showSmartSuggestion }
-    val smartProposedFolderName = proposedFolderName.takeIf { suggestionGate.showSmartSuggestion }
-    val smartCategoryLabel = document.categoryLabel.takeIf {
-        suggestionGate.showSmartSuggestion || (!isPro && suggestionGate.showFreeHint)
-    }
-    val smartRecognitionState = AnalysisSummaryUi.rememberRecognitionState(
-        document = document,
-        hasUserFacingSmartSuggestion = suggestionGate.showSmartSuggestion
-    )
     val namePrivacyState = AnalysisSummaryUi.buildNamePrivacyState(
         document = document,
         suggestionGate = suggestionGate,
         learnedTitleProposal = learnedTitleProposal.takeIf { isPro }
     )
     val dueDateSuggestion = document.dueDateCandidate
+    val visibleDueDateSuggestion = dueDateSuggestion?.takeIf {
+        it.confidence >= VISIBLE_DUE_DATE_CONFIDENCE
+    }
     val dueDateValue = selectedDueDateIso
         ?.toDisplayDueDate()
-        ?: dueDateSuggestion?.dueDate?.toDisplayDueDate()
+        ?: visibleDueDateSuggestion?.dueDate?.toDisplayDueDate()
     val analysisSummaryText = analysisSummary?.parts?.joinToString(" - ")
     val privacyNote = when (namePrivacyState) {
         com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartNamePrivacyUiState.KeptPrivate ->
             stringResource(R.string.smart_name_privacy_note)
         null -> null
     }
+    val effectiveFolderLabel = selectedFolder?.name ?: suggestedFolderName
+    val autoPrefillSummary = listOfNotNull(
+        effectiveFolderLabel,
+        name.takeIf { it.isNotBlank() && it != document.displayName }
+    ).joinToString(" - ")
+    val showAutoPrefillStrip = canUndoAutoPrefill && autoPrefillSummary.isNotBlank()
+    val saveReview: (Boolean, Boolean) -> Unit = { requiresSignature, signNow ->
+        val effectiveProposed = suggestedFolderName.takeIf { selectedFolderId == null }
+        onSave(
+            name.trim(),
+            selectedFolderId,
+            requiresSignature,
+            signNow,
+            titleCorrectionIsExplicit,
+            effectiveProposed
+        )
+    }
 
     BeamAdaptiveContent { metrics ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val previewHeight = (maxHeight * 0.52f).coerceAtLeast(BeamUi.Preview.postScanHeight)
+            val previewHeight = (maxHeight * 0.70f).coerceAtLeast(BeamUi.Preview.postScanHeight)
 
         Column(
             modifier = Modifier.fillMaxSize()
@@ -514,43 +539,23 @@ private fun PostScanReviewContent(
             PreviewBox(
                 document = document,
                 height = previewHeight,
-                onClick = { showFullPreview = true }
+                onClick = { showFullPreview = true },
+                showTextChip = !document.extractedText.isNullOrBlank(),
+                onTextClick = { showOcrTextViewer = true }
             )
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = palette.surface,
-            shape = RoundedCornerShape(BeamRadius.lg),
-            border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.minTouchTarget)
-                    .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                OcrStatusPill(document.ocrStatus)
-                if (!document.extractedText.isNullOrBlank()) {
-                    TextButton(onClick = { showOcrTextViewer = true }) {
-                        Text(
-                            text = stringResource(R.string.post_scan_action_view_text),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+        if (showAutoPrefillStrip) {
+            SmartAutoPrefillStrip(
+                summary = autoPrefillSummary,
+                onClick = { showDetailsSheet = true },
+                onUndo = {
+                    name = document.displayName
+                    selectedFolderId = document.folderId
+                    showProposedFolder = false
+                    canUndoAutoPrefill = false
+                    titleCorrectionIsExplicit = false
                 }
-                Spacer(Modifier.weight(1f))
-                if (document.ocrStatus == OcrStatus.DONE) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(BeamUi.iconMd)
-                    )
-                }
-            }
+            )
         }
 
         if (document.ocrStatus.needsRecovery && showOcrRecovery) {
@@ -564,24 +569,25 @@ private fun PostScanReviewContent(
 
         PostScanToolRail(
             onShare = onShare,
-            onPrint = onPrint,
-            onAddReminder = {
-                onOpenReminderSheet(null, DocumentReminderSource.MANUAL)
-            },
-            onSmartSuggestions = {},
-            onDocumentInfo = {},
-            onDiscard = onRequestDiscardConfirmation
+            onAdd = { showDetailsSheet = true },
+            onSign = { saveReview(true, true) },
+            canSign = name.isNotBlank()
         )
 
-        PostScanDueDateRow(
-            dueDateValue = dueDateValue,
-            dueDateIsSuggested = selectedDueDateIso == null && dueDateSuggestion != null,
-            onClick = {
-                onOpenReminderSheet(dueDateSuggestion?.dueDate, dueDateSuggestion?.let {
-                    DocumentReminderSource.OCR_SUGGESTED
-                } ?: DocumentReminderSource.MANUAL)
-            }
-        )
+        if (dueDateValue != null) {
+            PostScanDueDateRow(
+                dueDateValue = dueDateValue,
+                dueDateIsSuggested = selectedDueDateIso == null && visibleDueDateSuggestion != null,
+                onClick = {
+                    onOpenReminderSheet(
+                        visibleDueDateSuggestion?.dueDate,
+                        visibleDueDateSuggestion?.let {
+                            DocumentReminderSource.OCR_SUGGESTED
+                        } ?: DocumentReminderSource.MANUAL
+                    )
+                }
+            )
+        }
 
         if (document.sourceType == SOURCE_TYPE_SCAN && !isPro) {
             Text(
@@ -607,33 +613,15 @@ private fun PostScanReviewContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space12)
+                        .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space8)
                         .padding(bottom = metrics.adaptivePolicy.bottomBarContentPadding),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     SaveActions(
                         isNameValid = name.isNotBlank(),
-                        onSave = {
-                            val effectiveProposed = suggestedFolderName.takeIf { selectedFolderId == null }
-                            onSave(
-                                name.trim(),
-                                selectedFolderId,
-                                false,
-                                false,
-                                titleCorrectionIsExplicit,
-                                effectiveProposed
-                            )
-                        }
+                        onSave = { saveReview(false, false) },
+                        onDiscard = onRequestDiscardConfirmation
                     )
-                    TextButton(
-                        onClick = onRequestDiscardConfirmation,
-                        modifier = Modifier.padding(top = BeamUi.space4)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.post_scan_discard_draft),
-                            color = palette.danger
-                        )
-                    }
                 }
             }
         }
@@ -677,6 +665,35 @@ private fun PostScanReviewContent(
                 onAddReminder(title, dueDate, offsetDays, source)
                 selectedDueDateIso = dueDate
                 onDismissReminderSheet()
+            }
+        )
+    }
+
+    if (showDetailsSheet) {
+        PostScanDetailsSheet(
+            name = name,
+            onNameChange = {
+                name = it
+                titleCorrectionIsExplicit = true
+                canUndoAutoPrefill = false
+            },
+            selectedFolderName = selectedFolder?.name,
+            proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
+            dueDateValue = dueDateValue,
+            dueDateIsSuggested = selectedDueDateIso == null && visibleDueDateSuggestion != null,
+            onDismiss = { showDetailsSheet = false },
+            onFolderClick = {
+                showDetailsSheet = false
+                showFolderPicker = true
+            },
+            onDueDateClick = {
+                showDetailsSheet = false
+                onOpenReminderSheet(
+                    visibleDueDateSuggestion?.dueDate,
+                    visibleDueDateSuggestion?.let {
+                        DocumentReminderSource.OCR_SUGGESTED
+                    } ?: DocumentReminderSource.MANUAL
+                )
             }
         )
     }
@@ -737,13 +754,10 @@ private fun PostScanReviewContent(
 @Composable
 private fun PostScanToolRail(
     onShare: () -> Unit,
-    onPrint: () -> Unit,
-    onAddReminder: () -> Unit,
-    onSmartSuggestions: () -> Unit,
-    onDocumentInfo: () -> Unit,
-    onDiscard: () -> Unit
+    onAdd: () -> Unit,
+    onSign: () -> Unit,
+    canSign: Boolean
 ) {
-    var expanded by remember { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
@@ -764,40 +778,18 @@ private fun PostScanToolRail(
                 modifier = Modifier.weight(1f)
             )
             PostScanToolButton(
-                label = stringResource(R.string.post_scan_action_print),
-                icon = Icons.Default.Print,
-                onClick = onPrint,
+                label = stringResource(R.string.post_scan_due_date_add),
+                icon = Icons.Default.Add,
+                onClick = onAdd,
                 modifier = Modifier.weight(1f)
             )
             PostScanToolButton(
-                label = stringResource(R.string.post_scan_action_more),
-                icon = Icons.Default.MoreVert,
-                onClick = { expanded = true },
-                modifier = Modifier.weight(1f)
+                label = stringResource(R.string.sign_document_action_short),
+                icon = Icons.Default.Draw,
+                onClick = onSign,
+                modifier = Modifier.weight(1f),
+                enabled = canSign
             )
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                PostScanActionsMenuItems(
-                    onAddReminder = {
-                        expanded = false
-                        onAddReminder()
-                    },
-                    onSmartSuggestions = {
-                        expanded = false
-                        onSmartSuggestions()
-                    },
-                    onDocumentInfo = {
-                        expanded = false
-                        onDocumentInfo()
-                    },
-                    onDiscard = {
-                        expanded = false
-                        onDiscard()
-                    }
-                )
-            }
         }
     }
 }
@@ -808,7 +800,8 @@ private fun PostScanToolButton(
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    muted: Boolean = false
+    muted: Boolean = false,
+    enabled: Boolean = true
 ) {
     val contentColor = if (muted) {
         MaterialTheme.colorScheme.onSurfaceVariant
@@ -817,6 +810,7 @@ private fun PostScanToolButton(
     }
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
         shape = RoundedCornerShape(BeamRadius.md),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
@@ -901,6 +895,111 @@ private fun PostScanDueDateRow(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun SmartAutoPrefillStrip(
+    summary: String,
+    onClick: () -> Unit,
+    onUndo: () -> Unit
+) {
+    val palette = postScanPalette()
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        color = palette.surface,
+        shape = RoundedCornerShape(BeamRadius.lg),
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BeamUi.minTouchTarget)
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            Icon(
+                imageVector = Icons.Default.TipsAndUpdates,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.smart_auto_prefill_title),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textMuted,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.text,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            TextButton(onClick = onUndo) {
+                Text(
+                    text = stringResource(R.string.smart_prefill_undo),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PostScanDetailsSheet(
+    name: String,
+    onNameChange: (String) -> Unit,
+    selectedFolderName: String?,
+    proposedFolderName: String?,
+    dueDateValue: String?,
+    dueDateIsSuggested: Boolean,
+    onDismiss: () -> Unit,
+    onFolderClick: () -> Unit,
+    onDueDateClick: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space20)
+                .padding(bottom = BeamUi.space24),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Text(
+                text = stringResource(R.string.post_scan_action_document_info),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            PostScanDetailsCard(
+                name = name,
+                onNameChange = onNameChange,
+                selectedFolderName = selectedFolderName,
+                proposedFolderName = proposedFolderName,
+                dueDateValue = dueDateValue,
+                dueDateIsSuggested = dueDateIsSuggested,
+                onFolderClick = onFolderClick,
+                onDueDateClick = onDueDateClick
             )
         }
     }
@@ -1136,6 +1235,7 @@ private fun ReminderDatePickerDialog(
 @Composable
 private fun PostScanOverflowMenu(
     onAddReminder: () -> Unit,
+    onPrint: () -> Unit,
     onSmartSuggestions: () -> Unit,
     onDocumentInfo: () -> Unit,
     onDiscard: () -> Unit
@@ -1157,6 +1257,10 @@ private fun PostScanOverflowMenu(
                 expanded = false
                 onAddReminder()
             },
+            onPrint = {
+                expanded = false
+                onPrint()
+            },
             onSmartSuggestions = {
                 expanded = false
                 onSmartSuggestions()
@@ -1176,6 +1280,7 @@ private fun PostScanOverflowMenu(
 @Composable
 private fun PostScanActionsMenuItems(
     onAddReminder: () -> Unit,
+    onPrint: () -> Unit,
     onSmartSuggestions: () -> Unit,
     onDocumentInfo: () -> Unit,
     onDiscard: () -> Unit
@@ -1189,6 +1294,16 @@ private fun PostScanActionsMenuItems(
             )
         },
         onClick = onAddReminder
+    )
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.post_scan_action_print)) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Print,
+                contentDescription = null
+            )
+        },
+        onClick = onPrint
     )
     DropdownMenuItem(
         text = { Text(stringResource(R.string.post_scan_action_smart_suggestions_pro)) },

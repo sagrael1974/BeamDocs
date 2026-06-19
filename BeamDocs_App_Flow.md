@@ -59,9 +59,10 @@ graph TD
     Ocr -->|"status + text + smart metadata"| Review
     Ocr -->|"status + text + smart metadata"| Detail
 
-    Review -->|"Preview / Share / Print"| Review
+    Review -->|"Preview / Share / Add details / Print"| Review
     Review -->|"Discard pending scan"| Home
     Review -->|"Save document"| Home
+    Review -->|"Save and sign"| Sign
     Review -->|"Premium automation blocked"| Paywall
 
     Reminders -->|"Open due document"| Detail
@@ -227,29 +228,40 @@ OCR quality contract:
 PostScanReview is a check-decide-save screen:
 
 - inspect the scan or imported PDF
-- preview, share, print, or discard before intentional save
-- edit document name
-- choose or create folder
-- optionally add a local document due date from the overflow menu
+- preview, share, print, add details, sign, or discard before intentional save
+- edit document name in the details sheet
+- choose or create folder in the details sheet
+- optionally add a local document due date when a real reminder is needed
 - accept or ignore one strong OCR due-date suggestion when available
-- see OCR status and recovery actions
-- see calm Smart suggestions when available
+- open detected OCR text from a contextual chip on the preview
+- see calm Smart/OCR name and folder suggestions applied in-place when trusted
 - save intentionally
 
 OCR runs in the background and must not block the user from saving or discarding.
-The 2026-05-24 v3 pass made this screen more preview-led: larger document
-preview, compact status/actions and a single pill-shaped sticky save CTA.
+The 2026-06-19 review pass made this screen more preview-led: the document
+preview owns the vertical space, OCR text is a contextual preview action, quick
+actions stay compact under the preview, and Discard / Save document share one
+sticky decision row with Save as the dominant action.
 After the 2026-05-24 OCR review, PostScanReview should only communicate
 confident recognition when analysis confidence supports it. Medium-confidence
 results should read as possible suggestions; pending/processing states should
 say that OCR is still running.
 
+Smart/OCR name and folder suggestions can auto-fill only the pending review
+state. They must be visible immediately, reversible through a compact Undo
+affordance, editable through the details sheet, and committed only by Save
+document. If the user chooses Sign from PostScanReview, BeamDocs first saves the
+pending review with its current metadata and then continues into the signing
+flow.
+
 Due dates in PostScanReview are local and user-confirmed. `Add due date` creates
 a pending reminder draft for the pending document; `Save document` commits it
 and schedules local WorkManager reminder work by stable `reminderId`, while
 `Discard` deletes the draft with the pending document. OCR may prefill a due
-date only when exactly one strong candidate wins; ambiguous dates fall back to
-manual entry. The date picker selects a calendar day, storage keeps stable
+date only when exactly one strong candidate wins, and the visible due-date row
+should stay hidden unless a manual date exists or the OCR candidate is strong
+enough to deserve user attention. Ambiguous dates fall back to manual entry.
+The date picker selects a calendar day, storage keeps stable
 `yyyy-MM-dd`, and reminder options such as no reminder, same day or days before
 map to scheduling behavior without treating the due date as a timezone timestamp.
 Relative payment terms such as `net 30` may become a suggestion only when OCR

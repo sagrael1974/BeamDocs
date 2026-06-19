@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,7 +39,9 @@ internal fun PreviewBox(
     document: DocumentDetailUiModel,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = BeamUi.Preview.postScanHeight
+    height: Dp = BeamUi.Preview.postScanHeight,
+    showTextChip: Boolean = false,
+    onTextClick: () -> Unit = {}
 ) {
     val palette = postScanPalette()
     Box(
@@ -91,6 +94,38 @@ internal fun PreviewBox(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+        if (showTextChip) {
+            Surface(
+                onClick = onTextClick,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(BeamUi.space8)
+                    .heightIn(min = BeamUi.minTouchTarget),
+                shape = RoundedCornerShape(BeamRadius.pill),
+                color = palette.previewOverlay
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Description,
+                        contentDescription = null,
+                        modifier = Modifier.size(BeamUi.iconSm),
+                        tint = palette.onPreviewOverlay
+                    )
+                    Spacer(Modifier.width(BeamUi.space4))
+                    androidx.compose.material3.Text(
+                        text = stringResource(R.string.detail_section_text),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.onPreviewOverlay,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
