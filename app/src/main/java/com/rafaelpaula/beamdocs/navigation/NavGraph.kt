@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,26 +90,46 @@ fun NavGraph(
     val showShell = currentRoute in topLevelRoutes
     val showScanFab = currentRoute in scanFabRoutes
     var showHomeEmptyScanPulse by remember { mutableStateOf(false) }
-    var preparingReviewSource by remember { mutableStateOf<PreparingReviewSource?>(null) }
-    var preparingReviewTransition by remember { mutableStateOf<PreparingReviewTransition?>(null) }
+    var externalCaptureCoverVisible by rememberSaveable { mutableStateOf(false) }
+    var preparingReviewSource by rememberSaveable { mutableStateOf<PreparingReviewSource?>(null) }
+    var preparingReviewDocumentId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var preparingReviewTookLong by rememberSaveable { mutableStateOf(false) }
+    val preparingReviewTransition = preparingReviewSource?.let { source ->
+        PreparingReviewTransition(
+            documentId = preparingReviewDocumentId,
+            source = source,
+            tookLong = preparingReviewTookLong
+        )
+    }
+    val showExternalCaptureCover = externalCaptureCoverVisible && preparingReviewTransition == null
+    val clearPreparingReview = {
+        preparingReviewSource = null
+        preparingReviewDocumentId = null
+        preparingReviewTookLong = false
+    }
+    val beginPreparingReview = { source: PreparingReviewSource, documentId: Long? ->
+        externalCaptureCoverVisible = false
+        preparingReviewSource = source
+        preparingReviewDocumentId = documentId
+        preparingReviewTookLong = false
+    }
     val scanLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
+        externalCaptureCoverVisible = false
         if (result.resultCode == Activity.RESULT_OK) {
-            preparingReviewSource = PreparingReviewSource.Scan
-            preparingReviewTransition = PreparingReviewTransition(source = PreparingReviewSource.Scan)
+            beginPreparingReview(PreparingReviewSource.Scan, null)
         }
         scanViewModel.handleScanResult(result.resultCode, result.data)
     }
     val importPdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
+        externalCaptureCoverVisible = false
         if (uri == null) {
-            preparingReviewSource = null
-            preparingReviewTransition = null
+            clearPreparingReview()
         } else {
-            preparingReviewSource = PreparingReviewSource.Import
-            preparingReviewTransition = PreparingReviewTransition(source = PreparingReviewSource.Import)
+            beginPreparingReview(PreparingReviewSource.Import, null)
             scanViewModel.importPdf(OperationalUri.from(uri))
         }
     }
@@ -124,34 +145,31 @@ fun NavGraph(
     }
 
     val startScan = {
-        preparingReviewSource = PreparingReviewSource.Scan
-        preparingReviewTransition = PreparingReviewTransition(source = PreparingReviewSource.Scan)
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature = false)
     }
     val startImport = {
-        preparingReviewSource = PreparingReviewSource.Import
-        preparingReviewTransition = PreparingReviewTransition(source = PreparingReviewSource.Import)
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         importPdfLauncher.launch(arrayOf(PDF_MIME_TYPE))
     }
 
     LaunchedEffect(scanState) {
         when (val state = scanState) {
+            is ScanUiState.Idle -> {
+                externalCaptureCoverVisible = false
+            }
+            is ScanUiState.Scanning -> {
+                if (preparingReviewTransition == null) {
+                    externalCaptureCoverVisible = true
+                }
+            }
             is ScanUiState.Saving -> {
                 if (preparingReviewTransition == null) {
-                    preparingReviewTransition = PreparingReviewTransition(
-                        source = preparingReviewSource ?: PreparingReviewSource.Scan
-                    )
+                    beginPreparingReview(preparingReviewSource ?: PreparingReviewSource.Scan, null)
                 }
             }
             is ScanUiState.Success -> {
-                preparingReviewTransition = preparingReviewTransition
-                    ?.copy(documentId = state.documentId)
-                    ?: PreparingReviewTransition(
-                        documentId = state.documentId,
-                        source = preparingReviewSource ?: PreparingReviewSource.Scan
-                    )
+                beginPreparingReview(preparingReviewSource ?: PreparingReviewSource.Scan, state.documentId)
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 navController.navigate(Routes.postScanReview(state.documentId)) {
                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
@@ -161,12 +179,7 @@ fun NavGraph(
                 snackbarHostState.showSnackbar(context.getString(R.string.scan_ready_to_review))
             }
             is ScanUiState.ImportSuccess -> {
-                preparingReviewTransition = preparingReviewTransition
-                    ?.copy(documentId = state.documentId, source = PreparingReviewSource.Import)
-                    ?: PreparingReviewTransition(
-                        documentId = state.documentId,
-                        source = PreparingReviewSource.Import
-                    )
+                beginPreparingReview(PreparingReviewSource.Import, state.documentId)
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 navController.navigate(Routes.postScanReview(state.documentId)) {
                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
@@ -176,8 +189,8 @@ fun NavGraph(
                 snackbarHostState.showSnackbar(context.getString(R.string.import_ready_to_review))
             }
             is ScanUiState.Error -> {
-                preparingReviewTransition = null
-                preparingReviewSource = null
+                externalCaptureCoverVisible = false
+                clearPreparingReview()
                 val result = snackbarHostState.showSnackbar(
                     message = context.getString(state.error.toMessageRes()),
                     actionLabel = state.error.toActionRes()?.let(context::getString)
@@ -192,8 +205,8 @@ fun NavGraph(
                 scanViewModel.resetState()
             }
             is ScanUiState.Cancelled -> {
-                preparingReviewTransition = null
-                preparingReviewSource = null
+                externalCaptureCoverVisible = false
+                clearPreparingReview()
                 scanViewModel.resetState()
             }
             else -> Unit
@@ -203,7 +216,7 @@ fun NavGraph(
     LaunchedEffect(preparingReviewTransition != null) {
         if (preparingReviewTransition == null) return@LaunchedEffect
         delay(PREPARING_REVIEW_LONG_DELAY_MILLIS)
-        preparingReviewTransition = preparingReviewTransition?.copy(tookLong = true)
+        preparingReviewTookLong = true
     }
 
     DisposableEffect(lifecycleOwner, appLockState.appLockEnabled) {
@@ -228,7 +241,7 @@ fun NavGraph(
         // App Lock owns navigation while locked; do not let Back move routes underneath it.
     }
 
-    BackHandler(enabled = preparingReviewTransition != null) {
+    BackHandler(enabled = preparingReviewTransition != null || showExternalCaptureCover) {
         // The scan/import commit is preparing a pending review. Keep navigation stable until it resolves.
     }
 
@@ -290,7 +303,6 @@ fun NavGraph(
                 BeamDocsAppNavHost(
                     navController = navController,
                     shellPadding = shellPadding,
-                    scanState = scanState,
                     snackbarHostState = snackbarHostState,
                     onScanClick = startScan,
                     onImportPdfClick = startImport,
@@ -301,11 +313,13 @@ fun NavGraph(
                     onScreenshotsAllowedForQaChanged = { screenshotsAllowedForQa = it },
                     onPostScanReviewReady = { readyDocumentId ->
                         if (preparingReviewTransition?.documentId == readyDocumentId) {
-                            preparingReviewTransition = null
-                            preparingReviewSource = null
+                            clearPreparingReview()
                         }
                     }
                 )
+            }
+            if (showExternalCaptureCover) {
+                ExternalCaptureCover()
             }
             preparingReviewTransition?.let { transition ->
                 PreparingReviewOverlay(transition = transition)
@@ -327,6 +341,15 @@ private data class PreparingReviewTransition(
     val source: PreparingReviewSource,
     val tookLong: Boolean = false
 )
+
+@Composable
+private fun ExternalCaptureCover() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    )
+}
 
 @Composable
 private fun PreparingReviewOverlay(

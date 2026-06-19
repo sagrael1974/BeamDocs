@@ -27,7 +27,6 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerRoute
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
-import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
@@ -38,7 +37,6 @@ import com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute
 internal fun BeamDocsAppNavHost(
     navController: NavHostController,
     shellPadding: PaddingValues,
-    scanState: ScanUiState,
     snackbarHostState: SnackbarHostState,
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
@@ -59,8 +57,8 @@ internal fun BeamDocsAppNavHost(
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
                     topLevelMode = DocumentsTopLevelMode.Home,
-                    isScanning = scanState is ScanUiState.Scanning,
-                    isSaving = scanState is ScanUiState.Saving,
+                    isScanning = false,
+                    isSaving = false,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id ->
                         navController.navigate(Routes.documentDetail(id)) {
@@ -110,8 +108,8 @@ internal fun BeamDocsAppNavHost(
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
                     topLevelMode = DocumentsTopLevelMode.Folders,
-                    isScanning = scanState is ScanUiState.Scanning,
-                    isSaving = scanState is ScanUiState.Saving,
+                    isScanning = false,
+                    isSaving = false,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id ->
                         navController.navigate(Routes.documentDetail(id)) {
@@ -207,7 +205,7 @@ internal fun BeamDocsAppNavHost(
                 },
                 onNavigateToDocuments = {
                     navController.navigate(Routes.DOCUMENTS) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = true }
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
                 }
@@ -259,7 +257,7 @@ internal fun BeamDocsAppNavHost(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToDocuments = {
                     navController.navigate(Routes.DOCUMENTS) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = true }
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
                 },
