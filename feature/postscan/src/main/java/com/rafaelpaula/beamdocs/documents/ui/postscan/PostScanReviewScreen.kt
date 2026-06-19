@@ -35,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
@@ -89,11 +90,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -400,7 +399,6 @@ private fun PostScanReviewContent(
     var selectedDueDateIso by remember(document.id) { mutableStateOf<String?>(null) }
     var showOcrTextViewer by remember(document.id) { mutableStateOf(false) }
     var showFullPreview by remember { mutableStateOf(false) }
-    var showMoreActions by remember { mutableStateOf(false) }
     var previewBitmap by remember(document.id) { mutableStateOf<Bitmap?>(null) }
     var isPreviewLoading by remember(document.id) { mutableStateOf(false) }
     val context = LocalContext.current
@@ -519,33 +517,40 @@ private fun PostScanReviewContent(
                 onClick = { showFullPreview = true }
             )
 
-        val metadataText = "${document.formattedDate} · ${
-            pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)
-        }"
-        Row(
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            color = palette.surface,
+            shape = RoundedCornerShape(BeamRadius.lg),
+            border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
         ) {
-            OcrStatusPill(document.ocrStatus)
-            if (!document.extractedText.isNullOrBlank()) {
-                TextButton(onClick = { showOcrTextViewer = true }) {
-                    Text(
-                        text = stringResource(R.string.post_scan_action_view_text),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BeamUi.minTouchTarget)
+                    .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                OcrStatusPill(document.ocrStatus)
+                if (!document.extractedText.isNullOrBlank()) {
+                    TextButton(onClick = { showOcrTextViewer = true }) {
+                        Text(
+                            text = stringResource(R.string.post_scan_action_view_text),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                if (document.ocrStatus == OcrStatus.DONE) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(BeamUi.iconMd)
                     )
                 }
             }
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = metadataText,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
 
         if (document.ocrStatus.needsRecovery && showOcrRecovery) {
@@ -560,7 +565,12 @@ private fun PostScanReviewContent(
         PostScanToolRail(
             onShare = onShare,
             onPrint = onPrint,
-            onMore = { showMoreActions = true }
+            onAddReminder = {
+                onOpenReminderSheet(null, DocumentReminderSource.MANUAL)
+            },
+            onSmartSuggestions = {},
+            onDocumentInfo = {},
+            onDiscard = onRequestDiscardConfirmation
         )
 
         PostScanDueDateRow(
@@ -671,76 +681,6 @@ private fun PostScanReviewContent(
         )
     }
 
-    if (showMoreActions) {
-        PostScanMoreActionsSheet(
-            name = name,
-            onNameChange = {
-                name = it
-                titleCorrectionIsExplicit = true
-                canUndoAutoPrefill = false
-            },
-            selectedFolderName = selectedFolder?.name,
-            proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
-            onDismiss = { showMoreActions = false },
-            onFolderClick = {
-                showMoreActions = false
-                showFolderPicker = true
-            },
-            onAddReminder = {
-                showMoreActions = false
-                onOpenReminderSheet(null, DocumentReminderSource.MANUAL)
-            },
-            onDiscard = {
-                showMoreActions = false
-                onRequestDiscardConfirmation()
-            },
-            smartContent = {
-                SmartHintRow(
-                    isPro = isPro,
-                    ocrStatus = document.ocrStatus,
-                    suggestedName = smartSuggestedName,
-                    learnedTitleProposal = learnedTitleProposal.takeIf { isPro },
-                    proposedFolderName = smartProposedFolderName,
-                    categoryLabelRes = smartCategoryLabel,
-                    analysisSummary = analysisSummary.takeIf {
-                        suggestionGate.showSmartSuggestion || (!isPro && suggestionGate.showFreeHint)
-                    },
-                    recognitionState = smartRecognitionState,
-                    namePrivacyState = namePrivacyState,
-                    canUndoAutoPrefill = canUndoAutoPrefill,
-                    autoPrefilledFolder = autoPrefilledFolder,
-                    canCreateSuggestedFolder = canCreateSuggestedFolder,
-                    onUndoAutoPrefill = {
-                        name = document.displayName
-                        selectedFolderId = document.folderId
-                        canUndoAutoPrefill = false
-                        autoPrefilledFolder = false
-                        titleCorrectionIsExplicit = false
-                        showProposedFolder = false
-                    },
-                    onApplyManual = {
-                        suggestedName?.let { name = it }
-                        titleCorrectionIsExplicit = suggestedName != null
-                        showProposedFolder = true
-                        if (!proposedFolderName.isNullOrBlank()) {
-                            val matched = folders.firstOrNull { it.name.equals(proposedFolderName, ignoreCase = true) }
-                            if (matched != null) {
-                                selectedFolderId = matched.id
-                            }
-                        }
-                    },
-                    onApplyLearnedTitle = {
-                        learnedTitleProposal?.let { name = it }
-                        titleCorrectionIsExplicit = learnedTitleProposal != null
-                    },
-                    onCreateSuggestedFolder = {
-                        suggestedFolderName?.let(onCreateFolder)
-                    }
-                )
-            }
-        )
-    }
-
     if (showDiscardDialog) {
         DiscardScanDialog(
             sourceType = document.sourceType,
@@ -798,8 +738,12 @@ private fun PostScanReviewContent(
 private fun PostScanToolRail(
     onShare: () -> Unit,
     onPrint: () -> Unit,
-    onMore: () -> Unit
+    onAddReminder: () -> Unit,
+    onSmartSuggestions: () -> Unit,
+    onDocumentInfo: () -> Unit,
+    onDiscard: () -> Unit
 ) {
+    var expanded by remember { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
@@ -828,9 +772,32 @@ private fun PostScanToolRail(
             PostScanToolButton(
                 label = stringResource(R.string.post_scan_action_more),
                 icon = Icons.Default.MoreVert,
-                onClick = onMore,
+                onClick = { expanded = true },
                 modifier = Modifier.weight(1f)
             )
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                PostScanActionsMenuItems(
+                    onAddReminder = {
+                        expanded = false
+                        onAddReminder()
+                    },
+                    onSmartSuggestions = {
+                        expanded = false
+                        onSmartSuggestions()
+                    },
+                    onDocumentInfo = {
+                        expanded = false
+                        onDocumentInfo()
+                    },
+                    onDiscard = {
+                        expanded = false
+                        onDiscard()
+                    }
+                )
+            }
         }
     }
 }
@@ -933,232 +900,6 @@ private fun PostScanDueDateRow(
                 color = palette.primary,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PostScanMoreActionsSheet(
-    name: String,
-    onNameChange: (String) -> Unit,
-    selectedFolderName: String?,
-    proposedFolderName: String?,
-    onDismiss: () -> Unit,
-    onFolderClick: () -> Unit,
-    onAddReminder: () -> Unit,
-    onDiscard: () -> Unit,
-    smartContent: @Composable () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val folderValue = selectedFolderName
-        ?: proposedFolderName
-        ?: stringResource(R.string.no_folder)
-    val hasProposedFolder = selectedFolderName == null && proposedFolderName != null
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.space20)
-                .padding(bottom = BeamUi.space24),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-        ) {
-            Text(
-                text = stringResource(R.string.post_scan_more_actions),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = BeamUi.space8)
-            )
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(BeamRadius.lg),
-                border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = BeamUi.minTouchTarget)
-                            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Description,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.review_document_name_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            BasicTextField(
-                                value = name,
-                                onValueChange = onNameChange,
-                                singleLine = false,
-                                maxLines = 2,
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Surface(
-                        onClick = onFolderClick,
-                        color = MaterialTheme.colorScheme.surface
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = BeamUi.minTouchTarget)
-                                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Folder,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(BeamUi.iconSm)
-                            )
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.review_folder_label),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = folderValue,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (hasProposedFolder) {
-                                    Text(
-                                        text = stringResource(R.string.smart_proposed_folder),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(BeamUi.iconSm)
-                            )
-                        }
-                    }
-                }
-            }
-            smartContent()
-            PostScanMoreActionRow(
-                label = stringResource(R.string.post_scan_action_add_reminder),
-                icon = Icons.Default.Event,
-                onClick = onAddReminder
-            )
-            PostScanMoreActionRow(
-                label = stringResource(R.string.post_scan_action_smart_suggestions_pro),
-                icon = Icons.Default.TipsAndUpdates,
-                enabled = false,
-                onClick = {}
-            )
-            PostScanMoreActionRow(
-                label = stringResource(R.string.post_scan_action_document_info),
-                icon = Icons.Default.Info,
-                enabled = false,
-                onClick = {}
-            )
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = BeamUi.space4),
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-            PostScanMoreActionRow(
-                label = stringResource(R.string.post_scan_action_discard),
-                icon = Icons.Default.DeleteOutline,
-                destructive = true,
-                onClick = onDiscard
-            )
-        }
-    }
-}
-
-@Composable
-private fun PostScanMoreActionRow(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    destructive: Boolean = false
-) {
-    val color = when {
-        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.52f)
-        destructive -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(BeamRadius.md)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = BeamUi.minTouchTarget)
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = color,
-                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -1411,69 +1152,84 @@ private fun PostScanOverflowMenu(
         expanded = expanded,
         onDismissRequest = { expanded = false }
     ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.post_scan_action_add_reminder)) },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Event,
-                    contentDescription = null
-                )
-            },
-            onClick = {
+        PostScanActionsMenuItems(
+            onAddReminder = {
                 expanded = false
                 onAddReminder()
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.post_scan_action_smart_suggestions_pro)) },
-            enabled = false,
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.TipsAndUpdates,
-                    contentDescription = null
-                )
             },
-            onClick = {
+            onSmartSuggestions = {
                 expanded = false
                 onSmartSuggestions()
-            }
-        )
-        HorizontalDivider()
-        DropdownMenuItem(
-            text = {
-                Text(
-                    text = stringResource(R.string.post_scan_action_discard),
-                    color = MaterialTheme.colorScheme.error
-                )
             },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.DeleteOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                )
+            onDocumentInfo = {
+                expanded = false
+                onDocumentInfo()
             },
-            onClick = {
+            onDiscard = {
                 expanded = false
                 onDiscard()
             }
         )
-        HorizontalDivider()
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.post_scan_action_document_info)) },
-            enabled = false,
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                expanded = false
-                onDocumentInfo()
-            }
-        )
     }
+}
+
+@Composable
+private fun PostScanActionsMenuItems(
+    onAddReminder: () -> Unit,
+    onSmartSuggestions: () -> Unit,
+    onDocumentInfo: () -> Unit,
+    onDiscard: () -> Unit
+) {
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.post_scan_action_add_reminder)) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Event,
+                contentDescription = null
+            )
+        },
+        onClick = onAddReminder
+    )
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.post_scan_action_smart_suggestions_pro)) },
+        enabled = false,
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.TipsAndUpdates,
+                contentDescription = null
+            )
+        },
+        onClick = onSmartSuggestions
+    )
+    HorizontalDivider()
+    DropdownMenuItem(
+        text = {
+            Text(
+                text = stringResource(R.string.post_scan_action_discard),
+                color = MaterialTheme.colorScheme.error
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.DeleteOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error
+            )
+        },
+        onClick = onDiscard
+    )
+    HorizontalDivider()
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.post_scan_action_document_info)) },
+        enabled = false,
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = null
+            )
+        },
+        onClick = onDocumentInfo
+    )
 }
 
 @Composable
