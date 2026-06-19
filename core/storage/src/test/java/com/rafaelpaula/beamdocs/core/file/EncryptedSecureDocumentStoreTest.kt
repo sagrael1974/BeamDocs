@@ -150,6 +150,78 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
+    fun `deleting one secure artifact preserves other readable pdf cache entries`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val firstSource = root.resolve("first.pdf").also { it.writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        val secondSource = root.resolve("second.pdf").also { it.writeBytes(byteArrayOf(5, 6, 7, 8)) }
+        val cipher = spy(DocumentEnvelopeCipher(StaticKeyProvider))
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = cipher
+        )
+        val firstSecurePath = requireNotNull(store.securePdf(firstSource.absolutePath))
+        val secondSecurePath = requireNotNull(store.securePdf(secondSource.absolutePath))
+        val firstCacheFile = requireNotNull(store.createShareablePdfCopy(firstSecurePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
+        val secondCacheFile = requireNotNull(store.createShareablePdfCopy(secondSecurePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
+        assertEquals(
+            setOf(firstCacheFile.name, secondCacheFile.name),
+            root.resolve("cache/SecureDocumentRead").list()?.toSet().orEmpty()
+        )
+        clearInvocations(cipher)
+
+        store.deleteArtifact(secondSecurePath)
+        val reusedFirstCache = requireNotNull(store.createShareablePdfCopy(firstSecurePath, ReadablePdfPurpose.VIEWER_SESSION))
+
+        assertEquals(firstCacheFile.absolutePath, reusedFirstCache.absolutePath)
+        assertTrue(firstCacheFile.exists())
+        assertFalse(secondCacheFile.exists())
+        assertEquals(
+            listOf(firstCacheFile.name),
+            root.resolve("cache/SecureDocumentRead").list()?.toList().orEmpty()
+        )
+        verify(cipher, never()).decrypt(any(), any())
+    }
+
+    @Test
+    fun `renaming secure pdf migrates readable cache to new storage path`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val cipher = spy(DocumentEnvelopeCipher(StaticKeyProvider))
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = cipher
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val originalCacheFile = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
+        clearInvocations(cipher)
+
+        val renamedPath = requireNotNull(store.renamePdf(securePath, "renamed.pdf"))
+        val viewerCacheFile = requireNotNull(store.createShareablePdfCopy(renamedPath, ReadablePdfPurpose.VIEWER_SESSION))
+
+        assertFalse(File(securePath).exists())
+        assertTrue(File(renamedPath).exists())
+        assertFalse(originalCacheFile.exists())
+        assertEquals(listOf<Byte>(7, 8, 9, 10), viewerCacheFile.readBytes().toList())
+        assertEquals(
+            listOf(viewerCacheFile.name),
+            root.resolve("cache/SecureDocumentRead").list()?.toList().orEmpty()
+        )
+        verify(cipher, never()).decrypt(any(), any())
+    }
+
+    @Test
     fun `legacy preview render purpose reuses viewer session cache`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {

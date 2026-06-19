@@ -127,6 +127,7 @@ import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -139,6 +140,7 @@ import java.time.format.FormatStyle
 
 private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
 private const val POST_SCAN_PREVIEW_RENDER_WIDTH = 720
+private const val POST_SCAN_LOADING_SPINNER_DELAY_MILLIS = 350L
 
 @Composable
 fun PostScanReviewRoute(
@@ -779,6 +781,7 @@ private fun PostScanReviewContent(
             title = name.ifBlank { document.displayName },
             pageCount = document.pageCount,
             pageBitmap = previewBitmap,
+            thumbnailUri = document.thumbnailUri,
             isLoading = isPreviewLoading,
             onDismiss = { showFullPreview = false },
             onShare = onShare,
@@ -1630,8 +1633,15 @@ private fun PostScanDetailsCard(
 
 @Composable
 private fun LoadingContent() {
+    var showSpinner by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(POST_SCAN_LOADING_SPINNER_DELAY_MILLIS)
+        showSpinner = true
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+        if (showSpinner) {
+            CircularProgressIndicator()
+        }
     }
 }
 

@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -51,6 +52,7 @@ internal fun FullDocumentPreviewDialog(
     title: String,
     pageCount: Int,
     pageBitmap: Bitmap?,
+    thumbnailUri: String?,
     isLoading: Boolean,
     onDismiss: () -> Unit,
     onShare: () -> Unit,
@@ -137,6 +139,16 @@ internal fun FullDocumentPreviewDialog(
                                             }
                                         }
                                     }
+                            )
+                        }
+                        thumbnailUri != null -> {
+                            AsyncImage(
+                                model = thumbnailUri,
+                                contentDescription = stringResource(R.string.cd_document_thumbnail),
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(BeamUi.space16)
                             )
                         }
                         isLoading -> CircularProgressIndicator()

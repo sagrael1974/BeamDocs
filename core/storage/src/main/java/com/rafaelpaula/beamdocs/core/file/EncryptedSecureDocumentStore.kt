@@ -405,7 +405,12 @@ class EncryptedSecureDocumentStore @Inject constructor(
 
         val newFile = createSecureDocumentFile(newName.removeSuffix(".pdf"))
         return runCatching {
-            if (currentFile.renameTo(newFile)) newFile.absolutePath else null
+            if (currentFile.renameTo(newFile)) {
+                migrateReadablePdfCacheAfterRename(currentFile, newFile)
+                newFile.absolutePath
+            } else {
+                null
+            }
         }.getOrNull()
     }
 
@@ -418,8 +423,8 @@ class EncryptedSecureDocumentStore @Inject constructor(
         runCatching { file.takeIf { it.exists() }?.delete() }
             .onFailure { privacyLogger.error(SafeErrorCode.of("secure_document_delete_failed")) }
         if (wasSecure) {
-            cleanupReadableCache(expiredOnly = false)
-            cleanupReadableThumbnailCache(expiredOnly = false)
+            cleanupReadableCacheForDeletedArtifact(file)
+            cleanupReadableThumbnailCacheForDeletedArtifact(file)
         }
     }
 
@@ -629,6 +634,54 @@ class EncryptedSecureDocumentStore @Inject constructor(
                     (!expiredOnly || file.lastModified() < cutoff)
             }
             ?.forEach { file -> runCatching { file.delete() } }
+    }
+
+    private fun cleanupReadableCacheForDeletedArtifact(source: File) {
+        val cacheFile = createReusableReadablePdfCacheFile(source)
+        runCatching { cacheFile.takeIf { it.exists() }?.delete() }
+        synchronized(readablePdfCacheLock) {
+            readablePdfCacheBySecurePath.remove(source.absolutePath)
+            readablePdfInflightBySecurePath.remove(source.absolutePath)
+        }
+    }
+
+    private fun cleanupReadableThumbnailCacheForDeletedArtifact(source: File) {
+        synchronized(thumbnailCacheLock) {
+            readableThumbnailCacheBySecurePath.remove(source.absolutePath)
+                ?.let { file -> runCatching { file.takeIf { it.exists() }?.delete() } }
+            readableThumbnailLocksBySecurePath.remove(source.absolutePath)
+        }
+    }
+
+    private fun migrateReadablePdfCacheAfterRename(oldSource: File, newSource: File) {
+        val newFingerprint = newSource.readablePdfFingerprint(secure = true)
+        val newCacheFile = createReusableReadablePdfCacheFile(newSource)
+        synchronized(readablePdfCacheLock) {
+            val oldEntry = readablePdfCacheBySecurePath.remove(oldSource.absolutePath)
+            readablePdfInflightBySecurePath.remove(oldSource.absolutePath)
+            if (oldEntry == null || !oldEntry.file.exists() || !oldEntry.file.isFile) return
+
+            runCatching {
+                newCacheFile.parentFile?.mkdirs()
+                if (oldEntry.file != newCacheFile) {
+                    oldEntry.file.renameTo(newCacheFile).also { renamed ->
+                        if (!renamed) {
+                            oldEntry.file.copyTo(newCacheFile, overwrite = true, bufferSize = READABLE_CACHE_COPY_BUFFER_BYTES)
+                            oldEntry.file.delete()
+                        }
+                    }
+                }
+                newCacheFile.setLastModified(System.currentTimeMillis())
+                readablePdfCacheBySecurePath[newSource.absolutePath] = ReadablePdfCacheEntry(
+                    file = newCacheFile,
+                    fingerprint = newFingerprint
+                )
+            }.onFailure {
+                newCacheFile.delete()
+                readablePdfCacheBySecurePath.remove(newSource.absolutePath)
+                privacyLogger.debug(SafeErrorCode.of("secure_pdf_cache_rename_migrate_failed"))
+            }
+        }
     }
 
     private fun logPdfMaterializeTiming(

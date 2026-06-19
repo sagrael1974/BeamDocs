@@ -352,8 +352,10 @@ private fun PreparingReviewOverlay(
                 modifier = Modifier.padding(BeamUi.space24),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
-                Spacer(Modifier.height(BeamUi.space16))
+                if (transition.tookLong) {
+                    CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
+                    Spacer(Modifier.height(BeamUi.space16))
+                }
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyLarge,
