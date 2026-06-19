@@ -78,6 +78,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,8 +99,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
-import com.rafaelpaula.beamdocs.core.file.PdfPageRenderer
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStoreFactory
+import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
+import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
+import com.rafaelpaula.beamdocs.core.file.PdfPageRepositoryEntryPoints
+import com.rafaelpaula.beamdocs.core.file.PdfPageResult
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -134,6 +138,7 @@ import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
 
 private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
+private const val POST_SCAN_PREVIEW_RENDER_WIDTH = 720
 
 @Composable
 fun PostScanReviewRoute(
@@ -153,6 +158,7 @@ fun PostScanReviewRoute(
     val shareManager = rememberShareManager(context)
     val reviewDocument = (uiState as? DocumentDetailUiState.Success)?.document
     var showExitDiscardDialog by remember(reviewDocument?.id) { mutableStateOf(false) }
+    var isSavingReview by remember(documentId) { mutableStateOf(false) }
     val requestBack: () -> Unit = {
         if (reviewDocument?.isPending == true) {
             showExitDiscardDialog = true
@@ -174,15 +180,31 @@ fun PostScanReviewRoute(
     LaunchedEffect(Unit) {
         controller.events.collect { event ->
             when (event) {
-                is DocumentDetailEvent.NavigateBack -> onNavigateBack()
-                is DocumentDetailEvent.PostScanReviewSaved -> onNavigateToDocuments()
-                is DocumentDetailEvent.PostScanReviewDiscarded -> onNavigateToDocuments()
+                is DocumentDetailEvent.NavigateBack -> {
+                    isSavingReview = false
+                    onNavigateBack()
+                }
+                is DocumentDetailEvent.PostScanReviewSaved -> {
+                    isSavingReview = false
+                    onNavigateToDocuments()
+                }
+                is DocumentDetailEvent.PostScanReviewDiscarded -> {
+                    isSavingReview = false
+                    onNavigateToDocuments()
+                }
                 is DocumentDetailEvent.ShareDocument -> handleShare(context, event.uiModel, controller, shareManager)
                 is DocumentDetailEvent.OpenDocument -> handleOpen(context, event.uiModel, controller, shareManager)
                 is DocumentDetailEvent.PrintDocument -> handlePrint(context, event.uiModel, controller, shareManager)
-                is DocumentDetailEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
-                is DocumentDetailEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
+                is DocumentDetailEvent.NavigateToSignDocument -> {
+                    isSavingReview = false
+                    onNavigateToSignDocument(event.documentId)
+                }
+                is DocumentDetailEvent.NavigateToPaywall -> {
+                    isSavingReview = false
+                    onNavigateToPaywall(event.source)
+                }
                 is DocumentDetailEvent.ShowError -> {
+                    isSavingReview = false
                     val result = snackbarHostState.showSnackbar(context.getString(event.messageRes))
                     if (result == SnackbarResult.Dismissed) Unit
                 }
@@ -203,6 +225,7 @@ fun PostScanReviewRoute(
     PostScanReviewScreen(
         uiState = uiState,
         isPro = isPro,
+        isSaving = isSavingReview,
         remainingScanPages = scanPageQuota.remainingPages,
         scanPageLimit = scanPageQuota.limitPages,
         folders = folders,
@@ -213,16 +236,19 @@ fun PostScanReviewRoute(
         onPrint = { controller.onAction(DocumentDetailAction.PrintClick) },
         onDiscard = { controller.onAction(DocumentDetailAction.DiscardPostScanReview) },
         onSave = { name, folderId, requiresSignature, signNow, recordTitleCorrection, proposedFolderName ->
-            controller.onAction(
-                DocumentDetailAction.SavePostScanReview(
-                    name = name,
-                    folderId = folderId,
-                    requiresSignature = requiresSignature,
-                    signNow = signNow,
-                    recordTitleCorrection = recordTitleCorrection,
-                    proposedFolderName = proposedFolderName
+            if (!isSavingReview) {
+                isSavingReview = true
+                controller.onAction(
+                    DocumentDetailAction.SavePostScanReview(
+                        name = name,
+                        folderId = folderId,
+                        requiresSignature = requiresSignature,
+                        signNow = signNow,
+                        recordTitleCorrection = recordTitleCorrection,
+                        proposedFolderName = proposedFolderName
+                    )
                 )
-            )
+            }
         },
         createdFolderId = createdFolderId,
         onFolderCreatedConsumed = { createdFolderId = null },
@@ -250,6 +276,7 @@ fun PostScanReviewRoute(
 private fun PostScanReviewScreen(
     uiState: DocumentDetailUiState,
     isPro: Boolean,
+    isSaving: Boolean,
     remainingScanPages: Int,
     scanPageLimit: Int,
     folders: List<FolderItem>,
@@ -331,6 +358,7 @@ private fun PostScanReviewScreen(
                 is DocumentDetailUiState.Success -> PostScanReviewContent(
                     document = state.document,
                     isPro = isPro,
+                    isSaving = isSaving,
                     remainingScanPages = remainingScanPages,
                     scanPageLimit = scanPageLimit,
                     folders = folders,
@@ -362,6 +390,7 @@ private fun PostScanReviewScreen(
 private fun PostScanReviewContent(
     document: DocumentDetailUiModel,
     isPro: Boolean,
+    isSaving: Boolean,
     remainingScanPages: Int,
     scanPageLimit: Int,
     folders: List<FolderItem>,
@@ -403,12 +432,16 @@ private fun PostScanReviewContent(
     var showOcrTextViewer by remember(document.id) { mutableStateOf(false) }
     var showFullPreview by remember { mutableStateOf(false) }
     var showDetailsSheet by remember { mutableStateOf(false) }
-    var previewBitmap by remember(document.id) { mutableStateOf<Bitmap?>(null) }
-    var isPreviewLoading by remember(document.id) { mutableStateOf(false) }
+    var previewBitmap by remember(document.id, document.fileUri) { mutableStateOf<Bitmap?>(null) }
+    var isPreviewLoading by remember(document.id, document.fileUri) { mutableStateOf(false) }
     val context = LocalContext.current
+    val applicationContext = context.applicationContext
+    val pdfPageRepository = remember(applicationContext) {
+        PdfPageRepositoryEntryPoints.from(applicationContext)
+    }
+    val coroutineScope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
     val textCopiedMessage = stringResource(R.string.ocr_text_copied)
-    val documentStore = remember(context) { SecureDocumentStoreFactory.create(context) }
 
     val proposedFolderName = document.preferredFolderName
         ?: document.category?.let { categoryFolderName(it) }
@@ -434,14 +467,42 @@ private fun PostScanReviewContent(
         onFolderCreatedConsumed()
     }
 
-    LaunchedEffect(showFullPreview, document.fileUri) {
-        if (!showFullPreview || previewBitmap != null || isPreviewLoading) return@LaunchedEffect
+    LaunchedEffect(document.id, document.fileUri) {
+        if (previewBitmap != null || isPreviewLoading) return@LaunchedEffect
         isPreviewLoading = true
-        previewBitmap = PdfPageRenderer.renderFirstPage(
-            pdfPath = document.fileUri,
-            documentStore = documentStore
-        )
-        isPreviewLoading = false
+        try {
+            val openResult = pdfPageRepository.openDocument(
+                documentId = document.id,
+                pdfPath = document.fileUri,
+                purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW
+            )
+            if (openResult is PdfPageOpenResult.Success) {
+                previewBitmap = when (
+                    val renderResult = pdfPageRepository.renderPage(
+                        documentId = document.id,
+                        pageIndex = 0,
+                        targetWidthPx = POST_SCAN_PREVIEW_RENDER_WIDTH,
+                        priority = PdfPageRenderPriority.VISIBLE
+                    )
+                ) {
+                    is PdfPageResult.Ready -> renderResult.bitmap
+                    is PdfPageResult.Error,
+                    is PdfPageResult.SessionError -> null
+                }
+            }
+        } finally {
+            isPreviewLoading = false
+        }
+    }
+
+    DisposableEffect(document.id, document.fileUri) {
+        val closeDocumentId = document.id
+        val closePdfPath = document.fileUri
+        onDispose {
+            coroutineScope.launch {
+                pdfPageRepository.closeDocument(closeDocumentId, closePdfPath)
+            }
+        }
     }
 
     val selectedFolder = folders.firstOrNull { it.id == selectedFolderId }
@@ -507,15 +568,17 @@ private fun PostScanReviewContent(
     ).joinToString(" - ")
     val showAutoPrefillStrip = canUndoAutoPrefill && autoPrefillSummary.isNotBlank()
     val saveReview: (Boolean, Boolean) -> Unit = { requiresSignature, signNow ->
-        val effectiveProposed = suggestedFolderName.takeIf { selectedFolderId == null }
-        onSave(
-            name.trim(),
-            selectedFolderId,
-            requiresSignature,
-            signNow,
-            titleCorrectionIsExplicit,
-            effectiveProposed
-        )
+        if (!isSaving) {
+            val effectiveProposed = suggestedFolderName.takeIf { selectedFolderId == null }
+            onSave(
+                name.trim(),
+                selectedFolderId,
+                requiresSignature,
+                signNow,
+                titleCorrectionIsExplicit,
+                effectiveProposed
+            )
+        }
     }
 
     BeamAdaptiveContent { metrics ->
@@ -539,6 +602,7 @@ private fun PostScanReviewContent(
             PreviewBox(
                 document = document,
                 height = previewHeight,
+                pageBitmap = previewBitmap,
                 onClick = { showFullPreview = true },
                 showTextChip = !document.extractedText.isNullOrBlank(),
                 onTextClick = { showOcrTextViewer = true }
@@ -619,6 +683,7 @@ private fun PostScanReviewContent(
                 ) {
                     SaveActions(
                         isNameValid = name.isNotBlank(),
+                        isSaving = isSaving,
                         onSave = { saveReview(false, false) },
                         onDiscard = onRequestDiscardConfirmation
                     )

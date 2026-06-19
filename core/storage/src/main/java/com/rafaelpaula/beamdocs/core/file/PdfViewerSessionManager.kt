@@ -36,12 +36,18 @@ class PdfViewerSessionManager @Inject constructor(
     ): PdfViewerSessionResult<T> =
         delegate.withSession(pdfPath, block)
 
-    override suspend fun openSession(pdfPath: String): PdfViewerSessionOpenResult =
-        delegate.openSession(pdfPath)
+    override suspend fun openSession(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose
+    ): PdfViewerSessionOpenResult =
+        delegate.openSession(pdfPath, purpose)
 }
 
 internal interface PdfViewerSessionGateway {
-    suspend fun openSession(pdfPath: String): PdfViewerSessionOpenResult
+    suspend fun openSession(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose = ReadablePdfPurpose.VIEWER_SESSION
+    ): PdfViewerSessionOpenResult
 }
 
 sealed interface PdfViewerSessionResult<out T> {
@@ -103,13 +109,16 @@ internal class PdfViewerSessionManagerDelegate(
             }
         }
 
-    suspend fun openSession(pdfPath: String): PdfViewerSessionOpenResult =
+    suspend fun openSession(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose = ReadablePdfPurpose.VIEWER_SESSION
+    ): PdfViewerSessionOpenResult =
         withContext(dispatcher) {
             val startedAt = clock()
             val readableStartedAt = clock()
             val readableScope = documentStore.openReadablePdfScope(
                 pdfPath = pdfPath,
-                purpose = ReadablePdfPurpose.PREVIEW_RENDER
+                purpose = purpose
             ) ?: run {
                 logViewerSessionReadableTiming(readableStartedAt, status = "source_unavailable")
                 logViewerSessionOpenTiming(startedAt, status = "source_unavailable", pageCount = 0)

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -133,6 +134,7 @@ class PdfFileManager(
             val width = 400
             val height = (width.toFloat() / page.width * page.height).toInt()
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(Color.WHITE)
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
 
             FileOutputStream(thumbFile).use { out ->

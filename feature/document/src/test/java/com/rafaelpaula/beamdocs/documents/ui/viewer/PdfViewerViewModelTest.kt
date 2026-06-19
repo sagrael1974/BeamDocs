@@ -149,6 +149,28 @@ class PdfViewerViewModelTest {
 
         assertEquals(PrefetchCall(documentId = 10L, visiblePageIndex = 2, targetWidthPx = 900), loader.prefetchCalls.last())
     }
+
+    @Test
+    fun `empty composed page render request loads page without changing visible page`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        viewModel.onPageNeedsRender(pageIndex = 3, targetWidthPx = 900)
+        runCurrent()
+
+        assertEquals(0, viewModel.uiState.value.visiblePage)
+        assertTrue(
+            loader.renderCalls.any {
+                it.documentId == 10L &&
+                    it.pageIndex == 3 &&
+                    it.priority == PdfPageRenderPriority.ADJACENT_PREFETCH
+            }
+        )
+    }
 }
 
 private class FakePdfViewerDocumentResolver(

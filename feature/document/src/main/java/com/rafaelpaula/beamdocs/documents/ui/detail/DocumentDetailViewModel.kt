@@ -87,6 +87,7 @@ class DocumentDetailViewModel @Inject constructor(
     private var observedDocumentId: Long? = null
     private var documentObserverJob: Job? = null
     private var isCreatingA4Copy: Boolean = false
+    private var isSavingPostScanReview: Boolean = false
 
     override fun loadDocument(id: Long) {
         if (observedDocumentId == id && documentObserverJob?.isActive == true) return
@@ -340,7 +341,9 @@ class DocumentDetailViewModel @Inject constructor(
         recordTitleCorrection: Boolean,
         proposedFolderName: String?
     ) {
+        if (isSavingPostScanReview) return
         val doc = currentDoc() ?: return
+        isSavingPostScanReview = true
         viewModelScope.launch {
             try {
                 val trimmedName = name.trim()
@@ -393,6 +396,8 @@ class DocumentDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "post_scan_review_save_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
+            } finally {
+                isSavingPostScanReview = false
             }
         }
     }

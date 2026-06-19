@@ -29,6 +29,64 @@ class PdfPageRepositoryTest {
     }
 
     @Test
+    fun `same document with different pdf path opens a fresh session`() = runBlocking {
+        val gateway = FakeSessionGateway()
+        val repository = delegate(gateway)
+
+        repository.openDocument(documentId = 7L, pdfPath = "first-secure-ref")
+        val firstSession = gateway.sessions.single()
+        val second = repository.openDocument(documentId = 7L, pdfPath = "second-secure-ref")
+
+        assertTrue(firstSession.closed)
+        assertEquals(PdfPageOpenResult.Success(pageCount = 4, reusedSession = false), second)
+        assertEquals(2, gateway.openCount)
+        repository.close()
+    }
+
+    @Test
+    fun `closing old pdf path does not close fresh session for same document`() = runBlocking {
+        val gateway = FakeSessionGateway()
+        val repository = delegate(gateway)
+
+        repository.openDocument(documentId = 7L, pdfPath = "first-secure-ref")
+        val firstSession = gateway.sessions.single()
+        repository.openDocument(documentId = 7L, pdfPath = "second-secure-ref")
+        val secondSession = gateway.sessions.last()
+
+        repository.closeDocument(documentId = 7L, pdfPath = "first-secure-ref")
+
+        assertTrue(firstSession.closed)
+        assertFalse(secondSession.closed)
+        repository.close()
+    }
+
+    @Test
+    fun `post scan preview purpose is passed to session gateway`() = runBlocking {
+        val gateway = FakeSessionGateway()
+        val repository = delegate(gateway)
+
+        repository.openDocument(
+            documentId = 7L,
+            pdfPath = "secure-ref",
+            purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW
+        )
+
+        assertEquals(listOf(ReadablePdfPurpose.POST_SCAN_PREVIEW), gateway.openPurposes)
+        repository.close()
+    }
+
+    @Test
+    fun `default document open uses viewer session purpose`() = runBlocking {
+        val gateway = FakeSessionGateway()
+        val repository = delegate(gateway)
+
+        repository.openDocument(documentId = 7L, pdfPath = "secure-ref")
+
+        assertEquals(listOf(ReadablePdfPurpose.VIEWER_SESSION), gateway.openPurposes)
+        repository.close()
+    }
+
+    @Test
     fun `opening different document closes previous session`() = runBlocking {
         val gateway = FakeSessionGateway()
         val repository = delegate(gateway)
@@ -118,10 +176,15 @@ class PdfPageRepositoryTest {
 
 private class FakeSessionGateway : PdfViewerSessionGateway {
     val sessions = mutableListOf<FakePdfViewerSession>()
+    val openPurposes = mutableListOf<ReadablePdfPurpose>()
     var openCount = 0
 
-    override suspend fun openSession(pdfPath: String): PdfViewerSessionOpenResult {
+    override suspend fun openSession(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose
+    ): PdfViewerSessionOpenResult {
         openCount += 1
+        openPurposes += purpose
         return FakePdfViewerSession(pageCount = 4)
             .also { sessions += it }
             .let(PdfViewerSessionOpenResult::Success)

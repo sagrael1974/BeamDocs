@@ -31,7 +31,7 @@ object PdfPageRenderer {
                     }
                 }
                 if (documentStore != null) {
-                    documentStore.withReadablePdf(pdfPath, ReadablePdfPurpose.PREVIEW_RENDER, render)
+                    documentStore.withReadablePdf(pdfPath, ReadablePdfPurpose.VIEWER_SESSION, render)
                 } else {
                     render(File(pdfPath))
                 }

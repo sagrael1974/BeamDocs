@@ -163,6 +163,13 @@ class PdfViewerViewModel @Inject constructor(
         scheduleAdjacentPrefetch(pageIndex, targetWidthPx)
     }
 
+    fun onPageNeedsRender(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
+        val pageCount = _uiState.value.pageCount
+        if (pageIndex !in 0 until pageCount) return
+        lastTargetWidthPx = targetWidthPx
+        renderPage(pageIndex, targetWidthPx, PdfPageRenderPriority.ADJACENT_PREFETCH)
+    }
+
     fun retryPage(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         val pageCount = _uiState.value.pageCount
         if (pageIndex !in 0 until pageCount) return

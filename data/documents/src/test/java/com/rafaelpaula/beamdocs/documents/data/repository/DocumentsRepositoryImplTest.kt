@@ -286,21 +286,73 @@ class DocumentsRepositoryImplTest {
         val oldPath = "old/path.pdf"
         val newName = "New Name"
         val newPath = "old/New Name.pdf"
-        val newThumbnail = "thumbs/New Name.jpg"
-        val entity = DocumentEntity(id, "Old Name", oldPath, "thumbs/Old Name.jpg", 0L, 1)
+        val oldThumbnail = "thumbs/Old Name.jpg"
+        val entity = DocumentEntity(id, "Old Name", oldPath, oldThumbnail, 0L, 1)
 
         whenever(dao.getById(id)).thenReturn(entity)
         whenever(documentStore.renamePdf(oldPath, newName)).thenReturn(newPath)
-        whenever(documentStore.generateThumbnail(newPath)).thenReturn(newThumbnail)
 
         repository.renameDocument(id, newName)
 
         verify(documentStore).renamePdf(oldPath, newName)
-        verify(documentStore).generateThumbnail(newPath)
+        verify(documentStore, never()).generateThumbnail(any())
         verify(dao).update(argThat {
             this.fileName == "New Name.pdf" &&
                 this.fileUri == newPath &&
-                this.thumbnailUri == newThumbnail
+                this.thumbnailUri == oldThumbnail
+        })
+    }
+
+    @Test
+    fun `renameDocument keeps thumbnail and runs storage rename on io dispatcher`() = runTest {
+        val ioDispatcher = RecordingDispatcher()
+        repository = DocumentsRepositoryImpl(
+            dao = dao,
+            artifactDao = artifactDao,
+            documentStore = documentStore,
+            autoBackupScheduler = autoBackupScheduler,
+            dispatchers = testDispatchers(io = ioDispatcher)
+        )
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Old Name.pdf",
+            fileUri = "secure/old.bdpdf",
+            thumbnailUri = "secure/old.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(documentStore.renamePdf("secure/old.bdpdf", "New Name")).thenReturn("secure/new.bdpdf")
+
+        repository.renameDocument(1L, "New Name")
+
+        org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
+        verify(documentStore, never()).generateThumbnail(any())
+        verify(dao).update(argThat {
+            fileUri == "secure/new.bdpdf" && thumbnailUri == "secure/old.bdthumb"
+        })
+    }
+
+    @Test
+    fun `renameDocument keeps current storage when physical rename fails`() = runTest {
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Old Name.pdf",
+            fileUri = "secure/old.bdpdf",
+            thumbnailUri = "secure/old.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(documentStore.renamePdf("secure/old.bdpdf", "New Name")).thenReturn(null)
+
+        repository.renameDocument(1L, "New Name")
+
+        verify(documentStore, never()).generateThumbnail(any())
+        verify(dao).update(argThat {
+            fileName == "New Name.pdf" &&
+                fileUri == "secure/old.bdpdf" &&
+                thumbnailUri == "secure/old.bdthumb"
         })
     }
 

@@ -1,11 +1,16 @@
 package com.rafaelpaula.beamdocs.core.file
 
+import android.content.Context
 import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -34,8 +39,12 @@ class PdfPageRepository @Inject constructor(
         privacyLogger = privacyLogger
     )
 
-    suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult =
-        delegate.openDocument(documentId, pdfPath)
+    suspend fun openDocument(
+        documentId: Long,
+        pdfPath: String,
+        purpose: ReadablePdfPurpose = ReadablePdfPurpose.VIEWER_SESSION
+    ): PdfPageOpenResult =
+        delegate.openDocument(documentId, pdfPath, purpose)
 
     suspend fun renderPage(
         documentId: Long,
@@ -49,8 +58,8 @@ class PdfPageRepository @Inject constructor(
         delegate.prefetchAdjacent(documentId, visiblePageIndex, targetWidthPx)
     }
 
-    suspend fun closeDocument(documentId: Long) {
-        delegate.closeDocument(documentId)
+    suspend fun closeDocument(documentId: Long, pdfPath: String? = null) {
+        delegate.closeDocument(documentId, pdfPath)
     }
 
     override fun close() {
@@ -99,11 +108,15 @@ internal class PdfPageRepositoryDelegate(
     private val mutex = Mutex()
     private var activeSession: ActivePdfDocumentSession? = null
 
-    suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult {
+    suspend fun openDocument(
+        documentId: Long,
+        pdfPath: String,
+        purpose: ReadablePdfPurpose = ReadablePdfPurpose.VIEWER_SESSION
+    ): PdfPageOpenResult {
         val startedAt = clock()
         return mutex.withLock {
             val current = activeSession
-            if (current?.documentId == documentId && !current.closed) {
+            if (current?.documentId == documentId && current.pdfPath == pdfPath && !current.closed) {
                 logOpenTiming(documentId, startedAt, status = "ready", reusedSession = true)
                 return@withLock PdfPageOpenResult.Success(
                     pageCount = current.pageCount,
@@ -114,7 +127,7 @@ internal class PdfPageRepositoryDelegate(
             current?.close()
             activeSession = null
 
-            when (val openResult = sessionManager.openSession(pdfPath)) {
+            when (val openResult = sessionManager.openSession(pdfPath, purpose)) {
                 is PdfViewerSessionOpenResult.Error -> {
                     logOpenTiming(documentId, startedAt, status = "error", reusedSession = false)
                     PdfPageOpenResult.Error(openResult.error)
@@ -122,6 +135,7 @@ internal class PdfPageRepositoryDelegate(
                 is PdfViewerSessionOpenResult.Success -> {
                     val session = ActivePdfDocumentSession(
                         documentId = documentId,
+                        pdfPath = pdfPath,
                         session = openResult.session,
                         cache = PdfViewerLruCache(maxEntries = cachePageCount.coerceAtLeast(1)),
                         queue = PdfRenderJobQueue()
@@ -209,12 +223,12 @@ internal class PdfPageRepositoryDelegate(
             }
     }
 
-    suspend fun closeDocument(documentId: Long) {
+    suspend fun closeDocument(documentId: Long, pdfPath: String? = null) {
         mutex.withLock {
             activeSession
-                ?.takeIf { it.documentId == documentId }
+                ?.takeIf { it.documentId == documentId && (pdfPath == null || it.pdfPath == pdfPath) }
                 ?.close()
-            if (activeSession?.documentId == documentId) {
+            if (activeSession?.documentId == documentId && (pdfPath == null || activeSession?.pdfPath == pdfPath)) {
                 activeSession = null
             }
         }
@@ -357,6 +371,7 @@ internal class PdfPageRepositoryDelegate(
 
 private class ActivePdfDocumentSession(
     val documentId: Long,
+    val pdfPath: String,
     val session: PdfViewerSession,
     val cache: PdfViewerLruCache<Int, Bitmap>,
     val queue: PdfRenderJobQueue
@@ -467,3 +482,16 @@ internal data class PdfRenderJob(
     val result: CompletableDeferred<PdfPageResult>,
     val sequence: Long = 0L
 )
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface PdfPageRepositoryEntryPoint {
+    fun pdfPageRepository(): PdfPageRepository
+}
+
+object PdfPageRepositoryEntryPoints {
+    fun from(context: Context): PdfPageRepository =
+        EntryPointAccessors
+            .fromApplication(context.applicationContext, PdfPageRepositoryEntryPoint::class.java)
+            .pdfPageRepository()
+}

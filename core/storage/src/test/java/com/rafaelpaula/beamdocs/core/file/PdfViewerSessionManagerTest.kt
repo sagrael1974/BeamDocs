@@ -54,6 +54,26 @@ class PdfViewerSessionManagerTest {
     }
 
     @Test
+    fun `open session forwards readable pdf purpose`() = runBlocking {
+        val store = FakeSecureDocumentStore()
+        val manager = delegate(store = store, renderer = FakeRenderer(pageCount = 1))
+
+        manager.openSession("secure-ref", ReadablePdfPurpose.POST_SCAN_PREVIEW)
+
+        assertEquals(listOf(ReadablePdfPurpose.POST_SCAN_PREVIEW), store.openScopePurposes)
+    }
+
+    @Test
+    fun `open session defaults to viewer session purpose`() = runBlocking {
+        val store = FakeSecureDocumentStore()
+        val manager = delegate(store = store, renderer = FakeRenderer(pageCount = 1))
+
+        manager.openSession("secure-ref")
+
+        assertEquals(listOf(ReadablePdfPurpose.VIEWER_SESSION), store.openScopePurposes)
+    }
+
+    @Test
     fun `out of range page returns page error`() = runBlocking {
         val manager = delegate(renderer = FakeRenderer(pageCount = 1))
 
@@ -152,6 +172,8 @@ class PdfViewerSessionManagerTest {
 private class FakeSecureDocumentStore(
     private val readableFile: File? = Files.createTempFile("beamdocs-viewer", ".pdf").toFile()
 ) : SecureDocumentStore {
+    val openScopePurposes = mutableListOf<ReadablePdfPurpose>()
+
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
     override fun securePdf(plainPdfPath: String): String? = plainPdfPath
 
@@ -170,7 +192,10 @@ private class FakeSecureDocumentStore(
     override fun openReadablePdfScope(
         pdfPath: String,
         purpose: ReadablePdfPurpose
-    ): ReadablePdfScope? = readableFile?.let { ReadablePdfScope(it) }
+    ): ReadablePdfScope? {
+        openScopePurposes += purpose
+        return readableFile?.let { ReadablePdfScope(it) }
+    }
 
     override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = null
     override fun isSecurePath(path: String): Boolean = true

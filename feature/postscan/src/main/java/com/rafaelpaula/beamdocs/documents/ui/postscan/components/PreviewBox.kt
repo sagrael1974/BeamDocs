@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +43,7 @@ internal fun PreviewBox(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = BeamUi.Preview.postScanHeight,
+    pageBitmap: Bitmap? = null,
     showTextChip: Boolean = false,
     onTextClick: () -> Unit = {}
 ) {
@@ -53,7 +57,14 @@ internal fun PreviewBox(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        if (document.thumbnailUri != null) {
+        if (pageBitmap != null) {
+            Image(
+                bitmap = pageBitmap.asImageBitmap(),
+                contentDescription = stringResource(R.string.cd_document_thumbnail),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else if (document.thumbnailUri != null) {
             AsyncImage(
                 model = document.thumbnailUri,
                 contentDescription = stringResource(R.string.cd_document_thumbnail),

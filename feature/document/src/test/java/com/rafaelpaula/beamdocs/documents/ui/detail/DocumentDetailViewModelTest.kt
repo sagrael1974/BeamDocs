@@ -1,0 +1,383 @@
+package com.rafaelpaula.beamdocs.documents.ui.detail
+
+import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
+import com.rafaelpaula.beamdocs.core.billing.ProUpgradeResult
+import com.rafaelpaula.beamdocs.core.billing.ProUpgradeSource
+import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
+import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
+import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
+import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
+import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemorySignalFingerprint
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTypeBoost
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentDueDateCandidateDetector
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
+import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitleSignal
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import java.io.File
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.mockito.kotlin.mock
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DocumentDetailViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `duplicate post scan save is ignored while first save is in flight`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 3,
+            sourceType = SOURCE_TYPE_SCAN,
+            isPending = true
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = settingsRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+
+        val action = DocumentDetailAction.SavePostScanReview(
+            name = "Scan",
+            folderId = null,
+            requiresSignature = false,
+            signNow = false
+        )
+        viewModel.onAction(action)
+        runCurrent()
+        viewModel.onAction(action)
+        runCurrent()
+
+        assertEquals(1, documentsRepository.commitPendingDocumentCalls)
+        assertEquals(0, settingsRepository.incrementScanCountCalls)
+        assertEquals(0, settingsRepository.addScannedPagesCalls)
+
+        documentsRepository.allowCommit.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, documentsRepository.commitPendingDocumentCalls)
+        assertEquals(1, settingsRepository.incrementScanCountCalls)
+        assertEquals(1, settingsRepository.addScannedPagesCalls)
+        assertEquals(DocumentDetailEvent.PostScanReviewSaved, viewModel.events.first())
+    }
+
+    private fun createViewModel(
+        documentsRepository: DocumentsRepository,
+        settingsRepository: DocumentSettingsRepository
+    ): DocumentDetailViewModel {
+        val documentStore = FakeSecureDocumentStore()
+        return DocumentDetailViewModel(
+            repository = documentsRepository,
+            remindersRepository = FakeDocumentRemindersRepository(),
+            foldersRepository = FakeFoldersRepository(),
+            ocrScheduler = object : OcrScheduler {
+                override fun enqueue(documentId: Long) = Unit
+                override fun cancel(documentId: Long) = Unit
+            },
+            reminderScheduler = object : ReminderScheduler {
+                override fun schedule(reminder: DocumentReminder) = Unit
+                override fun cancel(reminderId: String) = Unit
+            },
+            dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
+            featureManager = com.rafaelpaula.beamdocs.core.billing.FeatureManager(),
+            settingsRepository = settingsRepository,
+            proAccessManager = FakeProAccessManager(),
+            analytics = AnalyticsTracker(),
+            errorTracker = ErrorTracker(PrivacyLogger()),
+            documentStore = documentStore,
+            a4CopyEligibilityResolver = DocumentA4CopyEligibilityResolver(
+                documentStore = documentStore,
+                pdfPageFormatInspector = PdfPageFormatInspector()
+            ),
+            createA4CopyUseCase = CreateA4CopyUseCase(
+                documentsRepository = documentsRepository,
+                documentStore = documentStore,
+                pdfA4Normalizer = mock<PdfA4Normalizer>(),
+                eligibilityResolver = DocumentA4CopyEligibilityResolver(
+                    documentStore = documentStore,
+                    pdfPageFormatInspector = PdfPageFormatInspector()
+                ),
+                ocrScheduler = mock()
+            ),
+            correctionMemoryRepository = FakeCorrectionMemoryRepository(),
+            smartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder()
+        )
+    }
+}
+
+private class FakeDocumentsRepository(
+    private val document: DocumentItem
+) : DocumentsRepository {
+    val allowCommit = CompletableDeferred<Unit>()
+    var commitPendingDocumentCalls = 0
+        private set
+
+    override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(listOf(document))
+    override suspend fun getDocument(id: Long): DocumentItem? = document.takeIf { it.id == id }
+    override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(document.takeIf { it.id == id })
+    override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
+    override suspend fun repairThumbnails(): Int = 0
+    override suspend fun saveDocument(
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int,
+        requiresSignature: Boolean,
+        sourceType: String,
+        isPending: Boolean
+    ): Long = 1L
+
+    override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
+        emptyList()
+
+    override suspend fun saveSignedCopy(
+        sourceDocumentId: Long,
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int
+    ): Long = 1L
+
+    override suspend fun renameDocument(id: Long, newName: String) = Unit
+    override suspend fun deleteDocument(id: Long) = Unit
+    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = emptyList()
+    override suspend fun commitPendingDocument(id: Long) {
+        commitPendingDocumentCalls += 1
+        allowCommit.await()
+    }
+
+    override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
+    @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
+    override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = emptyFlow()
+    override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) = Unit
+    override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean) = Unit
+    override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) = Unit
+    override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
+    override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
+    override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) = Unit
+    override suspend fun updateOcrSuccessWithAnalysis(
+        id: Long,
+        text: String,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand?,
+        namingSuppressedFieldCount: Int
+    ) = Unit
+
+    override suspend fun updateOcrSuccessWithArtifact(
+        id: Long,
+        text: String,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand?,
+        namingSuppressedFieldCount: Int,
+        artifact: OcrArtifactWrite,
+        derivedCache: OcrDerivedCacheWrite?
+    ) = Unit
+
+    override suspend fun updateDocumentAnalysis(
+        id: Long,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand?,
+        namingSuppressedFieldCount: Int
+    ) = Unit
+}
+
+private class FakeDocumentSettingsRepository : DocumentSettingsRepository {
+    override val scanCountFlow = MutableStateFlow(0)
+    override val scanPageQuotaFlow = MutableStateFlow(ScanPageQuota(usedPages = 0))
+    override val folderViewModeFlow = MutableStateFlow(FolderViewMode.LIST)
+    override val folderViewModeUserChangedFlow = MutableStateFlow(false)
+    var incrementScanCountCalls = 0
+        private set
+    var addScannedPagesCalls = 0
+        private set
+
+    override suspend fun incrementScanCount() {
+        incrementScanCountCalls += 1
+    }
+
+    override suspend fun addScannedPages(pageCount: Int) {
+        addScannedPagesCalls += 1
+    }
+
+    override suspend fun setFolderViewMode(mode: FolderViewMode) = Unit
+}
+
+private class FakeDocumentRemindersRepository : DocumentRemindersRepository {
+    override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = emptyFlow()
+    override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> = emptyFlow()
+    override suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder> = emptyList()
+    override suspend fun getReminder(reminderId: String): DocumentReminder? = null
+    override suspend fun upsertReminder(reminder: DocumentReminder) = Unit
+    override suspend fun commitPendingReminders(documentId: Long) = Unit
+    override suspend fun deleteReminder(reminderId: String) = Unit
+}
+
+private class FakeFoldersRepository : FoldersRepository {
+    override fun getFolders(): Flow<List<FolderItem>> = flowOf(emptyList())
+    override suspend fun createFolder(name: String): Long = 1L
+    override suspend fun deleteFolder(id: Long) = Unit
+    override suspend fun deleteFolderKeepingDocuments(id: Long) = Unit
+    override suspend fun renameFolder(id: Long, newName: String) = Unit
+    override suspend fun setFolderPinned(folderId: Long, pinned: Boolean) = Unit
+    override suspend fun getFolderById(id: Long): FolderItem? = null
+    override suspend fun recordFolderPreference(category: String?, folderId: Long?) = Unit
+    override suspend fun getPreferredFolderForCategory(category: String): FolderItem? = null
+}
+
+private class FakeProAccessManager : ProAccessManager {
+    override val isProUnlockedFlow = MutableStateFlow(false)
+    override suspend fun requestUpgrade(source: ProUpgradeSource): ProUpgradeResult =
+        ProUpgradeResult.BillingUnavailable
+}
+
+private class FakeCorrectionMemoryRepository : CorrectionMemoryRepository {
+    override suspend fun recordCorrection(
+        analysisType: String?,
+        issuer: String?,
+        title: String?,
+        targetKind: String,
+        targetKey: String?,
+        confidence: Float?
+    ) = Unit
+
+    override suspend fun recordFolderCorrection(
+        analysisType: String?,
+        issuer: String?,
+        folderId: Long?,
+        confidence: Float?
+    ) = Unit
+
+    override suspend fun recordTitleCorrection(
+        analysisType: String?,
+        issuer: String?,
+        title: String?,
+        confidence: Float?
+    ) = Unit
+
+    override suspend fun recordDocumentTypeCorrection(
+        analysisType: String?,
+        issuer: String?,
+        signalFingerprint: CorrectionMemorySignalFingerprint?,
+        correctedType: DocumentType?,
+        confidence: Float?
+    ) = Unit
+
+    override suspend fun getPreferredFolderForAnalysis(
+        analysisType: String?,
+        issuer: String?,
+        confidence: Float?
+    ): CorrectionMemoryFolderSuggestion? = null
+
+    override suspend fun getTitleMemorySignal(
+        analysisType: String?,
+        issuer: String?,
+        title: String?,
+        confidence: Float?,
+        analysisDate: String?,
+        createdAtMillis: Long?
+    ): CorrectionMemoryTitleSignal? = null
+
+    override suspend fun getDocumentTypeBoost(
+        analysisType: String?,
+        issuer: String?,
+        signalFingerprint: CorrectionMemorySignalFingerprint?,
+        candidateType: DocumentType?,
+        confidence: Float?
+    ): CorrectionMemoryTypeBoost? = null
+
+    override suspend fun demoteRule(ruleId: String?, reason: String?) = Unit
+    override suspend fun pruneWeakRules(now: Long) = Unit
+}
+
+private class FakeSecureDocumentStore : SecureDocumentStore {
+    override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
+    override fun securePdf(plainPdfPath: String): String? = null
+    override fun <T> withReadablePdf(pdfPath: String, purpose: ReadablePdfPurpose, block: (File) -> T): T? = null
+    override suspend fun <T> withReadablePdfSuspending(
+        pdfPath: String,
+        purpose: ReadablePdfPurpose,
+        block: suspend (File) -> T
+    ): T? = null
+
+    override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = null
+    override fun isSecurePath(path: String): Boolean = true
+    override fun exists(path: String): Boolean = true
+    override fun validatePdf(pdfPath: String): PdfValidationResult = PdfValidationResult.Valid(1, 1L)
+    override fun generateThumbnail(pdfPath: String): String? = null
+    override fun renamePdf(currentPath: String, newName: String): String? = currentPath
+    override fun createDocumentFile(fileName: String): File = File(fileName)
+    override fun deleteArtifact(path: String) = Unit
+}

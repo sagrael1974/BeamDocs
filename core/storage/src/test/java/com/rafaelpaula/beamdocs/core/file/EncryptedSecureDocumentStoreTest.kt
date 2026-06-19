@@ -5,15 +5,21 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.any
+import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 
@@ -58,15 +64,17 @@ class EncryptedSecureDocumentStoreTest {
         }
         whenever(context.applicationContext).thenReturn(context)
         val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val cipher = spy(DocumentEnvelopeCipher(StaticKeyProvider))
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = cipher
         )
 
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
         val seededCacheFiles = root.resolve("cache/SecureDocumentRead").listFiles().orEmpty()
-        val shareFile = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE))
+        clearInvocations(cipher)
+        val shareFile = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
 
         assertFalse(source.exists())
         assertEquals(1, seededCacheFiles.size)
@@ -74,6 +82,7 @@ class EncryptedSecureDocumentStoreTest {
         assertTrue(shareFile.name.matches(Regex("""pdf-[0-9a-f]{24}\.pdf""")))
         assertFalse(shareFile.name.contains("scan", ignoreCase = true))
         assertEquals(listOf<Byte>(7, 8, 9, 10), shareFile.readBytes().toList())
+        verify(cipher, never()).decrypt(any(), any())
     }
 
     @Test
@@ -141,6 +150,118 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
+    fun `legacy preview render purpose reuses viewer session cache`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+
+        val legacyScope = requireNotNull(store.openReadablePdfScope(securePath, ReadablePdfPurpose.PREVIEW_RENDER))
+        val legacyPath = legacyScope.file.absolutePath
+        legacyScope.close()
+        val viewerScope = requireNotNull(store.openReadablePdfScope(securePath, ReadablePdfPurpose.VIEWER_SESSION))
+        val viewerPath = viewerScope.file.absolutePath
+        viewerScope.close()
+        val legacyMetadata = readablePdfMaterializeTimingMetadata(
+            durationMs = 3L,
+            purpose = ReadablePdfPurpose.PREVIEW_RENDER,
+            status = "cache_hit",
+            encrypted = true,
+            fileSizeBytes = File(securePath).length()
+        ).asLogString()
+
+        assertEquals(legacyPath, viewerPath)
+        assertTrue(legacyMetadata.contains("purpose=viewer_session"))
+        assertFalse(legacyMetadata.contains("purpose=preview_render"))
+    }
+
+    @Test
+    fun `post scan preview cache is reused by viewer session`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val cipher = spy(DocumentEnvelopeCipher(StaticKeyProvider))
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = cipher
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+
+        val postScan = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
+        clearInvocations(cipher)
+        val viewer = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.VIEWER_SESSION))
+
+        assertEquals(postScan.absolutePath, viewer.absolutePath)
+        verify(cipher, never()).decrypt(any(), any())
+    }
+
+    @Test
+    fun `secure source mtime change does not invalidate seeded readable pdf cache`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val cipher = spy(DocumentEnvelopeCipher(StaticKeyProvider))
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = cipher
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val seededCacheFile = root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().single()
+        File(securePath).setLastModified(System.currentTimeMillis() + 5_000L)
+        clearInvocations(cipher)
+
+        val readable = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
+
+        assertEquals(seededCacheFile.absolutePath, readable.absolutePath)
+        assertEquals(listOf<Byte>(7, 8, 9, 10), readable.readBytes().toList())
+        verify(cipher, never()).decrypt(any(), any())
+    }
+
+    @Test
+    fun `secure pdf materialize timing metadata avoids raw source values`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val sensitiveToken = "PrivateTitleOcrContent"
+        val source = root.resolve("$sensitiveToken.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val metadata = readablePdfMaterializeTimingMetadata(
+            durationMs = 12L,
+            purpose = ReadablePdfPurpose.POST_SCAN_PREVIEW,
+            status = "seeded",
+            encrypted = true,
+            fileSizeBytes = source.length(),
+            pageCount = 2
+        ).asLogString()
+
+        assertTrue(metadata.contains("durationMs=12"))
+        assertTrue(metadata.contains("purpose=post_scan_preview"))
+        assertTrue(metadata.contains("status=seeded"))
+        assertTrue(metadata.contains("fileSizeBucket=lt_64kb"))
+        assertTrue(metadata.contains("pageCount=2"))
+        assertFalse(metadata.contains(root.absolutePath))
+        assertFalse(metadata.contains(source.name))
+        assertFalse(metadata.contains(sensitiveToken))
+        assertFalse(metadata.contains("content://"))
+    }
+
+    @Test
     fun `expired readable pdf cache is materialized again`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {
@@ -193,7 +314,7 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
-    fun `concurrent readable pdf requests share one cache file`() {
+    fun `concurrent readable pdf requests wait for one decrypt`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {
             on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
@@ -201,12 +322,22 @@ class EncryptedSecureDocumentStoreTest {
         }
         whenever(context.applicationContext).thenReturn(context)
         val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val decryptEntered = CountDownLatch(1)
+        val releaseDecrypt = CountDownLatch(1)
+        val cipher = spy(DocumentEnvelopeCipher(StaticKeyProvider))
+        doAnswer { invocation ->
+            decryptEntered.countDown()
+            releaseDecrypt.await()
+            invocation.callRealMethod()
+        }.whenever(cipher).decrypt(any(), any())
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = cipher
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().forEach { file -> file.delete() }
+        clearInvocations(cipher)
         val ready = CountDownLatch(2)
         val start = CountDownLatch(1)
         val results = mutableListOf<File?>()
@@ -222,15 +353,53 @@ class EncryptedSecureDocumentStoreTest {
         threads.forEach { it.start() }
         ready.await()
         start.countDown()
+        assertTrue(decryptEntered.await(5, TimeUnit.SECONDS))
+        releaseDecrypt.countDown()
         threads.forEach { it.join() }
 
         val readableFiles = synchronized(results) { results.filterNotNull() }
         assertEquals(2, readableFiles.size)
         assertEquals(1, readableFiles.map { it.absolutePath }.distinct().size)
+        verify(cipher, times(1)).decrypt(any(), any())
         assertEquals(
             listOf(requireNotNull(readableFiles.first()).name),
             root.resolve("cache/SecureDocumentRead").list()?.toList().orEmpty()
         )
+    }
+
+    @Test
+    fun `failed readable pdf materialization clears inflight and cache file`() {
+        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
+        val context = mock<Context> {
+            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
+            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
+        }
+        whenever(context.applicationContext).thenReturn(context)
+        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
+        val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+        val store = EncryptedSecureDocumentStore(
+            context = context,
+            pdfFileManager = mock(),
+            cipher = cipher
+        )
+        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().forEach { file -> file.delete() }
+        File(securePath).writeBytes(
+            byteArrayOf('B'.code.toByte(), 'D'.code.toByte(), 'P'.code.toByte(), 'D'.code.toByte(), 'F'.code.toByte(), '1'.code.toByte()) +
+                ByteArray(12) { index -> index.toByte() } +
+                byteArrayOf(1, 2, 3)
+        )
+
+        val failed = store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW)
+
+        assertEquals(null, failed)
+        assertTrue(root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().none { file -> file.extension == "tmp" })
+
+        val replacement = root.resolve("replacement.pdf").also { it.writeBytes(byteArrayOf(4, 5, 6, 7)) }
+        cipher.encrypt(replacement, File(securePath))
+        val recovered = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
+
+        assertEquals(listOf<Byte>(4, 5, 6, 7), recovered.readBytes().toList())
     }
 
     @Test
@@ -420,4 +589,5 @@ class EncryptedSecureDocumentStoreTest {
 
         override fun getOrCreateKey(): SecretKey = key
     }
+
 }

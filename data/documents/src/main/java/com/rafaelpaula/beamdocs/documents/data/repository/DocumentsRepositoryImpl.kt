@@ -171,17 +171,16 @@ class DocumentsRepositoryImpl @Inject constructor(
         return id
     }
 
-    override suspend fun renameDocument(id: Long, newName: String) {
-        val entity = dao.getById(id) ?: return
+    override suspend fun renameDocument(id: Long, newName: String) = withContext(dispatchers.io) {
+        val entity = dao.getById(id) ?: return@withContext
         val renamedFile = documentStore.renamePdf(entity.fileUri, newName)
         val storedFileName = renamedFile?.let { File(it).name }
             ?: if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
-        val refreshedThumbnail = renamedFile?.let { documentStore.generateThumbnail(it) }
         dao.update(
             entity.copy(
                 fileName = storedFileName,
                 fileUri = renamedFile ?: entity.fileUri,
-                thumbnailUri = refreshedThumbnail ?: entity.thumbnailUri
+                thumbnailUri = entity.thumbnailUri
             )
         )
     }

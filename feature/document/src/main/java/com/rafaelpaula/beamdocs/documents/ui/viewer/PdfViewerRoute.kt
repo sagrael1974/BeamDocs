@@ -163,6 +163,7 @@ fun PdfViewerRoute(
         isPreparingShare = isPreparingShare,
         onNavigateBack = onNavigateBack,
         onVisiblePageChanged = viewModel::onVisiblePageChanged,
+        onPageNeedsRender = viewModel::onPageNeedsRender,
         onSharePress = viewModel::onSharePress,
         onShareClick = viewModel::onShareClick,
         onPrintClick = viewModel::onPrintClick,
@@ -178,6 +179,7 @@ internal fun PdfViewerScreen(
     isPreparingShare: Boolean,
     onNavigateBack: () -> Unit,
     onVisiblePageChanged: (Int, Int) -> Unit,
+    onPageNeedsRender: (Int, Int) -> Unit,
     onSharePress: () -> Unit,
     onShareClick: () -> Unit,
     onPrintClick: () -> Unit,
@@ -282,6 +284,7 @@ internal fun PdfViewerScreen(
         PdfWorkspaceContent(
             uiState = uiState,
             onVisiblePageChanged = onVisiblePageChanged,
+            onPageNeedsRender = onPageNeedsRender,
             rotationRequests = rotationRequests,
             onRetryPage = onVisiblePageChanged,
             modifier = Modifier
@@ -295,6 +298,7 @@ internal fun PdfViewerScreen(
 internal fun PdfWorkspaceContent(
     uiState: PdfViewerUiState,
     onVisiblePageChanged: (Int, Int) -> Unit,
+    onPageNeedsRender: (Int, Int) -> Unit = onVisiblePageChanged,
     modifier: Modifier = Modifier,
     pageLayout: PdfWorkspacePageLayout = PdfWorkspacePageLayout.Vertical,
     rotationRequests: Map<Int, Int> = emptyMap(),
@@ -353,6 +357,7 @@ internal fun PdfWorkspaceContent(
                             thumbnailUri = uiState.thumbnailUri.takeIf { pageIndex == 0 },
                             rotationRequest = rotationRequests[pageIndex] ?: 0,
                             showLoadingIndicator = showLoadingIndicator,
+                            onPageNeedsRender = { onPageNeedsRender(pageIndex, targetWidthPx) },
                             onRetryPage = onRetryPage?.let { retry ->
                                 { retry(pageIndex, targetWidthPx) }
                             },
@@ -390,6 +395,7 @@ internal fun PdfWorkspaceContent(
                             thumbnailUri = uiState.thumbnailUri.takeIf { pageIndex == 0 },
                             rotationRequest = rotationRequests[pageIndex] ?: 0,
                             showLoadingIndicator = showLoadingIndicator,
+                            onPageNeedsRender = { onPageNeedsRender(pageIndex, targetWidthPx) },
                             onRetryPage = onRetryPage?.let { retry ->
                                 { retry(pageIndex, targetWidthPx) }
                             }
@@ -420,6 +426,7 @@ private fun PdfViewerPageItem(
     thumbnailUri: String?,
     rotationRequest: Int,
     showLoadingIndicator: Boolean,
+    onPageNeedsRender: (() -> Unit)?,
     modifier: Modifier = Modifier
         .fillMaxWidth()
         .aspectRatio(DefaultPdfPageAspectRatio),
@@ -429,6 +436,11 @@ private fun PdfViewerPageItem(
     LaunchedEffect(rotationRequest) {
         if (rotationRequest > 0) {
             transformState.rotateClockwise()
+        }
+    }
+    LaunchedEffect(pageIndex, slot) {
+        if (slot is PdfViewerPageSlot.Empty) {
+            onPageNeedsRender?.invoke()
         }
     }
 
