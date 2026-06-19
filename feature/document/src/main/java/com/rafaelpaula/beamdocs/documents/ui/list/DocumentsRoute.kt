@@ -208,6 +208,7 @@ fun DocumentsRoute(
         folderViewModeUserChanged = folderViewModeUserChanged,
         snackbarHostState = snackbarHostState,
         onHomeEmptyChanged = onHomeEmptyChanged,
+        onRequestThumbnail = viewModel::requestThumbnail,
         onAction = { action ->
             when (action) {
                 is DocumentsAction.SortClick -> {
@@ -239,6 +240,7 @@ fun DocumentsRoute(
                         fileName = action.document.fileName,
                         fileUri = action.document.fileUri,
                         thumbnailUri = action.document.thumbnailUri,
+                        thumbnailRef = action.document.thumbnailRef,
                         createdAt = 0L,
                         pageCount = action.document.pageCount
                     )

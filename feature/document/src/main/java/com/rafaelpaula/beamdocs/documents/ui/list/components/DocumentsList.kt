@@ -62,6 +62,7 @@ internal fun DocumentsList(
     quickFilter: QuickFilter?,
     hasActiveViewFilter: Boolean,
     onAction: (DocumentsAction) -> Unit,
+    onRequestThumbnail: (Long, String?) -> Unit,
     showNextStepHint: Boolean,
     listState: LazyListState,
     modifier: Modifier = Modifier
@@ -110,6 +111,7 @@ internal fun DocumentsList(
                 },
                 onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
                 onAction = onAction,
+                onRequestThumbnail = onRequestThumbnail,
                 modifier = Modifier.padding(horizontal = BeamUi.space16).animateItem()
             )
         }

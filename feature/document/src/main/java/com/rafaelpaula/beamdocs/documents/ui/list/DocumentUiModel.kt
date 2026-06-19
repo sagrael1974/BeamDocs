@@ -5,7 +5,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.documents.ui.mapper.CategoryLabelMapper
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 
 /**
  * UI representation of a document.
@@ -30,7 +31,8 @@ data class DocumentUiModel(
     val suggestedName: String? = null,
     val requiresSignature: Boolean = false,
     val isSignedCopy: Boolean = false,
-    val sourceType: String = "scan"
+    val sourceType: String = "scan",
+    val thumbnailRef: String? = null
 )
 
 private val dateFormatter = SimpleDateFormat("d. MMM yyyy", Locale.getDefault())
@@ -43,8 +45,9 @@ fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     formattedDate = dateFormatter.format(Date(createdAt)),
     pageCount = pageCount,
     thumbnailUri = thumbnailUri,
+    thumbnailRef = thumbnailRef,
     fileUri = fileUri,
-    formattedSize = formatFileSize(fileUri),
+    formattedSize = "",
     ocrStatus = ocrStatus,
     extractedText = extractedText,
     folderId = folderId,
@@ -67,16 +70,5 @@ private fun getCategoryLabel(key: String?): Int? {
         "bank" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_bank
         "other" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_other
         else -> null
-    }
-}
-
-private fun formatFileSize(path: String): String {
-    val file = java.io.File(path)
-    if (!file.exists()) return "0 B"
-    val bytes = file.length()
-    return when {
-        bytes >= 1024 * 1024 -> "%.1f MB".format(bytes / (1024f * 1024f))
-        bytes >= 1024 -> "%.0f KB".format(bytes / 1024f)
-        else -> "$bytes B"
     }
 }

@@ -46,7 +46,8 @@ internal fun BeamDocsAppNavHost(
     onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
-    onScreenshotsAllowedForQaChanged: (Boolean) -> Unit
+    onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
+    onPostScanReviewReady: (Long) -> Unit
 ) {
     NavHost(
         navController = navController,
@@ -245,7 +246,11 @@ internal fun BeamDocsAppNavHost(
 
         composable(
             route = Routes.POST_SCAN_REVIEW,
-            arguments = listOf(navArgument("id") { type = NavType.LongType })
+            arguments = listOf(navArgument("id") { type = NavType.LongType }),
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
             val postScanViewModel: DocumentDetailViewModel = hiltViewModel()
@@ -270,6 +275,7 @@ internal fun BeamDocsAppNavHost(
                         launchSingleTop = true
                     }
                 },
+                onReady = { onPostScanReviewReady(id) },
                 controller = postScanViewModel
             )
         }

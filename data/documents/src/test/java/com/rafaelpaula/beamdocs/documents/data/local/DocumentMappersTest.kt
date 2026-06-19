@@ -32,6 +32,8 @@ class DocumentMappersTest {
 
         val item = entity.toDomain()
 
+        assertEquals("/thumbs/Invoice.jpg", item.thumbnailRef)
+        assertEquals("/thumbs/Invoice.jpg", item.thumbnailUri)
         assertEquals("INVOICE", item.analysisType)
         assertEquals("Energa", item.analysisIssuer)
         assertEquals("2026-05", item.analysisDate)
@@ -63,9 +65,27 @@ class DocumentMappersTest {
 
         val entity = item.toEntity()
 
+        assertEquals("/thumbs/Insurance.jpg", entity.thumbnailUri)
         assertEquals("INSURANCE", entity.analysisType)
         assertEquals("AOK", entity.analysisIssuer)
         assertEquals("2026-05", entity.analysisDate)
         assertEquals(0.72f, entity.analysisConfidence)
+    }
+
+    @Test
+    fun `domain to entity falls back to thumbnail ref when display uri is absent`() {
+        val item = DocumentItem(
+            id = 42L,
+            fileName = "Insurance.pdf",
+            fileUri = "/docs/Insurance.pdf",
+            thumbnailUri = null,
+            thumbnailRef = "/secure/Insurance.bdthumb",
+            createdAt = 123L,
+            pageCount = 1
+        )
+
+        val entity = item.toEntity()
+
+        assertEquals("/secure/Insurance.bdthumb", entity.thumbnailUri)
     }
 }

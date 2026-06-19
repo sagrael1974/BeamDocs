@@ -11,6 +11,7 @@ interface DocumentsRepository {
     suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> = getDocuments().first()
     suspend fun getDocument(id: Long): DocumentItem?
     fun getDocumentFlow(id: Long): Flow<DocumentItem?>
+    suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
     suspend fun getReadyOcrLayoutJson(id: Long): String?
     suspend fun repairThumbnails(): Int
     suspend fun saveDocument(

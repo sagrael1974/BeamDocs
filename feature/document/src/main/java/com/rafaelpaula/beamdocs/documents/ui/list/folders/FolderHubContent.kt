@@ -98,7 +98,8 @@ fun FolderHubContent(
     onDocumentClick: (DocumentUiModel) -> Unit,
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
-    onCreateFolder: (String) -> Unit
+    onCreateFolder: (String) -> Unit,
+    onRequestThumbnail: (Long, String?) -> Unit
 ) {
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var folderSearchQuery by remember { mutableStateOf("") }
@@ -170,7 +171,8 @@ fun FolderHubContent(
                 Spacer(modifier = Modifier.height(BeamUi.space12))
                 FolderHubRecentScans(
                     documents = recentScans,
-                    onDocumentClick = onDocumentClick
+                    onDocumentClick = onDocumentClick,
+                    onRequestThumbnail = onRequestThumbnail
                 )
                 Spacer(modifier = Modifier.height(BeamUi.space12))
                 FolderHubDivider()
@@ -438,7 +440,8 @@ private fun FolderHubSectionHeader(text: String) {
 @Composable
 private fun FolderHubRecentScans(
     documents: List<DocumentUiModel>,
-    onDocumentClick: (DocumentUiModel) -> Unit
+    onDocumentClick: (DocumentUiModel) -> Unit,
+    onRequestThumbnail: (Long, String?) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
         Text(
@@ -459,7 +462,8 @@ private fun FolderHubRecentScans(
             ) { document ->
                 FolderHubRecentScanCard(
                     document = document,
-                    onClick = { onDocumentClick(document) }
+                    onClick = { onDocumentClick(document) },
+                    onRequestThumbnail = onRequestThumbnail
                 )
             }
         }
@@ -469,8 +473,13 @@ private fun FolderHubRecentScans(
 @Composable
 private fun FolderHubRecentScanCard(
     document: DocumentUiModel,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onRequestThumbnail: (Long, String?) -> Unit
 ) {
+    LaunchedEffect(document.id, document.thumbnailRef) {
+        onRequestThumbnail(document.id, document.thumbnailRef)
+    }
+
     Surface(
         modifier = Modifier
             .width(FolderRecentScanCardWidth)

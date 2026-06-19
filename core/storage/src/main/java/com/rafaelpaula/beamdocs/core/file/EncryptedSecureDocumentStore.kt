@@ -24,6 +24,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
     private val thumbnailCacheLock = Any()
     private val readableThumbnailCacheBySecurePath = mutableMapOf<String, File>()
     private val readableThumbnailLocksBySecurePath = mutableMapOf<String, Any>()
+    private var lastReadableThumbnailCacheCleanupAtMillis = 0L
     private val readablePdfCacheLock = Any()
     private val readablePdfCacheBySecurePath = mutableMapOf<String, ReadablePdfCacheEntry>()
     private val readablePdfInflightBySecurePath = mutableMapOf<String, ReadablePdfInflight>()
@@ -40,6 +41,9 @@ class EncryptedSecureDocumentStore @Inject constructor(
     init {
         cleanupReadableCache(expiredOnly = true)
         cleanupReadableThumbnailCache(expiredOnly = true)
+        synchronized(thumbnailCacheLock) {
+            lastReadableThumbnailCacheCleanupAtMillis = System.currentTimeMillis()
+        }
     }
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? =
@@ -350,7 +354,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
             logThumbnailReadTiming(startedAt, status = "plain_reuse", cacheHit = true)
             return thumbnailPath
         }
-        cleanupReadableThumbnailCache(expiredOnly = true)
+        cleanupReadableThumbnailCacheIfDue()
         reusableReadableThumbnail(thumbnailFile)?.let { readableFile ->
             logThumbnailReadTiming(startedAt, status = "cache", cacheHit = true)
             return readableFile.absolutePath
@@ -636,6 +640,20 @@ class EncryptedSecureDocumentStore @Inject constructor(
             ?.forEach { file -> runCatching { file.delete() } }
     }
 
+    private fun cleanupReadableThumbnailCacheIfDue(nowMillis: Long = System.currentTimeMillis()) {
+        val shouldCleanup = synchronized(thumbnailCacheLock) {
+            if (nowMillis - lastReadableThumbnailCacheCleanupAtMillis >= READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS) {
+                lastReadableThumbnailCacheCleanupAtMillis = nowMillis
+                true
+            } else {
+                false
+            }
+        }
+        if (shouldCleanup) {
+            cleanupReadableThumbnailCache(expiredOnly = true)
+        }
+    }
+
     private fun cleanupReadableCacheForDeletedArtifact(source: File) {
         val cacheFile = createReusableReadablePdfCacheFile(source)
         runCatching { cacheFile.takeIf { it.exists() }?.delete() }
@@ -649,6 +667,11 @@ class EncryptedSecureDocumentStore @Inject constructor(
         synchronized(thumbnailCacheLock) {
             readableThumbnailCacheBySecurePath.remove(source.absolutePath)
                 ?.let { file -> runCatching { file.takeIf { it.exists() }?.delete() } }
+            runCatching {
+                createReadableThumbnailCacheFile(source)
+                    .takeIf { file -> file.exists() }
+                    ?.delete()
+            }
             readableThumbnailLocksBySecurePath.remove(source.absolutePath)
         }
     }
@@ -821,6 +844,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         const val SECURE_THUMBNAIL_EXTENSION = "bdthumb"
         const val SECURE_TEXT_ARTIFACT_EXTENSION = "bdtxt"
         const val READABLE_CACHE_TTL_MILLIS = 10 * 60 * 1000L
+        const val READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS = 30 * 1000L
         const val READABLE_CACHE_COPY_BUFFER_BYTES = 256 * 1024
         const val MIGRATION_JOURNAL_DIR = "StorageMigrationJournal"
         const val MIGRATION_JOURNAL_FILE = "prepared.tsv"

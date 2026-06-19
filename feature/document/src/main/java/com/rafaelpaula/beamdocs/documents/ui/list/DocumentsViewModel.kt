@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
@@ -42,6 +43,8 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
 
 @HiltViewModel
@@ -115,6 +118,15 @@ class DocumentsViewModel @Inject constructor(
     private val _quickFilter = MutableStateFlow<QuickFilter?>(null)
     val quickFilter: StateFlow<QuickFilter?> = _quickFilter.asStateFlow()
 
+    private val _resolvedThumbnails = MutableStateFlow<Map<Long, ResolvedThumbnail>>(emptyMap())
+    val resolvedThumbnails: StateFlow<Map<Long, ResolvedThumbnail>> = _resolvedThumbnails.asStateFlow()
+
+    private val _inFlightThumbnails = MutableStateFlow<Set<ThumbnailRequestKey>>(emptySet())
+    val inFlightThumbnails: StateFlow<Set<ThumbnailRequestKey>> = _inFlightThumbnails.asStateFlow()
+
+    private val currentThumbnailRefs = MutableStateFlow<Map<Long, String?>>(emptyMap())
+    private val thumbnailResolveSemaphore = Semaphore(THUMBNAIL_RESOLVE_CONCURRENCY)
+
     val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -147,9 +159,11 @@ class DocumentsViewModel @Inject constructor(
         val activeQuickFilter = filters.quickFilter
         combine(
             repository.getDocuments(),
-            remindersRepository.observeCommittedReminders()
-        ) { docs: List<DocumentItem>, reminders ->
+            remindersRepository.observeCommittedReminders(),
+            resolvedThumbnails
+        ) { docs: List<DocumentItem>, reminders, thumbnailMap ->
             val startedAt = System.currentTimeMillis()
+            updateCurrentThumbnailRefs(docs)
             val filter = filters.folderFilter
             val sortedDocs = when (order) {
                 SortOrder.DATE_DESC -> docs.sortedByDescending { it.createdAt }
@@ -161,7 +175,9 @@ class DocumentsViewModel @Inject constructor(
 
             val mapped = sortedDocs.map { doc ->
                 val name = folderList.find { it.id == doc.folderId }?.name
-                doc.toUiModel().copy(folderName = name)
+                doc.toUiModel()
+                    .withResolvedThumbnail(thumbnailMap[doc.id])
+                    .copy(folderName = name)
             }
             val allReminderUiModels = buildReminderUiModels(
                 reminders = reminders,
@@ -252,6 +268,30 @@ class DocumentsViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = DocumentsUiState.Loading
     )
+
+    fun requestThumbnail(documentId: Long, thumbnailRef: String?) {
+        val ref = thumbnailRef?.takeIf { it.isNotBlank() } ?: return
+        val key = ThumbnailRequestKey(documentId = documentId, ref = ref)
+        val currentResolved = _resolvedThumbnails.value[documentId]
+        if (currentResolved?.ref == ref) return
+        if (key in _inFlightThumbnails.value) return
+
+        _inFlightThumbnails.update { it + key }
+        viewModelScope.launch {
+            try {
+                val readablePath = thumbnailResolveSemaphore.withPermit {
+                    repository.resolveReadableThumbnail(ref)
+                } ?: return@launch
+                if (currentThumbnailRefs.value[documentId] == ref) {
+                    _resolvedThumbnails.update { current ->
+                        current + (documentId to ResolvedThumbnail(ref = ref, readablePath = readablePath))
+                    }
+                }
+            } finally {
+                _inFlightThumbnails.update { it - key }
+            }
+        }
+    }
 
     fun onAction(action: DocumentsAction) {
         when (action) {
@@ -715,6 +755,18 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
+    private fun updateCurrentThumbnailRefs(documents: List<DocumentItem>) {
+        val refsById = documents.associate { document -> document.id to document.thumbnailRef }
+        currentThumbnailRefs.value = refsById
+        val currentIds = refsById.keys
+        _resolvedThumbnails.update { resolved ->
+            resolved.filterKeys { id -> id in currentIds }
+        }
+        _inFlightThumbnails.update { inFlight ->
+            inFlight.filter { request -> request.documentId in currentIds }.toSet()
+        }
+    }
+
     private fun logUiStateTiming(
         startedAt: Long,
         inputCount: Int,
@@ -756,7 +808,18 @@ class DocumentsViewModel @Inject constructor(
     }
 }
 
+data class ResolvedThumbnail(
+    val ref: String,
+    val readablePath: String
+)
+
+data class ThumbnailRequestKey(
+    val documentId: Long,
+    val ref: String
+)
+
 private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
+private const val THUMBNAIL_RESOLVE_CONCURRENCY = 3
 private const val MOVE_TARGET_FOLDER = "folder"
 private const val MOVE_TARGET_UNFILED = "unfiled"
 private const val MOVE_TARGET_SAME_NOOP = "same_target_noop"
@@ -778,6 +841,11 @@ private data class UiInputs(
     val sortOrder: SortOrder,
     val filters: FilterInputs
 )
+
+private fun DocumentUiModel.withResolvedThumbnail(resolvedThumbnail: ResolvedThumbnail?): DocumentUiModel {
+    if (resolvedThumbnail == null || resolvedThumbnail.ref != thumbnailRef) return this
+    return copy(thumbnailUri = resolvedThumbnail.readablePath)
+}
 
 sealed class DocumentsEvent {
     data class DocumentsDeleted(val count: Int) : DocumentsEvent()

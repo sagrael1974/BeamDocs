@@ -13,6 +13,7 @@ data class DocumentItem(
     val thumbnailUri: String?,
     val createdAt: Long,
     val pageCount: Int,
+    val thumbnailRef: String? = null,
     val extractedText: String? = null,
     val ocrStatus: OcrStatus = OcrStatus.NONE,
     val folderId: Long? = null,

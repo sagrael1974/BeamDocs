@@ -74,6 +74,7 @@ fun DocumentsScreen(
     folderViewModeUserChanged: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onHomeEmptyChanged: (Boolean) -> Unit = {},
+    onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> },
     onAction: (DocumentsAction) -> Unit
 ) {
 
@@ -231,7 +232,8 @@ fun DocumentsScreen(
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
-                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) }
+                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                                onRequestThumbnail = onRequestThumbnail
                             )
                         } else {
                             HomeDashboardContent(
@@ -254,7 +256,8 @@ fun DocumentsScreen(
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onReminderClick = { },
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
-                                onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
+                                onImportClick = { onAction(DocumentsAction.ImportPdfClick) },
+                                onRequestThumbnail = onRequestThumbnail
                             )
                         }
                     DocumentsContentState.Success -> {
@@ -286,7 +289,8 @@ fun DocumentsScreen(
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onReminderClick = { onAction(DocumentsAction.DocumentClick(it.documentId)) },
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
-                                onImportClick = { onAction(DocumentsAction.ImportPdfClick) }
+                                onImportClick = { onAction(DocumentsAction.ImportPdfClick) },
+                                onRequestThumbnail = onRequestThumbnail
                             )
                         } else if (showFoldersRoot) {
                             FolderHubContent(
@@ -302,7 +306,8 @@ fun DocumentsScreen(
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
-                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) }
+                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                                onRequestThumbnail = onRequestThumbnail
                             )
                         } else {
                             Column(modifier = Modifier.fillMaxSize()) {
@@ -332,6 +337,7 @@ fun DocumentsScreen(
                                     quickFilter = quickFilter,
                                     hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
                                     onAction = handleAction,
+                                    onRequestThumbnail = onRequestThumbnail,
                                     showNextStepHint = folders.isEmpty() &&
                                         state.documents.isNotEmpty() &&
                                         searchQuery.isEmpty() &&

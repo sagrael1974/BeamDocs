@@ -85,6 +85,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -149,6 +150,7 @@ fun PostScanReviewRoute(
     onNavigateToDocuments: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
+    onReady: () -> Unit = {},
     controller: DocumentDetailController
 ) {
     val context = LocalContext.current
@@ -175,6 +177,19 @@ fun PostScanReviewRoute(
 
     LaunchedEffect(documentId) {
         controller.loadDocument(documentId)
+    }
+
+    LaunchedEffect(documentId, uiState) {
+        val isTerminalError = when (uiState) {
+            is DocumentDetailUiState.FileNotFound,
+            is DocumentDetailUiState.Error -> true
+            is DocumentDetailUiState.Loading,
+            is DocumentDetailUiState.Success -> false
+        }
+        if (isTerminalError) {
+            withFrameNanos { }
+            onReady()
+        }
     }
 
     var createdFolderId by remember { mutableStateOf<Long?>(null) }
@@ -269,7 +284,8 @@ fun PostScanReviewRoute(
         },
         showDiscardDialog = showExitDiscardDialog,
         onRequestDiscardConfirmation = { showExitDiscardDialog = true },
-        onDismissDiscardConfirmation = { showExitDiscardDialog = false }
+        onDismissDiscardConfirmation = { showExitDiscardDialog = false },
+        onReady = onReady
     )
 }
 
@@ -302,7 +318,8 @@ private fun PostScanReviewScreen(
     onAddReminder: (String, String, DocumentReminderOption, DocumentReminderSource) -> Unit,
     showDiscardDialog: Boolean,
     onRequestDiscardConfirmation: () -> Unit,
-    onDismissDiscardConfirmation: () -> Unit
+    onDismissDiscardConfirmation: () -> Unit,
+    onReady: () -> Unit
 ) {
     val palette = postScanPalette()
     var showReminderSheet by remember { mutableStateOf(false) }
@@ -380,7 +397,8 @@ private fun PostScanReviewScreen(
                     onAddReminder = onAddReminder,
                     showDiscardDialog = showDiscardDialog,
                     onRequestDiscardConfirmation = onRequestDiscardConfirmation,
-                    onDismissDiscardConfirmation = onDismissDiscardConfirmation
+                    onDismissDiscardConfirmation = onDismissDiscardConfirmation,
+                    onReady = onReady
                 )
             }
         }
@@ -419,7 +437,8 @@ private fun PostScanReviewContent(
     onAddReminder: (String, String, DocumentReminderOption, DocumentReminderSource) -> Unit,
     showDiscardDialog: Boolean,
     onRequestDiscardConfirmation: () -> Unit,
-    onDismissDiscardConfirmation: () -> Unit
+    onDismissDiscardConfirmation: () -> Unit,
+    onReady: () -> Unit
 ) {
     var name by remember(document.id, document.displayName) { mutableStateOf(document.displayName) }
     var selectedFolderId by remember(document.id, document.folderId) { mutableStateOf(document.folderId) }
@@ -436,6 +455,7 @@ private fun PostScanReviewContent(
     var showDetailsSheet by remember { mutableStateOf(false) }
     var previewBitmap by remember(document.id, document.fileUri) { mutableStateOf<Bitmap?>(null) }
     var isPreviewLoading by remember(document.id, document.fileUri) { mutableStateOf(false) }
+    var previewAttemptFinished by remember(document.id, document.fileUri) { mutableStateOf(false) }
     val context = LocalContext.current
     val applicationContext = context.applicationContext
     val pdfPageRepository = remember(applicationContext) {
@@ -471,6 +491,7 @@ private fun PostScanReviewContent(
 
     LaunchedEffect(document.id, document.fileUri) {
         if (previewBitmap != null || isPreviewLoading) return@LaunchedEffect
+        previewAttemptFinished = false
         isPreviewLoading = true
         try {
             val openResult = pdfPageRepository.openDocument(
@@ -494,6 +515,14 @@ private fun PostScanReviewContent(
             }
         } finally {
             isPreviewLoading = false
+            previewAttemptFinished = true
+        }
+    }
+
+    LaunchedEffect(document.id, previewBitmap, previewAttemptFinished) {
+        if (previewBitmap != null || previewAttemptFinished) {
+            withFrameNanos { }
+            onReady()
         }
     }
 

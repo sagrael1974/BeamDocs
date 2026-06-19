@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -25,7 +26,8 @@ internal fun RecentDocumentsSection(
     selectedIds: Set<Long> = emptySet(),
     onDocumentClick: (DocumentUiModel) -> Unit,
     onDocumentLongClick: (DocumentUiModel) -> Unit,
-    onAction: (DocumentsAction) -> Unit
+    onAction: (DocumentsAction) -> Unit,
+    onRequestThumbnail: (Long, String?) -> Unit
 ) {
     Column {
         BeamSectionHeader(
@@ -36,21 +38,24 @@ internal fun RecentDocumentsSection(
         Spacer(Modifier.height(BeamUi.space12))
         Column(verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
             documents.forEach { document ->
-                HomeDocumentCard(
-                    document = document,
-                    thumbnailSize = thumbnailSize,
-                    isSelected = document.id in selectedIds,
-                    isSelectionMode = selectedIds.isNotEmpty(),
-                    onClick = {
-                        if (selectedIds.isNotEmpty()) {
-                            onDocumentLongClick(document)
-                        } else {
-                            onDocumentClick(document)
-                        }
-                    },
-                    onLongClick = { onDocumentLongClick(document) },
-                    onAction = onAction
-                )
+                key(document.id) {
+                    HomeDocumentCard(
+                        document = document,
+                        thumbnailSize = thumbnailSize,
+                        isSelected = document.id in selectedIds,
+                        isSelectionMode = selectedIds.isNotEmpty(),
+                        onClick = {
+                            if (selectedIds.isNotEmpty()) {
+                                onDocumentLongClick(document)
+                            } else {
+                                onDocumentClick(document)
+                            }
+                        },
+                        onLongClick = { onDocumentLongClick(document) },
+                        onAction = onAction,
+                        onRequestThumbnail = onRequestThumbnail
+                    )
+                }
             }
         }
     }

@@ -80,10 +80,6 @@ fun NavGraph(
     val lifecycleOwner = LocalLifecycleOwner.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val currentPostScanReviewId = backStackEntry
-        ?.arguments
-        ?.getLong("id")
-        ?.takeIf { currentRoute == Routes.POST_SCAN_REVIEW }
     var screenshotsAllowedForQa by remember { mutableStateOf(false) }
     SecureWindowForRoute(
         route = currentRoute,
@@ -98,12 +94,23 @@ fun NavGraph(
     val scanLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            preparingReviewSource = PreparingReviewSource.Scan
+            preparingReviewTransition = PreparingReviewTransition(source = PreparingReviewSource.Scan)
+        }
         scanViewModel.handleScanResult(result.resultCode, result.data)
     }
     val importPdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        uri?.let { scanViewModel.importPdf(OperationalUri.from(it)) }
+        if (uri == null) {
+            preparingReviewSource = null
+            preparingReviewTransition = null
+        } else {
+            preparingReviewSource = PreparingReviewSource.Import
+            preparingReviewTransition = PreparingReviewTransition(source = PreparingReviewSource.Import)
+            scanViewModel.importPdf(OperationalUri.from(uri))
+        }
     }
     val appUnlockLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -118,11 +125,13 @@ fun NavGraph(
 
     val startScan = {
         preparingReviewSource = PreparingReviewSource.Scan
+        preparingReviewTransition = PreparingReviewTransition(source = PreparingReviewSource.Scan)
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature = false)
     }
     val startImport = {
         preparingReviewSource = PreparingReviewSource.Import
+        preparingReviewTransition = PreparingReviewTransition(source = PreparingReviewSource.Import)
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         importPdfLauncher.launch(arrayOf(PDF_MIME_TYPE))
     }
@@ -188,14 +197,6 @@ fun NavGraph(
                 scanViewModel.resetState()
             }
             else -> Unit
-        }
-    }
-
-    LaunchedEffect(preparingReviewTransition?.documentId, currentRoute, currentPostScanReviewId) {
-        val targetDocumentId = preparingReviewTransition?.documentId ?: return@LaunchedEffect
-        if (currentRoute == Routes.POST_SCAN_REVIEW && currentPostScanReviewId == targetDocumentId) {
-            preparingReviewTransition = null
-            preparingReviewSource = null
         }
     }
 
@@ -297,7 +298,13 @@ fun NavGraph(
                     onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
                     onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
                     screenshotsAllowedForQa = screenshotsAllowedForQa,
-                    onScreenshotsAllowedForQaChanged = { screenshotsAllowedForQa = it }
+                    onScreenshotsAllowedForQaChanged = { screenshotsAllowedForQa = it },
+                    onPostScanReviewReady = { readyDocumentId ->
+                        if (preparingReviewTransition?.documentId == readyDocumentId) {
+                            preparingReviewTransition = null
+                            preparingReviewSource = null
+                        }
+                    }
                 )
             }
             preparingReviewTransition?.let { transition ->
@@ -335,7 +342,7 @@ private fun PreparingReviewOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f))
+            .background(MaterialTheme.colorScheme.background)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

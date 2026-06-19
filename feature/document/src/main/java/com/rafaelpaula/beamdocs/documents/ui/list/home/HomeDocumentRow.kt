@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,8 +75,13 @@ internal fun HomeDocumentCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onAction: (DocumentsAction) -> Unit
+    onAction: (DocumentsAction) -> Unit,
+    onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> }
 ) {
+    LaunchedEffect(document.id, document.thumbnailRef) {
+        onRequestThumbnail(document.id, document.thumbnailRef)
+    }
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.lg),

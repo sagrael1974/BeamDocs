@@ -1,0 +1,339 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
+import com.rafaelpaula.beamdocs.core.billing.FeatureManager
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
+import com.rafaelpaula.beamdocs.core.billing.ProUpgradeResult
+import com.rafaelpaula.beamdocs.core.billing.ProUpgradeSource
+import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
+import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
+import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
+import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
+import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DocumentsViewModelThumbnailTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `first success emits placeholder without resolving thumbnails`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+
+        val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        assertEquals(0, repository.resolveCallCount)
+        assertEquals("secure/one.bdthumb", state.documents.single().thumbnailRef)
+        assertNull(state.documents.single().thumbnailUri)
+    }
+
+    @Test
+    fun `requestThumbnail dedupes repeated requests and stores resolved result`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        val collection = keepUiStateActive(viewModel)
+        viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+        viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+        runCurrent()
+
+        assertEquals(1, repository.resolveCallCount)
+        assertEquals(setOf(ThumbnailRequestKey(1L, "secure/one.bdthumb")), viewModel.inFlightThumbnails.value)
+
+        repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+        runCurrent()
+
+        assertEquals(ResolvedThumbnail("secure/one.bdthumb", "cache/one.jpg"), viewModel.resolvedThumbnails.value[1L])
+        assertEquals(emptySet<ThumbnailRequestKey>(), viewModel.inFlightThumbnails.value)
+        collection.cancel()
+    }
+
+    @Test
+    fun `requestThumbnail ignores stale result when document ref changes`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/old.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        val collection = keepUiStateActive(viewModel)
+        viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        viewModel.requestThumbnail(1L, "secure/old.bdthumb")
+        runCurrent()
+        repository.documents.value = listOf(document(id = 1L, thumbnailRef = "secure/new.bdthumb"))
+        runCurrent()
+        repository.completeResolve("secure/old.bdthumb", "cache/old.jpg")
+        runCurrent()
+
+        assertNull(viewModel.resolvedThumbnails.value[1L])
+        assertEquals(emptySet<ThumbnailRequestKey>(), viewModel.inFlightThumbnails.value)
+        collection.cancel()
+    }
+
+    @Test
+    fun `document emissions clean resolved and in-flight thumbnail state for removed documents`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        val collection = keepUiStateActive(viewModel)
+        viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+        runCurrent()
+        repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+        runCurrent()
+        assertEquals(ResolvedThumbnail("secure/one.bdthumb", "cache/one.jpg"), viewModel.resolvedThumbnails.value[1L])
+
+        viewModel.requestThumbnail(1L, "secure/slow.bdthumb")
+        runCurrent()
+        repository.documents.value = emptyList()
+        runCurrent()
+
+        assertEquals(emptyMap<Long, ResolvedThumbnail>(), viewModel.resolvedThumbnails.value)
+        assertEquals(emptySet<ThumbnailRequestKey>(), viewModel.inFlightThumbnails.value)
+        collection.cancel()
+    }
+
+    private fun keepUiStateActive(viewModel: DocumentsViewModel): Job =
+        kotlinx.coroutines.CoroutineScope(dispatcher).launch {
+            viewModel.uiState.collect {}
+        }
+
+    private fun createViewModel(repository: FakeDocumentsRepository): DocumentsViewModel {
+        val remindersRepository = FakeDocumentRemindersRepository()
+        return DocumentsViewModel(
+            repository = repository,
+            remindersRepository = remindersRepository,
+            foldersRepository = FakeFoldersRepository(),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            proAccessManager = FakeProAccessManager(),
+            featureManager = FeatureManager(),
+            analytics = AnalyticsTracker(),
+            errorTracker = ErrorTracker(PrivacyLogger()),
+            stringResourceProvider = FakeStringResourceProvider(),
+            ocrScheduler = FakeOcrScheduler(),
+            deleteDocumentReminder = DeleteDocumentReminderUseCase(
+                remindersRepository = remindersRepository,
+                reminderScheduler = FakeReminderScheduler()
+            ),
+            thumbnailRepairScheduler = FakeThumbnailRepairScheduler(),
+            privacyLogger = PrivacyLogger()
+        )
+    }
+
+    private fun document(id: Long, thumbnailRef: String?): DocumentItem =
+        DocumentItem(
+            id = id,
+            fileName = "Document $id.pdf",
+            fileUri = "secure/document-$id.bdpdf",
+            thumbnailUri = null,
+            thumbnailRef = thumbnailRef,
+            createdAt = id,
+            pageCount = 1
+        )
+}
+
+private class FakeDocumentsRepository(
+    initialDocuments: List<DocumentItem>
+) : DocumentsRepository {
+    val documents = MutableStateFlow(initialDocuments)
+    private val pendingResolves = mutableMapOf<String, CompletableDeferred<String?>>()
+    var resolveCallCount = 0
+        private set
+
+    override fun getDocuments(): Flow<List<DocumentItem>> = documents
+    override suspend fun getDocument(id: Long): DocumentItem? = documents.value.firstOrNull { it.id == id }
+    override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = emptyFlow()
+    override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? {
+        resolveCallCount += 1
+        return pendingResolves.getOrPut(requireNotNull(thumbnailRef)) { CompletableDeferred() }.await()
+    }
+
+    fun completeResolve(ref: String, readablePath: String?) {
+        pendingResolves.getOrPut(ref) { CompletableDeferred() }.complete(readablePath)
+    }
+
+    override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
+    override suspend fun repairThumbnails(): Int = 0
+    override suspend fun saveDocument(
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int,
+        requiresSignature: Boolean,
+        sourceType: String,
+        isPending: Boolean
+    ): Long = 1L
+
+    override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
+        emptyList()
+
+    override suspend fun saveSignedCopy(
+        sourceDocumentId: Long,
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int
+    ): Long = 1L
+
+    override suspend fun renameDocument(id: Long, newName: String) = Unit
+    override suspend fun deleteDocument(id: Long) = Unit
+    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = emptyList()
+    override suspend fun commitPendingDocument(id: Long) = Unit
+    override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
+    @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
+    override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = emptyFlow()
+    override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) = Unit
+    override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean) = Unit
+    override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) = Unit
+    override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
+    override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
+    override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) = Unit
+    override suspend fun updateOcrSuccessWithAnalysis(
+        id: Long,
+        text: String,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand?,
+        namingSuppressedFieldCount: Int
+    ) = Unit
+
+    override suspend fun updateOcrSuccessWithArtifact(
+        id: Long,
+        text: String,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand?,
+        namingSuppressedFieldCount: Int,
+        artifact: OcrArtifactWrite,
+        derivedCache: OcrDerivedCacheWrite?
+    ) = Unit
+
+    override suspend fun updateDocumentAnalysis(
+        id: Long,
+        category: String?,
+        suggestedName: String?,
+        analysisType: String?,
+        analysisIssuer: String?,
+        analysisDate: String?,
+        analysisConfidence: Float?,
+        namingFinalPrivacyBand: PrivacySafetyBand?,
+        namingSuppressedFieldCount: Int
+    ) = Unit
+}
+
+private class FakeDocumentRemindersRepository : DocumentRemindersRepository {
+    override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = MutableStateFlow(emptyList())
+    override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> = emptyFlow()
+    override suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder> = emptyList()
+    override suspend fun getReminder(reminderId: String): DocumentReminder? = null
+    override suspend fun upsertReminder(reminder: DocumentReminder) = Unit
+    override suspend fun commitPendingReminders(documentId: Long) = Unit
+    override suspend fun deleteReminder(reminderId: String) = Unit
+}
+
+private class FakeFoldersRepository : FoldersRepository {
+    override fun getFolders(): Flow<List<FolderItem>> = MutableStateFlow(emptyList())
+    override suspend fun createFolder(name: String): Long = 1L
+    override suspend fun deleteFolder(id: Long) = Unit
+    override suspend fun deleteFolderKeepingDocuments(id: Long) = Unit
+    override suspend fun renameFolder(id: Long, newName: String) = Unit
+    override suspend fun setFolderPinned(folderId: Long, pinned: Boolean) = Unit
+    override suspend fun getFolderById(id: Long): FolderItem? = null
+    override suspend fun recordFolderPreference(category: String?, folderId: Long?) = Unit
+    override suspend fun getPreferredFolderForCategory(category: String): FolderItem? = null
+}
+
+private class FakeDocumentSettingsRepository : DocumentSettingsRepository {
+    override val scanCountFlow = MutableStateFlow(0)
+    override val scanPageQuotaFlow = MutableStateFlow(ScanPageQuota(usedPages = 0))
+    override val folderViewModeFlow = MutableStateFlow(FolderViewMode.LIST)
+    override val folderViewModeUserChangedFlow = MutableStateFlow(false)
+    override suspend fun incrementScanCount() = Unit
+    override suspend fun addScannedPages(pageCount: Int) = Unit
+    override suspend fun setFolderViewMode(mode: FolderViewMode) = Unit
+}
+
+private class FakeProAccessManager : ProAccessManager {
+    override val isProUnlockedFlow = MutableStateFlow(false)
+    override suspend fun requestUpgrade(source: ProUpgradeSource): ProUpgradeResult =
+        ProUpgradeResult.BillingUnavailable
+}
+
+private class FakeStringResourceProvider : StringResourceProvider {
+    override fun getString(resId: Int): String = resId.toString()
+    override fun getString(resId: Int, vararg formatArgs: Any): String = resId.toString()
+}
+
+private class FakeOcrScheduler : OcrScheduler {
+    override fun enqueue(documentId: Long) = Unit
+    override fun cancel(documentId: Long) = Unit
+}
+
+private class FakeReminderScheduler : ReminderScheduler {
+    override fun schedule(reminder: DocumentReminder) = Unit
+    override fun cancel(reminderId: String) = Unit
+}
+
+private class FakeThumbnailRepairScheduler : DocumentThumbnailRepairScheduler {
+    override fun enqueue() = Unit
+}

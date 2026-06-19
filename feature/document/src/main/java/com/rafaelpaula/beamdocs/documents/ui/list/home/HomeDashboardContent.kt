@@ -54,7 +54,8 @@ internal fun HomeDashboardContent(
     onQuickFilterSelected: (QuickFilter?) -> Unit,
     onReminderClick: (DocumentReminderUiModel) -> Unit,
     onViewAllRemindersClick: () -> Unit,
-    onImportClick: () -> Unit
+    onImportClick: () -> Unit,
+    onRequestThumbnail: (Long, String?) -> Unit
 ) {
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var listVisible by remember { mutableStateOf(false) }
@@ -131,7 +132,8 @@ internal fun HomeDashboardContent(
                         selectedIds = selectedIds,
                         onDocumentClick = onDocumentClick,
                         onDocumentLongClick = onDocumentLongClick,
-                        onAction = onDocumentMenuAction
+                        onAction = onDocumentMenuAction,
+                        onRequestThumbnail = onRequestThumbnail
                     )
                 }
 

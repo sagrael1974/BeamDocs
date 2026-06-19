@@ -161,7 +161,7 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `getDocuments does not repair thumbnails during read`() = runTest {
+    fun `getDocuments keeps stored thumbnail refs without resolving readable thumbnails`() = runTest {
         val duplicateThumbnail = "thumbs/Scan 2026-05-28 07-40.jpg"
         val firstEntity = DocumentEntity(
             id = 1L,
@@ -183,14 +183,17 @@ class DocumentsRepositoryImplTest {
 
         val documents = repository.getDocuments().first()
 
-        org.junit.Assert.assertEquals(duplicateThumbnail, documents[0].thumbnailUri)
-        org.junit.Assert.assertEquals(duplicateThumbnail, documents[1].thumbnailUri)
+        org.junit.Assert.assertEquals(duplicateThumbnail, documents[0].thumbnailRef)
+        org.junit.Assert.assertEquals(duplicateThumbnail, documents[1].thumbnailRef)
+        org.junit.Assert.assertNull(documents[0].thumbnailUri)
+        org.junit.Assert.assertNull(documents[1].thumbnailUri)
         verify(dao, never()).update(any())
         verify(documentStore, never()).generateThumbnail(any())
+        verify(documentStore, never()).readableThumbnailPath(any())
     }
 
     @Test
-    fun `getDocuments resolves readable thumbnails on io dispatcher`() = runTest {
+    fun `getDocuments maps thumbnail refs on io dispatcher without resolving readable thumbnails`() = runTest {
         val ioDispatcher = RecordingDispatcher()
         repository = DocumentsRepositoryImpl(
             dao = dao,
@@ -212,8 +215,115 @@ class DocumentsRepositoryImplTest {
 
         val result = repository.getDocuments().first()
 
-        org.junit.Assert.assertEquals("cache/readable-first.jpg", result.single().thumbnailUri)
+        org.junit.Assert.assertEquals("secure/first.bdthumb", result.single().thumbnailRef)
+        org.junit.Assert.assertNull(result.single().thumbnailUri)
         org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
+        verify(documentStore, never()).readableThumbnailPath(any())
+    }
+
+    @Test
+    fun `getDocumentsByFolder keeps stored thumbnail refs without resolving readable thumbnails`() = runTest {
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Folder doc.pdf",
+            fileUri = "secure/folder-doc.bdpdf",
+            thumbnailUri = "secure/folder-doc.bdthumb",
+            createdAt = 0L,
+            pageCount = 1,
+            folderId = 10L
+        )
+        whenever(dao.getByFolderId(10L)).thenReturn(flowOf(listOf(entity)))
+        whenever(documentStore.readableThumbnailPath("secure/folder-doc.bdthumb")).thenReturn("cache/folder-doc.jpg")
+
+        val result = repository.getDocumentsByFolder(10L).first()
+
+        org.junit.Assert.assertEquals("secure/folder-doc.bdthumb", result.single().thumbnailRef)
+        org.junit.Assert.assertNull(result.single().thumbnailUri)
+        verify(documentStore, never()).readableThumbnailPath(any())
+    }
+
+    @Test
+    fun `getDocument resolves readable thumbnail and keeps stored thumbnail ref`() = runTest {
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Detail.pdf",
+            fileUri = "secure/detail.bdpdf",
+            thumbnailUri = "secure/detail.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(documentStore.readableThumbnailPath("secure/detail.bdthumb")).thenReturn("cache/detail.jpg")
+
+        val result = repository.getDocument(1L)
+
+        org.junit.Assert.assertEquals("secure/detail.bdthumb", result?.thumbnailRef)
+        org.junit.Assert.assertEquals("cache/detail.jpg", result?.thumbnailUri)
+        verify(documentStore).readableThumbnailPath("secure/detail.bdthumb")
+    }
+
+    @Test
+    fun `getDocumentFlow resolves readable thumbnail and keeps stored thumbnail ref`() = runTest {
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Detail flow.pdf",
+            fileUri = "secure/detail-flow.bdpdf",
+            thumbnailUri = "secure/detail-flow.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.observeById(1L)).thenReturn(flowOf(entity))
+        whenever(documentStore.readableThumbnailPath("secure/detail-flow.bdthumb")).thenReturn("cache/detail-flow.jpg")
+
+        val result = repository.getDocumentFlow(1L).first()
+
+        org.junit.Assert.assertEquals("secure/detail-flow.bdthumb", result?.thumbnailRef)
+        org.junit.Assert.assertEquals("cache/detail-flow.jpg", result?.thumbnailUri)
+        verify(documentStore).readableThumbnailPath("secure/detail-flow.bdthumb")
+    }
+
+    @Test
+    fun `resolveReadableThumbnail returns null for null or blank refs without store work`() = runTest {
+        org.junit.Assert.assertNull(repository.resolveReadableThumbnail(null))
+        org.junit.Assert.assertNull(repository.resolveReadableThumbnail(""))
+        org.junit.Assert.assertNull(repository.resolveReadableThumbnail("   "))
+
+        verify(documentStore, never()).readableThumbnailPath(any())
+        verify(documentStore, never()).generateThumbnail(any())
+        verifyNoInteractions(dao)
+    }
+
+    @Test
+    fun `resolveReadableThumbnail resolves through store on io dispatcher`() = runTest {
+        val ioDispatcher = RecordingDispatcher()
+        repository = DocumentsRepositoryImpl(
+            dao = dao,
+            artifactDao = artifactDao,
+            documentStore = documentStore,
+            autoBackupScheduler = autoBackupScheduler,
+            dispatchers = testDispatchers(io = ioDispatcher)
+        )
+        whenever(documentStore.readableThumbnailPath("secure/first.bdthumb")).thenReturn("cache/readable-first.jpg")
+
+        val result = repository.resolveReadableThumbnail("secure/first.bdthumb")
+
+        org.junit.Assert.assertEquals("cache/readable-first.jpg", result)
+        org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
+        verify(documentStore).readableThumbnailPath("secure/first.bdthumb")
+        verify(documentStore, never()).generateThumbnail(any())
+        verifyNoInteractions(dao)
+    }
+
+    @Test
+    fun `resolveReadableThumbnail returns null when store read fails`() = runTest {
+        whenever(documentStore.readableThumbnailPath("secure/broken.bdthumb")).thenThrow(IllegalStateException("boom"))
+
+        val result = repository.resolveReadableThumbnail("secure/broken.bdthumb")
+
+        org.junit.Assert.assertNull(result)
+        verify(documentStore).readableThumbnailPath("secure/broken.bdthumb")
+        verify(documentStore, never()).generateThumbnail(any())
+        verifyNoInteractions(dao)
     }
 
     @Test

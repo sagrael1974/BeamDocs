@@ -24,6 +24,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -86,6 +87,19 @@ class DocumentsRepositoryImpl @Inject constructor(
                 )
             }
         }
+
+    override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? {
+        val ref = thumbnailRef?.takeIf { it.isNotBlank() } ?: return null
+        return withContext(dispatchers.io) {
+            try {
+                documentStore.readableThumbnailPath(ref)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
 
     override suspend fun getReadyOcrLayoutJson(id: Long): String? =
         artifactDao.getByDocumentId(id)
@@ -262,7 +276,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         } else {
             dao.getByFolderId(folderId)
         }
-        return flow.map { list -> list.map { it.toDomainForDisplay() } }
+        return flow.map { list -> list.map { it.toDomainForList() } }
     }
 
     override suspend fun getDocumentCountByFolder(folderId: Long): Int =
@@ -462,14 +476,21 @@ class DocumentsRepositoryImpl @Inject constructor(
         return repairCount
     }
 
+    private fun DocumentEntity.toDomainForList(): DocumentItem =
+        toDomain().copy(
+            thumbnailRef = thumbnailUri,
+            thumbnailUri = null
+        )
+
     private fun DocumentEntity.toDomainForDisplay(): DocumentItem =
         toDomain().copy(
+            thumbnailRef = thumbnailUri,
             thumbnailUri = thumbnailUri?.let(documentStore::readableThumbnailPath)
         )
 
     private suspend fun mapDocumentsForDisplay(entities: List<DocumentEntity>): List<DocumentItem> =
         withContext(dispatchers.io) {
-            entities.map { it.toDomainForDisplay() }
+            entities.map { it.toDomainForList() }
         }
 
     private suspend fun mapDocumentForDisplay(entity: DocumentEntity): DocumentItem =
