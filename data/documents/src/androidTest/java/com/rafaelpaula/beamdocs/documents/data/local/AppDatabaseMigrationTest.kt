@@ -190,6 +190,38 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate18To19AddsPendingSessionIdToDocuments() {
+        helper.createDatabase(TEST_DB, 18).apply {
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            19,
+            true,
+            AppDatabase.MIGRATION_18_19
+        )
+
+        db.query("PRAGMA table_info(`documents`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            val columns = mutableSetOf<String>()
+            while (cursor.moveToNext()) {
+                columns += cursor.getString(nameIndex)
+            }
+            assertTrue(columns.contains("pendingSessionId"))
+        }
+
+        db.query("PRAGMA index_list(`documents`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            val indexes = mutableSetOf<String>()
+            while (cursor.moveToNext()) {
+                indexes += cursor.getString(nameIndex)
+            }
+            assertTrue(indexes.contains("index_documents_pendingSessionId"))
+        }
+    }
+
     private fun SupportSQLiteDatabase.createVersion15Schema() {
         execSQL("""
             CREATE TABLE IF NOT EXISTS `documents` (

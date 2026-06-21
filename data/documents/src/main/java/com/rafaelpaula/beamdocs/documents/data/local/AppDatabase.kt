@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DocumentCorrectionMemoryRuleEntity::class,
         PendingScanSessionEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -314,8 +314,6 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_17_18 = object : Migration(17, 18) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE documents ADD COLUMN pendingSessionId TEXT DEFAULT NULL")
-                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_documents_pendingSessionId` ON `documents` (`pendingSessionId`)")
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS `pending_scan_sessions` (
                         `sessionId` TEXT NOT NULL,
@@ -338,6 +336,13 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_pending_scan_sessions_status` ON `pending_scan_sessions` (`status`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_pending_scan_sessions_documentId` ON `pending_scan_sessions` (`documentId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_pending_scan_sessions_activeLeaseUntil` ON `pending_scan_sessions` (`activeLeaseUntil`)")
+            }
+        }
+
+        val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE documents ADD COLUMN pendingSessionId TEXT DEFAULT NULL")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_documents_pendingSessionId` ON `documents` (`pendingSessionId`)")
             }
         }
 
