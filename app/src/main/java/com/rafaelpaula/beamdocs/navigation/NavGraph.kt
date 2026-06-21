@@ -1,13 +1,16 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import android.app.Activity
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FabPosition
@@ -61,6 +65,7 @@ import com.rafaelpaula.beamdocs.core.security.SecureWindowForRoute
 import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewHandoffSurface
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
@@ -99,6 +104,9 @@ fun NavGraph(
     var preparingReviewSource by rememberSaveable { mutableStateOf<PreparingReviewSource?>(null) }
     var preparingReviewSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var preparingReviewTookLong by rememberSaveable { mutableStateOf(false) }
+    var reviewHandoffPreview by remember { mutableStateOf<ReviewHandoffPreview?>(null) }
+    var finalReviewContentReady by remember { mutableStateOf(false) }
+    var finalReviewReady by remember { mutableStateOf(false) }
     val preparingReviewTransition = preparingReviewSource?.let { source ->
         PreparingReviewTransition(
             sessionId = preparingReviewSessionId,
@@ -111,11 +119,15 @@ fun NavGraph(
     val onPostScanRoute = currentRoute == Routes.POST_SCAN_REVIEW ||
         currentRoute == Routes.POST_SCAN_REVIEW_SESSION
     val renderAppScaffold = !scanFlowActive || onPostScanRoute
+    val hideAppScaffoldForScanFlow = scanFlowActive && !finalReviewContentReady
     val clearPreparingReview = {
         DebugTimelineLogger.mark("nav.preparing_review.clear")
         preparingReviewSource = null
         preparingReviewSessionId = null
         preparingReviewTookLong = false
+        reviewHandoffPreview = null
+        finalReviewContentReady = false
+        finalReviewReady = false
     }
     val beginPreparingReview = { source: PreparingReviewSource, sessionId: String? ->
         DebugTimelineLogger.mark(
@@ -127,6 +139,9 @@ fun NavGraph(
             scanFlowStage = ScanFlowStage.PreparingReview
         }
         externalCaptureCoverVisible = false
+        reviewHandoffPreview = null
+        finalReviewContentReady = false
+        finalReviewReady = false
         preparingReviewSource = source
         preparingReviewSessionId = sessionId
         preparingReviewTookLong = false
@@ -144,6 +159,9 @@ fun NavGraph(
             beginPreparingReview(PreparingReviewSource.Scan, null)
         } else {
             scanFlowStage = ScanFlowStage.Idle
+            reviewHandoffPreview = null
+            finalReviewContentReady = false
+            finalReviewReady = false
         }
         scanViewModel.handleScanResult(result.resultCode, result.data)
     }
@@ -175,6 +193,9 @@ fun NavGraph(
             "route" to currentRoute.orEmpty()
         )
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        reviewHandoffPreview = null
+        finalReviewContentReady = false
+        finalReviewReady = false
         scanFlowStage = ScanFlowStage.LaunchingScanner
         externalCaptureCoverVisible = false
         pendingScanLaunch = true
@@ -251,6 +272,9 @@ fun NavGraph(
             is ScanUiState.Error -> {
                 externalCaptureCoverVisible = false
                 scanFlowStage = ScanFlowStage.Idle
+                reviewHandoffPreview = null
+                finalReviewContentReady = false
+                finalReviewReady = false
                 clearPreparingReview()
                 val result = snackbarHostState.showSnackbar(
                     message = context.getString(state.error.toMessageRes()),
@@ -268,6 +292,9 @@ fun NavGraph(
             is ScanUiState.Cancelled -> {
                 externalCaptureCoverVisible = false
                 scanFlowStage = ScanFlowStage.Idle
+                reviewHandoffPreview = null
+                finalReviewContentReady = false
+                finalReviewReady = false
                 clearPreparingReview()
                 scanViewModel.resetState()
             }
@@ -318,6 +345,15 @@ fun NavGraph(
             "stage" to scanFlowStage,
             "route" to currentRoute.orEmpty()
         )
+    }
+
+    LaunchedEffect(finalReviewReady) {
+        if (!finalReviewReady) return@LaunchedEffect
+        delay(REVIEW_HANDOFF_FADE_OUT_MILLIS)
+        if (finalReviewReady) {
+            scanFlowStage = ScanFlowStage.Idle
+            clearPreparingReview()
+        }
     }
 
     LaunchedEffect(preparingReviewTransition != null) {
@@ -372,6 +408,7 @@ fun NavGraph(
     Box(modifier = Modifier.fillMaxSize()) {
         if (renderAppScaffold) {
             Scaffold(
+                modifier = Modifier.alpha(if (hideAppScaffoldForScanFlow) 0f else 1f),
                 bottomBar = {
                     if (showShell && !appLockState.isInitializing && !appLockState.isLocked) {
                         BeamDocsBottomNavigation(
@@ -424,10 +461,25 @@ fun NavGraph(
                             onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
                             screenshotsAllowedForQa = screenshotsAllowedForQa,
                             onScreenshotsAllowedForQaChanged = { screenshotsAllowedForQa = it },
+                            onPostScanReviewSessionHandoffPreviewReady = { sessionId, bitmap, pageCount ->
+                                if (preparingReviewTransition?.sessionId == sessionId) {
+                                    DebugTimelineLogger.mark("nav.review_handoff.preview_ready")
+                                    reviewHandoffPreview = ReviewHandoffPreview(
+                                        bitmap = bitmap,
+                                        pageCount = pageCount
+                                    )
+                                }
+                            },
+                            onPostScanReviewSessionFinalContentReady = { contentReadySessionId ->
+                                if (preparingReviewTransition?.sessionId == contentReadySessionId) {
+                                    DebugTimelineLogger.mark("nav.review_handoff.final_content_ready")
+                                    finalReviewContentReady = true
+                                }
+                            },
                             onPostScanReviewSessionReady = { readySessionId ->
                                 if (preparingReviewTransition?.sessionId == readySessionId) {
-                                    scanFlowStage = ScanFlowStage.Idle
-                                    clearPreparingReview()
+                                    DebugTimelineLogger.mark("nav.review_handoff.final_ready")
+                                    finalReviewReady = true
                                 }
                             }
                         )
@@ -436,7 +488,11 @@ fun NavGraph(
             }
         }
         if (scanFlowActive) {
-            ScanFlowShell(stage = scanFlowStage)
+            ScanFlowShell(
+                stage = scanFlowStage,
+                handoffPreview = reviewHandoffPreview,
+                finalReviewReady = finalReviewReady
+            )
         } else {
             if (showExternalCaptureCover) {
                 ExternalCaptureCover()
@@ -450,24 +506,22 @@ fun NavGraph(
 
 private const val PDF_MIME_TYPE = "application/pdf"
 private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L
+private const val REVIEW_HANDOFF_FADE_OUT_MILLIS = 160L
 
 private enum class PreparingReviewSource {
     Scan,
     Import
 }
 
-private enum class ScanFlowStage {
-    Idle,
-    LaunchingScanner,
-    WaitingForResult,
-    PreparingReview,
-    ReviewRouteLoading
-}
-
 private data class PreparingReviewTransition(
     val sessionId: String? = null,
     val source: PreparingReviewSource,
     val tookLong: Boolean = false
+)
+
+private data class ReviewHandoffPreview(
+    val bitmap: Bitmap,
+    val pageCount: Int
 )
 
 private fun ScanUiState.timelineName(): String = when (this) {
@@ -482,31 +536,64 @@ private fun ScanUiState.timelineName(): String = when (this) {
 
 @Composable
 private fun ScanFlowShell(
-    stage: ScanFlowStage
+    stage: ScanFlowStage,
+    handoffPreview: ReviewHandoffPreview?,
+    finalReviewReady: Boolean
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val message = when (stage) {
-        ScanFlowStage.Idle -> null
-        ScanFlowStage.LaunchingScanner,
-        ScanFlowStage.WaitingForResult -> stringResource(R.string.scanner_loading)
-        ScanFlowStage.PreparingReview,
-        ScanFlowStage.ReviewRouteLoading -> stringResource(R.string.preparing_review_scan)
+    val message = when (scanFlowShellMessage(stage)) {
+        ScanFlowShellMessage.ScannerLoading -> stringResource(R.string.scanner_loading)
+        null -> null
     }
+    val showHandoffSurface = stage.isReviewHandoffStage() && handoffPreview != null
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = {}
             ),
     ) {
-        if (message != null) {
-            CenteredScanFlowMessage(message = message)
+        when {
+            showHandoffSurface -> {
+                AnimatedVisibility(
+                    visible = !finalReviewReady,
+                    enter = EnterTransition.None,
+                    exit = fadeOut()
+                ) {
+                    ReviewLikeHandoffSurface(preview = handoffPreview)
+                }
+            }
+            !finalReviewReady -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                ) {
+                    if (message != null) {
+                        CenteredScanFlowMessage(message = message)
+                    }
+                }
+            }
         }
     }
+}
+
+private fun ScanFlowStage.isReviewHandoffStage(): Boolean =
+    this == ScanFlowStage.PreparingReview ||
+        this == ScanFlowStage.ReviewRouteLoading
+
+@Composable
+private fun ReviewLikeHandoffSurface(
+    preview: ReviewHandoffPreview
+) {
+    PostScanReviewHandoffSurface(
+        bitmap = preview.bitmap,
+        pageCount = preview.pageCount,
+        modifier = Modifier.fillMaxSize()
+    )
 }
 
 @Composable
@@ -553,11 +640,6 @@ private fun PreparingReviewOverlay(
     transition: PreparingReviewTransition
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val message = when {
-        transition.tookLong -> stringResource(R.string.preparing_review_taking_longer)
-        transition.source == PreparingReviewSource.Import -> stringResource(R.string.preparing_review_import)
-        else -> stringResource(R.string.preparing_review_scan)
-    }
 
     Box(
         modifier = Modifier
@@ -570,26 +652,8 @@ private fun PreparingReviewOverlay(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Card(
-            modifier = Modifier
-                .padding(BeamUi.space24)
-                .widthIn(max = 360.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(BeamUi.space24),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (transition.tookLong) {
-                    CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
-                    Spacer(Modifier.height(BeamUi.space16))
-                }
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-            }
+        if (transition.tookLong) {
+            CenteredScanFlowMessage(message = stringResource(R.string.preparing_review_taking_longer))
         }
     }
 }

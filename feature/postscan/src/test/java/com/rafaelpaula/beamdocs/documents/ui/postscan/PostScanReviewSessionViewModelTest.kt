@@ -5,7 +5,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceT
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -63,7 +62,7 @@ class PostScanReviewSessionViewModelTest {
         assertEquals(PostScanReviewSessionMode.Finalizing, viewModel.uiState.value.mode)
         assertEquals("session-1", viewModel.uiState.value.session?.sessionId)
         assertEquals("session-1", repository.lastActiveSessionId)
-        assertEquals("staged.pdf", previewLoader.lastRenderedRef)
+        assertEquals(listOf("staged.pdf"), previewLoader.renderedRefs)
         assertEquals(emptyList<String>(), finalizeScheduler.enqueuedSessionIds)
         assertTrue(viewModel.uiState.value.preview is PostScanReviewSessionPreview.Ready)
         assertNotNull(repository.lastOpenedAt)
@@ -110,7 +109,7 @@ class PostScanReviewSessionViewModelTest {
     }
 
     @Test
-    fun `finalized session keeps rendered preview visible`() = runTest(dispatcher) {
+    fun `finalized session keeps handoff preview before full review handoff`() = runTest(dispatcher) {
         documentVerifier.existingDocumentIds += 42L
         repository.emit(readySession("session-1"))
         val viewModel = viewModel()
@@ -132,28 +131,36 @@ class PostScanReviewSessionViewModelTest {
     }
 
     @Test
-    fun `preview result is accepted when session finalizes while render is pending`() = runTest(dispatcher) {
-        documentVerifier.existingDocumentIds += 42L
-        workMonitor.state = PendingScanSessionFinalizeWorkState.Running
-        val delayedPreviewLoader = DelayedStagedPdfPreviewLoader()
-        repository.emit(readySession("session-1"))
-        val viewModel = viewModel(previewLoader = delayedPreviewLoader)
+    fun `finalize failed session renders staged preview for recovery screen`() = runTest(dispatcher) {
+        repository.emit(
+            readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZE_FAILED)
+        )
+        val viewModel = viewModel()
 
         viewModel.loadSession("session-1")
         advanceUntilIdle()
+
+        assertEquals(PostScanReviewSessionMode.FinalizeFailed, viewModel.uiState.value.mode)
+        assertTrue(viewModel.uiState.value.preview is PostScanReviewSessionPreview.Ready)
+        assertEquals(listOf("staged.pdf"), previewLoader.renderedRefs)
+    }
+
+    @Test
+    fun `retry from finalize failed keeps staged preview during handoff`() = runTest(dispatcher) {
         repository.emit(
-            readySession("session-1").copy(
-                status = PendingScanSessionStatus.FINALIZED,
-                documentId = 42L
-            )
+            readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZE_FAILED)
         )
-        advanceUntilIdle()
-        delayedPreviewLoader.complete()
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
         advanceUntilIdle()
 
-        assertEquals(PostScanReviewSessionMode.Finalized, viewModel.uiState.value.mode)
+        viewModel.retryFinalization()
+        advanceUntilIdle()
+
+        assertEquals(PostScanReviewSessionMode.Finalizing, viewModel.uiState.value.mode)
         assertTrue(viewModel.uiState.value.preview is PostScanReviewSessionPreview.Ready)
-        assertEquals(listOf("staged.pdf"), delayedPreviewLoader.renderedRefs)
+        assertEquals(listOf("staged.pdf"), previewLoader.renderedRefs)
+        assertEquals(listOf("session-1"), finalizeScheduler.enqueuedSessionIds)
     }
 
     @Test
@@ -240,6 +247,51 @@ class PostScanReviewSessionViewModelTest {
         )
     }
 
+    @Test
+    fun `session route is exposed only for terminal session errors before finalized review`() {
+        assertEquals(
+            false,
+            PostScanReviewSessionUiState(
+                mode = PostScanReviewSessionMode.Loading,
+                preview = PostScanReviewSessionPreview.Empty
+            ).canExposeSessionSurfaceForNavigation()
+        )
+        assertEquals(
+            false,
+            PostScanReviewSessionUiState(
+                mode = PostScanReviewSessionMode.Finalizing,
+                preview = PostScanReviewSessionPreview.Loading
+            ).canExposeSessionSurfaceForNavigation()
+        )
+        assertEquals(
+            false,
+            PostScanReviewSessionUiState(
+                mode = PostScanReviewSessionMode.Finalizing,
+                preview = PostScanReviewSessionPreview.Ready(bitmap = null)
+            ).canExposeSessionSurfaceForNavigation()
+        )
+        assertEquals(
+            false,
+            PostScanReviewSessionUiState(
+                mode = PostScanReviewSessionMode.Finalized,
+                preview = PostScanReviewSessionPreview.Ready(bitmap = null)
+            ).canExposeSessionSurfaceForNavigation()
+        )
+        assertEquals(
+            true,
+            PostScanReviewSessionUiState(
+                mode = PostScanReviewSessionMode.FinalizeFailed,
+                preview = PostScanReviewSessionPreview.Ready(bitmap = null)
+            ).canExposeSessionSurfaceForNavigation()
+        )
+        assertEquals(
+            true,
+            PostScanReviewSessionUiState(
+                error = PostScanReviewSessionError.NotFound
+            ).canExposeSessionSurfaceForNavigation()
+        )
+    }
+
     private fun viewModel(
         previewLoader: StagedPdfPreviewLoader = this.previewLoader
     ) = PostScanReviewSessionViewModel(
@@ -310,27 +362,11 @@ private class RecordingCompleter : PendingScanSessionReviewCompleter {
 }
 
 private class RecordingStagedPdfPreviewLoader : StagedPdfPreviewLoader {
-    var lastRenderedRef: String? = null
     val renderedRefs = mutableListOf<String>()
 
     override suspend fun renderFirstPage(stagedPdfRef: String): StagedPdfPreviewResult {
-        lastRenderedRef = stagedPdfRef
         renderedRefs += stagedPdfRef
         return StagedPdfPreviewResult.Ready(bitmap = null)
-    }
-}
-
-private class DelayedStagedPdfPreviewLoader : StagedPdfPreviewLoader {
-    private val result = CompletableDeferred<StagedPdfPreviewResult>()
-    val renderedRefs = mutableListOf<String>()
-
-    override suspend fun renderFirstPage(stagedPdfRef: String): StagedPdfPreviewResult {
-        renderedRefs += stagedPdfRef
-        return result.await()
-    }
-
-    fun complete() {
-        result.complete(StagedPdfPreviewResult.Ready(bitmap = null))
     }
 }
 

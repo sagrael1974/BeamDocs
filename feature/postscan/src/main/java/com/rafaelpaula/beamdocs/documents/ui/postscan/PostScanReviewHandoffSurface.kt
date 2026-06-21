@@ -1,0 +1,153 @@
+package com.rafaelpaula.beamdocs.documents.ui.postscan
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PreviewBox
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PostScanReviewHandoffSurface(
+    bitmap: Bitmap,
+    pageCount: Int,
+    modifier: Modifier = Modifier
+) {
+    val palette = postScanPalette()
+    val snackbarHostState = remember { SnackbarHostState() }
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = palette.bg,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(stringResource(R.string.post_scan_review_short_title))
+                },
+                navigationIcon = {
+                    IconButton(onClick = {}) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back_button)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = {}) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(R.string.post_scan_more_actions)
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = palette.bg,
+                    titleContentColor = palette.text,
+                    navigationIconContentColor = palette.text,
+                    actionIconContentColor = palette.text
+                )
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        BeamAdaptiveContent { metrics ->
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                val previewHeight = (maxHeight * 0.70f)
+                    .coerceAtLeast(BeamUi.Preview.postScanHeight)
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                horizontal = metrics.screenPaddingHorizontal,
+                                vertical = BeamUi.space8
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                    ) {
+                        PreviewBox(
+                            document = handoffDocument(pageCount),
+                            height = previewHeight,
+                            pageBitmap = bitmap,
+                            onClick = {}
+                        )
+                        PostScanToolRail(
+                            onShare = {},
+                            onAdd = {},
+                            onSign = {},
+                            canSign = true
+                        )
+                        Spacer(Modifier.height(BeamUi.space8))
+                    }
+                    Surface(
+                        shadowElevation = BeamUi.stickyBottomElevation,
+                        color = palette.surface
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = metrics.screenPaddingHorizontal, vertical = BeamUi.space8)
+                                .padding(bottom = metrics.adaptivePolicy.bottomBarContentPadding)
+                        ) {
+                            SaveActions(
+                                isNameValid = true,
+                                isSaving = false,
+                                onSave = {},
+                                onDiscard = {}
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun handoffDocument(pageCount: Int): DocumentDetailUiModel =
+    DocumentDetailUiModel(
+        id = 0L,
+        fileName = "",
+        displayName = "",
+        formattedDate = "",
+        pageCount = pageCount.coerceAtLeast(1),
+        thumbnailUri = null,
+        fileUri = "",
+        ocrStatus = OcrStatus.PENDING,
+        extractedText = null,
+        isPending = true
+    )

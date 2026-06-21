@@ -123,17 +123,22 @@ class PostScanReviewSessionViewModel @Inject constructor(
 
     private fun exposeReviewSession(session: PendingScanSession) {
         val previousState = _uiState.value
-        val canReusePreview = previousState.session?.sessionId == session.sessionId &&
+        val renderStagedPreview = session.status.shouldRenderStagedPreview()
+        val canReusePreview = session.status.canReuseStagedPreview() &&
+            previousState.session?.sessionId == session.sessionId &&
             previousState.preview.isStable()
-        val shouldRenderPreview = previousState.session?.sessionId != session.sessionId ||
-            previousState.preview is PostScanReviewSessionPreview.Empty
+        val shouldRenderPreview = renderStagedPreview &&
+            (
+                previousState.session?.sessionId != session.sessionId ||
+                    previousState.preview is PostScanReviewSessionPreview.Empty
+                )
         _uiState.value = PostScanReviewSessionUiState(
             isLoading = false,
             session = session.toUiModel(),
-            preview = if (canReusePreview) {
-                previousState.preview
-            } else {
-                PostScanReviewSessionPreview.Loading
+            preview = when {
+                canReusePreview -> previousState.preview
+                renderStagedPreview -> PostScanReviewSessionPreview.Loading
+                else -> PostScanReviewSessionPreview.Empty
             },
             mode = session.status.toReviewMode()
         )
@@ -314,3 +319,12 @@ internal fun PostScanReviewSessionMode.showsReviewContent(): Boolean =
         this == PostScanReviewSessionMode.Finalizing ||
         this == PostScanReviewSessionMode.Finalized ||
         this == PostScanReviewSessionMode.FinalizeFailed
+
+internal fun PendingScanSessionStatus.shouldRenderStagedPreview(): Boolean =
+    this == PendingScanSessionStatus.READY_FOR_REVIEW ||
+        this == PendingScanSessionStatus.FINALIZING ||
+        this == PendingScanSessionStatus.FINALIZE_FAILED
+
+private fun PendingScanSessionStatus.canReuseStagedPreview(): Boolean =
+    shouldRenderStagedPreview() ||
+        this == PendingScanSessionStatus.FINALIZED

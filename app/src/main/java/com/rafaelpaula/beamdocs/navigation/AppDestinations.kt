@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import android.graphics.Bitmap
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,8 @@ internal fun BeamDocsAppNavHost(
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
     onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
+    onPostScanReviewSessionHandoffPreviewReady: (String, Bitmap, Int) -> Unit,
+    onPostScanReviewSessionFinalContentReady: (String) -> Unit,
     onPostScanReviewSessionReady: (String) -> Unit
 ) {
     NavHost(
@@ -309,6 +312,12 @@ internal fun BeamDocsAppNavHost(
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
+                },
+                onHandoffPreviewReady = { bitmap, pageCount ->
+                    onPostScanReviewSessionHandoffPreviewReady(sessionId, bitmap, pageCount)
+                },
+                onFinalReviewContentReady = {
+                    onPostScanReviewSessionFinalContentReady(sessionId)
                 },
                 onReady = { onPostScanReviewSessionReady(sessionId) },
                 reviewController = postScanViewModel

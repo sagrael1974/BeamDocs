@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-21
+Last updated: 2026-06-22
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -222,7 +222,15 @@ Current product decisions:
   and keeps Home out of composition until `postScanReview/{id}` is current.
   The Preparing Review shell visually matches the PostScanReview top-bar and
   preview skeleton so any remaining commit latency is spent on review-shaped UI
-  instead of Home. This does not change scan/import commit semantics:
+  instead of Home. The current session-based handoff may render the staged PDF
+  first page at the same 720px target width as final PostScanReview and show it
+  only inside the root `ScanFlowShell` handoff layer. That layer stays above the
+  final route until the final preview reports its first ready frame, then fades
+  out. The visible handoff surface is implemented in `feature:postscan` as
+  `PostScanReviewHandoffSurface` and reuses final post-scan UI components
+  instead of a local `NavGraph` skeleton, so the scan-to-review transition does
+  not show empty containers while final Compose content catches up. This does
+  not change scan/import commit semantics:
   `CommitScannedDocumentUseCase` still creates the hidden pending document row
   before the existing `postScanReview/{id}` route can fully load.
 - Long-term scan/import review refactor is planned around a durable
@@ -255,21 +263,26 @@ Current product decisions:
   route. New scan/import results now navigate to the session route as soon as a
   `READY_FOR_REVIEW` session exists, mark the session active with a short lease,
   and keep the legacy `postScanReview/{id}` document route working for
-  compatibility. Slice 4 renders the staged PDF first page through the existing
-  local PDF session manager using only the session's internal `stagedPdfRef`,
-  shows draft metadata, and keeps document-dependent actions disabled until
-  technical finalization completes. Slice 5 adds unique WorkManager finalization
-  by `sessionId`: `READY_FOR_REVIEW` sessions move through `FINALIZING`,
+  compatibility. Slice 4 originally rendered the staged PDF first page through
+  the existing local PDF session manager using only the session's internal
+  `stagedPdfRef`, showed draft metadata, and kept document-dependent actions
+  disabled until technical finalization completed. After the full review
+  handoff was completed, the normal happy path uses this staged preview only as
+  hidden handoff data for the root `ScanFlowShell`, rendered at the same target
+  width as the final review preview. It must not expose a separate session
+  preview screen. `FINALIZE_FAILED` remains the user-facing recovery case where
+  the session route itself shows staged preview. Slice 5 adds unique WorkManager
+  finalization by `sessionId`: `READY_FOR_REVIEW` sessions move through `FINALIZING`,
   generate thumbnail best-effort, secure the staged PDF, create the hidden
   pending document row, attach `documentId`/thumbnail refs to the session,
   mark `FINALIZED`, and enqueue OCR best-effort. Existing `documentId` retries
   verify the row and return without creating another document; secure-PDF
   failure marks `FINALIZE_FAILED`. The session review UI treats
-  `READY_FOR_REVIEW`, `FINALIZING`, `FINALIZED` and `FINALIZE_FAILED` as
-  review-displayable states, so the staged PDF preview stays visible while
-  finalization updates the session. This fixes the 2026-06-21 device QA issue
-  where scan/import preview rendered successfully but then fell back to an
-  indefinite spinner after the worker marked the session `FINALIZED`.
+  `FINALIZE_FAILED` as the user-facing recovery session state with staged
+  preview, retry and discard. Normal `READY_FOR_REVIEW`, `FINALIZING` and
+  `FINALIZED` states are handoff states: they may feed or preserve the hidden
+  handoff bitmap, but must not expose the session route as a visible preview
+  screen before the final review screen is ready.
   Slice 6 bridges `FINALIZED` sessions into the existing full
   `postScanReview/{documentId}` review controller so rename, folder, signature
   flag, reminders, pending-row commit, scan quota counting and save-and-sign use

@@ -160,12 +160,23 @@ cancellations clear the overlay and use the existing snackbar/error path.
 Scan transition update from 2026-06-21: for the ML Kit scan path, root
 navigation now switches into a dedicated `ScanFlowShell` before launching the
 external scanner. The shell has explicit `LaunchingScanner`,
-`WaitingForResult`, `PreparingReview` and `ReviewRouteLoading` stages, blocks
-Back while active, and renders a PostScanReview-shaped skeleton during
-Preparing Review. This makes the system's last stable Activity frame a neutral
-scan/review flow instead of Home when returning from ML Kit. The current commit
-contract is otherwise unchanged: the existing `postScanReview/{id}` route still
-requires a hidden pending document row before the real review controller loads.
+`WaitingForResult`, `PreparingReview` and `ReviewRouteLoading` stages and
+blocks Back while active. The launch/result stages may show scanner-loading
+copy; the post-scan handoff stages must not expose a user-facing waiting card,
+temporary session placeholder or preparing copy in the normal happy path. Once
+the validated staged PDF can render its first page, `ScanFlowShell` may show
+that bitmap as a full-screen review-like handoff surface rendered with the same
+first-page target width as final PostScanReview. That surface is owned by
+`feature:postscan` (`PostScanReviewHandoffSurface`) and reuses final review
+components for the top app bar shape, preview, tool rail and bottom save
+actions. `NavGraph` owns only the timing and overlay state; it must not keep a
+separate visual skeleton that can drift from the final screen. The handoff layer
+stays above the final route until the final review reports that its first
+preview frame is ready, then fades out. This keeps the user's visible handoff as
+close as possible to the final PostScanReview preview without passing raw paths
+through navigation. The current commit contract is otherwise unchanged: session
+routes carry only `sessionId`, and finalization remains technical background
+work before the full review controller is available.
 
 Current contract after the 2026-05-25 Flow P0 pass: scan/import creates a
 technical local file and a hidden pending document row. The document is not
@@ -248,16 +259,17 @@ Planned long-term review-flow contract:
 - Current implementation status as of 2026-06-21: Slices 0-9 are implemented.
   New scan/import results create a validated `READY_FOR_REVIEW`
   `PendingScanSession` and navigate to `postScanReview/session/{sessionId}`.
-  The session route marks the session active, renders the staged PDF first page
-  from the session's internal `stagedPdfRef`, and shows draft metadata while
-  share, print, save and signing actions stay disabled. Technical finalization
-  is now scheduled as unique WorkManager work by session ID; it creates the
-  hidden pending document row, stores the secure PDF and thumbnail ref, marks
-  the session `FINALIZED` with `documentId`, and enqueues OCR best-effort. The
-  session route keeps the review preview visible across `READY_FOR_REVIEW`,
-  `FINALIZING`, `FINALIZED` and `FINALIZE_FAILED`; finalization is technical
-  background progress and must not replace the review UI with an indefinite
-  loading state. After `FINALIZED`, the session route hands off to the existing
+  The session route marks the session active and schedules technical
+  finalization as unique WorkManager work by session ID; it creates the hidden
+  pending document row, stores the secure PDF and thumbnail ref, marks the
+  session `FINALIZED` with `documentId`, and enqueues OCR best-effort. In the
+  normal scan/import happy path, the session route may render the staged PDF
+  first page only as a hidden handoff bitmap for `ScanFlowShell`, using the same
+  target width as the final review preview. It must not expose its own
+  placeholder/session UI as a separate visible screen. `FINALIZE_FAILED` remains
+  the only state where the session route itself is the user-facing recovery
+  screen with staged preview and retry/discard. After `FINALIZED`, the session
+  route hands off to the existing
   `postScanReview/{documentId}` controller so current rename, folder,
   signature flag, reminders, pending-row commit, quota update and save-and-sign
   semantics are preserved. Discard from the session route cancels finalize work,
@@ -290,19 +302,26 @@ Planned long-term review-flow contract:
 - Slice 3 adds the session route/navigation bridge and minimal
   `PostScanReviewSessionViewModel`. Routes and debug timeline markers carry only
   `sessionId` or safe booleans/source labels, not staged PDF refs, paths or URIs.
-- Slice 4 adds staged PDF preview in the session route through the existing
-  local renderer. The route and saved state still carry only `sessionId`; raw
-  paths, SAF URIs and staged refs remain out of navigation, logs and UI state.
+- Slice 4 originally added staged PDF preview in the session route through the
+  existing local renderer. After the final review handoff was completed, the
+  normal happy path uses that preview only as handoff data for `ScanFlowShell`,
+  rendered at the same target width as final PostScanReview. It is not exposed
+  as a separate session preview screen. `FINALIZE_FAILED` still renders the
+  staged preview in the user-facing recovery route. The route and saved state
+  still carry only `sessionId`; raw paths, SAF URIs and staged refs remain out
+  of navigation, logs and UI state.
 - Slice 5 adds `FinalizePendingScanSessionUseCase` and unique WorkManager
   finalization (`finalize_pending_scan_session_$sessionId`, policy `KEEP`).
   The worker is a thin app-shell entrypoint; the use case owns thumbnail
   best-effort, secure PDF, hidden pending document row creation, session
   `FINALIZED` attachment and OCR enqueue best-effort. Secure-PDF failure maps to
   `FINALIZE_FAILED`; retry with an existing `documentId` verifies the hidden row
-  and does not create a duplicate. The session ViewModel must preserve or accept
-  staged preview results while a session moves through these finalization states,
-  including the race where the worker marks `FINALIZED` before the first-page
-  renderer returns.
+  and does not create a duplicate. The session ViewModel may render staged
+  preview for `READY_FOR_REVIEW` and `FINALIZING` only to feed the hidden
+  review handoff surface; already-rendered preview may be reused through
+  `FINALIZED`. That must not make the session route visible before the final
+  review route is ready. `FINALIZE_FAILED` may render the staged preview for
+  recovery.
 - Slice 6 wires save/discard integration without changing the existing
   `Save document` business path. `FINALIZED` sessions render the full legacy
   review controller for the hidden pending document; double-tap and rotation

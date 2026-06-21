@@ -141,8 +141,8 @@ import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
 
 private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
-private const val POST_SCAN_PREVIEW_RENDER_WIDTH = 720
 private const val POST_SCAN_LOADING_SPINNER_DELAY_MILLIS = 350L
+private const val POST_SCAN_READY_FRAME_DELAY_COUNT = 3
 
 private fun DocumentDetailUiState.timelineName(): String = when (this) {
     DocumentDetailUiState.Loading -> "Loading"
@@ -158,6 +158,7 @@ fun PostScanReviewRoute(
     onNavigateToDocuments: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
+    onContentReady: () -> Unit = {},
     onReady: () -> Unit = {},
     controller: DocumentDetailController
 ) {
@@ -208,6 +209,11 @@ fun PostScanReviewRoute(
         if (isTerminalError) {
             withFrameNanos { }
             onReady()
+        }
+        if (uiState is DocumentDetailUiState.Success) {
+            withFrameNanos { }
+            DebugTimelineLogger.mark("postscan.content_ready")
+            onContentReady()
         }
     }
 
@@ -544,10 +550,16 @@ private fun PostScanReviewContent(
     }
 
     LaunchedEffect(document.id, previewBitmap, previewAttemptFinished) {
-        if (previewBitmap != null || previewAttemptFinished) {
+        val status = when {
+            previewBitmap != null -> "bitmap"
+            previewAttemptFinished -> "fallback"
+            else -> null
+        } ?: return@LaunchedEffect
+        repeat(POST_SCAN_READY_FRAME_DELAY_COUNT) {
             withFrameNanos { }
-            onReady()
         }
+        DebugTimelineLogger.mark("postscan.preview_ready", "status" to status)
+        onReady()
     }
 
     DisposableEffect(document.id, document.fileUri) {
@@ -873,7 +885,7 @@ private fun PostScanReviewContent(
 }
 
 @Composable
-private fun PostScanToolRail(
+internal fun PostScanToolRail(
     onShare: () -> Unit,
     onAdd: () -> Unit,
     onSign: () -> Unit,
@@ -916,7 +928,7 @@ private fun PostScanToolRail(
 }
 
 @Composable
-private fun PostScanToolButton(
+internal fun PostScanToolButton(
     label: String,
     icon: ImageVector,
     onClick: () -> Unit,

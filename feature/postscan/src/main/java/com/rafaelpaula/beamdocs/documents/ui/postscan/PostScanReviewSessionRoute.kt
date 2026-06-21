@@ -73,6 +73,8 @@ fun PostScanReviewSessionRoute(
     onNavigateToDocuments: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
+    onHandoffPreviewReady: (bitmap: android.graphics.Bitmap, pageCount: Int) -> Unit = { _, _ -> },
+    onFinalReviewContentReady: () -> Unit = {},
     onReady: () -> Unit = {},
     reviewController: DocumentDetailController,
     viewModel: PostScanReviewSessionViewModel = hiltViewModel()
@@ -80,13 +82,45 @@ fun PostScanReviewSessionRoute(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var readyReported by remember(sessionId) { mutableStateOf(false) }
+    var handoffPreviewReported by remember(sessionId) { mutableStateOf(false) }
+    val reportReady = {
+        if (!readyReported) {
+            readyReported = true
+            onReady()
+        }
+    }
 
     LaunchedEffect(sessionId) {
         DebugTimelineLogger.mark("postscan_session.enter")
         viewModel.loadSession(sessionId)
         withFrameNanos { }
         DebugTimelineLogger.mark("postscan_session.first_frame")
-        onReady()
+    }
+
+    LaunchedEffect(sessionId, uiState.mode, uiState.preview, uiState.error) {
+        if (!readyReported && uiState.canExposeSessionSurfaceForNavigation()) {
+            withFrameNanos { }
+            DebugTimelineLogger.mark(
+                "postscan_session.ready",
+                "mode" to uiState.mode.name,
+                "hasError" to (uiState.error != null)
+            )
+            reportReady()
+        }
+    }
+
+    LaunchedEffect(sessionId, uiState.preview, uiState.session?.pageCount, uiState.mode) {
+        if (handoffPreviewReported) return@LaunchedEffect
+        val preview = uiState.preview as? PostScanReviewSessionPreview.Ready ?: return@LaunchedEffect
+        val bitmap = preview.bitmap ?: return@LaunchedEffect
+        if (uiState.mode == PostScanReviewSessionMode.FinalizeFailed) return@LaunchedEffect
+        handoffPreviewReported = true
+        DebugTimelineLogger.mark(
+            "postscan_session.handoff_preview_ready",
+            "mode" to uiState.mode.name
+        )
+        onHandoffPreviewReady(bitmap, uiState.session?.pageCount ?: 1)
     }
 
     LaunchedEffect(uiState.mode, uiState.error) {
@@ -129,7 +163,11 @@ fun PostScanReviewSessionRoute(
                     onNavigateToSignDocument(documentId)
                 }
             },
-            onReady = {},
+            onContentReady = {
+                DebugTimelineLogger.mark("postscan_session.final_review_content_ready")
+                onFinalReviewContentReady()
+            },
+            onReady = reportReady,
             controller = reviewController
         )
         return
@@ -319,6 +357,10 @@ private fun PostScanReviewSessionMode.requiresDiscardConfirmation(): Boolean =
     this == PostScanReviewSessionMode.ReadyForReview ||
         this == PostScanReviewSessionMode.Finalizing ||
         this == PostScanReviewSessionMode.FinalizeFailed
+
+internal fun PostScanReviewSessionUiState.canExposeSessionSurfaceForNavigation(): Boolean =
+    error != null ||
+        mode == PostScanReviewSessionMode.FinalizeFailed
 
 @Composable
 private fun SessionPreviewCard(

@@ -43,7 +43,7 @@ class PdfSessionStagedPdfPreviewLoader @Inject constructor(
 
     private companion object {
         const val FIRST_PAGE_INDEX = 0
-        const val PREVIEW_TARGET_WIDTH_PX = 1080
+        const val PREVIEW_TARGET_WIDTH_PX = POST_SCAN_PREVIEW_RENDER_WIDTH
     }
 }
 
