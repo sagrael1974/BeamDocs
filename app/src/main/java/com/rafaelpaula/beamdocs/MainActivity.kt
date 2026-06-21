@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.navigation.NavGraph
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import dagger.hilt.android.AndroidEntryPoint
@@ -35,6 +36,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val onCreateStartedAt = System.currentTimeMillis()
+        DebugTimelineLogger.mark(
+            "activity.on_create.start",
+            "savedState" to (savedInstanceState != null)
+        )
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val migrationEnqueueStartedAt = System.currentTimeMillis()
@@ -63,8 +68,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         val setContentStartedAt = System.currentTimeMillis()
+        DebugTimelineLogger.mark("activity.set_content.start")
         setContent {
             LaunchedEffect(Unit) {
+                DebugTimelineLogger.mark("activity.first_composition")
                 privacyLogger.debug(
                     SafeErrorCode.of("main_activity_first_composition_timing"),
                     PrivacyMetadata.of(
@@ -85,5 +92,31 @@ class MainActivity : AppCompatActivity() {
                 "savedState" to PrivacySafeString.flag(savedInstanceState != null)
             )
         )
+        DebugTimelineLogger.mark("activity.on_create.end")
+    }
+
+    override fun onRestart() {
+        super.onRestart()
+        DebugTimelineLogger.mark("activity.on_restart")
+    }
+
+    override fun onStart() {
+        super.onStart()
+        DebugTimelineLogger.mark("activity.on_start")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        DebugTimelineLogger.mark("activity.on_resume")
+    }
+
+    override fun onPause() {
+        DebugTimelineLogger.mark("activity.on_pause")
+        super.onPause()
+    }
+
+    override fun onStop() {
+        DebugTimelineLogger.mark("activity.on_stop")
+        super.onStop()
     }
 }

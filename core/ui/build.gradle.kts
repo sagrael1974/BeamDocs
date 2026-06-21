@@ -4,6 +4,9 @@ plugins {
 
 android {
     namespace = "com.rafaelpaula.beamdocs.core.ui"
+    buildFeatures {
+        buildConfig = true
+    }
 }
 
 dependencies {

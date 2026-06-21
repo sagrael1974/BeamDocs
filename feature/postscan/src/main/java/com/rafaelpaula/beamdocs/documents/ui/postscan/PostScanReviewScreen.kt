@@ -106,6 +106,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageRepositoryEntryPoints
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.ShareManager
+import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
@@ -143,6 +144,13 @@ private const val VISIBLE_DUE_DATE_CONFIDENCE = 0.7f
 private const val POST_SCAN_PREVIEW_RENDER_WIDTH = 720
 private const val POST_SCAN_LOADING_SPINNER_DELAY_MILLIS = 350L
 
+private fun DocumentDetailUiState.timelineName(): String = when (this) {
+    DocumentDetailUiState.Loading -> "Loading"
+    is DocumentDetailUiState.Success -> "Success"
+    is DocumentDetailUiState.Error -> "Error"
+    is DocumentDetailUiState.FileNotFound -> "FileNotFound"
+}
+
 @Composable
 fun PostScanReviewRoute(
     documentId: Long,
@@ -176,10 +184,21 @@ fun PostScanReviewRoute(
     }
 
     LaunchedEffect(documentId) {
+        DebugTimelineLogger.mark("postscan.enter")
+        withFrameNanos { }
+        DebugTimelineLogger.mark("postscan.first_frame")
+    }
+
+    LaunchedEffect(documentId) {
+        DebugTimelineLogger.mark("postscan.load_document")
         controller.loadDocument(documentId)
     }
 
     LaunchedEffect(documentId, uiState) {
+        DebugTimelineLogger.mark(
+            "postscan.ui_state",
+            "state" to uiState.timelineName()
+        )
         val isTerminalError = when (uiState) {
             is DocumentDetailUiState.FileNotFound,
             is DocumentDetailUiState.Error -> true
@@ -198,14 +217,17 @@ fun PostScanReviewRoute(
         controller.events.collect { event ->
             when (event) {
                 is DocumentDetailEvent.NavigateBack -> {
+                    DebugTimelineLogger.mark("postscan.event.navigate_back")
                     isSavingReview = false
                     onNavigateBack()
                 }
                 is DocumentDetailEvent.PostScanReviewSaved -> {
+                    DebugTimelineLogger.mark("postscan.event.saved")
                     isSavingReview = false
                     onNavigateToDocuments()
                 }
                 is DocumentDetailEvent.PostScanReviewDiscarded -> {
+                    DebugTimelineLogger.mark("postscan.event.discarded")
                     isSavingReview = false
                     onNavigateToDocuments()
                 }
@@ -213,10 +235,12 @@ fun PostScanReviewRoute(
                 is DocumentDetailEvent.OpenDocument -> handleOpen(context, event.uiModel, controller, shareManager)
                 is DocumentDetailEvent.PrintDocument -> handlePrint(context, event.uiModel, controller, shareManager)
                 is DocumentDetailEvent.NavigateToSignDocument -> {
+                    DebugTimelineLogger.mark("postscan.event.navigate_sign")
                     isSavingReview = false
                     onNavigateToSignDocument(event.documentId)
                 }
                 is DocumentDetailEvent.NavigateToPaywall -> {
+                    DebugTimelineLogger.mark("postscan.event.navigate_paywall")
                     isSavingReview = false
                     onNavigateToPaywall(event.source)
                 }

@@ -12,12 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -70,6 +72,22 @@ fun DocumentsRoute(
     var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
     var documentsToDelete by remember { mutableStateOf<List<Long>?>(null) }
+
+    LaunchedEffect(topLevelMode) {
+        DebugTimelineLogger.mark(
+            "documents.enter",
+            "mode" to topLevelMode.name,
+            "isScanning" to isScanning,
+            "isSaving" to isSaving
+        )
+        withFrameNanos { }
+        DebugTimelineLogger.mark(
+            "documents.first_frame",
+            "mode" to topLevelMode.name,
+            "isScanning" to isScanning,
+            "isSaving" to isSaving
+        )
+    }
 
     LaunchedEffect(topLevelMode) {
         viewModel.setSearchQuery("")

@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-18
+Last updated: 2026-06-21
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -210,6 +210,36 @@ Current product decisions:
   secure copy materialization, validation and FileProvider URI creation stay
   off Main while UI launch/print calls remain on Main. FileProvider exposure
   remains canonical-root checked, PDF-only, `ClipData` backed and read-only.
+- Scan review transition stabilization from 2026-06-21 is implemented as a
+  scoped root-flow fix for the ML Kit scan path. Debug-only
+  `DebugTimelineLogger` records lifecycle, route, scan-state and first-frame
+  markers only in debuggable builds, with no document titles, paths, SAF URIs,
+  OCR text or raw document identifiers. Device logs showed the old Home flash
+  was the system showing the last stable Activity frame before the Activity
+  Result callback and Compose navigation reached PostScanReview. `NavGraph`
+  now switches to a dedicated `ScanFlowShell` before launching ML Kit, waits one
+  frame before opening the scanner, blocks Back while the scan flow is active,
+  and keeps Home out of composition until `postScanReview/{id}` is current.
+  The Preparing Review shell visually matches the PostScanReview top-bar and
+  preview skeleton so any remaining commit latency is spent on review-shaped UI
+  instead of Home. This does not change scan/import commit semantics:
+  `CommitScannedDocumentUseCase` still creates the hidden pending document row
+  before the existing `postScanReview/{id}` route can fully load.
+- Long-term scan/import review refactor is planned around a durable
+  `PendingScanSession` model. The target contract is: `READY_FOR_REVIEW` means
+  the staged PDF is copied to app-private staging, validated and safe for
+  preview, but not technically finalized; `FINALIZED` means the secure PDF,
+  thumbnail status, hidden pending document row and OCR enqueue are complete.
+  Until `FINALIZED`, the session is the review source of truth; the hidden
+  pending document row is only an adapter to the existing save/detail/OCR
+  pipeline. Finalization should be idempotent, run as unique WorkManager work by
+  `sessionId`, recover cleanly after crash/restart, and keep `Save document` as
+  the separate user action that commits the hidden pending row to the library
+  and counts scanned pages. Routes and saved state must carry only `sessionId`,
+  never raw PDF paths or URIs. Active-session cleanup must protect sessions with
+  a valid lease and eventually purge old inactive `READY_FOR_REVIEW`,
+  `FINALIZE_FAILED`, `FINALIZED` and `DISCARDED` sessions according to the
+  documented cleanup policy.
 - A4 normalization/localization QA baseline from 2026-06-17: EN, PL, DE, ES,
   FR, IT, NL and PT include the Detail `Create A4 copy` action plus success and
   error snackbar copy. Automated A4 regression gates cover storage policy,

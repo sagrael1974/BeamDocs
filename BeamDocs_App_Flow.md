@@ -157,6 +157,16 @@ current. The overlay may change copy after roughly 8-10 seconds, but it must not
 drop back to Home or expose tappable/backable content underneath. Errors and
 cancellations clear the overlay and use the existing snackbar/error path.
 
+Scan transition update from 2026-06-21: for the ML Kit scan path, root
+navigation now switches into a dedicated `ScanFlowShell` before launching the
+external scanner. The shell has explicit `LaunchingScanner`,
+`WaitingForResult`, `PreparingReview` and `ReviewRouteLoading` stages, blocks
+Back while active, and renders a PostScanReview-shaped skeleton during
+Preparing Review. This makes the system's last stable Activity frame a neutral
+scan/review flow instead of Home when returning from ML Kit. The current commit
+contract is otherwise unchanged: the existing `postScanReview/{id}` route still
+requires a hidden pending document row before the real review controller loads.
+
 Current contract after the 2026-05-25 Flow P0 pass: scan/import creates a
 technical local file and a hidden pending document row. The document is not
 shown in library lists/search/folder counts until PostScanReview commits it.
@@ -210,6 +220,31 @@ UI, DataStore setting or user-facing scan-quality toggle.
 Imported PDFs must be validated before deep processing: readable PDF structure,
 reasonable size/page limits, corrupted/encrypted/0-page handling and a clean
 recovery path without orphan files or rows.
+
+Planned long-term review-flow contract:
+
+- Introduce a durable `PendingScanSession` for scan and import, with statuses
+  `CREATING`, `READY_FOR_REVIEW`, `FINALIZING`, `FINALIZED`,
+  `FINALIZE_FAILED` and `DISCARDED`.
+- `READY_FOR_REVIEW` means the staged PDF is app-private, validated and safe
+  for preview, but there is no final document ID yet. The session is the source
+  of truth for preview and draft metadata.
+- `FINALIZED` means technical finalization completed: secure PDF, thumbnail
+  status, hidden pending document row and OCR enqueue exist. This is still not
+  the same as the user's `Save document` action.
+- `Save document` remains the conscious library commit. It commits the hidden
+  pending document row, applies name/folder/signature/reminder choices, and
+  counts scanned pages for scanned documents. Double taps, rotation/restore and
+  retry must not double-commit or double-count quota.
+- Finalization must be idempotent and scheduled as unique WorkManager work by
+  `sessionId`. After crash/restart, the session route reads both session state
+  and work state: running/enqueued work keeps `FINALIZING`; missing work without
+  `documentId` gets one automatic retry before `FINALIZE_FAILED`.
+- Cleanup must protect active sessions with `activeLeaseUntil`, delete
+  `DISCARDED` immediately, expire `FINALIZED` sessions after their hidden
+  document row is stable, expire inactive `FINALIZE_FAILED` sessions after a
+  longer delay, and purge very old inactive `READY_FOR_REVIEW` sessions so
+  staging PDFs cannot accumulate indefinitely.
 
 OCR quality contract:
 
