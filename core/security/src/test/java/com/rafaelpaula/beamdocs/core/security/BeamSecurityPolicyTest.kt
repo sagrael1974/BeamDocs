@@ -10,6 +10,7 @@ class BeamSecurityPolicyTest {
         assertTrue(BeamSecurityPolicy.requiresSecureWindow(BeamSecurityRoutes.DOCUMENT_DETAIL))
         assertTrue(BeamSecurityPolicy.requiresSecureWindow(BeamSecurityRoutes.PDF_VIEWER))
         assertTrue(BeamSecurityPolicy.requiresSecureWindow(BeamSecurityRoutes.POST_SCAN_REVIEW))
+        assertTrue(BeamSecurityPolicy.requiresSecureWindow(BeamSecurityRoutes.POST_SCAN_REVIEW_SESSION))
         assertTrue(BeamSecurityPolicy.requiresSecureWindow(BeamSecurityRoutes.SIGN_DOCUMENT))
         assertTrue(BeamSecurityPolicy.requiresSecureWindow(BeamSecurityRoutes.SETTINGS_BACKUP))
         assertTrue(BeamSecurityPolicy.requiresSecureWindow(BeamSecurityRoutes.SETTINGS_SIGNATURE))

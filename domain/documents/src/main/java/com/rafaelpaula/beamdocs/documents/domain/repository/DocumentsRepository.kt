@@ -23,6 +23,25 @@ interface DocumentsRepository {
         sourceType: String = "scan",
         isPending: Boolean = false
     ): Long
+    suspend fun savePendingDocumentForSession(
+        pendingSessionId: String,
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int,
+        requiresSignature: Boolean = false,
+        sourceType: String = "scan"
+    ): Long = saveDocument(
+        fileName = fileName,
+        fileUri = fileUri,
+        thumbnailUri = thumbnailUri,
+        pageCount = pageCount,
+        requiresSignature = requiresSignature,
+        sourceType = sourceType,
+        isPending = true
+    )
+    suspend fun deletePendingDocumentForSession(pendingSessionId: String): Long? = null
+    suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
     suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long>
     suspend fun saveSignedCopy(
         sourceDocumentId: Long,

@@ -40,6 +40,7 @@ class DiscardPendingScanSessionUseCaseTest {
         assertEquals(DiscardPendingScanSessionResult.Discarded, result)
         verify(finalizeScheduler).cancel("session-1")
         verify(documentStore).deleteArtifact("staged.pdf")
+        verify(documentsRepository).deletePendingDocumentForSession("session-1")
         verify(documentsRepository, never()).deleteDocument(any())
         verify(ocrScheduler, never()).cancel(any())
         verify(sessionRepository).updateStatus(
@@ -67,6 +68,7 @@ class DiscardPendingScanSessionUseCaseTest {
         verify(finalizeScheduler).cancel("session-1")
         verify(ocrScheduler).cancel(42L)
         verify(documentsRepository).deleteDocument(42L)
+        verify(documentsRepository, never()).deletePendingDocumentForSession(any())
         verify(documentStore).deleteArtifact("staged.pdf")
         verify(documentStore, never()).deleteArtifact("thumb.jpg")
         verify(sessionRepository).deleteSession("session-1")

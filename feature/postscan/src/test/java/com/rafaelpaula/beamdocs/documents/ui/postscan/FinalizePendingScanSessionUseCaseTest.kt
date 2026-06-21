@@ -42,14 +42,14 @@ class FinalizePendingScanSessionUseCaseTest {
         whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn("thumb.jpg")
         whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.pdf")
         whenever(
-            documentsRepository.saveDocument(
+            documentsRepository.savePendingDocumentForSession(
+                pendingSessionId = "session-1",
                 fileName = "Scan.pdf",
                 fileUri = "secure.pdf",
                 thumbnailUri = "thumb.jpg",
                 pageCount = 2,
                 requiresSignature = true,
-                sourceType = SOURCE_TYPE_SCAN,
-                isPending = true
+                sourceType = SOURCE_TYPE_SCAN
             )
         ).thenReturn(42L)
 
@@ -96,11 +96,30 @@ class FinalizePendingScanSessionUseCaseTest {
     }
 
     @Test
+    fun `retry with existing pending document for session reuses row`() = runTest {
+        whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
+        whenever(documentsRepository.getPendingDocumentIdForSession("session-1")).thenReturn(42L)
+        whenever(documentsRepository.getDocument(42L)).thenReturn(document(42L))
+
+        val result = useCase("session-1")
+
+        assertEquals(FinalizePendingScanSessionResult.AlreadyFinalized(42L), result)
+        verify(documentStore, never()).securePdf(any())
+        verify(documentsRepository, never()).savePendingDocumentForSession(any(), any(), any(), any(), any(), any(), any())
+        verify(sessionRepository).attachFinalizedArtifacts(
+            sessionId = eq("session-1"),
+            documentId = eq(42L),
+            thumbnailRef = isNull(),
+            updatedAt = any()
+        )
+    }
+
+    @Test
     fun `missing thumbnail remains non fatal`() = runTest {
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
         whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn(null)
         whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.pdf")
-        whenever(documentsRepository.saveDocument(any(), any(), isNull(), any(), any(), any(), eq(true)))
+        whenever(documentsRepository.savePendingDocumentForSession(any(), any(), any(), isNull(), any(), any(), any()))
             .thenReturn(42L)
 
         val result = useCase("session-1")
@@ -131,6 +150,7 @@ class FinalizePendingScanSessionUseCaseTest {
         )
         verify(documentStore).deleteArtifact("thumb.jpg")
         verify(documentsRepository, never()).saveDocument(any(), any(), any(), any(), any(), any(), any())
+        verify(documentsRepository, never()).savePendingDocumentForSession(any(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -138,7 +158,7 @@ class FinalizePendingScanSessionUseCaseTest {
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
         whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn("thumb.jpg")
         whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.pdf")
-        whenever(documentsRepository.saveDocument(any(), any(), any(), any(), any(), any(), eq(true)))
+        whenever(documentsRepository.savePendingDocumentForSession(any(), any(), any(), any(), any(), any(), any()))
             .thenReturn(42L)
         doThrow(IllegalStateException("boom")).whenever(ocrScheduler).enqueue(42L)
 

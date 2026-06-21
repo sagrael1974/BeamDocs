@@ -141,6 +141,38 @@ class DocumentsRepositoryImpl @Inject constructor(
         return dao.insert(entity)
     }
 
+    override suspend fun savePendingDocumentForSession(
+        pendingSessionId: String,
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int,
+        requiresSignature: Boolean,
+        sourceType: String
+    ): Long {
+        val entity = DocumentEntity(
+            fileName = fileName,
+            fileUri = fileUri,
+            thumbnailUri = thumbnailUri,
+            createdAt = System.currentTimeMillis(),
+            pageCount = pageCount,
+            requiresSignature = requiresSignature,
+            sourceType = sourceType,
+            isPending = true,
+            pendingSessionId = pendingSessionId
+        )
+        return dao.savePendingSessionDocument(entity)
+    }
+
+    override suspend fun deletePendingDocumentForSession(pendingSessionId: String): Long? {
+        val entity = dao.getPendingBySessionId(pendingSessionId) ?: return null
+        deleteDocument(entity.id)
+        return entity.id
+    }
+
+    override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? =
+        dao.getPendingBySessionId(pendingSessionId)?.id
+
     override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> {
         if (documents.isEmpty()) return emptyList()
         val entities = documents.map { document ->

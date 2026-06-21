@@ -27,19 +27,20 @@ class DiscardPendingScanSessionUseCase @Inject constructor(
                 ?: return@withContext DiscardPendingScanSessionResult.NotFound
 
             try {
+                pendingScanSessionRepository.updateStatus(
+                    sessionId = session.sessionId,
+                    status = PendingScanSessionStatus.DISCARDED
+                )
                 finalizeScheduler.cancel(session.sessionId)
                 session.documentId?.let { documentId ->
                     ocrScheduler.cancel(documentId)
                     documentsRepository.deleteDocument(documentId)
                 }
                 if (session.documentId == null) {
+                    documentsRepository.deletePendingDocumentForSession(session.sessionId)?.let(ocrScheduler::cancel)
                     session.thumbnailRef?.let(documentStore::deleteArtifact)
                 }
                 documentStore.deleteArtifact(session.stagedPdfRef)
-                pendingScanSessionRepository.updateStatus(
-                    sessionId = session.sessionId,
-                    status = PendingScanSessionStatus.DISCARDED
-                )
                 pendingScanSessionRepository.deleteSession(session.sessionId)
                 DiscardPendingScanSessionResult.Discarded
             } catch (cancellation: CancellationException) {

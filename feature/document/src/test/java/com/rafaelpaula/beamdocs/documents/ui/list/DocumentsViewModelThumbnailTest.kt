@@ -15,6 +15,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
+import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
@@ -24,6 +26,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import kotlinx.coroutines.CompletableDeferred
@@ -154,6 +158,7 @@ class DocumentsViewModelThumbnailTest {
         val remindersRepository = FakeDocumentRemindersRepository()
         return DocumentsViewModel(
             repository = repository,
+            pendingScanSessionRepository = FakePendingScanSessionRepository(),
             remindersRepository = remindersRepository,
             foldersRepository = FakeFoldersRepository(),
             settingsRepository = FakeDocumentSettingsRepository(),
@@ -289,6 +294,35 @@ private class FakeDocumentRemindersRepository : DocumentRemindersRepository {
     override suspend fun upsertReminder(reminder: DocumentReminder) = Unit
     override suspend fun commitPendingReminders(documentId: Long) = Unit
     override suspend fun deleteReminder(reminderId: String) = Unit
+}
+
+private class FakePendingScanSessionRepository : PendingScanSessionRepository {
+    override suspend fun upsertSession(session: PendingScanSession) = Unit
+    override suspend fun getSession(sessionId: String): PendingScanSession? = null
+    override fun observeSession(sessionId: String): Flow<PendingScanSession?> = emptyFlow()
+    override suspend fun updateStatus(
+        sessionId: String,
+        status: PendingScanSessionStatus,
+        errorCode: String?,
+        updatedAt: Long
+    ) = Unit
+
+    override suspend fun markSessionActive(
+        sessionId: String,
+        lastOpenedAt: Long,
+        activeLeaseUntil: Long
+    ) = Unit
+
+    override suspend fun attachFinalizedArtifacts(
+        sessionId: String,
+        documentId: Long,
+        thumbnailRef: String?,
+        updatedAt: Long
+    ) = Unit
+
+    override suspend fun deleteSession(sessionId: String) = Unit
+    override suspend fun cleanupExpiredSessions(nowMillis: Long): PendingScanSessionCleanupResult =
+        PendingScanSessionCleanupResult(deletedSessionCount = 0)
 }
 
 private class FakeFoldersRepository : FoldersRepository {

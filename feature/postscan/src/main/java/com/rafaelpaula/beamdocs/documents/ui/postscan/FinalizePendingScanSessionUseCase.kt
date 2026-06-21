@@ -36,22 +36,16 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
         val session = pendingScanSessionRepository.getSession(sessionId)
             ?: return FinalizePendingScanSessionResult.NotFound
 
-        session.documentId?.let { existingDocumentId ->
-            return if (documentsRepository.getDocument(existingDocumentId) != null) {
-                pendingScanSessionRepository.attachFinalizedArtifacts(
-                    sessionId = session.sessionId,
-                    documentId = existingDocumentId,
-                    thumbnailRef = session.thumbnailRef
-                )
-                FinalizePendingScanSessionResult.AlreadyFinalized(existingDocumentId)
-            } else {
-                markFailed(session.sessionId, "document_missing")
-                FinalizePendingScanSessionResult.Failed
-            }
+        session.documentId?.let {
+            existingFinalizedResult(session, it)?.let { result -> return result }
         }
 
         if (session.status !in FinalizableStatuses) {
             return FinalizePendingScanSessionResult.NotFinalizable
+        }
+
+        documentsRepository.getPendingDocumentIdForSession(session.sessionId)?.let { existingDocumentId ->
+            existingFinalizedResult(session, existingDocumentId)?.let { return it }
         }
 
         pendingScanSessionRepository.updateStatus(
@@ -68,16 +62,26 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
                 ?: return markFailedAndCleanup(session, artifacts, "secure_pdf_failed")
             artifacts.securePdfRef = securePdfRef
 
-            val documentId = documentsRepository.saveDocument(
+            if (!isStillFinalizable(session.sessionId)) {
+                artifacts.cleanupBeforeDocumentRow()
+                return FinalizePendingScanSessionResult.NotFinalizable
+            }
+
+            val documentId = documentsRepository.savePendingDocumentForSession(
+                pendingSessionId = session.sessionId,
                 fileName = session.displayName,
                 fileUri = securePdfRef,
                 thumbnailUri = thumbnailRef,
                 pageCount = session.pageCount,
                 requiresSignature = session.requiresSignature,
-                sourceType = session.sourceType.toDocumentSourceType(),
-                isPending = true
+                sourceType = session.sourceType.toDocumentSourceType()
             )
             artifacts.documentId = documentId
+
+            if (!isStillFinalizable(session.sessionId)) {
+                documentsRepository.deletePendingDocumentForSession(session.sessionId)
+                return FinalizePendingScanSessionResult.NotFinalizable
+            }
 
             pendingScanSessionRepository.attachFinalizedArtifacts(
                 sessionId = session.sessionId,
@@ -96,6 +100,27 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
         }
         enqueueOcrBestEffort(documentId)
         return FinalizePendingScanSessionResult.Finalized(documentId)
+    }
+
+    private suspend fun existingFinalizedResult(
+        session: PendingScanSession,
+        existingDocumentId: Long
+    ): FinalizePendingScanSessionResult? =
+        if (documentsRepository.getDocument(existingDocumentId) != null) {
+            pendingScanSessionRepository.attachFinalizedArtifacts(
+                sessionId = session.sessionId,
+                documentId = existingDocumentId,
+                thumbnailRef = session.thumbnailRef
+            )
+            FinalizePendingScanSessionResult.AlreadyFinalized(existingDocumentId)
+        } else {
+            markFailed(session.sessionId, "document_missing")
+            FinalizePendingScanSessionResult.Failed
+        }
+
+    private suspend fun isStillFinalizable(sessionId: String): Boolean {
+        val latest = pendingScanSessionRepository.getSession(sessionId) ?: return false
+        return latest.status in FinalizableStatuses && latest.documentId == null
     }
 
     private fun generateThumbnail(session: PendingScanSession): String? =

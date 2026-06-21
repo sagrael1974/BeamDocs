@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
@@ -50,6 +51,7 @@ import javax.inject.Inject
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(
     private val repository: DocumentsRepository,
+    private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val remindersRepository: DocumentRemindersRepository,
     private val foldersRepository: FoldersRepository,
     private val settingsRepository: DocumentSettingsRepository,
@@ -717,11 +719,18 @@ class DocumentsViewModel @Inject constructor(
             try {
                 val cutoffMillis = System.currentTimeMillis() - PENDING_DRAFT_CLEANUP_AGE_MS
                 val deletedIds = repository.cleanupPendingDocumentsOlderThan(cutoffMillis)
+                val sessionCleanupResult = pendingScanSessionRepository.cleanupExpiredSessions()
                 deletedIds.forEach(ocrScheduler::cancel)
                 if (deletedIds.isNotEmpty()) {
                     privacyLogger.debug(
                         SafeErrorCode.of("stale_pending_drafts_cleaned"),
                         PrivacyMetadata.of("count" to PrivacySafeString.count(deletedIds.size))
+                    )
+                }
+                if (sessionCleanupResult.deletedSessionCount > 0) {
+                    privacyLogger.debug(
+                        SafeErrorCode.of("stale_pending_sessions_cleaned"),
+                        PrivacyMetadata.of("count" to PrivacySafeString.count(sessionCleanupResult.deletedSessionCount))
                     )
                 }
                 logCleanupPendingDraftsTiming(startedAt, status = "ready", deletedCount = deletedIds.size)

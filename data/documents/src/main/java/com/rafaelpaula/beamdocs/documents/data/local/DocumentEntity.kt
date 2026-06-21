@@ -1,10 +1,16 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 
-@Entity(tableName = "documents")
+@Entity(
+    tableName = "documents",
+    indices = [
+        Index(value = ["pendingSessionId"], unique = true)
+    ]
+)
 data class DocumentEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val fileName: String,
@@ -26,5 +32,6 @@ data class DocumentEntity(
     val analysisConfidence: Float? = null,
     val namingFinalPrivacyBand: String? = null,
     val namingSuppressedFieldCount: Int = 0,
-    val isPending: Boolean = false
+    val isPending: Boolean = false,
+    val pendingSessionId: String? = null
 )

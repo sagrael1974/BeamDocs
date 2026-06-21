@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -153,6 +154,9 @@ private fun PostScanReviewSessionScreen(
     onDiscard: () -> Unit
 ) {
     var showDiscardDialog by remember(uiState.session?.sessionId) { mutableStateOf(false) }
+    BackHandler(enabled = uiState.mode.requiresDiscardConfirmation()) {
+        showDiscardDialog = true
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -310,6 +314,11 @@ private fun PostScanReviewSessionScreen(
         )
     }
 }
+
+private fun PostScanReviewSessionMode.requiresDiscardConfirmation(): Boolean =
+    this == PostScanReviewSessionMode.ReadyForReview ||
+        this == PostScanReviewSessionMode.Finalizing ||
+        this == PostScanReviewSessionMode.FinalizeFailed
 
 @Composable
 private fun SessionPreviewCard(

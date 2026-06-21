@@ -314,6 +314,8 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_17_18 = object : Migration(17, 18) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE documents ADD COLUMN pendingSessionId TEXT DEFAULT NULL")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_documents_pendingSessionId` ON `documents` (`pendingSessionId`)")
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS `pending_scan_sessions` (
                         `sessionId` TEXT NOT NULL,
