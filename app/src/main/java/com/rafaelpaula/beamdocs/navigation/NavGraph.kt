@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,8 +27,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -508,11 +504,7 @@ private fun ScanFlowShell(
             ),
     ) {
         if (message != null) {
-            if (stage == ScanFlowStage.PreparingReview || stage == ScanFlowStage.ReviewRouteLoading) {
-                ScanReviewLoadingShell(message = message)
-            } else {
-                CenteredScanFlowMessage(message = message)
-            }
+            CenteredScanFlowMessage(message = message)
         }
     }
 }
@@ -545,74 +537,6 @@ private fun CenteredScanFlowMessage(
             }
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ScanReviewLoadingShell(
-    message: String
-) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(stringResource(R.string.post_scan_review_short_title))
-                },
-                navigationIcon = {
-                    Spacer(Modifier.size(48.dp))
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = BeamUi.space24, vertical = BeamUi.space8),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-        ) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(BeamUi.Preview.postScanHeight)
-                        .padding(BeamUi.space24),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
-                }
-            }
-            Text(
-                text = message,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            LoadingBarPlaceholder(fraction = 0.82f)
-            LoadingBarPlaceholder(fraction = 1f)
-            LoadingBarPlaceholder(fraction = 0.62f)
-        }
-    }
-}
-
-@Composable
-private fun LoadingBarPlaceholder(
-    fraction: Float
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth(fraction)
-            .height(14.dp)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.small
-            )
-    )
 }
 
 @Composable
