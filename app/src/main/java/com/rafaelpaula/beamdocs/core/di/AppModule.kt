@@ -12,10 +12,12 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
+import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.export.SafPdfDestinationWriter
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepositoryImpl
 import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
 import com.rafaelpaula.beamdocs.core.ocr.AndroidMlKitLanguageDetector
@@ -30,12 +32,14 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRep
 import com.rafaelpaula.beamdocs.documents.domain.export.PdfDestinationWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.worker.OcrFlowObserver
 import com.rafaelpaula.beamdocs.documents.data.worker.TimberOcrFlowObserver
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentThumbnailRepairScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerOcrScheduler
+import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerPendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerReminderScheduler
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
@@ -53,6 +57,8 @@ import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrat
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeScheduler
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeWorkMonitor
 import com.rafaelpaula.beamdocs.scanner.cleanup.AndroidPdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import dagger.Binds
@@ -91,7 +97,8 @@ object DatabaseModule {
             AppDatabase.MIGRATION_13_14,
             AppDatabase.MIGRATION_14_15,
             AppDatabase.MIGRATION_15_16,
-            AppDatabase.MIGRATION_16_17
+            AppDatabase.MIGRATION_16_17,
+            AppDatabase.MIGRATION_17_18
         ).build()
 
     @Provides
@@ -114,6 +121,10 @@ object DatabaseModule {
     @Provides
     fun provideDocumentCorrectionPreferenceDao(db: AppDatabase): DocumentCorrectionPreferenceDao =
         db.documentCorrectionPreferenceDao()
+
+    @Provides
+    fun providePendingScanSessionDao(db: AppDatabase): PendingScanSessionDao =
+        db.pendingScanSessionDao()
 
     @Provides
     @Singleton
@@ -182,6 +193,12 @@ abstract class RepositoryModule {
     abstract fun bindCorrectionMemoryRepository(
         impl: CorrectionMemoryRepositoryImpl
     ): CorrectionMemoryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPendingScanSessionRepository(
+        impl: PendingScanSessionRepositoryImpl
+    ): PendingScanSessionRepository
 
     @Binds
     @Singleton
@@ -260,6 +277,18 @@ abstract class RepositoryModule {
     abstract fun bindDocumentThumbnailRepairScheduler(
         impl: WorkManagerDocumentThumbnailRepairScheduler
     ): DocumentThumbnailRepairScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindPendingScanSessionFinalizeScheduler(
+        impl: WorkManagerPendingScanSessionFinalizeScheduler
+    ): PendingScanSessionFinalizeScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindPendingScanSessionFinalizeWorkMonitor(
+        impl: WorkManagerPendingScanSessionFinalizeScheduler
+    ): PendingScanSessionFinalizeWorkMonitor
 
     @Binds
     @Singleton

@@ -245,6 +245,84 @@ Planned long-term review-flow contract:
   document row is stable, expire inactive `FINALIZE_FAILED` sessions after a
   longer delay, and purge very old inactive `READY_FOR_REVIEW` sessions so
   staging PDFs cannot accumulate indefinitely.
+- Current implementation status as of 2026-06-21: Slices 0-9 are implemented.
+  New scan/import results create a validated `READY_FOR_REVIEW`
+  `PendingScanSession` and navigate to `postScanReview/session/{sessionId}`.
+  The session route marks the session active, renders the staged PDF first page
+  from the session's internal `stagedPdfRef`, and shows draft metadata while
+  share, print, save and signing actions stay disabled. Technical finalization
+  is now scheduled as unique WorkManager work by session ID; it creates the
+  hidden pending document row, stores the secure PDF and thumbnail ref, marks
+  the session `FINALIZED` with `documentId`, and enqueues OCR best-effort. The
+  session route keeps the review preview visible across `READY_FOR_REVIEW`,
+  `FINALIZING`, `FINALIZED` and `FINALIZE_FAILED`; finalization is technical
+  background progress and must not replace the review UI with an indefinite
+  loading state. After `FINALIZED`, the session route hands off to the existing
+  `postScanReview/{documentId}` controller so current rename, folder,
+  signature flag, reminders, pending-row commit, quota update and save-and-sign
+  semantics are preserved. Discard from the session route cancels finalize work,
+  removes staged artifacts and, if a hidden row already exists, cancels OCR and
+  deletes that pending document through the repository. Successful save/sign
+  completion deletes only the staged session artifact and session record. The
+  legacy `postScanReview/{id}` route remains available for compatibility and
+  any existing hidden pending document rows. On restart, the session route now
+  also reads finalization work state: active work keeps `FINALIZING`, missing
+  work without `documentId` gets one automatic retry, a repeated missing retry
+  becomes `FINALIZE_FAILED`, and sessions with `documentId` verify the hidden
+  document row before using the full review controller. Cleanup now applies the
+  retention policy at the repository boundary: active lease protection,
+  immediate `DISCARDED` cleanup after lease expiry, 24h `FINALIZED` cleanup only
+  when the document row exists, 7-day inactive `FINALIZE_FAILED` cleanup and
+  14-day inactive `READY_FOR_REVIEW` cleanup. Scan/import navigation no longer
+  uses the legacy `postScanReview/{id}` bridge; it responds only to session
+  ready states and routes to `postScanReview/session/{sessionId}`. The legacy
+  document route remains available as a compatibility/deep internal entry for
+  existing hidden pending document rows.
+- Slice 0 adds regression coverage that pending document rows remain hidden
+  from Home/list/search/folder queries before `Save document`.
+- Slice 1 adds the `PendingScanSession` domain model/repository, Room
+  `pending_scan_sessions` table in DB v18, repository implementation, DI binding
+  and migration/schema assets.
+- Slice 2 adds `CreatePendingScanSessionUseCase` in `:feature:scan`. It creates
+  a validated app-private staged PDF, applies the current scan/import naming and
+  effective-PDF/A4 policy, then writes a `READY_FOR_REVIEW` session. It does not
+  create thumbnails, secure PDFs, visible/hidden document rows or OCR work.
+- Slice 3 adds the session route/navigation bridge and minimal
+  `PostScanReviewSessionViewModel`. Routes and debug timeline markers carry only
+  `sessionId` or safe booleans/source labels, not staged PDF refs, paths or URIs.
+- Slice 4 adds staged PDF preview in the session route through the existing
+  local renderer. The route and saved state still carry only `sessionId`; raw
+  paths, SAF URIs and staged refs remain out of navigation, logs and UI state.
+- Slice 5 adds `FinalizePendingScanSessionUseCase` and unique WorkManager
+  finalization (`finalize_pending_scan_session_$sessionId`, policy `KEEP`).
+  The worker is a thin app-shell entrypoint; the use case owns thumbnail
+  best-effort, secure PDF, hidden pending document row creation, session
+  `FINALIZED` attachment and OCR enqueue best-effort. Secure-PDF failure maps to
+  `FINALIZE_FAILED`; retry with an existing `documentId` verifies the hidden row
+  and does not create a duplicate. The session ViewModel must preserve or accept
+  staged preview results while a session moves through these finalization states,
+  including the race where the worker marks `FINALIZED` before the first-page
+  renderer returns.
+- Slice 6 wires save/discard integration without changing the existing
+  `Save document` business path. `FINALIZED` sessions render the full legacy
+  review controller for the hidden pending document; double-tap and rotation
+  protection continue to live in the existing PostScan/Detail save guard.
+  Session discard is a separate cleanup path for pre-finalized and finalized
+  drafts and must not leave staged PDFs or hidden pending rows behind.
+- Slice 7 wires restart recovery in `PostScanReviewSessionViewModel` using
+  session state plus WorkManager state. `FINALIZE_FAILED` keeps the staged
+  preview visible, keeps document actions disabled, and offers retry/discard.
+- Slice 8 adds repository cleanup for expired sessions. Cleanup removes staged
+  PDFs and orphan pre-finalized thumbnails, while leaving committed library
+  document rows and finalized document thumbnails untouched.
+- Slice 9 removes the old scan/import document-id bridge from root navigation
+  and tightens docs to the session-route contract. Root transition state now
+  tracks only `sessionId`; `ScanFlowShell` remains only for external scanner
+  launch/result waiting and session-route loading so Home does not flash during
+  handoff.
+- Future work must keep navigation/review/finalize/discard around session IDs
+  without passing SAF URIs, file paths, OCR text, document titles or other
+  sensitive values through routes, saved state, logs or diagnostics.
 
 OCR quality contract:
 

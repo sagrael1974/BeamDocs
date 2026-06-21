@@ -109,6 +109,87 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate17To18CreatesPendingScanSessions() {
+        helper.createDatabase(TEST_DB, 17).apply {
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            18,
+            true,
+            AppDatabase.MIGRATION_17_18
+        )
+
+        db.query("PRAGMA table_info(`pending_scan_sessions`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            val columns = mutableSetOf<String>()
+            while (cursor.moveToNext()) {
+                columns += cursor.getString(nameIndex)
+            }
+            assertTrue(columns.containsAll(PENDING_SCAN_SESSION_COLUMNS))
+        }
+
+        db.query("PRAGMA index_list(`pending_scan_sessions`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            val indexes = mutableSetOf<String>()
+            while (cursor.moveToNext()) {
+                indexes += cursor.getString(nameIndex)
+            }
+            assertTrue(indexes.contains("index_pending_scan_sessions_status"))
+            assertTrue(indexes.contains("index_pending_scan_sessions_documentId"))
+            assertTrue(indexes.contains("index_pending_scan_sessions_activeLeaseUntil"))
+        }
+
+        db.execSQL("""
+            INSERT INTO pending_scan_sessions (
+                sessionId,
+                sourceType,
+                stagedPdfRef,
+                displayName,
+                pageCount,
+                requiresSignature,
+                status,
+                documentId,
+                thumbnailRef,
+                errorCode,
+                createdAt,
+                updatedAt,
+                lastOpenedAt,
+                activeLeaseUntil
+            ) VALUES (
+                'session-1',
+                'SCAN',
+                'staged/session-1.pdf',
+                'Scan 2026.pdf',
+                2,
+                1,
+                'READY_FOR_REVIEW',
+                NULL,
+                NULL,
+                NULL,
+                100,
+                110,
+                120,
+                180
+            )
+        """.trimIndent())
+
+        db.query("""
+            SELECT sourceType, status, pageCount, requiresSignature, activeLeaseUntil
+            FROM pending_scan_sessions
+            WHERE sessionId = 'session-1'
+        """.trimIndent()).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("SCAN", cursor.getString(0))
+            assertEquals("READY_FOR_REVIEW", cursor.getString(1))
+            assertEquals(2, cursor.getInt(2))
+            assertEquals(1, cursor.getInt(3))
+            assertEquals(180L, cursor.getLong(4))
+        }
+    }
+
     private fun SupportSQLiteDatabase.createVersion15Schema() {
         execSQL("""
             CREATE TABLE IF NOT EXISTS `documents` (
@@ -255,5 +336,21 @@ class AppDatabaseMigrationTest {
 
     private companion object {
         const val TEST_DB = "beamdocs-migration-test"
+        val PENDING_SCAN_SESSION_COLUMNS = setOf(
+            "sessionId",
+            "sourceType",
+            "stagedPdfRef",
+            "displayName",
+            "pageCount",
+            "requiresSignature",
+            "status",
+            "documentId",
+            "thumbnailRef",
+            "errorCode",
+            "createdAt",
+            "updatedAt",
+            "lastOpenedAt",
+            "activeLeaseUntil"
+        )
     }
 }

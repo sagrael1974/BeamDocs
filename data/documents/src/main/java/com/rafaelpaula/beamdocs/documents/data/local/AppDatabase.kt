@@ -15,10 +15,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FolderEntity::class,
         FolderPreferenceEntity::class,
         DocumentCorrectionPreferenceEntity::class,
-        DocumentCorrectionMemoryRuleEntity::class
+        DocumentCorrectionMemoryRuleEntity::class,
+        PendingScanSessionEntity::class
     ],
-    version = 17,
-    exportSchema = false
+    version = 18,
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -28,6 +29,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun folderDao(): FolderDao
     abstract fun folderPreferenceDao(): FolderPreferenceDao
     abstract fun documentCorrectionPreferenceDao(): DocumentCorrectionPreferenceDao
+    abstract fun pendingScanSessionDao(): PendingScanSessionDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -307,6 +309,33 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE documents ADD COLUMN namingFinalPrivacyBand TEXT DEFAULT NULL")
                 db.execSQL("ALTER TABLE documents ADD COLUMN namingSuppressedFieldCount INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `pending_scan_sessions` (
+                        `sessionId` TEXT NOT NULL,
+                        `sourceType` TEXT NOT NULL,
+                        `stagedPdfRef` TEXT NOT NULL,
+                        `displayName` TEXT NOT NULL,
+                        `pageCount` INTEGER NOT NULL,
+                        `requiresSignature` INTEGER NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `documentId` INTEGER DEFAULT NULL,
+                        `thumbnailRef` TEXT DEFAULT NULL,
+                        `errorCode` TEXT DEFAULT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        `lastOpenedAt` INTEGER DEFAULT NULL,
+                        `activeLeaseUntil` INTEGER DEFAULT NULL,
+                        PRIMARY KEY(`sessionId`)
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_pending_scan_sessions_status` ON `pending_scan_sessions` (`status`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_pending_scan_sessions_documentId` ON `pending_scan_sessions` (`documentId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_pending_scan_sessions_activeLeaseUntil` ON `pending_scan_sessions` (`activeLeaseUntil`)")
             }
         }
 

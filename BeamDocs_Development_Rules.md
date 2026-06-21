@@ -100,6 +100,10 @@ code.
 ## Room And Data Rules
 
 - Schema changes require migrations and targeted tests where practical.
+- `:data:documents` exports Room schemas under `data/documents/schemas` for
+  migration tests. AppDatabase version bumps must include the matching schema
+  JSON, migration code and targeted MigrationTestHelper/device coverage where
+  practical.
 - Store stable IDs, metadata, status and logical refs.
 - Do not add new raw public paths, raw SAF URIs, passwords or backup internals
   to Room.

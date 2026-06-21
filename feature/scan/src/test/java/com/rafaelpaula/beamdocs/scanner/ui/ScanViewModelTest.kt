@@ -14,8 +14,8 @@ import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentRequest
-import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentResult
-import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentUseCase
+import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionResult
+import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,7 +42,7 @@ class ScanViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var scannerClient: ScannerClient
     private lateinit var pdfFileManager: PdfFileManager
-    private lateinit var commitUseCase: CommitScannedDocumentUseCase
+    private lateinit var createSessionUseCase: CreatePendingScanSessionUseCase
     private lateinit var settingsRepository: DocumentSettingsRepository
     private lateinit var proAccessManager: ProAccessManager
     private lateinit var featureManager: FeatureManager
@@ -58,7 +58,7 @@ class ScanViewModelTest {
         Dispatchers.setMain(dispatcher)
         scannerClient = mock()
         pdfFileManager = mock()
-        commitUseCase = mock()
+        createSessionUseCase = mock()
         proFlow = MutableStateFlow(false)
         quotaFlow = MutableStateFlow(ScanPageQuota(usedPages = 0))
         settingsRepository = mock {
@@ -97,9 +97,9 @@ class ScanViewModelTest {
         val uri = mock<Uri>()
         lateinit var viewModel: ScanViewModel
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
-        whenever(commitUseCase.invoke(any())).thenAnswer {
+        whenever(createSessionUseCase.invoke(any())).thenAnswer {
             viewModel.startScan(activity, launcher)
-            CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1)
+            CreatePendingScanSessionResult.Success(sessionId = "session-42", pageCount = 1)
         }
         viewModel = createViewModel()
 
@@ -109,7 +109,7 @@ class ScanViewModelTest {
 
         verify(scannerClient, times(1)).startScan(any(), any(), any(), any())
         verify(analytics, times(1)).trackScanStarted(any())
-        assertEquals(ScanUiState.Success(42L), viewModel.uiState.value)
+        assertEquals(ScanUiState.ReviewSessionReady("session-42"), viewModel.uiState.value)
     }
 
     @Test
@@ -161,8 +161,8 @@ class ScanViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
-        whenever(commitUseCase.invoke(any())).thenReturn(
-            CommitScannedDocumentResult.Failure(
+        whenever(createSessionUseCase.invoke(any())).thenReturn(
+            CreatePendingScanSessionResult.Failure(
                 error = ScanError.SaveFailed,
                 analyticsKey = "save_io_error"
             )
@@ -182,8 +182,8 @@ class ScanViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
-        whenever(commitUseCase.invoke(any())).thenReturn(
-            CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1)
+        whenever(createSessionUseCase.invoke(any())).thenReturn(
+            CreatePendingScanSessionResult.Success(sessionId = "session-42", pageCount = 1)
         )
 
         viewModel.startScan(activity, launcher)
@@ -204,39 +204,39 @@ class ScanViewModelTest {
         viewModel.handleScanResult(Activity.RESULT_CANCELED, null)
         advanceUntilIdle()
 
-        verify(commitUseCase, never()).invoke(any())
+        verify(createSessionUseCase, never()).invoke(any())
         assertEquals(ScanUiState.Cancelled, viewModel.uiState.value)
     }
 
     @Test
-    fun `scan success maps use case result to success state`() = runViewModelTest {
+    fun `scan success maps use case result to review session state`() = runViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
-        whenever(commitUseCase.invoke(any())).thenReturn(
-            CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1)
+        whenever(createSessionUseCase.invoke(any())).thenReturn(
+            CreatePendingScanSessionResult.Success(sessionId = "session-42", pageCount = 1)
         )
 
         viewModel.startScan(activity, launcher)
         viewModel.handleScanResult(Activity.RESULT_OK, null)
         advanceUntilIdle()
 
-        assertEquals(ScanUiState.Success(42L), viewModel.uiState.value)
+        assertEquals(ScanUiState.ReviewSessionReady("session-42"), viewModel.uiState.value)
         verify(analytics).trackPdfSaved(any(), org.mockito.kotlin.eq(1))
     }
 
     @Test
-    fun `import success maps use case result to import success state`() = runViewModelTest {
+    fun `import success maps use case result to import review session state`() = runViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
-        whenever(commitUseCase.invoke(any())).thenReturn(
-            CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 1)
+        whenever(createSessionUseCase.invoke(any())).thenReturn(
+            CreatePendingScanSessionResult.Success(sessionId = "session-import", pageCount = 1)
         )
 
         viewModel.importPdf(com.rafaelpaula.beamdocs.core.privacy.OperationalUri.from(uri))
         advanceUntilIdle()
 
-        assertEquals(ScanUiState.ImportSuccess(42L), viewModel.uiState.value)
+        assertEquals(ScanUiState.ImportReviewSessionReady("session-import"), viewModel.uiState.value)
     }
 
     @Test
@@ -244,8 +244,8 @@ class ScanViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
-        whenever(commitUseCase.invoke(any())).thenReturn(
-            CommitScannedDocumentResult.Failure(
+        whenever(createSessionUseCase.invoke(any())).thenReturn(
+            CreatePendingScanSessionResult.Failure(
                 error = ScanError.PdfUnreadable,
                 analyticsKey = "pdf_validation_unreadable"
             )
@@ -264,15 +264,15 @@ class ScanViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
         whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 2))
-        whenever(commitUseCase.invoke(any())).thenReturn(
-            CommitScannedDocumentResult.Success(documentId = 42L, pageCount = 2)
+        whenever(createSessionUseCase.invoke(any())).thenReturn(
+            CreatePendingScanSessionResult.Success(sessionId = "session-42", pageCount = 2)
         )
 
         viewModel.startScan(activity, launcher)
         viewModel.handleScanResult(Activity.RESULT_OK, null)
         advanceUntilIdle()
 
-        verify(commitUseCase).invoke(
+        verify(createSessionUseCase).invoke(
             org.mockito.kotlin.check<CommitScannedDocumentRequest> { request ->
                 assertEquals("Scan", request.requestedName)
                 assertEquals("Scan.pdf", request.fallbackFileName)
@@ -291,7 +291,7 @@ class ScanViewModelTest {
         ScanViewModel(
             scannerClient = scannerClient,
             pdfFileManager = pdfFileManager,
-            commitScannedDocumentUseCase = commitUseCase,
+            createPendingScanSessionUseCase = createSessionUseCase,
             settingsRepository = settingsRepository,
             proAccessManager = proAccessManager,
             featureManager = featureManager,

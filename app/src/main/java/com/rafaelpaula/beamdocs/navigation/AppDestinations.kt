@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
+import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSessionRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerRoute
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
@@ -45,7 +46,7 @@ internal fun BeamDocsAppNavHost(
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
     onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
-    onPostScanReviewReady: (Long) -> Unit
+    onPostScanReviewSessionReady: (String) -> Unit
 ) {
     NavHost(
         navController = navController,
@@ -273,8 +274,44 @@ internal fun BeamDocsAppNavHost(
                         launchSingleTop = true
                     }
                 },
-                onReady = { onPostScanReviewReady(id) },
+                onReady = {},
                 controller = postScanViewModel
+            )
+        }
+
+        composable(
+            route = Routes.POST_SCAN_REVIEW_SESSION,
+            arguments = listOf(navArgument("sessionId") { type = NavType.StringType }),
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
+        ) { backStackEntry ->
+            val sessionId = backStackEntry.arguments?.getString("sessionId") ?: return@composable
+            val postScanViewModel: DocumentDetailViewModel = hiltViewModel()
+            PostScanReviewSessionRoute(
+                sessionId = sessionId,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToDocuments = {
+                    navController.navigate(Routes.DOCUMENTS) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToPaywall = { source ->
+                    navController.navigate(Routes.paywall(source)) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToSignDocument = { documentId ->
+                    navController.navigate(Routes.signDocument(documentId)) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onReady = { onPostScanReviewSessionReady(sessionId) },
+                reviewController = postScanViewModel
             )
         }
 

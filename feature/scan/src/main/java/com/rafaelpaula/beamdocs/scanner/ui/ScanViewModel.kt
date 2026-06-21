@@ -23,8 +23,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentRequest
-import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentResult
-import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentUseCase
+import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionResult
+import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionUseCase
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,7 +35,7 @@ import javax.inject.Inject
 class ScanViewModel @Inject constructor(
     private val scannerClient: ScannerClient,
     private val pdfFileManager: PdfFileManager,
-    private val commitScannedDocumentUseCase: CommitScannedDocumentUseCase,
+    private val createPendingScanSessionUseCase: CreatePendingScanSessionUseCase,
     private val settingsRepository: DocumentSettingsRepository,
     private val proAccessManager: ProAccessManager,
     private val featureManager: FeatureManager,
@@ -134,7 +134,7 @@ class ScanViewModel @Inject constructor(
             }
 
             val defaultFileName = pdfFileManager.generateFileName(isProUnlocked)
-            commitDocument(
+            createReviewSession(
                 requestedName = defaultFileName.removeSuffix(".pdf"),
                 fallbackFileName = defaultFileName,
                 uri = OperationalUri.from(result.uri),
@@ -149,31 +149,31 @@ class ScanViewModel @Inject constructor(
         currentFlowId = UUID.randomUUID().toString()
         scanRequiresSignature = false
         viewModelScope.launch {
-            commitDocument(
+            createReviewSession(
                 requestedName = null,
                 fallbackFileName = pdfFileManager.generateFileName(isProUnlocked),
                 uri = uri,
                 reportedPageCount = null,
                 sourceType = SOURCE_TYPE_IMPORT,
                 requiresSignature = false,
-                successState = { id -> ScanUiState.ImportSuccess(id) }
+                successState = { sessionId -> ScanUiState.ImportReviewSessionReady(sessionId) }
             )
         }
     }
 
-    private suspend fun commitDocument(
+    private suspend fun createReviewSession(
         requestedName: String?,
         fallbackFileName: String,
         uri: OperationalUri,
         reportedPageCount: Int?,
         sourceType: String,
         requiresSignature: Boolean,
-        successState: (Long) -> ScanUiState = { id -> ScanUiState.Success(id) }
+        successState: (String) -> ScanUiState = { sessionId -> ScanUiState.ReviewSessionReady(sessionId) }
     ) {
         _uiState.value = ScanUiState.Saving
         analytics.trackPdfSaveStarted(currentFlowId)
 
-        when (val result = commitScannedDocumentUseCase(
+        when (val result = createPendingScanSessionUseCase(
             CommitScannedDocumentRequest(
                 requestedName = requestedName,
                 fallbackFileName = fallbackFileName,
@@ -184,12 +184,12 @@ class ScanViewModel @Inject constructor(
                 isProUnlocked = isProUnlocked
             )
         )) {
-            is CommitScannedDocumentResult.Success -> {
+            is CreatePendingScanSessionResult.Success -> {
                 analytics.trackPdfSaved(currentFlowId, result.pageCount)
                 resetScanInFlight()
-                _uiState.value = successState(result.documentId)
+                _uiState.value = successState(result.sessionId)
             }
-            is CommitScannedDocumentResult.Failure -> {
+            is CreatePendingScanSessionResult.Failure -> {
                 analytics.trackPdfSaveFailed(currentFlowId, result.analyticsKey)
                 resetScanInFlight()
                 _uiState.value = ScanUiState.Error(result.error)

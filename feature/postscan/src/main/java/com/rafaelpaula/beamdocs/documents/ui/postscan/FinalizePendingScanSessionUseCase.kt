@@ -1,0 +1,193 @@
+package com.rafaelpaula.beamdocs.documents.ui.postscan
+
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
+import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
+import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+class FinalizePendingScanSessionUseCase @Inject constructor(
+    private val pendingScanSessionRepository: PendingScanSessionRepository,
+    private val documentsRepository: DocumentsRepository,
+    private val documentStore: SecureDocumentStore,
+    private val ocrScheduler: OcrScheduler,
+    private val privacyLogger: PrivacyLogger
+) {
+    suspend operator fun invoke(sessionId: String): FinalizePendingScanSessionResult =
+        withContext(Dispatchers.IO) {
+            finalizeOnIo(sessionId)
+        }
+
+    private suspend fun finalizeOnIo(sessionId: String): FinalizePendingScanSessionResult {
+        val session = pendingScanSessionRepository.getSession(sessionId)
+            ?: return FinalizePendingScanSessionResult.NotFound
+
+        session.documentId?.let { existingDocumentId ->
+            return if (documentsRepository.getDocument(existingDocumentId) != null) {
+                pendingScanSessionRepository.attachFinalizedArtifacts(
+                    sessionId = session.sessionId,
+                    documentId = existingDocumentId,
+                    thumbnailRef = session.thumbnailRef
+                )
+                FinalizePendingScanSessionResult.AlreadyFinalized(existingDocumentId)
+            } else {
+                markFailed(session.sessionId, "document_missing")
+                FinalizePendingScanSessionResult.Failed
+            }
+        }
+
+        if (session.status !in FinalizableStatuses) {
+            return FinalizePendingScanSessionResult.NotFinalizable
+        }
+
+        pendingScanSessionRepository.updateStatus(
+            sessionId = session.sessionId,
+            status = PendingScanSessionStatus.FINALIZING
+        )
+
+        val artifacts = FinalizeArtifacts(documentStore)
+        val documentId = try {
+            val thumbnailRef = generateThumbnail(session)
+            artifacts.thumbnailRef = thumbnailRef
+
+            val securePdfRef = securePdf(session)
+                ?: return markFailedAndCleanup(session, artifacts, "secure_pdf_failed")
+            artifacts.securePdfRef = securePdfRef
+
+            val documentId = documentsRepository.saveDocument(
+                fileName = session.displayName,
+                fileUri = securePdfRef,
+                thumbnailUri = thumbnailRef,
+                pageCount = session.pageCount,
+                requiresSignature = session.requiresSignature,
+                sourceType = session.sourceType.toDocumentSourceType(),
+                isPending = true
+            )
+            artifacts.documentId = documentId
+
+            pendingScanSessionRepository.attachFinalizedArtifacts(
+                sessionId = session.sessionId,
+                documentId = documentId,
+                thumbnailRef = thumbnailRef
+            )
+            privacyLogger.debug(
+                SafeErrorCode.of("pending_session_finalized"),
+                documentMetadata(documentId)
+            )
+            documentId
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            return markFailedAndCleanup(session, artifacts, "finalize_unexpected_failure")
+        }
+        enqueueOcrBestEffort(documentId)
+        return FinalizePendingScanSessionResult.Finalized(documentId)
+    }
+
+    private fun generateThumbnail(session: PendingScanSession): String? =
+        try {
+            documentStore.generateThumbnail(session.stagedPdfRef)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            privacyLogger.warn(SafeErrorCode.of("pending_session_thumbnail_failed"))
+            null
+        }
+
+    private fun securePdf(session: PendingScanSession): String? =
+        try {
+            documentStore.securePdf(session.stagedPdfRef)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            null
+        }
+
+    private suspend fun markFailedAndCleanup(
+        session: PendingScanSession,
+        artifacts: FinalizeArtifacts,
+        reason: String
+    ): FinalizePendingScanSessionResult {
+        artifacts.cleanupBeforeDocumentRow()
+        markFailed(session.sessionId, reason)
+        return FinalizePendingScanSessionResult.Failed
+    }
+
+    private suspend fun markFailed(sessionId: String, reason: String) {
+        pendingScanSessionRepository.updateStatus(
+            sessionId = sessionId,
+            status = PendingScanSessionStatus.FINALIZE_FAILED,
+            errorCode = reason
+        )
+        privacyLogger.warn(
+            SafeErrorCode.of("pending_session_finalize_failed"),
+            PrivacyMetadata.of("reason" to PrivacySafeString.safe(reason))
+        )
+    }
+
+    private suspend fun enqueueOcrBestEffort(documentId: Long) {
+        try {
+            documentsRepository.updateOcrStatus(documentId, null, OcrStatus.PENDING)
+            ocrScheduler.enqueue(documentId)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            privacyLogger.error(SafeErrorCode.of("pending_session_ocr_enqueue_failed"), documentMetadata(documentId))
+            runCatching {
+                documentsRepository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+            }
+        }
+    }
+
+    private fun documentMetadata(documentId: Long): PrivacyMetadata =
+        PrivacyMetadata.of("documentRef" to DocumentRef.fromId(documentId).asMetadataValue())
+
+    private fun PendingScanSessionSourceType.toDocumentSourceType(): String =
+        when (this) {
+            PendingScanSessionSourceType.SCAN -> SOURCE_TYPE_SCAN
+            PendingScanSessionSourceType.IMPORT -> SOURCE_TYPE_IMPORT
+        }
+
+    private companion object {
+        val FinalizableStatuses = setOf(
+            PendingScanSessionStatus.READY_FOR_REVIEW,
+            PendingScanSessionStatus.FINALIZING
+        )
+    }
+}
+
+sealed interface FinalizePendingScanSessionResult {
+    data class Finalized(val documentId: Long) : FinalizePendingScanSessionResult
+    data class AlreadyFinalized(val documentId: Long) : FinalizePendingScanSessionResult
+    data object NotFound : FinalizePendingScanSessionResult
+    data object NotFinalizable : FinalizePendingScanSessionResult
+    data object Failed : FinalizePendingScanSessionResult
+}
+
+private class FinalizeArtifacts(
+    private val documentStore: SecureDocumentStore
+) {
+    var thumbnailRef: String? = null
+    var securePdfRef: String? = null
+    var documentId: Long? = null
+
+    fun cleanupBeforeDocumentRow() {
+        if (documentId != null) return
+        thumbnailRef?.let(documentStore::deleteArtifact)
+        securePdfRef?.let(documentStore::deleteArtifact)
+    }
+}

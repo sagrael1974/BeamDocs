@@ -101,37 +101,38 @@ fun NavGraph(
     var scanFlowStage by rememberSaveable { mutableStateOf(ScanFlowStage.Idle) }
     var pendingScanLaunch by remember { mutableStateOf(false) }
     var preparingReviewSource by rememberSaveable { mutableStateOf<PreparingReviewSource?>(null) }
-    var preparingReviewDocumentId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var preparingReviewSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var preparingReviewTookLong by rememberSaveable { mutableStateOf(false) }
     val preparingReviewTransition = preparingReviewSource?.let { source ->
         PreparingReviewTransition(
-            documentId = preparingReviewDocumentId,
+            sessionId = preparingReviewSessionId,
             source = source,
             tookLong = preparingReviewTookLong
         )
     }
     val showExternalCaptureCover = externalCaptureCoverVisible && preparingReviewTransition == null
     val scanFlowActive = scanFlowStage != ScanFlowStage.Idle
-    val onPostScanRoute = currentRoute == Routes.POST_SCAN_REVIEW
+    val onPostScanRoute = currentRoute == Routes.POST_SCAN_REVIEW ||
+        currentRoute == Routes.POST_SCAN_REVIEW_SESSION
     val renderAppScaffold = !scanFlowActive || onPostScanRoute
     val clearPreparingReview = {
         DebugTimelineLogger.mark("nav.preparing_review.clear")
         preparingReviewSource = null
-        preparingReviewDocumentId = null
+        preparingReviewSessionId = null
         preparingReviewTookLong = false
     }
-    val beginPreparingReview = { source: PreparingReviewSource, documentId: Long? ->
+    val beginPreparingReview = { source: PreparingReviewSource, sessionId: String? ->
         DebugTimelineLogger.mark(
             "nav.preparing_review.begin",
             "source" to source,
-            "documentIdKnown" to (documentId != null)
+            "sessionIdKnown" to (sessionId != null)
         )
         if (source == PreparingReviewSource.Scan) {
             scanFlowStage = ScanFlowStage.PreparingReview
         }
         externalCaptureCoverVisible = false
         preparingReviewSource = source
-        preparingReviewDocumentId = documentId
+        preparingReviewSessionId = sessionId
         preparingReviewTookLong = false
     }
     val scanLauncher = rememberLauncherForActivityResult(
@@ -213,29 +214,38 @@ fun NavGraph(
                     beginPreparingReview(preparingReviewSource ?: PreparingReviewSource.Scan, null)
                 }
             }
-            is ScanUiState.Success -> {
+            is ScanUiState.ReviewSessionReady -> {
                 scanFlowStage = ScanFlowStage.ReviewRouteLoading
-                beginPreparingReview(preparingReviewSource ?: PreparingReviewSource.Scan, state.documentId)
+                beginPreparingReview(PreparingReviewSource.Scan, state.sessionId)
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 DebugTimelineLogger.mark(
-                    "nav.navigate_postscan",
+                    "nav.pending_session_ready_for_review",
                     "source" to "scan"
                 )
-                navController.navigate(Routes.postScanReview(state.documentId)) {
+                DebugTimelineLogger.mark(
+                    "nav.navigate_postscan_session",
+                    "source" to "scan"
+                )
+                navController.navigate(Routes.postScanReviewSession(state.sessionId)) {
                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
                     launchSingleTop = true
                 }
                 scanViewModel.resetState()
                 snackbarHostState.showSnackbar(context.getString(R.string.scan_ready_to_review))
             }
-            is ScanUiState.ImportSuccess -> {
-                beginPreparingReview(PreparingReviewSource.Import, state.documentId)
+            is ScanUiState.ImportReviewSessionReady -> {
+                scanFlowStage = ScanFlowStage.ReviewRouteLoading
+                beginPreparingReview(PreparingReviewSource.Import, state.sessionId)
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 DebugTimelineLogger.mark(
-                    "nav.navigate_postscan",
+                    "nav.pending_session_ready_for_review",
                     "source" to "import"
                 )
-                navController.navigate(Routes.postScanReview(state.documentId)) {
+                DebugTimelineLogger.mark(
+                    "nav.navigate_postscan_session",
+                    "source" to "import"
+                )
+                navController.navigate(Routes.postScanReviewSession(state.sessionId)) {
                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
                     launchSingleTop = true
                 }
@@ -418,8 +428,8 @@ fun NavGraph(
                             onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
                             screenshotsAllowedForQa = screenshotsAllowedForQa,
                             onScreenshotsAllowedForQaChanged = { screenshotsAllowedForQa = it },
-                            onPostScanReviewReady = { readyDocumentId ->
-                                if (preparingReviewTransition?.documentId == readyDocumentId) {
+                            onPostScanReviewSessionReady = { readySessionId ->
+                                if (preparingReviewTransition?.sessionId == readySessionId) {
                                     scanFlowStage = ScanFlowStage.Idle
                                     clearPreparingReview()
                                 }
@@ -459,7 +469,7 @@ private enum class ScanFlowStage {
 }
 
 private data class PreparingReviewTransition(
-    val documentId: Long? = null,
+    val sessionId: String? = null,
     val source: PreparingReviewSource,
     val tookLong: Boolean = false
 )
@@ -468,8 +478,8 @@ private fun ScanUiState.timelineName(): String = when (this) {
     ScanUiState.Idle -> "Idle"
     ScanUiState.Scanning -> "Scanning"
     ScanUiState.Saving -> "Saving"
-    is ScanUiState.Success -> "Success"
-    is ScanUiState.ImportSuccess -> "ImportSuccess"
+    is ScanUiState.ReviewSessionReady -> "ReviewSessionReady"
+    is ScanUiState.ImportReviewSessionReady -> "ImportReviewSessionReady"
     ScanUiState.Cancelled -> "Cancelled"
     is ScanUiState.Error -> "Error"
 }
