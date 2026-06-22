@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -72,6 +73,7 @@ import com.rafaelpaula.beamdocs.core.security.SecureWindowForRoute
 import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.postscan.POST_SCAN_PREVIEW_RENDER_WIDTH
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewHandoffSurface
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
@@ -125,6 +127,7 @@ fun NavGraph(
     var pendingPdfReviewPreview by remember { mutableStateOf<PendingPdfReviewPreview?>(null) }
     var finalReviewContentReady by remember { mutableStateOf(false) }
     var finalReviewReady by remember { mutableStateOf(false) }
+    var postScanExitCoverVisible by remember { mutableStateOf(false) }
     val preparingReviewTransition = preparingReviewSource?.let { source ->
         PreparingReviewTransition(
             sessionId = preparingReviewSessionId,
@@ -201,7 +204,10 @@ fun NavGraph(
             )
             pendingPdfReviewPreview = pendingPreview
             previewRenderScope.launch {
-                DebugTimelineLogger.mark("nav.review_handoff.pdf_preview_render_start")
+                DebugTimelineLogger.mark(
+                    "nav.review_handoff.pdf_preview_render_start",
+                    "targetWidthPx" to REVIEW_HANDOFF_TARGET_WIDTH_PX
+                )
                 val bitmap = renderFirstPdfPageForHandoff(context, pendingPreview.uri)
                 if (
                     pendingPdfReviewPreview == pendingPreview &&
@@ -444,7 +450,7 @@ fun NavGraph(
 
     LaunchedEffect(finalReviewReady) {
         if (!finalReviewReady) return@LaunchedEffect
-        delay(REVIEW_HANDOFF_FADE_OUT_MILLIS)
+        delay(REVIEW_HANDOFF_CLEAR_AFTER_MILLIS)
         if (finalReviewReady) {
             scanFlowStage = ScanFlowStage.Idle
             clearPreparingReview()
@@ -580,6 +586,26 @@ fun NavGraph(
                                     DebugTimelineLogger.mark("nav.review_handoff.final_ready")
                                     finalReviewReady = true
                                 }
+                            },
+                            onPostScanReviewExitStarted = {
+                                DebugTimelineLogger.mark("nav.postscan_exit.started")
+                                postScanExitCoverVisible = true
+                            },
+                            onPostScanReviewExitCancelled = {
+                                DebugTimelineLogger.mark("nav.postscan_exit.cancelled")
+                                postScanExitCoverVisible = false
+                            },
+                            onPostScanReviewFinished = {
+                                DebugTimelineLogger.mark("nav.review_handoff.review_finished")
+                                postScanExitCoverVisible = true
+                            },
+                            onDocumentsFirstFrame = {
+                                if (postScanExitCoverVisible) {
+                                    DebugTimelineLogger.mark("nav.postscan_exit.home_first_frame")
+                                    postScanExitCoverVisible = false
+                                    scanFlowStage = ScanFlowStage.Idle
+                                    clearPreparingReview()
+                                }
                             }
                         )
                     }
@@ -601,13 +627,17 @@ fun NavGraph(
                 PreparingReviewOverlay(transition = transition)
             }
         }
+        if (postScanExitCoverVisible) {
+            PostScanExitCover()
+        }
     }
 }
 
 private const val PDF_MIME_TYPE = "application/pdf"
 private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L
-private const val REVIEW_HANDOFF_FADE_OUT_MILLIS = 160L
-private const val REVIEW_HANDOFF_TARGET_WIDTH_PX = 540
+private const val REVIEW_HANDOFF_FADE_OUT_MILLIS = 220
+private const val REVIEW_HANDOFF_CLEAR_AFTER_MILLIS = REVIEW_HANDOFF_FADE_OUT_MILLIS + 80L
+private const val REVIEW_HANDOFF_TARGET_WIDTH_PX = POST_SCAN_PREVIEW_RENDER_WIDTH
 private const val PDF_RENDERER_WARMUP_FILE_NAME = "beamdocs_pdf_renderer_warmup.pdf"
 
 @Volatile
@@ -732,7 +762,7 @@ private fun ScanFlowShell(
                 AnimatedVisibility(
                     visible = !finalReviewReady,
                     enter = EnterTransition.None,
-                    exit = fadeOut()
+                    exit = fadeOut(animationSpec = tween(REVIEW_HANDOFF_FADE_OUT_MILLIS))
                 ) {
                     ReviewLikeHandoffSurface(preview = preview)
                 }
@@ -799,6 +829,15 @@ private fun CenteredScanFlowMessage(
 
 @Composable
 private fun ExternalCaptureCover() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    )
+}
+
+@Composable
+private fun PostScanExitCover() {
     Box(
         modifier = Modifier
             .fillMaxSize()

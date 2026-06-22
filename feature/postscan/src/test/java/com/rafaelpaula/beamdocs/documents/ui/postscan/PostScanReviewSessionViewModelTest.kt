@@ -53,7 +53,7 @@ class PostScanReviewSessionViewModelTest {
     @Test
     fun `load session with running work marks active and exposes finalizing state`() = runTest(dispatcher) {
         workMonitor.state = PendingScanSessionFinalizeWorkState.Running
-        repository.emit(readySession("session-1"))
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZING))
         val viewModel = viewModel()
 
         viewModel.loadSession("session-1")
@@ -67,6 +67,20 @@ class PostScanReviewSessionViewModelTest {
         assertTrue(viewModel.uiState.value.preview is PostScanReviewSessionPreview.Ready)
         assertNotNull(repository.lastOpenedAt)
         assertTrue((repository.activeLeaseUntil ?: 0L) > (repository.lastOpenedAt ?: Long.MAX_VALUE))
+    }
+
+    @Test
+    fun `fresh ready session enqueues finalization even when stale work state is active`() = runTest(dispatcher) {
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Running
+        repository.emit(readySession("session-1"))
+        val viewModel = viewModel()
+
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+
+        assertEquals(PostScanReviewSessionMode.ReadyForReview, viewModel.uiState.value.mode)
+        assertEquals(listOf("session-1"), finalizeScheduler.enqueuedSessionIds)
+        assertEquals(emptyList<Pair<PendingScanSessionStatus, String?>>(), repository.statusUpdates)
     }
 
     @Test

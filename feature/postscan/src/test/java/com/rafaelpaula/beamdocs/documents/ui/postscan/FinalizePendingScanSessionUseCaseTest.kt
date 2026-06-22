@@ -3,19 +3,16 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
@@ -27,17 +24,15 @@ class FinalizePendingScanSessionUseCaseTest {
     private val sessionRepository: PendingScanSessionRepository = mock()
     private val documentsRepository: DocumentsRepository = mock()
     private val documentStore: SecureDocumentStore = mock()
-    private val ocrScheduler: OcrScheduler = mock()
     private val useCase = FinalizePendingScanSessionUseCase(
         pendingScanSessionRepository = sessionRepository,
         documentsRepository = documentsRepository,
         documentStore = documentStore,
-        ocrScheduler = ocrScheduler,
         privacyLogger = PrivacyLogger()
     )
 
     @Test
-    fun `finalizes ready session into hidden pending document and enqueues OCR`() = runTest {
+    fun `finalizes ready session into hidden pending document without starting OCR`() = runTest {
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
         whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn("thumb.jpg")
         whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.pdf")
@@ -68,31 +63,7 @@ class FinalizePendingScanSessionUseCaseTest {
             thumbnailRef = eq("thumb.jpg"),
             updatedAt = any()
         )
-        verify(documentsRepository).updateOcrStatus(42L, null, OcrStatus.PENDING)
-        verify(ocrScheduler).enqueue(42L)
-    }
-
-    @Test
-    fun `retry with existing document id verifies row and returns already finalized`() = runTest {
-        whenever(sessionRepository.getSession("session-1")).thenReturn(
-            readySession(
-                status = PendingScanSessionStatus.FINALIZING,
-                documentId = 42L,
-                thumbnailRef = "thumb.jpg"
-            )
-        )
-        whenever(documentsRepository.getDocument(42L)).thenReturn(document(42L))
-
-        val result = useCase("session-1")
-
-        assertEquals(FinalizePendingScanSessionResult.AlreadyFinalized(42L), result)
-        verify(documentStore, never()).securePdf(any())
-        verify(sessionRepository).attachFinalizedArtifacts(
-            sessionId = eq("session-1"),
-            documentId = eq(42L),
-            thumbnailRef = eq("thumb.jpg"),
-            updatedAt = any()
-        )
+        verify(documentsRepository, never()).updateOcrStatus(any(), any(), any())
     }
 
     @Test
@@ -154,19 +125,26 @@ class FinalizePendingScanSessionUseCaseTest {
     }
 
     @Test
-    fun `ocr enqueue failure keeps finalized document and marks OCR failed`() = runTest {
-        whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
-        whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn("thumb.jpg")
-        whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.pdf")
-        whenever(documentsRepository.savePendingDocumentForSession(any(), any(), any(), any(), any(), any(), any()))
-            .thenReturn(42L)
-        doThrow(IllegalStateException("boom")).whenever(ocrScheduler).enqueue(42L)
+    fun `retry with existing document id verifies row and returns already finalized`() = runTest {
+        whenever(sessionRepository.getSession("session-1")).thenReturn(
+            readySession(
+                status = PendingScanSessionStatus.FINALIZING,
+                documentId = 42L,
+                thumbnailRef = "thumb.jpg"
+            )
+        )
+        whenever(documentsRepository.getDocument(42L)).thenReturn(document(42L))
 
         val result = useCase("session-1")
 
-        assertEquals(FinalizePendingScanSessionResult.Finalized(42L), result)
-        verify(documentsRepository).updateOcrStatus(42L, null, OcrStatus.PENDING)
-        verify(documentsRepository).updateOcrStatus(42L, null, OcrStatus.FAILED)
+        assertEquals(FinalizePendingScanSessionResult.AlreadyFinalized(42L), result)
+        verify(documentStore, never()).securePdf(any())
+        verify(sessionRepository).attachFinalizedArtifacts(
+            sessionId = eq("session-1"),
+            documentId = eq(42L),
+            thumbnailRef = eq("thumb.jpg"),
+            updatedAt = any()
+        )
     }
 
     private fun readySession(

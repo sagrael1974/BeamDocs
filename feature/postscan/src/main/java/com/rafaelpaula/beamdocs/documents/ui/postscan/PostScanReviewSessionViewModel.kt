@@ -75,6 +75,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
             }
         }
 
+        if (status == PendingScanSessionStatus.READY_FOR_REVIEW) return this
         if (status == PendingScanSessionStatus.FINALIZE_FAILED) return this
 
         val workState = finalizeWorkMonitor.getState(sessionId)

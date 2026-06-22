@@ -87,9 +87,11 @@ class DocumentDetailViewModelTest {
         )
         val documentsRepository = FakeDocumentsRepository(document)
         val settingsRepository = FakeDocumentSettingsRepository()
+        val ocrScheduler = FakeOcrScheduler()
         val viewModel = createViewModel(
             documentsRepository = documentsRepository,
-            settingsRepository = settingsRepository
+            settingsRepository = settingsRepository,
+            ocrScheduler = ocrScheduler
         )
 
         viewModel.loadDocument(7L)
@@ -116,22 +118,22 @@ class DocumentDetailViewModelTest {
         assertEquals(1, documentsRepository.commitPendingDocumentCalls)
         assertEquals(1, settingsRepository.incrementScanCountCalls)
         assertEquals(1, settingsRepository.addScannedPagesCalls)
+        assertEquals(listOf(OcrStatus.PENDING), documentsRepository.ocrStatuses)
+        assertEquals(listOf(7L), ocrScheduler.enqueuedDocumentIds)
         assertEquals(DocumentDetailEvent.PostScanReviewSaved, viewModel.events.first())
     }
 
     private fun createViewModel(
         documentsRepository: DocumentsRepository,
-        settingsRepository: DocumentSettingsRepository
+        settingsRepository: DocumentSettingsRepository,
+        ocrScheduler: OcrScheduler = FakeOcrScheduler()
     ): DocumentDetailViewModel {
         val documentStore = FakeSecureDocumentStore()
         return DocumentDetailViewModel(
             repository = documentsRepository,
             remindersRepository = FakeDocumentRemindersRepository(),
             foldersRepository = FakeFoldersRepository(),
-            ocrScheduler = object : OcrScheduler {
-                override fun enqueue(documentId: Long) = Unit
-                override fun cancel(documentId: Long) = Unit
-            },
+            ocrScheduler = ocrScheduler,
             reminderScheduler = object : ReminderScheduler {
                 override fun schedule(reminder: DocumentReminder) = Unit
                 override fun cancel(reminderId: String) = Unit
@@ -169,6 +171,7 @@ private class FakeDocumentsRepository(
     val allowCommit = CompletableDeferred<Unit>()
     var commitPendingDocumentCalls = 0
         private set
+    val ocrStatuses = mutableListOf<OcrStatus>()
 
     override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(listOf(document))
     override suspend fun getDocument(id: Long): DocumentItem? = document.takeIf { it.id == id }
@@ -204,7 +207,9 @@ private class FakeDocumentsRepository(
         allowCommit.await()
     }
 
-    override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
+    override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
+        ocrStatuses += status
+    }
     @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
     override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) = Unit
@@ -252,6 +257,19 @@ private class FakeDocumentsRepository(
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int
     ) = Unit
+}
+
+private class FakeOcrScheduler : OcrScheduler {
+    val enqueuedDocumentIds = mutableListOf<Long>()
+    val cancelledDocumentIds = mutableListOf<Long>()
+
+    override fun enqueue(documentId: Long) {
+        enqueuedDocumentIds += documentId
+    }
+
+    override fun cancel(documentId: Long) {
+        cancelledDocumentIds += documentId
+    }
 }
 
 private class FakeDocumentSettingsRepository : DocumentSettingsRepository {

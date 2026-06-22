@@ -52,6 +52,7 @@ fun DocumentsRoute(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit = {},
+    onFirstFrame: () -> Unit = {},
     viewModel: DocumentsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -97,6 +98,7 @@ fun DocumentsRoute(
             "isScanning" to isScanning,
             "isSaving" to isSaving
         )
+        onFirstFrame()
     }
 
     LaunchedEffect(topLevelMode) {

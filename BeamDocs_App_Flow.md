@@ -23,7 +23,7 @@ graph TD
     Home["Home / Documents"]
     Scanner["ML Kit Document Scanner"]
     Import["PDF Import Picker"]
-    SaveDoc["Save PDF locally + Room metadata"]
+    SaveDoc["Create PendingScanSession + finalize hidden row"]
     Ocr["WorkManager OCR"]
     Review["PostScanReview"]
     Detail["Document Detail"]
@@ -54,9 +54,8 @@ graph TD
     Scanner -->|"Cancelled"| Home
     Scanner -->|"Success"| SaveDoc
     Import -->|"PDF selected"| SaveDoc
-    SaveDoc --> Ocr
     SaveDoc --> Review
-    Ocr -->|"status + text + smart metadata"| Review
+    Review -->|"Save document commits hidden row"| Ocr
     Ocr -->|"status + text + smart metadata"| Detail
 
     Review -->|"Preview / Share / Add details / Print"| Review
@@ -155,7 +154,7 @@ the ViewModel.
 Flow:
 
 ```text
-check quota -> open ML Kit -> receive PDF -> save local file -> inspect A4 -> optional A4 normalize -> create pending document row -> enqueue OCR -> PostScanReview
+check quota -> open ML Kit -> receive PDF -> stage validated PDF -> create PendingScanSession -> finalize hidden pending row -> PostScanReview -> Save document -> enqueue OCR
 ```
 
 P0 performance note from 2026-06-18: after scanner/import returns, the commit
@@ -192,18 +191,20 @@ ready, because that creates a perceptible flicker. The current commit contract
 is otherwise unchanged: session routes carry only `sessionId`, and finalization
 remains technical background work before the full review controller is available.
 
-Current contract after the 2026-05-25 Flow P0 pass: scan/import creates a
-technical local file and a hidden pending document row. The document is not
-shown in library lists/search/folder counts until PostScanReview commits it.
-`Save document` commits the row and scan quota is counted at that point for
-scanned documents. `Discard` deletes the pending file/thumbnail/row. OCR can run
-while the document is pending so review can receive suggestions, but OCR status
-must not imply the document is already saved to the library.
+Current contract after the 2026-06-23 post-scan stabilization: scan/import
+creates a validated app-private `PendingScanSession`; technical finalization
+creates the secure PDF, thumbnail best-effort and hidden pending document row.
+The document is not shown in library lists/search/folder counts until
+PostScanReview commits it. `Save document` commits the row, starts OCR
+best-effort and counts scan quota at that point for scanned documents.
+`Discard` deletes the pending file/thumbnail/row. OCR must not start during the
+normal first-review handoff, because it can compete with immediate save and
+preview rendering on constrained devices.
 
-Follow-up implemented on 2026-05-25: OCR enqueue/cancel now goes through
-`OcrScheduler`. Explicit discard/delete cancels the unique OCR work before file
-deletion, and Home/list startup cleans pending drafts older than 24 hours so
-crash/process-death leftovers do not stay hidden forever.
+OCR enqueue/cancel goes through `OcrScheduler`. Explicit discard/delete cancels
+unique OCR work before file deletion when such work exists, and Home/list
+startup cleans pending drafts older than 24 hours so crash/process-death
+leftovers do not stay hidden forever.
 
 PDF guard note from 2026-05-25: after any scan/import PDF is copied into app
 storage, BeamDocs validates that the file can be opened, has at least one page,
@@ -255,12 +256,13 @@ Planned long-term review-flow contract:
   for preview, but there is no final document ID yet. The session is the source
   of truth for preview and draft metadata.
 - `FINALIZED` means technical finalization completed: secure PDF, thumbnail
-  status, hidden pending document row and OCR enqueue exist. This is still not
-  the same as the user's `Save document` action.
+  status and hidden pending document row exist. This is still not the same as
+  the user's `Save document` action, and OCR is deliberately not queued yet.
 - `Save document` remains the conscious library commit. It commits the hidden
-  pending document row, applies name/folder/signature/reminder choices, and
-  counts scanned pages for scanned documents. Double taps, rotation/restore and
-  retry must not double-commit or double-count quota.
+  pending document row, applies name/folder/signature/reminder choices, queues
+  OCR best-effort and counts scanned pages for scanned documents. Double taps,
+  rotation/restore and retry must not double-commit, double-enqueue critical
+  work or double-count quota.
 - Finalization must be idempotent and scheduled as unique WorkManager work by
   `sessionId`. After crash/restart, the session route reads both session state
   and work state: running/enqueued work keeps `FINALIZING`; missing work without
@@ -275,9 +277,10 @@ Planned long-term review-flow contract:
   `PendingScanSession` and navigate to `postScanReview/session/{sessionId}`.
   The session route marks the session active and schedules technical
   finalization as unique WorkManager work by session ID; it creates the hidden
-  pending document row, stores the secure PDF and thumbnail ref, marks the
-  session `FINALIZED` with `documentId`, and enqueues OCR best-effort. In the
-  normal scan/import happy path, the session route may render the staged PDF
+  pending document row, stores the secure PDF and thumbnail ref, and marks the
+  session `FINALIZED` with `documentId`. OCR is queued only after
+  `Save document` commits that hidden row. In the normal scan/import happy path,
+  the session route may render the staged PDF
   first page only as a hidden handoff bitmap for `ScanFlowShell`, using the same
   target width as the final review preview. It must not expose its own
   placeholder/session UI as a separate visible screen. `FINALIZE_FAILED` remains
@@ -328,18 +331,20 @@ Planned long-term review-flow contract:
   finalization (`finalize_pending_scan_session_$sessionId`, policy `KEEP`).
   The worker is a thin app-shell entrypoint; the use case owns thumbnail
   best-effort, secure PDF, hidden pending document row creation, session
-  `FINALIZED` attachment and OCR enqueue best-effort. Secure-PDF failure maps to
-  `FINALIZE_FAILED`; retry with an existing `documentId` verifies the hidden row
-  and does not create a duplicate. The session ViewModel may render staged
+  `FINALIZED` attachment. Secure-PDF failure maps to `FINALIZE_FAILED`; retry
+  with an existing `documentId` verifies the hidden row and does not create a
+  duplicate. OCR enqueue is intentionally deferred to the `Save document`
+  commit path. The session ViewModel may render staged
   preview for `READY_FOR_REVIEW` and `FINALIZING` only to feed the hidden
   review handoff surface; already-rendered preview may be reused through
   `FINALIZED`. That must not make the session route visible before the final
   review route is ready. `FINALIZE_FAILED` may render the staged preview for
   recovery.
-- Slice 6 wires save/discard integration without changing the existing
-  `Save document` business path. `FINALIZED` sessions render the full legacy
-  review controller for the hidden pending document; double-tap and rotation
-  protection continue to live in the existing PostScan/Detail save guard.
+- Slice 6 wires save/discard integration through the existing `Save document`
+  business path. `FINALIZED` sessions render the full legacy review controller
+  for the hidden pending document; double-tap and rotation protection continue
+  to live in the existing PostScan/Detail save guard. The save path also queues
+  OCR best-effort after the pending row is committed.
   Session discard is a separate cleanup path for pre-finalized and finalized
   drafts and must not leave staged PDFs or hidden pending rows behind.
 - Slice 7 wires restart recovery in `PostScanReviewSessionViewModel` using
@@ -522,14 +527,14 @@ sequenceDiagram
     Scanner->>ScanVM: return PDF Uri
     ScanVM->>Files: copy into app storage
     Files-->>ScanVM: local PDF path + thumbnail
-    ScanVM->>DB: create hidden pending document with OCR pending
-    ScanVM->>Worker: enqueue OCR work
+    ScanVM->>DB: create session and hidden pending document
     ScanVM->>UI: navigate to PostScanReview
+    UI->>DB: Save commits pending document
+    UI->>Worker: enqueue OCR work best-effort
     Worker->>DB: set OCR processing
     Worker->>OCR: extract text locally
     Worker->>Smart: classify, suggest name/folder/category
     Worker->>DB: save OCR text, status and smart metadata
-    UI->>DB: Save commits pending document
     DB->>Backup: enqueue new PDF auto-backup if enabled
     DB-->>UI: update visible state
 ```

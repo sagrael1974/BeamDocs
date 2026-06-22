@@ -49,7 +49,11 @@ internal fun BeamDocsAppNavHost(
     onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
     onPostScanReviewSessionHandoffPreviewReady: (String, Bitmap, Int) -> Unit,
     onPostScanReviewSessionFinalContentReady: (String) -> Unit,
-    onPostScanReviewSessionReady: (String) -> Unit
+    onPostScanReviewSessionReady: (String) -> Unit,
+    onPostScanReviewExitStarted: () -> Unit,
+    onPostScanReviewExitCancelled: () -> Unit,
+    onPostScanReviewFinished: () -> Unit,
+    onDocumentsFirstFrame: () -> Unit
 ) {
     NavHost(
         navController = navController,
@@ -99,6 +103,7 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = onHomeEmptyChanged,
+                    onFirstFrame = onDocumentsFirstFrame,
                     viewModel = documentsViewModel
                 )
             }
@@ -278,6 +283,9 @@ internal fun BeamDocsAppNavHost(
                     }
                 },
                 onReady = {},
+                onReviewExitStarted = onPostScanReviewExitStarted,
+                onReviewExitCancelled = onPostScanReviewExitCancelled,
+                onReviewFinished = onPostScanReviewFinished,
                 controller = postScanViewModel
             )
         }
@@ -320,6 +328,9 @@ internal fun BeamDocsAppNavHost(
                     onPostScanReviewSessionFinalContentReady(sessionId)
                 },
                 onReady = { onPostScanReviewSessionReady(sessionId) },
+                onReviewExitStarted = onPostScanReviewExitStarted,
+                onReviewExitCancelled = onPostScanReviewExitCancelled,
+                onReviewFinished = onPostScanReviewFinished,
                 reviewController = postScanViewModel
             )
         }

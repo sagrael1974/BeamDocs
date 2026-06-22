@@ -6,13 +6,11 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import javax.inject.Inject
@@ -24,7 +22,6 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val documentsRepository: DocumentsRepository,
     private val documentStore: SecureDocumentStore,
-    private val ocrScheduler: OcrScheduler,
     private val privacyLogger: PrivacyLogger
 ) {
     suspend operator fun invoke(sessionId: String): FinalizePendingScanSessionResult =
@@ -98,7 +95,6 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
         } catch (_: Exception) {
             return markFailedAndCleanup(session, artifacts, "finalize_unexpected_failure")
         }
-        enqueueOcrBestEffort(documentId)
         return FinalizePendingScanSessionResult.Finalized(documentId)
     }
 
@@ -162,20 +158,6 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
             SafeErrorCode.of("pending_session_finalize_failed"),
             PrivacyMetadata.of("reason" to PrivacySafeString.safe(reason))
         )
-    }
-
-    private suspend fun enqueueOcrBestEffort(documentId: Long) {
-        try {
-            documentsRepository.updateOcrStatus(documentId, null, OcrStatus.PENDING)
-            ocrScheduler.enqueue(documentId)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            privacyLogger.error(SafeErrorCode.of("pending_session_ocr_enqueue_failed"), documentMetadata(documentId))
-            runCatching {
-                documentsRepository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
-            }
-        }
     }
 
     private fun documentMetadata(documentId: Long): PrivacyMetadata =

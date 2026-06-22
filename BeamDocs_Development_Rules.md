@@ -167,6 +167,10 @@ code.
 - OCR remains on device.
 - OCR status must not block preview, share, print, discard or save in
   PostScanReview.
+- In the `PendingScanSession` scan/import path, do not enqueue OCR during
+  technical finalization. Queue OCR best-effort only after `Save document`
+  commits the hidden pending row, so first-review rendering and immediate save
+  stay responsive.
 - Smart Organization uses stable domain keys and model values, not localized UI
   text.
 - Smart Naming V2 uses domain contracts from `:domain:documents`:

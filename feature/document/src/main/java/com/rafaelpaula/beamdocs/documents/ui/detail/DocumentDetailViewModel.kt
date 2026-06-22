@@ -347,11 +347,13 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val trimmedName = name.trim()
+                val shouldRecordTitleCorrection = trimmedName.isNotBlank() &&
+                    trimmedName != doc.displayName &&
+                    recordTitleCorrection
                 if (trimmedName.isNotBlank() && trimmedName != doc.displayName) {
                     repository.renameDocument(doc.id, trimmedName)
-                    if (recordTitleCorrection) {
+                    if (shouldRecordTitleCorrection) {
                         smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.EDITED)
-                        recordTitleCorrectionIfChanged(doc, trimmedName)
                     }
                 }
                 val effectiveFolderId = folderId
@@ -361,6 +363,7 @@ class DocumentDetailViewModel @Inject constructor(
                 repository.updateRequiresSignature(doc.id, requiresSignature)
                 if (doc.isPending) {
                     repository.commitPendingDocument(doc.id)
+                    enqueuePostScanOcrBestEffort(doc.id)
                     remindersRepository.commitPendingReminders(doc.id)
                     remindersRepository.getDocumentReminders(doc.id)
                         .filter { !it.isPending }
@@ -374,15 +377,6 @@ class DocumentDetailViewModel @Inject constructor(
                         }
                     }
                 }
-                foldersRepository.recordFolderPreference(doc.category, effectiveFolderId)
-
-                // Record correction memory (Explicit user action: Save)
-                correctionMemoryRepository.recordFolderCorrection(
-                    analysisType = doc.analysisType,
-                    issuer = doc.analysisIssuer,
-                    folderId = effectiveFolderId,
-                    confidence = doc.analysisConfidence
-                )
 
                 if (signNow) {
                     if (canUsePdfSignatures()) {
@@ -393,11 +387,51 @@ class DocumentDetailViewModel @Inject constructor(
                 } else {
                     _events.send(DocumentDetailEvent.PostScanReviewSaved)
                 }
+                recordPostScanSaveLearning(
+                    doc = doc,
+                    effectiveFolderId = effectiveFolderId,
+                    correctedTitle = trimmedName.takeIf { shouldRecordTitleCorrection }
+                )
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "post_scan_review_save_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
             } finally {
                 isSavingPostScanReview = false
+            }
+        }
+    }
+
+    private suspend fun enqueuePostScanOcrBestEffort(documentId: Long) {
+        runCatching {
+            repository.updateOcrStatus(documentId, null, OcrStatus.PENDING)
+            ocrScheduler.enqueue(documentId)
+        }.onFailure { error ->
+            errorTracker.logNonFatal(error, "post_scan_review_ocr_enqueue_failed")
+            runCatching {
+                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+            }
+        }
+    }
+
+    private fun recordPostScanSaveLearning(
+        doc: DocumentDetailUiModel,
+        effectiveFolderId: Long?,
+        correctedTitle: String?
+    ) {
+        viewModelScope.launch {
+            runCatching {
+                correctedTitle?.let { title ->
+                    recordTitleCorrectionIfChanged(doc, title)
+                }
+                foldersRepository.recordFolderPreference(doc.category, effectiveFolderId)
+                correctionMemoryRepository.recordFolderCorrection(
+                    analysisType = doc.analysisType,
+                    issuer = doc.analysisIssuer,
+                    folderId = effectiveFolderId,
+                    confidence = doc.analysisConfidence
+                )
+            }.onFailure { error ->
+                errorTracker.logNonFatal(error, "post_scan_review_learning_failed")
             }
         }
     }

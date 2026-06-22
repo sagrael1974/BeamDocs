@@ -160,6 +160,9 @@ fun PostScanReviewRoute(
     onNavigateToSignDocument: (Long) -> Unit,
     onContentReady: () -> Unit = {},
     onReady: () -> Unit = {},
+    onReviewExitStarted: () -> Unit = {},
+    onReviewExitCancelled: () -> Unit = {},
+    onReviewFinished: () -> Unit = {},
     controller: DocumentDetailController
 ) {
     val context = LocalContext.current
@@ -172,6 +175,11 @@ fun PostScanReviewRoute(
     val reviewDocument = (uiState as? DocumentDetailUiState.Success)?.document
     var showExitDiscardDialog by remember(reviewDocument?.id) { mutableStateOf(false) }
     var isSavingReview by remember(documentId) { mutableStateOf(false) }
+    var isLeavingReview by remember(documentId) { mutableStateOf(false) }
+    val finishReview: () -> Unit = {
+        isLeavingReview = true
+        onReviewFinished()
+    }
     val requestBack: () -> Unit = {
         if (reviewDocument?.isPending == true) {
             showExitDiscardDialog = true
@@ -195,7 +203,8 @@ fun PostScanReviewRoute(
         controller.loadDocument(documentId)
     }
 
-    LaunchedEffect(documentId, uiState) {
+    LaunchedEffect(documentId, uiState, isSavingReview, isLeavingReview) {
+        if (isSavingReview || isLeavingReview) return@LaunchedEffect
         DebugTimelineLogger.mark(
             "postscan.ui_state",
             "state" to uiState.timelineName()
@@ -225,16 +234,17 @@ fun PostScanReviewRoute(
                 is DocumentDetailEvent.NavigateBack -> {
                     DebugTimelineLogger.mark("postscan.event.navigate_back")
                     isSavingReview = false
+                    isLeavingReview = false
                     onNavigateBack()
                 }
                 is DocumentDetailEvent.PostScanReviewSaved -> {
                     DebugTimelineLogger.mark("postscan.event.saved")
-                    isSavingReview = false
+                    finishReview()
                     onNavigateToDocuments()
                 }
                 is DocumentDetailEvent.PostScanReviewDiscarded -> {
                     DebugTimelineLogger.mark("postscan.event.discarded")
-                    isSavingReview = false
+                    finishReview()
                     onNavigateToDocuments()
                 }
                 is DocumentDetailEvent.ShareDocument -> handleShare(context, event.uiModel, controller, shareManager)
@@ -252,6 +262,8 @@ fun PostScanReviewRoute(
                 }
                 is DocumentDetailEvent.ShowError -> {
                     isSavingReview = false
+                    isLeavingReview = false
+                    onReviewExitCancelled()
                     val result = snackbarHostState.showSnackbar(context.getString(event.messageRes))
                     if (result == SnackbarResult.Dismissed) Unit
                 }
@@ -272,7 +284,7 @@ fun PostScanReviewRoute(
     PostScanReviewScreen(
         uiState = uiState,
         isPro = isPro,
-        isSaving = isSavingReview,
+        isSaving = isSavingReview || isLeavingReview,
         remainingScanPages = scanPageQuota.remainingPages,
         scanPageLimit = scanPageQuota.limitPages,
         folders = folders,
@@ -283,8 +295,11 @@ fun PostScanReviewRoute(
         onPrint = { controller.onAction(DocumentDetailAction.PrintClick) },
         onDiscard = { controller.onAction(DocumentDetailAction.DiscardPostScanReview) },
         onSave = { name, folderId, requiresSignature, signNow, recordTitleCorrection, proposedFolderName ->
-            if (!isSavingReview) {
+            if (!isSavingReview && !isLeavingReview) {
                 isSavingReview = true
+                if (!signNow) {
+                    onReviewExitStarted()
+                }
                 controller.onAction(
                     DocumentDetailAction.SavePostScanReview(
                         name = name,
@@ -519,8 +534,8 @@ private fun PostScanReviewContent(
         onFolderCreatedConsumed()
     }
 
-    LaunchedEffect(document.id, document.fileUri) {
-        if (previewBitmap != null || isPreviewLoading) return@LaunchedEffect
+    LaunchedEffect(document.id, document.fileUri, isSaving) {
+        if (isSaving || previewBitmap != null || isPreviewLoading) return@LaunchedEffect
         previewAttemptFinished = false
         isPreviewLoading = true
         try {
@@ -549,7 +564,8 @@ private fun PostScanReviewContent(
         }
     }
 
-    LaunchedEffect(document.id, previewBitmap, previewAttemptFinished) {
+    LaunchedEffect(document.id, previewBitmap, previewAttemptFinished, isSaving) {
+        if (isSaving) return@LaunchedEffect
         val status = when {
             previewBitmap != null -> "bitmap"
             previewAttemptFinished -> "fallback"
@@ -558,7 +574,11 @@ private fun PostScanReviewContent(
         repeat(POST_SCAN_READY_FRAME_DELAY_COUNT) {
             withFrameNanos { }
         }
-        DebugTimelineLogger.mark("postscan.preview_ready", "status" to status)
+        DebugTimelineLogger.mark(
+            "postscan.preview_ready",
+            "status" to status,
+            "targetWidthPx" to POST_SCAN_PREVIEW_RENDER_WIDTH
+        )
         onReady()
     }
 

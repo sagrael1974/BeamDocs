@@ -76,6 +76,9 @@ fun PostScanReviewSessionRoute(
     onHandoffPreviewReady: (bitmap: android.graphics.Bitmap, pageCount: Int) -> Unit = { _, _ -> },
     onFinalReviewContentReady: () -> Unit = {},
     onReady: () -> Unit = {},
+    onReviewExitStarted: () -> Unit = {},
+    onReviewExitCancelled: () -> Unit = {},
+    onReviewFinished: () -> Unit = {},
     reviewController: DocumentDetailController,
     viewModel: PostScanReviewSessionViewModel = hiltViewModel()
 ) {
@@ -135,7 +138,10 @@ fun PostScanReviewSessionRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is PostScanReviewSessionEvent.Finalized -> Unit
-                PostScanReviewSessionEvent.Discarded -> onNavigateToDocuments()
+                PostScanReviewSessionEvent.Discarded -> {
+                    onReviewFinished()
+                    onNavigateToDocuments()
+                }
                 PostScanReviewSessionEvent.DiscardFailed ->
                     snackbarHostState.showSnackbar(context.getString(R.string.error_delete_failed))
                 PostScanReviewSessionEvent.CleanupFailed ->
@@ -168,6 +174,9 @@ fun PostScanReviewSessionRoute(
                 onFinalReviewContentReady()
             },
             onReady = reportReady,
+            onReviewExitStarted = onReviewExitStarted,
+            onReviewExitCancelled = onReviewExitCancelled,
+            onReviewFinished = onReviewFinished,
             controller = reviewController
         )
         return

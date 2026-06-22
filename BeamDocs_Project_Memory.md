@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-22
+Last updated: 2026-06-23
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -67,7 +67,10 @@ Current product decisions:
   Android DocumentsUI remembering its last folder; prefer the safe SAF picker
   and existing PDF structure validation.
 - PostScanReview is a check/decide/save screen. OCR runs in the background and
-  must not block preview, share, print, discard or save.
+  must not block preview, share, print, discard or save. For new
+  `PendingScanSession` scan/import flows, OCR is intentionally queued only
+  after `Save document` commits the hidden pending row, so first-review
+  rendering and immediate save are not competing with OCR work.
 - Normal scans default to a fast local PDF path after ML Kit output is copied
   into app storage. BeamDocs inspects the saved ML Kit PDF for diagnostics and,
   when it already satisfies the portrait A4 policy, records that in safe timing
@@ -240,7 +243,8 @@ Current product decisions:
   `PendingScanSession` model. The target contract is: `READY_FOR_REVIEW` means
   the staged PDF is copied to app-private staging, validated and safe for
   preview, but not technically finalized; `FINALIZED` means the secure PDF,
-  thumbnail status, hidden pending document row and OCR enqueue are complete.
+  thumbnail status and hidden pending document row are complete. OCR enqueue is
+  part of the later `Save document` commit path, not technical finalization.
   Until `FINALIZED`, the session is the review source of truth; the hidden
   pending document row is only an adapter to the existing save/detail/OCR
   pipeline. Finalization should be idempotent, run as unique WorkManager work by
@@ -277,10 +281,11 @@ Current product decisions:
   the session route itself shows staged preview. Slice 5 adds unique WorkManager
   finalization by `sessionId`: `READY_FOR_REVIEW` sessions move through `FINALIZING`,
   generate thumbnail best-effort, secure the staged PDF, create the hidden
-  pending document row, attach `documentId`/thumbnail refs to the session,
-  mark `FINALIZED`, and enqueue OCR best-effort. Existing `documentId` retries
-  verify the row and return without creating another document; secure-PDF
-  failure marks `FINALIZE_FAILED`. The session review UI treats
+  pending document row, attach `documentId`/thumbnail refs to the session, and
+  mark `FINALIZED`. OCR is queued best-effort only after the user saves the
+  pending review, which keeps first-review and immediate-save work responsive.
+  Existing `documentId` retries verify the row and return without creating
+  another document; secure-PDF failure marks `FINALIZE_FAILED`. The session review UI treats
   `FINALIZE_FAILED` as the user-facing recovery session state with staged
   preview, retry and discard. Normal `READY_FOR_REVIEW`, `FINALIZING` and
   `FINALIZED` states are handoff states: they may feed or preserve the hidden
@@ -290,10 +295,10 @@ Current product decisions:
   `postScanReview/{documentId}` review controller so rename, folder, signature
   flag, reminders, pending-row commit, scan quota counting and save-and-sign use
   the established idempotent save path. Session discard cancels unique
-  finalization work, cancels OCR when a hidden row already exists, deletes the
-  pending document through the repository, removes staged PDFs and deletes the
-  session. Successful save/sign completion removes the staged PDF and session
-  without deleting the committed document. Crash/restart recovery and retention
+  finalization work, cancels OCR only if it has already been queued for the
+  hidden row, deletes the pending document through the repository, removes
+  staged PDFs and deletes the session. Successful save/sign completion removes
+  the staged PDF and session without deleting the committed document. Crash/restart recovery and retention
   cleanup remain later slices. Slice 7 adds session-route restart recovery:
   active WorkManager states keep the review in `FINALIZING`, missing work
   without `documentId` gets one persisted automatic retry, a second missing
