@@ -143,6 +143,14 @@ Selection mode:
 ### Scan / Import
 
 Scan uses Google ML Kit Document Scanner through `ScannerClient`.
+The normal scan ViewModel owns quota/state/session orchestration only; it must
+not own Android launchers or raw Activity Result parsing. `ScanViewModel`
+starts scanner capture by emitting `ScanUiEffect.LaunchScanner(pageLimit)` and
+receives completion only through `onScannerResult(ScannerResult)`. The app
+shell route owns `rememberLauncherForActivityResult`, asks `:core:scanner` for
+the platform `IntentSenderRequest`, maps `ActivityResult -> ScannerResult`
+through `ScannerClient.parseResult(...)`, then hands the clean result back to
+the ViewModel.
 
 Flow:
 

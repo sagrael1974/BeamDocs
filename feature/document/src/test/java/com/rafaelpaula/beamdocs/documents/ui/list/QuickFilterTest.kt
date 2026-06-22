@@ -89,8 +89,8 @@ class QuickFilterTest {
     @Test
     fun `applyQuickFilter should return only recent documents`() {
         val documents = listOf(
-            buildDocument(id = 1, createdAtMillis = NOW - (2L * 24L * 60L * 60L * 1000L)), // 2 days ago
-            buildDocument(id = 2, createdAtMillis = NOW - (10L * 24L * 60L * 60L * 1000L)) // 10 days ago
+            buildDocument(id = 1, createdAtMillis = NOW - (2L * 24L * 60L * 60L * 1000L)),
+            buildDocument(id = 2, createdAtMillis = NOW - (10L * 24L * 60L * 60L * 1000L))
         )
 
         val actualResult = applyQuickFilter(

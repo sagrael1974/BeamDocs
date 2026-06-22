@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
@@ -171,7 +172,9 @@ class SavePdfToDestinationUseCaseTest {
             analysisType: String?,
             analysisIssuer: String?,
             analysisDate: String?,
-            analysisConfidence: Float?
+            analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
         ) = Unit
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
@@ -182,6 +185,8 @@ class SavePdfToDestinationUseCaseTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int,
             artifact: OcrArtifactWrite,
             derivedCache: OcrDerivedCacheWrite?
         ) = Unit
@@ -192,7 +197,9 @@ class SavePdfToDestinationUseCaseTest {
             analysisType: String?,
             analysisIssuer: String?,
             analysisDate: String?,
-            analysisConfidence: Float?
+            analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
         ) = Unit
     }
 }

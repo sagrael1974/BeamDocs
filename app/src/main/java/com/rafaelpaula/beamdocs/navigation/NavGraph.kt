@@ -66,6 +66,10 @@ import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewHandoffSurface
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
+import com.rafaelpaula.beamdocs.scanner.ui.ScanUiEffect
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
@@ -81,6 +85,7 @@ fun NavGraph(
     val navController = rememberNavController()
     val context = LocalContext.current
     val activity = context as? Activity
+    val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
@@ -163,7 +168,7 @@ fun NavGraph(
             finalReviewContentReady = false
             finalReviewReady = false
         }
-        scanViewModel.handleScanResult(result.resultCode, result.data)
+        scanViewModel.onScannerResult(scannerClient.parseResult(result.resultCode, result.data))
     }
     val importPdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -312,7 +317,29 @@ fun NavGraph(
         )
         scanFlowStage = ScanFlowStage.WaitingForResult
         pendingScanLaunch = false
-        scanViewModel.startScan(context as Activity, scanLauncher, requiresSignature = false)
+        scanViewModel.startScan(requiresSignature = false)
+    }
+
+    LaunchedEffect(scanViewModel, scannerClient, activity) {
+        scanViewModel.uiEffects.collect { effect ->
+            when (effect) {
+                is ScanUiEffect.LaunchScanner -> {
+                    val launchActivity = activity
+                    if (launchActivity == null) {
+                        scanViewModel.onScannerResult(ScannerResult.ScannerUnavailable)
+                        return@collect
+                    }
+                    scannerClient.startScan(
+                        activity = launchActivity,
+                        pageLimit = effect.pageLimit,
+                        onLaunchRequest = scanLauncher::launch,
+                        onFailure = { result, _ ->
+                            scanViewModel.onScannerResult(result)
+                        }
+                    )
+                }
+            }
+        }
     }
 
     LaunchedEffect(currentRoute) {

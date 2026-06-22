@@ -8,6 +8,8 @@ work requires it.
 
 - `AGENTS.md` - short agent map and repository entry point.
 - `docs/codex/PROJECT_HARNESS.md` - Codex-ready local development harness.
+- `docs/codex/BEAMDOCS_PRODUCT_ARCHITECTURE_BRIEF.md` - product, privacy,
+  Android-only MVP, architecture-risk and review-file briefing.
 - `docs/codex/COMMANDS.md` - install, build, test, lint and QA commands.
 - `docs/codex/TASK_ROUTING.md` - context and verification routing by task type.
 - `docs/codex/ACCEPTANCE_CRITERIA.md` - done criteria by change type.

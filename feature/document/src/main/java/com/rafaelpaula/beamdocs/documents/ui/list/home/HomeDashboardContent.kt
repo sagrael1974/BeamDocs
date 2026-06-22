@@ -61,8 +61,8 @@ internal fun HomeDashboardContent(
     var listVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { listVisible = true }
     val recentHomeDocuments = documents.take(5)
-    val summary = if (documents.isNotEmpty()) {
-        pluralStringResource(R.plurals.folder_document_count, documents.size, documents.size)
+    val summary = if (counts.all > 0) {
+        pluralStringResource(R.plurals.folder_document_count, counts.all, counts.all)
     } else {
         null
     }

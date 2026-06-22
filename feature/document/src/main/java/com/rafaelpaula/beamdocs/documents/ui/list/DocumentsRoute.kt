@@ -55,13 +55,23 @@ fun DocumentsRoute(
     viewModel: DocumentsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
     val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
     val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
+    val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
+    val useHomeRecentState = topLevelMode == DocumentsTopLevelMode.Home &&
+        searchQuery.isEmpty() &&
+        selectedIds.isEmpty() &&
+        currentFilter is FolderFilter.All &&
+        categoryFilter == null &&
+        quickFilter == null
+    val uiStateFlow = remember(viewModel, useHomeRecentState) {
+        if (useHomeRecentState) viewModel.homeUiState else viewModel.uiState
+    }
+    val uiState by uiStateFlow.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val folderViewMode by viewModel.folderViewMode.collectAsStateWithLifecycle()
     val folderViewModeUserChanged by viewModel.folderViewModeUserChanged.collectAsStateWithLifecycle()
@@ -208,7 +218,6 @@ fun DocumentsRoute(
             }
         }
     }
-    val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
     DocumentsScreen(
         topLevelMode = topLevelMode,
         uiState = uiState,

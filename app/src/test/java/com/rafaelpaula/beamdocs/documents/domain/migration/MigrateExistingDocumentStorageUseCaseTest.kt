@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
@@ -321,7 +322,9 @@ class MigrateExistingDocumentStorageUseCaseTest {
             analysisType: String?,
             analysisIssuer: String?,
             analysisDate: String?,
-            analysisConfidence: Float?
+            analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
         ): Unit = unsupported()
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
@@ -332,6 +335,8 @@ class MigrateExistingDocumentStorageUseCaseTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int,
             artifact: OcrArtifactWrite,
             derivedCache: OcrDerivedCacheWrite?
         ): Unit = unsupported()
@@ -342,7 +347,9 @@ class MigrateExistingDocumentStorageUseCaseTest {
             analysisType: String?,
             analysisIssuer: String?,
             analysisDate: String?,
-            analysisConfidence: Float?
+            analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
         ): Unit = unsupported()
 
         private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")

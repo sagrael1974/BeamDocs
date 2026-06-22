@@ -53,6 +53,21 @@ class DocumentsRepositoryImpl @Inject constructor(
             }
         }
 
+    override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
+        dao.getRecent(limit.coerceAtLeast(0)).map { list ->
+            val startedAt = System.currentTimeMillis()
+            mapDocumentsForDisplay(list).also {
+                logDocumentsMapTiming(
+                    startedAt = startedAt,
+                    count = list.size,
+                    thumbnailCount = list.count { entity -> !entity.thumbnailUri.isNullOrBlank() },
+                    source = "recent"
+                )
+            }
+        }
+
+    override fun getDocumentCount(): Flow<Int> = dao.observeCommittedCount()
+
     override suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> =
         dao.getAllSnapshot().map { it.toDomain() }
 

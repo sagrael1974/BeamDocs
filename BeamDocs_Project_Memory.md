@@ -1132,6 +1132,19 @@ Engineering rules:
   `AppShellComponents.kt`. `NavHost`, route wiring and protected flow behavior
   stay in `:app`; route strings, back behavior, Pro gates and scan/import/save
   flows were not changed.
+- Audit closure follow-up from 2026-06-22 completed the P0 scan boundary
+  cleanup without changing scan/import product semantics. `ScanViewModel` no
+  longer imports Android `Activity`, `Intent`, `ActivityResultLauncher` or
+  `IntentSenderRequest`, and it no longer owns `ScannerClient`. Starting a scan
+  now emits only `ScanUiEffect.LaunchScanner(pageLimit)`. The app shell owns the
+  Activity Result launcher, asks `:core:scanner` for the platform
+  `IntentSenderRequest`, maps the raw Activity Result through
+  `ScannerClient.parseResult(...)`, and calls
+  `ScanViewModel.onScannerResult(ScannerResult)`. `ScanBoundaryTest` is the
+  regression gate for this contract. Existing `SecureDocumentRead`
+  FileProvider behavior remains a conscious narrow exception rather than a
+  rebuild target. PendingScanSession finalization worker/package allowlist and
+  the Signature ViewModel platform hotspot remain explicit follow-ups.
 - Architecture Hardening Stage 2 is closed as the current modular baseline.
   UI-facing feature modules consume core/domain contracts instead of data
   implementations, `:app` remains the composition root for navigation,

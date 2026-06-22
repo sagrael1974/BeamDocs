@@ -48,6 +48,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 
@@ -77,6 +78,49 @@ class DocumentsViewModelThumbnailTest {
         assertEquals(0, repository.resolveCallCount)
         assertEquals("secure/one.bdthumb", state.documents.single().thumbnailRef)
         assertNull(state.documents.single().thumbnailUri)
+    }
+
+    @Test
+    fun `startup emits document content while maintenance cleanup and thumbnail resolves are pending`() = runTest(dispatcher) {
+        val blockedCleanup = CompletableDeferred<List<Long>>()
+        val documents = (1L..12L).map { id ->
+            document(id = id, thumbnailRef = "secure/document-$id.bdthumb")
+        }
+        val repository = FakeDocumentsRepository(
+            initialDocuments = documents,
+            cleanupPendingDocumentsResult = blockedCleanup
+        )
+        val viewModel = createViewModel(repository)
+
+        val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        assertFalse(blockedCleanup.isCompleted)
+        assertEquals(0, repository.resolveCallCount)
+        assertEquals(documents.size, state.documents.size)
+        state.documents.forEach { document ->
+            assertNull(document.thumbnailUri)
+            assertEquals("secure/document-${document.id}.bdthumb", document.thumbnailRef)
+        }
+    }
+
+    @Test
+    fun `home state uses recent documents query without loading full document list`() = runTest(dispatcher) {
+        val documents = (1L..12L).map { id ->
+            document(id = id, thumbnailRef = "secure/document-$id.bdthumb")
+        }
+        val repository = FakeDocumentsRepository(initialDocuments = documents)
+        val viewModel = createViewModel(repository)
+
+        val state = viewModel.homeUiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        assertEquals(0, repository.getDocumentsCallCount)
+        assertEquals(listOf(5), repository.recentDocumentLimits)
+        assertEquals(0, repository.resolveCallCount)
+        assertEquals((1L..5L).toList(), state.documents.map { it.id })
+        state.documents.forEach { document ->
+            assertNull(document.thumbnailUri)
+            assertEquals("secure/document-${document.id}.bdthumb", document.thumbnailRef)
+        }
     }
 
     @Test
@@ -190,14 +234,29 @@ class DocumentsViewModelThumbnailTest {
 }
 
 private class FakeDocumentsRepository(
-    initialDocuments: List<DocumentItem>
+    initialDocuments: List<DocumentItem>,
+    private val cleanupPendingDocumentsResult: CompletableDeferred<List<Long>>? = null
 ) : DocumentsRepository {
     val documents = MutableStateFlow(initialDocuments)
     private val pendingResolves = mutableMapOf<String, CompletableDeferred<String?>>()
+    val recentDocumentLimits = mutableListOf<Int>()
+    var getDocumentsCallCount = 0
+        private set
     var resolveCallCount = 0
         private set
 
-    override fun getDocuments(): Flow<List<DocumentItem>> = documents
+    override fun getDocuments(): Flow<List<DocumentItem>> {
+        getDocumentsCallCount += 1
+        return documents
+    }
+
+    override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> {
+        recentDocumentLimits += limit
+        return MutableStateFlow(documents.value.take(limit))
+    }
+
+    override fun getDocumentCount(): Flow<Int> = MutableStateFlow(documents.value.size)
+
     override suspend fun getDocument(id: Long): DocumentItem? = documents.value.firstOrNull { it.id == id }
     override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = emptyFlow()
     override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? {
@@ -234,7 +293,8 @@ private class FakeDocumentsRepository(
 
     override suspend fun renameDocument(id: Long, newName: String) = Unit
     override suspend fun deleteDocument(id: Long) = Unit
-    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = emptyList()
+    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> =
+        cleanupPendingDocumentsResult?.await() ?: emptyList()
     override suspend fun commitPendingDocument(id: Long) = Unit
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
     @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")

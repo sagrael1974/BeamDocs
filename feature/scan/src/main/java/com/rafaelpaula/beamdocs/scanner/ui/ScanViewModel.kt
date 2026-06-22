@@ -1,15 +1,9 @@
 package com.rafaelpaula.beamdocs.scanner.ui
 
-import android.app.Activity
-import android.content.Intent
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
-import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
@@ -18,7 +12,10 @@ import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
@@ -33,14 +30,12 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ScanViewModel @Inject constructor(
-    private val scannerClient: ScannerClient,
     private val pdfFileManager: PdfFileManager,
     private val createPendingScanSessionUseCase: CreatePendingScanSessionUseCase,
     private val settingsRepository: DocumentSettingsRepository,
     private val proAccessManager: ProAccessManager,
     private val featureManager: FeatureManager,
-    private val analytics: AnalyticsTracker,
-    private val errorTracker: ErrorTracker
+    private val analytics: AnalyticsTracker
 ) : ViewModel() {
 
     private var isProUnlocked = false
@@ -65,14 +60,15 @@ class ScanViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
     val uiState: StateFlow<ScanUiState> = _uiState.asStateFlow()
 
+    private val _uiEffects = MutableSharedFlow<ScanUiEffect>(extraBufferCapacity = 1)
+    val uiEffects: SharedFlow<ScanUiEffect> = _uiEffects.asSharedFlow()
+
     private var currentFlowId: String = ""
     private var scanRequiresSignature: Boolean = false
     private var scanInFlight: Boolean = false
 
     /** Start the ML Kit scanner flow. */
     fun startScan(
-        activity: Activity,
-        launcher: ActivityResultLauncher<IntentSenderRequest>,
         requiresSignature: Boolean = false
     ) {
         if (isScanStartBlocked()) return
@@ -90,18 +86,12 @@ class ScanViewModel @Inject constructor(
             remainingPages = scanQuota.remainingPages,
             isPro = isProUnlocked
         )
-        scannerClient.startScan(activity, launcher, pageLimit) { _, e ->
-            analytics.trackPdfSaveFailed(currentFlowId, "intent_failed")
-            errorTracker.logNonFatal(e, "scan_start_failed")
-            resetScanInFlight()
-            _uiState.value = ScanUiState.Error(ScanError.ScannerUnavailable)
-        }
+        _uiEffects.tryEmit(ScanUiEffect.LaunchScanner(pageLimit = pageLimit))
     }
 
     /** Handle the result returned from the ML Kit scanner Activity. */
-    fun handleScanResult(resultCode: Int, data: Intent?) {
+    fun onScannerResult(result: ScannerResult) {
         viewModelScope.launch {
-            val result = scannerClient.parseResult(resultCode, data)
             when (result) {
                 ScannerResult.Cancelled -> {
                     analytics.trackScanCancelled(currentFlowId)

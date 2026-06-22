@@ -5,9 +5,13 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 interface DocumentsRepository {
     fun getDocuments(): Flow<List<DocumentItem>>
+    fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
+        getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
+    fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
     suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> = getDocuments().first()
     suspend fun getDocument(id: Long): DocumentItem?
     fun getDocumentFlow(id: Long): Flow<DocumentItem?>

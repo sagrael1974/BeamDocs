@@ -374,11 +374,16 @@ code.
   contracts and the Android/SAF-facing `SavedSignatureRepository` contract from
   `:core:platform`. Signature data code must not depend on `:app` or feature
   modules.
-- `:feature:scan` owns the current scan/import UI state, scan ViewModel, ML Kit
-  scanner launch wrapper and scan cleanup policy for the normal scan/import to
-  pending-review flow. It should depend on core/domain contracts, not data
-  implementations; scan quota and document settings should go through
-  `DocumentSettingsRepository`.
+- `:feature:scan` owns the current scan/import UI state, scan ViewModel and
+  scan cleanup policy for the normal scan/import to pending-review flow. It
+  should depend on core/domain contracts, not data implementations; scan quota
+  and document settings should go through `DocumentSettingsRepository`.
+  `ScanViewModel` must not import Android `Activity`, `Intent`,
+  `ActivityResultLauncher`, `IntentSenderRequest` or own `ScannerClient`.
+  Scanner launch leaves the feature through `ScanUiEffect.LaunchScanner(...)`
+  with clean scan parameters only, and scanner completion returns through
+  `onScannerResult(ScannerResult)`. App shell owns the launcher and delegates
+  Activity Result parsing to `:core:scanner`.
 - `:feature:postscan` owns the PostScanReview Compose route, screen and
   components. It must not depend on `:feature:document`; shared behavior flows
   through `DocumentDetailController` and app-level navigation callbacks.

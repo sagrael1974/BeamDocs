@@ -183,8 +183,8 @@ fun SignDocumentRoute(
             val activity = context as? Activity ?: return@SignDocumentScreen
             scannerClient.startScan(
                 activity = activity,
-                launcher = scanLauncher,
                 pageLimit = 1,
+                onLaunchRequest = scanLauncher::launch,
                 onFailure = { _, _ -> }
             )
         },

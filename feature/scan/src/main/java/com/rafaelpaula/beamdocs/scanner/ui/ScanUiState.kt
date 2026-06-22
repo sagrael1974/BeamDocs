@@ -9,3 +9,9 @@ sealed class ScanUiState {
     data object Cancelled : ScanUiState()
     data class Error(val error: ScanError) : ScanUiState()
 }
+
+sealed interface ScanUiEffect {
+    data class LaunchScanner(
+        val pageLimit: Int
+    ) : ScanUiEffect
+}

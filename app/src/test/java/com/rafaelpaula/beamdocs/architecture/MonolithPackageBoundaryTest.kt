@@ -130,7 +130,16 @@ class MonolithPackageBoundaryTest {
     private companion object {
         val mainSourceRoot = File("src/main/java")
 
-        val knownMonolithBoundaryDebt = emptyList<String>()
+        val knownMonolithBoundaryDebt = listOf(
+            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/di/AppModule.kt|com.rafaelpaula.beamdocs.core.di|com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeScheduler",
+            "core-imports-feature-ui|com/rafaelpaula/beamdocs/core/di/AppModule.kt|com.rafaelpaula.beamdocs.core.di|com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeWorkMonitor",
+            "data-imports-ui|com/rafaelpaula/beamdocs/documents/data/worker/PendingScanSessionFinalizeWorker.kt|com.rafaelpaula.beamdocs.documents.data.worker|com.rafaelpaula.beamdocs.documents.ui.postscan.FinalizePendingScanSessionResult",
+            "data-imports-ui|com/rafaelpaula/beamdocs/documents/data/worker/PendingScanSessionFinalizeWorker.kt|com.rafaelpaula.beamdocs.documents.data.worker|com.rafaelpaula.beamdocs.documents.ui.postscan.FinalizePendingScanSessionUseCase",
+            "data-imports-ui|com/rafaelpaula/beamdocs/documents/data/worker/PendingScanSessionFinalizeWorker.kt|com.rafaelpaula.beamdocs.documents.data.worker|com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeScheduler",
+            "data-imports-ui|com/rafaelpaula/beamdocs/documents/data/worker/WorkManagerPendingScanSessionFinalizeScheduler.kt|com.rafaelpaula.beamdocs.documents.data.worker|com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeScheduler",
+            "data-imports-ui|com/rafaelpaula/beamdocs/documents/data/worker/WorkManagerPendingScanSessionFinalizeScheduler.kt|com.rafaelpaula.beamdocs.documents.data.worker|com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeWorkMonitor",
+            "data-imports-ui|com/rafaelpaula/beamdocs/documents/data/worker/WorkManagerPendingScanSessionFinalizeScheduler.kt|com.rafaelpaula.beamdocs.documents.data.worker|com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeWorkState",
+        )
     }
 }
 

@@ -1,17 +1,12 @@
 package com.rafaelpaula.beamdocs.scanner.ui
 
-import android.app.Activity
 import android.net.Uri
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.IntentSenderRequest
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
-import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentRequest
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionResult
@@ -19,7 +14,11 @@ import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -29,8 +28,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.check
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -40,23 +39,18 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScanViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private lateinit var scannerClient: ScannerClient
     private lateinit var pdfFileManager: PdfFileManager
     private lateinit var createSessionUseCase: CreatePendingScanSessionUseCase
     private lateinit var settingsRepository: DocumentSettingsRepository
     private lateinit var proAccessManager: ProAccessManager
     private lateinit var featureManager: FeatureManager
     private lateinit var analytics: AnalyticsTracker
-    private lateinit var errorTracker: ErrorTracker
-    private lateinit var activity: Activity
-    private lateinit var launcher: ActivityResultLauncher<IntentSenderRequest>
     private lateinit var proFlow: MutableStateFlow<Boolean>
     private lateinit var quotaFlow: MutableStateFlow<ScanPageQuota>
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        scannerClient = mock()
         pdfFileManager = mock()
         createSessionUseCase = mock()
         proFlow = MutableStateFlow(false)
@@ -69,9 +63,6 @@ class ScanViewModelTest {
         }
         featureManager = mock()
         analytics = mock()
-        errorTracker = mock()
-        activity = mock()
-        launcher = mock()
         whenever(featureManager.getScanPageLimitPerSession(any(), any())).thenReturn(1)
         whenever(pdfFileManager.generateFileName(false)).thenReturn("Scan.pdf")
     }
@@ -82,13 +73,28 @@ class ScanViewModelTest {
     }
 
     @Test
+    fun `start scan emits only a clean launcher effect`() = runViewModelTest {
+        val viewModel = createViewModel()
+        val effects = collectEffects(viewModel)
+
+        viewModel.startScan()
+        advanceUntilIdle()
+
+        assertEquals(listOf(ScanUiEffect.LaunchScanner(pageLimit = 1)), effects)
+        assertEquals(ScanUiState.Scanning, viewModel.uiState.value)
+        verify(analytics).trackScanStarted(any())
+    }
+
+    @Test
     fun `double start is blocked while scanner is launching`() = runViewModelTest {
         val viewModel = createViewModel()
+        val effects = collectEffects(viewModel)
 
-        viewModel.startScan(activity, launcher)
-        viewModel.startScan(activity, launcher)
+        viewModel.startScan()
+        viewModel.startScan()
+        advanceUntilIdle()
 
-        verify(scannerClient, times(1)).startScan(any(), any(), any(), any())
+        assertEquals(1, effects.size)
         verify(analytics, times(1)).trackScanStarted(any())
     }
 
@@ -96,18 +102,17 @@ class ScanViewModelTest {
     fun `blocked double start during saving does not duplicate analytics`() = runViewModelTest {
         val uri = mock<Uri>()
         lateinit var viewModel: ScanViewModel
-        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
         whenever(createSessionUseCase.invoke(any())).thenAnswer {
-            viewModel.startScan(activity, launcher)
+            viewModel.startScan()
             CreatePendingScanSessionResult.Success(sessionId = "session-42", pageCount = 1)
         }
         viewModel = createViewModel()
+        collectEffects(viewModel)
 
-        viewModel.startScan(activity, launcher)
-        viewModel.handleScanResult(Activity.RESULT_OK, null)
+        viewModel.startScan()
+        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 1))
         advanceUntilIdle()
 
-        verify(scannerClient, times(1)).startScan(any(), any(), any(), any())
         verify(analytics, times(1)).trackScanStarted(any())
         assertEquals(ScanUiState.ReviewSessionReady("session-42"), viewModel.uiState.value)
     }
@@ -115,44 +120,45 @@ class ScanViewModelTest {
     @Test
     fun `guard resets after cancel`() = runViewModelTest {
         val viewModel = createViewModel()
-        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.Cancelled)
+        val effects = collectEffects(viewModel)
 
-        viewModel.startScan(activity, launcher)
-        viewModel.handleScanResult(Activity.RESULT_CANCELED, null)
+        viewModel.startScan()
+        viewModel.onScannerResult(ScannerResult.Cancelled)
         advanceUntilIdle()
-        viewModel.startScan(activity, launcher)
+        viewModel.startScan()
+        advanceUntilIdle()
 
-        verify(scannerClient, times(2)).startScan(any(), any(), any(), any())
+        assertEquals(2, effects.size)
         assertEquals(ScanUiState.Scanning, viewModel.uiState.value)
     }
 
     @Test
-    fun `guard resets after start failure`() = runViewModelTest {
-        doAnswer { invocation ->
-            val onFailure = invocation.getArgument<(ScannerResult.ScannerUnavailable, Throwable) -> Unit>(3)
-            onFailure(ScannerResult.ScannerUnavailable, IllegalStateException("scanner unavailable"))
-            null
-        }.whenever(scannerClient).startScan(any(), any(), any(), any())
+    fun `guard resets after scanner unavailable`() = runViewModelTest {
         val viewModel = createViewModel()
+        val effects = collectEffects(viewModel)
 
-        viewModel.startScan(activity, launcher)
-        viewModel.startScan(activity, launcher)
+        viewModel.startScan()
+        viewModel.onScannerResult(ScannerResult.ScannerUnavailable)
+        advanceUntilIdle()
+        viewModel.startScan()
+        advanceUntilIdle()
 
-        verify(scannerClient, times(2)).startScan(any(), any(), any(), any())
-        assertEquals(ScanUiState.Error(ScanError.ScannerUnavailable), viewModel.uiState.value)
+        assertEquals(2, effects.size)
+        assertEquals(ScanUiState.Scanning, viewModel.uiState.value)
     }
 
     @Test
     fun `guard resets after parse failure`() = runViewModelTest {
         val viewModel = createViewModel()
-        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.ScanFailed)
+        val effects = collectEffects(viewModel)
 
-        viewModel.startScan(activity, launcher)
-        viewModel.handleScanResult(Activity.RESULT_OK, null)
+        viewModel.startScan()
+        viewModel.onScannerResult(ScannerResult.ScanFailed)
         advanceUntilIdle()
-        viewModel.startScan(activity, launcher)
+        viewModel.startScan()
+        advanceUntilIdle()
 
-        verify(scannerClient, times(2)).startScan(any(), any(), any(), any())
+        assertEquals(2, effects.size)
         assertEquals(ScanUiState.Scanning, viewModel.uiState.value)
     }
 
@@ -160,7 +166,7 @@ class ScanViewModelTest {
     fun `guard resets after save failure`() = runViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
-        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
+        val effects = collectEffects(viewModel)
         whenever(createSessionUseCase.invoke(any())).thenReturn(
             CreatePendingScanSessionResult.Failure(
                 error = ScanError.SaveFailed,
@@ -168,12 +174,13 @@ class ScanViewModelTest {
             )
         )
 
-        viewModel.startScan(activity, launcher)
-        viewModel.handleScanResult(Activity.RESULT_OK, null)
+        viewModel.startScan()
+        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 1))
         advanceUntilIdle()
-        viewModel.startScan(activity, launcher)
+        viewModel.startScan()
+        advanceUntilIdle()
 
-        verify(scannerClient, times(2)).startScan(any(), any(), any(), any())
+        assertEquals(2, effects.size)
         assertEquals(ScanUiState.Scanning, viewModel.uiState.value)
     }
 
@@ -181,27 +188,28 @@ class ScanViewModelTest {
     fun `guard resets after save success`() = runViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
-        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
+        val effects = collectEffects(viewModel)
         whenever(createSessionUseCase.invoke(any())).thenReturn(
             CreatePendingScanSessionResult.Success(sessionId = "session-42", pageCount = 1)
         )
 
-        viewModel.startScan(activity, launcher)
-        viewModel.handleScanResult(Activity.RESULT_OK, null)
+        viewModel.startScan()
+        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 1))
         advanceUntilIdle()
-        viewModel.startScan(activity, launcher)
+        viewModel.startScan()
+        advanceUntilIdle()
 
-        verify(scannerClient, times(2)).startScan(any(), any(), any(), any())
+        assertEquals(2, effects.size)
         assertEquals(ScanUiState.Scanning, viewModel.uiState.value)
     }
 
     @Test
     fun `cancel does not commit pending document or show error`() = runViewModelTest {
         val viewModel = createViewModel()
-        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.Cancelled)
+        collectEffects(viewModel)
 
-        viewModel.startScan(activity, launcher)
-        viewModel.handleScanResult(Activity.RESULT_CANCELED, null)
+        viewModel.startScan()
+        viewModel.onScannerResult(ScannerResult.Cancelled)
         advanceUntilIdle()
 
         verify(createSessionUseCase, never()).invoke(any())
@@ -212,17 +220,17 @@ class ScanViewModelTest {
     fun `scan success maps use case result to review session state`() = runViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
-        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
+        collectEffects(viewModel)
         whenever(createSessionUseCase.invoke(any())).thenReturn(
             CreatePendingScanSessionResult.Success(sessionId = "session-42", pageCount = 1)
         )
 
-        viewModel.startScan(activity, launcher)
-        viewModel.handleScanResult(Activity.RESULT_OK, null)
+        viewModel.startScan()
+        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 1))
         advanceUntilIdle()
 
         assertEquals(ScanUiState.ReviewSessionReady("session-42"), viewModel.uiState.value)
-        verify(analytics).trackPdfSaved(any(), org.mockito.kotlin.eq(1))
+        verify(analytics).trackPdfSaved(any(), eq(1))
     }
 
     @Test
@@ -243,7 +251,7 @@ class ScanViewModelTest {
     fun `use case failure maps to error state and analytics key`() = runViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
-        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 1))
+        collectEffects(viewModel)
         whenever(createSessionUseCase.invoke(any())).thenReturn(
             CreatePendingScanSessionResult.Failure(
                 error = ScanError.PdfUnreadable,
@@ -251,29 +259,29 @@ class ScanViewModelTest {
             )
         )
 
-        viewModel.startScan(activity, launcher)
-        viewModel.handleScanResult(Activity.RESULT_OK, null)
+        viewModel.startScan()
+        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 1))
         advanceUntilIdle()
 
         assertEquals(ScanUiState.Error(ScanError.PdfUnreadable), viewModel.uiState.value)
-        verify(analytics).trackPdfSaveFailed(any(), org.mockito.kotlin.eq("pdf_validation_unreadable"))
+        verify(analytics).trackPdfSaveFailed(any(), eq("pdf_validation_unreadable"))
     }
 
     @Test
     fun `scan commit request keeps quota and source data at use case boundary`() = runViewModelTest {
         val uri = mock<Uri>()
         val viewModel = createViewModel()
-        whenever(scannerClient.parseResult(any(), anyOrNull())).thenReturn(ScannerResult.PdfReady(uri, 2))
+        collectEffects(viewModel)
         whenever(createSessionUseCase.invoke(any())).thenReturn(
             CreatePendingScanSessionResult.Success(sessionId = "session-42", pageCount = 2)
         )
 
-        viewModel.startScan(activity, launcher)
-        viewModel.handleScanResult(Activity.RESULT_OK, null)
+        viewModel.startScan()
+        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 2))
         advanceUntilIdle()
 
         verify(createSessionUseCase).invoke(
-            org.mockito.kotlin.check<CommitScannedDocumentRequest> { request ->
+            check<CommitScannedDocumentRequest> { request ->
                 assertEquals("Scan", request.requestedName)
                 assertEquals("Scan.pdf", request.fallbackFileName)
                 assertEquals(2, request.reportedPageCount)
@@ -284,18 +292,24 @@ class ScanViewModelTest {
         )
     }
 
-    private fun runViewModelTest(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
+    private fun runViewModelTest(block: suspend TestScope.() -> Unit) =
         runTest(dispatcher, testBody = block)
+
+    private fun TestScope.collectEffects(viewModel: ScanViewModel): MutableList<ScanUiEffect> {
+        val effects = mutableListOf<ScanUiEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiEffects.toList(effects)
+        }
+        return effects
+    }
 
     private fun createViewModel(): ScanViewModel =
         ScanViewModel(
-            scannerClient = scannerClient,
             pdfFileManager = pdfFileManager,
             createPendingScanSessionUseCase = createSessionUseCase,
             settingsRepository = settingsRepository,
             proAccessManager = proAccessManager,
             featureManager = featureManager,
-            analytics = analytics,
-            errorTracker = errorTracker
+            analytics = analytics
         )
 }

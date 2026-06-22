@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.scanner.scannerapi
 
 import android.app.Activity
 import android.content.Intent
-import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
@@ -15,9 +14,9 @@ import javax.inject.Singleton
  * Wrapper around ML Kit Document Scanner.
  *
  * Usage:
- * 1. Call [startScan] with an Activity and the launcher registered via
- *    [rememberLauncherForActivityResult] in Compose (use [GmsDocumentScanningResult.Companion.getFromActivityResult]).
- * 2. The result (PDF URI + page count) is delivered through the launcher callback in the ViewModel.
+ * 1. Call [startScan] from the app shell with an Activity and launch the returned
+ *    [IntentSenderRequest] using a registered Activity Result launcher.
+ * 2. Parse the raw ActivityResult here and pass only [ScannerResult] into feature code.
  */
 @Singleton
 class ScannerClient @Inject constructor(
@@ -31,14 +30,14 @@ class ScannerClient @Inject constructor(
      */
     fun startScan(
         activity: Activity,
-        launcher: ActivityResultLauncher<IntentSenderRequest>,
         pageLimit: Int,
+        onLaunchRequest: (IntentSenderRequest) -> Unit,
         onFailure: (ScannerResult.ScannerUnavailable, Throwable) -> Unit
     ) {
         GmsDocumentScanning.getClient(optionsFactory.build(pageLimit))
             .getStartScanIntent(activity)
             .addOnSuccessListener { intentSender ->
-                launcher.launch(IntentSenderRequest.Builder(intentSender).build())
+                onLaunchRequest(IntentSenderRequest.Builder(intentSender).build())
             }
             .addOnFailureListener { e ->
                 privacyLogger.error(SafeErrorCode.of("scanner_start_intent_unavailable"))

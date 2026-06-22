@@ -170,8 +170,8 @@ fun SignatureSettingsScreen(
                     val activity = context as? Activity ?: return@SignatureSourceSelectionSheet
                     scannerClient.startScan(
                         activity = activity,
-                        launcher = scanLauncher,
                         pageLimit = 1,
+                        onLaunchRequest = scanLauncher::launch,
                         onFailure = { _, _ -> }
                     )
                 },

@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
 import kotlinx.coroutines.FlowPreview
@@ -264,6 +265,75 @@ class DocumentsViewModel @Inject constructor(
     }.catch { e ->
         privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))
         errorTracker.logNonFatal(e, "documents_load_failed")
+        emit(DocumentsUiState.Error(R.string.error_load_failed))
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = DocumentsUiState.Loading
+    )
+
+    val homeUiState: StateFlow<DocumentsUiState> = combine(
+        repository.getRecentDocuments(HOME_RECENT_DOCUMENT_LIMIT),
+        repository.getDocumentCount(),
+        remindersRepository.observeCommittedReminders(),
+        resolvedThumbnails,
+        folders
+    ) { docs: List<DocumentItem>,
+        documentCount: Int,
+        reminders: List<DocumentReminder>,
+        thumbnailMap: Map<Long, ResolvedThumbnail>,
+        folderList: List<FolderItem> ->
+        val startedAt = System.currentTimeMillis()
+        updateCurrentThumbnailRefs(docs)
+        val mapped = docs.map { doc ->
+            val name = folderList.find { it.id == doc.folderId }?.name
+            doc.toUiModel()
+                .withResolvedThumbnail(thumbnailMap[doc.id])
+                .copy(folderName = name)
+        }
+        val allReminderUiModels = buildReminderUiModels(
+            reminders = reminders,
+            documents = mapped
+        )
+        val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
+        val nowMillis = System.currentTimeMillis()
+        val state = if (documentCount == 0 && folderList.isEmpty()) {
+            DocumentsUiState.Empty
+        } else {
+            DocumentsUiState.Success(
+                documents = mapped,
+                homeViewCounts = HomeViewCounts(
+                    all = documentCount,
+                    unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
+                    toSign = applyQuickFilter(mapped, QuickFilter.ToSign, nowMillis).size,
+                    recent = mapped.size,
+                    thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
+                    receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
+                    invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
+                ),
+                homeReminders = homeReminderUiModels,
+                allReminders = allReminderUiModels
+            )
+        }
+        logUiStateTiming(
+            startedAt = startedAt,
+            inputCount = docs.size,
+            finalCount = mapped.size,
+            folderCount = folderList.size,
+            reminderCount = reminders.size,
+            queryActive = false,
+            quickFilterActive = false,
+            state = when (state) {
+                DocumentsUiState.Empty -> "home_empty"
+                is DocumentsUiState.Success -> "home_success"
+                is DocumentsUiState.Error -> "home_error"
+                DocumentsUiState.Loading -> "home_loading"
+            }
+        )
+        state
+    }.catch { e ->
+        privacyLogger.error(SafeErrorCode.of("documents_home_observe_failed"))
+        errorTracker.logNonFatal(e, "documents_home_load_failed")
         emit(DocumentsUiState.Error(R.string.error_load_failed))
     }.stateIn(
         scope = viewModelScope,
@@ -829,6 +899,7 @@ data class ThumbnailRequestKey(
 
 private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
 private const val THUMBNAIL_RESOLVE_CONCURRENCY = 3
+private const val HOME_RECENT_DOCUMENT_LIMIT = 5
 private const val MOVE_TARGET_FOLDER = "folder"
 private const val MOVE_TARGET_UNFILED = "unfiled"
 private const val MOVE_TARGET_SAME_NOOP = "same_target_noop"
