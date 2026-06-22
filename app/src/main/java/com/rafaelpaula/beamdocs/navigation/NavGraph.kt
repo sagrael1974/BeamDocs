@@ -1,7 +1,12 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import android.app.Activity
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfDocument
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -49,6 +55,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityOptionsCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -75,7 +82,11 @@ import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import com.rafaelpaula.beamdocs.scanner.ui.toActionRes
 import com.rafaelpaula.beamdocs.scanner.ui.toMessageRes
 import com.rafaelpaula.beamdocs.scanner.ui.toPaywallSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 @Composable
 fun NavGraph(
@@ -86,6 +97,7 @@ fun NavGraph(
     val context = LocalContext.current
     val activity = context as? Activity
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
+    val previewRenderScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
@@ -110,6 +122,7 @@ fun NavGraph(
     var preparingReviewSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var preparingReviewTookLong by rememberSaveable { mutableStateOf(false) }
     var reviewHandoffPreview by remember { mutableStateOf<ReviewHandoffPreview?>(null) }
+    var pendingPdfReviewPreview by remember { mutableStateOf<PendingPdfReviewPreview?>(null) }
     var finalReviewContentReady by remember { mutableStateOf(false) }
     var finalReviewReady by remember { mutableStateOf(false) }
     val preparingReviewTransition = preparingReviewSource?.let { source ->
@@ -125,16 +138,26 @@ fun NavGraph(
         currentRoute == Routes.POST_SCAN_REVIEW_SESSION
     val renderAppScaffold = !scanFlowActive || onPostScanRoute
     val hideAppScaffoldForScanFlow = scanFlowActive && !finalReviewContentReady
+    val reviewPreparationMessage = stringResource(
+        when (preparingReviewTransition?.source) {
+            PreparingReviewSource.Import -> R.string.preparing_review_import
+            PreparingReviewSource.Scan,
+            null -> R.string.preparing_review_scan
+        }
+    )
     val clearPreparingReview = {
         DebugTimelineLogger.mark("nav.preparing_review.clear")
         preparingReviewSource = null
         preparingReviewSessionId = null
         preparingReviewTookLong = false
         reviewHandoffPreview = null
+        pendingPdfReviewPreview = null
         finalReviewContentReady = false
         finalReviewReady = false
     }
     val beginPreparingReview = { source: PreparingReviewSource, sessionId: String? ->
+        val keepCurrentHandoffPreview = preparingReviewSource == source && preparingReviewSource != null ||
+            reviewHandoffPreview != null
         DebugTimelineLogger.mark(
             "nav.preparing_review.begin",
             "source" to source,
@@ -144,7 +167,10 @@ fun NavGraph(
             scanFlowStage = ScanFlowStage.PreparingReview
         }
         externalCaptureCoverVisible = false
-        reviewHandoffPreview = null
+        if (!keepCurrentHandoffPreview) {
+            reviewHandoffPreview = null
+            pendingPdfReviewPreview = null
+        }
         finalReviewContentReady = false
         finalReviewReady = false
         preparingReviewSource = source
@@ -158,17 +184,48 @@ fun NavGraph(
             "scanner.result_callback",
             "resultOk" to (result.resultCode == Activity.RESULT_OK)
         )
+        activity?.overridePendingTransition(0, 0)
         externalCaptureCoverVisible = false
-        if (result.resultCode == Activity.RESULT_OK) {
-            scanFlowStage = ScanFlowStage.PreparingReview
-            beginPreparingReview(PreparingReviewSource.Scan, null)
-        } else {
+        if (result.resultCode != Activity.RESULT_OK) {
             scanFlowStage = ScanFlowStage.Idle
             reviewHandoffPreview = null
+            pendingPdfReviewPreview = null
             finalReviewContentReady = false
             finalReviewReady = false
         }
-        scanViewModel.onScannerResult(scannerClient.parseResult(result.resultCode, result.data))
+        val scannerResult = scannerClient.parseResult(result.resultCode, result.data)
+        if (scannerResult is ScannerResult.PdfReady) {
+            val pendingPreview = PendingPdfReviewPreview(
+                uri = scannerResult.uri,
+                pageCount = scannerResult.pageCount
+            )
+            pendingPdfReviewPreview = pendingPreview
+            previewRenderScope.launch {
+                DebugTimelineLogger.mark("nav.review_handoff.pdf_preview_render_start")
+                val bitmap = renderFirstPdfPageForHandoff(context, pendingPreview.uri)
+                if (
+                    pendingPdfReviewPreview == pendingPreview &&
+                    !finalReviewReady
+                ) {
+                    if (bitmap != null) {
+                        DebugTimelineLogger.mark("nav.review_handoff.pdf_preview_ready")
+                        reviewHandoffPreview = ReviewHandoffPreview(
+                            bitmap = bitmap,
+                            pageCount = pendingPreview.pageCount
+                        )
+                    } else {
+                        DebugTimelineLogger.mark("nav.review_handoff.pdf_preview_unavailable")
+                    }
+                    scanFlowStage = ScanFlowStage.PreparingReview
+                    beginPreparingReview(PreparingReviewSource.Scan, null)
+                    withFrameNanos { }
+                    DebugTimelineLogger.mark("nav.review_handoff.pdf_preview_first_frame")
+                    scanViewModel.onScannerResult(scannerResult)
+                }
+            }
+        } else {
+            scanViewModel.onScannerResult(scannerResult)
+        }
     }
     val importPdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -198,7 +255,11 @@ fun NavGraph(
             "route" to currentRoute.orEmpty()
         )
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        previewRenderScope.launch {
+            prewarmPdfRenderer(context.applicationContext)
+        }
         reviewHandoffPreview = null
+        pendingPdfReviewPreview = null
         finalReviewContentReady = false
         finalReviewReady = false
         scanFlowStage = ScanFlowStage.LaunchingScanner
@@ -278,6 +339,7 @@ fun NavGraph(
                 externalCaptureCoverVisible = false
                 scanFlowStage = ScanFlowStage.Idle
                 reviewHandoffPreview = null
+                pendingPdfReviewPreview = null
                 finalReviewContentReady = false
                 finalReviewReady = false
                 clearPreparingReview()
@@ -298,6 +360,7 @@ fun NavGraph(
                 externalCaptureCoverVisible = false
                 scanFlowStage = ScanFlowStage.Idle
                 reviewHandoffPreview = null
+                pendingPdfReviewPreview = null
                 finalReviewContentReady = false
                 finalReviewReady = false
                 clearPreparingReview()
@@ -332,7 +395,12 @@ fun NavGraph(
                     scannerClient.startScan(
                         activity = launchActivity,
                         pageLimit = effect.pageLimit,
-                        onLaunchRequest = scanLauncher::launch,
+                        onLaunchRequest = { request ->
+                            scanLauncher.launch(
+                                request,
+                                ActivityOptionsCompat.makeCustomAnimation(context, 0, 0)
+                            )
+                        },
                         onFailure = { result, _ ->
                             scanViewModel.onScannerResult(result)
                         }
@@ -490,11 +558,15 @@ fun NavGraph(
                             onScreenshotsAllowedForQaChanged = { screenshotsAllowedForQa = it },
                             onPostScanReviewSessionHandoffPreviewReady = { sessionId, bitmap, pageCount ->
                                 if (preparingReviewTransition?.sessionId == sessionId) {
-                                    DebugTimelineLogger.mark("nav.review_handoff.preview_ready")
-                                    reviewHandoffPreview = ReviewHandoffPreview(
-                                        bitmap = bitmap,
-                                        pageCount = pageCount
-                                    )
+                                    if (reviewHandoffPreview == null) {
+                                        DebugTimelineLogger.mark("nav.review_handoff.preview_ready")
+                                        reviewHandoffPreview = ReviewHandoffPreview(
+                                            bitmap = bitmap,
+                                            pageCount = pageCount
+                                        )
+                                    } else {
+                                        DebugTimelineLogger.mark("nav.review_handoff.preview_kept")
+                                    }
                                 }
                             },
                             onPostScanReviewSessionFinalContentReady = { contentReadySessionId ->
@@ -518,6 +590,7 @@ fun NavGraph(
             ScanFlowShell(
                 stage = scanFlowStage,
                 handoffPreview = reviewHandoffPreview,
+                reviewPreparationMessage = reviewPreparationMessage,
                 finalReviewReady = finalReviewReady
             )
         } else {
@@ -534,6 +607,11 @@ fun NavGraph(
 private const val PDF_MIME_TYPE = "application/pdf"
 private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L
 private const val REVIEW_HANDOFF_FADE_OUT_MILLIS = 160L
+private const val REVIEW_HANDOFF_TARGET_WIDTH_PX = 540
+private const val PDF_RENDERER_WARMUP_FILE_NAME = "beamdocs_pdf_renderer_warmup.pdf"
+
+@Volatile
+private var pdfRendererPrewarmed = false
 
 private enum class PreparingReviewSource {
     Scan,
@@ -551,6 +629,11 @@ private data class ReviewHandoffPreview(
     val pageCount: Int
 )
 
+private data class PendingPdfReviewPreview(
+    val uri: OperationalUri,
+    val pageCount: Int
+)
+
 private fun ScanUiState.timelineName(): String = when (this) {
     ScanUiState.Idle -> "Idle"
     ScanUiState.Scanning -> "Scanning"
@@ -561,18 +644,78 @@ private fun ScanUiState.timelineName(): String = when (this) {
     is ScanUiState.Error -> "Error"
 }
 
+private suspend fun renderFirstPdfPageForHandoff(
+    context: Context,
+    uri: OperationalUri
+): Bitmap? = withContext(Dispatchers.IO) {
+    try {
+        context.contentResolver.openFileDescriptor(uri.unwrapForOperation(), "r")?.use { descriptor ->
+            PdfRenderer(descriptor).use { renderer ->
+                if (renderer.pageCount <= 0) return@withContext null
+                renderer.openPage(0).use { page ->
+                    val width = REVIEW_HANDOFF_TARGET_WIDTH_PX
+                    val height = (width.toFloat() / page.width * page.height).toInt().coerceAtLeast(1)
+                    Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+                        bitmap.eraseColor(Color.WHITE)
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    }
+                }
+            }
+        }
+    } catch (e: Exception) {
+        null
+    }
+}
+
+private suspend fun prewarmPdfRenderer(context: Context) = withContext(Dispatchers.IO) {
+    if (pdfRendererPrewarmed) return@withContext
+    runCatching {
+        val warmupFile = File(context.cacheDir, PDF_RENDERER_WARMUP_FILE_NAME)
+        writeWarmupPdf(warmupFile)
+        ParcelFileDescriptor.open(warmupFile, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+            PdfRenderer(descriptor).use { renderer ->
+                if (renderer.pageCount > 0) {
+                    renderer.openPage(0).use { page ->
+                        val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        bitmap.recycle()
+                    }
+                }
+            }
+        }
+        warmupFile.delete()
+        pdfRendererPrewarmed = true
+    }
+}
+
+private fun writeWarmupPdf(file: File) {
+    val document = PdfDocument()
+    try {
+        val pageInfo = PdfDocument.PageInfo.Builder(1, 1, 1).create()
+        val page = document.startPage(pageInfo)
+        document.finishPage(page)
+        file.outputStream().use(document::writeTo)
+    } finally {
+        document.close()
+    }
+}
+
 @Composable
 private fun ScanFlowShell(
     stage: ScanFlowStage,
     handoffPreview: ReviewHandoffPreview?,
+    reviewPreparationMessage: String,
     finalReviewReady: Boolean
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val message = when (scanFlowShellMessage(stage)) {
-        ScanFlowShellMessage.ScannerLoading -> stringResource(R.string.scanner_loading)
-        null -> null
+    val message = when {
+        stage.isReviewHandoffStage() && handoffPreview == null -> reviewPreparationMessage
+        else -> when (scanFlowShellMessage(stage)) {
+            ScanFlowShellMessage.ScannerLoading -> stringResource(R.string.scanner_loading)
+            null -> null
+        }
     }
-    val showHandoffSurface = stage.isReviewHandoffStage() && handoffPreview != null
+    val handoffSurfacePreview = handoffPreview
 
     Box(
         modifier = Modifier
@@ -584,13 +727,14 @@ private fun ScanFlowShell(
             ),
     ) {
         when {
-            showHandoffSurface -> {
+            stage.isReviewHandoffStage() && handoffSurfacePreview != null -> {
+                val preview = handoffSurfacePreview
                 AnimatedVisibility(
                     visible = !finalReviewReady,
                     enter = EnterTransition.None,
                     exit = fadeOut()
                 ) {
-                    ReviewLikeHandoffSurface(preview = handoffPreview)
+                    ReviewLikeHandoffSurface(preview = preview)
                 }
             }
             !finalReviewReady -> {

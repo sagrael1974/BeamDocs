@@ -165,26 +165,32 @@ current. The overlay may change copy after roughly 8-10 seconds, but it must not
 drop back to Home or expose tappable/backable content underneath. Errors and
 cancellations clear the overlay and use the existing snackbar/error path.
 
-Scan transition update from 2026-06-21: for the ML Kit scan path, root
+Scan transition update from 2026-06-21/2026-06-22: for the ML Kit scan path, root
 navigation now switches into a dedicated `ScanFlowShell` before launching the
 external scanner. The shell has explicit `LaunchingScanner`,
 `WaitingForResult`, `PreparingReview` and `ReviewRouteLoading` stages and
 blocks Back while active. The launch/result stages may show scanner-loading
 copy; the post-scan handoff stages must not expose a user-facing waiting card,
-temporary session placeholder or preparing copy in the normal happy path. Once
-the validated staged PDF can render its first page, `ScanFlowShell` may show
-that bitmap as a full-screen review-like handoff surface rendered with the same
-first-page target width as final PostScanReview. That surface is owned by
+temporary session placeholder or empty preview in the normal happy path. When
+ML Kit returns a PDF, `NavGraph` first renders page 0 directly from the returned
+PDF URI into a small handoff bitmap before it calls `ScanViewModel.onScannerResult`.
+The app prewarms Android `PdfRenderer` during scanner launch, starts the root
+Preparing Review state only after this first bitmap is ready when possible, and
+then lets the normal session/finalization pipeline continue. If that immediate
+render is unavailable, the shell may show only the localized preparing message,
+not an empty review container. The handoff bitmap is a temporary visual bridge;
+routes and saved state still carry only session/document identifiers, never the
+scanner URI. The visible handoff surface is owned by
 `feature:postscan` (`PostScanReviewHandoffSurface`) and reuses final review
 components for the top app bar shape, preview, tool rail and bottom save
 actions. `NavGraph` owns only the timing and overlay state; it must not keep a
 separate visual skeleton that can drift from the final screen. The handoff layer
 stays above the final route until the final review reports that its first
-preview frame is ready, then fades out. This keeps the user's visible handoff as
-close as possible to the final PostScanReview preview without passing raw paths
-through navigation. The current commit contract is otherwise unchanged: session
-routes carry only `sessionId`, and finalization remains technical background
-work before the full review controller is available.
+preview frame is ready, then fades out. Later session preview callbacks must not
+replace an already-visible early handoff preview just before the final review is
+ready, because that creates a perceptible flicker. The current commit contract
+is otherwise unchanged: session routes carry only `sessionId`, and finalization
+remains technical background work before the full review controller is available.
 
 Current contract after the 2026-05-25 Flow P0 pass: scan/import creates a
 technical local file and a hidden pending document row. The document is not

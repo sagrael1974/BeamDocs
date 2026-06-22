@@ -77,7 +77,9 @@ class ScanBoundaryTest {
         val source = projectFile("app/src/main/java/com/rafaelpaula/beamdocs/navigation/NavGraph.kt").readText()
 
         assertTrue(source.contains("scannerClient.startScan("))
-        assertTrue(source.contains("onLaunchRequest = scanLauncher::launch"))
+        assertTrue(source.contains("onLaunchRequest = { request ->"))
+        assertTrue(source.contains("scanLauncher.launch("))
+        assertTrue(source.contains("ActivityOptionsCompat.makeCustomAnimation(context, 0, 0)"))
         assertTrue(source.contains("scannerClient.parseResult(result.resultCode, result.data)"))
         assertTrue(source.contains("scanViewModel.onScannerResult("))
         assertFalse(source.contains("scanViewModel.handleScanResult("))

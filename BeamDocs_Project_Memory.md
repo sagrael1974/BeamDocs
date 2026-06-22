@@ -222,15 +222,18 @@ Current product decisions:
   and keeps Home out of composition until `postScanReview/{id}` is current.
   The Preparing Review shell visually matches the PostScanReview top-bar and
   preview skeleton so any remaining commit latency is spent on review-shaped UI
-  instead of Home. The current session-based handoff may render the staged PDF
-  first page at the same 720px target width as final PostScanReview and show it
-  only inside the root `ScanFlowShell` handoff layer. That layer stays above the
-  final route until the final preview reports its first ready frame, then fades
-  out. The visible handoff surface is implemented in `feature:postscan` as
-  `PostScanReviewHandoffSurface` and reuses final post-scan UI components
-  instead of a local `NavGraph` skeleton, so the scan-to-review transition does
-  not show empty containers while final Compose content catches up. This does
-  not change scan/import commit semantics:
+  instead of Home. The 2026-06-22 polish pass renders page 0 directly from the
+  PDF URI returned by ML Kit before handing the result to `ScanViewModel`, after
+  prewarming Android `PdfRenderer` during scanner launch. The temporary handoff
+  bitmap uses a smaller fast target width, appears only inside the root
+  `ScanFlowShell`, and is kept until the final review reports its first ready
+  frame. If the immediate PDF render is unavailable, the shell may show only
+  localized preparing copy; it must not show an empty review container. Later
+  session preview callbacks keep the already-visible early bitmap to avoid a
+  last-moment visual swap before the final review. The visible handoff surface
+  is implemented in `feature:postscan` as `PostScanReviewHandoffSurface` and
+  reuses final post-scan UI components instead of a local `NavGraph` skeleton.
+  This does not change scan/import commit semantics:
   `CommitScannedDocumentUseCase` still creates the hidden pending document row
   before the existing `postScanReview/{id}` route can fully load.
 - Long-term scan/import review refactor is planned around a durable
