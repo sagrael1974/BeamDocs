@@ -120,7 +120,7 @@ fun SignDocumentRoute(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
-            is ScannerResult.PdfReady -> viewModel.saveSignatureFromPdf(OperationalUri.from(scanResult.uri))
+            is ScannerResult.PdfReady -> viewModel.saveSignatureFromPdf(scanResult.uri)
             else -> Unit
         }
     }

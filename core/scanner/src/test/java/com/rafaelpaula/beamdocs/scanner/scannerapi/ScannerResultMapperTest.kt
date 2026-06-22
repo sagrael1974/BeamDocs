@@ -51,7 +51,9 @@ class ScannerResultMapperTest {
             pageCount = 2
         )
 
-        assertEquals(ScannerResult.PdfReady(uri = uri, pageCount = 2), result)
+        val ready = result as ScannerResult.PdfReady
+        assertSame(uri, ready.uri.unwrapForOperation())
+        assertEquals(2, ready.pageCount)
     }
 
     @Test

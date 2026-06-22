@@ -127,7 +127,7 @@ class ScanViewModel @Inject constructor(
             createReviewSession(
                 requestedName = defaultFileName.removeSuffix(".pdf"),
                 fallbackFileName = defaultFileName,
-                uri = OperationalUri.from(result.uri),
+                uri = result.uri,
                 reportedPageCount = result.pageCount,
                 sourceType = SOURCE_TYPE_SCAN,
                 requiresSignature = scanRequiresSignature

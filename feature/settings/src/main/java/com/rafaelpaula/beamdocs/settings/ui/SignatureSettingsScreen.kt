@@ -99,7 +99,7 @@ fun SignatureSettingsScreen(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
-            is ScannerResult.PdfReady -> onSignatureFromPdf(OperationalUri.from(scanResult.uri))
+            is ScannerResult.PdfReady -> onSignatureFromPdf(scanResult.uri)
             else -> Unit
         }
         showSignatureSourceSheet = false

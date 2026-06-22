@@ -26,8 +26,25 @@ class ScanBoundaryTest {
         )
         assertFalse(source.contains("IntentSenderRequest"))
         assertFalse(source.contains("ActivityResult"))
+        assertFalse(source.contains("OperationalUri.from(result.uri)"))
         assertFalse(source.contains("fun handleScanResult("))
         assertTrue(source.contains("fun onScannerResult(result: ScannerResult)"))
+    }
+
+    @Test
+    fun scannerResultDoesNotExposeRawUriToFeatureScan() {
+        val source = projectFile(
+            "core/scanner/src/main/java/com/rafaelpaula/beamdocs/scanner/scannerapi/ScannerResult.kt"
+        ).readText()
+        val imports = importPattern.findAll(source).map { it.groupValues[1] }.toList()
+
+        assertFalse(
+            "ScannerResult must not expose android.net.Uri in its public result model",
+            imports.contains("android.net.Uri")
+        )
+        assertTrue(source.contains("import com.rafaelpaula.beamdocs.core.privacy.OperationalUri"))
+        assertTrue(source.contains("data class PdfReady(val uri: OperationalUri, val pageCount: Int)"))
+        assertTrue(source.contains("ScannerResult.PdfReady(uri = OperationalUri.from(pdfUri), pageCount = pageCount)"))
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentRequest
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionResult
@@ -110,7 +111,7 @@ class ScanViewModelTest {
         collectEffects(viewModel)
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 1))
+        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 1))
         advanceUntilIdle()
 
         verify(analytics, times(1)).trackScanStarted(any())
@@ -175,7 +176,7 @@ class ScanViewModelTest {
         )
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 1))
+        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 1))
         advanceUntilIdle()
         viewModel.startScan()
         advanceUntilIdle()
@@ -194,7 +195,7 @@ class ScanViewModelTest {
         )
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 1))
+        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 1))
         advanceUntilIdle()
         viewModel.startScan()
         advanceUntilIdle()
@@ -226,7 +227,7 @@ class ScanViewModelTest {
         )
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 1))
+        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 1))
         advanceUntilIdle()
 
         assertEquals(ScanUiState.ReviewSessionReady("session-42"), viewModel.uiState.value)
@@ -241,7 +242,7 @@ class ScanViewModelTest {
             CreatePendingScanSessionResult.Success(sessionId = "session-import", pageCount = 1)
         )
 
-        viewModel.importPdf(com.rafaelpaula.beamdocs.core.privacy.OperationalUri.from(uri))
+        viewModel.importPdf(OperationalUri.from(uri))
         advanceUntilIdle()
 
         assertEquals(ScanUiState.ImportReviewSessionReady("session-import"), viewModel.uiState.value)
@@ -260,7 +261,7 @@ class ScanViewModelTest {
         )
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 1))
+        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 1))
         advanceUntilIdle()
 
         assertEquals(ScanUiState.Error(ScanError.PdfUnreadable), viewModel.uiState.value)
@@ -277,7 +278,7 @@ class ScanViewModelTest {
         )
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(uri, 2))
+        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 2))
         advanceUntilIdle()
 
         verify(createSessionUseCase).invoke(

@@ -196,6 +196,8 @@ Current audit posture as of 2026-06-22:
   App Shell owns the Activity Result launcher, asks `:core:scanner` for the
   platform launch request, maps `ActivityResult` through the scanner adapter and
   then calls `ScanViewModel.onScannerResult(ScannerResult)`.
+  `ScannerResult.PdfReady` exposes only `OperationalUri`, not raw Android `Uri`,
+  so scan feature entrypoints stay inside the operational URI boundary.
 - [ ] Signature ViewModel remains an allowlisted hotspot for preview/path work;
   keep the explicit architecture exception until the signing use cases own that
   remaining platform-heavy work.

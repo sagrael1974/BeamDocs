@@ -1,24 +1,24 @@
 package com.rafaelpaula.beamdocs.scanner.scannerapi
 
 import android.app.Activity
-import android.net.Uri
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 
 sealed interface ScannerResult {
     data object Cancelled : ScannerResult
     data object ScannerUnavailable : ScannerResult
     data object ScanFailed : ScannerResult
-    data class PdfReady(val uri: Uri, val pageCount: Int) : ScannerResult
+    data class PdfReady(val uri: OperationalUri, val pageCount: Int) : ScannerResult
 }
 
 internal object ScannerResultMapper {
     fun fromParsedResult(
         resultCode: Int,
-        pdfUri: Uri?,
+        pdfUri: android.net.Uri?,
         pageCount: Int?
     ): ScannerResult {
         if (resultCode != Activity.RESULT_OK) return ScannerResult.Cancelled
         return if (pdfUri != null && pageCount != null) {
-            ScannerResult.PdfReady(uri = pdfUri, pageCount = pageCount)
+            ScannerResult.PdfReady(uri = OperationalUri.from(pdfUri), pageCount = pageCount)
         } else {
             ScannerResult.ScanFailed
         }
