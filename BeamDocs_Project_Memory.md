@@ -595,6 +595,14 @@ PostScanReview:
   folder immediately, get a compact `Undo` affordance, and still be able to edit
   name/folder in the details sheet before committing. No suggested metadata is
   final until `Save document`.
+- Pre-save header recognition is a lightweight PostScan helper, separate from
+  full OCR. It renders only the first-page header region, keeps the result in
+  memory, and never blocks `Save document`. `HIGH` confidence may auto-fill only
+  untouched name/folder fields; `MEDIUM`/`LOW` can show a suggestion card only.
+  Safe header labels are allowlisted generic document titles such as
+  `Skierowanie`/`Referral`; they may be used in the suggested name with a safe
+  date, but patient names, issuers, addresses, access codes, barcodes, document
+  IDs, medical details and other raw OCR/entity values must not enter the name.
 - PostScanReview now supports local document due-date drafts. The overflow menu
   includes `Add due date`; the modal sheet saves a pending reminder draft that
   commits only with `Save document` and is deleted with `Discard`. Strong OCR
@@ -763,6 +771,12 @@ Important decision from 2026-05-28:
 
 OCR engine:
 - BeamDocs uses on-device Google ML Kit Text Recognition for raw OCR.
+- Pre-save header recognition uses on-device `PdfRenderer` + ML Kit on only the
+  first page's top header ROI. The default target width is 960px, bounded to
+  800-1200px with an approximately 2MP bitmap budget. It has no high-res retry,
+  no full-page loop, no native full-PDF extraction, no language ID and no OCR
+  artifact writes. Weak/noisy results end as `NoSignal` or suggestion-only
+  states rather than blocking review or save.
 - Bitmap OCR now has a fail-safe high-resolution retry slice: if a page's
   baseline OCR quality is `LOW`, BeamDocs may render that same page once at a
   capped 3000px long-edge target, only when the capped render size is

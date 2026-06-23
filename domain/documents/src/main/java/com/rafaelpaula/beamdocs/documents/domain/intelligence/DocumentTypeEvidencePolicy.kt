@@ -227,6 +227,15 @@ object DocumentTypeEvidencePolicy {
     )
 
     private val MEDICAL_ANCHORS = setOf(
+        "eskierowanie",
+        "skierowanie",
+        "pracownia diagnostyczna",
+        "pracowni diagnostycznej",
+        "pracownia tomografii komputerowej",
+        "tomografii komputerowej",
+        "diagnostycznej",
+        "klinika",
+        "otolaryngologiczny",
         "karta wizyty",
         "panda med",
         "pacjent",

@@ -389,6 +389,11 @@ PostScanReview is a check-decide-save screen:
 - save intentionally
 
 OCR runs in the background and must not block the user from saving or discarding.
+PostScan may start lightweight pre-save header recognition after the finalized
+pending document is available. This helper reads only the first-page header ROI
+and keeps its result in memory as a best-effort name/folder suggestion. It is
+cancelled on Save, Discard, document change and route disposal; Save never waits
+for it, retries it or depends on its result.
 The 2026-06-19 review pass made this screen more preview-led: the document
 preview owns the vertical space, OCR text is a contextual preview action, quick
 actions stay compact under the preview, and Discard / Save document share one
@@ -404,6 +409,13 @@ affordance, editable through the details sheet, and committed only by Save
 document. If the user chooses Sign from PostScanReview, BeamDocs first saves the
 pending review with its current metadata and then continues into the signing
 flow.
+
+Pre-save header suggestions use only privacy-safe templates. High-confidence
+results may auto-fill untouched fields; medium/low confidence results are cards
+only. Allowlisted generic header labels such as `Skierowanie`, `Referral` or
+`Uberweisung` may appear in the suggested name with a safe date, while names,
+addresses, access codes, barcodes, identifiers, issuer strings and medical
+details stay out of PostScan names.
 
 Due dates in PostScanReview are local and user-confirmed. `Add due date` creates
 a pending reminder draft for the pending document; `Save document` commits it

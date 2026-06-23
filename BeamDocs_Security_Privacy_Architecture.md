@@ -172,6 +172,14 @@ Out of scope unless explicitly approved:
   domain `PrivacySafetyEvaluator` before rendering current name fields:
   `HIGH` fields may render, person-like issuers are `MEDIUM` suppression
   candidates, and `LOW` fields are never rendered into Private names.
+- Pre-save header recognition is an in-memory UI helper, not a persistence
+  boundary. It must not write raw header OCR text, layout JSON, suggested names
+  or folder labels to Room/SecureDocumentStore before `Save document`. Its
+  diagnostics may include only status, timing and confidence band. Safe header
+  labels must come from an allowlist of generic document titles such as
+  `Skierowanie`/`Referral`, never from arbitrary OCR lines, patient names,
+  issuer names, addresses, access codes, barcodes, document IDs or medical
+  details.
 - Smart Naming V2 Slice D adds local, layout-aware field candidate extractors
   for issuer, document date, document number and amount. These extractors only
   produce `FieldCandidate` values with privacy safety, anchor/format/layout

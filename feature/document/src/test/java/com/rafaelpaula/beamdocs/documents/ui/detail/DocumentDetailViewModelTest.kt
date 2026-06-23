@@ -28,6 +28,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
@@ -42,6 +45,7 @@ import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -123,12 +127,59 @@ class DocumentDetailViewModelTest {
         assertEquals(DocumentDetailEvent.PostScanReviewSaved, viewModel.events.first())
     }
 
+    @Test
+    fun `post scan save does not wait for pre save header recognition`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            sourceType = SOURCE_TYPE_SCAN,
+            isPending = true
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val recognizer = BlockingPreSaveHeaderRecognizer()
+        val documentStore = FakeSecureDocumentStore().apply {
+            readablePdf = File("readable.pdf")
+        }
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = settingsRepository,
+            preSaveHeaderRecognizer = recognizer,
+            documentStore = documentStore
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.StartPreSaveHeaderRecognition)
+        runCurrent()
+
+        assertEquals(PreSaveHeaderRecognitionStatus.RUNNING, viewModel.preSaveHeaderRecognition.value.status)
+        assertEquals(1, recognizer.calls)
+
+        viewModel.onAction(
+            DocumentDetailAction.SavePostScanReview(
+                name = "Scan",
+                folderId = null,
+                requiresSignature = false,
+                signNow = false
+            )
+        )
+        runCurrent()
+
+        assertEquals(1, documentsRepository.commitPendingDocumentCalls)
+    }
+
     private fun createViewModel(
         documentsRepository: DocumentsRepository,
         settingsRepository: DocumentSettingsRepository,
-        ocrScheduler: OcrScheduler = FakeOcrScheduler()
+        ocrScheduler: OcrScheduler = FakeOcrScheduler(),
+        preSaveHeaderRecognizer: PreSaveHeaderRecognizer = FakePreSaveHeaderRecognizer(),
+        documentStore: FakeSecureDocumentStore = FakeSecureDocumentStore()
     ): DocumentDetailViewModel {
-        val documentStore = FakeSecureDocumentStore()
         return DocumentDetailViewModel(
             repository = documentsRepository,
             remindersRepository = FakeDocumentRemindersRepository(),
@@ -160,8 +211,32 @@ class DocumentDetailViewModelTest {
                 ocrScheduler = mock()
             ),
             correctionMemoryRepository = FakeCorrectionMemoryRepository(),
-            smartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder()
+            smartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
+            preSaveHeaderRecognizer = preSaveHeaderRecognizer
         )
+    }
+}
+
+private class FakePreSaveHeaderRecognizer(
+    private val result: PreSaveHeaderRecognitionResult = PreSaveHeaderRecognitionResult(
+        status = PreSaveHeaderRecognitionStatus.NO_SIGNAL
+    )
+) : PreSaveHeaderRecognizer {
+    val calls = mutableListOf<String>()
+
+    override suspend fun recognize(readablePdfPath: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
+        calls += readablePdfPath
+        return result
+    }
+}
+
+private class BlockingPreSaveHeaderRecognizer : PreSaveHeaderRecognizer {
+    var calls = 0
+        private set
+
+    override suspend fun recognize(readablePdfPath: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
+        calls += 1
+        awaitCancellation()
     }
 }
 
@@ -381,14 +456,17 @@ private class FakeCorrectionMemoryRepository : CorrectionMemoryRepository {
 }
 
 private class FakeSecureDocumentStore : SecureDocumentStore {
+    var readablePdf: File? = null
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
     override fun securePdf(plainPdfPath: String): String? = null
-    override fun <T> withReadablePdf(pdfPath: String, purpose: ReadablePdfPurpose, block: (File) -> T): T? = null
+    override fun <T> withReadablePdf(pdfPath: String, purpose: ReadablePdfPurpose, block: (File) -> T): T? =
+        readablePdf?.let(block)
+
     override suspend fun <T> withReadablePdfSuspending(
         pdfPath: String,
         purpose: ReadablePdfPurpose,
         block: suspend (File) -> T
-    ): T? = null
+    ): T? = readablePdf?.let { block(it) }
 
     override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = null
     override fun isSecurePath(path: String): Boolean = true

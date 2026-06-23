@@ -49,6 +49,30 @@ class DocumentTypeClassifierTest {
     }
 
     @Test
+    fun `should classify Polish diagnostic referral as medical`() {
+        val ocr = """
+            eskierowanie
+            Skierowanie do pracowni diagnostycznej: tk kosci skroniowych HR
+            Pracownia tomografii komputerowej
+            Kod dostepu 4824
+            Pacjent JAN KOWALSKI
+            mezczyzna, ur. 12.08.1974
+            Wystawca Gabinet Otolaryngologiczny
+            Klinika Testowa
+        """.trimIndent()
+        val text = cleaner.clean(ocr)
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.MEDICAL, result.type)
+        assertTrue(
+            "Medical referral evidence should beat generic form signals, evidence=${result.evidenceSummary()}",
+            result.score > result.secondBestScore
+        )
+        assertTrue(result.evidence.any { it.text == "skierowanie" || it.text == "eskierowanie" })
+        assertTrue(result.evidence.any { it.text == "pracowni diagnostycznej" })
+    }
+
+    @Test
     fun `should classify bnp paribas fixture correctly`() {
         val ocr = readResource("bnp_death_disposition.txt")
         val text = cleaner.clean(ocr)

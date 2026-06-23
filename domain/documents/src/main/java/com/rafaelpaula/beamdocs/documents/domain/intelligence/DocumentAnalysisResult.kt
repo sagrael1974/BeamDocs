@@ -31,5 +31,7 @@ data class DocumentAnalysisResult(
         },
     val recognitionSuggestedType: DocumentType? = documentType.takeIf { it != DocumentType.OTHER },
     val recognitionStrength: SuggestionStrength =
-        if (documentType == DocumentType.OTHER) SuggestionStrength.LOW else SuggestionStrength.HIGH
+        if (documentType == DocumentType.OTHER) SuggestionStrength.LOW else SuggestionStrength.HIGH,
+    val modelSuggestedType: DocumentType? = null,
+    val modelConfidence: Float = 0f
 )

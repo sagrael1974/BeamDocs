@@ -171,6 +171,10 @@ code.
   technical finalization. Queue OCR best-effort only after `Save document`
   commits the hidden pending row, so first-review rendering and immediate save
   stay responsive.
+- Pre-save header recognition is allowed only as a lightweight, in-memory
+  PostScan helper. It may render the first-page header ROI for a safe suggestion,
+  but `Save document` must never wait for it, and it must be cancelled on Save,
+  Discard, document change and route disposal.
 - Smart Organization uses stable domain keys and model values, not localized UI
   text.
 - Smart Naming V2 uses domain contracts from `:domain:documents`:
@@ -217,6 +221,10 @@ code.
 - Use FileProvider only for scoped share/open paths with minimal grants.
 - Do not expose thumbnails, broad cache directories or internal storage roots.
 - Generated filenames should be safe and not leak sensitive OCR/entity data.
+- Header-derived names may use only allowlisted generic labels such as
+  `Skierowanie`/`Referral` plus a safe date. Do not include patient/user names,
+  issuer strings, addresses, access codes, barcodes, document IDs, medical
+  details, amounts, IBANs, emails or other raw OCR/entity values.
 - Sharing/exporting creates a copy outside BeamDocs; UI copy should be honest.
 - The original document should remain unchanged unless the user explicitly
   performs a destructive edit.

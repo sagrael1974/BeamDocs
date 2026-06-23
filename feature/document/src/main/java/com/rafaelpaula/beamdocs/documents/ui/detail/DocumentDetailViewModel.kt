@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTitlePatternPolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
@@ -23,6 +24,9 @@ import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliases
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
@@ -62,11 +67,16 @@ class DocumentDetailViewModel @Inject constructor(
     private val a4CopyEligibilityResolver: DocumentA4CopyEligibilityResolver,
     private val createA4CopyUseCase: CreateA4CopyUseCase,
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository,
-    private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder
+    private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder,
+    private val preSaveHeaderRecognizer: PreSaveHeaderRecognizer
 ) : ViewModel(), DocumentDetailController {
 
     private val _uiState = MutableStateFlow<DocumentDetailUiState>(DocumentDetailUiState.Loading)
     override val uiState: StateFlow<DocumentDetailUiState> = _uiState.asStateFlow()
+
+    private val _preSaveHeaderRecognition = MutableStateFlow(PreSaveHeaderRecognitionUiState.Idle)
+    override val preSaveHeaderRecognition: StateFlow<PreSaveHeaderRecognitionUiState> =
+        _preSaveHeaderRecognition.asStateFlow()
 
     private val _events = Channel<DocumentDetailEvent>(Channel.BUFFERED)
     override val events = _events.receiveAsFlow()
@@ -86,6 +96,8 @@ class DocumentDetailViewModel @Inject constructor(
     private var flowId: String = ""
     private var observedDocumentId: Long? = null
     private var documentObserverJob: Job? = null
+    private var preSaveHeaderRecognitionJob: Job? = null
+    private var preSaveHeaderRecognitionDocumentId: Long? = null
     private var isCreatingA4Copy: Boolean = false
     private var isSavingPostScanReview: Boolean = false
 
@@ -95,6 +107,7 @@ class DocumentDetailViewModel @Inject constructor(
         flowId = "doc_$id"
         observedDocumentId = id
         documentObserverJob?.cancel()
+        cancelPreSaveHeaderRecognition(resetState = true)
         documentObserverJob = viewModelScope.launch {
             repository.getDocumentFlow(id).collect { doc ->
                 if (doc == null) {
@@ -194,6 +207,12 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.RetryOcr ->
                 retryOcr()
+
+            is DocumentDetailAction.StartPreSaveHeaderRecognition ->
+                startPreSaveHeaderRecognition()
+
+            is DocumentDetailAction.CancelPreSaveHeaderRecognition ->
+                cancelPreSaveHeaderRecognition(resetState = true)
 
             is DocumentDetailAction.ApplySuggestedName ->
                 applySuggestedName(action.name)
@@ -344,6 +363,7 @@ class DocumentDetailViewModel @Inject constructor(
         if (isSavingPostScanReview) return
         val doc = currentDoc() ?: return
         isSavingPostScanReview = true
+        cancelPreSaveHeaderRecognition(resetState = false)
         viewModelScope.launch {
             try {
                 val trimmedName = name.trim()
@@ -410,6 +430,45 @@ class DocumentDetailViewModel @Inject constructor(
             runCatching {
                 repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
             }
+        }
+    }
+
+    private fun startPreSaveHeaderRecognition() {
+        val doc = currentDoc() ?: return
+        if (!doc.isPending) return
+        if (preSaveHeaderRecognitionDocumentId == doc.id && preSaveHeaderRecognitionJob?.isActive == true) return
+
+        preSaveHeaderRecognitionJob?.cancel()
+        preSaveHeaderRecognitionDocumentId = doc.id
+        _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState.Running
+        preSaveHeaderRecognitionJob = viewModelScope.launch {
+            val result = runCatching {
+                documentStore.withReadablePdfSuspending(doc.fileUri, ReadablePdfPurpose.OCR) { readablePdf ->
+                    preSaveHeaderRecognizer.recognize(
+                        readablePdfPath = readablePdf.absolutePath,
+                        createdAtMillis = System.currentTimeMillis()
+                    )
+                } ?: PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.NO_SIGNAL)
+            }.getOrElse { error ->
+                if (error is CancellationException) throw error
+                errorTracker.logNonFatal(error, "presave_header_recognition_failed")
+                PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
+            }
+            if (preSaveHeaderRecognitionDocumentId == doc.id) {
+                _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState(
+                    status = result.status,
+                    result = result
+                )
+            }
+        }
+    }
+
+    private fun cancelPreSaveHeaderRecognition(resetState: Boolean) {
+        preSaveHeaderRecognitionJob?.cancel()
+        preSaveHeaderRecognitionJob = null
+        preSaveHeaderRecognitionDocumentId = null
+        if (resetState) {
+            _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState.Idle
         }
     }
 
@@ -681,6 +740,7 @@ class DocumentDetailViewModel @Inject constructor(
 
     private fun discardPostScanReview() {
         val doc = currentDoc() ?: return
+        cancelPreSaveHeaderRecognition(resetState = false)
         if (!doc.isPending) {
             _events.trySend(DocumentDetailEvent.NavigateBack)
             return

@@ -122,6 +122,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
+import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionUiState
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
@@ -167,6 +168,7 @@ fun PostScanReviewRoute(
 ) {
     val context = LocalContext.current
     val uiState by controller.uiState.collectAsStateWithLifecycle()
+    val preSaveHeaderRecognition by controller.preSaveHeaderRecognition.collectAsStateWithLifecycle()
     val isPro by controller.isPro.collectAsStateWithLifecycle()
     val folders by controller.folders.collectAsStateWithLifecycle()
     val scanPageQuota by controller.scanPageQuota.collectAsStateWithLifecycle()
@@ -179,6 +181,18 @@ fun PostScanReviewRoute(
     val finishReview: () -> Unit = {
         isLeavingReview = true
         onReviewFinished()
+    }
+
+    LaunchedEffect(reviewDocument?.id, reviewDocument?.isPending) {
+        if (reviewDocument?.isPending == true) {
+            controller.onAction(DocumentDetailAction.StartPreSaveHeaderRecognition)
+        }
+    }
+
+    DisposableEffect(reviewDocument?.id) {
+        onDispose {
+            controller.onAction(DocumentDetailAction.CancelPreSaveHeaderRecognition)
+        }
     }
     val requestBack: () -> Unit = {
         if (reviewDocument?.isPending == true) {
@@ -288,6 +302,7 @@ fun PostScanReviewRoute(
         remainingScanPages = scanPageQuota.remainingPages,
         scanPageLimit = scanPageQuota.limitPages,
         folders = folders,
+        preSaveHeaderRecognition = preSaveHeaderRecognition,
         snackbarHostState = snackbarHostState,
         onBack = requestBack,
         onRetryOcr = { controller.onAction(DocumentDetailAction.RetryOcr) },
@@ -343,6 +358,7 @@ private fun PostScanReviewScreen(
     remainingScanPages: Int,
     scanPageLimit: Int,
     folders: List<FolderItem>,
+    preSaveHeaderRecognition: PreSaveHeaderRecognitionUiState,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onRetryOcr: () -> Unit,
@@ -426,6 +442,7 @@ private fun PostScanReviewScreen(
                     remainingScanPages = remainingScanPages,
                     scanPageLimit = scanPageLimit,
                     folders = folders,
+                    preSaveHeaderRecognition = preSaveHeaderRecognition,
                     onRetryOcr = onRetryOcr,
                     onShare = onShare,
                     onPrint = onPrint,
@@ -459,6 +476,7 @@ private fun PostScanReviewContent(
     remainingScanPages: Int,
     scanPageLimit: Int,
     folders: List<FolderItem>,
+    preSaveHeaderRecognition: PreSaveHeaderRecognitionUiState,
     onRetryOcr: () -> Unit,
     onShare: () -> Unit,
     onPrint: () -> Unit,
@@ -490,6 +508,7 @@ private fun PostScanReviewContent(
     var hasAutoPrefilledSuggestion by remember(document.id) { mutableStateOf(false) }
     var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
     var titleCorrectionIsExplicit by remember(document.id) { mutableStateOf(false) }
+    var folderSelectionIsExplicit by remember(document.id) { mutableStateOf(false) }
     var showProposedFolder by remember(document.id) { mutableStateOf(true) }
     var showFolderPicker by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
@@ -514,6 +533,16 @@ private fun PostScanReviewContent(
         ?: document.category?.let { categoryFolderName(it) }
     val suggestedName = document.suggestedName
         ?.takeIf { it.isNotBlank() && it != document.displayName }
+    val preSaveHeaderResult = preSaveHeaderRecognition.result
+        ?.takeIf { it.hasSuggestion }
+    val preSaveHeaderName = preSaveHeaderResult
+        ?.safeSuggestedName
+        ?.takeIf { it.isNotBlank() && it != document.displayName && it != name }
+    val preSaveHeaderFolderName = preSaveHeaderResult
+        ?.categoryKey
+        ?.let { categoryFolderName(it) }
+        ?: preSaveHeaderResult?.safeProposedFolderName
+    val preSaveHeaderCanAutoFill = preSaveHeaderRecognition.isHighConfidence
     val learnedTitleProposal = document.learnedTitleProposal
         ?.takeIf { it.isNotBlank() && it != name }
 
@@ -594,13 +623,16 @@ private fun PostScanReviewContent(
 
     val selectedFolder = folders.firstOrNull { it.id == selectedFolderId }
     val canCreateFolder = isPro || folders.size < FeatureManager.FREE_CUSTOM_FOLDER_LIMIT
-    val suggestedFolderName = proposedFolderName
+    val suggestedFolderName = (proposedFolderName ?: preSaveHeaderFolderName)
         ?.takeIf { showProposedFolder }
         ?.takeIf { it.isNotBlank() && it.length <= MAX_FOLDER_NAME_LENGTH }
     LaunchedEffect(
         document.id,
         document.ocrStatus,
         suggestedName,
+        preSaveHeaderName,
+        preSaveHeaderFolderName,
+        preSaveHeaderCanAutoFill,
         suggestedFolderName,
         learnedTitleProposal,
         folders
@@ -610,12 +642,13 @@ private fun PostScanReviewContent(
         val autoName = learnedTitleProposal
             ?.takeIf { isPro && document.canAutoPrefillLearnedTitle }
             ?: suggestedName
-        if (!autoName.isNullOrBlank() && autoName != name) {
+            ?: preSaveHeaderName?.takeIf { preSaveHeaderCanAutoFill }
+        if (!titleCorrectionIsExplicit && !autoName.isNullOrBlank() && autoName != name) {
             name = autoName
             titleCorrectionIsExplicit = false
             applied = true
         }
-        if (!suggestedFolderName.isNullOrBlank()) {
+        if (!folderSelectionIsExplicit && !suggestedFolderName.isNullOrBlank()) {
             val matchedFolder = folders.firstOrNull {
                 it.name.equals(suggestedFolderName, ignoreCase = true)
             }
@@ -705,6 +738,57 @@ private fun PostScanReviewContent(
                     showProposedFolder = false
                     canUndoAutoPrefill = false
                     titleCorrectionIsExplicit = false
+                    folderSelectionIsExplicit = false
+                }
+            )
+        }
+
+        val smartCardSuggestedName = suggestedName ?: preSaveHeaderName
+        val smartCardStatus = when {
+            preSaveHeaderRecognition.status == com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus.RUNNING ->
+                OcrStatus.PENDING
+            preSaveHeaderResult != null -> OcrStatus.DONE
+            else -> document.ocrStatus
+        }
+        if (!showAutoPrefillStrip && (
+                smartCardStatus == OcrStatus.PENDING ||
+                    smartCardSuggestedName != null ||
+                    suggestedFolderName != null
+                )
+        ) {
+            SmartHintRow(
+                isPro = true,
+                ocrStatus = smartCardStatus,
+                suggestedName = smartCardSuggestedName,
+                learnedTitleProposal = learnedTitleProposal.takeIf { isPro },
+                proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
+                categoryLabelRes = document.categoryLabel,
+                analysisSummary = analysisSummary,
+                recognitionState = null,
+                namePrivacyState = namePrivacyState,
+                canUndoAutoPrefill = false,
+                autoPrefilledFolder = false,
+                canCreateSuggestedFolder = selectedFolder == null &&
+                    !suggestedFolderName.isNullOrBlank() &&
+                    folders.none { it.name.equals(suggestedFolderName, ignoreCase = true) } &&
+                    canCreateFolder,
+                onUndoAutoPrefill = {},
+                onApplyManual = {
+                    smartCardSuggestedName?.let {
+                        name = it
+                        titleCorrectionIsExplicit = false
+                        canUndoAutoPrefill = true
+                    }
+                },
+                onApplyLearnedTitle = {
+                    learnedTitleProposal?.let {
+                        name = it
+                        titleCorrectionIsExplicit = false
+                        canUndoAutoPrefill = true
+                    }
+                },
+                onCreateSuggestedFolder = {
+                    suggestedFolderName?.let(onCreateFolder)
                 }
             )
         }
@@ -787,6 +871,7 @@ private fun PostScanReviewContent(
             canCreateFolder = canCreateFolder,
             onPick = { folderId ->
                 selectedFolderId = folderId
+                folderSelectionIsExplicit = true
                 showFolderPicker = false
             },
             onCreateFolderClick = {
@@ -836,6 +921,7 @@ private fun PostScanReviewContent(
             onDismiss = { showDetailsSheet = false },
             onFolderClick = {
                 showDetailsSheet = false
+                folderSelectionIsExplicit = true
                 showFolderPicker = true
             },
             onDueDateClick = {

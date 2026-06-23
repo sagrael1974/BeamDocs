@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepositoryImpl
 import com.rafaelpaula.beamdocs.core.ocr.OcrManager
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
+import com.rafaelpaula.beamdocs.core.ocr.AndroidPreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.core.ocr.AndroidMlKitLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalyzer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer
@@ -55,6 +56,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeScheduler
@@ -242,6 +244,12 @@ abstract class RepositoryModule {
     abstract fun bindOcrTextExtractor(
         impl: OcrManager
     ): OcrTextExtractor
+
+    @Binds
+    @Singleton
+    abstract fun bindPreSaveHeaderRecognizer(
+        impl: AndroidPreSaveHeaderRecognizer
+    ): PreSaveHeaderRecognizer
 
     @Binds
     @Singleton

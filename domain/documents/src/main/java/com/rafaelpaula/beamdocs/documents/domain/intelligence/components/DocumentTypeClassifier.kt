@@ -75,6 +75,16 @@ class DocumentTypeClassifier @Inject constructor() {
             WeightedRule(DocumentType.RECEIPT, EvidenceType.KEYWORD, "beleg", 1.0f, "German receipt mention"),
 
             // Medical
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "eskierowanie", 6.0f, "Polish e-referral mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "skierowanie", 5.0f, "Polish referral mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.PHRASE, "pracownia diagnostyczna", 5.0f, "Diagnostic lab referral"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.PHRASE, "pracowni diagnostycznej", 5.0f, "Diagnostic lab referral"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.PHRASE, "pracownia tomografii komputerowej", 6.0f, "CT lab referral"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.PHRASE, "tomografii komputerowej", 5.0f, "CT scan mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "diagnostycznej", 3.0f, "Diagnostic facility mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "gabinet", 2.0f, "Medical practice mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "klinika", 3.0f, "Clinic mention"),
+            WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "otolaryngologiczny", 5.0f, "ENT practice mention"),
             WeightedRule(DocumentType.MEDICAL, EvidenceType.PHRASE, "karta wizyty", 5.0f, "Visit card mention"),
             WeightedRule(DocumentType.MEDICAL, EvidenceType.ISSUER_MATCH, "panda med", 8.0f, "Specific medical entity"),
             WeightedRule(DocumentType.MEDICAL, EvidenceType.KEYWORD, "pacjent", 2.0f, "Patient mention"),

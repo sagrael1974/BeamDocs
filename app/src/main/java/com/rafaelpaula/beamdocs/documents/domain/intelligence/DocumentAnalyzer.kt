@@ -86,7 +86,10 @@ class DocumentAnalyzer @Inject constructor(
             )
         )
 
-        return understanding.analysis
+        return understanding.analysis.copy(
+            modelSuggestedType = modelSignal?.suggestedType,
+            modelConfidence = modelSignal?.confidence ?: 0f
+        )
     }
 
     private fun Float.safeScore(): String = String.format(Locale.US, "%.2f", this)
