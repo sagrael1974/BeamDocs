@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.domain.ocr
 
 interface PreSaveHeaderRecognizer {
     suspend fun recognize(readablePdfPath: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult
+
+    suspend fun prewarm() = Unit
 }
 
 data class PreSaveHeaderRecognitionResult(

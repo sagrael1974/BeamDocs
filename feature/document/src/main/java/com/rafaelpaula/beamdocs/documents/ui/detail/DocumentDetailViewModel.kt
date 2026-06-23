@@ -8,6 +8,10 @@ import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTitlePatternPolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentDueDateCandidateDetector
@@ -68,7 +72,8 @@ class DocumentDetailViewModel @Inject constructor(
     private val createA4CopyUseCase: CreateA4CopyUseCase,
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository,
     private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder,
-    private val preSaveHeaderRecognizer: PreSaveHeaderRecognizer
+    private val preSaveHeaderRecognizer: PreSaveHeaderRecognizer,
+    private val privacyLogger: PrivacyLogger
 ) : ViewModel(), DocumentDetailController {
 
     private val _uiState = MutableStateFlow<DocumentDetailUiState>(DocumentDetailUiState.Loading)
@@ -98,6 +103,8 @@ class DocumentDetailViewModel @Inject constructor(
     private var documentObserverJob: Job? = null
     private var preSaveHeaderRecognitionJob: Job? = null
     private var preSaveHeaderRecognitionDocumentId: Long? = null
+    private var pendingPreSaveHeaderSeed: com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSeed? = null
+    private val appliedPreSaveHeaderSeedSessions = mutableSetOf<String>()
     private var isCreatingA4Copy: Boolean = false
     private var isSavingPostScanReview: Boolean = false
 
@@ -159,6 +166,7 @@ class DocumentDetailViewModel @Inject constructor(
                 } else {
                     DocumentDetailUiState.FileNotFound
                 }
+                applyPendingPreSaveHeaderSeedIfReady(doc.id)
             }
         }
     }
@@ -213,6 +221,9 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.CancelPreSaveHeaderRecognition ->
                 cancelPreSaveHeaderRecognition(resetState = true)
+
+            is DocumentDetailAction.SeedPreSaveHeaderRecognition ->
+                seedPreSaveHeaderRecognition(action.seed)
 
             is DocumentDetailAction.ApplySuggestedName ->
                 applySuggestedName(action.name)
@@ -436,11 +447,18 @@ class DocumentDetailViewModel @Inject constructor(
     private fun startPreSaveHeaderRecognition() {
         val doc = currentDoc() ?: return
         if (!doc.isPending) return
+        if (_preSaveHeaderRecognition.value.shouldKeepStagedSeed()) return
         if (preSaveHeaderRecognitionDocumentId == doc.id && preSaveHeaderRecognitionJob?.isActive == true) return
 
         preSaveHeaderRecognitionJob?.cancel()
         preSaveHeaderRecognitionDocumentId = doc.id
-        _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState.Running
+        _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState.Running.copy(
+            source = PreSaveHeaderRecognitionSource.FINAL
+        )
+        privacyLogger.debug(
+            SafeErrorCode.of("presave_header_final_fallback_started"),
+            PrivacyMetadata.of("source" to PrivacySafeString.safe(SOURCE_FINAL))
+        )
         preSaveHeaderRecognitionJob = viewModelScope.launch {
             val result = runCatching {
                 documentStore.withReadablePdfSuspending(doc.fileUri, ReadablePdfPurpose.OCR) { readablePdf ->
@@ -457,10 +475,51 @@ class DocumentDetailViewModel @Inject constructor(
             if (preSaveHeaderRecognitionDocumentId == doc.id) {
                 _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState(
                     status = result.status,
-                    result = result
+                    result = result,
+                    source = PreSaveHeaderRecognitionSource.FINAL
                 )
             }
         }
+    }
+
+    private fun seedPreSaveHeaderRecognition(seed: PreSaveHeaderRecognitionSeed) {
+        pendingPreSaveHeaderSeed = seed
+        applyPendingPreSaveHeaderSeedIfReady(currentDoc()?.id)
+    }
+
+    private fun applyPendingPreSaveHeaderSeedIfReady(currentDocumentId: Long?) {
+        val seed = pendingPreSaveHeaderSeed ?: return
+        if (currentDocumentId != seed.documentId) return
+        if (!appliedPreSaveHeaderSeedSessions.add(seed.sessionId) && seed.status == _preSaveHeaderRecognition.value.status) {
+            return
+        }
+        if (seed.source != PreSaveHeaderRecognitionSource.STAGED) return
+        if (seed.status == PreSaveHeaderRecognitionStatus.FAILED) {
+            if (_preSaveHeaderRecognition.value.source == PreSaveHeaderRecognitionSource.STAGED) {
+                _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState.Idle
+            }
+            return
+        }
+        preSaveHeaderRecognitionJob?.cancel()
+        preSaveHeaderRecognitionJob = null
+        preSaveHeaderRecognitionDocumentId = seed.documentId
+        _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState(
+            status = seed.status,
+            result = seed.result,
+            source = seed.source
+        )
+        privacyLogger.debug(
+            SafeErrorCode.of("presave_header_seed_applied"),
+            PrivacyMetadata.of(
+                "status" to PrivacySafeString.safe(seed.status.name.lowercase(java.util.Locale.US)),
+                "confidenceBand" to PrivacySafeString.safe(
+                    (seed.result?.confidenceBand ?: com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderConfidenceBand.NONE)
+                        .name
+                        .lowercase(java.util.Locale.US)
+                ),
+                "source" to PrivacySafeString.safe(SOURCE_STAGED)
+            )
+        )
     }
 
     private fun cancelPreSaveHeaderRecognition(resetState: Boolean) {
@@ -471,6 +530,14 @@ class DocumentDetailViewModel @Inject constructor(
             _preSaveHeaderRecognition.value = PreSaveHeaderRecognitionUiState.Idle
         }
     }
+
+    private fun PreSaveHeaderRecognitionUiState.shouldKeepStagedSeed(): Boolean =
+        source == PreSaveHeaderRecognitionSource.STAGED &&
+            (
+                status == PreSaveHeaderRecognitionStatus.RUNNING ||
+                    status == PreSaveHeaderRecognitionStatus.READY ||
+                    status == PreSaveHeaderRecognitionStatus.NO_SIGNAL
+                )
 
     private fun recordPostScanSaveLearning(
         doc: DocumentDetailUiModel,
@@ -779,6 +846,8 @@ class DocumentDetailViewModel @Inject constructor(
     }
 
     private companion object {
+        const val SOURCE_STAGED = "staged"
+        const val SOURCE_FINAL = "final"
         const val MIN_LEARNED_TITLE_SUPPORT = 3
         const val MIN_LEARNED_TITLE_SCORE = 75
         const val MIN_LEARNED_TITLE_SCORE_GAP = 20

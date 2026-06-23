@@ -6,9 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSeed
+import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +31,8 @@ class PostScanReviewSessionViewModel @Inject constructor(
     private val finalizeWorkMonitor: PendingScanSessionFinalizeWorkMonitor,
     private val finalizedDocumentVerifier: FinalizedPendingScanDocumentVerifier,
     private val discardPendingScanSession: PendingScanSessionDiscarder,
-    private val completePendingScanSessionReview: PendingScanSessionReviewCompleter
+    private val completePendingScanSessionReview: PendingScanSessionReviewCompleter,
+    private val stagedPreSaveHeaderRecognition: StagedPreSaveHeaderRecognitionUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PostScanReviewSessionUiState())
     val uiState: StateFlow<PostScanReviewSessionUiState> = _uiState.asStateFlow()
@@ -38,12 +44,15 @@ class PostScanReviewSessionViewModel @Inject constructor(
     private val enqueuedFinalizationSessions = mutableSetOf<String>()
     private val consumedFinalizedSessions = mutableSetOf<String>()
     private val automaticRetryStartedSessions = mutableSetOf<String>()
+    private var preSaveHeaderRecognitionJob: Job? = null
+    private var preSaveHeaderRecognitionSessionId: String? = null
     private var isDiscarding = false
 
     fun loadSession(sessionId: String) {
         if (activeSessionId == sessionId) return
         activeSessionId = sessionId
         observeJob?.cancel()
+        cancelStagedPreSaveHeaderRecognition(resetState = true)
         _uiState.value = PostScanReviewSessionUiState(isLoading = true)
         observeJob = viewModelScope.launch {
             markSessionActive(sessionId)
@@ -141,8 +150,12 @@ class PostScanReviewSessionViewModel @Inject constructor(
                 renderStagedPreview -> PostScanReviewSessionPreview.Loading
                 else -> PostScanReviewSessionPreview.Empty
             },
+            preSaveHeaderRecognition = previousState.preSaveHeaderRecognition
+                .takeIf { it.sessionId == session.sessionId }
+                ?: SessionPreSaveHeaderRecognitionState.Idle,
             mode = session.status.toReviewMode()
         )
+        maybeStartStagedPreSaveHeaderRecognition(session)
         if (session.status == PendingScanSessionStatus.READY_FOR_REVIEW) {
             enqueueFinalization(session.sessionId)
         }
@@ -201,10 +214,65 @@ class PostScanReviewSessionViewModel @Inject constructor(
         }
     }
 
+    private fun maybeStartStagedPreSaveHeaderRecognition(session: PendingScanSession) {
+        if (!session.status.shouldStartStagedPreSaveHeaderRecognition()) return
+        if (preSaveHeaderRecognitionSessionId == session.sessionId) return
+        preSaveHeaderRecognitionJob?.cancel()
+        preSaveHeaderRecognitionSessionId = session.sessionId
+        val startedAt = System.currentTimeMillis()
+        _uiState.value = _uiState.value.copy(
+            preSaveHeaderRecognition = SessionPreSaveHeaderRecognitionState(
+                sessionId = session.sessionId,
+                status = PreSaveHeaderRecognitionStatus.RUNNING,
+                source = PreSaveHeaderRecognitionSource.STAGED,
+                startedAtMillis = startedAt
+            )
+        )
+        preSaveHeaderRecognitionJob = viewModelScope.launch {
+            val result = try {
+                stagedPreSaveHeaderRecognition(
+                    sessionId = session.sessionId,
+                    stagedPdfRef = session.stagedPdfRef,
+                    createdAtMillis = session.createdAt
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
+            }
+            val durationMs = System.currentTimeMillis() - startedAt
+            _uiState.value = _uiState.value.takeIf { state ->
+                state.session?.sessionId == session.sessionId &&
+                    state.preSaveHeaderRecognition.sessionId == session.sessionId
+            }?.copy(
+                preSaveHeaderRecognition = SessionPreSaveHeaderRecognitionState(
+                    sessionId = session.sessionId,
+                    status = result.status,
+                    result = result,
+                    source = PreSaveHeaderRecognitionSource.STAGED,
+                    startedAtMillis = startedAt,
+                    durationMs = durationMs
+                )
+            ) ?: return@launch
+        }
+    }
+
+    private fun cancelStagedPreSaveHeaderRecognition(resetState: Boolean) {
+        preSaveHeaderRecognitionJob?.cancel()
+        preSaveHeaderRecognitionJob = null
+        preSaveHeaderRecognitionSessionId = null
+        if (resetState) {
+            _uiState.value = _uiState.value.copy(
+                preSaveHeaderRecognition = SessionPreSaveHeaderRecognitionState.Idle
+            )
+        }
+    }
+
     fun discardSession() {
         val sessionId = activeSessionId ?: return
         if (isDiscarding) return
         isDiscarding = true
+        cancelStagedPreSaveHeaderRecognition(resetState = false)
         _uiState.value = _uiState.value.copy(isDiscarding = true)
         viewModelScope.launch {
             when (discardPendingScanSession(sessionId)) {
@@ -219,6 +287,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
 
     fun completeFinalizedReview(onComplete: () -> Unit) {
         val sessionId = activeSessionId ?: return onComplete()
+        cancelStagedPreSaveHeaderRecognition(resetState = false)
         viewModelScope.launch {
             when (completePendingScanSessionReview(sessionId)) {
                 CompletePendingScanSessionReviewResult.Completed,
@@ -243,10 +312,36 @@ data class PostScanReviewSessionUiState(
     val isLoading: Boolean = true,
     val session: PostScanReviewSessionSummary? = null,
     val preview: PostScanReviewSessionPreview = PostScanReviewSessionPreview.Empty,
+    val preSaveHeaderRecognition: SessionPreSaveHeaderRecognitionState = SessionPreSaveHeaderRecognitionState.Idle,
     val mode: PostScanReviewSessionMode = PostScanReviewSessionMode.Loading,
     val isDiscarding: Boolean = false,
     val error: PostScanReviewSessionError? = null
 )
+
+data class SessionPreSaveHeaderRecognitionState(
+    val sessionId: String? = null,
+    val status: PreSaveHeaderRecognitionStatus = PreSaveHeaderRecognitionStatus.IDLE,
+    val result: PreSaveHeaderRecognitionResult? = null,
+    val source: PreSaveHeaderRecognitionSource = PreSaveHeaderRecognitionSource.STAGED,
+    val startedAtMillis: Long? = null,
+    val durationMs: Long? = null
+) {
+    fun toSeed(documentId: Long): PreSaveHeaderRecognitionSeed? {
+        val id = sessionId ?: return null
+        if (status == PreSaveHeaderRecognitionStatus.IDLE) return null
+        return PreSaveHeaderRecognitionSeed(
+            sessionId = id,
+            documentId = documentId,
+            status = status,
+            result = result,
+            source = source
+        )
+    }
+
+    companion object {
+        val Idle = SessionPreSaveHeaderRecognitionState()
+    }
+}
 
 sealed interface PostScanReviewSessionPreview {
     data object Empty : PostScanReviewSessionPreview
@@ -329,3 +424,7 @@ internal fun PendingScanSessionStatus.shouldRenderStagedPreview(): Boolean =
 private fun PendingScanSessionStatus.canReuseStagedPreview(): Boolean =
     shouldRenderStagedPreview() ||
         this == PendingScanSessionStatus.FINALIZED
+
+private fun PendingScanSessionStatus.shouldStartStagedPreSaveHeaderRecognition(): Boolean =
+    this == PendingScanSessionStatus.READY_FOR_REVIEW ||
+        this == PendingScanSessionStatus.FINALIZING

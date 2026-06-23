@@ -64,6 +64,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
@@ -75,6 +79,7 @@ import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.postscan.POST_SCAN_PREVIEW_RENDER_WIDTH
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewHandoffSurface
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
@@ -263,6 +268,7 @@ fun NavGraph(
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         previewRenderScope.launch {
             prewarmPdfRenderer(context.applicationContext)
+            prewarmPreSaveHeaderRecognizer(context.applicationContext)
         }
         reviewHandoffPreview = null
         pendingPdfReviewPreview = null
@@ -643,6 +649,9 @@ private const val PDF_RENDERER_WARMUP_FILE_NAME = "beamdocs_pdf_renderer_warmup.
 @Volatile
 private var pdfRendererPrewarmed = false
 
+@Volatile
+private var preSaveHeaderRecognizerPrewarmed = false
+
 private enum class PreparingReviewSource {
     Scan,
     Import
@@ -716,6 +725,22 @@ private suspend fun prewarmPdfRenderer(context: Context) = withContext(Dispatche
         warmupFile.delete()
         pdfRendererPrewarmed = true
     }
+}
+
+private suspend fun prewarmPreSaveHeaderRecognizer(context: Context) {
+    if (preSaveHeaderRecognizerPrewarmed) return
+    val recognizer = EntryPointAccessors.fromApplication(
+        context,
+        PreSaveHeaderRecognizerEntryPoint::class.java
+    ).preSaveHeaderRecognizer()
+    recognizer.prewarm()
+    preSaveHeaderRecognizerPrewarmed = true
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+private interface PreSaveHeaderRecognizerEntryPoint {
+    fun preSaveHeaderRecognizer(): PreSaveHeaderRecognizer
 }
 
 private fun writeWarmupPdf(file: File) {

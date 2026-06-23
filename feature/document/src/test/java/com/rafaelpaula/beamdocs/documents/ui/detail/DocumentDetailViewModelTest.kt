@@ -28,6 +28,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
@@ -173,6 +174,88 @@ class DocumentDetailViewModelTest {
         assertEquals(1, documentsRepository.commitPendingDocumentCalls)
     }
 
+    @Test
+    fun `staged pre save header seed applies without opening final pdf`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            sourceType = SOURCE_TYPE_SCAN,
+            isPending = true
+        )
+        val recognizer = FakePreSaveHeaderRecognizer()
+        val documentStore = FakeSecureDocumentStore()
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            preSaveHeaderRecognizer = recognizer,
+            documentStore = documentStore
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.SeedPreSaveHeaderRecognition(
+                PreSaveHeaderRecognitionSeed(
+                    sessionId = "session-1",
+                    documentId = 7L,
+                    status = PreSaveHeaderRecognitionStatus.READY,
+                    result = PreSaveHeaderRecognitionResult(
+                        status = PreSaveHeaderRecognitionStatus.READY,
+                        safeSuggestedName = "Referral 2026-06-23",
+                        confidenceBand = PreSaveHeaderConfidenceBand.HIGH
+                    ),
+                    source = PreSaveHeaderRecognitionSource.STAGED
+                )
+            )
+        )
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.StartPreSaveHeaderRecognition)
+        runCurrent()
+
+        assertEquals(PreSaveHeaderRecognitionStatus.READY, viewModel.preSaveHeaderRecognition.value.status)
+        assertEquals(PreSaveHeaderRecognitionSource.STAGED, viewModel.preSaveHeaderRecognition.value.source)
+        assertEquals(emptyList<String>(), recognizer.calls)
+    }
+
+    @Test
+    fun `staged pre save header seed with mismatched document id is ignored`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            sourceType = SOURCE_TYPE_SCAN,
+            isPending = true
+        )
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.SeedPreSaveHeaderRecognition(
+                PreSaveHeaderRecognitionSeed(
+                    sessionId = "session-1",
+                    documentId = 99L,
+                    status = PreSaveHeaderRecognitionStatus.READY,
+                    result = PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.READY),
+                    source = PreSaveHeaderRecognitionSource.STAGED
+                )
+            )
+        )
+        runCurrent()
+
+        assertEquals(PreSaveHeaderRecognitionStatus.IDLE, viewModel.preSaveHeaderRecognition.value.status)
+    }
+
     private fun createViewModel(
         documentsRepository: DocumentsRepository,
         settingsRepository: DocumentSettingsRepository,
@@ -212,7 +295,8 @@ class DocumentDetailViewModelTest {
             ),
             correctionMemoryRepository = FakeCorrectionMemoryRepository(),
             smartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
-            preSaveHeaderRecognizer = preSaveHeaderRecognizer
+            preSaveHeaderRecognizer = preSaveHeaderRecognizer,
+            privacyLogger = PrivacyLogger()
         )
     }
 }

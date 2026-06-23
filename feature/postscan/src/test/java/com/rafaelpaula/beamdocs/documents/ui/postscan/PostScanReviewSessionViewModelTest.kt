@@ -3,8 +3,12 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
+import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +36,7 @@ class PostScanReviewSessionViewModelTest {
     private lateinit var documentVerifier: RecordingFinalizedDocumentVerifier
     private lateinit var discarder: RecordingDiscarder
     private lateinit var completer: RecordingCompleter
+    private lateinit var stagedRecognition: RecordingStagedPreSaveHeaderRecognitionUseCase
 
     @Before
     fun setUp() {
@@ -43,6 +48,7 @@ class PostScanReviewSessionViewModelTest {
         documentVerifier = RecordingFinalizedDocumentVerifier()
         discarder = RecordingDiscarder()
         completer = RecordingCompleter()
+        stagedRecognition = RecordingStagedPreSaveHeaderRecognitionUseCase()
     }
 
     @After
@@ -81,6 +87,41 @@ class PostScanReviewSessionViewModelTest {
         assertEquals(PostScanReviewSessionMode.ReadyForReview, viewModel.uiState.value.mode)
         assertEquals(listOf("session-1"), finalizeScheduler.enqueuedSessionIds)
         assertEquals(emptyList<Pair<PendingScanSessionStatus, String?>>(), repository.statusUpdates)
+    }
+
+    @Test
+    fun `ready session starts staged pre save header recognition once`() = runTest(dispatcher) {
+        repository.emit(readySession("session-1"))
+        val viewModel = viewModel()
+
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.FINALIZING))
+        advanceUntilIdle()
+
+        assertEquals(listOf("session-1"), stagedRecognition.sessionIds)
+        assertEquals(PreSaveHeaderRecognitionStatus.NO_SIGNAL, viewModel.uiState.value.preSaveHeaderRecognition.status)
+        assertEquals(PreSaveHeaderRecognitionSource.STAGED, viewModel.uiState.value.preSaveHeaderRecognition.source)
+    }
+
+    @Test
+    fun `stale staged pre save header result is ignored after session changes`() = runTest(dispatcher) {
+        stagedRecognition.result = null
+        val firstResult = CompletableDeferred<PreSaveHeaderRecognitionResult>()
+        stagedRecognition.pendingResults += firstResult
+        repository.emit(readySession("session-1"))
+        repository.emit(readySession("session-2").copy(stagedPdfRef = "staged-2.pdf"))
+        val viewModel = viewModel()
+
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+        viewModel.loadSession("session-2")
+        advanceUntilIdle()
+        firstResult.complete(PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.READY))
+        advanceUntilIdle()
+
+        assertEquals("session-2", viewModel.uiState.value.session?.sessionId)
+        assertEquals(PreSaveHeaderRecognitionStatus.RUNNING, viewModel.uiState.value.preSaveHeaderRecognition.status)
     }
 
     @Test
@@ -315,7 +356,8 @@ class PostScanReviewSessionViewModelTest {
         finalizeWorkMonitor = workMonitor,
         finalizedDocumentVerifier = documentVerifier,
         discardPendingScanSession = discarder,
-        completePendingScanSessionReview = completer
+        completePendingScanSessionReview = completer,
+        stagedPreSaveHeaderRecognition = stagedRecognition
     )
 
     private fun readySession(sessionId: String): PendingScanSession =
@@ -381,6 +423,25 @@ private class RecordingStagedPdfPreviewLoader : StagedPdfPreviewLoader {
     override suspend fun renderFirstPage(stagedPdfRef: String): StagedPdfPreviewResult {
         renderedRefs += stagedPdfRef
         return StagedPdfPreviewResult.Ready(bitmap = null)
+    }
+}
+
+private class RecordingStagedPreSaveHeaderRecognitionUseCase : StagedPreSaveHeaderRecognitionUseCase {
+    val sessionIds = mutableListOf<String>()
+    val pendingResults = ArrayDeque<CompletableDeferred<PreSaveHeaderRecognitionResult>>()
+    var result: PreSaveHeaderRecognitionResult? = PreSaveHeaderRecognitionResult(
+        status = PreSaveHeaderRecognitionStatus.NO_SIGNAL
+    )
+
+    override suspend fun invoke(
+        sessionId: String,
+        stagedPdfRef: String,
+        createdAtMillis: Long
+    ): PreSaveHeaderRecognitionResult {
+        sessionIds += sessionId
+        val pending = pendingResults.removeFirstOrNull()
+        if (pending != null) return pending.await()
+        return result ?: kotlinx.coroutines.awaitCancellation()
     }
 }
 

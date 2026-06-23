@@ -25,7 +25,8 @@ interface DocumentDetailController {
 
 data class PreSaveHeaderRecognitionUiState(
     val status: PreSaveHeaderRecognitionStatus = PreSaveHeaderRecognitionStatus.IDLE,
-    val result: PreSaveHeaderRecognitionResult? = null
+    val result: PreSaveHeaderRecognitionResult? = null,
+    val source: PreSaveHeaderRecognitionSource = PreSaveHeaderRecognitionSource.FINAL
 ) {
     val isHighConfidence: Boolean
         get() = result?.confidenceBand == com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderConfidenceBand.HIGH
@@ -38,3 +39,16 @@ data class PreSaveHeaderRecognitionUiState(
         val Running = PreSaveHeaderRecognitionUiState(status = PreSaveHeaderRecognitionStatus.RUNNING)
     }
 }
+
+enum class PreSaveHeaderRecognitionSource {
+    STAGED,
+    FINAL
+}
+
+data class PreSaveHeaderRecognitionSeed(
+    val sessionId: String,
+    val documentId: Long,
+    val status: PreSaveHeaderRecognitionStatus,
+    val result: PreSaveHeaderRecognitionResult?,
+    val source: PreSaveHeaderRecognitionSource
+)

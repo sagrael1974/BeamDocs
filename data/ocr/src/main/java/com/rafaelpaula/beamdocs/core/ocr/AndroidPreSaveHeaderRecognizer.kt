@@ -42,6 +42,28 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
 
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
+    override suspend fun prewarm(): Unit = withContext(Dispatchers.IO) {
+        val startedAt = System.currentTimeMillis()
+        val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.WHITE)
+            recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
+            privacyLogger.debug(
+                SafeErrorCode.of("presave_header_recognizer_prewarm_done"),
+                PrivacyMetadata.of("durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt))
+            )
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            privacyLogger.warn(
+                SafeErrorCode.of("presave_header_recognizer_prewarm_failed"),
+                PrivacyMetadata.of("durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt))
+            )
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     override suspend fun recognize(
         readablePdfPath: String,
         createdAtMillis: Long

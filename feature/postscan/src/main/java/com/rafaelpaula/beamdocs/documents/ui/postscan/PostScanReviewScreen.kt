@@ -122,6 +122,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiState
+import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSeed
 import com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionUiState
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
@@ -164,6 +165,7 @@ fun PostScanReviewRoute(
     onReviewExitStarted: () -> Unit = {},
     onReviewExitCancelled: () -> Unit = {},
     onReviewFinished: () -> Unit = {},
+    preSaveHeaderSeed: PreSaveHeaderRecognitionSeed? = null,
     controller: DocumentDetailController
 ) {
     val context = LocalContext.current
@@ -183,13 +185,16 @@ fun PostScanReviewRoute(
         onReviewFinished()
     }
 
-    LaunchedEffect(reviewDocument?.id, reviewDocument?.isPending) {
+    LaunchedEffect(reviewDocument?.id, reviewDocument?.isPending, preSaveHeaderSeed) {
+        preSaveHeaderSeed?.let { seed ->
+            controller.onAction(DocumentDetailAction.SeedPreSaveHeaderRecognition(seed))
+        }
         if (reviewDocument?.isPending == true) {
             controller.onAction(DocumentDetailAction.StartPreSaveHeaderRecognition)
         }
     }
 
-    DisposableEffect(reviewDocument?.id) {
+    DisposableEffect(documentId) {
         onDispose {
             controller.onAction(DocumentDetailAction.CancelPreSaveHeaderRecognition)
         }

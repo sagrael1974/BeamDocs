@@ -596,10 +596,16 @@ PostScanReview:
   name/folder in the details sheet before committing. No suggested metadata is
   final until `Save document`.
 - Pre-save header recognition is a lightweight PostScan helper, separate from
-  full OCR. It renders only the first-page header region, keeps the result in
-  memory, and never blocks `Save document`. `HIGH` confidence may auto-fill only
-  untouched name/folder fields; `MEDIUM`/`LOW` can show a suggestion card only.
-  Safe header labels are allowlisted generic document titles such as
+  full OCR. In the PendingScanSession path it starts against the staged PDF as
+  soon as the session is `READY_FOR_REVIEW`/`FINALIZING`, in parallel with
+  preview rendering and technical finalization. The staged result is held only
+  in memory, keyed by `sessionId`, then passed as a seed into the final
+  PostScanReview controller after finalization. `READY`/`NO_SIGNAL` staged
+  seeds prevent a second final-document header OCR pass; `FAILED` falls back to
+  the existing final-document helper. This still never blocks `Save document`,
+  preview, discard or navigation. `HIGH` confidence may auto-fill only untouched
+  name/folder fields; `MEDIUM`/`LOW` can show a suggestion card only. Safe
+  header labels are allowlisted generic document titles such as
   `Skierowanie`/`Referral`; they may be used in the suggested name with a safe
   date, but patient names, issuers, addresses, access codes, barcodes, document
   IDs, medical details and other raw OCR/entity values must not enter the name.
@@ -775,8 +781,10 @@ OCR engine:
   first page's top header ROI. The default target width is 960px, bounded to
   800-1200px with an approximately 2MP bitmap budget. It has no high-res retry,
   no full-page loop, no native full-PDF extraction, no language ID and no OCR
-  artifact writes. Weak/noisy results end as `NoSignal` or suggestion-only
-  states rather than blocking review or save.
+  artifact writes. ML Kit Text Recognition may be prewarmed on a blank 1x1
+  bitmap when the user starts the scanner so the module cold-start cost is paid
+  while the external scanner is open, not during review. Weak/noisy results end
+  as `NoSignal` or suggestion-only states rather than blocking review or save.
 - Bitmap OCR now has a fail-safe high-resolution retry slice: if a page's
   baseline OCR quality is `LOW`, BeamDocs may render that same page once at a
   capped 3000px long-edge target, only when the capped render size is
@@ -1165,8 +1173,8 @@ Engineering rules:
   `ScanViewModel.onScannerResult(ScannerResult)`. `ScanBoundaryTest` is the
   regression gate for this contract. Existing `SecureDocumentRead`
   FileProvider behavior remains a conscious narrow exception rather than a
-  rebuild target. PendingScanSession finalization worker/package allowlist and
-  the Signature ViewModel platform hotspot remain explicit follow-ups.
+  rebuild target. The Signature ViewModel platform hotspot cleanup is closed;
+  package allowlist cleanup remains an explicit P3 follow-up.
 - Architecture Hardening Stage 2 is closed as the current modular baseline.
   UI-facing feature modules consume core/domain contracts instead of data
   implementations, `:app` remains the composition root for navigation,

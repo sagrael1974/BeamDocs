@@ -16,6 +16,9 @@ sealed class DocumentDetailAction {
     data object RetryOcr : DocumentDetailAction()
     data object StartPreSaveHeaderRecognition : DocumentDetailAction()
     data object CancelPreSaveHeaderRecognition : DocumentDetailAction()
+    data class SeedPreSaveHeaderRecognition(
+        val seed: PreSaveHeaderRecognitionSeed
+    ) : DocumentDetailAction()
     data class ApplySuggestedName(val name: String) : DocumentDetailAction()
     data class ApplySmartSuggestion(
         val name: String,

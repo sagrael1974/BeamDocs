@@ -177,6 +177,7 @@ fun PostScanReviewSessionRoute(
             onReviewExitStarted = onReviewExitStarted,
             onReviewExitCancelled = onReviewExitCancelled,
             onReviewFinished = onReviewFinished,
+            preSaveHeaderSeed = uiState.preSaveHeaderRecognition.toSeed(finalizedDocumentId),
             controller = reviewController
         )
         return
