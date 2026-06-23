@@ -176,6 +176,7 @@ Preferred BeamDocs component vocabulary:
 | `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. |
 | `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |
 | Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets and allow labels to wrap before truncating. |
+| Shared document transform helper | Reusable PDF/image preview gestures for document workspaces and full previews: double-tap zoom, pinch zoom, bounded drag and reset-to-fit behavior. |
 
 Rules:
 
@@ -188,6 +189,10 @@ Rules:
 - Document-workspace page indicators should be compact visual affordances, not
   navigation controls. Use `1 / N` visually, but provide localized accessibility
   labels such as `Page 1 of N`.
+- Document preview gesture behavior should be shared where possible: double-tap
+  toggles fit/2x, pinch is bounded, drag is active only while zoomed, and
+  leaving zoom resets the preview to fit. Keep small preview cards as launchers
+  when direct pinch would conflict with screen scrolling.
 
 ---
 

@@ -9,8 +9,6 @@ import android.print.PrintManager
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -61,12 +59,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -74,7 +69,6 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -88,6 +82,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
+import com.rafaelpaula.beamdocs.documents.ui.components.ZoomableDocumentTransformBox
+import com.rafaelpaula.beamdocs.documents.ui.components.rememberDocumentPageTransformState
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -432,7 +428,7 @@ private fun PdfViewerPageItem(
         .aspectRatio(DefaultPdfPageAspectRatio),
     onRetryPage: (() -> Unit)? = null
 ) {
-    val transformState = remember(pageIndex) { PageTransformState() }
+    val transformState = rememberDocumentPageTransformState(pageIndex)
     LaunchedEffect(rotationRequest) {
         if (rotationRequest > 0) {
             transformState.rotateClockwise()
@@ -450,9 +446,11 @@ private fun PdfViewerPageItem(
         shape = RoundedCornerShape(BeamRadius.md),
         tonalElevation = 1.dp
     ) {
-        PdfPageTransformContainer(
+        ZoomableDocumentTransformBox(
             transformState = transformState,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(BeamUi.space8)
         ) {
             when (slot) {
                 PdfViewerPageSlot.Empty,
@@ -463,8 +461,7 @@ private fun PdfViewerPageItem(
 
                 is PdfViewerPageSlot.Error -> PdfViewerPageError(onRetryPage = onRetryPage)
                 is PdfViewerPageSlot.Ready -> PdfPageBitmap(
-                    bitmap = slot.bitmap,
-                    transformState = transformState
+                    bitmap = slot.bitmap
                 )
             }
         }
@@ -472,59 +469,14 @@ private fun PdfViewerPageItem(
 }
 
 @Composable
-private fun PdfPageTransformContainer(
-    transformState: PageTransformState,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    var containerSize by remember { mutableStateOf(IntSize.Zero) }
-    Box(
-        modifier = modifier
-            .onSizeChanged { containerSize = it }
-            .pointerInput(transformState, containerSize) {
-                detectTapGestures(
-                    onDoubleTap = { tapOffset ->
-                        transformState.toggleZoom(tapOffset, containerSize)
-                    }
-                )
-            }
-            .then(
-                if (transformState.isZoomed) {
-                    Modifier.pointerInput(transformState, containerSize) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            transformState.pan(dragAmount, containerSize)
-                        }
-                    }
-                } else {
-                    Modifier
-                }
-            )
-            .padding(BeamUi.space8),
-        contentAlignment = Alignment.Center
-    ) {
-        content()
-    }
-}
-
-@Composable
 private fun PdfPageBitmap(
-    bitmap: Bitmap,
-    transformState: PageTransformState
+    bitmap: Bitmap
 ) {
     androidx.compose.foundation.Image(
         bitmap = bitmap.asImageBitmap(),
         contentDescription = stringResource(R.string.cd_document_thumbnail),
         contentScale = ContentScale.Fit,
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                scaleX = transformState.scale
-                scaleY = transformState.scale
-                translationX = transformState.offset.x
-                translationY = transformState.offset.y
-                rotationZ = transformState.rotationDegrees.toFloat()
-            }
+        modifier = Modifier.fillMaxSize()
     )
 }
 
@@ -619,67 +571,6 @@ private fun PdfViewerErrorContent() {
     }
 }
 
-private class PageTransformState {
-    var scale by mutableStateOf(1f)
-        private set
-    var offset by mutableStateOf(Offset.Zero)
-        private set
-    var rotationDegrees by mutableStateOf(0)
-        private set
-
-    val isZoomed: Boolean
-        get() = scale > MinScale
-
-    fun toggleZoom(tapOffset: Offset, containerSize: IntSize) {
-        if (isZoomed) {
-            resetZoom()
-            return
-        }
-
-        scale = DoubleTapZoomScale
-        offset = initialZoomOffset(tapOffset, containerSize)
-            .coerceToBounds(containerSize, scale)
-    }
-
-    fun pan(delta: Offset, containerSize: IntSize) {
-        if (!isZoomed) return
-        offset = (offset + delta).coerceToBounds(containerSize, scale)
-    }
-
-    private fun resetZoom() {
-        scale = MinScale
-        offset = Offset.Zero
-    }
-
-    private fun initialZoomOffset(tapOffset: Offset, containerSize: IntSize): Offset {
-        if (containerSize.width <= 0 || containerSize.height <= 0) return Offset.Zero
-        val containerCenter = Offset(
-            x = containerSize.width / 2f,
-            y = containerSize.height / 2f
-        )
-        return (containerCenter - tapOffset) * (DoubleTapZoomScale - MinScale)
-    }
-
-    private fun Offset.coerceToBounds(containerSize: IntSize, currentScale: Float): Offset {
-        if (currentScale <= MinScale || containerSize.width <= 0 || containerSize.height <= 0) {
-            return Offset.Zero
-        }
-        val maxX = ((containerSize.width * (currentScale - MinScale)) / 2f).coerceAtLeast(0f)
-        val maxY = ((containerSize.height * (currentScale - MinScale)) / 2f).coerceAtLeast(0f)
-        return Offset(
-            x = x.coerceIn(-maxX, maxX),
-            y = y.coerceIn(-maxY, maxY)
-        )
-    }
-
-    fun rotateClockwise() {
-        rotationDegrees = (rotationDegrees + QuarterTurnDegrees) % FullTurnDegrees
-        if (!isZoomed) {
-            offset = Offset.Zero
-        }
-    }
-}
-
 private suspend fun handleShare(
     context: Context,
     document: DocumentItem,
@@ -747,10 +638,6 @@ private suspend fun handlePrint(
     }
 }
 
-private const val MinScale = 1f
-private const val DoubleTapZoomScale = 2f
-private const val QuarterTurnDegrees = 90
-private const val FullTurnDegrees = 360
 private const val MinRenderWidthPx = 600
 private const val DefaultPdfPageAspectRatio = 0.707f
 private const val PdfViewerTopBarTraversalIndex = 0f

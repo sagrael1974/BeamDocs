@@ -155,6 +155,14 @@ Current product decisions:
   well as route disposal/back and ViewModel clearing, covering background and
   App Lock transitions. Debug-only render/cache metrics remain a follow-up
   rather than production state.
+- Detail/PostScan document preview polish from 2026-06-23 aligns Detail's
+  bottom rail with the global floating bottom-nav shell sizing and surface
+  treatment, while preserving the existing Detail actions. Document preview
+  gestures now use one shared UI transform helper for Detail/PDF workspace and
+  PostScan full preview: double-tap toggles 1x/2x zoom, pinch zoom is bounded
+  to 1x-4x, drag works only while zoomed, and offset is clamped to the fitted
+  document bounds. The small PostScan preview remains a launcher for the full
+  preview so it does not conflict with review-form scrolling.
 - Detail Share now prewarms the readable PDF only after explicit Share intent
   such as pointer-down on the Share action, reuses it through a short 60s
   in-memory prepared-share cache, and deduplicates concurrent prepare/build

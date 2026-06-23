@@ -6,18 +6,22 @@ import android.content.Intent
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material.icons.Icons
@@ -97,7 +101,9 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialo
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
@@ -562,48 +568,70 @@ private fun DetailBottomRail(
     onFolder: () -> Unit,
     onSign: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.semantics {
-            isTraversalGroup = true
-            traversalIndex = DetailBottomRailTraversalIndex
-        },
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = BeamUi.space4
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(
+                start = BeamUi.space16,
+                top = BeamUi.space8,
+                end = BeamUi.space16,
+                bottom = BeamUi.space12
+            )
+            .semantics {
+                isTraversalGroup = true
+                traversalIndex = DetailBottomRailTraversalIndex
+            },
+        contentAlignment = Alignment.Center
     ) {
-        Row(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                .widthIn(max = DetailBottomRailMaxWidth)
+                .height(DetailBottomRailHeight),
+            shape = RoundedCornerShape(BeamRadius.sheet),
+            color = BeamSurface.bottomNavigationContainer,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            tonalElevation = BeamElevation.raised,
+            shadowElevation = BeamElevation.floating,
+            border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
         ) {
-            DetailRailAction(
-                icon = Icons.Default.Share,
-                label = stringResource(R.string.share),
-                onClick = onShare,
-                onPress = onSharePress,
-                isLoading = isPreparingShare,
-                modifier = Modifier.weight(1f)
-            )
-            DetailRailAction(
-                icon = Icons.AutoMirrored.Filled.TextSnippet,
-                label = stringResource(R.string.detail_rail_text),
-                onClick = onText,
-                modifier = Modifier.weight(1f)
-            )
-            DetailRailAction(
-                icon = Icons.Default.Folder,
-                label = stringResource(R.string.smart_folder),
-                onClick = onFolder,
-                modifier = Modifier.weight(1f)
-            )
-            DetailRailAction(
-                icon = Icons.Default.Draw,
-                label = stringResource(R.string.sign_document_action_short),
-                onClick = onSign,
-                enabled = canSign,
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .padding(horizontal = BeamUi.space4),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DetailRailAction(
+                    icon = Icons.Default.Share,
+                    label = stringResource(R.string.share),
+                    onClick = onShare,
+                    onPress = onSharePress,
+                    isLoading = isPreparingShare,
+                    modifier = Modifier.weight(1f)
+                )
+                DetailRailAction(
+                    icon = Icons.AutoMirrored.Filled.TextSnippet,
+                    label = stringResource(R.string.detail_rail_text),
+                    onClick = onText,
+                    modifier = Modifier.weight(1f)
+                )
+                DetailRailAction(
+                    icon = Icons.Default.Folder,
+                    label = stringResource(R.string.smart_folder),
+                    onClick = onFolder,
+                    modifier = Modifier.weight(1f)
+                )
+                DetailRailAction(
+                    icon = Icons.Default.Draw,
+                    label = stringResource(R.string.sign_document_action_short),
+                    onClick = onSign,
+                    enabled = canSign,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -628,7 +656,7 @@ private fun DetailRailAction(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = BeamUi.minTouchTarget)
+            .fillMaxHeight()
             .then(
                 if (onPress != null && actionEnabled) {
                     Modifier.pointerInput(onPress) {
@@ -647,14 +675,16 @@ private fun DetailRailAction(
                 if (!actionEnabled) {
                     disabled()
                 }
-            },
+        },
         enabled = actionEnabled,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.md),
+        shape = RoundedCornerShape(BeamRadius.md),
         color = Color.Transparent,
         contentColor = contentColor
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -673,8 +703,8 @@ private fun DetailRailAction(
             Spacer(Modifier.size(BeamUi.space4))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 2,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
@@ -771,7 +801,7 @@ private fun DetailOverflowAction(
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget),
         enabled = enabled,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.md),
+        shape = RoundedCornerShape(BeamRadius.md),
         color = Color.Transparent,
         contentColor = contentColor
     ) {
@@ -849,8 +879,10 @@ private fun sharePlainText(context: Context, text: String) {
     }
 }
 
+private val DetailBottomRailHeight = 68.dp
+private val DetailBottomRailMaxWidth = 520.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
-private val DetailRailIconSize = 22.dp
+private val DetailRailIconSize = BeamUi.iconMd
 private val DetailOverflowIconSize = 24.dp
 
 private const val DetailTopBarTraversalIndex = 0f
