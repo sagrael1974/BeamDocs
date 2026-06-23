@@ -313,7 +313,13 @@ fun PostScanReviewRoute(
         onRetryOcr = { controller.onAction(DocumentDetailAction.RetryOcr) },
         onShare = { controller.onAction(DocumentDetailAction.ShareClick) },
         onPrint = { controller.onAction(DocumentDetailAction.PrintClick) },
-        onDiscard = { controller.onAction(DocumentDetailAction.DiscardPostScanReview) },
+        onDiscard = {
+            if (!isSavingReview && !isLeavingReview) {
+                isLeavingReview = true
+                onReviewExitStarted()
+                controller.onAction(DocumentDetailAction.DiscardPostScanReview)
+            }
+        },
         onSave = { name, folderId, requiresSignature, signNow, recordTitleCorrection, proposedFolderName ->
             if (!isSavingReview && !isLeavingReview) {
                 isSavingReview = true
@@ -438,8 +444,20 @@ private fun PostScanReviewScreen(
         ) {
             when (val state = uiState) {
                 is DocumentDetailUiState.Loading -> LoadingContent()
-                is DocumentDetailUiState.FileNotFound -> ErrorContent(stringResource(R.string.error_file_missing))
-                is DocumentDetailUiState.Error -> ErrorContent(state.message)
+                is DocumentDetailUiState.FileNotFound -> {
+                    if (isSaving) {
+                        LoadingContent()
+                    } else {
+                        ErrorContent(stringResource(R.string.error_file_missing))
+                    }
+                }
+                is DocumentDetailUiState.Error -> {
+                    if (isSaving) {
+                        LoadingContent()
+                    } else {
+                        ErrorContent(state.message)
+                    }
+                }
                 is DocumentDetailUiState.Success -> PostScanReviewContent(
                     document = state.document,
                     isPro = isPro,

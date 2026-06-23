@@ -15,6 +15,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,10 +48,12 @@ class PostScanReviewSessionViewModel @Inject constructor(
     private var preSaveHeaderRecognitionJob: Job? = null
     private var preSaveHeaderRecognitionSessionId: String? = null
     private var isDiscarding = false
+    private var discardExitStarted = false
 
     fun loadSession(sessionId: String) {
         if (activeSessionId == sessionId) return
         activeSessionId = sessionId
+        discardExitStarted = false
         observeJob?.cancel()
         cancelStagedPreSaveHeaderRecognition(resetState = true)
         _uiState.value = PostScanReviewSessionUiState(isLoading = true)
@@ -59,6 +62,13 @@ class PostScanReviewSessionViewModel @Inject constructor(
             pendingScanSessionRepository.observeSession(sessionId).collectLatest { session ->
                 val recoveredSession = session?.recoverForReviewEntry()
                 when {
+                    recoveredSession == null && (isDiscarding || discardExitStarted) -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            isDiscarding = true,
+                            error = null
+                        )
+                    }
                     recoveredSession == null -> _uiState.value = PostScanReviewSessionUiState(
                         isLoading = false,
                         error = PostScanReviewSessionError.NotFound
@@ -272,16 +282,16 @@ class PostScanReviewSessionViewModel @Inject constructor(
         val sessionId = activeSessionId ?: return
         if (isDiscarding) return
         isDiscarding = true
+        discardExitStarted = true
         cancelStagedPreSaveHeaderRecognition(resetState = false)
-        _uiState.value = _uiState.value.copy(isDiscarding = true)
-        viewModelScope.launch {
+        _uiState.value = _uiState.value.copy(isDiscarding = true, error = null)
+        _events.trySend(PostScanReviewSessionEvent.Discarded)
+        viewModelScope.launch(NonCancellable) {
             when (discardPendingScanSession(sessionId)) {
                 DiscardPendingScanSessionResult.Discarded,
-                DiscardPendingScanSessionResult.NotFound -> _events.send(PostScanReviewSessionEvent.Discarded)
-                DiscardPendingScanSessionResult.Failed -> _events.send(PostScanReviewSessionEvent.DiscardFailed)
+                DiscardPendingScanSessionResult.NotFound -> Unit
+                DiscardPendingScanSessionResult.Failed -> Unit
             }
-            isDiscarding = false
-            _uiState.value = _uiState.value.copy(isDiscarding = false)
         }
     }
 

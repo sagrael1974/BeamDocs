@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -270,6 +271,29 @@ class PostScanReviewSessionViewModelTest {
     }
 
     @Test
+    fun `missing session during discard does not expose file missing error`() = runTest(dispatcher) {
+        val discardResult = CompletableDeferred<DiscardPendingScanSessionResult>()
+        discarder.pendingResult = discardResult
+        repository.emit(readySession("session-1"))
+        val viewModel = viewModel()
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+
+        viewModel.discardSession()
+        runCurrent()
+        repository.remove("session-1")
+        runCurrent()
+
+        assertEquals(null, viewModel.uiState.value.error)
+        assertTrue(viewModel.uiState.value.isDiscarding)
+
+        discardResult.complete(DiscardPendingScanSessionResult.Discarded)
+        advanceUntilIdle()
+
+        assertEquals(PostScanReviewSessionEvent.Discarded, viewModel.events.first())
+    }
+
+    @Test
     fun `complete finalized review cleans session before callback`() = runTest(dispatcher) {
         workMonitor.state = PendingScanSessionFinalizeWorkState.Running
         repository.emit(readySession("session-1"))
@@ -400,9 +424,11 @@ private class RecordingFinalizedDocumentVerifier : FinalizedPendingScanDocumentV
 private class RecordingDiscarder : PendingScanSessionDiscarder {
     val sessionIds = mutableListOf<String>()
     var result: DiscardPendingScanSessionResult = DiscardPendingScanSessionResult.Discarded
+    var pendingResult: CompletableDeferred<DiscardPendingScanSessionResult>? = null
 
     override suspend fun invoke(sessionId: String): DiscardPendingScanSessionResult {
         sessionIds += sessionId
+        pendingResult?.let { return it.await() }
         return result
     }
 }
@@ -454,6 +480,10 @@ private class RecordingPendingScanSessionRepository : PendingScanSessionReposito
 
     fun emit(session: PendingScanSession) {
         sessions.value = sessions.value + (session.sessionId to session)
+    }
+
+    fun remove(sessionId: String) {
+        sessions.value = sessions.value - sessionId
     }
 
     override suspend fun upsertSession(session: PendingScanSession) {

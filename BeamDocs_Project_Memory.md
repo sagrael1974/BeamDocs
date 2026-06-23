@@ -297,7 +297,11 @@ Current product decisions:
   the established idempotent save path. Session discard cancels unique
   finalization work, cancels OCR only if it has already been queued for the
   hidden row, deletes the pending document through the repository, removes
-  staged PDFs and deletes the session. Successful save/sign completion removes
+  staged PDFs and deletes the session. The 2026-06-23 discard polish makes the
+  user-visible exit immediate: PostScan navigates back to Home as soon as the
+  user confirms discard, while pending/session cleanup continues in a
+  non-cancellable local cleanup path and failures are logged only as safe
+  cleanup failures. Successful save/sign completion removes
   the staged PDF and session without deleting the committed document. Crash/restart recovery and retention
   cleanup remain later slices. Slice 7 adds session-route restart recovery:
   active WorkManager states keep the review in `FINALIZING`, missing work

@@ -197,9 +197,12 @@ creates the secure PDF, thumbnail best-effort and hidden pending document row.
 The document is not shown in library lists/search/folder counts until
 PostScanReview commits it. `Save document` commits the row, starts OCR
 best-effort and counts scan quota at that point for scanned documents.
-`Discard` deletes the pending file/thumbnail/row. OCR must not start during the
-normal first-review handoff, because it can compete with immediate save and
-preview rendering on constrained devices.
+`Discard` returns the user to Home immediately after confirmation, while the
+pending file/thumbnail/row and session artifacts are cleaned in a
+non-cancellable local cleanup path. Cleanup failures are logged as safe cleanup
+failures instead of showing a stale file-missing screen after the user has left
+review. OCR must not start during the normal first-review handoff, because it
+can compete with immediate save and preview rendering on constrained devices.
 
 OCR enqueue/cancel goes through `OcrScheduler`. Explicit discard/delete cancels
 unique OCR work before file deletion when such work exists, and Home/list
@@ -346,7 +349,9 @@ Planned long-term review-flow contract:
   to live in the existing PostScan/Detail save guard. The save path also queues
   OCR best-effort after the pending row is committed.
   Session discard is a separate cleanup path for pre-finalized and finalized
-  drafts and must not leave staged PDFs or hidden pending rows behind.
+  drafts and must not leave staged PDFs or hidden pending rows behind. Discard
+  emits the navigation event immediately and completes cleanup in the local
+  non-cancellable path so Home does not wait on file deletion.
 - Slice 7 wires restart recovery in `PostScanReviewSessionViewModel` using
   session state plus WorkManager state. `FINALIZE_FAILED` keeps the staged
   preview visible, keeps document actions disabled, and offers retry/discard.

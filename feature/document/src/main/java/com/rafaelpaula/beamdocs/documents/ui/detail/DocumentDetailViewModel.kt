@@ -43,6 +43,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
@@ -812,14 +814,13 @@ class DocumentDetailViewModel @Inject constructor(
             _events.trySend(DocumentDetailEvent.NavigateBack)
             return
         }
-        viewModelScope.launch {
+        _events.trySend(DocumentDetailEvent.PostScanReviewDiscarded)
+        viewModelScope.launch(Dispatchers.IO + NonCancellable) {
             try {
                 ocrScheduler.cancel(doc.id)
                 repository.deleteDocument(doc.id)
-                _events.send(DocumentDetailEvent.PostScanReviewDiscarded)
             } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "discard_post_scan_failed")
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_delete_failed))
+                errorTracker.logNonFatal(e, "discard_post_scan_cleanup_failed")
             }
         }
     }
