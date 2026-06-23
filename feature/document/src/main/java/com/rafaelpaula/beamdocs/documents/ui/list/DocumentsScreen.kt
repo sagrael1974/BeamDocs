@@ -100,7 +100,9 @@ fun DocumentsScreen(
         !isSelectionMode &&
         isAtTopLevelRoot
     val contentState = when (uiState) {
-        is DocumentsUiState.Loading -> DocumentsContentState.Loading
+        is DocumentsUiState.Loading ->
+            if (topLevelMode == DocumentsTopLevelMode.Folders) DocumentsContentState.Empty
+            else DocumentsContentState.Loading
         is DocumentsUiState.Empty -> DocumentsContentState.Empty
         is DocumentsUiState.Success -> DocumentsContentState.Success
         is DocumentsUiState.Error -> DocumentsContentState.Error

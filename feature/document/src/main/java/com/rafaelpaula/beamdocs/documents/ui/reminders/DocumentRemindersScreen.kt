@@ -124,13 +124,20 @@ private fun DocumentRemindersScreen(
     ) { padding ->
         when (uiState) {
             DocumentsUiState.Loading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
+                if (showBackButton) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(padding),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    EmptyReminderListContent(
+                        padding = padding,
+                        showTopLevelHeader = true
+                    )
                 }
             }
             is DocumentsUiState.Error -> {
@@ -148,48 +155,18 @@ private fun DocumentRemindersScreen(
                 }
             }
             DocumentsUiState.Empty -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentPadding = PaddingValues(BeamUi.space16),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-                ) {
-                    if (!showBackButton) {
-                        item {
-                            BeamTopLevelHeader(
-                                title = stringResource(R.string.reminders_screen_title),
-                                summary = null
-                            )
-                        }
-                    }
-                    item {
-                        EmptyReminderList()
-                    }
-                }
+                EmptyReminderListContent(
+                    padding = padding,
+                    showTopLevelHeader = !showBackButton
+                )
             }
             is DocumentsUiState.Success -> {
                 val groups = groupedReminders(uiState.allReminders)
                 if (groups.isEmpty()) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding),
-                        contentPadding = PaddingValues(BeamUi.space16),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-                    ) {
-                        if (!showBackButton) {
-                            item {
-                                BeamTopLevelHeader(
-                                    title = stringResource(R.string.reminders_screen_title),
-                                    summary = null
-                                )
-                            }
-                        }
-                        item {
-                            EmptyReminderList()
-                        }
-                    }
+                    EmptyReminderListContent(
+                        padding = padding,
+                        showTopLevelHeader = !showBackButton
+                    )
                 } else {
                     LazyColumn(
                         modifier = Modifier
@@ -245,6 +222,32 @@ private fun DocumentRemindersScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun EmptyReminderListContent(
+    padding: PaddingValues,
+    showTopLevelHeader: Boolean
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(padding),
+        contentPadding = PaddingValues(BeamUi.space16),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+    ) {
+        if (showTopLevelHeader) {
+            item {
+                BeamTopLevelHeader(
+                    title = stringResource(R.string.reminders_screen_title),
+                    summary = null
+                )
+            }
+        }
+        item {
+            EmptyReminderList()
+        }
     }
 }
 

@@ -99,6 +99,9 @@ fun DocumentsRoute(
             "isSaving" to isSaving
         )
         onFirstFrame()
+        if (topLevelMode == DocumentsTopLevelMode.Home) {
+            viewModel.prewarmFullLibraryState()
+        }
     }
 
     LaunchedEffect(topLevelMode) {

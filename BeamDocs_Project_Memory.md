@@ -202,6 +202,15 @@ Current product decisions:
   values or raw document identifiers. Use `privacy_event=*timing` in logcat to
   correlate slow flows and decide whether further lazy visible-only thumbnail
   resolution is still needed.
+- Home/Folder/Terminy cold-entry polish from 2026-06-23 removes the visible
+  full-screen spinner from normal top-level entry. Home now starts from a
+  neutral empty dashboard state while the first Room flows emit, Foldery map
+  top-level `Loading` to the folder hub shell, and Terminy show their normal
+  top-level empty/reminder shell instead of a blocking spinner. The shared
+  `DocumentsViewModel` also prewarms the full library state after Home's first
+  frame so Foldery and Terminy are usually ready before the user switches tabs.
+  This is UI-state polish only: document queries, reminders, folder filters,
+  pending scan semantics, OCR and storage behavior are unchanged.
 - P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
   runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
   pending-review model, inserts only a hidden pending row before PostScanReview,

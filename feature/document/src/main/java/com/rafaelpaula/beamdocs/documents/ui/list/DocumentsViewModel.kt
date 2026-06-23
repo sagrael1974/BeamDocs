@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -129,6 +130,7 @@ class DocumentsViewModel @Inject constructor(
 
     private val currentThumbnailRefs = MutableStateFlow<Map<Long, String?>>(emptyMap())
     private val thumbnailResolveSemaphore = Semaphore(THUMBNAIL_RESOLVE_CONCURRENCY)
+    private var fullLibraryStatePrewarmStarted = false
 
     val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -338,8 +340,16 @@ class DocumentsViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = DocumentsUiState.Loading
+        initialValue = DocumentsUiState.Success(documents = emptyList())
     )
+
+    fun prewarmFullLibraryState() {
+        if (fullLibraryStatePrewarmStarted) return
+        fullLibraryStatePrewarmStarted = true
+        viewModelScope.launch {
+            uiState.collect { }
+        }
+    }
 
     fun requestThumbnail(documentId: Long, thumbnailRef: String?) {
         val ref = thumbnailRef?.takeIf { it.isNotBlank() } ?: return
