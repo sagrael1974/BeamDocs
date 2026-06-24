@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-24
+Last updated: 2026-06-25
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -654,15 +654,23 @@ PostScanReview:
 Document Detail:
 - Detail V2 is the default and only in-app PDF workspace after opening a saved
   document. The main surface is a horizontal local PDF workspace with a bottom
-  page indicator and a bottom rail for Share, Text, Folder and Sign.
+  page indicator and a bottom rail for Share, Text and Folder. The document
+  preview should occupy the working area as the dominant object, stay centered
+  in its frame, and avoid unused dark margins that do not add UX value.
 - External PDF preview is explicit-only through overflow `Open externally`;
   document taps and primary preview paths must stay inside BeamDocs.
 - The Text rail action opens OCR in a bottom sheet with copy/share/retry actions
   and canonical OCR block rhythm when available; OCR text is not part of the
   main Detail content.
-- Overflow owns Open externally, Print, Rename, Create A4 copy, mark/remove
-  signature requirement and Delete. Delete remains protected and visually
+- The Detail bottom rail uses equal action footprints. Share is the default
+  emphasized action through color, stronger label weight and subtle filled
+  background rather than oversized width; when `requiresSignature == true`, Sign
+  replaces Share as the emphasized rail action.
+- Overflow owns Open externally, Print, Rename, Sign, Create A4 copy, mark/
+  remove signature requirement and Delete. Delete remains protected and visually
   separated.
+- User-facing document names must hide storage extensions such as `.pdf` and
+  `.bdpdf`, including Detail title and Rename dialog initial value.
 - The PDF workspace uses the viewer session/cache model: typed privacy-safe
   errors, local render slots, LRU page cache, bounded adjacent prefetch,
   double-tap zoom, zoomed-page pan, and background/App Lock session cleanup with

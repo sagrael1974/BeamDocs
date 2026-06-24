@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -69,6 +70,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -297,6 +299,16 @@ internal fun PdfWorkspaceContent(
     onPageNeedsRender: (Int, Int) -> Unit = onVisiblePageChanged,
     modifier: Modifier = Modifier,
     pageLayout: PdfWorkspacePageLayout = PdfWorkspacePageLayout.Vertical,
+    pageSizing: PdfWorkspacePageSizing = PdfWorkspacePageSizing.FitHeight,
+    backgroundColor: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+    horizontalContentPadding: PaddingValues = PaddingValues(horizontal = BeamUi.space12),
+    pageContentPadding: PaddingValues = PaddingValues(
+        horizontal = BeamUi.space12,
+        vertical = BeamUi.space12
+    ),
+    pageContentAlignment: Alignment = Alignment.Center,
+    pageSpacing: Dp = BeamUi.space12,
+    pageInnerPadding: Dp = BeamUi.space8,
     rotationRequests: Map<Int, Int> = emptyMap(),
     onRetryPage: ((Int, Int) -> Unit)? = null,
     showLoadingIndicator: Boolean = true
@@ -307,7 +319,7 @@ internal fun PdfWorkspaceContent(
 
     BoxWithConstraints(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+            .background(backgroundColor)
             .semantics {
                 isTraversalGroup = true
                 traversalIndex = PdfWorkspaceTraversalIndex
@@ -337,15 +349,15 @@ internal fun PdfWorkspaceContent(
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = BeamUi.space12),
-                    pageSpacing = BeamUi.space12
+                    contentPadding = horizontalContentPadding,
+                    pageSpacing = pageSpacing
                 ) { pageIndex ->
                     val slot = pageSlot(uiState = uiState, pageIndex = pageIndex)
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(vertical = BeamUi.space12),
-                        contentAlignment = Alignment.Center
+                            .padding(pageContentPadding),
+                        contentAlignment = pageContentAlignment
                     ) {
                         PdfViewerPageItem(
                             pageIndex = pageIndex,
@@ -357,9 +369,17 @@ internal fun PdfWorkspaceContent(
                             onRetryPage = onRetryPage?.let { retry ->
                                 { retry(pageIndex, targetWidthPx) }
                             },
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(DefaultPdfPageAspectRatio)
+                            modifier = when (pageSizing) {
+                                PdfWorkspacePageSizing.FitHeight -> Modifier
+                                    .fillMaxHeight()
+                                    .aspectRatio(DefaultPdfPageAspectRatio)
+                                PdfWorkspacePageSizing.FitWidth -> Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(DefaultPdfPageAspectRatio)
+                                PdfWorkspacePageSizing.FillFrame -> Modifier
+                                    .fillMaxSize()
+                            },
+                            pageInnerPadding = pageInnerPadding
                         )
                     }
                 }
@@ -375,11 +395,8 @@ internal fun PdfWorkspaceContent(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        horizontal = BeamUi.space12,
-                        vertical = BeamUi.space12
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                    contentPadding = pageContentPadding,
+                    verticalArrangement = Arrangement.spacedBy(pageSpacing)
                 ) {
                     items(
                         items = pageIndexes,
@@ -394,7 +411,8 @@ internal fun PdfWorkspaceContent(
                             onPageNeedsRender = { onPageNeedsRender(pageIndex, targetWidthPx) },
                             onRetryPage = onRetryPage?.let { retry ->
                                 { retry(pageIndex, targetWidthPx) }
-                            }
+                            },
+                            pageInnerPadding = pageInnerPadding
                         )
                     }
                 }
@@ -406,6 +424,12 @@ internal fun PdfWorkspaceContent(
 internal enum class PdfWorkspacePageLayout {
     Vertical,
     Horizontal
+}
+
+internal enum class PdfWorkspacePageSizing {
+    FitHeight,
+    FitWidth,
+    FillFrame
 }
 
 private fun pageSlot(uiState: PdfViewerUiState, pageIndex: Int): PdfViewerPageSlot =
@@ -426,7 +450,8 @@ private fun PdfViewerPageItem(
     modifier: Modifier = Modifier
         .fillMaxWidth()
         .aspectRatio(DefaultPdfPageAspectRatio),
-    onRetryPage: (() -> Unit)? = null
+    onRetryPage: (() -> Unit)? = null,
+    pageInnerPadding: Dp = BeamUi.space8
 ) {
     val transformState = rememberDocumentPageTransformState(pageIndex)
     LaunchedEffect(rotationRequest) {
@@ -450,7 +475,7 @@ private fun PdfViewerPageItem(
             transformState = transformState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(BeamUi.space8)
+                .padding(pageInnerPadding)
         ) {
             when (slot) {
                 PdfViewerPageSlot.Empty,

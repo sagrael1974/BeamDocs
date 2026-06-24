@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -51,7 +53,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -70,6 +71,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
@@ -86,6 +88,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -109,6 +112,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceContent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageSizing
 import kotlinx.coroutines.launch
 
 @Composable
@@ -349,7 +353,7 @@ fun DocumentDetailScreen(
     Scaffold(
         containerColor = palette.bg,
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 modifier = Modifier.semantics {
                     isTraversalGroup = true
                     traversalIndex = DetailTopBarTraversalIndex
@@ -392,6 +396,7 @@ fun DocumentDetailScreen(
             if (doc != null) {
                 DetailBottomRail(
                     canSign = !doc.isSignedCopy,
+                    requiresSignature = doc.requiresSignature,
                     isPreparingShare = isPreparingShare,
                     onSharePress = onSharePress,
                     onShare = { onAction(DocumentDetailAction.ShareClick) },
@@ -418,6 +423,16 @@ fun DocumentDetailScreen(
                     uiState = previewPdfState,
                     onVisiblePageChanged = onVisiblePageChanged,
                     pageLayout = PdfWorkspacePageLayout.Horizontal,
+                    pageSizing = PdfWorkspacePageSizing.FillFrame,
+                    backgroundColor = palette.bg,
+                    horizontalContentPadding = PaddingValues(horizontal = BeamUi.space8),
+                    pageContentPadding = PaddingValues(
+                        horizontal = BeamUi.space8,
+                        vertical = BeamUi.space8
+                    ),
+                    pageContentAlignment = Alignment.Center,
+                    pageSpacing = BeamUi.space4,
+                    pageInnerPadding = BeamUi.space16,
                     onRetryPage = onRetryPage,
                     showLoadingIndicator = false,
                     modifier = Modifier.fillMaxSize()
@@ -451,6 +466,10 @@ fun DocumentDetailScreen(
                 onRename = {
                     showOverflowSheet = false
                     showRenameDialog = true
+                },
+                onSign = {
+                    showOverflowSheet = false
+                    onAction(DocumentDetailAction.SignClick)
                 },
                 onCreateA4Copy = {
                     showOverflowSheet = false
@@ -522,8 +541,13 @@ fun DocumentDetailScreen(
     }
 
     if (showRenameDialog) {
-        val currentName = (uiState as? DocumentDetailUiState.Success)
-            ?.document?.fileName?.removeSuffix(".pdf") ?: ""
+        val currentName = (uiState as? DocumentDetailUiState.Success)?.document
+            ?.let { document ->
+                document.displayName.ifBlank {
+                    DisplayNameFormatter.fromPdfFileName(document.fileName)
+                }
+            }
+            .orEmpty()
         DetailRenameDialog(
             currentName = currentName,
             onConfirm = { newName ->
@@ -561,6 +585,7 @@ private fun PdfViewerUiState.withDetailMetadataFallback(
 @Composable
 private fun DetailBottomRail(
     canSign: Boolean,
+    requiresSignature: Boolean,
     isPreparingShare: Boolean,
     onSharePress: () -> Unit,
     onShare: () -> Unit,
@@ -604,12 +629,18 @@ private fun DetailBottomRail(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val promoteSign = canSign && requiresSignature
                 DetailRailAction(
-                    icon = Icons.Default.Share,
-                    label = stringResource(R.string.share),
-                    onClick = onShare,
-                    onPress = onSharePress,
-                    isLoading = isPreparingShare,
+                    icon = if (promoteSign) Icons.Default.Draw else Icons.Default.Share,
+                    label = if (promoteSign) {
+                        stringResource(R.string.sign_document_action_short)
+                    } else {
+                        stringResource(R.string.share)
+                    },
+                    onClick = if (promoteSign) onSign else onShare,
+                    onPress = if (promoteSign) null else onSharePress,
+                    isLoading = !promoteSign && isPreparingShare,
+                    emphasized = true,
                     modifier = Modifier.weight(1f)
                 )
                 DetailRailAction(
@@ -624,13 +655,6 @@ private fun DetailBottomRail(
                     onClick = onFolder,
                     modifier = Modifier.weight(1f)
                 )
-                DetailRailAction(
-                    icon = Icons.Default.Draw,
-                    label = stringResource(R.string.sign_document_action_short),
-                    onClick = onSign,
-                    enabled = canSign,
-                    modifier = Modifier.weight(1f)
-                )
             }
         }
     }
@@ -642,21 +666,27 @@ private fun DetailRailAction(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    emphasized: Boolean = false,
     isLoading: Boolean = false,
     onPress: (() -> Unit)? = null
 ) {
-    val actionEnabled = enabled && !isLoading
-    val contentColor = if (actionEnabled) {
-        MaterialTheme.colorScheme.onSurface
+    val actionEnabled = !isLoading
+    val containerColor = if (emphasized) {
+        MaterialTheme.colorScheme.primary.copy(alpha = DetailRailEmphasisContainerAlpha)
     } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledActionAlpha)
+        Color.Transparent
+    }
+    val contentColor = if (emphasized) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurface
     }
 
     Surface(
         onClick = onClick,
         modifier = modifier
             .fillMaxHeight()
+            .padding(horizontal = BeamUi.space4, vertical = BeamUi.space6)
             .then(
                 if (onPress != null && actionEnabled) {
                     Modifier.pointerInput(onPress) {
@@ -675,10 +705,10 @@ private fun DetailRailAction(
                 if (!actionEnabled) {
                     disabled()
                 }
-        },
+            },
         enabled = actionEnabled,
         shape = RoundedCornerShape(BeamRadius.md),
-        color = Color.Transparent,
+        color = containerColor,
         contentColor = contentColor
     ) {
         Column(
@@ -691,7 +721,8 @@ private fun DetailRailAction(
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(DetailRailIconSize),
-                    strokeWidth = BeamUi.borderThin * 2
+                    strokeWidth = BeamUi.borderThin * 2,
+                    color = contentColor
                 )
             } else {
                 Icon(
@@ -704,6 +735,7 @@ private fun DetailRailAction(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
@@ -719,6 +751,7 @@ private fun DetailOverflowSheetContent(
     onOpenExternally: () -> Unit,
     onPrint: () -> Unit,
     onRename: () -> Unit,
+    onSign: () -> Unit,
     onCreateA4Copy: () -> Unit,
     onMarkRequiresSignature: () -> Unit,
     onRemoveRequiresSignature: () -> Unit,
@@ -740,11 +773,22 @@ private fun DetailOverflowSheetContent(
             label = stringResource(R.string.post_scan_action_print),
             onClick = onPrint
         )
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = BeamUi.space8),
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
         DetailOverflowAction(
             icon = Icons.Default.Edit,
             label = stringResource(R.string.rename),
             onClick = onRename
         )
+        if (!document.isSignedCopy) {
+            DetailOverflowAction(
+                icon = Icons.Default.Draw,
+                label = stringResource(R.string.sign_document_action_short),
+                onClick = onSign
+            )
+        }
         if (document.canCreateA4Copy) {
             DetailOverflowAction(
                 icon = Icons.Default.PictureAsPdf,
@@ -831,7 +875,7 @@ private fun DetailPageIndicator(
     pageCount: Int,
     modifier: Modifier = Modifier
 ) {
-    if (pageCount <= 0) return
+    if (pageCount <= 1) return
     val displayPage = visiblePage.coerceIn(0, pageCount - 1) + 1
     val accessibilityLabel = stringResource(
         R.string.pdf_viewer_page_indicator,
@@ -888,4 +932,5 @@ private val DetailOverflowIconSize = 24.dp
 private const val DetailTopBarTraversalIndex = 0f
 private const val DetailPageIndicatorTraversalIndex = 1.5f
 private const val DetailBottomRailTraversalIndex = 2f
+private const val DetailRailEmphasisContainerAlpha = 0.14f
 private const val DisabledActionAlpha = 0.38f

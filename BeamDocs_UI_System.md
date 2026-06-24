@@ -181,7 +181,7 @@ Preferred BeamDocs component vocabulary:
 | `BeamEmptyState` | Calm empty/result/error state with one clear next action. |
 | `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. |
 | `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |
-| Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets and allow labels to wrap before truncating. |
+| Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets, use equal footprints unless a workflow explicitly needs a dominant sticky CTA, and allow labels to wrap before truncating. |
 | Shared document transform helper | Reusable PDF/image preview gestures for document workspaces and full previews: double-tap zoom, pinch zoom, bounded drag and reset-to-fit behavior. |
 
 Rules:
@@ -223,7 +223,15 @@ PostScanReview:
 Document Detail:
 
 - PDF preview is the dominant object.
-- Open/Sign path is primary after save.
+- The saved-document workspace should minimize empty chrome around the rendered
+  page; center the page in a large usable frame and keep pinch/double-tap zoom
+  available through the shared transform helper.
+- Bottom rail actions should read as an equal bar for common Detail work:
+  Share, Text and Folder use similar width and touch area, while the active
+  contextual action is emphasized with color, label weight and subtle filled
+  background rather than a much wider button.
+- If a document requires a signature, Sign may replace Share as the emphasized
+  rail action; otherwise Sign belongs in overflow with other advanced actions.
 - OCR and metadata should be compact, honest and resilient.
 - Destructive actions stay separated.
 

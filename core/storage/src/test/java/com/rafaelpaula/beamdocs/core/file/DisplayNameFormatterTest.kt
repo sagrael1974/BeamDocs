@@ -18,4 +18,11 @@ class DisplayNameFormatterTest {
 
         assertEquals("Document signed", result)
     }
+
+    @Test
+    fun `fromPdfFileName removes BeamDocs PDF extension`() {
+        val result = DisplayNameFormatter.fromPdfFileName("Skierowanie 2026-06-22.bdpdf")
+
+        assertEquals("Skierowanie 2026-06-22", result)
+    }
 }
