@@ -46,7 +46,7 @@ object BeamSurface {
     val surfaceRaised: Color
         @Composable
         @ReadOnlyComposable
-        get() = MaterialTheme.colorScheme.surfaceVariant
+        get() = BeamColors.current.surfaceRaised
 
     val surfaceFloating: Color
         @Composable
@@ -155,6 +155,8 @@ data class BeamPalette(
     val onPrimary: Color,
     val primaryCont: Color,
     val onPrimaryCont: Color,
+    val fabContainer: Color,
+    val fabContent: Color,
     val success: Color,
     val successCont: Color,
     val premium: Color,
@@ -190,7 +192,7 @@ object BeamColors {
                     surface = SurfaceDark,
                     surfaceVar = SurfaceAltDark,
                     surfaceRaised = SurfaceRaisedDark,
-                    surfaceMuted = SurfaceAltDark,
+                    surfaceMuted = SurfaceMutedDark,
                     borderSoft = BorderSoftDark,
                     outlineStrong = OutlineStrongDark,
                     text = OnSurfaceDark,
@@ -202,6 +204,8 @@ object BeamColors {
                     onPrimary = BackgroundDark,
                     primaryCont = SelectedContainerDark,
                     onPrimaryCont = OnSelectedContainerDark,
+                    fabContainer = FabContainerDark,
+                    fabContent = FabContentDark,
                     success = SuccessDark,
                     successCont = SuccessDark.copy(alpha = 0.18f),
                     premium = PremiumDark,
@@ -211,13 +215,13 @@ object BeamColors {
                     dangerCont = ErrorDark.copy(alpha = 0.16f),
                     previewOverlay = PreviewOverlayBase.copy(alpha = 0.65f),
                     onPreviewOverlay = Color.White,
-                    actionDefaultContainer = SurfaceRaisedDark,
+                    actionDefaultContainer = SurfaceAltDark,
                     actionEmphasizedContainer = SelectedContainerDark,
                     actionDestructiveContainer = ErrorDark.copy(alpha = 0.18f),
-                    documentPillContainer = SurfaceRaisedDark,
+                    documentPillContainer = SurfaceAltDark,
                     documentPillBorder = BorderSoftDark,
                     compactBadgeBorder = OutlineStrongDark,
-                    compactBadgeContent = PrimaryDark,
+                    compactBadgeContent = OnSelectedContainerDark,
                     smartSuggestionBorder = OutlineStrongDark,
                     premiumBorder = PremiumDark.copy(alpha = 0.2f),
                     disabledContent = OnSurfaceDark.copy(alpha = 0.38f)
@@ -228,7 +232,7 @@ object BeamColors {
                     bg = BackgroundLight,
                     surface = SurfaceLight,
                     surfaceVar = SurfaceAltLight,
-                    surfaceRaised = SurfaceLight,
+                    surfaceRaised = SurfaceRaisedLight,
                     surfaceMuted = SurfaceMutedLight,
                     borderSoft = BorderSoftLight,
                     outlineStrong = OutlineStrongLight,
@@ -241,6 +245,8 @@ object BeamColors {
                     onPrimary = OnPrimaryLight,
                     primaryCont = SelectedContainerLight,
                     onPrimaryCont = OnSelectedContainerLight,
+                    fabContainer = FabContainerLight,
+                    fabContent = FabContentLight,
                     success = SuccessLight,
                     successCont = SuccessContainerLight,
                     premium = PremiumLight,

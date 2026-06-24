@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-23
+Last updated: 2026-06-24
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -495,11 +495,16 @@ When translating mockups into Compose:
 - Do not copy placeholder/mock behavior when it conflicts with product flow.
 - Keep BeamDocs compact and tool-like, not like a marketing landing page.
 
-V3 palette for touched redesigned screens unless intentionally reconciling theme:
-- Dark: background `#0B1117`, surface `#161B22`, surface variant `#21262D`,
-  primary teal `#2DD4BF`, success `#3FBA77`, danger `#F87171`.
-- Light: background `#F6F8FA`, surface `#FFFFFF`, surface variant `#EEF2F4`,
-  primary teal `#006D68`, success `#1F8A5B`, danger `#D92D20`.
+Current Slate & Emerald palette after theme reconciliation:
+- Light: background `#F8F7F4`, surface/card `#FFFFFF`, raised/search surface
+  `#EDECEA`, muted surface `#F1EFE8`, primary emerald `#0F6E56`,
+  primary container `#E1F5EE`, text `#1A1A18`, metadata `#6B6A64`,
+  border `#E0DDD6`, success `#1F8A5B`, danger `#B3261E`.
+- Dark: keep the BeamDocs deep teal/black app-root gradient. Surface hierarchy
+  is muted `#101E18` < surface/card `#10211C` < raised/search `#1A2E27`,
+  with subtle border `#2A3D35`, strong outline `#58796E`, active emerald
+  `#5DCAA5`, primary container `#0D2D22`, metadata `#A3ADA7`/`#8E9993`,
+  FAB container `#15855F`, success `#3FBA77`, danger `#F87171`.
 
 UI consistency rules:
 - Prefer shared `BeamUi` tokens before adding local `dp` values.

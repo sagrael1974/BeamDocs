@@ -147,6 +147,12 @@ Rules:
 
 - Teal/privacy color is semantic, not decorative. Use it for local/privacy/safe
   states where it means something.
+- `primaryContainer` is reserved for selected, affirming or high-trust states.
+  Ordinary badge-like elements start from a neutral container in both light and
+  dark mode.
+- Dark surfaces must keep a consistent visual hierarchy:
+  `surfaceMuted < surface < surfaceRaised`. Do not invert that order locally in
+  components.
 - Error/danger color is reserved for destructive or failed states.
 - Warning color is for recoverable risk, missing setup, weak confidence or
   blocked operations.

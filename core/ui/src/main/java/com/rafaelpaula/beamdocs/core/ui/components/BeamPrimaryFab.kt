@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -51,6 +51,7 @@ fun BeamPrimaryFab(
     expanded: Boolean = true,
     visible: Boolean = true
 ) {
+    val palette = BeamColors.current
     // Animacja widoczności całego FAB
     // Animacja radiusu — kapsułka vs. kółko
     val cornerRadius by animateDpAsState(
@@ -61,12 +62,12 @@ fun BeamPrimaryFab(
 
     // Kolor tła (można rozszerzyć np. dla trybu selekcji)
     val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.primary,
+        targetValue = palette.fabContainer,
         animationSpec = BeamMotion.standard(),
         label = "fab_color"
     )
     val contentColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.onPrimary,
+        targetValue = palette.fabContent,
         animationSpec = BeamMotion.standard(),
         label = "fab_content_color"
     )
