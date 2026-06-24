@@ -78,7 +78,7 @@ internal fun HomeDocumentCard(
     onAction: (DocumentsAction) -> Unit,
     onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> }
 ) {
-    LaunchedEffect(document.id, document.thumbnailRef) {
+    LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
         onRequestThumbnail(document.id, document.thumbnailRef)
     }
 

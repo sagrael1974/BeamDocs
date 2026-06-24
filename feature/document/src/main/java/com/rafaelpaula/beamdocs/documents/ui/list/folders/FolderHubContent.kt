@@ -476,7 +476,7 @@ private fun FolderHubRecentScanCard(
     onClick: () -> Unit,
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
-    LaunchedEffect(document.id, document.thumbnailRef) {
+    LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
         onRequestThumbnail(document.id, document.thumbnailRef)
     }
 

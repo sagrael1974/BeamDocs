@@ -51,6 +51,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsViewModelThumbnailTest {
@@ -111,7 +112,9 @@ class DocumentsViewModelThumbnailTest {
         val repository = FakeDocumentsRepository(initialDocuments = documents)
         val viewModel = createViewModel(repository)
 
-        val state = viewModel.homeUiState.filterIsInstance<DocumentsUiState.Success>().first()
+        val state = viewModel.homeUiState
+            .filterIsInstance<DocumentsUiState.Success>()
+            .first { it.documents.isNotEmpty() }
 
         assertEquals(0, repository.getDocumentsCallCount)
         assertEquals(listOf(5), repository.recentDocumentLimits)
@@ -193,6 +196,34 @@ class DocumentsViewModelThumbnailTest {
         collection.cancel()
     }
 
+    @Test
+    fun `requestThumbnail resolves again when readable cache file was cleared`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        val collection = keepUiStateActive(viewModel)
+        viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+        val firstReadable = File(System.getProperty("java.io.tmpdir"), "beamdocs-cleared-thumb-${System.nanoTime()}.jpg")
+        val secondReadable = File.createTempFile("beamdocs-thumb-two", ".jpg")
+
+        viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+        runCurrent()
+        repository.completeResolve("secure/one.bdthumb", firstReadable.absolutePath)
+        runCurrent()
+        assertEquals(ResolvedThumbnail("secure/one.bdthumb", firstReadable.absolutePath), viewModel.resolvedThumbnails.value[1L])
+
+        viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+        runCurrent()
+        repository.completeResolve("secure/one.bdthumb", secondReadable.absolutePath)
+        runCurrent()
+
+        assertEquals(2, repository.resolveCallCount)
+        assertEquals(ResolvedThumbnail("secure/one.bdthumb", secondReadable.absolutePath), viewModel.resolvedThumbnails.value[1L])
+        secondReadable.delete()
+        collection.cancel()
+    }
+
     private fun keepUiStateActive(viewModel: DocumentsViewModel): Job =
         kotlinx.coroutines.CoroutineScope(dispatcher).launch {
             viewModel.uiState.collect {}
@@ -261,11 +292,20 @@ private class FakeDocumentsRepository(
     override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = emptyFlow()
     override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? {
         resolveCallCount += 1
-        return pendingResolves.getOrPut(requireNotNull(thumbnailRef)) { CompletableDeferred() }.await()
+        val ref = requireNotNull(thumbnailRef)
+        val pending = pendingResolves[ref]
+            ?.takeUnless { it.isCompleted }
+            ?: CompletableDeferred<String?>().also { pendingResolves[ref] = it }
+        return pending.await()
     }
 
     fun completeResolve(ref: String, readablePath: String?) {
-        pendingResolves.getOrPut(ref) { CompletableDeferred() }.complete(readablePath)
+        val pending = pendingResolves[ref]
+        if (pending == null || pending.isCompleted) {
+            pendingResolves[ref] = CompletableDeferred<String?>().apply { complete(readablePath) }
+        } else {
+            pending.complete(readablePath)
+        }
     }
 
     override suspend fun getReadyOcrLayoutJson(id: Long): String? = null

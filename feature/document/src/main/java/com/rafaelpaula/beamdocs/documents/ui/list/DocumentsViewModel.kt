@@ -48,6 +48,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import java.io.File
 import javax.inject.Inject
 
 @HiltViewModel
@@ -355,7 +356,10 @@ class DocumentsViewModel @Inject constructor(
         val ref = thumbnailRef?.takeIf { it.isNotBlank() } ?: return
         val key = ThumbnailRequestKey(documentId = documentId, ref = ref)
         val currentResolved = _resolvedThumbnails.value[documentId]
-        if (currentResolved?.ref == ref) return
+        if (currentResolved?.ref == ref && currentResolved.isReadableCachePresent()) return
+        if (currentResolved?.ref == ref) {
+            _resolvedThumbnails.update { current -> current - documentId }
+        }
         if (key in _inFlightThumbnails.value) return
 
         _inFlightThumbnails.update { it + key }
@@ -373,6 +377,10 @@ class DocumentsViewModel @Inject constructor(
                 _inFlightThumbnails.update { it - key }
             }
         }
+    }
+
+    fun invalidateReadableThumbnailCache() {
+        _resolvedThumbnails.value = emptyMap()
     }
 
     fun onAction(action: DocumentsAction) {
@@ -901,6 +909,11 @@ data class ResolvedThumbnail(
     val ref: String,
     val readablePath: String
 )
+
+private fun ResolvedThumbnail.isReadableCachePresent(): Boolean {
+    if (readablePath.startsWith("content://") || readablePath.startsWith("file://")) return true
+    return File(readablePath).isFile
+}
 
 data class ThumbnailRequestKey(
     val documentId: Long,
