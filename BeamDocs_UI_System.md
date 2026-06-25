@@ -167,9 +167,9 @@ Rules:
   controls when separation is needed. They are not a requirement to draw a thin
   line around every element; use spacing, grouping or surface contrast when that
   communicates structure more calmly.
-- Dark surfaces must keep a consistent visual hierarchy:
-  `surfaceMuted < surface < surfaceRaised`. Do not invert that order locally in
-  components.
+- Dark surfaces must keep the current BeamDocs cool-teal hierarchy from
+  `BeamColors` and `MaterialTheme.colorScheme`; do not swap surface roles
+  locally in components to tune one screen in isolation.
 - Error/danger color is reserved for destructive or failed states.
 - Warning color is for recoverable risk, missing setup, weak confidence or
   blocked operations.

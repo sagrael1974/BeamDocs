@@ -46,7 +46,7 @@ object BeamSurface {
     val surfaceRaised: Color
         @Composable
         @ReadOnlyComposable
-        get() = BeamColors.current.surfaceRaised
+        get() = MaterialTheme.colorScheme.surfaceVariant
 
     val surfaceFloating: Color
         @Composable

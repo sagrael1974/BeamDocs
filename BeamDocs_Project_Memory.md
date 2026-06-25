@@ -496,15 +496,16 @@ When translating mockups into Compose:
 - Keep BeamDocs compact and tool-like, not like a marketing landing page.
 
 Current Slate & Emerald palette after theme reconciliation:
-- Light: background `#F8F7F4`, surface/card `#FFFFFF`, raised/search surface
-  `#EDECEA`, muted surface `#F1EFE8`, primary emerald `#0F6E56`,
-  primary container `#E1F5EE`, text `#1A1A18`, metadata `#6B6A64`,
-  border `#E0DDD6`, success `#1F8A5B`, danger `#B3261E`.
-- Dark: keep the BeamDocs deep teal/black app-root gradient. Surface hierarchy
-  is muted `#101E18` < surface/card `#10211C` < raised/search `#1A2E27`,
-  with subtle border `#2A3D35`, strong outline `#58796E`, active emerald
-  `#5DCAA5`, primary container `#0D2D22`, metadata `#A3ADA7`/`#8E9993`,
-  FAB container `#15855F`, success `#3FBA77`, danger `#F87171`.
+- Light: background `#F4F6F5`, surface/card `#FFFFFF`, raised/search surface
+  `#EEF3F1`, muted surface `#EAF1EE`, primary emerald `#1D9E75`,
+  primary container `#D9F3EA`, text `#17201D`, metadata `#5F6B66`,
+  border `#DCE5E1`, success `#1F8A5B`, danger `#B3261E`.
+- Dark: keep the BeamDocs deep teal/black app-root gradient and cool teal
+  palette. Surface/card is `#0D191B`, floating/bottom shell `#132124`,
+  raised/search surface variant `#172629`, border `#26363B`, strong outline
+  `#3A4B52`, primary teal `#2ED3C5`, primary container `#183F3D`, text
+  `#E7EEF0`, metadata `#A4B0B6`/`#87979E`, success `#3FBA77`, danger
+  `#F87171`.
 
 UI consistency rules:
 - Prefer shared `BeamUi` tokens before adding local `dp` values.

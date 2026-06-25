@@ -32,29 +32,29 @@ val PremiumTextLight = Color(0xFF4A3000)
 val PreviewOverlayBase = Color(0xFF0F1A23)
 
 // --- Premium Dark Theme ---
-val PrimaryDark = Color(0xFF5DCAA5)
-val PrimaryPressedDark = Color(0xFF4AB58F)
+val PrimaryDark = Color(0xFF2ED3C5)
+val PrimaryPressedDark = Color(0xFF24BCAF)
 val BackgroundDark = Color(0xFF071113)
-val SurfaceMutedDark = Color(0xFF101E18)
-val SurfaceDark = Color(0xFF10211C)
-val SurfaceAltDark = Color(0xFF152B23)
-val SurfaceRaisedDark = Color(0xFF1A2E27)
-val OnSurfaceDark = Color(0xFFE8F0EC)
-val OnSurfaceVariantDark = Color(0xFFA3ADA7)
-val BorderSoftDark = Color(0xFF2A3D35)
+val SurfaceDark = Color(0xFF0D191B)
+val SurfaceRaisedDark = Color(0xFF132124)
+val SurfaceAltDark = Color(0xFF172629)
+val SurfaceMutedDark = SurfaceAltDark
+val OnSurfaceDark = Color(0xFFE7EEF0)
+val OnSurfaceVariantDark = Color(0xFFA4B0B6)
+val BorderSoftDark = Color(0xFF26363B)
 val OutlineDark = BorderSoftDark
-val OutlineStrongDark = Color(0xFF58796E)
-val SelectedContainerDark = Color(0xFF1A3D2E)
-val OnSelectedContainerDark = Color(0xFF7DDCA8)
-val TextSubDark = Color(0xFFA3ADA7)
-val TextTertiaryDark = Color(0xFF8E9993)
+val OutlineStrongDark = Color(0xFF3A4B52)
+val SelectedContainerDark = Color(0xFF183F3D)
+val OnSelectedContainerDark = Color(0xFFE7FFFB)
+val TextSubDark = Color(0xFFC6D1D5)
+val TextTertiaryDark = Color(0xFF87979E)
 val ErrorDark = Color(0xFFF87171)
 val SuccessDark = Color(0xFF3FBA77)
 val PremiumDark = Color(0xFFF2B84B)
 val FabContainerLight = PrimaryLight
 val FabContentLight = OnPrimaryLight
-val FabContainerDark = Color(0xFF15855F)
-val FabContentDark = Color(0xFFFFFFFF)
+val FabContainerDark = PrimaryDark
+val FabContentDark = BackgroundDark
 
 // --- Semantic & Status ---
 val SuccessGreen = SuccessLight
@@ -79,7 +79,7 @@ val BadgePdfContentDark = Color(0xFFA8CFFF)
 val BadgeDeadlineContainerDark = Color(0xFF33264A)
 val BadgeDeadlineContentDark = Color(0xFFD8B8FF)
 val BadgeSuccessContainerDark = Color(0xFF143624)
-val BadgeSuccessContentDark = OnSelectedContainerDark
+val BadgeSuccessContentDark = Color(0xFF7DDCA8)
 val BadgeErrorContainerDark = Color(0xFF4A1F1D)
 val BadgeErrorContentDark = Color(0xFFFFB4AB)
 
