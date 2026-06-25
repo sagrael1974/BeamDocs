@@ -518,10 +518,11 @@ private fun DocumentNamingModeSelectionSheet(
     onModeSelected: (DocumentNamingMode) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val palette = settingsPalette()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = palette.surface
     ) {
         Column(
             modifier = Modifier
@@ -550,7 +551,7 @@ private fun DocumentNamingModeSelectionSheet(
             Text(
                 text = stringResource(R.string.smart_naming_mode_note),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = palette.textSub,
                 modifier = Modifier.padding(top = BeamUi.space8, bottom = BeamUi.space20)
             )
         }
@@ -564,6 +565,7 @@ private fun DocumentNamingModeOption(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val palette = settingsPalette()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -587,7 +589,7 @@ private fun DocumentNamingModeOption(
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = palette.textSub
             )
         }
     }

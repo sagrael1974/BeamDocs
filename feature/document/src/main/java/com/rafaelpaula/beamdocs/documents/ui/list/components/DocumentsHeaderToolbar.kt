@@ -119,12 +119,19 @@ private fun SortPill(
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.FilterList,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
+                Surface(
+                    shape = RoundedCornerShape(BeamRadius.pill),
+                    color = palette.primaryCont,
+                    contentColor = if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FilterList,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(BeamUi.space4)
+                            .size(BeamUi.iconSm)
+                    )
+                }
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridView
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,7 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -76,6 +78,7 @@ import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSemanticColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -353,6 +356,8 @@ private fun FolderHubHeader(
     onSearchClick: () -> Unit,
     onCreateFolderClick: () -> Unit
 ) {
+    val palette = BeamColors.current
+    val primaryContent = folderPrimaryContentColor(palette)
     val folderSummary = pluralStringResource(
         R.plurals.folder_count,
         summary.customFolderCount,
@@ -374,6 +379,10 @@ private fun FolderHubHeader(
             )
             IconButton(
                 onClick = onSearchClick,
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = palette.primaryCont,
+                    contentColor = primaryContent
+                ),
                 modifier = Modifier
                     .offset(y = actionTitleAlignmentOffset)
                     .size(BeamUi.minTouchTarget)
@@ -390,6 +399,10 @@ private fun FolderHubHeader(
                             if (viewMode == FolderViewMode.LIST) FolderViewMode.GRID else FolderViewMode.LIST
                         )
                     },
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = BeamSurface.surfaceRaised,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                     modifier = Modifier
                         .offset(y = actionTitleAlignmentOffset)
                         .size(BeamUi.minTouchTarget)
@@ -402,6 +415,10 @@ private fun FolderHubHeader(
             }
             IconButton(
                 onClick = onCreateFolderClick,
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = palette.primaryCont,
+                    contentColor = primaryContent
+                ),
                 modifier = Modifier
                     .offset(y = actionTitleAlignmentOffset)
                     .size(BeamUi.minTouchTarget)
@@ -581,10 +598,10 @@ private fun FolderHubPdfBadge(modifier: Modifier = Modifier) {
     val palette = BeamColors.current
     Surface(
         modifier = modifier.padding(BeamUi.space4),
-        color = BeamSurface.surfaceFloating,
-        contentColor = palette.compactBadgeContent,
+        color = palette.badgePdfContainer,
+        contentColor = palette.badgePdfContent,
         shape = RoundedCornerShape(BeamRadius.xs),
-        border = BorderStroke(BeamUi.borderThin, palette.compactBadgeBorder)
+        border = BorderStroke(BeamUi.borderThin, palette.badgePdfContent.copy(alpha = 0.22f))
     ) {
         Text(
             text = "PDF",
@@ -718,6 +735,14 @@ private fun FolderHubItemSurface(
 ) {
     val isSystemFolder = item.kind == FolderHubItemKind.SYSTEM_UNFILED
     val isPinned = item.isPinned && !isSystemFolder
+    val palette = BeamColors.current
+    val folderAccentContent = folderPrimaryContentColor(palette)
+    val folderIconContainer = if (isSystemFolder) palette.surfaceMuted else palette.primaryCont
+    val folderIconContent = if (isSystemFolder) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        folderAccentContent
+    }
     val documentMeta = folderDocumentMetaText(
         item = item,
         isSystemFolder = isSystemFolder,
@@ -742,14 +767,7 @@ private fun FolderHubItemSurface(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(BeamRadius.lg))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.primary.copy(alpha = if (isSystemFolder) 0.06f else 0.08f),
-                                    MaterialTheme.colorScheme.primary.copy(alpha = if (isSystemFolder) 0.11f else 0.14f)
-                                )
-                            )
-                        ),
+                        .background(folderIconContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -759,7 +777,7 @@ private fun FolderHubItemSurface(
                             else -> Icons.Default.Folder
                         },
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = folderIconContent,
                         modifier = Modifier.size(BeamUi.iconMd)
                     )
                 }
@@ -782,7 +800,7 @@ private fun FolderHubItemSurface(
                             Icon(
                                 imageVector = Icons.Default.PushPin,
                                 contentDescription = stringResource(R.string.folder_pinned),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = folderAccentContent,
                                 modifier = Modifier.size(14.dp)
                             )
                         }
@@ -792,13 +810,7 @@ private fun FolderHubItemSurface(
                         isPinned = isPinned
                     )
                     if (item.pendingSignatureCount > 0) {
-                        Text(
-                            text = stringResource(R.string.pending_signature_status),
-                            style = BeamType.cardMeta,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        FolderHubPendingSignatureBadge()
                     }
                 }
                 if (!isSystemFolder) {
@@ -813,6 +825,39 @@ private fun FolderHubItemSurface(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FolderHubPendingSignatureBadge() {
+    val palette = BeamColors.current
+    Surface(
+        color = palette.badgePendingContainer,
+        contentColor = palette.badgePendingContent,
+        shape = RoundedCornerShape(BeamRadius.xs),
+        border = BorderStroke(BeamUi.borderHairline, palette.badgePendingContent.copy(alpha = 0.22f))
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = BeamUi.space8,
+                vertical = BeamUi.compactBadgePaddingVertical
+            ),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Draw,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                text = stringResource(R.string.pending_signature_status),
+                style = BeamType.caption,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -902,7 +947,7 @@ private fun FolderHubEmptyHint(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Surface(
-                color = MaterialTheme.colorScheme.primary,
+                color = BeamColors.current.primaryPressed,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = RoundedCornerShape(BeamRadius.md),
                 modifier = Modifier.clickable(onClick = onCreateFolderClick)
@@ -946,6 +991,9 @@ private fun FolderHubSearchEmpty(query: String) {
 
 private fun folderViewToggleContentDescription(viewMode: FolderViewMode): Int =
     if (viewMode == FolderViewMode.LIST) R.string.cd_folder_view_grid else R.string.cd_folder_view_list
+
+private fun folderPrimaryContentColor(palette: BeamPalette): Color =
+    if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed
 
 private const val MIN_FOLDERS_FOR_FIRST_VIEW_TOGGLE = 2
 private const val MIN_PINNED_FOLDERS_FOR_SECTIONS = 3

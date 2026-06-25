@@ -56,6 +56,7 @@ import com.rafaelpaula.beamdocs.core.billing.ProUpgradeSource
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamIconButton
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSemanticColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
@@ -413,6 +414,7 @@ private fun PaywallPlanCard(
     features: List<Int>,
     highlighted: Boolean
 ) {
+    val palette = BeamColors.current
     val containerColor = if (highlighted) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
@@ -443,7 +445,7 @@ private fun PaywallPlanCard(
                 if (highlighted) {
                     Surface(
                         shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = palette.primaryPressed,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ) {
                         Text(

@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -192,6 +192,7 @@ internal fun HomeDocumentRow(
                     )
                     DocumentInfoPills(
                         organizationLabel = document.folderName ?: stringResource(R.string.unfiled_documents),
+                        requiresSignature = document.requiresSignature && !document.isSignedCopy,
                         ocrStatusText = ocrStatusText,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -221,6 +222,7 @@ private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
 @Composable
 private fun DocumentInfoPills(
     organizationLabel: String,
+    requiresSignature: Boolean,
     ocrStatusText: String?,
     modifier: Modifier = Modifier
 ) {
@@ -233,6 +235,9 @@ private fun DocumentInfoPills(
             text = organizationLabel,
             leadingIcon = Icons.Default.Folder
         )
+        if (requiresSignature) {
+            SignatureStatusPill()
+        }
         ocrStatusText?.let { status ->
             DocumentInfoPill(text = status)
         }
@@ -242,14 +247,16 @@ private fun DocumentInfoPills(
 @Composable
 private fun DocumentInfoPill(
     text: String,
-    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    containerColor: Color = BeamColors.current.documentPillContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    borderColor: Color = BeamColors.current.documentPillBorder
 ) {
-    val palette = BeamColors.current
     Surface(
-        color = palette.documentPillContainer,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = containerColor,
+        contentColor = contentColor,
         shape = RoundedCornerShape(BeamRadius.pill),
-        border = BorderStroke(BeamUi.borderHairline, palette.documentPillBorder)
+        border = BorderStroke(BeamUi.borderHairline, borderColor)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical),
@@ -259,7 +266,7 @@ private fun DocumentInfoPill(
                 Icon(
                     imageVector = leadingIcon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = contentColor,
                     modifier = Modifier.size(BeamUi.iconSm)
                 )
                 Spacer(Modifier.width(BeamUi.space4))
@@ -273,6 +280,18 @@ private fun DocumentInfoPill(
             )
         }
     }
+}
+
+@Composable
+private fun SignatureStatusPill() {
+    val palette = BeamColors.current
+    DocumentInfoPill(
+        text = stringResource(R.string.pending_signature_status),
+        leadingIcon = Icons.Default.Draw,
+        containerColor = palette.badgePendingContainer,
+        contentColor = palette.badgePendingContent,
+        borderColor = palette.badgePendingContent.copy(alpha = 0.24f)
+    )
 }
 
 @Composable
@@ -366,17 +385,18 @@ internal fun HomeDocumentMenu(
 @Composable
 internal fun PdfBadge() {
     val palette = BeamColors.current
-    Text(
-        text = "PDF",
-        modifier = Modifier
-            .border(
-                width = BeamUi.borderThin,
-                color = palette.compactBadgeBorder,
-                shape = RoundedCornerShape(BeamRadius.xs)
-            )
-            .padding(horizontal = BeamUi.space4, vertical = BeamUi.compactBadgePaddingVertical),
-        color = palette.compactBadgeContent,
-        style = BeamType.caption,
-        fontWeight = FontWeight.Bold
-    )
+    Surface(
+        color = palette.badgePdfContainer,
+        contentColor = palette.badgePdfContent,
+        shape = RoundedCornerShape(BeamRadius.xs),
+        border = BorderStroke(BeamUi.borderHairline, palette.badgePdfContent.copy(alpha = 0.22f))
+    ) {
+        Text(
+            text = "PDF",
+            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.compactBadgePaddingVertical),
+            color = palette.badgePdfContent,
+            style = BeamType.caption,
+            fontWeight = FontWeight.Bold
+        )
+    }
 }

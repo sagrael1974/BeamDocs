@@ -110,11 +110,12 @@ private fun SignatureSourceItem(
     title: String,
     onClick: () -> Unit
 ) {
+    val palette = BeamColors.current
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.lg),
-        color = BeamColors.current.actionDefaultContainer
+        color = palette.actionDefaultContainer
     ) {
         Row(
             modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space16),
@@ -125,7 +126,7 @@ private fun SignatureSourceItem(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconLg),
-                tint = MaterialTheme.colorScheme.primary
+                tint = palette.primaryPressed
             )
             Text(
                 text = title,

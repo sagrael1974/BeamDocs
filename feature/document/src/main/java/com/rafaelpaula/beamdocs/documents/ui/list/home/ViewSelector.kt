@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -275,10 +276,13 @@ private fun ViewSelectorRow(
     icon: ImageVector = Icons.Default.Folder
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val palette = BeamColors.current
+    val shape = RoundedCornerShape(14.dp)
+    val selectedContentColor = if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(shape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -289,8 +293,13 @@ private fun ViewSelectorRow(
                 }
             )
             .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer
+                if (selected) palette.primaryCont
                 else Color.Transparent
+            )
+            .border(
+                width = BeamUi.borderThin,
+                color = if (selected) palette.primary.copy(alpha = 0.32f) else Color.Transparent,
+                shape = shape
             )
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -299,13 +308,13 @@ private fun ViewSelectorRow(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(BeamUi.iconMd),
-            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            tint = if (selected) selectedContentColor else MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.width(10.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            color = if (selected) selectedContentColor else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
@@ -314,7 +323,7 @@ private fun ViewSelectorRow(
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (selected) selectedContentColor else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.width(8.dp))
         }
@@ -323,7 +332,7 @@ private fun ViewSelectorRow(
                 imageVector = Icons.Default.Check,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconMd),
-                tint = MaterialTheme.colorScheme.primary
+                tint = selectedContentColor
             )
         }
     }

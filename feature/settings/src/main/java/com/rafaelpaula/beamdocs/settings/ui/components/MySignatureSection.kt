@@ -39,6 +39,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceLight
+import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 
 @Composable
@@ -49,6 +50,7 @@ internal fun MySignatureSection(
     onDeleteClick: () -> Unit
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val palette = settingsPalette()
         val adaptivePolicy = BeamUi.adaptivePolicyFor(
             width = maxWidth,
             fontScale = LocalDensity.current.fontScale
@@ -106,7 +108,7 @@ internal fun MySignatureSection(
                 color = SurfaceLight,
                 border = BorderStroke(
                     BeamUi.borderThin,
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                    palette.primary.copy(alpha = 0.35f)
                 )
             ) {
                 Box(contentAlignment = Alignment.Center) {

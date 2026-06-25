@@ -145,11 +145,28 @@ theme.
 
 Rules:
 
-- Teal/privacy color is semantic, not decorative. Use it for local/privacy/safe
-  states where it means something.
+- Green/teal is the BeamDocs brand and action color. Use it for primary
+  actions, selected states, local-first trust, privacy and success-like moments
+  where that meaning is clear; do not use it as the generic color for every
+  badge or metadata chip.
 - `primaryContainer` is reserved for selected, affirming or high-trust states.
-  Ordinary badge-like elements start from a neutral container in both light and
-  dark mode.
+  Ordinary badge-like elements start from a neutral or semantic badge container
+  in both light and dark mode.
+- Badge tokens are semantic, not color-name based. Use purpose tokens such as
+  `badgePdf*`, `badgePending*`, `badgeDeadline*`, `badgeSuccess*` and
+  `badgeError*` instead of choosing a hue locally. New badge pairs must have
+  explicit light and dark values and pass WCAG AA contrast for small text.
+- Feature-local palettes, such as Settings' `settingsPalette()`, should remain
+  thin mappings over `BeamColors`. Screen, sheet, selected and disabled states
+  in those feature surfaces should use the local palette rather than reaching
+  directly for ad hoc Material theme colors.
+- Selected states must combine foreground and structure. A selected chip, row,
+  tab or bottom-nav item needs selected foreground plus an indicator, border or
+  shaped container; do not rely on a pale container or icon tint alone.
+- Subtle borders are the default separation for cards, list items and compact
+  controls when separation is needed. They are not a requirement to draw a thin
+  line around every element; use spacing, grouping or surface contrast when that
+  communicates structure more calmly.
 - Dark surfaces must keep a consistent visual hierarchy:
   `surfaceMuted < surface < surfaceRaised`. Do not invert that order locally in
   components.

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -66,6 +67,7 @@ internal fun ReminderListRow(
     showDelete: Boolean,
     onDeleteClick: () -> Unit
 ) {
+    val palette = BeamColors.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
@@ -84,7 +86,7 @@ internal fun ReminderListRow(
             Icon(
                 imageVector = Icons.Default.Event,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = palette.badgeDeadlineContent,
                 modifier = Modifier.size(BeamUi.iconMd)
             )
             Column(
@@ -112,7 +114,7 @@ internal fun ReminderListRow(
                     Text(
                         text = reminder.formattedDueDate,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = palette.badgeDeadlineContent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -120,9 +122,9 @@ internal fun ReminderListRow(
                         text = stringResource(reminder.status.labelRes),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (reminder.status == ReminderStatus.OVERDUE) {
-                            MaterialTheme.colorScheme.error
+                            palette.badgeErrorContent
                         } else {
-                            MaterialTheme.colorScheme.primary
+                            palette.badgeDeadlineContent
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

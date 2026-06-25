@@ -798,6 +798,7 @@ private fun AutoRestorePreviewSheet(
     onRunRestore: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val palette = settingsPalette()
     val restoreFinished = state.lastResult != null && !state.isRunning
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -835,16 +836,16 @@ private fun AutoRestorePreviewSheet(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(BeamRadius.md),
                         color = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            palette.primaryCont
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                            palette.surfaceMuted
                         },
                         border = BorderStroke(
                             width = if (selected) BeamUi.borderThin else BeamUi.borderHairline,
                             color = if (selected) {
-                                MaterialTheme.colorScheme.primary
+                                palette.primary.copy(alpha = 0.32f)
                             } else {
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                                palette.borderSoft
                             }
                         ),
                         onClick = { onSelected(preview.selectedRef) }

@@ -408,11 +408,12 @@ internal fun SettingsSmallAction(
     onClick: () -> Unit
 ) {
     val palette = settingsPalette()
+    val disabledContentColor = palette.textMuted
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(BeamRadius.pill),
-        color = if (enabled) palette.primary else MaterialTheme.colorScheme.surfaceVariant,
+        color = if (enabled) palette.primary else palette.surfaceVar,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget)
@@ -427,13 +428,13 @@ internal fun SettingsSmallAction(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = null,
-                tint = if (enabled) palette.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (enabled) palette.onPrimary else disabledContentColor,
                 modifier = Modifier.size(BeamUi.iconMd)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) palette.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (enabled) palette.onPrimary else disabledContentColor,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
@@ -663,6 +664,7 @@ private fun ThemePreviewCard(
 ) {
     // preview-only: this miniature intentionally uses local geometry to render
     // a stable theme sample, not a reusable app surface.
+    val palette = settingsPalette()
     val previewBackground = when (mode) {
         ThemeMode.DARK -> BackgroundDark
         ThemeMode.LIGHT -> BackgroundLight
@@ -690,14 +692,14 @@ private fun ThemePreviewCard(
         shape = RoundedCornerShape(BeamRadius.lg),
         colors = CardDefaults.cardColors(
             containerColor = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                palette.primaryCont
             } else {
-                MaterialTheme.colorScheme.surface
+                palette.surface
             }
         ),
         border = BorderStroke(
             width = if (selected) BeamUi.borderThin else BeamUi.borderHairline,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+            color = if (selected) palette.primary.copy(alpha = 0.32f) else palette.borderSoft
         )
     ) {
         Row(
@@ -760,23 +762,27 @@ private fun ThemePreviewCard(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            ThemeSelectionIndicator(selected = selected)
+            ThemeSelectionIndicator(selected = selected, palette = palette)
         }
     }
 }
 
 @Composable
-private fun ThemeSelectionIndicator(selected: Boolean) {
+private fun ThemeSelectionIndicator(
+    selected: Boolean,
+    palette: SettingsPalette
+) {
     if (selected) {
         Surface(
             modifier = Modifier.size(BeamUi.space20),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary
+            color = palette.primaryCont,
+            border = BorderStroke(BeamUi.borderThin, palette.primary.copy(alpha = 0.32f))
         ) {
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = palette.onPrimaryCont,
                 modifier = Modifier.padding(BeamUi.space4)
             )
         }
@@ -784,8 +790,8 @@ private fun ThemeSelectionIndicator(selected: Boolean) {
         Surface(
             modifier = Modifier.size(BeamUi.space20),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+            color = palette.surface,
+            border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
         ) {}
     }
 }

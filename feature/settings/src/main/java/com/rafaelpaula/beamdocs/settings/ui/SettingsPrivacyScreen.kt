@@ -163,6 +163,7 @@ private fun PrivacySection(
     title: String,
     body: String
 ) {
+    val palette = settingsPalette()
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
@@ -170,7 +171,7 @@ private fun PrivacySection(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
+            tint = palette.primary
         )
         Spacer(Modifier.width(BeamUi.space16))
         Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
@@ -178,7 +179,7 @@ private fun PrivacySection(
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = palette.textSub
             )
         }
     }
@@ -189,11 +190,12 @@ private fun AppLockPrivacyRow(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val palette = settingsPalette()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.lg),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
+        color = palette.surfaceMuted,
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
         Row(
             modifier = Modifier
@@ -205,7 +207,7 @@ private fun AppLockPrivacyRow(
             Icon(
                 imageVector = Icons.Default.Security,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = palette.primary
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -219,7 +221,7 @@ private fun AppLockPrivacyRow(
                 Text(
                     text = stringResource(R.string.app_lock_desc),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = palette.textSub
                 )
             }
             Switch(

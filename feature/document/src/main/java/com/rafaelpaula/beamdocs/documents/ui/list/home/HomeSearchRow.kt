@@ -58,7 +58,7 @@ internal fun HomeSearchRow(
                     Icon(
                         imageVector = Icons.Default.FilterList,
                         contentDescription = stringResource(R.string.sort_title),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed,
                         modifier = Modifier.size(BeamUi.iconMd)
                     )
                 }

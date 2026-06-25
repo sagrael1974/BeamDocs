@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -115,17 +116,17 @@ private fun HomeNavChip(
 ) {
     val palette = BeamColors.current
     val containerColor = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer
+        palette.primaryCont
     } else {
         BeamSurface.surfaceRaised
     }
     val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        selectedContentColor(palette)
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val borderColor = if (selected) {
-        palette.outlineStrong
+        palette.primary.copy(alpha = 0.32f)
     } else {
         BeamSurface.borderSubtle
     }
@@ -158,3 +159,6 @@ private fun HomeNavChip(
         }
     }
 }
+
+private fun selectedContentColor(palette: BeamPalette) =
+    if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed
