@@ -720,6 +720,11 @@
     <string name="folders_hub_summary">%1$d folders · Private local organization</string>
     <string name="folders_hub_at_a_glance">At a glance</string>
     <string name="folders_hub_total_label">Total</string>
+    <string name="folders_organization_title">Document organization</string>
+    <string name="folders_organization_body">Folders are local and help you get back to things quickly.</string>
+    <string name="folders_inbox_label">INBOX</string>
+    <string name="folders_unfiled_title">Unfiled</string>
+    <string name="folders_unfiled_subtitle">Documents to assign</string>
     <string name="folders_recent_scans">Recent scans</string>
     <string name="folders_empty_title">No folders yet</string>
     <string name="folders_empty_body">Create a folder to keep saved documents easier to find.</string>

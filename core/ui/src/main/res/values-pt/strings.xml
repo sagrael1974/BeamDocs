@@ -644,6 +644,11 @@
     <string name="folders_hub_summary">%1$d pastas · Organização local</string>
     <string name="folders_hub_at_a_glance">Resumo</string>
     <string name="folders_hub_total_label">Total</string>
+    <string name="folders_organization_title">Organização de documentos</string>
+    <string name="folders_organization_body">As pastas são locais e ajudam você a voltar rápido aos assuntos.</string>
+    <string name="folders_inbox_label">ENTRADA</string>
+    <string name="folders_unfiled_title">Sem pasta</string>
+    <string name="folders_unfiled_subtitle">Documentos para atribuir</string>
     <string name="folders_recent_scans">Digitalizações recentes</string>
     <string name="folders_empty_title">Ainda não há pastas</string>
     <string name="folders_empty_body">Crie uma pasta para encontrar documentos salvos com mais facilidade.</string>

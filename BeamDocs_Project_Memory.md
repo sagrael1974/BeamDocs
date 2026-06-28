@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-27
+Last updated: 2026-06-28
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -247,6 +247,14 @@ Current product decisions:
   chevron. The bottom navigation shell now reuses the document-card surface
   family while Scan keeps its distinct primary FAB treatment and visible pulse
   on Home.
+- Folders visual alignment from 2026-06-28 makes the production Foldery root a
+  dedicated organization surface instead of a second recent-documents area.
+  `Recent scans` are removed from Foldery. The root now uses a compact
+  `Organizacja dokumentów` guidance card with create-folder action, a distinct
+  amber `Bez folderu` inbox card for unassigned documents, and custom folder
+  cards that show only the folder name and document count. The existing local
+  folder model, unfiled/filter drill-down behavior, folder options and global
+  bottom navigation/Scan FAB are unchanged.
 - P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
   runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
   pending-review model, inserts only a hidden pending row before PostScanReview,
@@ -600,32 +608,21 @@ Home:
 - Home recent documents should include documents already placed in folders.
 
 Folders:
-- Folders root is now a Smart Hub: quick local status overview plus entry to
-  folder drill-down, visually aligned with the Figma `Folders Smart Hub V2`
-  direction while preserving real app behavior.
-- Current Folders root polish removes the large At-a-glance card in favor of a
-  compact header summary such as `2 documents • 3 folders`, inline folder
-  search below the header, balanced header actions, hidden
-  grid/list controls until the user has a prior view-mode preference, system
-  treatment for `Unfiled`, and semantic folder metadata such as `Empty folder`,
-  `Documents without a folder` and `Pinned • 2 documents`. Pinned/Other section
-  labels appear only when the list is large enough to benefit from grouping.
-- Folders root may show a compact `Recent scans` carousel above the folder list
-  when committed documents exist. It uses larger centered real thumbnails, opens
-  the document on tap, and stays hidden while inline folder search is active.
-  Only the folder area scrolls; the header, inline search and recent scans stay
-  visually anchored.
+- Current Foldery root direction is a dedicated local organizer: simple title
+  plus search header, `Organizacja dokumentow` create-folder guidance card,
+  amber `Bez folderu` inbox card, and custom folder rows with icon, name,
+  document-count chip and options only.
+- Folders root must not show a `Recent scans` carousel. Recent documents belong
+  on Home; Foldery is now a dedicated organizer with guidance, inbox and folder
+  cards only.
 - `Unfiled` is a system UI item, always first, included in document counts, and
   cannot be pinned, renamed or deleted.
 - Custom folders support `Pinned`; pinned folders sort above unpinned folders,
   and each group sorts by `createdAt`, then folder name. The sorting contract is
   owned by `FolderHubUiMapper` so list and grid stay consistent.
-- Folders root supports persisted `List` / `Grid` view mode through DataStore.
-  View mode changes layout only, not content, status mapping or sort order.
-- At-a-glance and folder item signals must use existing local app signals only:
-  total documents, unfiled documents, pending signature documents and existing
-  reminder status groups. Do not introduce mock-only badge semantics such as
-  `Ready`, `Sort` or new `DueSoon` copy without a separate product decision.
+- Folders root may keep the persisted list/grid preference internally for
+  compatibility, but the current production root renders one organizer list and
+  does not expose grid/list controls.
 
 PostScanReview:
 - Product role: check scan/import, decide, save intentionally.

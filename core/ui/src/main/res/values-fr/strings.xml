@@ -644,6 +644,11 @@
     <string name="folders_hub_summary">%1$d dossiers · Organisation locale</string>
     <string name="folders_hub_at_a_glance">En un coup d’œil</string>
     <string name="folders_hub_total_label">Total</string>
+    <string name="folders_organization_title">Organisation des documents</string>
+    <string name="folders_organization_body">Les dossiers sont locaux et aident à retrouver rapidement vos affaires.</string>
+    <string name="folders_inbox_label">BOÎTE</string>
+    <string name="folders_unfiled_title">Sans dossier</string>
+    <string name="folders_unfiled_subtitle">Documents à classer</string>
     <string name="folders_recent_scans">Scans récents</string>
     <string name="folders_empty_title">Aucun dossier</string>
     <string name="folders_empty_body">Créez un dossier pour retrouver plus facilement vos documents enregistrés.</string>

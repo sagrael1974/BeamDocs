@@ -269,9 +269,14 @@ Home:
 Folders:
 
 - Folders are a top-level organization surface, not a Home dashboard module.
-- The current mockup direction uses a compact summary surface at the top,
-  a clear create-folder action, and folder rows/cards with name, short context
-  and count.
+- Folders root must not show a recent-scans carousel; recent documents belong
+  on Home.
+- The current production direction uses a compact `Organizacja dokumentów`
+  guidance card with a create-folder action, a distinct `Bez folderu` inbox
+  card for unassigned documents, and folder rows/cards with name and count.
+- Custom folder rows should stay minimal: folder icon, user-provided name,
+  document-count chip and options affordance. Do not add synthetic subtitles
+  for ordinary folders.
 - Keep the same global bottom-nav shell and central Scan FAB on Folders. The
   Foldery item is selected; Scan remains an action, not a tab.
 - Use the existing folder model and system-folder concepts such as `Unfiled`;

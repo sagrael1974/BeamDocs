@@ -644,6 +644,11 @@
     <string name="folders_hub_summary">%1$d mappen · Lokale organisatie</string>
     <string name="folders_hub_at_a_glance">In één oogopslag</string>
     <string name="folders_hub_total_label">Totaal</string>
+    <string name="folders_organization_title">Documenten ordenen</string>
+    <string name="folders_organization_body">Mappen zijn lokaal en helpen je snel terug naar zaken te gaan.</string>
+    <string name="folders_inbox_label">INBOX</string>
+    <string name="folders_unfiled_title">Zonder map</string>
+    <string name="folders_unfiled_subtitle">Documenten om toe te wijzen</string>
     <string name="folders_recent_scans">Recente scans</string>
     <string name="folders_empty_title">Nog geen mappen</string>
     <string name="folders_empty_body">Maak een map om opgeslagen documenten makkelijker terug te vinden.</string>

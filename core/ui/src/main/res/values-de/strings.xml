@@ -678,6 +678,11 @@
     <string name="folders_hub_summary">%1$d Ordner · Lokale Organisation</string>
     <string name="folders_hub_at_a_glance">Auf einen Blick</string>
     <string name="folders_hub_total_label">Gesamt</string>
+    <string name="folders_organization_title">Dokumente organisieren</string>
+    <string name="folders_organization_body">Ordner sind lokal und helfen dir, schnell zu Vorgängen zurückzukehren.</string>
+    <string name="folders_inbox_label">EINGANG</string>
+    <string name="folders_unfiled_title">Ohne Ordner</string>
+    <string name="folders_unfiled_subtitle">Dokumente zum Zuordnen</string>
     <string name="folders_recent_scans">Letzte Scans</string>
     <string name="folders_empty_title">Noch keine Ordner</string>
     <string name="folders_empty_body">Erstelle einen Ordner, damit gespeicherte Dokumente leichter zu finden sind.</string>

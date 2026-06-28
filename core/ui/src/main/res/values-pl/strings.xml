@@ -695,6 +695,11 @@
     <string name="folders_hub_summary">%1$d folderów · Lokalna organizacja</string>
     <string name="folders_hub_at_a_glance">W skrócie</string>
     <string name="folders_hub_total_label">Razem</string>
+    <string name="folders_organization_title">Organizacja dokumentów</string>
+    <string name="folders_organization_body">Foldery są lokalne i pomagają szybko wrócić do spraw.</string>
+    <string name="folders_inbox_label">INBOX</string>
+    <string name="folders_unfiled_title">Bez folderu</string>
+    <string name="folders_unfiled_subtitle">Dokumenty do przypisania</string>
     <string name="folders_recent_scans">Ostatnie skany</string>
     <string name="folders_empty_title">Brak folderów</string>
     <string name="folders_empty_body">Utwórz folder, aby łatwiej znajdować zapisane dokumenty.</string>

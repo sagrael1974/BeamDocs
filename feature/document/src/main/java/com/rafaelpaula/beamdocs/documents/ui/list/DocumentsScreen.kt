@@ -225,17 +225,12 @@ fun DocumentsScreen(
                                 documents = emptyList(),
                                 folders = folders,
                                 reminders = emptyList(),
-                                viewMode = folderViewMode,
-                                viewModeUserChanged = folderViewModeUserChanged,
-                                onViewModeChange = { onAction(DocumentsAction.SetFolderViewMode(it)) },
                                 onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
-                                onDocumentClick = { onAction(DocumentsAction.DocumentClick(it.id)) },
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
-                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
-                                onRequestThumbnail = onRequestThumbnail
+                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) }
                             )
                         } else {
                             HomeDashboardContent(
@@ -299,17 +294,12 @@ fun DocumentsScreen(
                                 documents = state.documents,
                                 folders = folders,
                                 reminders = state.allReminders,
-                                viewMode = folderViewMode,
-                                viewModeUserChanged = folderViewModeUserChanged,
-                                onViewModeChange = { onAction(DocumentsAction.SetFolderViewMode(it)) },
                                 onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
-                                onDocumentClick = { onAction(DocumentsAction.DocumentClick(it.id)) },
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
-                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
-                                onRequestThumbnail = onRequestThumbnail
+                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) }
                             )
                         } else {
                             Column(modifier = Modifier.fillMaxSize()) {
