@@ -23,14 +23,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -120,7 +118,6 @@ fun NavGraph(
         screenshotsAllowedForQa = screenshotsAllowedForQa
     )
     val showShell = currentRoute in topLevelRoutes
-    val showScanFab = currentRoute in scanFabRoutes
     var showHomeEmptyScanPulse by remember { mutableStateOf(false) }
     var externalCaptureCoverVisible by rememberSaveable { mutableStateOf(false) }
     var scanFlowStage by rememberSaveable { mutableStateOf(ScanFlowStage.Idle) }
@@ -439,6 +436,35 @@ fun NavGraph(
         )
     }
 
+    LaunchedEffect(currentRoute, scanState) {
+        if (currentRoute !in topLevelRoutes || scanState !is ScanUiState.Idle) return@LaunchedEffect
+        if (
+            scanFlowStage != ScanFlowStage.Idle ||
+            preparingReviewSource != null ||
+            preparingReviewSessionId != null ||
+            externalCaptureCoverVisible ||
+            postScanExitCoverVisible
+        ) {
+            DebugTimelineLogger.mark(
+                "nav.top_level_stale_transition_clear",
+                "route" to currentRoute.orEmpty(),
+                "flow" to scanFlowStage,
+                "preparing" to (preparingReviewSource != null),
+                "postScanExitCover" to postScanExitCoverVisible
+            )
+        }
+        scanFlowStage = ScanFlowStage.Idle
+        externalCaptureCoverVisible = false
+        preparingReviewSource = null
+        preparingReviewSessionId = null
+        preparingReviewTookLong = false
+        reviewHandoffPreview = null
+        pendingPdfReviewPreview = null
+        finalReviewContentReady = false
+        finalReviewReady = false
+        postScanExitCoverVisible = false
+    }
+
     LaunchedEffect(scanFlowStage) {
         if (scanFlowStage == ScanFlowStage.Idle) return@LaunchedEffect
         DebugTimelineLogger.mark(
@@ -525,20 +551,12 @@ fun NavGraph(
                                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
                                     launchSingleTop = true
                                 }
-                            }
+                            },
+                            onScanClick = startScan,
+                            scanPulse = currentRoute == Routes.DOCUMENTS && showHomeEmptyScanPulse
                         )
                     }
                 },
-                floatingActionButton = {
-                    if (showScanFab && !appLockState.isInitializing && !appLockState.isLocked) {
-                        BeamDocsScanFab(
-                            onClick = startScan,
-                            pulse = currentRoute == Routes.DOCUMENTS && showHomeEmptyScanPulse,
-                            modifier = Modifier.offset(y = -BeamUi.space24)
-                        )
-                    }
-                },
-                floatingActionButtonPosition = FabPosition.End,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 containerColor = MaterialTheme.colorScheme.background

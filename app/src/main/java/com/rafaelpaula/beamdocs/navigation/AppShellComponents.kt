@@ -8,47 +8,50 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -56,8 +59,12 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 @Composable
 internal fun BeamDocsBottomNavigation(
     currentRoute: String?,
-    onDestinationClick: (String) -> Unit
+    onDestinationClick: (String) -> Unit,
+    onScanClick: () -> Unit,
+    scanPulse: Boolean
 ) {
+    val palette = BeamColors.current
+    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -70,27 +77,34 @@ internal fun BeamDocsBottomNavigation(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = BeamDocsBottomNavMaxWidth)
-                .height(BeamDocsBottomNavHeight),
-            shape = RoundedCornerShape(BeamRadius.sheet),
-            color = BeamSurface.bottomNavigationContainer,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            tonalElevation = BeamElevation.raised,
-            shadowElevation = BeamElevation.floating,
-            border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
+                .height(BeamUi.bottomNavShellHeight)
+                .shadow(BeamElevation.floating, shellShape, clip = false)
+                .background(BeamSurface.bottomNavigationContainer, shellShape)
+                .border(BorderStroke(BeamUi.borderThin, palette.bottomNavBorder), shellShape)
+                .padding(horizontal = BeamUi.space6),
+            contentAlignment = Alignment.Center
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight()
-                    .padding(horizontal = BeamUi.space4),
+                    .fillMaxHeight(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                bottomDestinations.forEach { destination ->
+                bottomDestinations.take(2).forEach { destination ->
+                    BeamDocsBottomNavigationItem(
+                        destination = destination,
+                        selected = currentRoute == destination.route,
+                        onClick = { onDestinationClick(destination.route) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                bottomDestinations.drop(2).forEach { destination ->
                     BeamDocsBottomNavigationItem(
                         destination = destination,
                         selected = currentRoute == destination.route,
@@ -100,6 +114,14 @@ internal fun BeamDocsBottomNavigation(
                 }
             }
         }
+        BeamDocsBottomScanAction(
+            onClick = onScanClick,
+            pulse = scanPulse,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .width(BeamUi.bottomNavScanSize + BeamUi.bottomNavScanHalo * 2)
+                .height(BeamUi.bottomNavShellHeight)
+        )
     }
 }
 
@@ -111,7 +133,7 @@ private fun BeamDocsBottomNavigationItem(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val contentColor = if (selected) selectedContentColor(palette) else MaterialTheme.colorScheme.onSurfaceVariant
+    val contentColor = if (selected) palette.bottomNavSelectedContent else palette.bottomNavContent
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -126,9 +148,11 @@ private fun BeamDocsBottomNavigationItem(
     ) {
         Column(
             modifier = Modifier
+                .width(BeamUi.bottomNavSelectedItemWidth)
+                .height(BeamUi.bottomNavSelectedItemHeight)
                 .clip(RoundedCornerShape(BeamRadius.lg))
-                .background(if (selected) palette.primaryCont else Color.Transparent)
-                .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
+                .background(if (selected) palette.bottomNavSelectedContainer else Color.Transparent)
+                .padding(horizontal = BeamUi.space6, vertical = BeamUi.space4),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
@@ -141,6 +165,7 @@ private fun BeamDocsBottomNavigationItem(
             Text(
                 text = stringResource(destination.labelRes),
                 style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -149,88 +174,103 @@ private fun BeamDocsBottomNavigationItem(
     }
 }
 
-private fun selectedContentColor(palette: BeamPalette) =
-    if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed
-
 @Composable
-internal fun BeamDocsScanFab(
+private fun BeamDocsBottomScanAction(
     onClick: () -> Unit,
     pulse: Boolean,
     modifier: Modifier = Modifier
 ) {
-    if (!pulse) {
-        FloatingActionButton(
-            onClick = onClick,
-            modifier = modifier,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        ) {
-            Icon(
-                imageVector = Icons.Default.CameraAlt,
-                contentDescription = stringResource(R.string.scan_paper_document)
-            )
-        }
-        return
+    val palette = BeamColors.current
+    val pulseProgress = if (pulse) {
+        val transition = rememberInfiniteTransition(label = "bottom_scan_pulse")
+        val progress by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1800),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "bottom_scan_pulse_progress"
+        )
+        progress
+    } else {
+        0f
     }
-
-    val transition = rememberInfiniteTransition(label = "scan_fab_empty_pulse")
-    val pulseProgress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1800),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "scan_fab_empty_pulse_progress"
-    )
     val ringAlpha = (1f - pulseProgress).coerceIn(0f, 1f)
+    val scanLabel = stringResource(R.string.scan_signature)
 
     Box(
-        modifier = modifier.size(96.dp),
+        modifier = modifier.fillMaxHeight(),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(74.dp)
-                .graphicsLayer {
-                    alpha = 0.22f * ringAlpha
-                    scaleX = 1f + pulseProgress * 0.34f
-                    scaleY = 1f + pulseProgress * 0.34f
-                }
-                .border(
-                    width = 2.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(BeamRadius.pill)
-                )
-        )
-        Box(
-            modifier = Modifier
-                .size(66.dp)
-                .graphicsLayer {
-                    alpha = 0.26f * ringAlpha
-                    scaleX = 1f + pulseProgress * 0.18f
-                    scaleY = 1f + pulseProgress * 0.18f
-                }
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(BeamRadius.pill)
-                )
-        )
-        FloatingActionButton(
-            onClick = onClick,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        ) {
-            Icon(
-                imageVector = Icons.Default.CameraAlt,
-                contentDescription = stringResource(R.string.scan_paper_document)
+        if (pulse) {
+            Box(
+                modifier = Modifier
+                    .size(BeamUi.bottomNavScanSize + BeamUi.space16)
+                    .offset(y = -BeamUi.bottomNavScanLift)
+                    .graphicsLayer {
+                        alpha = 0.18f * ringAlpha
+                        scaleX = 1f + pulseProgress * 0.26f
+                        scaleY = 1f + pulseProgress * 0.26f
+                    }
+                    .border(
+                        width = 2.dp,
+                        color = palette.bottomNavScanBottom,
+                        shape = CircleShape
+                    )
             )
+        }
+        Box(
+            modifier = Modifier
+                .size(BeamUi.bottomNavScanSize + BeamUi.bottomNavScanHalo * 2)
+                .offset(y = -BeamUi.bottomNavScanLift),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(BeamUi.bottomNavScanSize + BeamUi.bottomNavScanHalo * 2)
+                    .clip(CircleShape)
+                    .background(palette.bottomNavScanHalo)
+            )
+            Column(
+                modifier = Modifier
+                    .size(BeamUi.bottomNavScanSize)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                palette.bottomNavScanTop,
+                                palette.bottomNavScanBottom
+                            )
+                        )
+                    )
+                    .clickable(
+                        role = Role.Button,
+                        onClick = onClick
+                    )
+                    .padding(top = BeamUi.space8, bottom = BeamUi.space6),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = BeamBottomNavIcons.Scan,
+                    contentDescription = scanLabel,
+                    tint = palette.bottomNavScanContent,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+                Text(
+                    text = scanLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = palette.bottomNavScanContent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
 
-private val BeamDocsBottomNavHeight = 68.dp
 private val BeamDocsBottomNavMaxWidth = 520.dp
 
 private data class BottomDestination(
@@ -240,16 +280,203 @@ private data class BottomDestination(
 )
 
 private val bottomDestinations = listOf(
-    BottomDestination(Routes.DOCUMENTS, R.string.bottom_nav_home, Icons.Default.Home),
-    BottomDestination(Routes.FOLDERS, R.string.folders, Icons.Default.Folder),
-    BottomDestination(Routes.DOCUMENT_REMINDERS, R.string.reminders_screen_title, Icons.Default.Event),
-    BottomDestination(Routes.SETTINGS, R.string.settings, Icons.Default.Settings)
+    BottomDestination(Routes.DOCUMENTS, R.string.bottom_nav_home, BeamBottomNavIcons.Home),
+    BottomDestination(Routes.FOLDERS, R.string.folders, BeamBottomNavIcons.Folders),
+    BottomDestination(Routes.DOCUMENT_REMINDERS, R.string.reminders_screen_title, BeamBottomNavIcons.Deadlines),
+    BottomDestination(Routes.SETTINGS, R.string.bottom_nav_settings, BeamBottomNavIcons.Settings)
 )
 
 internal val topLevelRoutes = bottomDestinations.map { it.route }.toSet()
 
-internal val scanFabRoutes = setOf(
-    Routes.DOCUMENTS,
-    Routes.FOLDERS,
-    Routes.DOCUMENT_REMINDERS
-)
+private object BeamBottomNavIcons {
+    val Home: ImageVector = ImageVector.Builder(
+        name = "BeamBottomNavHome",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(4f, 11.5f)
+            lineTo(12f, 5f)
+            lineTo(20f, 11.5f)
+            verticalLineTo(20f)
+            horizontalLineTo(15f)
+            verticalLineTo(15f)
+            horizontalLineTo(9f)
+            verticalLineTo(20f)
+            horizontalLineTo(4f)
+            verticalLineTo(11.5f)
+            close()
+        }
+    }.build()
+
+    val Folders: ImageVector = ImageVector.Builder(
+        name = "BeamBottomNavFolders",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(4f, 7f)
+            horizontalLineTo(10f)
+            lineTo(12f, 9f)
+            horizontalLineTo(20f)
+            verticalLineTo(19f)
+            horizontalLineTo(4f)
+            verticalLineTo(7f)
+            close()
+        }
+    }.build()
+
+    val Scan: ImageVector = ImageVector.Builder(
+        name = "BeamBottomNavScan",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round
+        ) {
+            moveTo(7f, 4f)
+            horizontalLineTo(5f)
+            curveTo(4.45f, 4f, 4f, 4.45f, 4f, 5f)
+            verticalLineTo(7f)
+            moveTo(17f, 4f)
+            horizontalLineTo(19f)
+            curveTo(19.55f, 4f, 20f, 4.45f, 20f, 5f)
+            verticalLineTo(7f)
+            moveTo(7f, 20f)
+            horizontalLineTo(5f)
+            curveTo(4.45f, 20f, 4f, 19.55f, 4f, 19f)
+            verticalLineTo(17f)
+            moveTo(17f, 20f)
+            horizontalLineTo(19f)
+            curveTo(19.55f, 20f, 20f, 19.55f, 20f, 19f)
+            verticalLineTo(17f)
+        }
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round
+        ) {
+            moveTo(15.2f, 12f)
+            curveTo(15.2f, 13.77f, 13.77f, 15.2f, 12f, 15.2f)
+            curveTo(10.23f, 15.2f, 8.8f, 13.77f, 8.8f, 12f)
+            curveTo(8.8f, 10.23f, 10.23f, 8.8f, 12f, 8.8f)
+            curveTo(13.77f, 8.8f, 15.2f, 10.23f, 15.2f, 12f)
+            close()
+        }
+    }.build()
+
+    val Deadlines: ImageVector = ImageVector.Builder(
+        name = "BeamBottomNavDeadlines",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round
+        ) {
+            moveTo(7f, 3f)
+            verticalLineTo(6f)
+            moveTo(17f, 3f)
+            verticalLineTo(6f)
+            moveTo(5f, 9f)
+            horizontalLineTo(19f)
+        }
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round
+        ) {
+            moveTo(6f, 5f)
+            horizontalLineTo(18f)
+            curveTo(18.83f, 5f, 19.5f, 5.67f, 19.5f, 6.5f)
+            verticalLineTo(18.5f)
+            curveTo(19.5f, 19.33f, 18.83f, 20f, 18f, 20f)
+            horizontalLineTo(6f)
+            curveTo(5.17f, 20f, 4.5f, 19.33f, 4.5f, 18.5f)
+            verticalLineTo(6.5f)
+            curveTo(4.5f, 5.67f, 5.17f, 5f, 6f, 5f)
+            close()
+        }
+    }.build()
+
+    val Settings: ImageVector = ImageVector.Builder(
+        name = "BeamBottomNavSettings",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f
+        ) {
+            moveTo(15.5f, 12f)
+            curveTo(15.5f, 13.93f, 13.93f, 15.5f, 12f, 15.5f)
+            curveTo(10.07f, 15.5f, 8.5f, 13.93f, 8.5f, 12f)
+            curveTo(8.5f, 10.07f, 10.07f, 8.5f, 12f, 8.5f)
+            curveTo(13.93f, 8.5f, 15.5f, 10.07f, 15.5f, 12f)
+            close()
+        }
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.4f,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(19f, 12f)
+            curveTo(19f, 11.6f, 18.97f, 11.2f, 18.9f, 10.8f)
+            lineTo(20.9f, 9.3f)
+            lineTo(18.9f, 5.8f)
+            lineTo(16.5f, 6.8f)
+            curveTo(15.9f, 6.35f, 15.23f, 5.98f, 14.5f, 5.7f)
+            lineTo(14.2f, 3f)
+            horizontalLineTo(9.8f)
+            lineTo(9.5f, 5.7f)
+            curveTo(8.77f, 5.98f, 8.1f, 6.35f, 7.5f, 6.8f)
+            lineTo(5.1f, 5.8f)
+            lineTo(3.1f, 9.3f)
+            lineTo(5.1f, 10.8f)
+            curveTo(5.03f, 11.2f, 5f, 11.6f, 5f, 12f)
+            curveTo(5f, 12.4f, 5.03f, 12.8f, 5.1f, 13.2f)
+            lineTo(3.1f, 14.7f)
+            lineTo(5.1f, 18.2f)
+            lineTo(7.5f, 17.2f)
+            curveTo(8.1f, 17.65f, 8.77f, 18.02f, 9.5f, 18.3f)
+            lineTo(9.8f, 21f)
+            horizontalLineTo(14.2f)
+            lineTo(14.5f, 18.3f)
+            curveTo(15.23f, 18.02f, 15.9f, 17.65f, 16.5f, 17.2f)
+            lineTo(18.9f, 18.2f)
+            lineTo(20.9f, 14.7f)
+            lineTo(18.9f, 13.2f)
+            curveTo(18.97f, 12.8f, 19f, 12.4f, 19f, 12f)
+            close()
+        }
+    }.build()
+}

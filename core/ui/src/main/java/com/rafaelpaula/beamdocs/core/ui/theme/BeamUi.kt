@@ -56,11 +56,7 @@ object BeamSurface {
     val bottomNavigationContainer: Color
         @Composable
         @ReadOnlyComposable
-        get() = if (BeamColors.current.isDark) {
-            BeamColors.current.surfaceRaised
-        } else {
-            BeamColors.current.surfaceMuted
-        }
+        get() = BeamColors.current.bottomNavContainer
 
     val surfacePressed: Color
         @Composable
@@ -185,7 +181,16 @@ data class BeamPalette(
     val compactBadgeContent: Color,
     val smartSuggestionBorder: Color,
     val premiumBorder: Color,
-    val disabledContent: Color
+    val disabledContent: Color,
+    val bottomNavContainer: Color,
+    val bottomNavBorder: Color,
+    val bottomNavContent: Color,
+    val bottomNavSelectedContainer: Color,
+    val bottomNavSelectedContent: Color,
+    val bottomNavScanTop: Color,
+    val bottomNavScanBottom: Color,
+    val bottomNavScanContent: Color,
+    val bottomNavScanHalo: Color
 )
 
 object BeamColors {
@@ -244,7 +249,16 @@ object BeamColors {
                     compactBadgeContent = OnSelectedContainerDark,
                     smartSuggestionBorder = OutlineStrongDark,
                     premiumBorder = PremiumDark.copy(alpha = 0.2f),
-                    disabledContent = OnSurfaceDark.copy(alpha = 0.38f)
+                    disabledContent = OnSurfaceDark.copy(alpha = 0.38f),
+                    bottomNavContainer = BottomNavContainerDark,
+                    bottomNavBorder = BottomNavBorderDark,
+                    bottomNavContent = BottomNavContentDark,
+                    bottomNavSelectedContainer = BottomNavSelectedContainerDark,
+                    bottomNavSelectedContent = BottomNavSelectedContentDark,
+                    bottomNavScanTop = BottomNavScanTopDark,
+                    bottomNavScanBottom = BottomNavScanBottomDark,
+                    bottomNavScanContent = BottomNavScanContentDark,
+                    bottomNavScanHalo = BottomNavScanHaloDark
                 )
             } else {
                 BeamPalette(
@@ -295,7 +309,16 @@ object BeamColors {
                     compactBadgeContent = PrimaryLight,
                     smartSuggestionBorder = OutlineLight,
                     premiumBorder = PremiumLight.copy(alpha = 0.2f),
-                    disabledContent = OnSurfaceLight.copy(alpha = 0.38f)
+                    disabledContent = OnSurfaceLight.copy(alpha = 0.38f),
+                    bottomNavContainer = BottomNavContainerLight,
+                    bottomNavBorder = BottomNavBorderLight,
+                    bottomNavContent = BottomNavContentLight,
+                    bottomNavSelectedContainer = BottomNavSelectedContainerLight,
+                    bottomNavSelectedContent = BottomNavSelectedContentLight,
+                    bottomNavScanTop = BottomNavScanTopLight,
+                    bottomNavScanBottom = BottomNavScanBottomLight,
+                    bottomNavScanContent = BottomNavScanContentLight,
+                    bottomNavScanHalo = BottomNavScanHaloLight
                 )
             }
         }
@@ -457,6 +480,14 @@ object BeamUi {
     val actionTileMinHeight = 64.dp
     val actionIconContainer = 44.dp
     val thumbnailSize = 64.dp
+    val bottomNavShellHeight = 74.dp
+    val bottomNavShellRadius = 18.dp
+    val bottomNavItemHeight = 54.dp
+    val bottomNavSelectedItemWidth = 68.dp
+    val bottomNavSelectedItemHeight = 54.dp
+    val bottomNavScanSize = 66.dp
+    val bottomNavScanHalo = 0.dp
+    val bottomNavScanLift = 7.dp
 
     object Preview {
         val documentDetailHeight = 340.dp

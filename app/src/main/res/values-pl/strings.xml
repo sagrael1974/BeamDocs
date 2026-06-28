@@ -39,6 +39,7 @@
     <string name="search_documents_pro">Szukaj dokumentów</string>
     <string name="search_documents_text_hint">Szukaj dokumentów, tekstu...</string>
     <string name="bottom_nav_home">Home</string>
+    <string name="bottom_nav_settings">Opcje</string>
     <string name="folders">Foldery</string>
     <string name="home_views_title">Widoki</string>
     <string name="all_folders">Wszystkie foldery</string>

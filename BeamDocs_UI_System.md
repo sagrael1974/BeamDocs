@@ -229,6 +229,44 @@ Home:
 - Import stays secondary but discoverable.
 - Empty state should guide directly to first scan without becoming a marketing
   page.
+- The Home V2 mockup direction from 2026-06-27 uses a simple stack:
+  brand/count/import, search, recent documents and bottom navigation. Do not add
+  quick filter chips directly under search unless a later product decision
+  proves they are needed.
+- The bottom-bar lab direction keeps Scan as a central global FAB/action, not a
+  navigation tab. The recommended first implementation is the circular Scan FAB
+  with a short label; extended Scan pills need separate large-font and gesture
+  QA before they can be considered.
+- Bottom navigation is implemented as a tokenized four-destination shell with
+  an empty center slot and an overlaid circular Scan action. Draw Scan as a
+  sibling above the bordered shell so the outline meets the scan circle without
+  crossing through it; the scan pulse must share the same vertical lift token as
+  the Scan circle.
+- Bottom-nav labels may use shorter route-specific copy when space is tight.
+  Keep full screen titles unchanged; for example, Settings may use a shorter
+  bottom-nav label while the Settings screen remains named Settings/Ustawienia.
+- Use a document-plus icon for the PDF import action in the top bar. The action
+  should read as adding/importing a PDF, not downloading or syncing.
+- Use a sliders/tune icon for search filtering. Avoid funnel-like icons that
+  read as an abstract inverted triangle at small mobile sizes.
+- Recent document cards need enough surface contrast in both light and dark
+  mode. In dark mode, cards should be visibly lifted from the app background
+  through tonal surface contrast, a subtle outline and restrained shadow; they
+  should not blend into the screen shell.
+- A document requiring signature can show a small semantic badge on the PDF
+  thumbnail. Keep it compact and icon-led so it does not crowd title,
+  date/page/folder metadata.
+
+Folders:
+
+- Folders are a top-level organization surface, not a Home dashboard module.
+- The current mockup direction uses a compact summary surface at the top,
+  a clear create-folder action, and folder rows/cards with name, short context
+  and count.
+- Keep the same global bottom-nav shell and central Scan FAB on Folders. The
+  Foldery item is selected; Scan remains an action, not a tab.
+- Use the existing folder model and system-folder concepts such as `Unfiled`;
+  do not imply a separate hierarchy or cloud-like workspace.
 
 PostScanReview:
 
@@ -240,6 +278,9 @@ PostScanReview:
 Document Detail:
 
 - PDF preview is the dominant object.
+- The current Detail mockup direction uses a low-chrome workspace: app bar title,
+  centered rendered PDF page, compact page indicator and a floating bottom rail.
+  Avoid adding metadata cards above or below the preview just to fill space.
 - The saved-document workspace should minimize empty chrome around the rendered
   page; center the page in a large usable frame and keep pinch/double-tap zoom
   available through the shared transform helper.
@@ -249,16 +290,32 @@ Document Detail:
   background rather than a much wider button.
 - If a document requires a signature, Sign may replace Share as the emphasized
   rail action; otherwise Sign belongs in overflow with other advanced actions.
-- OCR and metadata should be compact, honest and resilient.
+- A `do podpisu` state should use a compact semantic badge on the PDF/preview
+  surface and must not push title, page indicator or rail actions out of the
+  workspace.
+- OCR and metadata should be compact, honest and resilient. OCR text belongs in
+  a bottom sheet from the Text rail action, with copy/share/retry controls and a
+  calm local-processing status; raw OCR text should not be permanent main-screen
+  content.
+- Folder movement from Detail should be a short dialog for selecting or creating
+  a folder, with clear cancel/confirm controls. Do not turn a simple move action
+  into a full Foldery navigation flow.
+- Overflow owns advanced and riskier actions such as Open externally, Print,
+  Rename, Create A4 copy, mark/remove `do podpisu` and Delete.
 - Destructive actions stay separated.
 
 Settings:
 
 - Compact grouped menu.
+- The Settings mockup direction keeps the screen as a calm grouped menu with
+  Appearance, Documents, Privacy/Security and About sections. Free users may see
+  one Pro card; Pro users should not see a repeated upsell.
 - Document-specific tools open sub-screens instead of overloading the main
   Settings page.
 - Privacy/security and backup controls should use plain language and avoid
   implying BeamDocs cloud.
+- Keep the global bottom navigation treatment consistent on Settings: Settings
+  is selected, while Scan remains the central global action rather than a tab.
 
 ---
 
