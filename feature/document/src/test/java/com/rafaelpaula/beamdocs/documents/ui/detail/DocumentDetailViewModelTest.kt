@@ -60,6 +60,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -256,17 +257,197 @@ class DocumentDetailViewModelTest {
         assertEquals(PreSaveHeaderRecognitionStatus.IDLE, viewModel.preSaveHeaderRecognition.value.status)
     }
 
+    @Test
+    fun `mark requires signature updates document and emits feedback`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Contract.pdf",
+            fileUri = "secure/contract.bdpdf",
+            thumbnailUri = "secure/contract.bdthumb",
+            createdAt = 1L,
+            pageCount = 1
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.MarkRequiresSignature)
+        runCurrent()
+
+        assertEquals(listOf(7L to true), documentsRepository.requiresSignatureUpdates)
+        assertEquals(
+            DocumentDetailEvent.ShowMessage(com.rafaelpaula.beamdocs.core.ui.R.string.signature_marked_title),
+            viewModel.events.first()
+        )
+    }
+
+    @Test
+    fun `remove requires signature updates document and emits feedback`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Contract.pdf",
+            fileUri = "secure/contract.bdpdf",
+            thumbnailUri = "secure/contract.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            requiresSignature = true
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.RemoveRequiresSignature)
+        runCurrent()
+
+        assertEquals(listOf(7L to false), documentsRepository.requiresSignatureUpdates)
+        assertEquals(
+            DocumentDetailEvent.ShowMessage(com.rafaelpaula.beamdocs.core.ui.R.string.action_remove_to_sign),
+            viewModel.events.first()
+        )
+    }
+
+    @Test
+    fun `other category does not resolve existing other folder as preferred folder`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            ocrStatus = OcrStatus.DONE,
+            category = "other",
+            analysisType = "OTHER",
+            analysisConfidence = 0.91f
+        )
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(FolderItem(id = 4L, name = "Inne", createdAt = 1L))
+        )
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            foldersRepository = foldersRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+
+        val state = viewModel.uiState.value as DocumentDetailUiState.Success
+        assertNull(state.document.preferredFolderName)
+        assertEquals(emptyList<String>(), foldersRepository.preferredCategoryLookups)
+    }
+
+    @Test
+    fun `legacy proposed other folder is ignored by post scan save policy`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            ocrStatus = OcrStatus.DONE,
+            category = "other",
+            analysisType = "OTHER",
+            analysisConfidence = 0.91f,
+            isPending = false
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(FolderItem(id = 4L, name = "Inne", createdAt = 1L))
+        )
+        val correctionMemoryRepository = FakeCorrectionMemoryRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository(),
+            foldersRepository = foldersRepository,
+            correctionMemoryRepository = correctionMemoryRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.SavePostScanReview(
+                name = "Scan",
+                folderId = null,
+                requiresSignature = false,
+                signNow = false,
+                proposedFolderName = "Inne"
+            )
+        )
+        runCurrent()
+
+        assertEquals(listOf(null), documentsRepository.movedFolderIds)
+        assertEquals(emptyList<Pair<String?, Long?>>(), foldersRepository.recordedFolderPreferences)
+        assertEquals(emptyList<Long?>(), correctionMemoryRepository.recordedFolderCorrections)
+    }
+
+    @Test
+    fun `high confidence folderable category can resolve proposed folder`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Invoice.pdf",
+            fileUri = "secure/invoice.bdpdf",
+            thumbnailUri = "secure/invoice.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            ocrStatus = OcrStatus.DONE,
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            isPending = false
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(FolderItem(id = 8L, name = "Faktury", createdAt = 1L))
+        )
+        val correctionMemoryRepository = FakeCorrectionMemoryRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository(),
+            foldersRepository = foldersRepository,
+            correctionMemoryRepository = correctionMemoryRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.SavePostScanReview(
+                name = "Invoice",
+                folderId = null,
+                requiresSignature = false,
+                signNow = false,
+                proposedFolderName = "Faktury"
+            )
+        )
+        runCurrent()
+
+        assertEquals(listOf(8L), documentsRepository.movedFolderIds)
+        assertEquals(listOf("invoice" to 8L), foldersRepository.recordedFolderPreferences)
+        assertEquals(listOf(8L), correctionMemoryRepository.recordedFolderCorrections)
+    }
+
     private fun createViewModel(
         documentsRepository: DocumentsRepository,
         settingsRepository: DocumentSettingsRepository,
         ocrScheduler: OcrScheduler = FakeOcrScheduler(),
         preSaveHeaderRecognizer: PreSaveHeaderRecognizer = FakePreSaveHeaderRecognizer(),
-        documentStore: FakeSecureDocumentStore = FakeSecureDocumentStore()
+        documentStore: FakeSecureDocumentStore = FakeSecureDocumentStore(),
+        foldersRepository: FoldersRepository = FakeFoldersRepository(),
+        correctionMemoryRepository: CorrectionMemoryRepository = FakeCorrectionMemoryRepository()
     ): DocumentDetailViewModel {
         return DocumentDetailViewModel(
             repository = documentsRepository,
             remindersRepository = FakeDocumentRemindersRepository(),
-            foldersRepository = FakeFoldersRepository(),
+            foldersRepository = foldersRepository,
             ocrScheduler = ocrScheduler,
             reminderScheduler = object : ReminderScheduler {
                 override fun schedule(reminder: DocumentReminder) = Unit
@@ -293,7 +474,7 @@ class DocumentDetailViewModelTest {
                 ),
                 ocrScheduler = mock()
             ),
-            correctionMemoryRepository = FakeCorrectionMemoryRepository(),
+            correctionMemoryRepository = correctionMemoryRepository,
             smartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
             preSaveHeaderRecognizer = preSaveHeaderRecognizer,
             privacyLogger = PrivacyLogger()
@@ -331,6 +512,8 @@ private class FakeDocumentsRepository(
     var commitPendingDocumentCalls = 0
         private set
     val ocrStatuses = mutableListOf<OcrStatus>()
+    val requiresSignatureUpdates = mutableListOf<Pair<Long, Boolean>>()
+    val movedFolderIds = mutableListOf<Long?>()
 
     override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(listOf(document))
     override suspend fun getDocument(id: Long): DocumentItem? = document.takeIf { it.id == id }
@@ -371,8 +554,12 @@ private class FakeDocumentsRepository(
     }
     @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
     override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = emptyFlow()
-    override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) = Unit
-    override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean) = Unit
+    override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
+        movedFolderIds += folderId
+    }
+    override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean) {
+        requiresSignatureUpdates += id to requiresSignature
+    }
     override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) = Unit
     override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
@@ -462,16 +649,30 @@ private class FakeDocumentRemindersRepository : DocumentRemindersRepository {
     override suspend fun deleteReminder(reminderId: String) = Unit
 }
 
-private class FakeFoldersRepository : FoldersRepository {
-    override fun getFolders(): Flow<List<FolderItem>> = flowOf(emptyList())
-    override suspend fun createFolder(name: String): Long = 1L
+private class FakeFoldersRepository(
+    private val folders: List<FolderItem> = emptyList()
+) : FoldersRepository {
+    val preferredCategoryLookups = mutableListOf<String>()
+    val createdFolderNames = mutableListOf<String>()
+    val recordedFolderPreferences = mutableListOf<Pair<String?, Long?>>()
+
+    override fun getFolders(): Flow<List<FolderItem>> = flowOf(folders)
+    override suspend fun createFolder(name: String): Long {
+        createdFolderNames += name
+        return 1L
+    }
     override suspend fun deleteFolder(id: Long) = Unit
     override suspend fun deleteFolderKeepingDocuments(id: Long) = Unit
     override suspend fun renameFolder(id: Long, newName: String) = Unit
     override suspend fun setFolderPinned(folderId: Long, pinned: Boolean) = Unit
     override suspend fun getFolderById(id: Long): FolderItem? = null
-    override suspend fun recordFolderPreference(category: String?, folderId: Long?) = Unit
-    override suspend fun getPreferredFolderForCategory(category: String): FolderItem? = null
+    override suspend fun recordFolderPreference(category: String?, folderId: Long?) {
+        recordedFolderPreferences += category to folderId
+    }
+    override suspend fun getPreferredFolderForCategory(category: String): FolderItem? {
+        preferredCategoryLookups += category
+        return null
+    }
 }
 
 private class FakeProAccessManager : ProAccessManager {
@@ -481,6 +682,8 @@ private class FakeProAccessManager : ProAccessManager {
 }
 
 private class FakeCorrectionMemoryRepository : CorrectionMemoryRepository {
+    val recordedFolderCorrections = mutableListOf<Long?>()
+
     override suspend fun recordCorrection(
         analysisType: String?,
         issuer: String?,
@@ -495,7 +698,9 @@ private class FakeCorrectionMemoryRepository : CorrectionMemoryRepository {
         issuer: String?,
         folderId: Long?,
         confidence: Float?
-    ) = Unit
+    ) {
+        recordedFolderCorrections += folderId
+    }
 
     override suspend fun recordTitleCorrection(
         analysisType: String?,

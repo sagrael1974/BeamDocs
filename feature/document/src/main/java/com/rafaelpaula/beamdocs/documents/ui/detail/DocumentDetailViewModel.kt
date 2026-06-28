@@ -27,6 +27,9 @@ import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliases
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestion
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
@@ -124,16 +127,22 @@ class DocumentDetailViewModel @Inject constructor(
                     return@collect
                 }
 
-                val memoryFolderSuggestion = correctionMemoryRepository.getPreferredFolderForAnalysis(
-                    analysisType = doc.analysisType,
-                    issuer = doc.analysisIssuer,
-                    confidence = doc.analysisConfidence
-                )
+                val categoryFolderSuggestion = computeFolderSuggestion(doc.category, doc.analysisConfidence)
+                val folderableCategory = categoryFolderSuggestion.allowedCategoryKey()
+                val memoryFolderSuggestion = if (folderableCategory != null) {
+                    correctionMemoryRepository.getPreferredFolderForAnalysis(
+                        analysisType = doc.analysisType,
+                        issuer = doc.analysisIssuer,
+                        confidence = doc.analysisConfidence
+                    )
+                } else {
+                    null
+                }
                 val preferredFolder = memoryFolderSuggestion?.folder
-                    ?: doc.category?.let { foldersRepository.getPreferredFolderForCategory(it) }
+                    ?: folderableCategory?.let { foldersRepository.getPreferredFolderForCategory(it) }
 
                 val preferredFolderName = preferredFolder?.name
-                    ?: doc.category?.let { findExistingCategoryFolderName(it) }
+                    ?: folderableCategory?.let { findExistingCategoryFolderName(it) }
                 val folderName = doc.folderId
                     ?.let { foldersRepository.getFolderById(it) }
                     ?.name
@@ -338,7 +347,7 @@ class DocumentDetailViewModel @Inject constructor(
                 val targetFolderId = folderName
                     ?.trim()
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { ensureFolder(category, it) }
+                    ?.let { ensureFolder(category, doc.analysisConfidence, it) }
 
                 repository.updateSmartMetadata(doc.id, category, null)
                 demoteMemoryFolderIfCorrected(doc, targetFolderId)
@@ -398,8 +407,13 @@ class DocumentDetailViewModel @Inject constructor(
                         smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.EDITED)
                     }
                 }
-                val effectiveFolderId = folderId
-                    ?: resolveProposedFolderId(proposedFolderName, doc.category)
+                val resolvedProposedFolderId = if (folderId == null) {
+                    resolveProposedFolderId(proposedFolderName, doc.category, doc.analysisConfidence)
+                } else {
+                    null
+                }
+                val effectiveFolderId = folderId ?: resolvedProposedFolderId
+                val shouldRecordFolderLearning = folderId != null || resolvedProposedFolderId != null
                 demoteMemoryFolderIfCorrected(doc, effectiveFolderId)
                 repository.moveDocumentsToFolder(listOf(doc.id), effectiveFolderId)
                 repository.updateRequiresSignature(doc.id, requiresSignature)
@@ -432,7 +446,8 @@ class DocumentDetailViewModel @Inject constructor(
                 recordPostScanSaveLearning(
                     doc = doc,
                     effectiveFolderId = effectiveFolderId,
-                    correctedTitle = trimmedName.takeIf { shouldRecordTitleCorrection }
+                    correctedTitle = trimmedName.takeIf { shouldRecordTitleCorrection },
+                    shouldRecordFolderLearning = shouldRecordFolderLearning
                 )
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "post_scan_review_save_failed")
@@ -553,20 +568,23 @@ class DocumentDetailViewModel @Inject constructor(
     private fun recordPostScanSaveLearning(
         doc: DocumentDetailUiModel,
         effectiveFolderId: Long?,
-        correctedTitle: String?
+        correctedTitle: String?,
+        shouldRecordFolderLearning: Boolean
     ) {
         viewModelScope.launch {
             runCatching {
                 correctedTitle?.let { title ->
                     recordTitleCorrectionIfChanged(doc, title)
                 }
-                foldersRepository.recordFolderPreference(doc.category, effectiveFolderId)
-                correctionMemoryRepository.recordFolderCorrection(
-                    analysisType = doc.analysisType,
-                    issuer = doc.analysisIssuer,
-                    folderId = effectiveFolderId,
-                    confidence = doc.analysisConfidence
-                )
+                if (shouldRecordFolderLearning) {
+                    foldersRepository.recordFolderPreference(doc.category, effectiveFolderId)
+                    correctionMemoryRepository.recordFolderCorrection(
+                        analysisType = doc.analysisType,
+                        issuer = doc.analysisIssuer,
+                        folderId = effectiveFolderId,
+                        confidence = doc.analysisConfidence
+                    )
+                }
             }.onFailure { error ->
                 errorTracker.logNonFatal(error, "post_scan_review_learning_failed")
             }
@@ -583,11 +601,16 @@ class DocumentDetailViewModel @Inject constructor(
      * Existing aliases across languages are reused via [CategoryFolderAliases]
      * so a language switch never creates a duplicate category folder.
      */
-    private suspend fun resolveProposedFolderId(proposedFolderName: String?, category: String?): Long? {
+    private suspend fun resolveProposedFolderId(
+        proposedFolderName: String?,
+        category: String?,
+        analysisConfidence: Float?
+    ): Long? {
         val proposed = proposedFolderName?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        val folderableCategory = computeFolderSuggestion(category, analysisConfidence).allowedCategoryKey() ?: return null
         val existingFolders = foldersRepository.getFolders().first()
         val existing = existingFolders.firstOrNull { it.name.equals(proposed, ignoreCase = true) }
-            ?: existingFolders.firstOrNull { CategoryFolderAliases.matches(category, it.name) }
+            ?: existingFolders.firstOrNull { CategoryFolderAliases.matches(folderableCategory, it.name) }
         if (existing != null) return existing.id
         if (featureManager.hasReachedCustomFolderLimit(existingFolders.size, isPro.value)) return null
         return try {
@@ -640,15 +663,25 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 
-    private suspend fun ensureFolder(category: String?, name: String): Long {
+    private suspend fun ensureFolder(category: String?, analysisConfidence: Float?, name: String): Long? {
+        val folderableCategory = computeFolderSuggestion(category, analysisConfidence).allowedCategoryKey() ?: return null
         val folders = foldersRepository.getFolders().first()
         val existing = folders.firstOrNull { it.name.equals(name, ignoreCase = true) }
             ?: folders.firstOrNull { folder ->
-                CategoryFolderAliases.matches(category, folder.name)
+                CategoryFolderAliases.matches(folderableCategory, folder.name)
             }
 
         return existing?.id ?: foldersRepository.createFolder(name)
     }
+
+    private fun computeFolderSuggestion(category: String?, analysisConfidence: Float?): FolderSuggestion =
+        FolderSuggestionPolicy.computeFolderSuggestion(
+            categoryKey = category,
+            confidence = FolderSuggestionConfidence.fromAnalysisConfidence(analysisConfidence)
+        )
+
+    private fun FolderSuggestion.allowedCategoryKey(): String? =
+        (this as? FolderSuggestion.Allowed)?.categoryKey
 
     private suspend fun recordTitleCorrectionIfChanged(doc: DocumentDetailUiModel, newName: String) {
         val trimmedName = newName.trim()

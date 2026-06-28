@@ -117,6 +117,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailController
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailEvent
@@ -130,7 +132,7 @@ import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.*
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
-import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
+import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
@@ -553,7 +555,12 @@ private fun PostScanReviewContent(
     val textCopiedMessage = stringResource(R.string.ocr_text_copied)
 
     val proposedFolderName = document.preferredFolderName
-        ?: document.category?.let { categoryFolderName(it) }
+        ?: folderSuggestionName(
+            FolderSuggestionPolicy.computeFolderSuggestion(
+                categoryKey = document.category,
+                confidence = FolderSuggestionConfidence.fromAnalysisConfidence(document.analysisConfidence)
+            )
+        )
     val suggestedName = document.suggestedName
         ?.takeIf { it.isNotBlank() && it != document.displayName }
     val preSaveHeaderResult = preSaveHeaderRecognition.result
@@ -561,11 +568,13 @@ private fun PostScanReviewContent(
     val preSaveHeaderName = preSaveHeaderResult
         ?.safeSuggestedName
         ?.takeIf { it.isNotBlank() && it != document.displayName && it != name }
-    val preSaveHeaderFolderName = preSaveHeaderResult
-        ?.categoryKey
-        ?.let { categoryFolderName(it) }
-        ?: preSaveHeaderResult?.safeProposedFolderName
     val preSaveHeaderCanAutoFill = preSaveHeaderRecognition.isHighConfidence
+    val preSaveHeaderFolderName = folderSuggestionName(
+        FolderSuggestionPolicy.computeFolderSuggestion(
+            categoryKey = preSaveHeaderResult?.categoryKey,
+            confidence = FolderSuggestionConfidence.fromHighConfidence(preSaveHeaderCanAutoFill)
+        )
+    )
     val learnedTitleProposal = document.learnedTitleProposal
         ?.takeIf { it.isNotBlank() && it != name }
 

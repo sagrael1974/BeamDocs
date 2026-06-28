@@ -695,4 +695,9 @@
     <string name="cd_folder_view_grid">Przełącz na widok siatki</string>
     <string name="cd_folder_view_list">Przełącz na widok listy</string>
     <string name="cd_folder_options">Opcje folderu</string>
+    <string name="folders_organization_title">Organizacja dokument&#243;w</string>
+    <string name="folders_organization_body">Tw&#243;rz foldery dla dokument&#243;w, kt&#243;re chcesz szybko odnale&#378;&#263;.</string>
+    <string name="folders_inbox_label">Skrzynka</string>
+    <string name="folders_unfiled_title">Bez folderu</string>
+    <string name="folders_unfiled_subtitle">Dokumenty czekaj&#261;ce na uporz&#261;dkowanie</string>
 </resources>

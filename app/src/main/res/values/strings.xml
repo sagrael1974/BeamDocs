@@ -704,6 +704,11 @@
     <string name="folders_empty_title">No folders yet</string>
     <string name="folders_empty_body">Create a folder to keep saved documents easier to find.</string>
     <string name="folders_empty_body_with_documents">Your unfiled documents stay visible here. Create a folder when you are ready to organize them.</string>
+    <string name="folders_organization_title">Document organization</string>
+    <string name="folders_organization_body">Create folders for papers you want to find quickly.</string>
+    <string name="folders_inbox_label">Inbox</string>
+    <string name="folders_unfiled_title">No folder</string>
+    <string name="folders_unfiled_subtitle">Documents waiting to be organized</string>
     <string name="folder_search_placeholder">Search folders</string>
     <string name="folders_search_empty_title">No matching folders</string>
     <string name="folders_search_empty_body">No folder matches "%1$s".</string>

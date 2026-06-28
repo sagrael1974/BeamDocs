@@ -415,6 +415,14 @@ document. If the user chooses Sign from PostScanReview, BeamDocs first saves the
 pending review with its current metadata and then continues into the signing
 flow.
 
+Folder auto-suggestions are policy-driven, not label-driven. PostScanReview,
+Detail and their ViewModel may propose/create a folder only when the category is
+on the folderable allowlist and the confidence signal is formally high. `OTHER`,
+unknown future categories, weak/medium confidence and conflicts leave
+`folderId = null` so the document remains in Skrzynka. Existing localized labels
+such as `Inne` are display copy only and must not become automatic folder
+targets.
+
 Pre-save header suggestions use only privacy-safe templates. High-confidence
 results may auto-fill untouched fields; medium/low confidence results are cards
 only. Allowlisted generic header labels such as `Skierowanie`, `Referral` or

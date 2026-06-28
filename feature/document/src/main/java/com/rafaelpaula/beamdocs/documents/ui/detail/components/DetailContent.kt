@@ -71,12 +71,14 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
-import com.rafaelpaula.beamdocs.documents.ui.smart.categoryFolderName
+import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 
 @Composable
 internal fun DetailContent(
@@ -96,7 +98,12 @@ internal fun DetailContent(
     var showSmartEditDialog by remember { mutableStateOf(false) }
     var showOcrTextViewer by remember(document.id) { mutableStateOf(false) }
     val proposedFolderName = document.preferredFolderName
-        ?: document.category?.let { categoryFolderName(it) }
+        ?: folderSuggestionName(
+            FolderSuggestionPolicy.computeFolderSuggestion(
+                categoryKey = document.category,
+                confidence = FolderSuggestionConfidence.fromAnalysisConfidence(document.analysisConfidence)
+            )
+        )
     val palette = postScanPalette()
     val analysisSummary = AnalysisSummaryUi.rememberSummary(document)
     val suggestionGate = AnalysisSummaryUi.buildSuggestionGate(

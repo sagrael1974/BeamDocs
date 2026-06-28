@@ -647,6 +647,13 @@ PostScanReview:
   folder immediately, get a compact `Undo` affordance, and still be able to edit
   name/folder in the details sheet before committing. No suggested metadata is
   final until `Save document`.
+- Folder suggestion is policy-driven, never label-driven. Automatic folder
+  proposals are allowed only for formal high-confidence folderable categories
+  (`invoice`, `receipt`, `contract`, `tax`, `note`, `medical`, `bank`). `OTHER`,
+  unknown future categories, weak/ambiguous confidence and conflicts must yield
+  no proposed folder (`folderId = null`), which the UI presents as Skrzynka.
+  Category label helpers may still localize names, but they must not create
+  automatic folder suggestions.
 - Pre-save header recognition is a lightweight PostScan helper, separate from
   full OCR. In the PendingScanSession path it starts against the staged PDF as
   soon as the session is `READY_FOR_REVIEW`/`FINALIZING`, in parallel with
@@ -1025,8 +1032,10 @@ Correction memory:
 - Key is `analysisType + normalizedIssuerKey`; title key remains `__NONE__`
   in V4.0.
 - Skip low confidence, `OTHER`, empty issuer and unsupported cases.
-- Suggestion order: correction memory -> existing category folder preference ->
-  category alias/default folder -> no folder.
+- Folder suggestions may consult correction memory, existing category folder
+  preference and category aliases/defaults only after the folder suggestion
+  policy allows the category. Automatic `other`/unknown/unfiled outcomes must
+  not train folder memory; only intentional user move/select/apply actions do.
 
 QA exporter:
 - `scripts/export_ocr_qa_from_device.ps1` can pull the debug Room DB and emit

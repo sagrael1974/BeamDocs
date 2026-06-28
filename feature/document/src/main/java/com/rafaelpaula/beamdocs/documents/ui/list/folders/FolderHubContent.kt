@@ -55,6 +55,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -435,8 +436,8 @@ private fun FolderHubItemSurface(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = item.name,
-                            style = BeamType.cardMeta,
-                            fontWeight = FontWeight.Normal,
+                            style = BeamType.cardTitle,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -460,13 +461,27 @@ private fun FolderHubItemSurface(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                    } else {
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.folder_document_count,
+                                item.documentCount,
+                                item.documentCount
+                            ),
+                            style = BeamType.cardMeta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
+                Spacer(Modifier.width(BeamUi.space8))
                 FolderHubCountPill(
                     count = item.documentCount,
                     isSystemFolder = isSystemFolder
                 )
                 if (!isSystemFolder) {
+                    Spacer(Modifier.width(BeamUi.space4))
                     IconButton(
                         onClick = onOptionsClick,
                         modifier = Modifier.size(BeamUi.minTouchTarget)
