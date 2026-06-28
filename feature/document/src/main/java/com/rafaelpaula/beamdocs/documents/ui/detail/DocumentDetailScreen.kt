@@ -629,18 +629,23 @@ private fun DetailBottomRail(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val promoteSign = canSign && requiresSignature
+                val showSignAction = canSign && requiresSignature
+                if (showSignAction) {
+                    DetailRailAction(
+                        icon = Icons.Default.Draw,
+                        label = stringResource(R.string.sign_document_action_short),
+                        onClick = onSign,
+                        emphasized = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
                 DetailRailAction(
-                    icon = if (promoteSign) Icons.Default.Draw else Icons.Default.Share,
-                    label = if (promoteSign) {
-                        stringResource(R.string.sign_document_action_short)
-                    } else {
-                        stringResource(R.string.share)
-                    },
-                    onClick = if (promoteSign) onSign else onShare,
-                    onPress = if (promoteSign) null else onSharePress,
-                    isLoading = !promoteSign && isPreparingShare,
-                    emphasized = true,
+                    icon = Icons.Default.Share,
+                    label = stringResource(R.string.share),
+                    onClick = onShare,
+                    onPress = onSharePress,
+                    isLoading = isPreparingShare,
+                    emphasized = !showSignAction,
                     modifier = Modifier.weight(1f)
                 )
                 DetailRailAction(
@@ -782,7 +787,7 @@ private fun DetailOverflowSheetContent(
             label = stringResource(R.string.rename),
             onClick = onRename
         )
-        if (!document.isSignedCopy) {
+        if (!document.isSignedCopy && !document.requiresSignature) {
             DetailOverflowAction(
                 icon = Icons.Default.Draw,
                 label = stringResource(R.string.sign_document_action_short),

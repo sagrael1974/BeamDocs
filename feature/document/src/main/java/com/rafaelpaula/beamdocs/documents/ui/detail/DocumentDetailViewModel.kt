@@ -89,7 +89,7 @@ class DocumentDetailViewModel @Inject constructor(
     override val events = _events.receiveAsFlow()
 
     override val isPro: StateFlow<Boolean> = proAccessManager.isProUnlockedFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     override val folders = foldersRepository.getFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -297,6 +297,15 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateRequiresSignature(doc.id, enabled)
+                _events.send(
+                    DocumentDetailEvent.ShowMessage(
+                        if (enabled) {
+                            R.string.signature_marked_title
+                        } else {
+                            R.string.action_remove_to_sign
+                        }
+                    )
+                )
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "toggle_signature_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
