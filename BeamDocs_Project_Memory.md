@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-25
+Last updated: 2026-06-27
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -219,6 +219,23 @@ Current product decisions:
   frame so Foldery and Terminy are usually ready before the user switches tabs.
   This is UI-state polish only: document queries, reminders, folder filters,
   pending scan semantics, OCR and storage behavior are unchanged.
+- Home/Folders/Settings/Detail visual direction brainstorming from 2026-06-27
+  is captured in the local design artifact
+  `design/beamdocs-home-v2-mockup.html`. It is a
+  mockup pack only, not production UI. The current direction keeps BeamDocs as
+  a compact scanner hub: Home uses a clear top search, recent documents as the
+  main content, a document-plus import PDF action in the top bar, no quick chips
+  under search, and the existing bottom navigation with central Scan FAB.
+  Document cards should stand apart from the background in both light and dark
+  mode, use PDF thumbnails, two-line-safe titles, date/page/folder metadata and
+  a small thumbnail badge for `do podpisu` when relevant. Folders now have a
+  matching light/dark concept with a compact summary surface, create-folder
+  action, folder rows with counts, and the Foldery bottom-nav item selected.
+  The pack also includes a bottom-bar lab, Settings light/free and dark/pro
+  directions, and Detail workspace states for PDF preview, OCR sheet, folder
+  move dialog, overflow menu and a document marked `do podpisu`.
+  This does not approve new navigation, new folder data models or production
+  implementation yet.
 - P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
   runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
   pending-review model, inserts only a hidden pending row before PostScanReview,
@@ -658,11 +675,19 @@ Document Detail:
   page indicator and a bottom rail for Share, Text and Folder. The document
   preview should occupy the working area as the dominant object, stay centered
   in its frame, and avoid unused dark margins that do not add UX value.
+- The 2026-06-27 mockup pack explores Detail as a low-chrome PDF workspace:
+  top bar title, centered page, compact `1 / N` page indicator and a floating
+  bottom rail. A document marked `do podpisu` shows a compact badge on the PDF
+  page and elevates Sign in the rail; otherwise Share remains the emphasized
+  rail action.
 - External PDF preview is explicit-only through overflow `Open externally`;
   document taps and primary preview paths must stay inside BeamDocs.
 - The Text rail action opens OCR in a bottom sheet with copy/share/retry actions
   and canonical OCR block rhythm when available; OCR text is not part of the
   main Detail content.
+- The Folder rail action opens a short move-to-folder dialog with cancel/
+  confirm controls. It should not route to the full folder hub for a simple
+  move decision.
 - The Detail bottom rail uses equal action footprints. Share is the default
   emphasized action through color, stronger label weight and subtle filled
   background rather than oversized width; when `requiresSignature == true`, Sign
@@ -690,6 +715,9 @@ Document Detail:
 Settings:
 - Grouped-card direction from v3.
 - Free users see a Pro upgrade card; Pro users do not.
+- The 2026-06-27 mockup pack adds a Settings light/free and dark/pro direction:
+  Settings stays a calm grouped menu, with active Settings bottom-nav state and
+  central Scan still treated as a global action rather than a tab.
 - Main Settings is a compact grouped menu. Sections cover appearance,
   documents, privacy/security and about. Document-specific settings open
   separate screens instead of embedding all controls in the main menu.

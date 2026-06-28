@@ -70,6 +70,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 internal fun HomeDocumentCard(
     document: DocumentUiModel,
     thumbnailSize: Dp = BeamUi.thumbnailCompact,
+    verticalPadding: Dp = BeamUi.space12,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
     modifier: Modifier = Modifier,
@@ -91,6 +92,7 @@ internal fun HomeDocumentCard(
         HomeDocumentRow(
             document = document,
             thumbnailSize = thumbnailSize,
+            verticalPadding = verticalPadding,
             isSelected = isSelected,
             isSelectionMode = isSelectionMode,
             onClick = onClick,
@@ -105,6 +107,7 @@ internal fun HomeDocumentCard(
 internal fun HomeDocumentRow(
     document: DocumentUiModel,
     thumbnailSize: Dp = BeamUi.thumbnailCompact, // fallback if not provided
+    verticalPadding: Dp = BeamUi.space12,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
     onClick: () -> Unit,
@@ -129,7 +132,7 @@ internal fun HomeDocumentRow(
                 stateDescription = selectionState
             }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space12)
+            .padding(horizontal = BeamUi.space12, vertical = verticalPadding)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -144,6 +147,11 @@ internal fun HomeDocumentRow(
                         size = thumbnailSize,
                         hasSignature = document.isSignedCopy
                     )
+                    if (document.requiresSignature && !document.isSignedCopy) {
+                        SignatureStatusThumbnailBadge(
+                            modifier = Modifier.align(Alignment.TopEnd)
+                        )
+                    }
                     if (isSelected) {
                         Surface(
                             modifier = Modifier
@@ -167,19 +175,14 @@ internal fun HomeDocumentRow(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(rowSpacing)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PdfBadge()
-                        Spacer(Modifier.width(BeamUi.space8))
-                        Text(
-                            text = document.displayName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = if (policy.useLargeTextRows) 2 else 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    Text(
+                        text = document.displayName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = if (policy.useLargeTextRows) 2 else 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Text(
                         text = listOfNotNull(
                             document.formattedDate,
@@ -192,7 +195,6 @@ internal fun HomeDocumentRow(
                     )
                     DocumentInfoPills(
                         organizationLabel = document.folderName ?: stringResource(R.string.unfiled_documents),
-                        requiresSignature = document.requiresSignature && !document.isSignedCopy,
                         ocrStatusText = ocrStatusText,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -222,7 +224,6 @@ private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
 @Composable
 private fun DocumentInfoPills(
     organizationLabel: String,
-    requiresSignature: Boolean,
     ocrStatusText: String?,
     modifier: Modifier = Modifier
 ) {
@@ -235,9 +236,6 @@ private fun DocumentInfoPills(
             text = organizationLabel,
             leadingIcon = Icons.Default.Folder
         )
-        if (requiresSignature) {
-            SignatureStatusPill()
-        }
         ocrStatusText?.let { status ->
             DocumentInfoPill(text = status)
         }
@@ -283,15 +281,26 @@ private fun DocumentInfoPill(
 }
 
 @Composable
-private fun SignatureStatusPill() {
+private fun SignatureStatusThumbnailBadge(
+    modifier: Modifier = Modifier
+) {
     val palette = BeamColors.current
-    DocumentInfoPill(
-        text = stringResource(R.string.pending_signature_status),
-        leadingIcon = Icons.Default.Draw,
-        containerColor = palette.badgePendingContainer,
+    Surface(
+        modifier = modifier
+            .padding(BeamUi.space4)
+            .size(BeamUi.iconMd),
+        color = palette.badgePendingContainer,
         contentColor = palette.badgePendingContent,
-        borderColor = palette.badgePendingContent.copy(alpha = 0.24f)
-    )
+        shape = CircleShape,
+        border = BorderStroke(BeamUi.borderThin, palette.badgePendingContent.copy(alpha = 0.24f))
+    ) {
+        Icon(
+            imageVector = Icons.Default.Draw,
+            contentDescription = stringResource(R.string.pending_signature_status),
+            modifier = Modifier.padding(BeamUi.space4 / 2),
+            tint = palette.badgePendingContent
+        )
+    }
 }
 
 @Composable
@@ -379,24 +388,5 @@ internal fun HomeDocumentMenu(
                 leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }
             )
         }
-    }
-}
-
-@Composable
-internal fun PdfBadge() {
-    val palette = BeamColors.current
-    Surface(
-        color = palette.badgePdfContainer,
-        contentColor = palette.badgePdfContent,
-        shape = RoundedCornerShape(BeamRadius.xs),
-        border = BorderStroke(BeamUi.borderHairline, palette.badgePdfContent.copy(alpha = 0.22f))
-    ) {
-        Text(
-            text = "PDF",
-            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.compactBadgePaddingVertical),
-            color = palette.badgePdfContent,
-            style = BeamType.caption,
-            fontWeight = FontWeight.Bold
-        )
     }
 }

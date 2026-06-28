@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -21,6 +24,7 @@ internal fun RecentDocumentsSection(
     documents: List<DocumentUiModel>,
     thumbnailSize: Dp = BeamUi.thumbnailCompact,
     cardSpacing: Dp = BeamUi.space8,
+    listMaxHeight: Dp? = null,
     showViewAll: Boolean = documents.size > 3,
     onViewAllClick: () -> Unit,
     selectedIds: Set<Long> = emptySet(),
@@ -36,28 +40,71 @@ internal fun RecentDocumentsSection(
             onActionClick = if (showViewAll) onViewAllClick else null
         )
         Spacer(Modifier.height(BeamUi.space12))
-        Column(verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
-            documents.forEach { document ->
-                key(document.id) {
-                    HomeDocumentCard(
+        if (listMaxHeight != null) {
+            LazyColumn(
+                modifier = Modifier.heightIn(max = listMaxHeight),
+                verticalArrangement = Arrangement.spacedBy(cardSpacing)
+            ) {
+                items(
+                    items = documents,
+                    key = { document -> document.id }
+                ) { document ->
+                    RecentDocumentCard(
                         document = document,
                         thumbnailSize = thumbnailSize,
-                        isSelected = document.id in selectedIds,
-                        isSelectionMode = selectedIds.isNotEmpty(),
-                        onClick = {
-                            if (selectedIds.isNotEmpty()) {
-                                onDocumentLongClick(document)
-                            } else {
-                                onDocumentClick(document)
-                            }
-                        },
-                        onLongClick = { onDocumentLongClick(document) },
+                        selectedIds = selectedIds,
+                        onDocumentClick = onDocumentClick,
+                        onDocumentLongClick = onDocumentLongClick,
                         onAction = onAction,
                         onRequestThumbnail = onRequestThumbnail
                     )
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
+                documents.forEach { document ->
+                    key(document.id) {
+                        RecentDocumentCard(
+                            document = document,
+                            thumbnailSize = thumbnailSize,
+                            selectedIds = selectedIds,
+                            onDocumentClick = onDocumentClick,
+                            onDocumentLongClick = onDocumentLongClick,
+                            onAction = onAction,
+                            onRequestThumbnail = onRequestThumbnail
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+@Composable
+private fun RecentDocumentCard(
+    document: DocumentUiModel,
+    thumbnailSize: Dp,
+    selectedIds: Set<Long>,
+    onDocumentClick: (DocumentUiModel) -> Unit,
+    onDocumentLongClick: (DocumentUiModel) -> Unit,
+    onAction: (DocumentsAction) -> Unit,
+    onRequestThumbnail: (Long, String?) -> Unit
+) {
+    HomeDocumentCard(
+        document = document,
+        thumbnailSize = thumbnailSize,
+        verticalPadding = BeamUi.space8,
+        isSelected = document.id in selectedIds,
+        isSelectionMode = selectedIds.isNotEmpty(),
+        onClick = {
+            if (selectedIds.isNotEmpty()) {
+                onDocumentLongClick(document)
+            } else {
+                onDocumentClick(document)
+            }
+        },
+        onLongClick = { onDocumentLongClick(document) },
+        onAction = onAction,
+        onRequestThumbnail = onRequestThumbnail
+    )
+}

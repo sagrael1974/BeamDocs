@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
@@ -60,7 +62,6 @@ internal fun HomeDashboardContent(
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var listVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { listVisible = true }
-    val recentHomeDocuments = documents.take(5)
     val summary = if (counts.all > 0) {
         pluralStringResource(R.plurals.folder_document_count, counts.all, counts.all)
     } else {
@@ -71,6 +72,8 @@ internal fun HomeDashboardContent(
 
     BeamAdaptiveContent { layout ->
         val rootHeaderTopPadding = BeamUi.space16
+        val homeBottomContentPadding = BeamUi.listBottomActionPadding +
+            layout.adaptivePolicy.bottomBarContentPadding
         if (!hasWorkspaceContext) {
             Column(
                 modifier = Modifier
@@ -96,56 +99,63 @@ internal fun HomeDashboardContent(
                 }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxHeight(),
-                contentPadding = PaddingValues(
-                    start = layout.screenPaddingHorizontal,
-                    end = layout.screenPaddingHorizontal,
-                    top = rootHeaderTopPadding,
-                    bottom = BeamUi.buttonHeight +
-                        BeamUi.space48 +
-                        layout.adaptivePolicy.bottomBarContentPadding
-                ),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-            ) {
-                item {
-                    HomeTopBar(
-                        summary = summary,
-                        onImportClick = onImportClick
-                    )
-                }
-                item {
-                    HomeSearchRow(
-                        onSearchClick = onSearchClick,
-                        onSortClick = onSortClick,
-                        horizontalPadding = 0.dp
-                    )
-                }
-
-                item {
-                    RecentDocumentsSection(
-                        documents = recentHomeDocuments,
-                        thumbnailSize = layout.thumbnailSize,
-                        cardSpacing = layout.cardSpacing,
-                        showViewAll = recentHomeDocuments.size > 3,
-                        onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
-                        selectedIds = selectedIds,
-                        onDocumentClick = onDocumentClick,
-                        onDocumentLongClick = onDocumentLongClick,
-                        onAction = onDocumentMenuAction,
-                        onRequestThumbnail = onRequestThumbnail
-                    )
-                }
-
-                if (homeReminders.isNotEmpty()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
+                val recentHomeDocuments = documents.take(HOME_RECENT_DOCUMENT_LIMIT)
+                val recentListMaxHeight = homeRecentListMaxHeight(
+                    maxHeight = maxHeight,
+                    adaptivePolicy = layout.adaptivePolicy
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxHeight(),
+                    userScrollEnabled = false,
+                    contentPadding = PaddingValues(
+                        start = layout.screenPaddingHorizontal,
+                        end = layout.screenPaddingHorizontal,
+                        top = rootHeaderTopPadding,
+                        bottom = homeBottomContentPadding
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                ) {
                     item {
-                        Spacer(Modifier.height(BeamUi.space8))
-                        HomeUpcomingRemindersSection(
-                            reminders = homeReminders,
-                            showViewAll = allReminderCount > homeReminders.size,
-                            onViewAllClick = onViewAllRemindersClick,
-                            onReminderClick = onReminderClick
+                        HomeTopBar(
+                            summary = summary,
+                            onImportClick = onImportClick
                         )
+                    }
+                    item {
+                        HomeSearchRow(
+                            onSearchClick = onSearchClick,
+                            onSortClick = onSortClick,
+                            horizontalPadding = 0.dp
+                        )
+                    }
+
+                    item {
+                        RecentDocumentsSection(
+                            documents = recentHomeDocuments,
+                            thumbnailSize = layout.thumbnailSize,
+                            cardSpacing = layout.cardSpacing,
+                            listMaxHeight = recentListMaxHeight,
+                            showViewAll = recentHomeDocuments.size > 3,
+                            onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
+                            selectedIds = selectedIds,
+                            onDocumentClick = onDocumentClick,
+                            onDocumentLongClick = onDocumentLongClick,
+                            onAction = onDocumentMenuAction,
+                            onRequestThumbnail = onRequestThumbnail
+                        )
+                    }
+
+                    if (homeReminders.isNotEmpty()) {
+                        item {
+                            Spacer(Modifier.height(BeamUi.space8))
+                            HomeUpcomingRemindersSection(
+                                reminders = homeReminders,
+                                showViewAll = allReminderCount > homeReminders.size,
+                                onViewAllClick = onViewAllRemindersClick,
+                                onReminderClick = onReminderClick
+                            )
+                        }
                     }
                 }
             }
@@ -162,3 +172,19 @@ internal fun HomeDashboardContent(
         )
     }
 }
+
+private fun homeRecentListMaxHeight(
+    maxHeight: Dp,
+    adaptivePolicy: BeamUi.AdaptivePolicy
+): Dp {
+    val reservedHeight = if (adaptivePolicy.useLargeTextRows) 456.dp else 332.dp
+    val minimumHeight = if (adaptivePolicy.useLargeTextRows) {
+        BeamUi.largeTextRowMinHeight * 3f + BeamUi.space8 * 2
+    } else {
+        (BeamUi.thumbnailCompact + BeamUi.space8 * 2) * 5f + BeamUi.space8 * 4 + 10.dp
+    }
+    val maximumHeight = if (adaptivePolicy.useLargeTextRows) 420.dp else 560.dp
+    return (maxHeight - reservedHeight).coerceIn(minimumHeight, maximumHeight)
+}
+
+private const val HOME_RECENT_DOCUMENT_LIMIT = 10

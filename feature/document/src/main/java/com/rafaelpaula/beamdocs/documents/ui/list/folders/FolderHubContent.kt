@@ -560,7 +560,6 @@ private fun FolderHubRecentPdfPreview(
             } else {
                 FolderHubRecentPdfPlaceholder()
             }
-            FolderHubPdfBadge(modifier = Modifier.align(Alignment.TopEnd))
             if (document.isSignedCopy) {
                 Box(
                     modifier = Modifier
@@ -589,29 +588,6 @@ private fun FolderHubRecentPdfPlaceholder() {
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(BeamUi.iconLg)
-        )
-    }
-}
-
-@Composable
-private fun FolderHubPdfBadge(modifier: Modifier = Modifier) {
-    val palette = BeamColors.current
-    Surface(
-        modifier = modifier.padding(BeamUi.space4),
-        color = palette.badgePdfContainer,
-        contentColor = palette.badgePdfContent,
-        shape = RoundedCornerShape(BeamRadius.xs),
-        border = BorderStroke(BeamUi.borderThin, palette.badgePdfContent.copy(alpha = 0.22f))
-    ) {
-        Text(
-            text = "PDF",
-            style = BeamType.caption,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            modifier = Modifier.padding(
-                horizontal = BeamUi.space4,
-                vertical = BeamUi.compactBadgePaddingVertical
-            )
         )
     }
 }

@@ -922,7 +922,7 @@ data class ThumbnailRequestKey(
 
 private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
 private const val THUMBNAIL_RESOLVE_CONCURRENCY = 3
-private const val HOME_RECENT_DOCUMENT_LIMIT = 5
+private const val HOME_RECENT_DOCUMENT_LIMIT = 10
 private const val MOVE_TARGET_FOLDER = "folder"
 private const val MOVE_TARGET_UNFILED = "unfiled"
 private const val MOVE_TARGET_SAME_NOOP = "same_target_noop"

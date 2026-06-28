@@ -117,9 +117,9 @@ class DocumentsViewModelThumbnailTest {
             .first { it.documents.isNotEmpty() }
 
         assertEquals(0, repository.getDocumentsCallCount)
-        assertEquals(listOf(5), repository.recentDocumentLimits)
+        assertEquals(listOf(10), repository.recentDocumentLimits)
         assertEquals(0, repository.resolveCallCount)
-        assertEquals((1L..5L).toList(), state.documents.map { it.id })
+        assertEquals((1L..10L).toList(), state.documents.map { it.id })
         state.documents.forEach { document ->
             assertNull(document.thumbnailUri)
             assertEquals("secure/document-${document.id}.bdthumb", document.thumbnailRef)
