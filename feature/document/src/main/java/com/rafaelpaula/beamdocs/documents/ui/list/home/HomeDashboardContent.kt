@@ -181,7 +181,7 @@ private fun homeRecentListMaxHeight(
     val minimumHeight = if (adaptivePolicy.useLargeTextRows) {
         BeamUi.largeTextRowMinHeight * 3f + BeamUi.space8 * 2
     } else {
-        (BeamUi.thumbnailCompact + BeamUi.space8 * 2) * 5f + BeamUi.space8 * 4 + 10.dp
+        (BeamUi.thumbnailCompact + BeamUi.space16 * 2) * 5f + BeamUi.space8 * 4 + 10.dp
     }
     val maximumHeight = if (adaptivePolicy.useLargeTextRows) 420.dp else 560.dp
     return (maxHeight - reservedHeight).coerceIn(minimumHeight, maximumHeight)

@@ -247,12 +247,21 @@ Home:
   bottom-nav label while the Settings screen remains named Settings/Ustawienia.
 - Use a document-plus icon for the PDF import action in the top bar. The action
   should read as adding/importing a PDF, not downloading or syncing.
+- The current Home top-bar import icon uses a Lucide-style `sticky-note-plus`
+  outline without a surrounding mini-card. Keep the 48dp tap target, tint it
+  with the primary color, and avoid adding a visible frame unless a later
+  design pass reintroduces framed top actions consistently.
 - Use a sliders/tune icon for search filtering. Avoid funnel-like icons that
   read as an abstract inverted triangle at small mobile sizes.
+- Home search should use the same subtle border language as document cards when
+  it sits directly above recent documents.
 - Recent document cards need enough surface contrast in both light and dark
   mode. In dark mode, cards should be visibly lifted from the app background
   through tonal surface contrast, a subtle outline and restrained shadow; they
   should not blend into the screen shell.
+- Home recent cards may be roomier than dense library rows: larger thumbnails,
+  approximately 16dp vertical padding, one-line titles and a highlighted folder
+  chip are the current production direction for the Home section.
 - A document requiring signature can show a small semantic badge on the PDF
   thumbnail. Keep it compact and icon-led so it does not crowd title,
   date/page/folder metadata.

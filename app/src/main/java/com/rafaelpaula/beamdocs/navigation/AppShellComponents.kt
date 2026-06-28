@@ -209,7 +209,7 @@ private fun BeamDocsBottomScanAction(
                     .size(BeamUi.bottomNavScanSize + BeamUi.space16)
                     .offset(y = -BeamUi.bottomNavScanLift)
                     .graphicsLayer {
-                        alpha = 0.18f * ringAlpha
+                        alpha = 0.28f * ringAlpha
                         scaleX = 1f + pulseProgress * 0.26f
                         scaleY = 1f + pulseProgress * 0.26f
                     }

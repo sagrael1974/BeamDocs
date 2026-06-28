@@ -118,7 +118,6 @@ fun NavGraph(
         screenshotsAllowedForQa = screenshotsAllowedForQa
     )
     val showShell = currentRoute in topLevelRoutes
-    var showHomeEmptyScanPulse by remember { mutableStateOf(false) }
     var externalCaptureCoverVisible by rememberSaveable { mutableStateOf(false) }
     var scanFlowStage by rememberSaveable { mutableStateOf(ScanFlowStage.Idle) }
     var pendingScanLaunch by remember { mutableStateOf(false) }
@@ -553,7 +552,7 @@ fun NavGraph(
                                 }
                             },
                             onScanClick = startScan,
-                            scanPulse = currentRoute == Routes.DOCUMENTS && showHomeEmptyScanPulse
+                            scanPulse = currentRoute == Routes.DOCUMENTS
                         )
                     }
                 },
@@ -581,7 +580,7 @@ fun NavGraph(
                             snackbarHostState = snackbarHostState,
                             onScanClick = startScan,
                             onImportPdfClick = startImport,
-                            onHomeEmptyChanged = { showHomeEmptyScanPulse = it },
+                            onHomeEmptyChanged = {},
                             onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
                             onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
                             screenshotsAllowedForQa = screenshotsAllowedForQa,

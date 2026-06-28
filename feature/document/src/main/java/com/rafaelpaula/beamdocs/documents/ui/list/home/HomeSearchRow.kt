@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSearchBar
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -40,6 +41,7 @@ internal fun HomeSearchRow(
         cornerRadius = BeamRadius.sheet,
         iconSize = BeamUi.iconMd,
         textStyle = MaterialTheme.typography.bodyMedium,
+        borderColor = BeamSurface.borderSubtle,
         trailingAction = {
             Box(
                 modifier = Modifier
@@ -56,7 +58,7 @@ internal fun HomeSearchRow(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.FilterList,
+                        imageVector = Icons.Default.Tune,
                         contentDescription = stringResource(R.string.sort_title),
                         tint = if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed,
                         modifier = Modifier.size(BeamUi.iconMd)

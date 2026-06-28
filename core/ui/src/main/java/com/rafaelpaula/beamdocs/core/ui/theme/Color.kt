@@ -57,8 +57,8 @@ val FabContainerDark = PrimaryDark
 val FabContentDark = BackgroundDark
 
 // --- Bottom navigation shell ---
-val BottomNavContainerLight = Color(0xFFFFFFFF)
-val BottomNavBorderLight = Color(0xFFC9D4DA)
+val BottomNavContainerLight = SurfaceRaisedLight
+val BottomNavBorderLight = BorderSoftLight
 val BottomNavContentLight = OnSurfaceVariantLight
 val BottomNavSelectedContainerLight = Color(0x14006D68)
 val BottomNavSelectedContentLight = Color(0xFF006D68)
@@ -67,8 +67,8 @@ val BottomNavScanBottomLight = Color(0xFF006D68)
 val BottomNavScanContentLight = Color(0xFFFFFFFF)
 val BottomNavScanHaloLight = Color(0xFFFFFFFF)
 
-val BottomNavContainerDark = Color(0xE60B1117)
-val BottomNavBorderDark = Color(0xFF4D6375)
+val BottomNavContainerDark = SurfaceRaisedDark
+val BottomNavBorderDark = BorderSoftDark
 val BottomNavContentDark = Color(0xFFD7E3EA)
 val BottomNavSelectedContainerDark = Color(0xFF092826)
 val BottomNavSelectedContentDark = Color(0xFF2DD4BF)

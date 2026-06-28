@@ -236,6 +236,17 @@ Current product decisions:
   move dialog, overflow menu and a document marked `do podpisu`.
   This does not approve new navigation, new folder data models or production
   implementation yet.
+- Home visual alignment from 2026-06-28 moves the production Home screen closer
+  to the mockup direction without changing navigation or document behavior.
+  Recent document cards are taller, roomier, more contrasted and use larger PDF
+  thumbnails with one-line titles and highlighted folder chips. Home search now
+  uses the same subtle outlined surface language as document cards and the
+  filter affordance uses a tune/sliders icon. The top PDF import action uses a
+  Lucide-style `sticky-note-plus` document icon without a surrounding mini-card,
+  and the section action reads `Zobacz wszystkie` in Polish with a trailing
+  chevron. The bottom navigation shell now reuses the document-card surface
+  family while Scan keeps its distinct primary FAB treatment and visible pulse
+  on Home.
 - P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
   runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
   pending-review model, inserts only a hidden pending row before PostScanReview,

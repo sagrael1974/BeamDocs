@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.core.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -38,16 +40,25 @@ fun BeamSearchBar(
     height: Dp = BeamUi.inputHeight,
     cornerRadius: Dp = BeamRadius.pill,
     iconSize: Dp = BeamUi.iconLg,
-    textStyle: TextStyle = BeamType.cardTitle
+    textStyle: TextStyle = BeamType.cardTitle,
+    borderColor: Color? = null
 ) {
     val clickableModifier = if (onClick != null) Modifier.clickable { onClick() } else Modifier
+    val shape = RoundedCornerShape(cornerRadius)
     
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(shape)
             .background(BeamSurface.surfaceRaised)
+            .then(
+                if (borderColor != null) {
+                    Modifier.border(BeamUi.borderThin, borderColor, shape)
+                } else {
+                    Modifier
+                }
+            )
             .then(clickableModifier)
             .padding(horizontal = BeamUi.space16),
         verticalAlignment = Alignment.CenterVertically

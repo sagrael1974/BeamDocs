@@ -71,6 +71,8 @@ internal fun HomeDocumentCard(
     document: DocumentUiModel,
     thumbnailSize: Dp = BeamUi.thumbnailCompact,
     verticalPadding: Dp = BeamUi.space12,
+    emphasizedSurface: Boolean = false,
+    highlightedFolderPill: Boolean = false,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
     modifier: Modifier = Modifier,
@@ -82,17 +84,29 @@ internal fun HomeDocumentCard(
     LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
         onRequestThumbnail(document.id, document.thumbnailRef)
     }
+    val palette = BeamColors.current
+    val containerColor = if (emphasizedSurface) {
+        if (palette.isDark) palette.surfaceVar else palette.surface
+    } else {
+        BeamSurface.surfaceRaised
+    }
+    val borderColor = if (emphasizedSurface) {
+        if (palette.isDark) palette.outlineStrong else palette.borderSoft
+    } else {
+        BeamSurface.borderSubtle
+    }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.lg),
-        color = BeamSurface.surfaceRaised,
-        border = BorderStroke(BeamUi.borderThin, BeamSurface.borderSubtle)
+        color = containerColor,
+        border = BorderStroke(BeamUi.borderThin, borderColor)
     ) {
         HomeDocumentRow(
             document = document,
             thumbnailSize = thumbnailSize,
             verticalPadding = verticalPadding,
+            highlightedFolderPill = highlightedFolderPill,
             isSelected = isSelected,
             isSelectionMode = isSelectionMode,
             onClick = onClick,
@@ -108,6 +122,7 @@ internal fun HomeDocumentRow(
     document: DocumentUiModel,
     thumbnailSize: Dp = BeamUi.thumbnailCompact, // fallback if not provided
     verticalPadding: Dp = BeamUi.space12,
+    highlightedFolderPill: Boolean = false,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
     onClick: () -> Unit,
@@ -118,7 +133,7 @@ internal fun HomeDocumentRow(
         width = androidx.compose.ui.unit.Dp.Unspecified,
         fontScale = LocalDensity.current.fontScale
     )
-    val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space4
+    val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space6
     val ocrStatusText = ocrStatusLabelRes(document.ocrStatus)?.let { stringResource(it) }
     val selectionState = stringResource(
         if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
@@ -132,7 +147,7 @@ internal fun HomeDocumentRow(
                 stateDescription = selectionState
             }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = BeamUi.space12, vertical = verticalPadding)
+            .padding(horizontal = BeamUi.space16, vertical = verticalPadding)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -180,7 +195,7 @@ internal fun HomeDocumentRow(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = if (policy.useLargeTextRows) 2 else 1,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -196,6 +211,7 @@ internal fun HomeDocumentRow(
                     DocumentInfoPills(
                         organizationLabel = document.folderName ?: stringResource(R.string.unfiled_documents),
                         ocrStatusText = ocrStatusText,
+                        highlightedFolderPill = highlightedFolderPill,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -225,6 +241,7 @@ private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
 private fun DocumentInfoPills(
     organizationLabel: String,
     ocrStatusText: String?,
+    highlightedFolderPill: Boolean,
     modifier: Modifier = Modifier
 ) {
     FlowRow(
@@ -234,7 +251,8 @@ private fun DocumentInfoPills(
     ) {
         DocumentInfoPill(
             text = organizationLabel,
-            leadingIcon = Icons.Default.Folder
+            leadingIcon = Icons.Default.Folder,
+            highlighted = highlightedFolderPill
         )
         ocrStatusText?.let { status ->
             DocumentInfoPill(text = status)
@@ -246,15 +264,32 @@ private fun DocumentInfoPills(
 private fun DocumentInfoPill(
     text: String,
     leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    highlighted: Boolean = false,
     containerColor: Color = BeamColors.current.documentPillContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     borderColor: Color = BeamColors.current.documentPillBorder
 ) {
+    val palette = BeamColors.current
+    val resolvedContentColor = when {
+        highlighted && palette.isDark -> palette.primary
+        highlighted -> palette.primaryPressed
+        else -> contentColor
+    }
+    val resolvedContainerColor = if (highlighted) {
+        resolvedContentColor.copy(alpha = if (palette.isDark) 0.14f else 0.08f)
+    } else {
+        containerColor
+    }
+    val resolvedBorderColor = if (highlighted) {
+        resolvedContentColor.copy(alpha = if (palette.isDark) 0.55f else 0.42f)
+    } else {
+        borderColor
+    }
     Surface(
-        color = containerColor,
-        contentColor = contentColor,
+        color = resolvedContainerColor,
+        contentColor = resolvedContentColor,
         shape = RoundedCornerShape(BeamRadius.pill),
-        border = BorderStroke(BeamUi.borderHairline, borderColor)
+        border = if (highlighted) null else BorderStroke(BeamUi.borderHairline, resolvedBorderColor)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical),
@@ -264,8 +299,8 @@ private fun DocumentInfoPill(
                 Icon(
                     imageVector = leadingIcon,
                     contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(BeamUi.iconSm)
+                    tint = resolvedContentColor,
+                    modifier = Modifier.size(BeamUi.documentChipIcon)
                 )
                 Spacer(Modifier.width(BeamUi.space4))
             }

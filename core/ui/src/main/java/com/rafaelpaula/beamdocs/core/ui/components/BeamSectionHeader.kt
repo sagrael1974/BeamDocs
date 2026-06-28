@@ -6,15 +6,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -24,7 +32,10 @@ fun BeamSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     actionText: String? = null,
-    onActionClick: (() -> Unit)? = null
+    onActionClick: (() -> Unit)? = null,
+    titleStyle: TextStyle = BeamType.sectionTitle,
+    titleFontWeight: FontWeight? = null,
+    showActionChevron: Boolean = false
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val policy = BeamUi.adaptivePolicyFor(
@@ -38,8 +49,17 @@ fun BeamSectionHeader(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
             ) {
-                BeamSectionTitle(title = title, maxLines = policy.titleMaxLines)
-                BeamSectionAction(actionText = actionText, onActionClick = onActionClick)
+                BeamSectionTitle(
+                    title = title,
+                    maxLines = policy.titleMaxLines,
+                    style = titleStyle,
+                    fontWeight = titleFontWeight
+                )
+                BeamSectionAction(
+                    actionText = actionText,
+                    onActionClick = onActionClick,
+                    showChevron = showActionChevron
+                )
             }
         } else {
             Row(
@@ -50,9 +70,15 @@ fun BeamSectionHeader(
                 BeamSectionTitle(
                     title = title,
                     modifier = Modifier.weight(1f),
-                    maxLines = 1
+                    maxLines = 1,
+                    style = titleStyle,
+                    fontWeight = titleFontWeight
                 )
-                BeamSectionAction(actionText = actionText, onActionClick = onActionClick)
+                BeamSectionAction(
+                    actionText = actionText,
+                    onActionClick = onActionClick,
+                    showChevron = showActionChevron
+                )
             }
         }
     }
@@ -62,12 +88,15 @@ fun BeamSectionHeader(
 private fun BeamSectionTitle(
     title: String,
     modifier: Modifier = Modifier,
-    maxLines: Int
+    maxLines: Int,
+    style: TextStyle,
+    fontWeight: FontWeight?
 ) {
     Text(
         text = title,
         modifier = modifier,
-        style = BeamType.sectionTitle,
+        style = style,
+        fontWeight = fontWeight,
         color = MaterialTheme.colorScheme.onSurface,
         maxLines = maxLines,
         overflow = TextOverflow.Clip
@@ -77,7 +106,8 @@ private fun BeamSectionTitle(
 @Composable
 private fun BeamSectionAction(
     actionText: String?,
-    onActionClick: (() -> Unit)?
+    onActionClick: (() -> Unit)?,
+    showChevron: Boolean
 ) {
     if (actionText == null || onActionClick == null) return
     Box(
@@ -87,12 +117,23 @@ private fun BeamSectionAction(
             .padding(horizontal = BeamUi.space8),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = actionText,
-            style = BeamType.buttonLabel,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 2,
-            overflow = TextOverflow.Clip
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = actionText,
+                style = BeamType.buttonLabel,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Clip
+            )
+            if (showChevron) {
+                Spacer(Modifier.width(BeamUi.space4))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(BeamUi.iconSm)
+                )
+            }
+        }
     }
 }

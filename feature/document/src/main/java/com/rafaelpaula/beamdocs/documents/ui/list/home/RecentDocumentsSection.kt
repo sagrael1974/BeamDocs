@@ -12,7 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.material3.MaterialTheme
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -37,7 +39,10 @@ internal fun RecentDocumentsSection(
         BeamSectionHeader(
             title = stringResource(R.string.recent_documents),
             actionText = if (showViewAll) stringResource(R.string.view_all) else null,
-            onActionClick = if (showViewAll) onViewAllClick else null
+            onActionClick = if (showViewAll) onViewAllClick else null,
+            titleStyle = MaterialTheme.typography.titleMedium,
+            titleFontWeight = FontWeight.SemiBold,
+            showActionChevron = true
         )
         Spacer(Modifier.height(BeamUi.space12))
         if (listMaxHeight != null) {
@@ -93,7 +98,9 @@ private fun RecentDocumentCard(
     HomeDocumentCard(
         document = document,
         thumbnailSize = thumbnailSize,
-        verticalPadding = BeamUi.space8,
+        verticalPadding = BeamUi.space16,
+        emphasizedSurface = true,
+        highlightedFolderPill = true,
         isSelected = document.id in selectedIds,
         isSelectionMode = selectedIds.isNotEmpty(),
         onClick = {
