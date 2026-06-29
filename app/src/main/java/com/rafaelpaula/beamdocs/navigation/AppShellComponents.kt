@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -134,6 +137,7 @@ private fun BeamDocsBottomNavigationItem(
 ) {
     val palette = BeamColors.current
     val contentColor = if (selected) palette.bottomNavSelectedContent else palette.bottomNavContent
+    val selectedShape = RoundedCornerShape(BeamRadius.lg)
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -150,8 +154,21 @@ private fun BeamDocsBottomNavigationItem(
             modifier = Modifier
                 .width(BeamUi.bottomNavSelectedItemWidth)
                 .height(BeamUi.bottomNavSelectedItemHeight)
-                .clip(RoundedCornerShape(BeamRadius.lg))
+                .clip(selectedShape)
                 .background(if (selected) palette.bottomNavSelectedContainer else Color.Transparent)
+                .then(
+                    if (selected) {
+                        Modifier.border(
+                            BorderStroke(
+                                BeamUi.borderHairline,
+                                palette.bottomNavSelectedContent.copy(alpha = 0.28f)
+                            ),
+                            selectedShape
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
                 .padding(horizontal = BeamUi.space6, vertical = BeamUi.space4),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
@@ -165,7 +182,7 @@ private fun BeamDocsBottomNavigationItem(
             Text(
                 text = stringResource(destination.labelRes),
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -248,20 +265,24 @@ private fun BeamDocsBottomScanAction(
                         role = Role.Button,
                         onClick = onClick
                     )
-                    .padding(top = BeamUi.space8, bottom = BeamUi.space6),
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = scanLabel
+                    }
+                    .padding(top = BeamUi.space6, bottom = BeamUi.space8),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
                     imageVector = BeamBottomNavIcons.Scan,
-                    contentDescription = scanLabel,
+                    contentDescription = null,
                     tint = palette.bottomNavScanContent,
                     modifier = Modifier.size(BeamUi.iconMd)
                 )
                 Text(
                     text = scanLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     color = palette.bottomNavScanContent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

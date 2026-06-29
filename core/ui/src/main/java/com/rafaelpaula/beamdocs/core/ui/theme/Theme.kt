@@ -10,7 +10,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -82,7 +81,7 @@ fun ScannerAppTheme(
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = if (darkTheme) {
-                BeamDarkGradientBase.toArgb()
+                BackgroundDark.toArgb()
             } else {
                 colorScheme.background.toArgb()
             }
@@ -104,45 +103,9 @@ fun ScannerAppTheme(
     }
 }
 
-private val BeamDarkGradientBase = Color(0xFF031014)
-
-private val BeamDarkModeGradient = Brush.verticalGradient(
-    colorStops = arrayOf(
-        0f to Color(0xFF051923),
-        0.52f to Color(0xFF031014),
-        1f to Color(0xFF041216)
-    )
-)
-
 private fun Modifier.beamAppBackground(darkTheme: Boolean): Modifier {
     return if (darkTheme) {
-        drawBehind {
-            drawRect(BeamDarkModeGradient)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF187786).copy(alpha = 0.34f),
-                        Color.Transparent
-                    ),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.22f),
-                    radius = size.maxDimension * 0.36f
-                ),
-                radius = size.maxDimension * 0.36f,
-                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.22f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF10E5C8).copy(alpha = 0.12f),
-                        Color.Transparent
-                    ),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.68f),
-                    radius = size.maxDimension * 0.3f
-                ),
-                radius = size.maxDimension * 0.3f,
-                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.68f)
-            )
-        }
+        drawBehind { drawRect(BackgroundDark) }
     } else {
         drawBehind { drawRect(BackgroundLight) }
     }

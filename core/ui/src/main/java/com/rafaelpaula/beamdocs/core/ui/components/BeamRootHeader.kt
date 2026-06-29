@@ -65,7 +65,10 @@ fun BeamRootHeader(
             .padding(bottom = BeamUi.space12),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {
-        Row(verticalAlignment = Alignment.Top) {
+        Row(
+            modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Column(modifier = Modifier.weight(1f)) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
@@ -149,15 +152,18 @@ fun BeamTopLevelHeader(
     actionsTopPadding: Dp = 0.dp,
     actions: @Composable () -> Unit = {}
 ) {
+    val palette = BeamColors.current
     Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = BeamScreenTitleStyle,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = BeamScreenTitleStyle.copy(fontWeight = FontWeight.Bold),
+                color = palette.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

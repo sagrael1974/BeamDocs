@@ -91,14 +91,14 @@ Use the existing Material/BeamDocs typography roles first. The target rhythm is:
 | Role | Target size | Weight | Line height | Use |
 | --- | ---: | ---: | ---: | --- |
 | Display small | 32sp | 600 | 40sp | Rare onboarding/paywall hero moments. |
-| Headline large | 28sp | 600 | 36sp | Large screen headings only. |
+| Headline large | 30sp | 600 | 38sp | Large screen headings only. |
 | Headline medium | 24sp | 600 | 32sp | Main section headings. |
-| Title large | 20sp | 600 | 28sp | App bars, document titles, important cards. |
-| Title medium | 16sp | 600 | 24sp | Card titles, row labels, compact headings. |
+| Title large | 21sp | 600 | 28sp | App bars, document titles, important cards. |
+| Title medium | 17sp | 600 | 24sp | Card titles, row labels, compact headings. |
 | Body large | 16sp | 400 | 24sp | Primary readable copy. |
 | Body medium | 14sp | 400 | 20sp | Metadata, secondary text, helper text. |
 | Label large | 14sp | 600 | 20sp | Buttons and clear commands. |
-| Label medium | 12sp | 600 | 16sp | Badges, tags, short captions. |
+| Label medium | 12sp | 600 | 16sp | Section labels, badges, tags, short captions; use subtle positive tracking for label separation. |
 | OCR mono | 13sp | 400 | 20sp | OCR text preview only when monospace improves scanning. |
 
 Rules:

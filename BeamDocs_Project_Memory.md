@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-28
+Last updated: 2026-06-29
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -255,6 +255,23 @@ Current product decisions:
   cards that show only the folder name and document count. The existing local
   folder model, unfiled/filter drill-down behavior, folder options and global
   bottom navigation/Scan FAB are unchanged.
+- Folders premium polish from 2026-06-29 keeps the same domain model, routes,
+  sorting, search and click behavior while tightening the visual system. The
+  Foldery root now uses the shared top-level header, an anchored local trust
+  hint above the global bottom nav safe area, a 2-column compact grid without
+  odd-item full-row stretching, one shared custom-folder icon visual contract,
+  lighter/inset list separators, list-row pressed/hover/focus states, a lighter
+  tonal search surface and a 8/12/16/24 vertical rhythm. `Bez folderu` remains
+  the amber inbox variant, but zero document-count badges are not composed.
+- App-wide visual polish from 2026-06-29 makes top-level headers more stable
+  between Home, Foldery, Terminy and Opcje by giving shared headers a common
+  48dp minimum row and centered action alignment. The Home wordmark remains the
+  brand exception, but its import action no longer has a local vertical offset.
+  Dark mode now uses a uniform background instead of the prior gradient/radial
+  treatment. Typography uses the platform sans stack with BeamDocs-controlled
+  weights, tracking and line heights; ordinary titles, row titles, section
+  labels and metadata have clearer optical separation through `Type.kt` and
+  the documented `BeamDocs_UI_System.md` scale.
 - P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
   runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
   pending-review model, inserts only a hidden pending row before PostScanReview,
@@ -1274,12 +1291,11 @@ Engineering rules:
   release asset gate, then main workflow smoke. Settings/PostScan/FolderHub/
   SignDocument refactors remain optional maintenance before RC and must be
   behavior-preserving.
-- 2026-06-15 UI polish baseline: the Home `BeamDocs` wordmark keeps the brand
-  serif style, while ordinary top-level screen titles use the modern sans-serif
-  `BeamScreenTitleStyle`. Top-level headers align title text to the top of
-  their action row, and the Folders header locally offsets its 48dp action
-  buttons so search/view/add icons align visually with the title while keeping
-  touch targets intact.
+- 2026-06-15 UI polish baseline, updated 2026-06-29: the Home `BeamDocs`
+  wordmark keeps the brand serif style, while ordinary top-level screen titles
+  use the modern sans-serif `BeamScreenTitleStyle`/`BeamTopLevelHeader` path.
+  Top-level headers should preserve a stable 48dp minimum row and centered
+  action alignment so titles do not visually jump between bottom-nav tabs.
 - 2026-06-15 shell visual baseline: bottom navigation uses
   `BeamSurface.bottomNavigationContainer` instead of the generic floating
   surface. Light theme uses the muted shell surface for a slightly darker,
