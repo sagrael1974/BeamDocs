@@ -651,6 +651,10 @@
     <string name="folders_unfiled_subtitle">Documentos por asignar</string>
     <string name="folders_recent_scans">Escaneos recientes</string>
     <string name="folders_quick_access_title">Acceso r&#225;pido</string>
+    <string name="folders_activity_title">Actividad reciente</string>
+    <string name="folders_activity_added_to">Añadido a %1$s · %2$s</string>
+    <string name="folders_activity_created_in">Creado en %1$s · %2$s</string>
+    <string name="folders_activity_due_in">Vence en %1$s · %2$s</string>
     <string name="folders_empty_title">Aún no hay carpetas</string>
     <string name="folders_empty_body">Crea una carpeta para encontrar mejor tus documentos guardados.</string>
     <string name="folders_empty_body_with_documents">Los documentos sin carpeta siguen visibles aquí. Crea una carpeta cuando quieras organizarlos.</string>
@@ -670,6 +674,14 @@
     <string name="cd_folder_view_grid">Cambiar a vista de cuadrícula</string>
     <string name="cd_folder_view_list">Cambiar a vista de lista</string>
     <string name="cd_folder_options">Opciones de carpeta</string>
+    <string name="folders_all_folders_section">Todas las carpetas</string>
     <string name="folders_your_folders_section">Tus carpetas</string>
+    <string name="folders_search_results_title">Resultados</string>
+    <string name="folders_search_no_results_title">Sin resultados</string>
+    <string name="folder_selection_clear">Borrar</string>
+    <string name="folder_selection_select_all">Seleccionar todo</string>
+    <string name="folder_selection_more">Más acciones de carpeta</string>
+    <string name="folder_selection_options">Opciones</string>
+    <string name="folder_swipe_options">Opciones</string>
     <string name="folders_local_trust_hint">Organizado en este dispositivo. Sin nube.</string>
 </resources>

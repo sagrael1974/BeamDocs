@@ -50,11 +50,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -68,6 +70,10 @@ internal fun BeamDocsBottomNavigation(
 ) {
     val palette = BeamColors.current
     val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
+    val visuals = bottomNavVisuals(
+        palette = palette,
+        scanEmphasis = currentRoute == Routes.DOCUMENTS
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -85,9 +91,20 @@ internal fun BeamDocsBottomNavigation(
                 .fillMaxWidth()
                 .widthIn(max = BeamDocsBottomNavMaxWidth)
                 .height(BeamUi.bottomNavShellHeight)
-                .shadow(BeamElevation.floating, shellShape, clip = false)
-                .background(BeamSurface.bottomNavigationContainer, shellShape)
-                .border(BorderStroke(BeamUi.borderThin, palette.bottomNavBorder), shellShape)
+                .shadow(BeamElevation.raised, shellShape, clip = false)
+                .background(
+                    BeamSurface.bottomNavigationContainer.copy(
+                        alpha = if (palette.isDark) 0.86f else 0.80f
+                    ),
+                    shellShape
+                )
+                .border(
+                    BorderStroke(
+                        BeamUi.borderHairline,
+                        palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.42f)
+                    ),
+                    shellShape
+                )
                 .padding(horizontal = BeamUi.space6),
             contentAlignment = Alignment.Center
         ) {
@@ -102,6 +119,7 @@ internal fun BeamDocsBottomNavigation(
                     BeamDocsBottomNavigationItem(
                         destination = destination,
                         selected = currentRoute == destination.route,
+                        visuals = visuals,
                         onClick = { onDestinationClick(destination.route) },
                         modifier = Modifier.weight(1f)
                     )
@@ -111,6 +129,7 @@ internal fun BeamDocsBottomNavigation(
                     BeamDocsBottomNavigationItem(
                         destination = destination,
                         selected = currentRoute == destination.route,
+                        visuals = visuals,
                         onClick = { onDestinationClick(destination.route) },
                         modifier = Modifier.weight(1f)
                     )
@@ -119,10 +138,11 @@ internal fun BeamDocsBottomNavigation(
         }
         BeamDocsBottomScanAction(
             onClick = onScanClick,
-            pulse = scanPulse,
+            pulse = scanPulse && visuals.scanEmphasis,
+            visuals = visuals,
             modifier = Modifier
                 .align(Alignment.Center)
-                .width(BeamUi.bottomNavScanSize + BeamUi.bottomNavScanHalo * 2)
+                .width(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
                 .height(BeamUi.bottomNavShellHeight)
         )
     }
@@ -132,12 +152,13 @@ internal fun BeamDocsBottomNavigation(
 private fun BeamDocsBottomNavigationItem(
     destination: BottomDestination,
     selected: Boolean,
+    visuals: BottomNavVisuals,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val contentColor = if (selected) palette.bottomNavSelectedContent else palette.bottomNavContent
-    val selectedShape = RoundedCornerShape(BeamRadius.lg)
+    val contentColor = if (selected) visuals.selectedContentColor else palette.bottomNavContent
+    val selectedShape = RoundedCornerShape(BeamRadius.md)
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -146,7 +167,7 @@ private fun BeamDocsBottomNavigationItem(
                 onClick = onClick,
                 role = Role.Tab
             )
-            .padding(vertical = BeamUi.space8),
+            .padding(vertical = BeamUi.space6),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -155,13 +176,13 @@ private fun BeamDocsBottomNavigationItem(
                 .width(BeamUi.bottomNavSelectedItemWidth)
                 .height(BeamUi.bottomNavSelectedItemHeight)
                 .clip(selectedShape)
-                .background(if (selected) palette.bottomNavSelectedContainer else Color.Transparent)
+                .background(if (selected) visuals.selectedContainerColor else Color.Transparent)
                 .then(
                     if (selected) {
                         Modifier.border(
                             BorderStroke(
                                 BeamUi.borderHairline,
-                                palette.bottomNavSelectedContent.copy(alpha = 0.28f)
+                                visuals.selectedBorderColor
                             ),
                             selectedShape
                         )
@@ -195,6 +216,7 @@ private fun BeamDocsBottomNavigationItem(
 private fun BeamDocsBottomScanAction(
     onClick: () -> Unit,
     pulse: Boolean,
+    visuals: BottomNavVisuals,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -223,12 +245,12 @@ private fun BeamDocsBottomScanAction(
         if (pulse) {
             Box(
                 modifier = Modifier
-                    .size(BeamUi.bottomNavScanSize + BeamUi.space16)
-                    .offset(y = -BeamUi.bottomNavScanLift)
+                    .size(visuals.scanSize + BeamUi.space16)
+                    .offset(y = -visuals.scanLift)
                     .graphicsLayer {
-                        alpha = 0.28f * ringAlpha
-                        scaleX = 1f + pulseProgress * 0.26f
-                        scaleY = 1f + pulseProgress * 0.26f
+                        alpha = 0.16f * ringAlpha
+                        scaleX = 1f + pulseProgress * 0.18f
+                        scaleY = 1f + pulseProgress * 0.18f
                     }
                     .border(
                         width = 2.dp,
@@ -239,25 +261,25 @@ private fun BeamDocsBottomScanAction(
         }
         Box(
             modifier = Modifier
-                .size(BeamUi.bottomNavScanSize + BeamUi.bottomNavScanHalo * 2)
-                .offset(y = -BeamUi.bottomNavScanLift),
+                .size(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
+                .offset(y = -visuals.scanLift),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(BeamUi.bottomNavScanSize + BeamUi.bottomNavScanHalo * 2)
+                    .size(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
                     .clip(CircleShape)
                     .background(palette.bottomNavScanHalo)
             )
             Column(
                 modifier = Modifier
-                    .size(BeamUi.bottomNavScanSize)
+                    .size(visuals.scanSize)
                     .clip(CircleShape)
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                palette.bottomNavScanTop,
-                                palette.bottomNavScanBottom
+                                visuals.scanTopColor,
+                                visuals.scanBottomColor
                             )
                         )
                     )
@@ -282,7 +304,7 @@ private fun BeamDocsBottomScanAction(
                 Text(
                     text = scanLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = palette.bottomNavScanContent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -293,6 +315,65 @@ private fun BeamDocsBottomScanAction(
 }
 
 private val BeamDocsBottomNavMaxWidth = 520.dp
+
+private fun bottomNavVisuals(
+    palette: BeamPalette,
+    scanEmphasis: Boolean
+): BottomNavVisuals =
+    if (scanEmphasis) {
+        BottomNavVisuals(
+            scanEmphasis = true,
+            selectedContainerColor = palette.bottomNavSelectedContainer.copy(
+                alpha = if (palette.isDark) 0.58f else 0.38f
+            ),
+            selectedContentColor = palette.bottomNavSelectedContent.copy(
+                alpha = if (palette.isDark) 0.88f else 0.80f
+            ),
+            selectedBorderColor = palette.bottomNavSelectedContent.copy(
+                alpha = if (palette.isDark) 0.16f else 0.10f
+            ),
+            scanSize = BeamUi.bottomNavScanSize,
+            scanLift = BeamUi.bottomNavScanLift,
+            scanTopColor = palette.bottomNavScanTop.copy(
+                alpha = if (palette.isDark) 0.88f else 0.82f
+            ),
+            scanBottomColor = palette.bottomNavScanBottom.copy(
+                alpha = if (palette.isDark) 0.90f else 0.84f
+            )
+        )
+    } else {
+        BottomNavVisuals(
+            scanEmphasis = false,
+            selectedContainerColor = palette.bottomNavSelectedContainer.copy(
+                alpha = if (palette.isDark) 0.44f else 0.28f
+            ),
+            selectedContentColor = palette.bottomNavSelectedContent.copy(
+                alpha = if (palette.isDark) 0.80f else 0.72f
+            ),
+            selectedBorderColor = palette.bottomNavSelectedContent.copy(
+                alpha = if (palette.isDark) 0.10f else 0.08f
+            ),
+            scanSize = 54.dp,
+            scanLift = 0.dp,
+            scanTopColor = palette.bottomNavScanTop.copy(
+                alpha = if (palette.isDark) 0.66f else 0.58f
+            ),
+            scanBottomColor = palette.bottomNavScanBottom.copy(
+                alpha = if (palette.isDark) 0.70f else 0.62f
+            )
+        )
+    }
+
+private data class BottomNavVisuals(
+    val scanEmphasis: Boolean,
+    val selectedContainerColor: Color,
+    val selectedContentColor: Color,
+    val selectedBorderColor: Color,
+    val scanSize: Dp,
+    val scanLift: Dp,
+    val scanTopColor: Color,
+    val scanBottomColor: Color
+)
 
 private data class BottomDestination(
     val route: String,

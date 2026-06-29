@@ -651,6 +651,10 @@
     <string name="folders_unfiled_subtitle">Documentos para atribuir</string>
     <string name="folders_recent_scans">Digitaliza&#231;&#245;es recentes</string>
     <string name="folders_quick_access_title">Acesso r&#225;pido</string>
+    <string name="folders_activity_title">Atividade recente</string>
+    <string name="folders_activity_added_to">Adicionado a %1$s · %2$s</string>
+    <string name="folders_activity_created_in">Criado em %1$s · %2$s</string>
+    <string name="folders_activity_due_in">Vence em %1$s · %2$s</string>
     <string name="folders_empty_title">Ainda não há pastas</string>
     <string name="folders_empty_body">Crie uma pasta para encontrar documentos salvos com mais facilidade.</string>
     <string name="folders_empty_body_with_documents">Documentos sem pasta continuam visíveis aqui. Crie uma pasta quando quiser organizá-los.</string>
@@ -670,6 +674,14 @@
     <string name="cd_folder_view_grid">Alternar para vista em grade</string>
     <string name="cd_folder_view_list">Alternar para vista em lista</string>
     <string name="cd_folder_options">Op&#231;&#245;es da pasta</string>
+    <string name="folders_all_folders_section">Todas as pastas</string>
     <string name="folders_your_folders_section">Suas pastas</string>
+    <string name="folders_search_results_title">Resultados</string>
+    <string name="folders_search_no_results_title">Sem resultados</string>
+    <string name="folder_selection_clear">Limpar</string>
+    <string name="folder_selection_select_all">Selecionar tudo</string>
+    <string name="folder_selection_more">Mais ações de pasta</string>
+    <string name="folder_selection_options">Opções</string>
+    <string name="folder_swipe_options">Opções</string>
     <string name="folders_local_trust_hint">Organizado neste dispositivo. Sem nuvem.</string>
 </resources>

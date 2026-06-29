@@ -499,14 +499,14 @@ object BeamUi {
     val actionTileMinHeight = 64.dp
     val actionIconContainer = 44.dp
     val thumbnailSize = 64.dp
-    val bottomNavShellHeight = 74.dp
+    val bottomNavShellHeight = 70.dp
     val bottomNavShellRadius = 18.dp
-    val bottomNavItemHeight = 54.dp
-    val bottomNavSelectedItemWidth = 68.dp
-    val bottomNavSelectedItemHeight = 54.dp
-    val bottomNavScanSize = 66.dp
+    val bottomNavItemHeight = 50.dp
+    val bottomNavSelectedItemWidth = 64.dp
+    val bottomNavSelectedItemHeight = 48.dp
+    val bottomNavScanSize = 58.dp
     val bottomNavScanHalo = 0.dp
-    val bottomNavScanLift = 7.dp
+    val bottomNavScanLift = 3.dp
 
     object Preview {
         val documentDetailHeight = 340.dp

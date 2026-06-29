@@ -651,6 +651,10 @@
     <string name="folders_unfiled_subtitle">Documenti da assegnare</string>
     <string name="folders_recent_scans">Scansioni recenti</string>
     <string name="folders_quick_access_title">Accesso rapido</string>
+    <string name="folders_activity_title">Attività recente</string>
+    <string name="folders_activity_added_to">Aggiunto a %1$s · %2$s</string>
+    <string name="folders_activity_created_in">Creato in %1$s · %2$s</string>
+    <string name="folders_activity_due_in">Scadenza in %1$s · %2$s</string>
     <string name="folders_empty_title">Nessuna cartella</string>
     <string name="folders_empty_body">Crea una cartella per trovare più facilmente i documenti salvati.</string>
     <string name="folders_empty_body_with_documents">I documenti senza cartella restano visibili qui. Crea una cartella quando vuoi organizzarli.</string>
@@ -670,6 +674,14 @@
     <string name="cd_folder_view_grid">Passa alla vista griglia</string>
     <string name="cd_folder_view_list">Passa alla vista elenco</string>
     <string name="cd_folder_options">Opzioni cartella</string>
+    <string name="folders_all_folders_section">Tutte le cartelle</string>
     <string name="folders_your_folders_section">Le tue cartelle</string>
+    <string name="folders_search_results_title">Risultati</string>
+    <string name="folders_search_no_results_title">Nessun risultato</string>
+    <string name="folder_selection_clear">Cancella</string>
+    <string name="folder_selection_select_all">Seleziona tutto</string>
+    <string name="folder_selection_more">Altre azioni cartella</string>
+    <string name="folder_selection_options">Opzioni</string>
+    <string name="folder_swipe_options">Opzioni</string>
     <string name="folders_local_trust_hint">Organizzato su questo dispositivo. Niente cloud.</string>
 </resources>

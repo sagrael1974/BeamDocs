@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.folders
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import org.junit.Assert.assertEquals
@@ -29,7 +30,9 @@ class FolderHubUiMapperTest {
             ),
             folders = folders,
             reminders = emptyList(),
-            unfiledName = "Unfiled"
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines"
         )
 
         assertEquals(
@@ -104,7 +107,9 @@ class FolderHubUiMapperTest {
                 buildReminder(documentId = 3, status = ReminderStatus.UPCOMING),
                 buildReminder(documentId = 3, status = ReminderStatus.LATER)
             ),
-            unfiledName = "Unfiled"
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines"
         )
 
         assertEquals(3, actual.summary.totalDocuments)
@@ -120,18 +125,158 @@ class FolderHubUiMapperTest {
         assertEquals(1, customFolder.pendingSignatureCount)
     }
 
+    @Test
+    fun `maps smart rail primary collections in stable order with counts and selected state`() {
+        val nowMillis = 1_746_900_000_000L
+
+        val actual = FolderHubUiMapper.map(
+            documents = listOf(
+                buildDocument(id = 1, folderId = null, createdAtMillis = nowMillis, requiresSignature = true),
+                buildDocument(id = 2, folderId = 4, createdAtMillis = nowMillis),
+                buildDocument(id = 3, folderId = null, createdAtMillis = nowMillis - 40L * 24 * 60 * 60 * 1000)
+            ),
+            folders = listOf(FolderItem(id = 4, name = "Contracts", createdAt = 1, isPinned = false)),
+            reminders = emptyList(),
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines",
+            activeQuickFilter = QuickFilter.ToSign,
+            nowMillis = nowMillis
+        )
+
+        assertEquals(listOf("recent", "to_sign", "unfiled"), actual.smartCollections.map { it.id })
+        assertEquals(listOf(2, 1, 2), actual.smartCollections.map { it.count })
+        assertEquals(
+            listOf(
+                FolderSmartCollectionStyle.PRIMARY,
+                FolderSmartCollectionStyle.PRIMARY,
+                FolderSmartCollectionStyle.PRIMARY
+            ),
+            actual.smartCollections.map { it.style }
+        )
+        assertEquals(listOf(false, true, false), actual.smartCollections.map { it.selected })
+        assertTrue(actual.smartCollections.all { it.target is FolderSmartCollectionTarget.QuickFilterTarget })
+    }
+
+    @Test
+    fun `maps deadlines as lighter secondary collection only when reminders exist`() {
+        val withoutReminders = FolderHubUiMapper.map(
+            documents = emptyList(),
+            folders = emptyList(),
+            reminders = emptyList(),
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines"
+        )
+
+        val withReminders = FolderHubUiMapper.map(
+            documents = emptyList(),
+            folders = emptyList(),
+            reminders = listOf(
+                buildReminder(documentId = 1, status = ReminderStatus.TODAY),
+                buildReminder(documentId = 2, status = ReminderStatus.LATER)
+            ),
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines"
+        )
+
+        assertFalse(withoutReminders.smartCollections.any { it.target == FolderSmartCollectionTarget.Reminders })
+        val deadlines = withReminders.smartCollections.single { it.target == FolderSmartCollectionTarget.Reminders }
+        assertEquals("deadlines", deadlines.id)
+        assertEquals(2, deadlines.count)
+        assertEquals(FolderSmartCollectionStyle.SECONDARY, deadlines.style)
+    }
+
+    @Test
+    fun `maps activity from real sources with newest rows first and max three rows`() {
+        val actual = FolderHubUiMapper.map(
+            documents = listOf(
+                buildDocument(
+                    id = 1,
+                    folderId = 4,
+                    folderName = "Contracts",
+                    createdAtMillis = 300,
+                    formattedDate = "today"
+                ),
+                buildDocument(id = 2, folderId = null, createdAtMillis = 100, formattedDate = "yesterday"),
+                buildDocument(id = 3, folderId = null, createdAtMillis = 50, formattedDate = "older")
+            ),
+            folders = listOf(FolderItem(id = 4, name = "Contracts", createdAt = 200, isPinned = false)),
+            reminders = listOf(buildReminder(documentId = 9, status = ReminderStatus.TODAY)),
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines"
+        )
+
+        assertEquals(3, actual.activity.size)
+        assertEquals(listOf("document-1", "folder-4", "document-2"), actual.activity.map { it.id })
+        assertEquals(listOf("Contracts", "Folders", "Unfiled"), actual.activity.map { it.place })
+        assertEquals(
+            listOf(
+                FolderActivityKind.RECENT_DOCUMENT,
+                FolderActivityKind.FOLDER_CREATED,
+                FolderActivityKind.RECENT_DOCUMENT
+            ),
+            actual.activity.map { it.kind }
+        )
+        assertTrue(actual.activity.first().target is FolderActivityTarget.Document)
+        assertTrue(actual.activity[1].target is FolderActivityTarget.Folder)
+    }
+
+    @Test
+    fun `hides activity when there are no elegant derived rows`() {
+        val actual = FolderHubUiMapper.map(
+            documents = listOf(
+                buildDocument(id = 1, folderId = null, displayName = "", formattedDate = "today"),
+                buildDocument(id = 2, folderId = null, displayName = "No date", formattedDate = "")
+            ),
+            folders = listOf(FolderItem(id = 4, name = "", createdAt = 0, isPinned = false)),
+            reminders = listOf(buildReminder(documentId = 9, status = ReminderStatus.LATER)),
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines"
+        )
+
+        assertTrue(actual.activity.isEmpty())
+    }
+
+    @Test
+    fun `maps only actionable reminders into activity`() {
+        val actual = FolderHubUiMapper.map(
+            documents = emptyList(),
+            folders = emptyList(),
+            reminders = listOf(
+                buildReminder(documentId = 1, status = ReminderStatus.TODAY),
+                buildReminder(documentId = 2, status = ReminderStatus.LATER)
+            ),
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines"
+        )
+
+        assertEquals(listOf("reminder-reminder-1-TODAY"), actual.activity.map { it.id })
+        assertEquals(FolderActivityKind.REMINDER, actual.activity.single().kind)
+        assertEquals("Deadlines", actual.activity.single().place)
+        assertTrue(actual.activity.single().target is FolderActivityTarget.Document)
+    }
+
     private fun buildDocument(
         id: Long,
         folderId: Long?,
+        createdAtMillis: Long = 1_746_900_000_000L,
+        displayName: String = "Document $id",
+        formattedDate: String = "today",
+        folderName: String? = null,
         requiresSignature: Boolean = false,
         isSignedCopy: Boolean = false
     ): DocumentUiModel =
         DocumentUiModel(
             id = id,
             fileName = "Document $id.pdf",
-            displayName = "Document $id",
-            createdAtMillis = 1_746_900_000_000L,
-            formattedDate = "today",
+            displayName = displayName,
+            createdAtMillis = createdAtMillis,
+            formattedDate = formattedDate,
             pageCount = 1,
             thumbnailUri = null,
             fileUri = "/tmp/document_$id.pdf",
@@ -139,6 +284,7 @@ class FolderHubUiMapperTest {
             ocrStatus = OcrStatus.DONE,
             extractedText = null,
             folderId = folderId,
+            folderName = folderName,
             requiresSignature = requiresSignature,
             isSignedCopy = isSignedCopy
         )

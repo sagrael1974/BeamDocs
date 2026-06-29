@@ -651,6 +651,10 @@
     <string name="folders_unfiled_subtitle">Documents à classer</string>
     <string name="folders_recent_scans">Scans r&#233;cents</string>
     <string name="folders_quick_access_title">Acc&#232;s rapide</string>
+    <string name="folders_activity_title">Activité récente</string>
+    <string name="folders_activity_added_to">Ajouté à %1$s · %2$s</string>
+    <string name="folders_activity_created_in">Créé dans %1$s · %2$s</string>
+    <string name="folders_activity_due_in">Échéance dans %1$s · %2$s</string>
     <string name="folders_empty_title">Aucun dossier</string>
     <string name="folders_empty_body">Créez un dossier pour retrouver plus facilement vos documents enregistrés.</string>
     <string name="folders_empty_body_with_documents">Vos documents sans dossier restent visibles ici. Créez un dossier quand vous voulez les organiser.</string>
@@ -670,6 +674,14 @@
     <string name="cd_folder_view_grid">Passer en vue grille</string>
     <string name="cd_folder_view_list">Passer en vue liste</string>
     <string name="cd_folder_options">Options du dossier</string>
+    <string name="folders_all_folders_section">Tous les dossiers</string>
     <string name="folders_your_folders_section">Vos dossiers</string>
+    <string name="folders_search_results_title">Résultats</string>
+    <string name="folders_search_no_results_title">Aucun résultat</string>
+    <string name="folder_selection_clear">Effacer</string>
+    <string name="folder_selection_select_all">Tout sélectionner</string>
+    <string name="folder_selection_more">Autres actions de dossier</string>
+    <string name="folder_selection_options">Options</string>
+    <string name="folder_swipe_options">Options</string>
     <string name="folders_local_trust_hint">Organis&#233; sur cet appareil. Sans cloud.</string>
 </resources>

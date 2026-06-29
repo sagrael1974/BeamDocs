@@ -727,6 +727,10 @@
     <string name="folders_unfiled_subtitle">Documents to assign</string>
     <string name="folders_recent_scans">Recent scans</string>
     <string name="folders_quick_access_title">Quick access</string>
+    <string name="folders_activity_title">Recent activity</string>
+    <string name="folders_activity_added_to">Added to %1$s · %2$s</string>
+    <string name="folders_activity_created_in">Created in %1$s · %2$s</string>
+    <string name="folders_activity_due_in">Due in %1$s · %2$s</string>
     <string name="folders_empty_title">No folders yet</string>
     <string name="folders_empty_body">Create a folder to keep saved documents easier to find.</string>
     <string name="folders_empty_body_with_documents">Your unfiled documents stay visible here. Create a folder when you are ready to organize them.</string>
@@ -746,9 +750,17 @@
     <string name="cd_folder_view_grid">Switch to grid view</string>
     <string name="cd_folder_view_list">Switch to list view</string>
     <string name="cd_folder_options">Folder options</string>
+    <string name="folders_all_folders_section">All folders</string>
     <string name="folders_your_folders_section">Your folders</string>
+    <string name="folders_search_results_title">Results</string>
+    <string name="folders_search_no_results_title">No results</string>
     <string name="folder_sort_newest">Newest</string>
     <string name="folder_sort_oldest">Oldest</string>
     <string name="folder_sort_name_asc">Name A-Z</string>
+    <string name="folder_selection_clear">Clear</string>
+    <string name="folder_selection_select_all">Select all</string>
+    <string name="folder_selection_more">More folder actions</string>
+    <string name="folder_selection_options">Options</string>
+    <string name="folder_swipe_options">Options</string>
     <string name="folders_local_trust_hint">Organized on this device. No cloud.</string>
 </resources>

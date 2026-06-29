@@ -651,6 +651,10 @@
     <string name="folders_unfiled_subtitle">Documenten om toe te wijzen</string>
     <string name="folders_recent_scans">Recente scans</string>
     <string name="folders_quick_access_title">Snelle toegang</string>
+    <string name="folders_activity_title">Recente activiteit</string>
+    <string name="folders_activity_added_to">Toegevoegd aan %1$s · %2$s</string>
+    <string name="folders_activity_created_in">Gemaakt in %1$s · %2$s</string>
+    <string name="folders_activity_due_in">Vervalt in %1$s · %2$s</string>
     <string name="folders_empty_title">Nog geen mappen</string>
     <string name="folders_empty_body">Maak een map om opgeslagen documenten makkelijker terug te vinden.</string>
     <string name="folders_empty_body_with_documents">Documenten zonder map blijven hier zichtbaar. Maak een map wanneer je ze wilt ordenen.</string>
@@ -670,6 +674,14 @@
     <string name="cd_folder_view_grid">Schakel naar rasterweergave</string>
     <string name="cd_folder_view_list">Schakel naar lijstweergave</string>
     <string name="cd_folder_options">Mapopties</string>
+    <string name="folders_all_folders_section">Alle mappen</string>
     <string name="folders_your_folders_section">Je mappen</string>
+    <string name="folders_search_results_title">Resultaten</string>
+    <string name="folders_search_no_results_title">Geen resultaten</string>
+    <string name="folder_selection_clear">Wissen</string>
+    <string name="folder_selection_select_all">Alles selecteren</string>
+    <string name="folder_selection_more">Meer mapacties</string>
+    <string name="folder_selection_options">Opties</string>
+    <string name="folder_swipe_options">Opties</string>
     <string name="folders_local_trust_hint">Geordend op dit apparaat. Geen cloud.</string>
 </resources>

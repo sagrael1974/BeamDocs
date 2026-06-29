@@ -270,6 +270,12 @@ Home:
   a quiet shaped container, calmer selected content and subtle border. The
   central Scan FAB owns the primary blue action treatment so selected tabs do
   not compete with Scan.
+- Home may use the stronger Scan FAB treatment and pulse because it is the
+  scanner hub. Foldery, Terminy and Settings/Opcje use a calmer variant of the
+  same global Scan action: smaller visual size, lower lift, no pulse, softer
+  selected route container and lower selected-state border intensity. Scan must
+  stay available, but content/search/list hierarchy should be the first visual
+  anchor on non-Home top-level routes.
 - Bottom-nav labels may use shorter route-specific copy when space is tight.
   Keep full screen titles unchanged; for example, Settings may use a shorter
   bottom-nav label while the Settings screen remains named Settings/Ustawienia.
@@ -303,54 +309,54 @@ Folders:
 - Folders are a top-level organization surface, not a Home dashboard module.
 - Folders root must not show a recent-scans carousel; recent documents belong
   on Home.
-- The current production direction uses a compact `Organizacja dokumentów`
-  guidance card with a create-folder action, compact `Szybki dostęp` shortcuts
-  for system filters, and full-width custom folder row cards with name and
-  count.
-- Custom folder rows should stay minimal: folder icon, user-provided name,
-  document-count chip and options affordance. Do not add synthetic subtitles
-  for ordinary folders.
-- `Bez folderu` is the featured/system inbox surface. Keep it visually distinct
-  with a raised/alternate surface and only use amber as a semantic inbox/warning
-  accent. Ordinary custom folders should stay calmer: base surface, muted icon
-  container, neutral count metadata pill and 48dp options target.
-- Current Foldery root behavior supersedes the standalone `Bez folderu` inbox
-  section: `Bez folderu` remains the existing unfiled filter/state, but root
-  Foldery exposes it through the compact `Szybki dostep` utility row rather
-  than as a featured section.
-- The `Szybki dostep` row uses only existing filters and data: `Ostatnie`
-  opens `QuickFilter.Recent`, `Nieprzypisane` opens `QuickFilter.Unfiled`, and
-  `Do podpisu` opens `QuickFilter.ToSign`. These quick cards are shortcuts, not
-  custom folders; they should not expose overflow menus, pin/delete actions or
-  folder options.
-- Quick access cards should be compact and render as three equal cards on
-  normal phones so the row does not leave a dead empty slot. They show only an
-  icon, label and optional count; if a count is zero, do not render an empty
-  badge slot. Use folder-specific localized labels and placeholder copy; the
-  root search field says "Search folders"/localized equivalent, not the generic
-  document search label.
-- Quick access cards and folder cards share one surface recipe: the same radius
-  family, subtle border discipline, tonal fill, `pressedSurface` feedback,
-  `focusedBorder` focus structure and only minimal pressed scale. Avoid glow,
-  heavy shadows, aggressive color fills and separate one-off card state
-  treatments inside Foldery.
+- The current production direction uses one final root layout: search, a
+  lightweight smart rail, a supporting activity panel, utility row and
+  full-width custom folder row cards. Folder rows are the primary visual anchor;
+  every layer between search and folder rows must stay lighter than the list.
+- The utility row shows the section title and one sort chip. Do not reintroduce
+  a visible `View: List` status badge or root grid/list switch. The sort chip
+  must have a stable minimum width and must not force section-title wrapping or
+  compression in longer localizations.
+- Smart rail chips are shortcuts, not folder cards. Keep at most three primary
+  chips, integrate count inline with the label, and keep secondary chips
+  visually quieter. Long chip labels ellipsize or shorten; do not increase rail
+  height to accommodate localized text.
+- The activity panel is supporting context only. Cap it at three useful rows,
+  keep row height and separators compact/subtle, and never show fake activity
+  or technical copy.
+- Custom folder rows should stay minimal: muted folder icon container,
+  user-provided name, calm document-count metadata, optional pinned indicator
+  and stable trailing options area. Do not add synthetic subtitles for ordinary
+  folders or restore count bubbles that compete with the row label.
+- `Bez folderu` remains the existing unfiled filter/state. It should be exposed
+  through the smart/quick organization layer, not as a heavy standalone root
+  section unless a separate product decision changes the Foldery hierarchy.
+- Folder Hub surfaces share one recipe: same radius family, subtle border
+  discipline, tonal fill, `pressedSurface` feedback, `focusedBorder` focus
+  structure and minimal pressed scale. Avoid glow, heavy shadows, aggressive
+  color fills and separate one-off card state treatments inside Foldery.
 - Custom folder row cards are the production Foldery library layout. Keep them
-  full-width, stable-height and scannable: folder icon, user folder name,
-  document-count metadata, optional pinned indicator and 48dp options target.
-  Do not reintroduce the two-column custom-folder grid without a separate
-  product decision and responsive QA.
-- Feature-local `FolderDocumentMark` geometry is reserved for quick access
-  shortcuts, not ordinary custom folder rows. Marks should use a pale fill and
-  subtle stroke/detail treatment, stay decorative for accessibility, and never
-  compete with labels or counts. Quick access marks may use explicit stable
-  shortcut types such as recent, unfiled and to-sign. Keep mark size and card
-  height as named feature-local rhythm values so later polish does not
-  introduce arbitrary dimensions.
+  full-width, stable-height and scannable. Do not reintroduce the two-column
+  custom-folder grid without a separate product decision and responsive QA.
+- Feature-local `FolderDocumentMark` geometry is reserved for smart rail and
+  activity context, not ordinary custom folder rows. Marks should use a pale
+  fill and subtle stroke/detail treatment, stay decorative for accessibility,
+  and never compete with labels or counts. Keep mark size and row/chip height
+  as named feature-local rhythm values so later polish does not introduce
+  arbitrary dimensions.
 - Folder search on the root searches custom folders. Hide quick shortcuts while
   searching, and keep search no-results visually distinct from the empty
   custom-folder state.
+- Swipe reveal on custom folder rows exposes one action only: `Options`. The
+  partially open and snapped-open states must use the same visual language with
+  no tonal jump at snap. Tap on `Options` opens the folder options sheet;
+  reverse swipe closes. Do not add swipe delete, full-swipe auto-open or
+  multiple revealed actions. The in-row kebab must fade, disable or otherwise
+  stop competing while reveal is open.
 - Keep the same global bottom-nav shell and central Scan FAB on Folders. The
-  Foldery item is selected; Scan remains an action, not a tab.
+  Foldery item is selected; Scan remains an action, not a tab. Folders should
+  be judged screen-to-screen against Home and should feel calmer than Home
+  rather than giving the bottom nav/FAB equal weight to the folder list.
 - Use the existing folder model and system-folder concepts such as `Unfiled`;
   do not imply a separate hierarchy or cloud-like workspace.
 

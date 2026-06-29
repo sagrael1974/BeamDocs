@@ -289,6 +289,41 @@ Current product decisions:
   local-trust labels. The durable UI contract now treats light-mode blue,
   `Szybki dostep`, shared card state and `FolderDocumentMark` rules as the
   current Foldery baseline.
+- Folders Slice 8 from 2026-06-29 adds a small derived activity panel to the
+  Foldery root. It is not a persisted activity log: rows are built only from
+  existing document, folder and actionable reminder data, are capped at three,
+  use human object/action/place/time copy, and the panel is hidden when those
+  sources cannot produce useful rows. Search mode continues to hide the rail and
+  activity context.
+- Folders Slice 9 from 2026-06-29 adds a focused search mode to the Foldery
+  root without changing navigation, data sources or search scope. Search focus
+  or a non-empty folder query compresses the top area, gives the search field an
+  active tonal/focus border, hides the smart rail and derived activity panel,
+  keeps the utility row visible, and changes its heading to `Results` or
+  `No results`. Search v1 still filters only custom folders.
+- Folders Slice 10 from 2026-06-29 calms the shared bottom nav/FAB treatment on
+  non-Home top-level routes without changing the global Scan action or
+  navigation. Home keeps the stronger Scan emphasis and pulse. Foldery, Terminy
+  and Opcje use the same shell with a smaller/lower Scan button, softer selected
+  route container and lower selected-state border/foreground intensity so the
+  screen content remains the primary visual anchor.
+- Folders Slice 11 from 2026-06-29 adds behavior-preserving custom-folder
+  selection, swipe reveal and motion polish to the Foldery root. Selection mode
+  is feature-local UI state for custom folders only, shows a tonal contextual
+  bar with selected count, clear/select-all and single-folder options, and
+  clears when search mode takes over. Swipe v1 only reveals `Options` for a
+  custom folder; it does not add swipe delete, bulk folder mutations, database
+  changes, navigation changes or new folder repository behavior.
+- Folders final polish from 2026-06-29 approves the Foldery root as a
+  single-list organization screen: search, lightweight smart rail, supporting
+  activity panel, utility row and full-width folder rows. Folder rows are the
+  primary visual anchor; smart rail, activity and utility controls must remain
+  lighter than the list. The root no longer exposes grid view or `View: List`
+  status controls. Local-trust copy appears only as an empty-state footer, not
+  as a floating populated-screen hint. Swipe remains one action only:
+  partially reveal `Options`, snap to a stable threshold, tap opens the folder
+  options sheet, reverse swipe closes. No swipe delete, auto-open menu or
+  multi-action reveal is approved.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
   between Home, Foldery, Terminy and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the
