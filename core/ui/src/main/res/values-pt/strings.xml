@@ -649,7 +649,8 @@
     <string name="folders_inbox_label">ENTRADA</string>
     <string name="folders_unfiled_title">Sem pasta</string>
     <string name="folders_unfiled_subtitle">Documentos para atribuir</string>
-    <string name="folders_recent_scans">Digitalizações recentes</string>
+    <string name="folders_recent_scans">Digitaliza&#231;&#245;es recentes</string>
+    <string name="folders_quick_access_title">Acesso r&#225;pido</string>
     <string name="folders_empty_title">Ainda não há pastas</string>
     <string name="folders_empty_body">Crie uma pasta para encontrar documentos salvos com mais facilidade.</string>
     <string name="folders_empty_body_with_documents">Documentos sem pasta continuam visíveis aqui. Crie uma pasta quando quiser organizá-los.</string>
@@ -668,5 +669,7 @@
     <string name="folder_view_list">Vista em lista</string>
     <string name="cd_folder_view_grid">Alternar para vista em grade</string>
     <string name="cd_folder_view_list">Alternar para vista em lista</string>
-    <string name="cd_folder_options">Opções da pasta</string>
+    <string name="cd_folder_options">Op&#231;&#245;es da pasta</string>
+    <string name="folders_your_folders_section">Suas pastas</string>
+    <string name="folders_local_trust_hint">Organizado neste dispositivo. Sem nuvem.</string>
 </resources>

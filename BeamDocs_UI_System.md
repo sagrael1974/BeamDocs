@@ -179,6 +179,10 @@ Rules:
   app canvas/background, base content surface, raised/featured content, and
   floating/selected state. Components should map to these roles deliberately
   instead of picking nearby dark tones by eye.
+- The dark app canvas uses the BeamDocs subtle teal gradient/radial root
+  background. Keep it at the app-root layer; feature cards, rows and toolbars
+  should still use `BeamColors`/Material surface tokens instead of local
+  gradients.
 - In dark mode, `surfaceRaised` is only for featured or floating containers
   such as the `Bez folderu` inbox card, bottom rails and prominent lifted
   content. It is not the default pressed, selected or focused color.
@@ -300,8 +304,9 @@ Folders:
 - Folders root must not show a recent-scans carousel; recent documents belong
   on Home.
 - The current production direction uses a compact `Organizacja dokumentów`
-  guidance card with a create-folder action, a distinct `Bez folderu` inbox
-  card for unassigned documents, and folder rows/cards with name and count.
+  guidance card with a create-folder action, compact `Szybki dostęp` shortcuts
+  for system filters, and full-width custom folder row cards with name and
+  count.
 - Custom folder rows should stay minimal: folder icon, user-provided name,
   document-count chip and options affordance. Do not add synthetic subtitles
   for ordinary folders.
@@ -318,25 +323,29 @@ Folders:
   `Do podpisu` opens `QuickFilter.ToSign`. These quick cards are shortcuts, not
   custom folders; they should not expose overflow menus, pin/delete actions or
   folder options.
-- Quick access cards should be compact, horizontally scrollable, roughly
-  88-104dp wide on phones, and show only an icon, label and optional count. If
-  a count is zero, do not render an empty badge slot.
+- Quick access cards should be compact and render as three equal cards on
+  normal phones so the row does not leave a dead empty slot. They show only an
+  icon, label and optional count; if a count is zero, do not render an empty
+  badge slot. Use folder-specific localized labels and placeholder copy; the
+  root search field says "Search folders"/localized equivalent, not the generic
+  document search label.
 - Quick access cards and folder cards share one surface recipe: the same radius
   family, subtle border discipline, tonal fill, `pressedSurface` feedback,
   `focusedBorder` focus structure and only minimal pressed scale. Avoid glow,
   heavy shadows, aggressive color fills and separate one-off card state
   treatments inside Foldery.
-- Folder grid cards keep a stable two-column layout and fixed-format height.
-  Folder names may use two lines before ellipsizing; counts and pin/options
-  affordances must not cause layout shifts.
-- Folder grid cards can use feature-local `FolderDocumentMark` geometry as a
-  low-contrast document watermark in the upper part of the card. Marks should
-  use a pale fill and subtle stroke/detail treatment, stay decorative for
-  accessibility, and never compete with the folder name or count. Custom
-  folders without a stable typed category use the generic stacked-document
-  mark; do not infer custom folder mark types from loose localized name
-  matching. Quick access marks may use explicit stable shortcut types such as
-  recent, unfiled and to-sign.
+- Custom folder row cards are the production Foldery library layout. Keep them
+  full-width, stable-height and scannable: folder icon, user folder name,
+  document-count metadata, optional pinned indicator and 48dp options target.
+  Do not reintroduce the two-column custom-folder grid without a separate
+  product decision and responsive QA.
+- Feature-local `FolderDocumentMark` geometry is reserved for quick access
+  shortcuts, not ordinary custom folder rows. Marks should use a pale fill and
+  subtle stroke/detail treatment, stay decorative for accessibility, and never
+  compete with labels or counts. Quick access marks may use explicit stable
+  shortcut types such as recent, unfiled and to-sign. Keep mark size and card
+  height as named feature-local rhythm values so later polish does not
+  introduce arbitrary dimensions.
 - Folder search on the root searches custom folders. Hide quick shortcuts while
   searching, and keep search no-results visually distinct from the empty
   custom-folder state.

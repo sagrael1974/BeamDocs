@@ -650,6 +650,7 @@
     <string name="folders_unfiled_title">Zonder map</string>
     <string name="folders_unfiled_subtitle">Documenten om toe te wijzen</string>
     <string name="folders_recent_scans">Recente scans</string>
+    <string name="folders_quick_access_title">Snelle toegang</string>
     <string name="folders_empty_title">Nog geen mappen</string>
     <string name="folders_empty_body">Maak een map om opgeslagen documenten makkelijker terug te vinden.</string>
     <string name="folders_empty_body_with_documents">Documenten zonder map blijven hier zichtbaar. Maak een map wanneer je ze wilt ordenen.</string>
@@ -669,4 +670,6 @@
     <string name="cd_folder_view_grid">Schakel naar rasterweergave</string>
     <string name="cd_folder_view_list">Schakel naar lijstweergave</string>
     <string name="cd_folder_options">Mapopties</string>
+    <string name="folders_your_folders_section">Je mappen</string>
+    <string name="folders_local_trust_hint">Geordend op dit apparaat. Geen cloud.</string>
 </resources>

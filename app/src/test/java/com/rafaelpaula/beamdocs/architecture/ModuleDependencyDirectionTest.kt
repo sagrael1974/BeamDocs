@@ -404,22 +404,6 @@ class ModuleDependencyDirectionTest {
         )
         val architectureExceptions = listOf(
             ArchitectureException(
-                gate = Gate.FeatureViewModelPlatformBoundary,
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentViewModel.kt",
-                patternId = "bitmap-factory",
-                owner = "Stage 3 P1c Signature use-case ownership",
-                reason = "legacy signing hotspot still decodes signature/page previews in the ViewModel",
-                removalPlan = "move preview loading into LoadSigningSessionUseCase or a platform image contract",
-            ),
-            ArchitectureException(
-                gate = Gate.FeatureViewModelPlatformBoundary,
-                sourceKey = "feature/signatures/src/main/java/com/rafaelpaula/beamdocs/signatures/ui/SignDocumentViewModel.kt",
-                patternId = "raw-path-api",
-                owner = "Stage 3 P1c Signature use-case ownership",
-                reason = "legacy signing hotspot still passes saved signature paths and signed-copy paths through the ViewModel",
-                removalPlan = "move signed-copy save orchestration behind SaveSignedCopyUseCase typed results",
-            ),
-            ArchitectureException(
                 gate = Gate.PackageConvention,
                 sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/documents/domain/export/SavePdfToDestinationUseCase.kt",
                 patternId = "domain-package-outside-domain-module",

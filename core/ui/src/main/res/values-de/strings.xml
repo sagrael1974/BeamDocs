@@ -708,5 +708,5 @@
     <string name="folder_sort_newest">Neueste</string>
     <string name="folder_sort_oldest">Älteste</string>
     <string name="folder_sort_name_asc">Name A-Z</string>
-    <string name="folders_local_trust_hint">Deine Daten bleiben lokal sicher</string>
+    <string name="folders_local_trust_hint">Lokal organisiert. Ohne Cloud.</string>
 </resources>

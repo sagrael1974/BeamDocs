@@ -650,6 +650,7 @@
     <string name="folders_unfiled_title">Senza cartella</string>
     <string name="folders_unfiled_subtitle">Documenti da assegnare</string>
     <string name="folders_recent_scans">Scansioni recenti</string>
+    <string name="folders_quick_access_title">Accesso rapido</string>
     <string name="folders_empty_title">Nessuna cartella</string>
     <string name="folders_empty_body">Crea una cartella per trovare più facilmente i documenti salvati.</string>
     <string name="folders_empty_body_with_documents">I documenti senza cartella restano visibili qui. Crea una cartella quando vuoi organizzarli.</string>
@@ -669,4 +670,6 @@
     <string name="cd_folder_view_grid">Passa alla vista griglia</string>
     <string name="cd_folder_view_list">Passa alla vista elenco</string>
     <string name="cd_folder_options">Opzioni cartella</string>
+    <string name="folders_your_folders_section">Le tue cartelle</string>
+    <string name="folders_local_trust_hint">Organizzato su questo dispositivo. Niente cloud.</string>
 </resources>

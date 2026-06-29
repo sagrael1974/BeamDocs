@@ -676,6 +676,7 @@
     <string name="folders_hub_at_a_glance">W skrócie</string>
     <string name="folders_hub_total_label">Razem</string>
     <string name="folders_recent_scans">Ostatnie skany</string>
+    <string name="folders_quick_access_title">Szybki dost&#281;p</string>
     <string name="folders_empty_title">Brak folderów</string>
     <string name="folders_empty_body">Utwórz folder, aby łatwiej znajdować zapisane dokumenty.</string>
     <string name="folders_empty_body_with_documents">Dokumenty bez folderu pozostają widoczne tutaj. Utwórz folder, gdy chcesz je uporządkować.</string>
@@ -695,6 +696,8 @@
     <string name="cd_folder_view_grid">Przełącz na widok siatki</string>
     <string name="cd_folder_view_list">Przełącz na widok listy</string>
     <string name="cd_folder_options">Opcje folderu</string>
+    <string name="folders_your_folders_section">Twoje foldery</string>
+    <string name="folders_local_trust_hint">Organizujesz lokalnie. Bez chmury.</string>
     <string name="folders_organization_title">Organizacja dokument&#243;w</string>
     <string name="folders_organization_body">Tw&#243;rz foldery dla dokument&#243;w, kt&#243;re chcesz szybko odnale&#378;&#263;.</string>
     <string name="folders_inbox_label">Skrzynka</string>

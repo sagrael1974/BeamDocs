@@ -725,5 +725,5 @@
     <string name="folder_sort_newest">Najnowsze</string>
     <string name="folder_sort_oldest">Najstarsze</string>
     <string name="folder_sort_name_asc">Nazwa A-Z</string>
-    <string name="folders_local_trust_hint">Twoje dane są bezpieczne lokalnie</string>
+    <string name="folders_local_trust_hint">Organizujesz lokalnie. Bez chmury.</string>
 </resources>

@@ -198,11 +198,12 @@ Current audit posture as of 2026-06-22:
   then calls `ScanViewModel.onScannerResult(ScannerResult)`.
   `ScannerResult.PdfReady` exposes only `OperationalUri`, not raw Android `Uri`,
   so scan feature entrypoints stay inside the operational URI boundary.
-- [ ] Signature ViewModel remains an allowlisted hotspot for preview/path work;
-  keep the explicit architecture exception until the signing use cases own that
-  remaining platform-heavy work.
-- [ ] Package allowlist cleanup remains follow-up hygiene, not a release-blocking
-  rebuild, unless a touched slice makes one entry easy and safe to remove.
+- [x] Signature ViewModel hotspot cleanup is closed: the explicit ViewModel
+  platform-boundary exceptions were removed because preview decoding and
+  signed-copy path orchestration now live behind signing use cases.
+- [ ] P3 package allowlist cleanup remains follow-up hygiene, not a
+  release-blocking rebuild, unless a touched slice makes one entry easy and
+  safe to remove.
 - [ ] Release/privacy QA remains open: billing fail-closed release boundary,
   privacy/static gates, FileProvider review, debug-only asset exclusion and
   device smoke for scan/import/review/save.

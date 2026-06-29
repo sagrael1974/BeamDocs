@@ -701,6 +701,7 @@
     <string name="folders_hub_at_a_glance">At a glance</string>
     <string name="folders_hub_total_label">Total</string>
     <string name="folders_recent_scans">Recent scans</string>
+    <string name="folders_quick_access_title">Quick access</string>
     <string name="folders_empty_title">No folders yet</string>
     <string name="folders_empty_body">Create a folder to keep saved documents easier to find.</string>
     <string name="folders_empty_body_with_documents">Your unfiled documents stay visible here. Create a folder when you are ready to organize them.</string>
@@ -725,4 +726,6 @@
     <string name="cd_folder_view_grid">Switch to grid view</string>
     <string name="cd_folder_view_list">Switch to list view</string>
     <string name="cd_folder_options">Folder options</string>
+    <string name="folders_your_folders_section">Your folders</string>
+    <string name="folders_local_trust_hint">Organized on this device. No cloud.</string>
 </resources>

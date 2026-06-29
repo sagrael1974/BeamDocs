@@ -274,20 +274,28 @@ Current product decisions:
   empty custom-folder state.
 - Folders Slice 3/4 from 2026-06-29 keeps the same domain model, routes, folder
   limits, filters, sorting, pinning and options behavior while tightening the
-  card component system. Quick access cards and folder cards now share the same
-  radius, border, tonal surface and pressed/focused state recipe. The folder
-  grid keeps two stable columns with fixed-format card heights and two-line
-  folder-name truncation. Grid cards use feature-local Compose-drawn
-  `FolderDocumentMark` geometry instead of the small folder icon box; custom
-  folders without a stable type always use a neutral stacked-document mark,
-  while quick shortcuts use explicit marks for recent, unfiled and to-sign.
-  The prior loose name-based custom-folder icon mapping was removed.
+  card component system. Quick access cards and folder rows now share the same
+  radius, border, tonal surface and pressed/focused state recipe. Custom
+  folders render as full-width row cards with folder icon, name, document count
+  and options affordance; the previous two-column custom-folder grid is no
+  longer exposed in the production Foldery root. Quick shortcuts keep explicit
+  document marks for recent, unfiled and to-sign. The prior loose name-based
+  custom-folder icon mapping was removed.
+- Folders Slice 5 from 2026-06-29 closes the Foldery premium-light/document-mark
+  pass as behavior-preserving polish. Folder search now uses folder-specific
+  placeholder copy, Foldery spacing keeps the local 8/12/16/24 rhythm with named
+  mark dimensions instead of one-off values, and Foldery strings for EN, PL, DE,
+  ES, FR, IT, NL and PT include the quick-access, custom-folder section and
+  local-trust labels. The durable UI contract now treats light-mode blue,
+  `Szybki dostep`, shared card state and `FolderDocumentMark` rules as the
+  current Foldery baseline.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
   between Home, Foldery, Terminy and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the
   brand exception, but its import action no longer has a local vertical offset.
-  Dark mode now uses a uniform background instead of the prior gradient/radial
-  treatment. Typography uses the platform sans stack with BeamDocs-controlled
+  Dark mode uses the prior subtle app-root teal gradient/radial background
+  treatment again after visual QA showed the uniform canvas felt too flat.
+  Typography uses the platform sans stack with BeamDocs-controlled
   weights, tracking and line heights; ordinary titles, row titles, section
   labels and metadata have clearer optical separation through `Type.kt` and
   the documented `BeamDocs_UI_System.md` scale.
@@ -572,11 +580,11 @@ Current Slate & Emerald palette after theme reconciliation:
   `#EEF3F1`, muted surface `#EAF1EE`, primary emerald `#1D9E75`,
   primary container `#D9F3EA`, text `#17201D`, metadata `#5F6B66`,
   border `#DCE5E1`, success `#1F8A5B`, danger `#B3261E`.
-- Dark: keep the BeamDocs deep cool-teal local/private character with a uniform
-  app canvas rather than the earlier app-root gradient. The current depth
-  ladder is background/canvas `#0B1117`, base surface `#101820`, muted utility
-  surface `#131C24`, raised/featured surface `#16212A`, alternate/floating
-  surface `#1B2731`, soft border `#2A3842`, strong outline `#40515B`,
+- Dark: keep the BeamDocs deep cool-teal local/private character with the
+  subtle app-root teal gradient/radial canvas. The current depth ladder uses
+  gradient base around `#031014`, base surface `#101820`, muted utility surface
+  `#131C24`, raised/featured surface `#16212A`, alternate/floating surface
+  `#1B2731`, soft border `#2A3842`, strong outline `#40515B`,
   primary teal `#2ED3C5`, primary pressed `#24BCAF`, selected surface
   `#183F3D`, pressed surface `#1C3034`, focused border `#5EEADF`, text
   `#E7EEF0`, secondary text `#C6D1D5`, muted/tertiary metadata
@@ -588,9 +596,9 @@ UI consistency rules:
 - Keep touch targets at least 48dp.
 - Use compact, readable hierarchy with proper spacing and contrast.
 - Avoid text alpha reductions that push contrast below WCAG AA.
-- Dark mode uses the BeamDocs app canvas/background as the root. Screen-level
-  scaffolds should not introduce local opaque dark page backgrounds unless
-  intentionally creating a contained surface.
+- Dark mode uses the BeamDocs app-root gradient/background as the root.
+  Screen-level scaffolds should not introduce local opaque dark page backgrounds
+  unless intentionally creating a contained surface.
 - Selected, pressed and focused dark states have separate state tokens. Do not
   use `surfaceRaised` as a generic substitute for selected or pressed feedback.
 - Test Polish and German labels, especially chips, settings rows, sheets,
@@ -663,8 +671,8 @@ Folders:
   and each group sorts by `createdAt`, then folder name. The sorting contract is
   owned by `FolderHubUiMapper` so list and grid stay consistent.
 - Folders root may keep the persisted list/grid preference internally for
-  compatibility, but the current production root renders one organizer list and
-  does not expose grid/list controls.
+  compatibility, but the current production root renders one premium organizer
+  list of full-width folder row cards and does not expose grid/list controls.
 
 PostScanReview:
 - Product role: check scan/import, decide, save intentionally.

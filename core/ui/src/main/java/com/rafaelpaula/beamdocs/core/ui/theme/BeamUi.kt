@@ -212,7 +212,7 @@ object BeamColors {
         @ReadOnlyComposable
         get() {
             val scheme = MaterialTheme.colorScheme
-            val isDark = scheme.background.luminance() < 0.5f
+            val isDark = scheme.surface.luminance() < 0.5f
             return if (isDark) {
                 BeamPalette(
                     isDark = true,

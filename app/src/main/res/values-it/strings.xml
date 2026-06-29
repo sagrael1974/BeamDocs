@@ -624,7 +624,13 @@
     <string name="folders_hub_summary">%1$d cartelle · Organizzazione locale</string>
     <string name="folders_hub_at_a_glance">In sintesi</string>
     <string name="folders_hub_total_label">Totale</string>
+    <string name="folders_organization_title">Organizzazione documenti</string>
+    <string name="folders_organization_body">Le cartelle sono locali e aiutano a ritrovare rapidamente le pratiche.</string>
+    <string name="folders_inbox_label">IN ARRIVO</string>
+    <string name="folders_unfiled_title">Senza cartella</string>
+    <string name="folders_unfiled_subtitle">Documenti da assegnare</string>
     <string name="folders_recent_scans">Scansioni recenti</string>
+    <string name="folders_quick_access_title">Accesso rapido</string>
     <string name="folders_empty_title">Nessuna cartella</string>
     <string name="folders_empty_body">Crea una cartella per trovare più facilmente i documenti salvati.</string>
     <string name="folders_empty_body_with_documents">I documenti senza cartella restano visibili qui. Crea una cartella quando vuoi organizzarli.</string>
@@ -644,4 +650,6 @@
     <string name="cd_folder_view_grid">Passa alla vista griglia</string>
     <string name="cd_folder_view_list">Passa alla vista elenco</string>
     <string name="cd_folder_options">Opzioni cartella</string>
+    <string name="folders_your_folders_section">Le tue cartelle</string>
+    <string name="folders_local_trust_hint">Organizzato su questo dispositivo. Niente cloud.</string>
 </resources>

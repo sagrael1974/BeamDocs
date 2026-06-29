@@ -658,7 +658,13 @@
     <string name="folders_hub_summary">%1$d Ordner · Lokale Organisation</string>
     <string name="folders_hub_at_a_glance">Auf einen Blick</string>
     <string name="folders_hub_total_label">Gesamt</string>
+    <string name="folders_organization_title">Dokumente organisieren</string>
+    <string name="folders_organization_body">Ordner sind lokal und helfen dir, schnell zu Vorg&#228;ngen zur&#252;ckzukehren.</string>
+    <string name="folders_inbox_label">EINGANG</string>
+    <string name="folders_unfiled_title">Ohne Ordner</string>
+    <string name="folders_unfiled_subtitle">Dokumente zum Zuordnen</string>
     <string name="folders_recent_scans">Letzte Scans</string>
+    <string name="folders_quick_access_title">Schnellzugriff</string>
     <string name="folders_empty_title">Noch keine Ordner</string>
     <string name="folders_empty_body">Erstelle einen Ordner, damit gespeicherte Dokumente leichter zu finden sind.</string>
     <string name="folders_empty_body_with_documents">Dokumente ohne Ordner bleiben hier sichtbar. Erstelle einen Ordner, wenn du sie organisieren möchtest.</string>
@@ -678,4 +684,6 @@
     <string name="cd_folder_view_grid">Zur Rasteransicht wechseln</string>
     <string name="cd_folder_view_list">Zur Listenansicht wechseln</string>
     <string name="cd_folder_options">Ordneroptionen</string>
+    <string name="folders_your_folders_section">Deine Ordner</string>
+    <string name="folders_local_trust_hint">Lokal organisiert. Ohne Cloud.</string>
 </resources>

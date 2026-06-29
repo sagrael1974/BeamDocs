@@ -51,6 +51,17 @@ For every BeamDocs task, start here and then use progressive disclosure:
 
 Do not use Notion unless Rafael explicitly asks for it in the current task.
 
+## Design Workflow
+
+For visual/product UI work, use the relevant design skill or design plugin before
+implementation when the task involves a new screen, redesign, multi-state flow,
+mockup, visual direction, product UX critique or substantial component system
+change. Use `BeamDocs_UI_System.md` together with that design context.
+
+For small mechanical UI fixes, token cleanup, text overflow fixes or narrowly
+scoped accessibility repairs, the existing UI system and local code context are
+enough unless Rafael explicitly asks for design exploration.
+
 ## Harness Entry Points
 
 Use these files to run BeamDocs reliably with Codex:
