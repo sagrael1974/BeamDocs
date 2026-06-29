@@ -272,6 +272,16 @@ Current product decisions:
   options behavior. Folder search searches custom folders only; quick shortcuts
   disappear while searching, and search no-results remain separate from the
   empty custom-folder state.
+- Folders Slice 3/4 from 2026-06-29 keeps the same domain model, routes, folder
+  limits, filters, sorting, pinning and options behavior while tightening the
+  card component system. Quick access cards and folder cards now share the same
+  radius, border, tonal surface and pressed/focused state recipe. The folder
+  grid keeps two stable columns with fixed-format card heights and two-line
+  folder-name truncation. Grid cards use feature-local Compose-drawn
+  `FolderDocumentMark` geometry instead of the small folder icon box; custom
+  folders without a stable type always use a neutral stacked-document mark,
+  while quick shortcuts use explicit marks for recent, unfiled and to-sign.
+  The prior loose name-based custom-folder icon mapping was removed.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
   between Home, Foldery, Terminy and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the

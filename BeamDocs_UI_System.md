@@ -321,6 +321,22 @@ Folders:
 - Quick access cards should be compact, horizontally scrollable, roughly
   88-104dp wide on phones, and show only an icon, label and optional count. If
   a count is zero, do not render an empty badge slot.
+- Quick access cards and folder cards share one surface recipe: the same radius
+  family, subtle border discipline, tonal fill, `pressedSurface` feedback,
+  `focusedBorder` focus structure and only minimal pressed scale. Avoid glow,
+  heavy shadows, aggressive color fills and separate one-off card state
+  treatments inside Foldery.
+- Folder grid cards keep a stable two-column layout and fixed-format height.
+  Folder names may use two lines before ellipsizing; counts and pin/options
+  affordances must not cause layout shifts.
+- Folder grid cards can use feature-local `FolderDocumentMark` geometry as a
+  low-contrast document watermark in the upper part of the card. Marks should
+  use a pale fill and subtle stroke/detail treatment, stay decorative for
+  accessibility, and never compete with the folder name or count. Custom
+  folders without a stable typed category use the generic stacked-document
+  mark; do not infer custom folder mark types from loose localized name
+  matching. Quick access marks may use explicit stable shortcut types such as
+  recent, unfiled and to-sign.
 - Folder search on the root searches custom folders. Hide quick shortcuts while
   searching, and keep search no-results visually distinct from the empty
   custom-folder state.
