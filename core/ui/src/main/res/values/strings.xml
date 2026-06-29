@@ -745,4 +745,9 @@
     <string name="cd_folder_view_grid">Switch to grid view</string>
     <string name="cd_folder_view_list">Switch to list view</string>
     <string name="cd_folder_options">Folder options</string>
+    <string name="folders_your_folders_section">Your folders</string>
+    <string name="folder_sort_newest">Newest</string>
+    <string name="folder_sort_oldest">Oldest</string>
+    <string name="folder_sort_name_asc">Name A-Z</string>
+    <string name="folders_local_trust_hint">Your data is safe locally</string>
 </resources>

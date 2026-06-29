@@ -13,7 +13,7 @@ import org.junit.Test
 
 class FolderHubUiMapperTest {
     @Test
-    fun `maps unfiled as first system item and sorts custom folders by pinned createdAt and name`() {
+    fun `maps unfiled as first system item and preserves custom folder models`() {
         val folders = listOf(
             FolderItem(id = 20, name = "Later", createdAt = 20, isPinned = false),
             FolderItem(id = 10, name = "Pinned B", createdAt = 10, isPinned = true),
@@ -44,7 +44,49 @@ class FolderHubUiMapperTest {
         )
         assertNull(actual.items.first().folder)
         assertFalse(actual.items.first().isPinned)
-        assertEquals(listOf("Unfiled", "Pinned A", "Pinned B", "Earlier", "Later"), actual.items.map { it.name })
+        assertEquals(listOf("Unfiled", "Later", "Pinned B", "Pinned A", "Earlier"), actual.items.map { it.name })
+    }
+
+    @Test
+    fun `sortFolderCards keeps pinned folders first and sorts newest with deterministic ties`() {
+        val items = buildFolderItems(
+            FolderItem(id = 5, name = "Beta", createdAt = 10, isPinned = false),
+            FolderItem(id = 3, name = "alpha", createdAt = 20, isPinned = false),
+            FolderItem(id = 2, name = "Alpha", createdAt = 20, isPinned = false),
+            FolderItem(id = 1, name = "Pinned", createdAt = 1, isPinned = true)
+        )
+
+        val actual = sortFolderCards(items, FolderUiSort.NEWEST)
+
+        assertEquals(listOf(1L, 2L, 3L, 5L), actual.map { it.folder?.id })
+    }
+
+    @Test
+    fun `sortFolderCards sorts oldest inside pinned groups`() {
+        val items = buildFolderItems(
+            FolderItem(id = 1, name = "Pinned newer", createdAt = 30, isPinned = true),
+            FolderItem(id = 2, name = "Pinned older", createdAt = 10, isPinned = true),
+            FolderItem(id = 3, name = "Later", createdAt = 40, isPinned = false),
+            FolderItem(id = 4, name = "Earlier", createdAt = 20, isPinned = false)
+        )
+
+        val actual = sortFolderCards(items, FolderUiSort.OLDEST)
+
+        assertEquals(listOf(2L, 1L, 4L, 3L), actual.map { it.folder?.id })
+    }
+
+    @Test
+    fun `sortFolderCards sorts name ascending case-insensitively with deterministic ties`() {
+        val items = buildFolderItems(
+            FolderItem(id = 4, name = "zeta", createdAt = 40, isPinned = false),
+            FolderItem(id = 3, name = "alpha", createdAt = 10, isPinned = false),
+            FolderItem(id = 2, name = "Alpha", createdAt = 20, isPinned = false),
+            FolderItem(id = 1, name = "Pinned", createdAt = 1, isPinned = true)
+        )
+
+        val actual = sortFolderCards(items, FolderUiSort.NAME_ASC)
+
+        assertEquals(listOf(1L, 2L, 3L, 4L), actual.map { it.folder?.id })
     }
 
     @Test
@@ -114,4 +156,17 @@ class FolderHubUiMapperTest {
             formattedDueDate = "Jun 9, 2026",
             status = status
         )
+
+    private fun buildFolderItems(vararg folders: FolderItem): List<FolderHubItemUiModel> =
+        folders.map { folder ->
+            FolderHubItemUiModel(
+                kind = FolderHubItemKind.CUSTOM_FOLDER,
+                folder = folder,
+                name = folder.name,
+                documentCount = 0,
+                pendingSignatureCount = 0,
+                isPinned = folder.isPinned,
+                createdAt = folder.createdAt
+            )
+        }
 }

@@ -720,4 +720,9 @@
     <string name="cd_folder_view_grid">Przełącz na widok siatki</string>
     <string name="cd_folder_view_list">Przełącz na widok listy</string>
     <string name="cd_folder_options">Opcje folderu</string>
+    <string name="folders_your_folders_section">Twoje foldery</string>
+    <string name="folder_sort_newest">Najnowsze</string>
+    <string name="folder_sort_oldest">Najstarsze</string>
+    <string name="folder_sort_name_asc">Nazwa A-Z</string>
+    <string name="folders_local_trust_hint">Twoje dane są bezpieczne lokalnie</string>
 </resources>

@@ -225,11 +225,13 @@ fun DocumentsScreen(
                                 documents = emptyList(),
                                 folders = folders,
                                 reminders = emptyList(),
+                                folderViewMode = folderViewMode,
                                 onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
+                                onFolderViewModeChange = { onAction(DocumentsAction.SetFolderViewMode(it)) },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) }
                             )
                         } else {
@@ -294,11 +296,13 @@ fun DocumentsScreen(
                                 documents = state.documents,
                                 folders = folders,
                                 reminders = state.allReminders,
+                                folderViewMode = folderViewMode,
                                 onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
+                                onFolderViewModeChange = { onAction(DocumentsAction.SetFolderViewMode(it)) },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) }
                             )
                         } else {

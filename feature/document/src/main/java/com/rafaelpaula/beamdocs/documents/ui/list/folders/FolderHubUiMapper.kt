@@ -55,11 +55,6 @@ object FolderHubUiMapper {
         )
 
         val customFolders = folders
-            .sortedWith(
-                compareByDescending<FolderItem> { it.isPinned }
-                    .thenBy { it.createdAt }
-                    .thenBy { it.name.lowercase() }
-            )
             .map { folder ->
                 val folderDocuments = documentsByFolderId[folder.id].orEmpty()
                 FolderHubItemUiModel(

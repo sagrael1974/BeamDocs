@@ -703,4 +703,9 @@
     <string name="cd_folder_view_grid">Zur Rasteransicht wechseln</string>
     <string name="cd_folder_view_list">Zur Listenansicht wechseln</string>
     <string name="cd_folder_options">Ordneroptionen</string>
+    <string name="folders_your_folders_section">Deine Ordner</string>
+    <string name="folder_sort_newest">Neueste</string>
+    <string name="folder_sort_oldest">Älteste</string>
+    <string name="folder_sort_name_asc">Name A-Z</string>
+    <string name="folders_local_trust_hint">Deine Daten bleiben lokal sicher</string>
 </resources>
