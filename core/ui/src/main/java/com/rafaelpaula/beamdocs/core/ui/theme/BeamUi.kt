@@ -61,7 +61,17 @@ object BeamSurface {
     val surfacePressed: Color
         @Composable
         @ReadOnlyComposable
-        get() = BeamColors.current.primaryPressed
+        get() = BeamColors.current.pressedSurface
+
+    val selectedSurface: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = BeamColors.current.selectedSurface
+
+    val focusedBorder: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = BeamColors.current.focusedBorder
 
     val borderSubtle: Color
         @Composable
@@ -151,6 +161,9 @@ data class BeamPalette(
     val onPrimary: Color,
     val primaryCont: Color,
     val onPrimaryCont: Color,
+    val selectedSurface: Color,
+    val pressedSurface: Color,
+    val focusedBorder: Color,
     val fabContainer: Color,
     val fabContent: Color,
     val success: Color,
@@ -219,6 +232,9 @@ object BeamColors {
                     onPrimary = BackgroundDark,
                     primaryCont = SelectedContainerDark,
                     onPrimaryCont = OnSelectedContainerDark,
+                    selectedSurface = SelectedSurfaceDark,
+                    pressedSurface = PressedSurfaceDark,
+                    focusedBorder = FocusedBorderDark,
                     fabContainer = FabContainerDark,
                     fabContent = FabContentDark,
                     success = SuccessDark,
@@ -279,6 +295,9 @@ object BeamColors {
                     onPrimary = OnPrimaryLight,
                     primaryCont = SelectedContainerLight,
                     onPrimaryCont = OnSelectedContainerLight,
+                    selectedSurface = SelectedSurfaceLight,
+                    pressedSurface = PressedSurfaceLight,
+                    focusedBorder = FocusedBorderLight,
                     fabContainer = FabContainerLight,
                     fabContent = FabContentLight,
                     success = SuccessLight,

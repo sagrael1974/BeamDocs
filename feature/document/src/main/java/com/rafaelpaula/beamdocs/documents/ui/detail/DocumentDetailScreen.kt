@@ -104,6 +104,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialo
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -593,6 +594,7 @@ private fun DetailBottomRail(
     onFolder: () -> Unit,
     onSign: () -> Unit
 ) {
+    val palette = BeamColors.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -615,7 +617,7 @@ private fun DetailBottomRail(
                 .widthIn(max = DetailBottomRailMaxWidth)
                 .height(DetailBottomRailHeight),
             shape = RoundedCornerShape(BeamRadius.sheet),
-            color = BeamSurface.bottomNavigationContainer,
+            color = if (palette.isDark) palette.surfaceRaised else BeamSurface.bottomNavigationContainer,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             tonalElevation = BeamElevation.raised,
             shadowElevation = BeamElevation.floating,
@@ -675,16 +677,17 @@ private fun DetailRailAction(
     isLoading: Boolean = false,
     onPress: (() -> Unit)? = null
 ) {
+    val palette = BeamColors.current
     val actionEnabled = !isLoading
     val containerColor = if (emphasized) {
-        MaterialTheme.colorScheme.primary.copy(alpha = DetailRailEmphasisContainerAlpha)
+        palette.selectedSurface
     } else {
         Color.Transparent
     }
-    val contentColor = if (emphasized) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurface
+    val contentColor = when {
+        !actionEnabled -> palette.disabledContent
+        emphasized -> palette.primary
+        else -> palette.text
     }
 
     Surface(
@@ -881,6 +884,7 @@ private fun DetailPageIndicator(
     modifier: Modifier = Modifier
 ) {
     if (pageCount <= 1) return
+    val palette = BeamColors.current
     val displayPage = visiblePage.coerceIn(0, pageCount - 1) + 1
     val accessibilityLabel = stringResource(
         R.string.pdf_viewer_page_indicator,
@@ -898,8 +902,8 @@ private fun DetailPageIndicator(
                 traversalIndex = DetailPageIndicatorTraversalIndex
             },
         shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.pill),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = if (palette.isDark) palette.surfaceVar else MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+        contentColor = palette.text,
         tonalElevation = BeamUi.space4
     ) {
         Text(
@@ -937,5 +941,4 @@ private val DetailOverflowIconSize = 24.dp
 private const val DetailTopBarTraversalIndex = 0f
 private const val DetailPageIndicatorTraversalIndex = 1.5f
 private const val DetailBottomRailTraversalIndex = 2f
-private const val DetailRailEmphasisContainerAlpha = 0.14f
 private const val DisabledActionAlpha = 0.38f

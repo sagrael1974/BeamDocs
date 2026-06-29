@@ -54,13 +54,13 @@ internal fun HomeSearchRow(
                     modifier = Modifier
                         .size(BeamUi.space32)
                         .clip(RoundedCornerShape(BeamRadius.pill))
-                        .background(palette.primaryCont),
+                        .background(palette.surface),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Tune,
                         contentDescription = stringResource(R.string.sort_title),
-                        tint = if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed,
+                        tint = palette.textSub,
                         modifier = Modifier.size(BeamUi.iconMd)
                     )
                 }

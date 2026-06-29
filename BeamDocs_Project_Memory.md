@@ -553,21 +553,27 @@ Current Slate & Emerald palette after theme reconciliation:
   `#EEF3F1`, muted surface `#EAF1EE`, primary emerald `#1D9E75`,
   primary container `#D9F3EA`, text `#17201D`, metadata `#5F6B66`,
   border `#DCE5E1`, success `#1F8A5B`, danger `#B3261E`.
-- Dark: keep the BeamDocs deep teal/black app-root gradient and cool teal
-  palette. Surface/card is `#0D191B`, floating/bottom shell `#132124`,
-  raised/search surface variant `#172629`, border `#26363B`, strong outline
-  `#3A4B52`, primary teal `#2ED3C5`, primary container `#183F3D`, text
-  `#E7EEF0`, metadata `#A4B0B6`/`#87979E`, success `#3FBA77`, danger
-  `#F87171`.
+- Dark: keep the BeamDocs deep cool-teal local/private character with a uniform
+  app canvas rather than the earlier app-root gradient. The current depth
+  ladder is background/canvas `#0B1117`, base surface `#101820`, muted utility
+  surface `#131C24`, raised/featured surface `#16212A`, alternate/floating
+  surface `#1B2731`, soft border `#2A3842`, strong outline `#40515B`,
+  primary teal `#2ED3C5`, primary pressed `#24BCAF`, selected surface
+  `#183F3D`, pressed surface `#1C3034`, focused border `#5EEADF`, text
+  `#E7EEF0`, secondary text `#C6D1D5`, muted/tertiary metadata
+  `#A4B0B6`/`#9AA7B2`, success `#3FBA77`, warning/premium `#F2B84B` and
+  danger `#F87171`.
 
 UI consistency rules:
 - Prefer shared `BeamUi` tokens before adding local `dp` values.
 - Keep touch targets at least 48dp.
 - Use compact, readable hierarchy with proper spacing and contrast.
 - Avoid text alpha reductions that push contrast below WCAG AA.
-- Dark mode uses the BeamDocs deep teal/black gradient background at the app
-  theme root. Screen-level scaffolds should not paint opaque dark page
-  backgrounds unless intentionally creating a contained surface.
+- Dark mode uses the BeamDocs app canvas/background as the root. Screen-level
+  scaffolds should not introduce local opaque dark page backgrounds unless
+  intentionally creating a contained surface.
+- Selected, pressed and focused dark states have separate state tokens. Do not
+  use `surfaceRaised` as a generic substitute for selected or pressed feedback.
 - Test Polish and German labels, especially chips, settings rows, sheets,
   action bars and bottom bars.
 - Every design cleanup should map to an audit-matrix row or a clear local

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
@@ -414,11 +415,18 @@ private fun FolderHubSearchBar(
     val focusRequester = remember { FocusRequester() }
     val palette = BeamColors.current
     val searchShape = RoundedCornerShape(BeamRadius.xl)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
     val searchContainer = if (palette.isDark) {
         palette.surfaceMuted
     } else {
         palette.surface
     }
+    val searchBorderColor by animateColorAsState(
+        targetValue = if (isFocused) palette.focusedBorder else palette.borderSoft,
+        animationSpec = BeamMotion.fast(),
+        label = "folder_hub_search_border"
+    )
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -426,7 +434,7 @@ private fun FolderHubSearchBar(
         color = searchContainer,
         contentColor = palette.text,
         shape = searchShape,
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        border = BorderStroke(BeamUi.borderHairline, searchBorderColor)
     ) {
         Row(
             modifier = Modifier
@@ -444,6 +452,7 @@ private fun FolderHubSearchBar(
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
+                interactionSource = interactionSource,
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focusRequester),
@@ -609,12 +618,22 @@ private fun FolderHubListRow(
     val isHovered by interactionSource.collectIsHoveredAsState()
     val isFocused by interactionSource.collectIsFocusedAsState()
     val rowShape = RoundedCornerShape(BeamRadius.lg)
+    val defaultRowContainer = if (isSystemFolder) palette.surfaceRaised else palette.surface
+    val rowBorderColor by animateColorAsState(
+        targetValue = when {
+            isFocused -> palette.focusedBorder
+            isSystemFolder -> palette.premium.copy(alpha = if (palette.isDark) 0.42f else 0.32f)
+            else -> Color.Transparent
+        },
+        animationSpec = BeamMotion.fast(),
+        label = "folder_hub_row_border"
+    )
     val rowContainerColor by animateColorAsState(
         targetValue = when {
-            isPressed -> palette.primaryCont.copy(alpha = if (palette.isDark) 0.18f else 0.52f)
-            isFocused -> palette.primaryCont.copy(alpha = if (palette.isDark) 0.12f else 0.34f)
-            isHovered -> palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.62f else 0.78f)
-            else -> Color.Transparent
+            isPressed -> palette.pressedSurface
+            isFocused -> palette.selectedSurface
+            isHovered -> palette.surfaceMuted
+            else -> defaultRowContainer
         },
         animationSpec = BeamMotion.fast(),
         label = "folder_hub_row_container"
@@ -642,6 +661,7 @@ private fun FolderHubListRow(
                 .scale(rowScale)
                 .clip(rowShape)
                 .background(rowContainerColor)
+                .border(BeamUi.borderHairline, rowBorderColor, rowShape)
                 .heightIn(min = BeamUi.documentRowMinHeight + FolderHubRhythm.tight)
                 .hoverable(interactionSource = interactionSource)
                 .focusable(interactionSource = interactionSource)
@@ -756,9 +776,32 @@ private fun FolderHubItemSurface(
     val isSystemFolder = item.kind == FolderHubItemKind.SYSTEM_UNFILED
     val isPinned = item.isPinned && !isSystemFolder
     val palette = BeamColors.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
     val folderVisual = rememberFolderVisual(item)
     val folderAccentContent = folderVisual.contentColor
-    val borderColor = if (isSystemFolder) palette.premium.copy(alpha = 0.45f) else BeamSurface.borderSubtle
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            isPressed -> palette.pressedSurface
+            isFocused -> palette.selectedSurface
+            isHovered -> palette.surfaceMuted
+            isSystemFolder -> palette.surfaceRaised
+            else -> palette.surface
+        },
+        animationSpec = BeamMotion.fast(),
+        label = "folder_hub_card_container"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isFocused -> palette.focusedBorder
+            isSystemFolder -> palette.premium.copy(alpha = 0.45f)
+            else -> palette.borderSoft
+        },
+        animationSpec = BeamMotion.fast(),
+        label = "folder_hub_card_border"
+    )
     val documentCountLabel = pluralStringResource(
         R.plurals.folder_document_count,
         item.documentCount,
@@ -776,7 +819,11 @@ private fun FolderHubItemSurface(
     }
     Surface(
         modifier = modifier
+            .hoverable(interactionSource = interactionSource)
+            .focusable(interactionSource = interactionSource)
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
                 role = Role.Button,
                 onClick = onClick
             )
@@ -784,7 +831,7 @@ private fun FolderHubItemSurface(
                 role = Role.Button
                 contentDescription = cardDescription
             },
-        color = BeamSurface.surfaceRaised,
+        color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(BeamUi.borderHairline, borderColor)
@@ -1046,7 +1093,7 @@ private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
         containerColor = if (isSystemFolder) {
             palette.premiumCont.copy(alpha = if (palette.isDark) 0.35f else 1f)
         } else {
-            palette.primaryCont
+            palette.surfaceMuted
         },
         contentColor = if (isSystemFolder) {
             palette.premium
@@ -1077,8 +1124,8 @@ private fun FolderHubCountPill(
     val palette = BeamColors.current
     Surface(
         modifier = modifier,
-        color = if (isSystemFolder) palette.premiumCont else palette.primaryCont,
-        contentColor = if (isSystemFolder) palette.premium else folderPrimaryContentColor(palette),
+        color = if (isSystemFolder) palette.premiumCont else palette.surfaceMuted,
+        contentColor = if (isSystemFolder) palette.premium else palette.textSub,
         shape = RoundedCornerShape(BeamRadius.pill)
     ) {
         Box(

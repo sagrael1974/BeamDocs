@@ -170,6 +170,21 @@ Rules:
 - Dark surfaces must keep the current BeamDocs cool-teal hierarchy from
   `BeamColors` and `MaterialTheme.colorScheme`; do not swap surface roles
   locally in components to tune one screen in isolation.
+- Dark mode uses a four-level depth model:
+  app canvas/background, base content surface, raised/featured content, and
+  floating/selected state. Components should map to these roles deliberately
+  instead of picking nearby dark tones by eye.
+- In dark mode, `surfaceRaised` is only for featured or floating containers
+  such as the `Bez folderu` inbox card, bottom rails and prominent lifted
+  content. It is not the default pressed, selected or focused color.
+- In dark mode, `surfaceMuted` is for embedded controls and subtle utility
+  surfaces such as search, icon containers and neutral metadata pills.
+- `selectedSurface` must never be used as the default background for an
+  inactive component. Selected states need selected foreground plus a shaped
+  container, indicator or border.
+- Pressed and focused states use dedicated state roles: `pressedSurface` for
+  press feedback and `focusedBorder` for keyboard/accessibility focus. Do not
+  reuse a normal elevated container as state feedback.
 - Error/danger color is reserved for destructive or failed states.
 - Warning color is for recoverable risk, missing setup, weak confidence or
   blocked operations.
@@ -255,6 +270,10 @@ Home:
   read as an abstract inverted triangle at small mobile sizes.
 - Home search should use the same subtle border language as document cards when
   it sits directly above recent documents.
+- Home search is an embedded command/search entry: use `surfaceMuted`, a
+  hairline/subtle border, a stable 52dp height and a 48dp trailing action
+  target. Tune/filter controls should read as secondary utility controls, not
+  as selected or primary badges.
 - Recent document cards need enough surface contrast in both light and dark
   mode. In dark mode, cards should be visibly lifted from the app background
   through tonal surface contrast, a subtle outline and restrained shadow; they
@@ -277,6 +296,10 @@ Folders:
 - Custom folder rows should stay minimal: folder icon, user-provided name,
   document-count chip and options affordance. Do not add synthetic subtitles
   for ordinary folders.
+- `Bez folderu` is the featured/system inbox surface. Keep it visually distinct
+  with a raised/alternate surface and only use amber as a semantic inbox/warning
+  accent. Ordinary custom folders should stay calmer: base surface, muted icon
+  container, neutral count metadata pill and 48dp options target.
 - Keep the same global bottom-nav shell and central Scan FAB on Folders. The
   Foldery item is selected; Scan remains an action, not a tab.
 - Use the existing folder model and system-folder concepts such as `Unfiled`;
@@ -302,6 +325,9 @@ Document Detail:
   Share, Text and Folder use similar width and touch area, while the active
   contextual action is emphasized with color, label weight and subtle filled
   background rather than a much wider button.
+- Detail bottom rail and page indicator should share the dark depth model:
+  workspace canvas, floating rail, action selected state and page indicator.
+  Emphasized rail actions use `selectedSurface`, not ad hoc primary alpha fills.
 - If a document requires a signature, Sign may replace Share as the emphasized
   rail action; otherwise Sign belongs in overflow with other advanced actions.
 - A `do podpisu` state should use a compact semantic badge on the PDF/preview
