@@ -261,8 +261,17 @@ Current product decisions:
   hint above the global bottom nav safe area, a 2-column compact grid without
   odd-item full-row stretching, one shared custom-folder icon visual contract,
   lighter/inset list separators, list-row pressed/hover/focus states, a lighter
-  tonal search surface and a 8/12/16/24 vertical rhythm. `Bez folderu` remains
-  the amber inbox variant, but zero document-count badges are not composed.
+  tonal search surface and a 8/12/16/24 vertical rhythm.
+- Folders Slice 2 from 2026-06-29 keeps the same domain model, routes, folder
+  limits, sorting, search and document filters while replacing the standalone
+  `Bez folderu` root section with a compact horizontal `Szybki dostep` utility
+  row. The row exposes only existing filters: `Ostatnie` maps to
+  `QuickFilter.Recent`, `Nieprzypisane` maps to `QuickFilter.Unfiled`, and
+  `Do podpisu` maps to `QuickFilter.ToSign`. Custom folders remain the primary
+  `Moje foldery` section with the existing grid/list toggle, sort, pinning and
+  options behavior. Folder search searches custom folders only; quick shortcuts
+  disappear while searching, and search no-results remain separate from the
+  empty custom-folder state.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
   between Home, Foldery, Terminy and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the

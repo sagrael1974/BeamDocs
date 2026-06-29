@@ -684,6 +684,7 @@
     <string name="folders_unfiled_title">Ohne Ordner</string>
     <string name="folders_unfiled_subtitle">Dokumente zum Zuordnen</string>
     <string name="folders_recent_scans">Letzte Scans</string>
+    <string name="folders_quick_access_title">Schnellzugriff</string>
     <string name="folders_empty_title">Noch keine Ordner</string>
     <string name="folders_empty_body">Erstelle einen Ordner, damit gespeicherte Dokumente leichter zu finden sind.</string>
     <string name="folders_empty_body_with_documents">Dokumente ohne Ordner bleiben hier sichtbar. Erstelle einen Ordner, wenn du sie organisieren möchtest.</string>

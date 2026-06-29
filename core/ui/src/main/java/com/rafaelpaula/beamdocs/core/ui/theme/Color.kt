@@ -3,21 +3,21 @@ package com.rafaelpaula.beamdocs.core.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // --- Premium Light Theme ---
-val PrimaryLight = Color(0xFF1D9E75)
-val PrimaryPressedLight = Color(0xFF167A5B)
+val PrimaryLight = Color(0xFF1D4ED8)
+val PrimaryPressedLight = Color(0xFF1E40AF)
 val OnPrimaryLight = Color(0xFFFFFFFF)
-val BackgroundLight = Color(0xFFF4F6F5)
+val BackgroundLight = Color(0xFFFCFCFD)
 val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceRaisedLight = Color(0xFFEEF3F1)
-val SurfaceAltLight = Color(0xFFEAF1EE)
-val SurfaceMutedLight = Color(0xFFEAF1EE)
-val OnSurfaceLight = Color(0xFF17201D)
-val OnSurfaceVariantLight = Color(0xFF5F6B66)
-val BorderSoftLight = Color(0xFFDCE5E1)
-val OutlineLight = Color(0xFFDCE5E1)
-val OutlineStrongLight = Color(0xFF788780)
-val SelectedContainerLight = Color(0xFFD9F3EA)
-val OnSelectedContainerLight = Color(0xFF085041)
+val SurfaceRaisedLight = Color(0xFFF6F8FB)
+val SurfaceAltLight = Color(0xFFF1F5F9)
+val SurfaceMutedLight = Color(0xFFF6F8FB)
+val OnSurfaceLight = Color(0xFF141923)
+val OnSurfaceVariantLight = Color(0xFF5B6472)
+val BorderSoftLight = Color(0xFFE1E7EF)
+val OutlineLight = Color(0xFFE1E7EF)
+val OutlineStrongLight = Color(0xFF7B8797)
+val SelectedContainerLight = Color(0xFFDBEAFE)
+val OnSelectedContainerLight = Color(0xFF1E3A8A)
 val ErrorLight = Color(0xFFB3261E)
 val WarningLight = Color(0xFFB7791F)
 val TextSubLight = Color(0xFF48534F)
@@ -66,10 +66,10 @@ val FabContentDark = BackgroundDark
 val BottomNavContainerLight = SurfaceRaisedLight
 val BottomNavBorderLight = BorderSoftLight
 val BottomNavContentLight = OnSurfaceVariantLight
-val BottomNavSelectedContainerLight = Color(0x12006D68)
-val BottomNavSelectedContentLight = Color(0xFF245F56)
-val BottomNavScanTopLight = Color(0xFF22B8A8)
-val BottomNavScanBottomLight = Color(0xFF007F75)
+val BottomNavSelectedContainerLight = Color(0xFFEAF1FF)
+val BottomNavSelectedContentLight = Color(0xFF365A8C)
+val BottomNavScanTopLight = Color(0xFF2563EB)
+val BottomNavScanBottomLight = PrimaryLight
 val BottomNavScanContentLight = Color(0xFFFFFFFF)
 val BottomNavScanHaloLight = Color(0xFFFFFFFF)
 

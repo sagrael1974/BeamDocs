@@ -145,10 +145,11 @@ theme.
 
 Rules:
 
-- Green/teal is the BeamDocs brand and action color. Use it for primary
-  actions, selected states, local-first trust, privacy and success-like moments
-  where that meaning is clear; do not use it as the generic color for every
-  badge or metadata chip.
+- Light mode uses premium blue as the primary action color. Use it for primary
+  actions, focused states and strong document-workflow emphasis, especially the
+  central Scan FAB. Dark mode keeps the BeamDocs cool teal/cyan hierarchy for
+  primary action and trust emphasis. Do not use either hue as the generic color
+  for every badge or metadata chip.
 - `primaryContainer` is reserved for selected, affirming or high-trust states.
   Ordinary badge-like elements start from a neutral or semantic badge container
   in both light and dark mode.
@@ -170,6 +171,10 @@ Rules:
 - Dark surfaces must keep the current BeamDocs cool-teal hierarchy from
   `BeamColors` and `MaterialTheme.colorScheme`; do not swap surface roles
   locally in components to tune one screen in isolation.
+- Light surfaces should stay close to white with cool off-white muted and
+  raised surfaces. Prefer blue only through semantic tokens such as `primary`,
+  `selectedSurface`, focus borders and explicit action states, not by locally
+  tinting whole screen sections.
 - Dark mode uses a four-level depth model:
   app canvas/background, base content surface, raised/featured content, and
   floating/selected state. Components should map to these roles deliberately
@@ -257,6 +262,10 @@ Home:
   sibling above the bordered shell so the outline meets the scan circle without
   crossing through it; the scan pulse must share the same vertical lift token as
   the Scan circle.
+- In light mode, the selected bottom-nav destination uses secondary emphasis:
+  a quiet shaped container, calmer selected content and subtle border. The
+  central Scan FAB owns the primary blue action treatment so selected tabs do
+  not compete with Scan.
 - Bottom-nav labels may use shorter route-specific copy when space is tight.
   Keep full screen titles unchanged; for example, Settings may use a shorter
   bottom-nav label while the Settings screen remains named Settings/Ustawienia.
@@ -300,6 +309,21 @@ Folders:
   with a raised/alternate surface and only use amber as a semantic inbox/warning
   accent. Ordinary custom folders should stay calmer: base surface, muted icon
   container, neutral count metadata pill and 48dp options target.
+- Current Foldery root behavior supersedes the standalone `Bez folderu` inbox
+  section: `Bez folderu` remains the existing unfiled filter/state, but root
+  Foldery exposes it through the compact `Szybki dostep` utility row rather
+  than as a featured section.
+- The `Szybki dostep` row uses only existing filters and data: `Ostatnie`
+  opens `QuickFilter.Recent`, `Nieprzypisane` opens `QuickFilter.Unfiled`, and
+  `Do podpisu` opens `QuickFilter.ToSign`. These quick cards are shortcuts, not
+  custom folders; they should not expose overflow menus, pin/delete actions or
+  folder options.
+- Quick access cards should be compact, horizontally scrollable, roughly
+  88-104dp wide on phones, and show only an icon, label and optional count. If
+  a count is zero, do not render an empty badge slot.
+- Folder search on the root searches custom folders. Hide quick shortcuts while
+  searching, and keep search no-results visually distinct from the empty
+  custom-folder state.
 - Keep the same global bottom-nav shell and central Scan FAB on Folders. The
   Foldery item is selected; Scan remains an action, not a tab.
 - Use the existing folder model and system-folder concepts such as `Unfiled`;

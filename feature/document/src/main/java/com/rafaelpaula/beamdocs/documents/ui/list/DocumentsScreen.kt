@@ -226,7 +226,7 @@ fun DocumentsScreen(
                                 folders = folders,
                                 reminders = emptyList(),
                                 folderViewMode = folderViewMode,
-                                onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
+                                onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
@@ -297,7 +297,7 @@ fun DocumentsScreen(
                                 folders = folders,
                                 reminders = state.allReminders,
                                 folderViewMode = folderViewMode,
-                                onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
+                                onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },

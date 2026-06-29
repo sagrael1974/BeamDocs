@@ -701,6 +701,7 @@
     <string name="folders_unfiled_title">Bez folderu</string>
     <string name="folders_unfiled_subtitle">Dokumenty do przypisania</string>
     <string name="folders_recent_scans">Ostatnie skany</string>
+    <string name="folders_quick_access_title">Szybki dostęp</string>
     <string name="folders_empty_title">Brak folderów</string>
     <string name="folders_empty_body">Utwórz folder, aby łatwiej znajdować zapisane dokumenty.</string>
     <string name="folders_empty_body_with_documents">Dokumenty bez folderu pozostają widoczne tutaj. Utwórz folder, gdy chcesz je uporządkować.</string>
