@@ -26,8 +26,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,13 +33,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -72,6 +70,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -99,7 +98,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -131,19 +129,24 @@ import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
-import kotlin.math.roundToInt
 
 private object FolderHubRhythm {
     val tight = BeamUi.space8
     val default = BeamUi.space12
     val comfortable = BeamUi.space16
     val section = BeamUi.space24
-    val smartPrimaryChipMinWidth = 118.dp
-    val smartSecondaryChipMinWidth = 96.dp
-    val smartPrimaryMarkSize = 26.dp
-    val smartSecondaryMarkSize = 20.dp
+    val smartPrimaryChipMinWidth = 112.dp
+    val smartPrimaryChipMaxWidth = 144.dp
+    val smartSecondaryChipMinWidth = 88.dp
+    val smartSecondaryChipMaxWidth = 116.dp
+    val smartPrimaryMarkSize = 24.dp
+    val smartSecondaryMarkSize = 18.dp
     val smartRailFadeWidth = 28.dp
+    val utilitySortMinWidth = 124.dp
+    val utilitySortMaxWidth = 148.dp
     val folderRowMinHeight = 72.dp
+    val folderRevealWidth = 104.dp
+    val folderTrailingWidth = 52.dp
 }
 
 @Composable
@@ -194,17 +197,28 @@ fun FolderHubContent(
     val hasSearchResults = visibleCustomItems.isNotEmpty()
     val isSearchActive = isSearchFocused || query.isNotBlank()
     var selectedFolderIds by remember { mutableStateOf(emptySet<Long>()) }
+    var openSwipeFolderId by remember { mutableStateOf<Long?>(null) }
     val selectableFolderIds = remember(visibleCustomItems) {
         visibleCustomItems.mapNotNull { it.folder?.id }.toSet()
     }
     val isFolderSelectionMode = selectedFolderIds.isNotEmpty()
     LaunchedEffect(isSearchActive, selectableFolderIds) {
         selectedFolderIds = selectedFolderIds.intersect(selectableFolderIds)
+        if (openSwipeFolderId != null && openSwipeFolderId !in selectableFolderIds) {
+            openSwipeFolderId = null
+        }
         if (isSearchActive) {
             selectedFolderIds = emptySet()
+            openSwipeFolderId = null
         }
     }
     BeamAdaptiveContent { layout ->
+        val listState = rememberLazyListState()
+        LaunchedEffect(listState.isScrollInProgress) {
+            if (listState.isScrollInProgress) {
+                openSwipeFolderId = null
+            }
+        }
         val listBottomPadding =
             BeamUi.listBottomActionPadding +
                 FolderHubRhythm.section +
@@ -237,6 +251,7 @@ fun FolderHubContent(
                 }
                 Spacer(modifier = Modifier.height(FolderHubRhythm.default))
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -279,7 +294,7 @@ fun FolderHubContent(
                                     }
                                 )
                             }
-                            item { Spacer(modifier = Modifier.height(FolderHubRhythm.comfortable)) }
+                            item { Spacer(modifier = Modifier.height(FolderHubRhythm.default)) }
                         } else {
                             item { Spacer(modifier = Modifier.height(FolderHubRhythm.default)) }
                         }
@@ -338,6 +353,8 @@ fun FolderHubContent(
                             items = visibleCustomItems,
                             selectedFolderIds = selectedFolderIds,
                             isSelectionMode = isFolderSelectionMode,
+                            openSwipeFolderId = openSwipeFolderId,
+                            onSwipeFolderChange = { folderId -> openSwipeFolderId = folderId },
                             onFolderClick = onFolderClick,
                             onFolderOptionsClick = onFolderOptionsClick,
                             onFolderSelectionChange = { folderId ->
@@ -369,6 +386,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
     items: List<FolderHubItemUiModel>,
     selectedFolderIds: Set<Long>,
     isSelectionMode: Boolean,
+    openSwipeFolderId: Long?,
+    onSwipeFolderChange: (Long?) -> Unit,
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
     onFolderSelectionChange: (Long) -> Unit
@@ -382,9 +401,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
             item = item,
             selected = folderId != null && folderId in selectedFolderIds,
             selectionMode = isSelectionMode,
+            swipeOpen = folderId != null && folderId == openSwipeFolderId,
+            onSwipeOpenChange = { isOpen ->
+                if (folderId != null) {
+                    onSwipeFolderChange(if (isOpen) folderId else null)
+                }
+            },
             onClick = {
                 item.folder?.let { folder ->
-                    if (isSelectionMode) {
+                    if (!isSelectionMode && openSwipeFolderId != null) {
+                        onSwipeFolderChange(null)
+                    } else if (isSelectionMode) {
                         onFolderSelectionChange(folder.id)
                     } else {
                         onFolderClick(folder)
@@ -392,9 +419,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
                 }
             },
             onLongClick = {
+                onSwipeFolderChange(null)
                 item.folder?.let { folder -> onFolderSelectionChange(folder.id) }
             },
-            onOptionsClick = { item.folder?.let(onFolderOptionsClick) }
+            onOptionsClick = {
+                onSwipeFolderChange(null)
+                item.folder?.let(onFolderOptionsClick)
+            }
         )
     }
 }
@@ -472,7 +503,12 @@ private fun FolderSmartCollectionChip(
     } else {
         FolderHubRhythm.smartSecondaryChipMinWidth
     }
-    val minHeight = if (isPrimary) 44.dp else 38.dp
+    val maxWidth = if (isPrimary) {
+        FolderHubRhythm.smartPrimaryChipMaxWidth
+    } else {
+        FolderHubRhythm.smartSecondaryChipMaxWidth
+    }
+    val minHeight = if (isPrimary) 42.dp else 36.dp
     val markSize = if (isPrimary) {
         FolderHubRhythm.smartPrimaryMarkSize
     } else {
@@ -480,7 +516,7 @@ private fun FolderSmartCollectionChip(
     }
     Surface(
         modifier = modifier
-            .widthIn(min = minWidth)
+            .widthIn(min = minWidth, max = maxWidth)
             .heightIn(min = minHeight)
             .scale(surfaceState.scale)
             .hoverable(interactionSource = interactionSource)
@@ -503,9 +539,9 @@ private fun FolderSmartCollectionChip(
         Box {
             Row(
                 modifier = Modifier.padding(
-                    start = if (isPrimary) 10.dp else BeamUi.space8,
+                    start = if (isPrimary) BeamUi.space8 else BeamUi.space8,
                     top = if (isPrimary) BeamUi.space6 else BeamUi.space4,
-                    end = if (isPrimary) 10.dp else BeamUi.space8,
+                    end = if (isPrimary) BeamUi.space8 else BeamUi.space8,
                     bottom = if (isPrimary) BeamUi.space6 else BeamUi.space4
                 ),
                 horizontalArrangement = Arrangement.spacedBy(if (isPrimary) BeamUi.space6 else BeamUi.space4),
@@ -521,6 +557,7 @@ private fun FolderSmartCollectionChip(
                         .clearAndSetSemantics {}
                 )
                 Row(
+                    modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -530,7 +567,8 @@ private fun FolderSmartCollectionChip(
                         fontWeight = if (isPrimary) FontWeight.SemiBold else FontWeight.Medium,
                         color = surfaceState.contentColor,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Text(
                         text = collection.count.toString(),
@@ -583,14 +621,14 @@ private fun FolderHubActivityPanel(
     if (rows.isEmpty()) return
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = BeamColors.current.surfaceRaised.copy(alpha = if (BeamColors.current.isDark) 0.72f else 0.58f),
+        color = BeamColors.current.surfaceMuted.copy(alpha = if (BeamColors.current.isDark) 0.40f else 0.46f),
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(BeamUi.borderHairline, BeamColors.current.borderSoft.copy(alpha = 0.44f))
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space6),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space6)
         ) {
             Text(
                 text = stringResource(R.string.folders_activity_title),
@@ -613,7 +651,7 @@ private fun FolderHubActivityPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(BeamUi.borderHairline)
-                            .background(BeamColors.current.borderSoft.copy(alpha = 0.24f))
+                            .background(BeamColors.current.borderSoft.copy(alpha = 0.16f))
                     )
                 }
             }
@@ -654,15 +692,15 @@ private fun FolderHubActivityRow(
             .clip(RoundedCornerShape(BeamRadius.md))
             .background(containerColor)
             .then(rowModifier)
-            .padding(vertical = 0.dp),
+            .padding(vertical = BeamUi.space4),
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FolderDocumentMark(
             type = row.kind.toDocumentMarkType(),
             modifier = Modifier
-                .size(24.dp)
-                .graphicsLayer { alpha = 0.62f }
+                .size(22.dp)
+                .graphicsLayer { alpha = 0.50f }
                 .clearAndSetSemantics {}
         )
         Column(
@@ -727,26 +765,25 @@ private fun FolderHubHeader(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FolderHubUtilityRow(
     titleRes: Int,
     sort: FolderUiSort,
     onSortChange: (FolderUiSort) -> Unit
 ) {
-    FlowRow(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = FolderHubRhythm.default),
+            .padding(bottom = FolderHubRhythm.tight),
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-        verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.tight)
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = stringResource(titleRes),
             style = BeamType.cardTitle,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
@@ -754,15 +791,14 @@ private fun FolderHubUtilityRow(
                 .semantics { heading() }
                 .padding(top = BeamUi.space12, bottom = BeamUi.space8)
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FolderHubSortMenu(
-                sort = sort,
-                onSortChange = onSortChange
+        FolderHubSortMenu(
+            sort = sort,
+            onSortChange = onSortChange,
+            modifier = Modifier.widthIn(
+                min = FolderHubRhythm.utilitySortMinWidth,
+                max = FolderHubRhythm.utilitySortMaxWidth
             )
-        }
+        )
     }
 }
 
@@ -976,7 +1012,8 @@ private fun FolderHubSearchBar(
 @Composable
 private fun FolderHubSortMenu(
     sort: FolderUiSort,
-    onSortChange: (FolderUiSort) -> Unit
+    onSortChange: (FolderUiSort) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
     val palette = BeamColors.current
@@ -987,10 +1024,12 @@ private fun FolderHubSortMenu(
             contentColor = palette.text,
             shape = RoundedCornerShape(BeamRadius.lg),
             border = BorderStroke(BeamUi.borderHairline, palette.borderSoft),
-            modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
+            modifier = modifier.heightIn(min = BeamUi.minTouchTarget)
         ) {
             Row(
-                modifier = Modifier.padding(start = BeamUi.space12, end = BeamUi.space8),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = BeamUi.space12, end = BeamUi.space8),
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1004,7 +1043,8 @@ private fun FolderHubSortMenu(
                     style = BeamType.caption,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
@@ -1036,6 +1076,8 @@ private fun FolderHubRow(
     item: FolderHubItemUiModel,
     selected: Boolean,
     selectionMode: Boolean,
+    swipeOpen: Boolean,
+    onSwipeOpenChange: (Boolean) -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onOptionsClick: () -> Unit
@@ -1043,16 +1085,24 @@ private fun FolderHubRow(
     val isCustomFolder = item.kind == FolderHubItemKind.CUSTOM_FOLDER
     FolderHubSwipeRevealRow(
         enabled = isCustomFolder && !selectionMode,
+        isOpen = swipeOpen,
+        onOpenChange = onSwipeOpenChange,
         onOptionsClick = onOptionsClick,
         modifier = Modifier.padding(bottom = FolderHubRhythm.tight)
-    ) { revealProgress ->
+    ) { revealProgress, closeReveal, revealOpen ->
         FolderHubItemSurface(
             item = item,
             minHeight = FolderHubRhythm.folderRowMinHeight,
             selected = selected,
             revealProgress = revealProgress,
             modifier = Modifier.fillMaxWidth(),
-            onClick = onClick,
+            onClick = {
+                if (revealOpen) {
+                    closeReveal()
+                } else {
+                    onClick()
+                }
+            },
             onLongClick = onLongClick,
             onOptionsClick = onOptionsClick
         )
@@ -1062,15 +1112,22 @@ private fun FolderHubRow(
 @Composable
 private fun FolderHubSwipeRevealRow(
     enabled: Boolean,
+    isOpen: Boolean,
+    onOpenChange: (Boolean) -> Unit,
     onOptionsClick: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable (Float) -> Unit
+    content: @Composable (Float, () -> Unit, Boolean) -> Unit
 ) {
-    val revealWidth = 112.dp
+    val revealWidth = FolderHubRhythm.folderRevealWidth
     val revealOverlap = BeamUi.space16
     val revealSurfaceWidth = revealWidth + revealOverlap
     val revealWidthPx = with(LocalDensity.current) { revealWidth.toPx() }
+    val updatedIsOpen by rememberUpdatedState(isOpen)
+    val updatedOnOpenChange by rememberUpdatedState(onOpenChange)
+    val updatedOnOptionsClick by rememberUpdatedState(onOptionsClick)
     var offsetPx by remember { mutableStateOf(0f) }
+    var isDragging by remember { mutableStateOf(false) }
+    var dragStartedOpen by remember { mutableStateOf(false) }
     val animatedOffsetPx by animateFloatAsState(
         targetValue = if (enabled) offsetPx else 0f,
         animationSpec = BeamMotion.fast(),
@@ -1081,21 +1138,46 @@ private fun FolderHubSwipeRevealRow(
     } else {
         0f
     }
+    val revealVisibleWidth = if (revealProgress > 0f) {
+        revealSurfaceWidth * revealProgress
+    } else {
+        0.dp
+    }
+    val revealContentAlpha = ((revealProgress - 0.10f) / 0.90f).coerceIn(0f, 1f)
     val palette = BeamColors.current
+    val closeReveal = {
+        offsetPx = 0f
+        updatedOnOpenChange(false)
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .pointerInput(enabled, revealWidthPx) {
                 if (!enabled) return@pointerInput
                 detectHorizontalDragGestures(
+                    onDragStart = {
+                        isDragging = true
+                        dragStartedOpen = updatedIsOpen
+                        if (updatedIsOpen) {
+                            offsetPx = -revealWidthPx
+                        }
+                        updatedOnOpenChange(true)
+                    },
                     onDragEnd = {
-                        offsetPx = if (offsetPx < -revealWidthPx * 0.42f) {
+                        isDragging = false
+                        val shouldOpen = offsetPx <= -revealWidthPx * 0.60f
+                        offsetPx = if (shouldOpen) {
                             -revealWidthPx
                         } else {
                             0f
                         }
+                        updatedOnOpenChange(shouldOpen)
                     },
-                    onDragCancel = { offsetPx = 0f },
+                    onDragCancel = {
+                        isDragging = false
+                        offsetPx = if (dragStartedOpen) -revealWidthPx else 0f
+                        updatedOnOpenChange(dragStartedOpen)
+                    },
                     onHorizontalDrag = { change, dragAmount ->
                         change.consume()
                         offsetPx = (offsetPx + dragAmount).coerceIn(-revealWidthPx, 0f)
@@ -1103,42 +1185,39 @@ private fun FolderHubSwipeRevealRow(
                 )
             }
     ) {
+        content(revealProgress, closeReveal, isOpen || revealProgress > 0.02f)
         Surface(
             onClick = {
                 offsetPx = 0f
-                onOptionsClick()
+                updatedOnOpenChange(false)
+                updatedOnOptionsClick()
             },
+            enabled = revealProgress > 0.88f,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .width(revealSurfaceWidth)
+                .width(revealVisibleWidth)
                 .heightIn(min = FolderHubRhythm.folderRowMinHeight),
-            color = if (palette.isDark) {
-                palette.surfaceMuted.copy(alpha = 0.96f)
-            } else {
-                palette.surfaceMuted.copy(alpha = 0.82f)
-            },
+            color = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.86f else 0.72f),
             contentColor = palette.primary,
             shape = RoundedCornerShape(
-                topStart = BeamRadius.md,
+                topStart = 0.dp,
                 topEnd = BeamRadius.lg,
                 bottomEnd = BeamRadius.lg,
-                bottomStart = BeamRadius.md
+                bottomStart = 0.dp
             ),
-            border = BorderStroke(
-                width = BeamUi.borderHairline,
-                color = palette.borderSoft.copy(alpha = if (palette.isDark) 0.56f else 0.38f)
-            )
+            border = null
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = FolderHubRhythm.folderRowMinHeight),
+                    .width(revealSurfaceWidth)
+                    .heightIn(min = FolderHubRhythm.folderRowMinHeight)
+                    .graphicsLayer { alpha = revealContentAlpha },
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Column(
                     modifier = Modifier
                         .width(revealWidth)
-                        .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
+                        .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterVertically)
                 ) {
@@ -1158,16 +1237,13 @@ private fun FolderHubSwipeRevealRow(
                 }
             }
         }
-        Box(
-            modifier = Modifier.offset {
-                IntOffset(animatedOffsetPx.roundToInt(), 0)
-            }
-        ) {
-            content(revealProgress)
-        }
     }
-    LaunchedEffect(enabled) {
-        if (!enabled) offsetPx = 0f
+    LaunchedEffect(enabled, isOpen, revealWidthPx) {
+        if (!enabled) {
+            offsetPx = 0f
+        } else if (!isDragging) {
+            offsetPx = if (isOpen) -revealWidthPx else 0f
+        }
     }
 }
 
@@ -1361,7 +1437,7 @@ private fun FolderHubItemSurface(
         bottomEnd = trailingRadius,
         bottomStart = BeamRadius.lg
     )
-    val optionsAlpha = (1f - revealProgress * 1.35f).coerceIn(0f, 1f)
+    val optionsAlpha = (1f - revealProgress * 1.8f).coerceIn(0f, 1f)
     val documentCountLabel = pluralStringResource(
         R.plurals.folder_document_count,
         item.documentCount,
@@ -1411,6 +1487,7 @@ private fun FolderHubItemSurface(
             documentCountLabel = documentCountLabel,
             minHeight = minHeight,
             selected = selected,
+            revealProgress = revealProgress,
             optionsAlpha = optionsAlpha,
             onOptionsClick = onOptionsClick
         )
@@ -1427,10 +1504,12 @@ private fun FolderHubRowContent(
     documentCountLabel: String,
     minHeight: Dp,
     selected: Boolean,
+    revealProgress: Float,
     optionsAlpha: Float,
     onOptionsClick: () -> Unit
 ) {
     val folderOptionsLabel = stringResource(R.string.cd_folder_options)
+    val trailingRevealReserve = if (isSystemFolder) 0.dp else FolderHubRhythm.folderRevealWidth * revealProgress
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1440,7 +1519,12 @@ private fun FolderHubRowContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
+                .padding(
+                    start = BeamUi.space12,
+                    top = BeamUi.space6,
+                    end = BeamUi.space12 + trailingRevealReserve,
+                    bottom = BeamUi.space6
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             FolderHubIconBox(
@@ -1505,29 +1589,40 @@ private fun FolderHubRowContent(
                 )
             }
             if (!isSystemFolder) {
-                if (selected) {
-                    Spacer(Modifier.width(BeamUi.space8))
-                    FolderSelectionIndicator(
-                        selected = true,
-                        modifier = Modifier.clearAndSetSemantics {}
-                    )
-                }
                 Spacer(Modifier.width(BeamUi.space4))
-                IconButton(
-                    onClick = onOptionsClick,
-                    enabled = optionsAlpha > 0.25f,
-                    modifier = Modifier
-                        .size(BeamUi.minTouchTarget)
-                        .graphicsLayer { alpha = optionsAlpha }
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = folderOptionsLabel
-                        }
+                Box(
+                    modifier = Modifier.width(FolderHubRhythm.folderTrailingWidth),
+                    contentAlignment = Alignment.CenterEnd
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = null
-                    )
+                    if (selected) {
+                        FolderSelectionIndicator(
+                            selected = true,
+                            modifier = Modifier.clearAndSetSemantics {}
+                        )
+                    } else {
+                        val optionsSemanticsModifier = if (optionsAlpha > 0.25f) {
+                            Modifier.semantics {
+                                role = Role.Button
+                                contentDescription = folderOptionsLabel
+                            }
+                        } else {
+                            Modifier.clearAndSetSemantics {}
+                        }
+                        IconButton(
+                            onClick = onOptionsClick,
+                            enabled = optionsAlpha > 0.25f,
+                            modifier = Modifier
+                                .size(BeamUi.minTouchTarget)
+                                .graphicsLayer { alpha = optionsAlpha }
+                                .then(optionsSemanticsModifier)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -2021,7 +2116,7 @@ private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
         containerColor = if (isSystemFolder) {
             palette.premiumCont.copy(alpha = if (palette.isDark) 0.35f else 1f)
         } else {
-            palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.56f else 0.66f)
+            palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.48f else 0.58f)
         },
         contentColor = if (isSystemFolder) {
             palette.premium
@@ -2029,8 +2124,8 @@ private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
             folderPrimaryContentColor(palette)
         },
         containerRadius = if (isSystemFolder) BeamRadius.lg else BeamRadius.md,
-        containerSize = if (isSystemFolder) BeamUi.folderIconContainer else 40.dp,
-        iconSize = if (isSystemFolder) BeamUi.iconLg else BeamUi.iconMd
+        containerSize = if (isSystemFolder) BeamUi.folderIconContainer else 36.dp,
+        iconSize = if (isSystemFolder) BeamUi.iconLg else 18.dp
     )
 }
 

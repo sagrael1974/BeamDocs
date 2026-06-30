@@ -1,30 +1,26 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.ui.list.SortOrder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,31 +82,38 @@ fun FolderOptionsBottomSheet(
                 }
             }
 
-            Surface(
-                color = BeamColors.current.actionDefaultContainer,
-                shape = RoundedCornerShape(BeamRadius.lg)
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    FolderSheetAction(
-                        icon = if (isPinned) Icons.Default.PushPin else Icons.Default.PushPin,
-                        title = stringResource(
-                            if (isPinned) R.string.folder_unpin else R.string.folder_pin
-                        ),
-                        onClick = onTogglePinned
+            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
+                Surface(
+                    color = BeamColors.current.actionDefaultContainer.copy(alpha = 0.78f),
+                    shape = RoundedCornerShape(BeamRadius.lg)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        FolderSheetAction(
+                            icon = Icons.Default.PushPin,
+                            title = stringResource(
+                                if (isPinned) R.string.folder_unpin else R.string.folder_pin
+                            ),
+                            onClick = onTogglePinned
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = BeamUi.inputHeight),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.10f)
+                        )
+                        FolderSheetAction(
+                            icon = Icons.Default.Edit,
+                            title = stringResource(R.string.rename),
+                            onClick = onRename
+                        )
+                    }
+                }
+                Surface(
+                    color = BeamColors.current.actionDestructiveContainer.copy(alpha = 0.46f),
+                    shape = RoundedCornerShape(BeamRadius.lg),
+                    border = BorderStroke(
+                        BeamUi.borderHairline,
+                        MaterialTheme.colorScheme.error.copy(alpha = 0.20f)
                     )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = BeamUi.inputHeight),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
-                    )
-                    FolderSheetAction(
-                        icon = Icons.Default.Edit,
-                        title = stringResource(R.string.rename),
-                        onClick = onRename
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = BeamUi.inputHeight),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
-                    )
+                ) {
                     FolderSheetAction(
                         icon = Icons.Default.Delete,
                         title = stringResource(R.string.delete),
@@ -169,19 +172,6 @@ fun FolderSheetAction(
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f)
         )
-        if (!destructive) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Default.WarningAmber,
-                contentDescription = null,
-                tint = contentColor.copy(alpha = 0.8f)
-            )
-        }
     }
 }
 

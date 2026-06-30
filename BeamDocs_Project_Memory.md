@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-29
+Last updated: 2026-06-30
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -324,6 +324,13 @@ Current product decisions:
   partially reveal `Options`, snap to a stable threshold, tap opens the folder
   options sheet, reverse swipe closes. No swipe delete, auto-open menu or
   multi-action reveal is approved.
+- Folders swipe polish closure from 2026-06-30 keeps the one-action reveal but
+  makes the interaction stricter: folder row content stays pinned in place,
+  only the right-side `Options` surface reveals, snap-open requires at least
+  60% reveal, shorter drags close, only one row may be open, scroll/search/tap
+  on row content closes the reveal, and tapping `Options` opens the existing
+  folder options sheet. This is interaction polish only; folder routes, sort,
+  filters, options sheet events and delete flow are unchanged.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
   between Home, Foldery, Terminy and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the
@@ -694,12 +701,12 @@ Home:
 
 Folders:
 - Current Foldery root direction is a dedicated local organizer: simple title
-  plus search header, `Organizacja dokumentow` create-folder guidance card,
-  amber `Bez folderu` inbox card, and custom folder rows with icon, name,
-  document-count chip and options only.
+  plus search, lightweight smart rail, supporting activity panel, utility row
+  with one sort chip, and full-width custom folder row cards with icon, name,
+  calm document-count metadata and options only.
 - Folders root must not show a `Recent scans` carousel. Recent documents belong
-  on Home; Foldery is now a dedicated organizer with guidance, inbox and folder
-  cards only.
+  on Home; Foldery is now a dedicated organizer with quick organization
+  shortcuts, supporting activity context and folder rows only.
 - `Unfiled` is a system UI item, always first, included in document counts, and
   cannot be pinned, renamed or deleted.
 - Custom folders support `Pinned`; pinned folders sort above unpinned folders,

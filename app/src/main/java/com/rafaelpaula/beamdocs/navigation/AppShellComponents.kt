@@ -345,21 +345,21 @@ private fun bottomNavVisuals(
         BottomNavVisuals(
             scanEmphasis = false,
             selectedContainerColor = palette.bottomNavSelectedContainer.copy(
-                alpha = if (palette.isDark) 0.44f else 0.28f
+                alpha = if (palette.isDark) 0.34f else 0.22f
             ),
             selectedContentColor = palette.bottomNavSelectedContent.copy(
-                alpha = if (palette.isDark) 0.80f else 0.72f
+                alpha = if (palette.isDark) 0.72f else 0.64f
             ),
             selectedBorderColor = palette.bottomNavSelectedContent.copy(
-                alpha = if (palette.isDark) 0.10f else 0.08f
+                alpha = if (palette.isDark) 0.08f else 0.06f
             ),
-            scanSize = 54.dp,
+            scanSize = 52.dp,
             scanLift = 0.dp,
             scanTopColor = palette.bottomNavScanTop.copy(
-                alpha = if (palette.isDark) 0.66f else 0.58f
+                alpha = if (palette.isDark) 0.58f else 0.50f
             ),
             scanBottomColor = palette.bottomNavScanBottom.copy(
-                alpha = if (palette.isDark) 0.70f else 0.62f
+                alpha = if (palette.isDark) 0.62f else 0.54f
             )
         )
     }

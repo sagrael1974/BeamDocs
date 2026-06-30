@@ -348,11 +348,14 @@ Folders:
   searching, and keep search no-results visually distinct from the empty
   custom-folder state.
 - Swipe reveal on custom folder rows exposes one action only: `Options`. The
-  partially open and snapped-open states must use the same visual language with
-  no tonal jump at snap. Tap on `Options` opens the folder options sheet;
-  reverse swipe closes. Do not add swipe delete, full-swipe auto-open or
-  multiple revealed actions. The in-row kebab must fade, disable or otherwise
-  stop competing while reveal is open.
+  folder row content stays pinned in place while only the right-side action
+  surface reveals. Partially open and snapped-open states must use the same
+  visual language with no tonal jump at snap. Snap-open requires at least 60%
+  reveal; shorter drags close. Tap on `Options` opens the folder options sheet,
+  and tap on row content, reverse swipe, scroll or search closes the reveal.
+  Do not add swipe delete, full-swipe auto-open or multiple revealed actions.
+  The in-row kebab must fade, disable or otherwise stop competing while reveal
+  is open.
 - Keep the same global bottom-nav shell and central Scan FAB on Folders. The
   Foldery item is selected; Scan remains an action, not a tab. Folders should
   be judged screen-to-screen against Home and should feel calmer than Home
