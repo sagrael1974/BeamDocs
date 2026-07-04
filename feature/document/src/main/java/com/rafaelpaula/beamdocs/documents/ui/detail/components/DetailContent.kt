@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
@@ -76,6 +77,7 @@ import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPoli
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
+import com.rafaelpaula.beamdocs.documents.ui.shouldShowDocumentOcrBadge
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
@@ -734,7 +736,7 @@ private fun ocrStatusIcon(status: OcrStatus): ImageVector = when (status) {
     OcrStatus.NONE -> Icons.AutoMirrored.Filled.HelpOutline
     OcrStatus.PENDING -> Icons.Default.HourglassEmpty
     OcrStatus.PROCESSING -> Icons.Default.Sync
-    OcrStatus.DONE -> Icons.Default.Description
+    OcrStatus.DONE -> Icons.AutoMirrored.Filled.TextSnippet
     OcrStatus.NO_TEXT -> Icons.Default.ErrorOutline
     OcrStatus.FAILED -> Icons.Default.Error
 }
@@ -743,20 +745,18 @@ private fun ocrStatusLabel(status: OcrStatus): Int = when (status) {
     OcrStatus.NONE -> R.string.ocr_status_none
     OcrStatus.PENDING -> R.string.ocr_status_pending
     OcrStatus.PROCESSING -> R.string.ocr_status_processing
-    OcrStatus.DONE -> R.string.ocr_status_done
-    OcrStatus.NO_TEXT -> R.string.ocr_status_no_text
+    OcrStatus.DONE -> R.string.ocr_text_title
+    OcrStatus.NO_TEXT -> R.string.ocr_text_title
     OcrStatus.FAILED -> R.string.ocr_status_failed
 }
 
 private fun ocrStatusColor(status: OcrStatus, palette: PostScanPalette): Color = when (status) {
-    OcrStatus.DONE -> palette.primary
     OcrStatus.FAILED -> palette.danger
     OcrStatus.NO_TEXT -> palette.textMuted
-    else -> palette.primary
+    else -> if (status.shouldShowDocumentOcrBadge) palette.primary else palette.textMuted
 }
 
 private fun ocrStatusContainer(status: OcrStatus, palette: PostScanPalette): Color = when (status) {
-    OcrStatus.DONE -> palette.primaryCont
     OcrStatus.FAILED -> palette.dangerCont
     else -> palette.surfaceVar
 }

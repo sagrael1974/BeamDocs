@@ -483,6 +483,15 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `updateFavorite delegates favorite flag update to dao`() = runTest {
+        repository.updateFavorite(id = 7L, isFavorite = true)
+
+        verify(dao).updateFavorite(7L, true)
+        verify(documentStore, never()).deleteArtifact(any())
+        verify(autoBackupScheduler, never()).enqueueNewPdf(any())
+    }
+
+    @Test
     fun `deleteDocument deletes files and database entry`() = runTest {
         val id = 1L
         val fileUri = "path/to/file.pdf"

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -194,10 +195,11 @@ private fun BeamQuickActionStyle.containerColor(): Color {
 @Composable
 private fun BeamQuickActionStyle.contentColor(enabled: Boolean): Color {
     val palette = BeamColors.current
+    val stateLayer = BeamStateLayer.current
     val color = when (this) {
         BeamQuickActionStyle.Default -> MaterialTheme.colorScheme.onSurfaceVariant
         BeamQuickActionStyle.Emphasized -> MaterialTheme.colorScheme.primary
         BeamQuickActionStyle.Destructive -> MaterialTheme.colorScheme.error
     }
-    return if (enabled) color else palette.disabledContent
+    return if (enabled) color else stateLayer.disabledContent
 }

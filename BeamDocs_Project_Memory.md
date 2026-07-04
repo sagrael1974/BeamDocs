@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-06-30
+Last updated: 2026-07-04
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -54,7 +54,27 @@ Home -> Scan/Import -> PostScanReview -> Save -> List/Detail/Sign
 ```
 
 Current product decisions:
+- The 2026-07-04 `BeamDocs Redesign Plan - Final Consolidated Implementation
+  Slices` is the current redesign source of truth. When it conflicts with older
+  mockups, brainstorm docs or historical notes, the consolidated plan wins for
+  future redesign slices. Existing production code may lag until the relevant
+  slice lands; do not treat older implemented navigation as a reason to
+  reinterpret the target.
+- Redesign terminology is standardized for user-facing copy: bottom navigation
+  labels are `Start`, `Foldery`, `Ulubione` and `Ustawienia`; document metadata
+  labels are `Nazwa dokumentu` and `Folder`. Use route/code names such as
+  `Home`, `Folders` or `Settings` only when referring to existing implementation
+  identifiers.
 - Primary Home action opens ML Kit Scanner directly.
+- Home Scan FAB long-press may expose a compact add-document menu, with
+  `Import PDF` as the main secondary action, but tap on the FAB must still
+  start normal scan immediately. The long-press affordance is not allowed to be
+  hidden knowledge: use a one-time post-successful-scan coach mark, a subtle
+  persistent FAB corner indicator and a Settings/help fallback such as
+  `How to add a file from this device?`. Until the Home redesign slice removes
+  the standalone header import icon, keep the existing top-bar PDF import action
+  discoverable; the target replacement is the FAB long-press plus coach mark and
+  explicit fallback entry, validated at PL/DE 150-200% font scale.
 - ML Kit Document Scanner is the default scanner engine. BeamDocs requests
   `SCANNER_MODE_FULL` for on-device crop/rotate/cleanup, but quality still
   requires real-device QA and is not a pixel-perfect guarantee for every
@@ -679,24 +699,33 @@ Adaptive/layout direction:
 
 Home:
 - Compact scanner hub, not a file-manager landing page.
-- Search is a mode/entry point.
-- Folder navigation now lives in the `Folders` bottom-nav tab, not in Home
-  chips or a top Home folder section.
+- Redesign target label is `Start`; `Home` remains acceptable only for existing
+  route/code references until the navigation slice renames visible copy.
+- Search is a mode/entry point. In the redesign target it is a header icon, not
+  a full Home search row.
+- Folder navigation lives in `Foldery`. Start may expose a lightweight folder
+  rail / quick access layer, but full folder management belongs to Foldery.
 - Recent documents are primary content.
+- The redesign target uses a recent-document carousel with a peek of the next
+  card; Start is not a bulk-management surface.
+- Keep the trust signal card `Szyfrowane` unless Rafael explicitly approves a
+  separate product decision to remove it.
 - First-run empty Home uses a calm Smart Snap welcome: one-shot document scan
   animation, scanner corner detection, scan line, PDF Ready confirmation and a
   pulsing Scan FAB. It should guide directly to scanning without adding a large
   secondary PDF import button to the empty state.
-- Saved local due dates now surface as a compact `Upcoming due dates` Home
-  section when there are overdue or next-7-days reminders. Home shows at most
-  three items, opens the linked document on tap, and stays read-only for due
-  dates.
-- Bottom navigation has four top-level tabs: Home, Folders, Due dates and
-  Settings.
-- Bottom navigation uses the floating BeamDocs shell treatment. Scan is not a
-  bottom-nav tab. It is a separate FAB shown on Home, Folders and Due dates,
-  hidden on Settings and flow screens, and starts normal scanning in one tap.
-- Import stays in Home top navigation as a secondary action.
+- Saved local due dates surface as a conditional Start widget only when active
+  due dates exist. Do not show an empty `0` state. Tapping the widget opens the
+  full due-date screen; Terminy are not a top-level bottom-nav destination in
+  the redesign target.
+- Bottom navigation target has four top-level tabs: `Start`, `Foldery`,
+  `Ulubione` and `Ustawienia`.
+- Bottom navigation keeps Scan as a separate global action, not a tab. The
+  redesign target moves the FAB to the bottom-right: tap starts scan, long-press
+  exposes PDF import with a quiet discoverability system.
+- Import remains secondary and discoverable, but the redesign target removes the
+  standalone Home header import icon in favor of the FAB long-press, coach mark
+  and an explicit fallback entry.
 - Home recent documents should include documents already placed in folders.
 
 Folders:
@@ -715,6 +744,16 @@ Folders:
 - Folders root may keep the persisted list/grid preference internally for
   compatibility, but the current production root renders one premium organizer
   list of full-width folder row cards and does not expose grid/list controls.
+
+Ulubione:
+- `Ulubione` is the redesign target for the third bottom-nav tab.
+- It is a cross-folder saved-document list filtered by a local favorite flag.
+  Favorite state must not change the document file, folder assignment, OCR,
+  signature status or metadata.
+- Search and multi-select should follow the full document-list behavior, not
+  the lighter Start carousel behavior.
+- Removing a document from Ulubione changes only the favorite flag. Moving a
+  favorite document to another folder keeps it favorite.
 
 PostScanReview:
 - Product role: check scan/import, decide, save intentionally.
@@ -782,6 +821,12 @@ Document Detail:
   page indicator and a bottom rail for Share, Text and Folder. The document
   preview should occupy the working area as the dominant object, stay centered
   in its frame, and avoid unused dark margins that do not add UX value.
+- The redesign target is preview-first: header with back, `Szczegóły`/localized
+  detail title and overflow; a dominant document preview; compact actions for
+  Share, Text and Sign; and a collapsed/expanded metadata sheet. The sheet uses
+  `Nazwa dokumentu`, `Folder`, creation/file information and separated Delete.
+  Delete must require the sheet context before the destructive action is
+  available.
 - The 2026-06-27 mockup pack explores Detail as a low-chrome PDF workspace:
   top bar title, centered page, compact `1 / N` page indicator and a floating
   bottom rail. A document marked `do podpisu` shows a compact badge on the PDF

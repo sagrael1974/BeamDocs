@@ -215,6 +215,9 @@ class DocumentDetailViewModel @Inject constructor(
                 }
             }
 
+            is DocumentDetailAction.ToggleFavorite ->
+                toggleFavorite(action.isFavorite)
+
             is DocumentDetailAction.RenameConfirm ->
                 renameDocument(action.newName)
 
@@ -317,6 +320,18 @@ class DocumentDetailViewModel @Inject constructor(
                 )
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "toggle_signature_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
+    private fun toggleFavorite(isFavorite: Boolean) {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                repository.updateFavorite(doc.id, isFavorite)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "detail_toggle_favorite_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
             }
         }

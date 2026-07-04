@@ -193,7 +193,7 @@ object FolderHubUiMapper {
             ),
             quickFilterCollection(
                 id = "unfiled",
-                labelRes = R.string.folders_unfiled_title,
+                labelRes = R.string.unfiled_documents,
                 count = unfiledCount,
                 priority = 2,
                 markType = FolderSmartCollectionMarkType.Unfiled,

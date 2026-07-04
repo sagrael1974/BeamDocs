@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -50,6 +51,7 @@ fun BeamSearchBar(
     borderColor: Color? = null
 ) {
     val palette = BeamColors.current
+    val stateLayer = BeamStateLayer.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val clickableModifier = if (onClick != null) {
@@ -63,13 +65,13 @@ fun BeamSearchBar(
     }
     val shape = RoundedCornerShape(cornerRadius)
     val containerColor by animateColorAsState(
-        targetValue = if (isPressed) palette.pressedSurface else palette.surfaceMuted,
+        targetValue = if (isPressed) stateLayer.pressedContainer else palette.surfaceMuted,
         animationSpec = BeamMotion.fast(),
         label = "beam_search_container"
     )
     val outlineColor by animateColorAsState(
         targetValue = when {
-            isPressed -> palette.focusedBorder
+            isPressed -> stateLayer.focusedBorder
             borderColor != null -> borderColor
             else -> palette.borderSoft
         },

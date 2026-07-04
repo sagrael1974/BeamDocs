@@ -44,19 +44,21 @@ data class ReminderGroupUiModel(
 fun buildReminderUiModels(
     reminders: List<DocumentReminder>,
     documents: List<DocumentUiModel>,
-    today: LocalDate = LocalDate.now()
+    today: LocalDate = LocalDate.now(),
+    includeMissingDocuments: Boolean = false
 ): List<DocumentReminderUiModel> {
     val documentsById = documents.associateBy { it.id }
     return reminders
         .filterNot { it.isPending }
         .mapNotNull { reminder ->
             val dueDate = reminder.dueDate.toLocalDateOrNull() ?: return@mapNotNull null
-            val document = documentsById[reminder.documentId] ?: return@mapNotNull null
+            val document = documentsById[reminder.documentId]
+                ?: if (includeMissingDocuments) null else return@mapNotNull null
             DocumentReminderUiModel(
                 reminderId = reminder.reminderId,
                 documentId = reminder.documentId,
                 title = reminder.title,
-                documentName = document.displayName,
+                documentName = document?.displayName.orEmpty(),
                 dueDateIso = reminder.dueDate,
                 formattedDueDate = dueDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
                 status = dueDate.toReminderStatus(today)
@@ -69,9 +71,12 @@ fun upcomingHomeReminders(
     maxCount: Int = 3
 ): List<DocumentReminderUiModel> =
     reminders
-        .filter { it.status.group == ReminderGroup.OVERDUE || it.status.group == ReminderGroup.UPCOMING }
+        .filter { it.isActiveHomeReminder() }
         .sortedWith(homeReminderComparator())
         .take(maxCount)
+
+fun activeHomeReminderCount(reminders: List<DocumentReminderUiModel>): Int =
+    reminders.count { it.isActiveHomeReminder() }
 
 fun groupedReminders(reminders: List<DocumentReminderUiModel>): List<ReminderGroupUiModel> =
     ReminderGroup.entries.mapNotNull { group ->
@@ -91,6 +96,9 @@ private fun homeReminderComparator(): Comparator<DocumentReminderUiModel> =
             ReminderGroup.LATER -> 2
         }
     }.thenBy { it.dueDateIso }
+
+private fun DocumentReminderUiModel.isActiveHomeReminder(): Boolean =
+    status.group == ReminderGroup.OVERDUE || status.group == ReminderGroup.UPCOMING
 
 private fun LocalDate.toReminderStatus(today: LocalDate): ReminderStatus =
     when {

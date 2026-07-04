@@ -38,7 +38,8 @@ import kotlinx.coroutines.launch
 
 enum class DocumentsTopLevelMode {
     Home,
-    Folders
+    Folders,
+    Favorites
 }
 
 @Composable
@@ -102,6 +103,7 @@ fun DocumentsRoute(
     }
 
     LaunchedEffect(topLevelMode) {
+        viewModel.setTopLevelMode(topLevelMode)
         DebugTimelineLogger.mark(
             "documents.enter",
             "mode" to topLevelMode.name,

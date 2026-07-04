@@ -35,6 +35,13 @@
     <string name="search_documents_text_hint">Documenten, tekst zoeken...</string>
     <string name="bottom_nav_home">Home</string>
     <string name="folders">Mappen</string>
+    <string name="favorites">Favorieten</string>
+    <string name="action_add_to_favorites">Toevoegen aan favorieten</string>
+    <string name="action_remove_from_favorites">Verwijderen uit favorieten</string>
+    <string name="cd_add_to_favorites">Toevoegen aan favorieten</string>
+    <string name="cd_remove_from_favorites">Verwijderen uit favorieten</string>
+    <string name="favorites_empty_title">Nog geen favorieten</string>
+    <string name="favorites_empty_body">Documenten met een ster verschijnen hier.</string>
     <string name="home_views_title">Weergaven</string>
     <string name="all_folders">Alle mappen</string>
     <string name="documents_header">Documenten</string>
@@ -117,6 +124,8 @@
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Documentminiatuur</string>
+    <string name="cd_detail_metadata_sheet">Documentdetails openen</string>
+    <string name="cd_detail_metadata_sheet_handle">Greep van documentdetails</string>
     <string name="cd_scan_fab">Document scannen</string>
     <string name="cd_delete_document">Document verwijderen</string>
     <string name="cd_back_button">Terug</string>
@@ -258,7 +267,7 @@
     <string name="cd_clear_selection">Selectie wissen</string>
     <string name="cd_move_to_folder">Naar map verplaatsen</string>
     <string name="cd_delete_selected">Geselecteerde documenten verwijderen</string>
-    <string name="cd_document_options">Documentopties</string>
+    <string name="cd_document_options">Menu voor snelle documentacties</string>
     <string name="cd_document_selected">Geselecteerd</string>
     <string name="cd_document_not_selected">Niet geselecteerd</string>
     <string name="cd_paywall_close">Abonnementsscherm sluiten</string>
@@ -446,6 +455,8 @@
     <string name="settings_my_signature">Mijn handtekening</string>
     <string name="settings_my_signature_desc">Lokale handtekening voor PDF\'s.</string>
     <string name="settings_documents_section">Documenten</string>
+    <string name="settings_import_pdf_title">PDF van dit apparaat toevoegen</string>
+    <string name="settings_import_pdf_desc">Kies een bestaande PDF en bewaar een lokale BeamDocs-kopie.</string>
     <string name="smart_naming_mode_title">Slimme naamgeving</string>
     <string name="smart_naming_mode_choose">Kies slimme naamgevingsmodus</string>
     <string name="smart_naming_mode_private">Privé</string>
@@ -642,6 +653,7 @@
     <string name="folders_hub_subtitle">Lokale organisatie</string>
     <string name="folders_hub_private_pill">Privé</string>
     <string name="folders_hub_summary">%1$d mappen · Lokale organisatie</string>
+    <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
     <string name="folders_hub_at_a_glance">In één oogopslag</string>
     <string name="folders_hub_total_label">Totaal</string>
     <string name="folders_organization_title">Documenten ordenen</string>
@@ -684,4 +696,6 @@
     <string name="folder_selection_options">Opties</string>
     <string name="folder_swipe_options">Opties</string>
     <string name="folders_local_trust_hint">Geordend op dit apparaat. Geen cloud.</string>
+    <string name="home_trust_encrypted_title">Versleuteld</string>
+    <string name="home_trust_encrypted_body">PDFs en miniaturen blijven beschermd in de lokale opslag van BeamDocs.</string>
 </resources>

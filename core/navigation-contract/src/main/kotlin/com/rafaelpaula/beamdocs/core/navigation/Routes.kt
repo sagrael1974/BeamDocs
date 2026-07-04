@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.core.navigation
 object Routes {
     const val DOCUMENTS = "documents"
     const val FOLDERS = "folders"
+    const val FAVORITES = "favorites"
     const val SCAN = "scan"
     const val SETTINGS = "settings"
     const val SETTINGS_PRIVACY = "settings/privacy"

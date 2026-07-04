@@ -69,6 +69,34 @@ class DocumentReminderUiModelTest {
     }
 
     @Test
+    fun `home active reminder count ignores later reminders`() {
+        val reminders = buildReminderUiModels(
+            reminders = listOf(
+                reminder("overdue", 1, "2026-06-06"),
+                reminder("today", 2, "2026-06-07"),
+                reminder("later", 5, "2026-06-15")
+            ),
+            documents = documents,
+            today = today
+        )
+
+        assertEquals(2, activeHomeReminderCount(reminders))
+    }
+
+    @Test
+    fun `home mapping can keep reminder when document is outside recent slice`() {
+        val reminders = buildReminderUiModels(
+            reminders = listOf(reminder("older-document", 12, "2026-06-07")),
+            documents = documents,
+            today = today,
+            includeMissingDocuments = true
+        )
+
+        assertEquals(1, reminders.size)
+        assertEquals("", reminders.single().documentName)
+    }
+
+    @Test
     fun `grouped reminders include overdue upcoming and later in plan order`() {
         val reminders = buildReminderUiModels(
             reminders = listOf(

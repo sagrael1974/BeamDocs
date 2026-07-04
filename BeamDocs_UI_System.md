@@ -14,6 +14,13 @@ Use this file together with:
 This file is not a feature roadmap. Do not add screens, tabs, flows, billing
 rules or product scope just because a component or pattern is described here.
 
+The 2026-07-04 `BeamDocs Redesign Plan - Final Consolidated Implementation
+Slices` is the current redesign source of truth. If older UI notes, mockup
+descriptions or historical screen baselines conflict with it, the consolidated
+plan wins for future redesign slices. Standard user-facing labels for the
+redesign are `Start`, `Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu`
+and `Folder`; use legacy names only when describing existing code/routes.
+
 ---
 
 ## Design North Star
@@ -147,9 +154,9 @@ Rules:
 
 - Light mode uses premium blue as the primary action color. Use it for primary
   actions, focused states and strong document-workflow emphasis, especially the
-  central Scan FAB. Dark mode keeps the BeamDocs cool teal/cyan hierarchy for
-  primary action and trust emphasis. Do not use either hue as the generic color
-  for every badge or metadata chip.
+  Scan FAB. Dark mode keeps the BeamDocs cool teal/cyan hierarchy for primary
+  action and trust emphasis. Do not use either hue as the generic color for
+  every badge or metadata chip.
 - `primaryContainer` is reserved for selected, affirming or high-trust states.
   Ordinary badge-like elements start from a neutral or semantic badge container
   in both light and dark mode.
@@ -245,7 +252,7 @@ Rules:
 
 ## Screen Layout Patterns
 
-Home:
+Start / Home:
 
 - Compact scanner hub, not a file-manager landing page.
 - Scan remains the dominant global action.
@@ -253,53 +260,53 @@ Home:
 - Import stays secondary but discoverable.
 - Empty state should guide directly to first scan without becoming a marketing
   page.
-- The Home V2 mockup direction from 2026-06-27 uses a simple stack:
-  brand/count/import, search, recent documents and bottom navigation. Do not add
-  quick filter chips directly under search unless a later product decision
-  proves they are needed.
-- The bottom-bar lab direction keeps Scan as a central global FAB/action, not a
-  navigation tab. The recommended first implementation is the circular Scan FAB
-  with a short label; extended Scan pills need separate large-font and gesture
-  QA before they can be considered.
-- Bottom navigation is implemented as a tokenized four-destination shell with
-  an empty center slot and an overlaid circular Scan action. Draw Scan as a
-  sibling above the bordered shell so the outline meets the scan circle without
-  crossing through it; the scan pulse must share the same vertical lift token as
-  the Scan circle.
+- The consolidated redesign target supersedes the 2026-06-27 Home V2 mockup
+  where they conflict: Start uses a clean header, search as a header icon, a
+  lightweight folder rail / quick access layer, a recent-document carousel with
+  next-card peek, the `Szyfrowane` trust signal card, and a due-date widget only
+  when active due dates exist.
+- Start is not a full library or bulk-management surface. Bulk selection belongs
+  to Foldery, search/list drill-downs and Ulubione.
+- The bottom-nav target has four labels: `Start`, `Foldery`, `Ulubione` and
+  `Ustawienia`. Terminy stay available as a full screen opened from the Start
+  widget, not as a bottom-nav item.
+- Scan is a global floating action, not a navigation tab. The redesign target
+  places the FAB at the bottom-right; tap starts normal scan and long-press
+  exposes PDF import. Do not re-center the FAB from older mockups unless Rafael
+  explicitly changes the target.
 - In light mode, the selected bottom-nav destination uses secondary emphasis:
   a quiet shaped container, calmer selected content and subtle border. The
-  central Scan FAB owns the primary blue action treatment so selected tabs do
-  not compete with Scan.
-- Home may use the stronger Scan FAB treatment and pulse because it is the
-  scanner hub. Foldery, Terminy and Settings/Opcje use a calmer variant of the
-  same global Scan action: smaller visual size, lower lift, no pulse, softer
-  selected route container and lower selected-state border intensity. Scan must
-  stay available, but content/search/list hierarchy should be the first visual
-  anchor on non-Home top-level routes.
-- Bottom-nav labels may use shorter route-specific copy when space is tight.
-  Keep full screen titles unchanged; for example, Settings may use a shorter
-  bottom-nav label while the Settings screen remains named Settings/Ustawienia.
-- Use a document-plus icon for the PDF import action in the top bar. The action
-  should read as adding/importing a PDF, not downloading or syncing.
-- The current Home top-bar import icon uses a Lucide-style `sticky-note-plus`
-  outline without a surrounding mini-card. Keep the 48dp tap target, tint it
-  with the primary color, and avoid adding a visible frame unless a later
-  design pass reintroduces framed top actions consistently.
+  Scan FAB owns the primary action treatment so selected tabs do not compete
+  with Scan.
+- Start may use the stronger Scan FAB treatment because it is the scanner hub.
+  Foldery, Ulubione and Ustawienia use calmer surrounding hierarchy so
+  content/search/list remains the first visual anchor on non-Start top-level
+  routes.
+- Home Scan FAB supports a layered discovery model for secondary add-document
+  actions: tap starts scan immediately, long-press may open a compact
+  add-document menu, a one-time coach mark after the first successful scan may
+  teach import, and a subtle FAB corner indicator may signal that another
+  action exists. The indicator must stay visually quiet, avoid badge-like
+  urgency, and remain accessible with a content description or custom
+  accessibility action. Settings/help should include a fallback explanation for
+  adding a file from the device.
+- Keep the approved bottom-nav labels unless a localization/accessibility pass
+  proves a specific label cannot fit at PL/DE 150-200% font scale.
+- If a visible import affordance is needed outside the FAB long-press pattern,
+  it must still read as adding/importing a PDF, not downloading or syncing, and
+  it must be reconciled with the coach-mark/fallback discoverability system.
 - Use a sliders/tune icon for search filtering. Avoid funnel-like icons that
   read as an abstract inverted triangle at small mobile sizes.
-- Home search should use the same subtle border language as document cards when
-  it sits directly above recent documents.
-- Home search is an embedded command/search entry: use `surfaceMuted`, a
-  hairline/subtle border, a stable 52dp height and a 48dp trailing action
-  target. Tune/filter controls should read as secondary utility controls, not
-  as selected or primary badges.
+- Search on Start is a header action in the redesign target. When search opens a
+  full list/drill-down, that surface can use the shared subtle search field
+  language with a stable 52dp height and 48dp utility targets.
 - Recent document cards need enough surface contrast in both light and dark
   mode. In dark mode, cards should be visibly lifted from the app background
   through tonal surface contrast, a subtle outline and restrained shadow; they
   should not blend into the screen shell.
-- Home recent cards may be roomier than dense library rows: larger thumbnails,
-  approximately 16dp vertical padding, one-line titles and a highlighted folder
-  chip are the current production direction for the Home section.
+- Start recent cards may be roomier than dense library rows and should work in a
+  carousel with a visible next-card peek. They need stable dimensions so snap,
+  metadata, badges and thumbnails do not resize the row.
 - A document requiring signature can show a small semantic badge on the PDF
   thumbnail. Keep it compact and icon-led so it does not crowd title,
   date/page/folder metadata.
@@ -356,12 +363,30 @@ Folders:
   Do not add swipe delete, full-swipe auto-open or multiple revealed actions.
   The in-row kebab must fade, disable or otherwise stop competing while reveal
   is open.
-- Keep the same global bottom-nav shell and central Scan FAB on Folders. The
-  Foldery item is selected; Scan remains an action, not a tab. Folders should
-  be judged screen-to-screen against Home and should feel calmer than Home
-  rather than giving the bottom nav/FAB equal weight to the folder list.
+- Keep the same global bottom-nav shell and Scan FAB on Folders. The
+  Foldery item is selected; Scan remains an action, not a tab. Under the
+  redesign target, keep FAB placement consistent with the bottom-right global
+  pattern. Folders should be judged screen-to-screen against Start and should
+  feel calmer than Start rather than giving the bottom nav/FAB equal weight to
+  the folder list.
 - Use the existing folder model and system-folder concepts such as `Unfiled`;
   do not imply a separate hierarchy or cloud-like workspace.
+
+Ulubione:
+
+- Ulubione is a saved-document management surface, not a marketing or dashboard
+  page.
+- It inherits the dense document-list behavior from Foldery/search drill-downs:
+  search, multi-select, document opening and bulk action ergonomics should feel
+  familiar.
+- Favorite state is a local document flag. The UI must not imply a separate
+  file copy, cloud collection, folder change, OCR change or signature change.
+- Favorite/star controls need a 48dp tap target even when the visible star icon
+  is smaller. Filled/unfilled states need color plus structure/content
+  descriptions so state is not color-only.
+- Start carousel long-press may open the full quick-action menu for one
+  document, but Ulubione long-press enters multi-select like other management
+  lists.
 
 PostScanReview:
 
@@ -373,6 +398,10 @@ PostScanReview:
 Document Detail:
 
 - PDF preview is the dominant object.
+- The consolidated redesign target is preview-first: a compact header with back,
+  localized details title and overflow; dominant document preview; compact
+  Share/Text/Sign action row; and a collapsed/expanded bottom sheet for
+  metadata and destructive actions.
 - The current Detail mockup direction uses a low-chrome workspace: app bar title,
   centered rendered PDF page, compact page indicator and a floating bottom rail.
   Avoid adding metadata cards above or below the preview just to fill space.
@@ -398,6 +427,9 @@ Document Detail:
 - Folder movement from Detail should be a short dialog for selecting or creating
   a folder, with clear cancel/confirm controls. Do not turn a simple move action
   into a full Foldery navigation flow.
+- The expanded metadata sheet should use the standardized labels `Nazwa
+  dokumentu` and `Folder` in Polish UI, plus creation/file information. Delete
+  stays red, separated and available only after the user is in the sheet context.
 - Overflow owns advanced and riskier actions such as Open externally, Print,
   Rename, Create A4 copy, mark/remove `do podpisu` and Delete.
 - Destructive actions stay separated.
@@ -412,8 +444,8 @@ Settings:
   Settings page.
 - Privacy/security and backup controls should use plain language and avoid
   implying BeamDocs cloud.
-- Keep the global bottom navigation treatment consistent on Settings: Settings
-  is selected, while Scan remains the central global action rather than a tab.
+- Keep the global bottom navigation treatment consistent on Settings:
+  Ustawienia is selected, while Scan remains a global action rather than a tab.
 
 ---
 

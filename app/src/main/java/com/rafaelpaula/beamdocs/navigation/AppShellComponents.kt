@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,11 +28,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +55,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.navigation.Routes
+import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
@@ -64,9 +77,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 @Composable
 internal fun BeamDocsBottomNavigation(
     currentRoute: String?,
-    onDestinationClick: (String) -> Unit,
-    onScanClick: () -> Unit,
-    scanPulse: Boolean
+    onDestinationClick: (String) -> Unit
 ) {
     val palette = BeamColors.current
     val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
@@ -115,17 +126,7 @@ internal fun BeamDocsBottomNavigation(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                bottomDestinations.take(2).forEach { destination ->
-                    BeamDocsBottomNavigationItem(
-                        destination = destination,
-                        selected = currentRoute == destination.route,
-                        visuals = visuals,
-                        onClick = { onDestinationClick(destination.route) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                bottomDestinations.drop(2).forEach { destination ->
+                bottomDestinations.forEach { destination ->
                     BeamDocsBottomNavigationItem(
                         destination = destination,
                         selected = currentRoute == destination.route,
@@ -136,15 +137,6 @@ internal fun BeamDocsBottomNavigation(
                 }
             }
         }
-        BeamDocsBottomScanAction(
-            onClick = onScanClick,
-            pulse = scanPulse && visuals.scanEmphasis,
-            visuals = visuals,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .width(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
-                .height(BeamUi.bottomNavShellHeight)
-        )
     }
 }
 
@@ -212,14 +204,19 @@ private fun BeamDocsBottomNavigationItem(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BeamDocsBottomScanAction(
+internal fun BeamDocsScanFab(
     onClick: () -> Unit,
+    onImportPdfClick: () -> Unit,
+    showCoachMark: Boolean,
+    onCoachMarkDismiss: () -> Unit,
     pulse: Boolean,
-    visuals: BottomNavVisuals,
+    scanEmphasis: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
+    val visuals = bottomNavVisuals(palette = palette, scanEmphasis = scanEmphasis)
     val pulseProgress = if (pulse) {
         val transition = rememberInfiniteTransition(label = "bottom_scan_pulse")
         val progress by transition.animateFloat(
@@ -237,16 +234,85 @@ private fun BeamDocsBottomScanAction(
     }
     val ringAlpha = (1f - pulseProgress).coerceIn(0f, 1f)
     val scanLabel = stringResource(R.string.scan_signature)
+    val importLabel = stringResource(R.string.import_pdf)
+    val coachTitle = stringResource(R.string.scan_fab_coach_title)
+    val coachBody = stringResource(R.string.scan_fab_coach_body)
+    var menuExpanded by remember { mutableStateOf(false) }
+    val openImportMenu = {
+        onCoachMarkDismiss()
+        menuExpanded = true
+    }
+    val launchImport = {
+        menuExpanded = false
+        onCoachMarkDismiss()
+        onImportPdfClick()
+    }
 
     Box(
-        modifier = modifier.fillMaxHeight(),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
+        if (showCoachMark) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = -BeamUi.space4, y = -(BeamUi.space48 + BeamUi.space24))
+                    .widthIn(min = 220.dp, max = 280.dp)
+                    .clickable(onClick = onCoachMarkDismiss),
+                color = palette.surfaceRaised,
+                contentColor = palette.text,
+                shape = RoundedCornerShape(BeamRadius.lg),
+                border = BorderStroke(BeamUi.borderHairline, palette.borderSoft),
+                shadowElevation = BeamElevation.floating
+            ) {
+                Column(
+                    modifier = Modifier.padding(BeamUi.space12),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                ) {
+                    Text(
+                        text = coachTitle,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.text,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = coachBody,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textSub,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
+            modifier = Modifier.widthIn(min = 196.dp)
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = importLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.PictureAsPdf,
+                        contentDescription = null
+                    )
+                },
+                onClick = launchImport
+            )
+        }
         if (pulse) {
             Box(
                 modifier = Modifier
                     .size(visuals.scanSize + BeamUi.space16)
-                    .offset(y = -visuals.scanLift)
                     .graphicsLayer {
                         alpha = 0.16f * ringAlpha
                         scaleX = 1f + pulseProgress * 0.18f
@@ -262,7 +328,7 @@ private fun BeamDocsBottomScanAction(
         Box(
             modifier = Modifier
                 .size(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
-                .offset(y = -visuals.scanLift),
+                .shadow(BeamElevation.floating, CircleShape, clip = false),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -283,24 +349,40 @@ private fun BeamDocsBottomScanAction(
                             )
                         )
                     )
-                    .clickable(
+                    .combinedClickable(
                         role = Role.Button,
-                        onClick = onClick
+                        onClick = onClick,
+                        onLongClick = openImportMenu
                     )
                     .semantics {
                         role = Role.Button
                         contentDescription = scanLabel
+                        customActions = listOf(
+                            CustomAccessibilityAction(importLabel) {
+                                launchImport()
+                                true
+                            }
+                        )
                     }
                     .padding(top = BeamUi.space6, bottom = BeamUi.space8),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    imageVector = BeamBottomNavIcons.Scan,
-                    contentDescription = null,
-                    tint = palette.bottomNavScanContent,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
+                Box(contentAlignment = Alignment.TopEnd) {
+                    Icon(
+                        imageVector = BeamBottomNavIcons.Scan,
+                        contentDescription = null,
+                        tint = palette.bottomNavScanContent,
+                        modifier = Modifier.size(BeamUi.iconMd)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .offset(x = 2.dp, y = (-2).dp)
+                            .clip(CircleShape)
+                            .background(palette.bottomNavScanContent.copy(alpha = 0.82f))
+                    )
+                }
                 Text(
                     text = scanLabel,
                     style = MaterialTheme.typography.labelSmall,
@@ -333,7 +415,6 @@ private fun bottomNavVisuals(
                 alpha = if (palette.isDark) 0.16f else 0.10f
             ),
             scanSize = BeamUi.bottomNavScanSize,
-            scanLift = BeamUi.bottomNavScanLift,
             scanTopColor = palette.bottomNavScanTop.copy(
                 alpha = if (palette.isDark) 0.88f else 0.82f
             ),
@@ -354,7 +435,6 @@ private fun bottomNavVisuals(
                 alpha = if (palette.isDark) 0.08f else 0.06f
             ),
             scanSize = 52.dp,
-            scanLift = 0.dp,
             scanTopColor = palette.bottomNavScanTop.copy(
                 alpha = if (palette.isDark) 0.58f else 0.50f
             ),
@@ -370,7 +450,6 @@ private data class BottomNavVisuals(
     val selectedContentColor: Color,
     val selectedBorderColor: Color,
     val scanSize: Dp,
-    val scanLift: Dp,
     val scanTopColor: Color,
     val scanBottomColor: Color
 )
@@ -384,8 +463,8 @@ private data class BottomDestination(
 private val bottomDestinations = listOf(
     BottomDestination(Routes.DOCUMENTS, R.string.bottom_nav_home, BeamBottomNavIcons.Home),
     BottomDestination(Routes.FOLDERS, R.string.folders, BeamBottomNavIcons.Folders),
-    BottomDestination(Routes.DOCUMENT_REMINDERS, R.string.reminders_screen_title, BeamBottomNavIcons.Deadlines),
-    BottomDestination(Routes.SETTINGS, R.string.bottom_nav_settings, BeamBottomNavIcons.Settings)
+    BottomDestination(Routes.FAVORITES, R.string.favorites, BeamBottomNavIcons.Favorites),
+    BottomDestination(Routes.SETTINGS, CoreUiR.string.settings, BeamBottomNavIcons.Settings)
 )
 
 internal val topLevelRoutes = bottomDestinations.map { it.route }.toSet()
@@ -487,8 +566,8 @@ private object BeamBottomNavIcons {
         }
     }.build()
 
-    val Deadlines: ImageVector = ImageVector.Builder(
-        name = "BeamBottomNavDeadlines",
+    val Favorites: ImageVector = ImageVector.Builder(
+        name = "BeamBottomNavFavorites",
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
         viewportWidth = 24f,
@@ -498,30 +577,20 @@ private object BeamBottomNavIcons {
             fill = null,
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.8f,
-            strokeLineCap = StrokeCap.Round
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
         ) {
-            moveTo(7f, 3f)
-            verticalLineTo(6f)
-            moveTo(17f, 3f)
-            verticalLineTo(6f)
-            moveTo(5f, 9f)
-            horizontalLineTo(19f)
-        }
-        path(
-            fill = null,
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = 1.8f,
-            strokeLineCap = StrokeCap.Round
-        ) {
-            moveTo(6f, 5f)
-            horizontalLineTo(18f)
-            curveTo(18.83f, 5f, 19.5f, 5.67f, 19.5f, 6.5f)
-            verticalLineTo(18.5f)
-            curveTo(19.5f, 19.33f, 18.83f, 20f, 18f, 20f)
-            horizontalLineTo(6f)
-            curveTo(5.17f, 20f, 4.5f, 19.33f, 4.5f, 18.5f)
-            verticalLineTo(6.5f)
-            curveTo(4.5f, 5.67f, 5.17f, 5f, 6f, 5f)
+            moveTo(12f, 4.2f)
+            lineTo(14.35f, 8.95f)
+            lineTo(19.6f, 9.72f)
+            lineTo(15.8f, 13.42f)
+            lineTo(16.7f, 18.65f)
+            lineTo(12f, 16.18f)
+            lineTo(7.3f, 18.65f)
+            lineTo(8.2f, 13.42f)
+            lineTo(4.4f, 9.72f)
+            lineTo(9.65f, 8.95f)
+            lineTo(12f, 4.2f)
             close()
         }
     }.build()

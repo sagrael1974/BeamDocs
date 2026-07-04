@@ -1,0 +1,294 @@
+{
+  "meta": {
+    "name": "beamdocs-design-tokens",
+    "version": "0.1.0",
+    "status": "draft_pending_dark_palette_decision",
+    "platform": "android",
+    "framework": "jetpack-compose",
+    "designSystem": "material-3-plus-beamdocs",
+    "sourceOfTruth": [
+      "BeamDocs_UI_System.md",
+      "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/BeamUi.kt",
+      "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/Color.kt",
+      "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/Theme.kt"
+    ],
+    "principles": {
+      "privacyFirst": true,
+      "localFirst": true,
+      "oneScreenOneJob": true,
+      "neutralFirstSurfaces": true,
+      "preserveContextWithSheets": true,
+      "consistencyOverDecoration": true,
+      "accessibilityFirst": true,
+      "darkModeIsBuiltSeparately": true,
+      "mapThroughBeamTokens": true
+    }
+  },
+  "constraints": {
+    "minTouchTargetDp": 48,
+    "recommendedBottomNavItems": [3, 4],
+    "maxBottomNavItems": 5,
+    "maxPrimaryActionsPerTaskScreen": 1,
+    "singleDirectionPerSection": true,
+    "avoidDoubleNestedCards": true,
+    "supportFontScales": [1.0, 1.5, 2.0],
+    "localesToStress": ["pl", "de", "en"],
+    "doNotUseNegativeLetterSpacing": true,
+    "doNotCopyExternalPaletteValuesDirectly": true
+  },
+  "composeMapping": {
+    "spacing": "BeamUi",
+    "radius": "BeamRadius",
+    "surfaceAndStateColors": "BeamColors.current",
+    "typography": "MaterialTheme.typography plus BeamType",
+    "elevation": "BeamElevation",
+    "adaptiveLayout": "BeamUi.layoutFor() and BeamUi.AdaptivePolicy",
+    "materialTheme": "ScannerAppTheme"
+  },
+  "spacing": {
+    "baseUnitDp": 4,
+    "tokens": {
+      "space4": { "valueDp": 4, "source": "BeamUi.space4" },
+      "space8": { "valueDp": 8, "source": "BeamUi.space8" },
+      "space12": { "valueDp": 12, "source": "BeamUi.space12" },
+      "space16": { "valueDp": 16, "source": "BeamUi.space16" },
+      "space20": { "valueDp": 20, "source": "BeamUi.space20" },
+      "space24": { "valueDp": 24, "source": "BeamUi.space24" },
+      "space32": { "valueDp": 32, "source": "BeamUi.space32" },
+      "space40": { "valueDp": 40, "source": "BeamUi.space40" },
+      "space48": { "valueDp": 48, "source": "BeamUi.space48" }
+    },
+    "usage": {
+      "screenHorizontalPaddingCompact": "BeamUi.compactPadding",
+      "screenHorizontalPaddingMedium": "BeamUi.mediumPadding",
+      "screenHorizontalPaddingExpanded": "BeamUi.expandedPadding",
+      "sectionGap": "BeamUi.layoutFor(width).sectionSpacing",
+      "itemGap": "BeamUi.layoutFor(width).itemSpacing",
+      "cardGap": "BeamUi.layoutFor(width).cardSpacing",
+      "bottomBarLargeTextPadding": "BeamUi.AdaptivePolicy.bottomBarContentPadding"
+    }
+  },
+  "radius": {
+    "tokens": {
+      "xs": { "valueDp": 6, "source": "BeamRadius.xs" },
+      "sm": { "valueDp": 8, "source": "BeamRadius.sm" },
+      "md": { "valueDp": 12, "source": "BeamRadius.md" },
+      "lg": { "valueDp": 16, "source": "BeamRadius.lg" },
+      "xl": { "valueDp": 20, "source": "BeamRadius.xl" },
+      "sheet": { "valueDp": 24, "source": "BeamRadius.sheet" },
+      "pill": { "valueDp": 999, "source": "BeamRadius.pill" }
+    },
+    "componentDefaults": {
+      "smallBadge": "sm",
+      "chip": "pill",
+      "input": "md",
+      "button": "md",
+      "row": "lg",
+      "documentCard": "xl",
+      "bottomSheet": "sheet",
+      "dialog": "sheet",
+      "documentPreview": "sm"
+    }
+  },
+  "sizing": {
+    "touchTargetDp": 48,
+    "icons": {
+      "small": { "valueDp": 16, "source": "BeamUi.iconSm" },
+      "medium": { "valueDp": 20, "source": "BeamUi.iconMd" },
+      "large": { "valueDp": 24, "source": "BeamUi.iconLg" }
+    },
+    "components": {
+      "buttonHeight": { "valueDp": 52, "source": "BeamUi.buttonHeight" },
+      "inputHeight": { "valueDp": 56, "source": "BeamUi.inputHeight" },
+      "statusChipHeight": { "valueDp": 28, "source": "BeamUi.statusChipHeight" },
+      "chipHeight": { "valueDp": 36, "source": "BeamUi.chipHeight" },
+      "documentRowMinHeight": { "valueDp": 76, "source": "BeamUi.documentRowMinHeight" },
+      "folderRowMinHeight": { "valueDp": 72, "source": "BeamUi.folderRowMinHeight" },
+      "bottomNavShellHeight": { "valueDp": 70, "source": "BeamUi.bottomNavShellHeight" },
+      "bottomNavScanSize": { "valueDp": 58, "source": "BeamUi.bottomNavScanSize" }
+    }
+  },
+  "typography": {
+    "rules": {
+      "interactiveTextMinSp": 14,
+      "bodyTextPreferredSp": [14, 16],
+      "documentTitlesMayUseTwoLines": true,
+      "ordinaryScreenTitlesUseSansSerif": true,
+      "brandSerifReservedForHomeWordmark": true,
+      "negativeLetterSpacingAllowed": false
+    },
+    "roles": {
+      "screenTitle": { "source": "BeamType.screenTitle", "materialFallback": "headlineLarge" },
+      "sectionTitle": { "source": "BeamType.sectionTitle", "materialFallback": "titleLarge" },
+      "cardTitle": { "source": "BeamType.cardTitle", "materialFallback": "titleMedium" },
+      "cardMeta": { "source": "BeamType.cardMeta", "materialFallback": "bodyMedium" },
+      "buttonLabel": { "source": "BeamType.buttonLabel", "materialFallback": "labelLarge" },
+      "chipLabel": { "source": "BeamType.chipLabel", "materialFallback": "labelLarge" },
+      "statusLabel": { "source": "BeamType.statusLabel", "materialFallback": "labelMedium" },
+      "supportingText": { "source": "BeamType.supportingText", "materialFallback": "bodyMedium" },
+      "caption": { "source": "BeamType.caption", "materialFallback": "labelMedium" },
+      "ocrMono": { "fontFamily": "monospace", "fontSizeSp": 13, "lineHeightSp": 20 }
+    }
+  },
+  "elevation": {
+    "tokens": {
+      "none": { "valueDp": 0, "source": "BeamElevation.none" },
+      "raised": { "valueDp": 2, "source": "BeamElevation.raised" },
+      "floating": { "valueDp": 6, "source": "BeamElevation.floating" },
+      "modal": { "valueDp": 8, "source": "BeamElevation.modal" }
+    },
+    "rules": {
+      "preferTonalSeparation": true,
+      "avoidHeavyShadows": true,
+      "floatingSurfacesUseSemanticDepth": true
+    }
+  },
+  "colors": {
+    "rules": {
+      "useSemanticRoles": true,
+      "brandColorReservedForPrimaryWorkflowEmphasis": true,
+      "badgeColorsArePurposeBased": true,
+      "selectedStateNeedsStructure": true,
+      "pressedStateUsesDedicatedRole": true,
+      "focusedStateUsesDedicatedRole": true,
+      "darkPaletteDecisionOpen": true
+    },
+    "coreRoles": {
+      "background": "BeamColors.current.bg",
+      "surface": "BeamColors.current.surface",
+      "surfaceVariant": "BeamColors.current.surfaceVar",
+      "surfaceRaised": "BeamColors.current.surfaceRaised",
+      "surfaceMuted": "BeamColors.current.surfaceMuted",
+      "borderSoft": "BeamColors.current.borderSoft",
+      "outlineStrong": "BeamColors.current.outlineStrong",
+      "textPrimary": "BeamColors.current.text",
+      "textSecondary": "BeamColors.current.textSub",
+      "textMuted": "BeamColors.current.textMuted",
+      "primary": "BeamColors.current.primary",
+      "primaryPressed": "BeamColors.current.primaryPressed",
+      "selectedSurface": "BeamColors.current.selectedSurface",
+      "pressedSurface": "BeamColors.current.pressedSurface",
+      "focusedBorder": "BeamColors.current.focusedBorder",
+      "danger": "BeamColors.current.danger",
+      "dangerContainer": "BeamColors.current.dangerCont",
+      "success": "BeamColors.current.success",
+      "successContainer": "BeamColors.current.successCont",
+      "premium": "BeamColors.current.premium",
+      "premiumContainer": "BeamColors.current.premiumCont"
+    },
+    "documentRoles": {
+      "documentPillContainer": "BeamColors.current.documentPillContainer",
+      "documentPillBorder": "BeamColors.current.documentPillBorder",
+      "badgePendingContainer": "BeamColors.current.badgePendingContainer",
+      "badgePendingContent": "BeamColors.current.badgePendingContent",
+      "badgePdfContainer": "BeamColors.current.badgePdfContainer",
+      "badgePdfContent": "BeamColors.current.badgePdfContent",
+      "badgeDeadlineContainer": "BeamColors.current.badgeDeadlineContainer",
+      "badgeDeadlineContent": "BeamColors.current.badgeDeadlineContent",
+      "badgeSuccessContainer": "BeamColors.current.badgeSuccessContainer",
+      "badgeSuccessContent": "BeamColors.current.badgeSuccessContent",
+      "badgeErrorContainer": "BeamColors.current.badgeErrorContainer",
+      "badgeErrorContent": "BeamColors.current.badgeErrorContent"
+    },
+    "bottomNavigationRoles": {
+      "container": "BeamColors.current.bottomNavContainer",
+      "border": "BeamColors.current.bottomNavBorder",
+      "content": "BeamColors.current.bottomNavContent",
+      "selectedContainer": "BeamColors.current.bottomNavSelectedContainer",
+      "selectedContent": "BeamColors.current.bottomNavSelectedContent",
+      "scanTop": "BeamColors.current.bottomNavScanTop",
+      "scanBottom": "BeamColors.current.bottomNavScanBottom",
+      "scanContent": "BeamColors.current.bottomNavScanContent",
+      "scanHalo": "BeamColors.current.bottomNavScanHalo"
+    }
+  },
+  "motion": {
+    "durationsMs": {
+      "instantFeedback": 120,
+      "localFieldError": 160,
+      "screenTransition": 220,
+      "pageAdded": 240,
+      "bottomSheetOpen": 260,
+      "fabToScanner": 280
+    },
+    "pressedScale": 0.98,
+    "rules": {
+      "respectReducedMotion": true,
+      "avoidDecorativeLoops": true,
+      "ocrLoadingDoesNotImplyCloud": true
+    }
+  },
+  "components": {
+    "BeamScanFab": {
+      "touchTargetDp": 48,
+      "visualSizeSource": "BeamUi.bottomNavScanSize or feature-local variant",
+      "shape": "pill",
+      "colorRoles": ["fabContainer", "fabContent", "bottomNavScanTop", "bottomNavScanBottom"],
+      "states": ["default", "pressed", "focused", "disabled", "loading"]
+    },
+    "BeamDocumentCard": {
+      "shape": "xl",
+      "padding": "space16",
+      "surfaceRole": "surface or surfaceRaised depending on screen",
+      "states": ["default", "pressed", "focused", "selected", "disabled"],
+      "requiredContent": ["title", "thumbnail", "dateOrStatus", "pageCount", "folderOrState"]
+    },
+    "BeamDocumentRow": {
+      "minHeight": "BeamUi.documentRowMinHeight",
+      "shape": "lg",
+      "states": ["default", "pressed", "focused", "selected", "disabled"],
+      "largeFontBehavior": "metadata wraps or stacks before truncating important actions"
+    },
+    "BeamFolderRow": {
+      "minHeight": "BeamUi.folderRowMinHeight",
+      "shape": "lg",
+      "states": ["default", "pressed", "focused", "selected", "swipeReveal"],
+      "swipeRevealActions": ["options"]
+    },
+    "BeamPrivacyBadge": {
+      "shape": "pill",
+      "height": "BeamUi.statusChipHeight or content-driven 48dp touch wrapper",
+      "copyRules": ["concrete", "local-first", "no-cloud-sounding-language"]
+    },
+    "BeamStatusBanner": {
+      "shape": "lg",
+      "surfaceRoles": ["surfaceMuted", "dangerContainer", "successContainer", "premiumContainer"],
+      "states": ["info", "warning", "error", "success"]
+    },
+    "BeamActionSheetItem": {
+      "touchTargetDp": 48,
+      "shape": "md",
+      "states": ["default", "pressed", "focused", "disabled", "destructive", "proGated"]
+    }
+  },
+  "documentStates": {
+    "localOnly": { "trustLayer": true, "cloudLanguageAllowed": false },
+    "pendingScan": { "committed": false, "primaryAction": "saveDocument" },
+    "readyForReview": { "previewAvailable": true, "blocksSave": false },
+    "saving": { "loadingFeedback": true, "disableRepeatedTap": true },
+    "saved": { "committed": true },
+    "ocrProcessing": { "localProcessing": true, "blocksPreviewSharePrintDiscardSave": false },
+    "ocrReady": { "textActionsAvailable": true },
+    "ocrUnavailable": { "requiresRecoverableCopy": true },
+    "needsSignature": { "semanticBadge": "badgePending", "detailRailMayEmphasizeSign": true },
+    "signedCopy": { "originalPreserved": true },
+    "exportPreparing": { "explicitUserIntentRequired": true },
+    "exportReady": { "mayLeaveBeamDocsControl": true },
+    "backupReady": { "userSelectedDestination": true },
+    "restoreStaged": { "notCommittedYet": true },
+    "restoreFailedSafely": { "noSilentDataLoss": true }
+  },
+  "antiPatterns": [
+    "44dp_touch_targets",
+    "generic_cards_as_default_decoration",
+    "double_nested_cards_without_structural_need",
+    "cloud_sounding_copy_for_local_work",
+    "fake_ai_promises",
+    "raw_ocr_paths_uris_or_entity_values_in_ui",
+    "multiple_primary_actions_on_task_screen",
+    "local_colors_bypassing_beamcolors",
+    "new_spacing_or_radius_tokens_when_existing_tokens_fit",
+    "dark_theme_palette_changes_without_explicit_decision",
+    "charts_or_fake_analytics_unrelated_to_document_workflows"
+  ]
+}

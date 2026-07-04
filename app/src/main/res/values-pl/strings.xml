@@ -38,9 +38,11 @@
     <string name="all_documents">Wszystkie</string>
     <string name="search_documents_pro">Szukaj dokumentów</string>
     <string name="search_documents_text_hint">Szukaj dokumentów, tekstu...</string>
-    <string name="bottom_nav_home">Home</string>
-    <string name="bottom_nav_settings">Opcje</string>
+    <string name="bottom_nav_home">Start</string>
     <string name="folders">Foldery</string>
+    <string name="favorites">Ulubione</string>
+    <string name="favorites_empty_title">Brak ulubionych</string>
+    <string name="favorites_empty_body">Dokumenty oznaczone gwiazdką pojawią się tutaj.</string>
     <string name="home_views_title">Widoki</string>
     <string name="all_folders">Wszystkie foldery</string>
     <string name="documents_header">Dokumenty</string>
@@ -149,7 +151,6 @@
     <string name="cd_signature_preview">Podgląd podpisu</string>
 
     <!-- Settings -->
-    <string name="settings">Ustawienia</string>
     <string name="appearance">Wygląd</string>
     <string name="theme">Motyw</string>
     <string name="theme_system">Domyślny</string>
@@ -478,10 +479,14 @@
     <string name="error_free_page_limit_reached">Wykorzystano 20 darmowych stron skanowania w tym miesiącu.</string>
     <string name="error_scanner_unavailable">Skanowanie dokumentów nie jest dostępne na tym urządzeniu.</string>
     <string name="cd_add_document">Dodaj dokument</string>
+    <string name="scan_fab_coach_title">Import jest też tutaj</string>
+    <string name="scan_fab_coach_body">Dotknij Skanuj dla papieru. Przytrzymaj Skanuj, aby zaimportować PDF.</string>
     <string name="add_document_title">Dodaj dokument</string>
     <string name="settings_my_signature">Mój podpis</string>
     <string name="settings_my_signature_desc">Lokalna sygnatura dla PDF.</string>
     <string name="settings_documents_section">Dokumenty</string>
+    <string name="settings_import_pdf_title">Dodaj PDF z urządzenia</string>
+    <string name="settings_import_pdf_desc">Wybierz istniejący PDF i zapisz lokalną kopię w BeamDocs.</string>
     <string name="settings_privacy_security_section">Prywatność i bezpieczeństwo</string>
     <string name="settings_document_protection">Ochrona dokumentów</string>
     <string name="settings_data_backup_desc">Kopie zapasowe i odzyskiwanie danych</string>

@@ -27,7 +27,7 @@ import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -94,6 +94,7 @@ fun SettingsRoute(
     onNavigateToBackup: () -> Unit,
     onNavigateToSignature: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
+    onImportPdfClick: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
     onScreenshotsAllowedForQaChanged: (Boolean) -> Unit,
@@ -114,6 +115,7 @@ fun SettingsRoute(
         onBackupClick = onNavigateToBackup,
         onSignatureClick = onNavigateToSignature,
         onPrivacyClick = onNavigateToPrivacy,
+        onImportPdfClick = onImportPdfClick,
         onNavigateBack = onNavigateBack,
         onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
         screenshotsAllowedForQa = screenshotsAllowedForQa,
@@ -258,6 +260,7 @@ fun SettingsScreen(
     onBackupClick: () -> Unit,
     onSignatureClick: () -> Unit,
     onPrivacyClick: () -> Unit,
+    onImportPdfClick: () -> Unit,
     onNavigateBack: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
@@ -300,8 +303,7 @@ fun SettingsScreen(
             ) {
                 item {
                     BeamTopLevelHeader(
-                        title = stringResource(R.string.settings),
-                        summary = null
+                        title = stringResource(R.string.settings)
                     )
                 }
 
@@ -348,6 +350,12 @@ fun SettingsScreen(
 
                 item {
                     SettingsSectionCard(title = stringResource(R.string.settings_documents_section)) {
+                        GroupedSettingsRow(
+                            icon = Icons.Default.Description,
+                            title = stringResource(R.string.settings_import_pdf_title),
+                            subtitle = stringResource(R.string.settings_import_pdf_desc),
+                            onClick = onImportPdfClick
+                        )
                         GroupedSettingsRow(
                             icon = Icons.Default.AutoAwesome,
                             title = stringResource(R.string.smart_naming_mode_title),

@@ -32,6 +32,7 @@ data class DocumentEntity(
     val analysisConfidence: Float? = null,
     val namingFinalPrivacyBand: String? = null,
     val namingSuppressedFieldCount: Int = 0,
+    val isFavorite: Boolean = false,
     val isPending: Boolean = false,
     val pendingSessionId: String? = null
 )

@@ -17,9 +17,11 @@ class DocumentUiModelTest {
             fileUri = pdf.absolutePath,
             thumbnailUri = null,
             createdAt = 0L,
-            pageCount = 1
+            pageCount = 1,
+            isFavorite = true
         ).toUiModel()
 
         assertEquals("", uiModel.formattedSize)
+        assertEquals(true, uiModel.isFavorite)
     }
 }

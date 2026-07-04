@@ -31,6 +31,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.shouldShowDocumentOcrBadge
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.OcrStatusPill
 
 @Composable
@@ -75,7 +76,9 @@ internal fun PdfPreviewSection(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OcrStatusPill(status = document.ocrStatus)
+            if (document.ocrStatus.shouldShowDocumentOcrBadge) {
+                OcrStatusPill(status = document.ocrStatus)
+            }
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = "${document.formattedDate} · ${

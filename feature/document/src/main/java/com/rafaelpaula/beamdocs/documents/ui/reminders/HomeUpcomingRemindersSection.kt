@@ -101,13 +101,15 @@ internal fun ReminderListRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = reminder.documentName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (reminder.documentName.isNotBlank()) {
+                    Text(
+                        text = reminder.documentName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Column(
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
                 ) {

@@ -63,6 +63,7 @@ interface DocumentsRepository {
     fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>>
     suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?)
     suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean)
+    suspend fun updateFavorite(id: Long, isFavorite: Boolean)
     suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?)
     fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>>
     suspend fun getDocumentCountByFolder(folderId: Long): Int

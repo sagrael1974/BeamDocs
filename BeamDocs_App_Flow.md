@@ -4,34 +4,44 @@ This file is the canonical workflow map for BeamDocs navigation and background
 processes. Keep product decisions in `BeamDocs_Project_Memory.md` and execution
 order in `BeamDocs_Roadmap.md`.
 
+## Redesign Source Of Truth
+
+The 2026-07-04 `BeamDocs Redesign Plan - Final Consolidated Implementation
+Slices` is the canonical target for upcoming redesign work. If this file's
+older flow notes conflict with that consolidated plan, the consolidated plan
+wins for future slices. Existing route/code names may still use `Home`,
+`Folders` and `Settings`, but user-facing redesign copy should use `Start`,
+`Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu` and `Folder`.
+
 ## Core Loop
 
 ```text
-Home -> Scan / Import -> PostScanReview -> Save -> Home
-Home -> Document Detail -> Open / Share / Sign / Organize
-Settings -> Appearance / Language / Privacy / Data & Backup / Signature / Pro
+Start -> Scan / Import -> PostScanReview -> Save -> Start
+Start / Foldery / Ulubione -> Document Detail -> Open / Share / Sign / Organize
+Ustawienia -> Appearance / Language / Privacy / Data & Backup / Signature / Pro
 ```
 
-BeamDocs should feel like a fast local document desk. The primary Home action is
-normal scanning. PDF import is secondary. Signing is an explicit document action,
-not a question asked during every normal scan.
+BeamDocs should feel like a fast local document desk. The primary Start action
+is normal scanning. PDF import is secondary. Signing is an explicit document
+action, not a question asked during every normal scan.
 
 ## Navigation Map
 
 ```mermaid
 graph TD
-    Home["Home / Documents"]
+    Home["Start / Home route"]
     Scanner["ML Kit Document Scanner"]
     Import["PDF Import Picker"]
     SaveDoc["Create PendingScanSession + finalize hidden row"]
     Ocr["WorkManager OCR"]
     Review["PostScanReview"]
     Detail["Document Detail"]
-    Folders["Folders"]
-    Reminders["Due dates list"]
+    Folders["Foldery"]
+    Favorites["Ulubione"]
+    Reminders["Terminy / Due dates list"]
     Sign["Sign Document"]
     SignedCopy["Save signed copy"]
-    Settings["Settings"]
+    Settings["Ustawienia"]
     Backup["Data & Backup"]
     SignatureSettings["Signature Settings"]
     SignatureSource["Signature scan / photo picker"]
@@ -39,16 +49,20 @@ graph TD
     Paywall["Paywall"]
 
     Home -->|"Primary Scan"| Scanner
-    Home -->|"Import PDF"| Import
+    Home -->|"FAB long-press: Import PDF"| Import
     Home -->|"Open document"| Detail
-    Home -->|"Bottom nav: Folders"| Folders
-    Home -->|"Bottom nav: Due dates"| Reminders
-    Home -->|"Bottom nav: Settings"| Settings
+    Home -->|"Due-date widget"| Reminders
+    Home -->|"Bottom nav: Foldery"| Folders
+    Home -->|"Bottom nav: Ulubione"| Favorites
+    Home -->|"Bottom nav: Ustawienia"| Settings
     Home -->|"Pro-gated action"| Paywall
     Folders -->|"Open unfiled or folder"| Folders
     Folders -->|"Open document"| Detail
     Folders -->|"Create / rename / delete folder"| Folders
     Folders -->|"Scan FAB"| Scanner
+    Favorites -->|"Open document"| Detail
+    Favorites -->|"Search / multi-select"| Favorites
+    Favorites -->|"Scan FAB"| Scanner
     Reminders -->|"Scan FAB"| Scanner
 
     Scanner -->|"Cancelled"| Home
@@ -92,24 +106,34 @@ graph TD
 
 ## Screen Roles
 
-### Home / Documents
+### Start / Home Route
 
-Home is the document hub:
+Start is the scanner hub and first screen:
 
-- expose scan through the global right-side Scan FAB
-- import PDF as a secondary top-navigation action
-- search documents
-- show recent documents
+- expose scan through the global bottom-right Scan FAB
+- keep tap on the Scan FAB as immediate normal scan; a long-press on the FAB
+  may open a compact add-document menu for secondary creation actions such as
+  PDF import
+- make the long-press import path discoverable through a one-time coach mark
+  after the first successful scan, a subtle persistent FAB indicator and a
+  Settings/help fallback for adding a file from the device
+- expose search as a header action, not a permanent full-width search row
+- show a lightweight folder rail / quick access layer without turning Start into
+  folder management
+- show recent documents as the main content, with carousel behavior in the
+  redesign target
+- keep the trust signal card `Szyfrowane`
 - show a compact read-only preview of overdue and upcoming saved due dates when
   relevant
-- open the full saved due dates list through the Due dates bottom-nav tab
-- use bottom navigation for Home, Folders, Due dates and Settings
-- keep normal scan as a one-tap global FAB action on Home, Folders and Due
-  dates; Scan is not a bottom-nav tab
-- keep folders out of the Home dashboard; folder management belongs to the
-  Folders tab
+- open the full saved due dates list from that widget; do not show an empty `0`
+  due-date widget
+- use bottom navigation labels `Start`, `Foldery`, `Ulubione` and `Ustawienia`
+- keep normal scan as a one-tap global FAB action on Start, Foldery and
+  Ulubione; Scan is not a bottom-nav tab
+- keep full folder management in Foldery
 - keep signing contextual, not as a competing Home dock action
-- enter selection mode for bulk actions
+- do not expose bulk management on Start; bulk selection belongs to Foldery,
+  search/list drill-downs and Ulubione
 
 ### Settings
 
@@ -123,7 +147,7 @@ Settings without forcing the lock screen immediately.
 
 ### Folders
 
-Folders is the top-level organization surface:
+Foldery is the top-level organization surface:
 
 - show `Unfiled` and all custom folders
 - create folders from the Folders root
@@ -138,6 +162,17 @@ Selection mode:
 - bottom bulk action bar offers Move, Share, Mark to sign, Delete
 - Delete stays protected by confirmation or undo behavior
 - Free users hit the PDF-signature paywall before signature-only bulk actions
+
+### Ulubione
+
+Ulubione is the cross-folder favorite document surface:
+
+- show only documents with the local favorite flag
+- use the same saved-document open path as Foldery/search lists
+- support search and multi-select like the full document list
+- keep favorite independent from folder, OCR, signature and file state
+- `Przenieś` changes folder while preserving favorite state
+- `Usuń z ulubionych` changes only the favorite flag
 
 ### Scan / Import
 
@@ -444,14 +479,15 @@ Relative payment terms such as `net 30` may become a suggestion only when OCR
 also finds a trusted invoice/issue date in the document; service, delivery, scan
 or OCR processing dates are not valid base dates.
 
-Saved due dates are visible in the current Home-driven flow and are planned to
-become a direct bottom-nav destination in the bottom navigation slice. Home
-shows at most three overdue/upcoming due dates and hides the section entirely
-when none exist. The full due dates list groups saved reminders into Overdue,
-Upcoming and Later, sorts each group by `dueDate`, opens the linked document on
-tap, and can delete a due date with best-effort cancellation of its scheduled
-WorkManager reminder. Status is calculated from the local device calendar date,
-not reminder permission or WorkManager state.
+Saved due dates are visible from Start as a conditional widget when active due
+dates exist. Start shows at most three overdue/upcoming due dates and hides the
+widget entirely when none exist; do not render an empty `0` widget. Terminy
+remain a full screen opened from the widget, not a top-level bottom-nav
+destination in the redesign target. The full due dates list groups saved
+reminders into Overdue, Upcoming and Later, sorts each group by `dueDate`, opens
+the linked document on tap, and can delete a due date with best-effort
+cancellation of its scheduled WorkManager reminder. Status is calculated from
+the local device calendar date, not reminder permission or WorkManager state.
 
 ### Document Detail
 

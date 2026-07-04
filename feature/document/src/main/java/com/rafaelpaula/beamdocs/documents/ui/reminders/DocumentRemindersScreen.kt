@@ -8,21 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,10 +39,8 @@ import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun DocumentRemindersRoute(
-    showBackButton: Boolean = true,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     hostSnackbar: Boolean = true,
-    onNavigateBack: () -> Unit,
     onNavigateToDetail: (Long) -> Unit,
     viewModel: DocumentsViewModel = hiltViewModel()
 ) {
@@ -74,47 +65,24 @@ fun DocumentRemindersRoute(
 
     DocumentRemindersScreen(
         uiState = uiState,
-        showBackButton = showBackButton,
         snackbarHostState = snackbarHostState,
         hostSnackbar = hostSnackbar,
-        onBack = onNavigateBack,
         onReminderClick = { onNavigateToDetail(it.documentId) },
         onDeleteReminder = { viewModel.onAction(DocumentsAction.DeleteReminder(it.reminderId)) }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DocumentRemindersScreen(
     uiState: DocumentsUiState,
-    showBackButton: Boolean,
     snackbarHostState: SnackbarHostState,
     hostSnackbar: Boolean,
-    onBack: () -> Unit,
     onReminderClick: (DocumentReminderUiModel) -> Unit,
     onDeleteReminder: (DocumentReminderUiModel) -> Unit
 ) {
     var reminderToDelete by remember { mutableStateOf<DocumentReminderUiModel?>(null) }
 
     Scaffold(
-        topBar = {
-            if (showBackButton) {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.reminders_screen_title)) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.back)
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
-                    )
-                )
-            }
-        },
         snackbarHost = {
             if (hostSnackbar) {
                 SnackbarHost(snackbarHostState)
@@ -124,21 +92,10 @@ private fun DocumentRemindersScreen(
     ) { padding ->
         when (uiState) {
             DocumentsUiState.Loading -> {
-                if (showBackButton) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                } else {
-                    EmptyReminderListContent(
-                        padding = padding,
-                        showTopLevelHeader = true
-                    )
-                }
+                EmptyReminderListContent(
+                    padding = padding,
+                    loading = true
+                )
             }
             is DocumentsUiState.Error -> {
                 Box(
@@ -157,7 +114,7 @@ private fun DocumentRemindersScreen(
             DocumentsUiState.Empty -> {
                 EmptyReminderListContent(
                     padding = padding,
-                    showTopLevelHeader = !showBackButton
+                    loading = false
                 )
             }
             is DocumentsUiState.Success -> {
@@ -165,7 +122,7 @@ private fun DocumentRemindersScreen(
                 if (groups.isEmpty()) {
                     EmptyReminderListContent(
                         padding = padding,
-                        showTopLevelHeader = !showBackButton
+                        loading = false
                     )
                 } else {
                     LazyColumn(
@@ -175,13 +132,8 @@ private fun DocumentRemindersScreen(
                         contentPadding = PaddingValues(BeamUi.space16),
                         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
                     ) {
-                        if (!showBackButton) {
-                            item {
-                                BeamTopLevelHeader(
-                                    title = stringResource(R.string.reminders_screen_title),
-                                    summary = null
-                                )
-                            }
+                        item {
+                            RemindersHeader()
                         }
                         groups.forEach { group ->
                             item(key = group.group.name) {
@@ -228,7 +180,7 @@ private fun DocumentRemindersScreen(
 @Composable
 private fun EmptyReminderListContent(
     padding: PaddingValues,
-    showTopLevelHeader: Boolean
+    loading: Boolean
 ) {
     LazyColumn(
         modifier = Modifier
@@ -237,18 +189,29 @@ private fun EmptyReminderListContent(
         contentPadding = PaddingValues(BeamUi.space16),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
-        if (showTopLevelHeader) {
-            item {
-                BeamTopLevelHeader(
-                    title = stringResource(R.string.reminders_screen_title),
-                    summary = null
-                )
-            }
+        item {
+            RemindersHeader()
         }
         item {
-            EmptyReminderList()
+            if (loading) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                EmptyReminderList()
+            }
         }
     }
+}
+
+@Composable
+private fun RemindersHeader() {
+    BeamTopLevelHeader(
+        title = stringResource(R.string.reminders_screen_title)
+    )
 }
 
 @Composable

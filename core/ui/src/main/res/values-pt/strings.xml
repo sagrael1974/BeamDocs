@@ -53,6 +53,13 @@
     <string name="search_documents_text_hint">Pesquisar documentos, texto...</string>
     <string name="bottom_nav_home">Início</string>
     <string name="folders">Pastas</string>
+    <string name="favorites">Favoritos</string>
+    <string name="action_add_to_favorites">Adicionar aos favoritos</string>
+    <string name="action_remove_from_favorites">Remover dos favoritos</string>
+    <string name="cd_add_to_favorites">Adicionar aos favoritos</string>
+    <string name="cd_remove_from_favorites">Remover dos favoritos</string>
+    <string name="favorites_empty_title">Ainda sem favoritos</string>
+    <string name="favorites_empty_body">Documentos marcados com estrela aparecerao aqui.</string>
     <string name="home_views_title">Visualiza&#231;&#245;es</string>
     <string name="all_folders">Todas as pastas</string>
     <string name="documents_header">Documentos</string>
@@ -117,6 +124,8 @@
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Miniatura do documento</string>
+    <string name="cd_detail_metadata_sheet">Abrir detalhes do documento</string>
+    <string name="cd_detail_metadata_sheet_handle">Alca do painel de detalhes do documento</string>
     <string name="cd_scan_fab">Escanear documento</string>
     <string name="cd_delete_document">Excluir documento</string>
     <string name="cd_back_button">Voltar</string>
@@ -258,7 +267,7 @@
     <string name="cd_clear_selection">Limpar seleção</string>
     <string name="cd_move_to_folder">Mover para pasta</string>
     <string name="cd_delete_selected">Excluir documentos selecionados</string>
-    <string name="cd_document_options">Opções do documento</string>
+    <string name="cd_document_options">Menu de acoes rapidas do documento</string>
     <string name="cd_document_selected">Selecionado</string>
     <string name="cd_document_not_selected">Não selecionado</string>
     <string name="cd_paywall_close">Fechar tela de assinatura</string>
@@ -446,6 +455,8 @@
     <string name="settings_my_signature">Minha assinatura</string>
     <string name="settings_my_signature_desc">Assinatura local para PDFs.</string>
     <string name="settings_documents_section">Documentos</string>
+    <string name="settings_import_pdf_title">Adicionar PDF deste dispositivo</string>
+    <string name="settings_import_pdf_desc">Escolha um PDF existente e salve uma cópia local no BeamDocs.</string>
     <string name="smart_naming_mode_title">Nome inteligente</string>
     <string name="smart_naming_mode_choose">Escolher modo de nome inteligente</string>
     <string name="smart_naming_mode_private">Privado</string>
@@ -642,6 +653,7 @@
     <string name="folders_hub_subtitle">Organização local</string>
     <string name="folders_hub_private_pill">Privado</string>
     <string name="folders_hub_summary">%1$d pastas · Organização local</string>
+    <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
     <string name="folders_hub_at_a_glance">Resumo</string>
     <string name="folders_hub_total_label">Total</string>
     <string name="folders_organization_title">Organização de documentos</string>
@@ -684,4 +696,6 @@
     <string name="folder_selection_options">Opções</string>
     <string name="folder_swipe_options">Opções</string>
     <string name="folders_local_trust_hint">Organizado neste dispositivo. Sem nuvem.</string>
+    <string name="home_trust_encrypted_title">Criptografado</string>
+    <string name="home_trust_encrypted_body">PDFs e miniaturas ficam protegidos no armazenamento local do BeamDocs.</string>
 </resources>

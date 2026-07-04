@@ -26,6 +26,7 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     analysisConfidence = analysisConfidence,
     namingFinalPrivacyBand = namingFinalPrivacyBand.toPrivacySafetyBandOrNull(),
     namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
+    isFavorite = isFavorite,
     isPending = isPending
 )
 
@@ -50,6 +51,7 @@ fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     analysisConfidence = analysisConfidence,
     namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
     namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
+    isFavorite = isFavorite,
     isPending = isPending
 )
 

@@ -20,13 +20,13 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 
 private val DarkColorScheme = darkColorScheme(
     primary = PrimaryDark,
-    onPrimary = BackgroundDark,
+    onPrimary = OnPrimaryDark,
     primaryContainer = SelectedContainerDark,
     onPrimaryContainer = OnSelectedContainerDark,
     secondary = SuccessDark,
-    onSecondary = BackgroundDark,
+    onSecondary = OnPrimaryDark,
     tertiary = PremiumDark,
-    onTertiary = BackgroundDark,
+    onTertiary = Color(0xFF003733),
     background = Color.Transparent,
     onBackground = OnSurfaceDark,
     surface = SurfaceDark,
@@ -36,9 +36,9 @@ private val DarkColorScheme = darkColorScheme(
     outline = OutlineStrongDark,
     outlineVariant = BorderSoftDark,
     error = ErrorDark,
-    onError = BackgroundDark,
-    errorContainer = ErrorDark,
-    onErrorContainer = BackgroundDark
+    onError = OnErrorDark,
+    errorContainer = ErrorContainerDark,
+    onErrorContainer = OnErrorContainerDark
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -104,16 +104,8 @@ fun ScannerAppTheme(
     }
 }
 
-private val BeamDarkGradientBase = Color(0xFF031014)
+private val BeamDarkGradientBase = BackgroundDark
 private val BeamLightGradientBase = Color(0xFFFCFCFD)
-
-private val BeamDarkModeGradient = Brush.verticalGradient(
-    colorStops = arrayOf(
-        0f to Color(0xFF051923),
-        0.52f to Color(0xFF031014),
-        1f to Color(0xFF041216)
-    )
-)
 
 private val BeamLightModeGradient = Brush.verticalGradient(
     colorStops = arrayOf(
@@ -126,31 +118,7 @@ private val BeamLightModeGradient = Brush.verticalGradient(
 private fun Modifier.beamAppBackground(darkTheme: Boolean): Modifier {
     return if (darkTheme) {
         drawBehind {
-            drawRect(BeamDarkModeGradient)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF187786).copy(alpha = 0.34f),
-                        Color.Transparent
-                    ),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.22f),
-                    radius = size.maxDimension * 0.36f
-                ),
-                radius = size.maxDimension * 0.36f,
-                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.22f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF10E5C8).copy(alpha = 0.12f),
-                        Color.Transparent
-                    ),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.68f),
-                    radius = size.maxDimension * 0.3f
-                ),
-                radius = size.maxDimension * 0.3f,
-                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.68f)
-            )
+            drawRect(BeamDarkGradientBase)
         }
     } else {
         drawBehind {

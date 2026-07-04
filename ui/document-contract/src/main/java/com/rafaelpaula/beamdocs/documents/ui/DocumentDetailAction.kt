@@ -10,6 +10,7 @@ sealed class DocumentDetailAction {
     data object PrintClick : DocumentDetailAction()
     data object CreateA4Copy : DocumentDetailAction()
     data object SignClick : DocumentDetailAction()
+    data class ToggleFavorite(val isFavorite: Boolean) : DocumentDetailAction()
     data class RenameConfirm(val newName: String) : DocumentDetailAction()
     data object DeleteClick : DocumentDetailAction()
     data object DeleteOrphanClick : DocumentDetailAction()

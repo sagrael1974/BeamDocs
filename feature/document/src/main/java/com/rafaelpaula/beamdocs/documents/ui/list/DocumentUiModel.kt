@@ -31,6 +31,7 @@ data class DocumentUiModel(
     val suggestedName: String? = null,
     val requiresSignature: Boolean = false,
     val isSignedCopy: Boolean = false,
+    val isFavorite: Boolean = false,
     val sourceType: String = "scan",
     val thumbnailRef: String? = null
 )
@@ -56,6 +57,7 @@ fun DocumentItem.toUiModel(): DocumentUiModel = DocumentUiModel(
     suggestedName = suggestedName,
     requiresSignature = requiresSignature,
     isSignedCopy = signatureSourceDocumentId != null,
+    isFavorite = isFavorite,
     sourceType = sourceType
 )
 

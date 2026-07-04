@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -112,6 +113,14 @@ fun NavGraph(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     var screenshotsAllowedForQa by remember { mutableStateOf(false) }
+    val discoveryPrefs = remember(context.applicationContext) {
+        context.applicationContext.getSharedPreferences(
+            DISCOVERY_PREFS_NAME,
+            Context.MODE_PRIVATE
+        )
+    }
+    var scanCoachMarkPending by rememberSaveable { mutableStateOf(false) }
+    var scanCoachMarkVisible by rememberSaveable { mutableStateOf(false) }
     SecureWindowForRoute(
         route = currentRoute,
         appLockEnabled = appLockState.appLockEnabled,
@@ -276,6 +285,7 @@ fun NavGraph(
     }
     val startImport = {
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        scanCoachMarkVisible = false
         importPdfLauncher.launch(arrayOf(PDF_MIME_TYPE))
     }
 
@@ -308,6 +318,9 @@ fun NavGraph(
             is ScanUiState.ReviewSessionReady -> {
                 scanFlowStage = ScanFlowStage.ReviewRouteLoading
                 beginPreparingReview(PreparingReviewSource.Scan, state.sessionId)
+                if (!discoveryPrefs.getBoolean(KEY_SCAN_FAB_IMPORT_COACH_SHOWN, false)) {
+                    scanCoachMarkPending = true
+                }
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 DebugTimelineLogger.mark(
                     "nav.pending_session_ready_for_review",
@@ -464,6 +477,19 @@ fun NavGraph(
         postScanExitCoverVisible = false
     }
 
+    LaunchedEffect(currentRoute, scanState, scanCoachMarkPending) {
+        if (
+            scanCoachMarkPending &&
+            currentRoute in topLevelRoutes &&
+            scanState is ScanUiState.Idle &&
+            !discoveryPrefs.getBoolean(KEY_SCAN_FAB_IMPORT_COACH_SHOWN, false)
+        ) {
+            scanCoachMarkVisible = true
+            scanCoachMarkPending = false
+            discoveryPrefs.edit().putBoolean(KEY_SCAN_FAB_IMPORT_COACH_SHOWN, true).apply()
+        }
+    }
+
     LaunchedEffect(scanFlowStage) {
         if (scanFlowStage == ScanFlowStage.Idle) return@LaunchedEffect
         DebugTimelineLogger.mark(
@@ -525,16 +551,14 @@ fun NavGraph(
     }
 
     BackHandler(
-        enabled = preparingReviewTransition == null &&
-            !appLockState.isInitializing &&
-            !appLockState.isLocked &&
-            currentRoute in topLevelRoutes &&
-            currentRoute != Routes.DOCUMENTS
+        enabled = shouldMoveTaskToBackOnTopLevelBack(
+            currentRoute = currentRoute,
+            preparingReviewTransitionActive = preparingReviewTransition != null,
+            appLockInitializing = appLockState.isInitializing,
+            appLocked = appLockState.isLocked
+        )
     ) {
-        navController.navigate(Routes.DOCUMENTS) {
-            popUpTo(Routes.DOCUMENTS) { inclusive = false }
-            launchSingleTop = true
-        }
+        activity?.moveTaskToBack(true)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -550,12 +574,27 @@ fun NavGraph(
                                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
                                     launchSingleTop = true
                                 }
-                            },
-                            onScanClick = startScan,
-                            scanPulse = currentRoute == Routes.DOCUMENTS
+                            }
                         )
                     }
                 },
+                floatingActionButton = {
+                    if (showShell && !appLockState.isInitializing && !appLockState.isLocked) {
+                        BeamDocsScanFab(
+                            onClick = startScan,
+                            onImportPdfClick = startImport,
+                            showCoachMark = scanCoachMarkVisible,
+                            onCoachMarkDismiss = { scanCoachMarkVisible = false },
+                            pulse = currentRoute == Routes.DOCUMENTS,
+                            scanEmphasis = currentRoute == Routes.DOCUMENTS,
+                            modifier = Modifier.padding(
+                                end = BeamUi.space8,
+                                bottom = BeamUi.space16
+                            )
+                        )
+                    }
+                },
+                floatingActionButtonPosition = FabPosition.End,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 containerColor = MaterialTheme.colorScheme.background
@@ -656,7 +695,22 @@ fun NavGraph(
     }
 }
 
+internal fun shouldMoveTaskToBackOnTopLevelBack(
+    currentRoute: String?,
+    preparingReviewTransitionActive: Boolean,
+    appLockInitializing: Boolean,
+    appLocked: Boolean,
+    routes: Set<String> = topLevelRoutes
+): Boolean =
+    !preparingReviewTransitionActive &&
+        !appLockInitializing &&
+        !appLocked &&
+        currentRoute in routes &&
+        currentRoute != Routes.DOCUMENTS
+
 private const val PDF_MIME_TYPE = "application/pdf"
+private const val DISCOVERY_PREFS_NAME = "beamdocs_discovery"
+private const val KEY_SCAN_FAB_IMPORT_COACH_SHOWN = "scan_fab_import_coach_shown"
 private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L
 private const val REVIEW_HANDOFF_FADE_OUT_MILLIS = 220
 private const val REVIEW_HANDOFF_CLEAR_AFTER_MILLIS = REVIEW_HANDOFF_FADE_OUT_MILLIS + 80L

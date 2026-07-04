@@ -27,6 +27,17 @@ work requires it.
 - `BeamDocs_UI_System.md` - UI system and layout QA expectations.
 - `BeamDocs_Roadmap.md` - sequencing, phases and release priorities.
 
+## Design
+
+- `docs/design/BeamDocs_Design_Principles.md` - BeamDocs-specific product UI
+  principles mapped from general mobile guidance.
+- `docs/design/BeamDocs_Design_Tokens.json` - design-token contract mapped to
+  `BeamUi`, `BeamColors`, `BeamRadius` and Material 3.
+- `docs/design/BeamDocs_Component_Patterns.md` - component and screen patterns
+  for document, OCR, privacy, folder, viewer and signing workflows.
+- `docs/design/BeamDocs_Redesign_Screen_Architect_Gate.md` - Slice 0.5
+  screen-architect gate for Home Redesign, Ulubione and Detail preview-first.
+
 ## Local Artifacts
 
 Generated build outputs, device screenshots, XML dumps, design exports and

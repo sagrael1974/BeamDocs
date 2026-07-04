@@ -313,6 +313,10 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.updateRequiresSignature(id, requiresSignature)
     }
 
+    override suspend fun updateFavorite(id: Long, isFavorite: Boolean) {
+        dao.updateFavorite(id, isFavorite)
+    }
+
     override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) {
         dao.updateDocumentStorage(id, fileUri, thumbnailUri)
     }

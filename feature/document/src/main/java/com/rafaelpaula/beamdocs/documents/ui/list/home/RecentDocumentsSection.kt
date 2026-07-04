@@ -1,19 +1,22 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
@@ -21,12 +24,12 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RecentDocumentsSection(
     documents: List<DocumentUiModel>,
     thumbnailSize: Dp = BeamUi.thumbnailCompact,
     cardSpacing: Dp = BeamUi.space8,
-    listMaxHeight: Dp? = null,
     showViewAll: Boolean = documents.size > 3,
     onViewAllClick: () -> Unit,
     selectedIds: Set<Long> = emptySet(),
@@ -45,10 +48,14 @@ internal fun RecentDocumentsSection(
             showActionChevron = true
         )
         Spacer(Modifier.height(BeamUi.space12))
-        if (listMaxHeight != null) {
-            LazyColumn(
-                modifier = Modifier.heightIn(max = listMaxHeight),
-                verticalArrangement = Arrangement.spacedBy(cardSpacing)
+        BoxWithConstraints {
+            val listState = rememberLazyListState()
+            val snapFlingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+            val cardWidth = (maxWidth - HOME_RECENT_CARD_PEEK).coerceAtLeast(280.dp)
+            LazyRow(
+                state = listState,
+                flingBehavior = snapFlingBehavior,
+                horizontalArrangement = Arrangement.spacedBy(cardSpacing)
             ) {
                 items(
                     items = documents,
@@ -58,27 +65,12 @@ internal fun RecentDocumentsSection(
                         document = document,
                         thumbnailSize = thumbnailSize,
                         selectedIds = selectedIds,
+                        modifier = Modifier.width(cardWidth),
                         onDocumentClick = onDocumentClick,
                         onDocumentLongClick = onDocumentLongClick,
                         onAction = onAction,
                         onRequestThumbnail = onRequestThumbnail
                     )
-                }
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
-                documents.forEach { document ->
-                    key(document.id) {
-                        RecentDocumentCard(
-                            document = document,
-                            thumbnailSize = thumbnailSize,
-                            selectedIds = selectedIds,
-                            onDocumentClick = onDocumentClick,
-                            onDocumentLongClick = onDocumentLongClick,
-                            onAction = onAction,
-                            onRequestThumbnail = onRequestThumbnail
-                        )
-                    }
                 }
             }
         }
@@ -90,6 +82,7 @@ private fun RecentDocumentCard(
     document: DocumentUiModel,
     thumbnailSize: Dp,
     selectedIds: Set<Long>,
+    modifier: Modifier = Modifier,
     onDocumentClick: (DocumentUiModel) -> Unit,
     onDocumentLongClick: (DocumentUiModel) -> Unit,
     onAction: (DocumentsAction) -> Unit,
@@ -103,6 +96,8 @@ private fun RecentDocumentCard(
         highlightedFolderPill = true,
         isSelected = document.id in selectedIds,
         isSelectionMode = selectedIds.isNotEmpty(),
+        openQuickActionMenuOnLongClick = true,
+        modifier = modifier,
         onClick = {
             if (selectedIds.isNotEmpty()) {
                 onDocumentLongClick(document)
@@ -115,3 +110,5 @@ private fun RecentDocumentCard(
         onRequestThumbnail = onRequestThumbnail
     )
 }
+
+private val HOME_RECENT_CARD_PEEK = 48.dp

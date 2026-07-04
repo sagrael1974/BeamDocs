@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DocumentCorrectionMemoryRuleEntity::class,
         PendingScanSessionEntity::class
     ],
-    version = 19,
+    version = 20,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -343,6 +343,12 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE documents ADD COLUMN pendingSessionId TEXT DEFAULT NULL")
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_documents_pendingSessionId` ON `documents` (`pendingSessionId`)")
+            }
+        }
+
+        val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE documents ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0")
             }
         }
 

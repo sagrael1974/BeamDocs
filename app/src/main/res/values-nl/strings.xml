@@ -32,9 +32,11 @@
     <string name="all_documents">Alle</string>
     <string name="search_documents_pro">Documenten zoeken</string>
     <string name="search_documents_text_hint">Documenten, tekst zoeken...</string>
-    <string name="bottom_nav_home">Home</string>
-    <string name="bottom_nav_settings">Opties</string>
+    <string name="bottom_nav_home">Start</string>
     <string name="folders">Mappen</string>
+    <string name="favorites">Favorieten</string>
+    <string name="favorites_empty_title">Nog geen favorieten</string>
+    <string name="favorites_empty_body">Documenten met een ster verschijnen hier.</string>
     <string name="home_views_title">Weergaven</string>
     <string name="all_folders">Alle mappen</string>
     <string name="documents_header">Documenten</string>
@@ -123,7 +125,6 @@
     <string name="cd_share_document">Document delen</string>
 
     <!-- Settings -->
-    <string name="settings">Instellingen</string>
     <string name="appearance">Uiterlijk</string>
     <string name="theme">Thema</string>
     <string name="theme_system">Standaard</string>
@@ -441,10 +442,14 @@
     <string name="error_free_page_limit_reached">Je hebt alle 20 gratis scanpagina\'s van deze maand gebruikt.</string>
     <string name="error_scanner_unavailable">Documenten scannen is niet beschikbaar op dit apparaat.</string>
     <string name="cd_add_document">Document toevoegen</string>
+    <string name="scan_fab_coach_title">Importeren zit hier ook</string>
+    <string name="scan_fab_coach_body">Tik op Scannen voor papier. Houd Scannen vast om een PDF te importeren.</string>
     <string name="add_document_title">Document toevoegen</string>
     <string name="settings_my_signature">Mijn handtekening</string>
     <string name="settings_my_signature_desc">Lokale handtekening voor PDF\'s.</string>
     <string name="settings_documents_section">Documenten</string>
+    <string name="settings_import_pdf_title">PDF van dit apparaat toevoegen</string>
+    <string name="settings_import_pdf_desc">Kies een bestaande PDF en bewaar een lokale BeamDocs-kopie.</string>
     <string name="settings_privacy_security_section">Privacy en beveiliging</string>
     <string name="settings_document_protection">Documentbescherming</string>
     <string name="settings_data_backup_desc">Back-ups en gegevensherstel</string>

@@ -29,6 +29,13 @@
     <string name="search_documents_text_hint">Dokumente, Text suchen...</string>
     <string name="bottom_nav_home">Home</string>
     <string name="folders">Ordner</string>
+    <string name="favorites">Favoriten</string>
+    <string name="action_add_to_favorites">Zu Favoriten hinzufuegen</string>
+    <string name="action_remove_from_favorites">Aus Favoriten entfernen</string>
+    <string name="cd_add_to_favorites">Zu Favoriten hinzufuegen</string>
+    <string name="cd_remove_from_favorites">Aus Favoriten entfernen</string>
+    <string name="favorites_empty_title">Noch keine Favoriten</string>
+    <string name="favorites_empty_body">Dokumente mit Stern erscheinen hier.</string>
     <string name="home_views_title">Ansichten</string>
     <string name="all_folders">Alle Ordner</string>
     <string name="documents_header">Dokumente</string>
@@ -43,6 +50,11 @@
     <string name="error_pdf_too_many_pages">BeamDocs unterstützt PDFs mit bis zu 30 Seiten.</string>
 
     <!-- Document Detail -->
+    <string name="detail_title">Details</string>
+    <string name="detail_metadata_title">Dokumentdetails</string>
+    <string name="detail_created_at">Erstellt</string>
+    <string name="detail_file_info">Dateiinformationen</string>
+    <string name="detail_file_info_value">%1$s - PDF</string>
     <string name="post_scan_review_title">Scan prüfen</string>
     <string name="post_scan_review_pdf_title">PDF prüfen</string>
     <string name="post_scan_review_short_title">Prüfen</string>
@@ -103,6 +115,8 @@
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Dokumenten-Vorschau</string>
+    <string name="cd_detail_metadata_sheet">Dokumentdetails öffnen</string>
+    <string name="cd_detail_metadata_sheet_handle">Griff des Dokumentdetails-Bereichs</string>
     <string name="cd_scan_fab">Dokument scannen</string>
     <string name="cd_delete_document">Dokument löschen</string>
     <string name="cd_back_button">Zurückgehen</string>
@@ -110,7 +124,7 @@
     <string name="cd_clear_selection">Auswahl aufheben</string>
     <string name="cd_move_to_folder">In Ordner verschieben oder Ordner erstellen</string>
     <string name="cd_delete_selected">Ausgewählte Dokumente löschen</string>
-    <string name="cd_document_options">Dokumentoptionen</string>
+    <string name="cd_document_options">Menü für schnelle Dokumentaktionen</string>
     <string name="cd_document_selected">Ausgewählt</string>
     <string name="cd_document_not_selected">Nicht ausgewählt</string>
     <string name="cd_paywall_close">Paywall schließen</string>
@@ -470,6 +484,8 @@
     <string name="settings_my_signature">Meine Unterschrift</string>
     <string name="settings_my_signature_desc">Lokale Signatur für PDFs.</string>
     <string name="settings_documents_section">Dokumente</string>
+    <string name="settings_import_pdf_title">PDF von diesem Gerät hinzufügen</string>
+    <string name="settings_import_pdf_desc">Wähle eine vorhandene PDF und speichere eine lokale BeamDocs-Kopie.</string>
     <string name="smart_naming_mode_title">Smart Naming</string>
     <string name="smart_naming_mode_choose">Smart-Naming-Modus wählen</string>
     <string name="smart_naming_mode_private">Privat</string>
@@ -676,6 +692,7 @@
     <string name="folders_hub_subtitle">Lokale Organisation</string>
     <string name="folders_hub_private_pill">Privat</string>
     <string name="folders_hub_summary">%1$d Ordner · Lokale Organisation</string>
+    <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
     <string name="folders_hub_at_a_glance">Auf einen Blick</string>
     <string name="folders_hub_total_label">Gesamt</string>
     <string name="folders_organization_title">Dokumente organisieren</string>
@@ -721,4 +738,6 @@
     <string name="folder_selection_options">Optionen</string>
     <string name="folder_swipe_options">Optionen</string>
     <string name="folders_local_trust_hint">Lokal organisiert. Ohne Cloud.</string>
+    <string name="home_trust_encrypted_title">Verschlüsselt</string>
+    <string name="home_trust_encrypted_body">PDFs und Miniaturen bleiben im lokalen BeamDocs-Speicher geschützt.</string>
 </resources>

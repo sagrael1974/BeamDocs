@@ -17,9 +17,11 @@
     <string name="search_placeholder">Search documents…</string>
     <string name="search_documents_pro">Search documents</string>
     <string name="search_documents_text_hint">Search documents, text...</string>
-    <string name="bottom_nav_home">Home</string>
-    <string name="bottom_nav_settings">Options</string>
+    <string name="bottom_nav_home">Start</string>
     <string name="folders">Folders</string>
+    <string name="favorites">Favorites</string>
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_body">Documents marked with a star will appear here.</string>
     <string name="home_views_title">Views</string>
     <string name="all_folders">All folders</string>
     <string name="documents_header">Documents</string>
@@ -118,6 +120,8 @@
     <string name="cd_document_thumbnail">Document thumbnail</string>
     <string name="cd_scan_fab">Scan document</string>
     <string name="cd_add_document">Add document</string>
+    <string name="scan_fab_coach_title">Import lives here too</string>
+    <string name="scan_fab_coach_body">Tap Scan for paper. Press and hold Scan to import an existing PDF.</string>
     <string name="cd_delete_document">Delete document</string>
     <string name="cd_back_button">Go back</string>
     <string name="cd_share_document">Share document</string>
@@ -135,7 +139,6 @@
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
 
     <!-- Settings -->
-    <string name="settings">Settings</string>
     <string name="appearance">Appearance</string>
     <string name="theme">Theme</string>
     <string name="theme_system">Default</string>
@@ -485,6 +488,8 @@
     <string name="settings_my_signature">My Signature</string>
     <string name="settings_my_signature_desc">Local signature for PDFs.</string>
     <string name="settings_documents_section">Documents</string>
+    <string name="settings_import_pdf_title">Add PDF from this device</string>
+    <string name="settings_import_pdf_desc">Choose an existing PDF and save a local BeamDocs copy.</string>
     <string name="settings_privacy_security_section">Privacy &amp; Security</string>
     <string name="settings_document_protection">Document protection</string>
     <string name="settings_data_backup_desc">Backups and data recovery</string>

@@ -42,6 +42,7 @@ data class DocumentDetailUiModel(
     val analysisConfidence: Float? = null,
     val namingFinalPrivacyBand: PrivacySafetyBand? = null,
     val namingSuppressedFieldCount: Int = 0,
+    val isFavorite: Boolean = false,
     val dueDateCandidate: DocumentDueDateCandidate? = null,
     val canCreateA4Copy: Boolean = false,
     val isPending: Boolean = false
@@ -95,6 +96,7 @@ fun DocumentItem.toDetailUiModel(
         analysisConfidence = analysisConfidence.takeIf { smartReady },
         namingFinalPrivacyBand = namingFinalPrivacyBand.takeIf { smartReady },
         namingSuppressedFieldCount = namingSuppressedFieldCount.takeIf { smartReady } ?: 0,
+        isFavorite = isFavorite,
         dueDateCandidate = dueDateCandidate.takeIf { smartReady },
         canCreateA4Copy = canCreateA4Copy,
         isPending = isPending

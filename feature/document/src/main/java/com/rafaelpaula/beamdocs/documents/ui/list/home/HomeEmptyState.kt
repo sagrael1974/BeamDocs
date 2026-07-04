@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,13 +81,11 @@ internal fun HomeEmptyState(
         }
         val titleStyle = if (adaptivePolicy.isExtremeFontScale) {
             MaterialTheme.typography.titleLarge.copy(
-                fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.SemiBold,
                 lineHeight = 30.sp
             )
         } else {
             MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 25.sp,
                 lineHeight = 31.sp

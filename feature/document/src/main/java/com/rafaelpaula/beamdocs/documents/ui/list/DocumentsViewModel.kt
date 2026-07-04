@@ -122,6 +122,11 @@ class DocumentsViewModel @Inject constructor(
     val categoryFilter: StateFlow<String?> = _categoryFilter.asStateFlow()
     private val _quickFilter = MutableStateFlow<QuickFilter?>(null)
     val quickFilter: StateFlow<QuickFilter?> = _quickFilter.asStateFlow()
+    private val _topLevelMode = MutableStateFlow(DocumentsTopLevelMode.Home)
+
+    fun setTopLevelMode(mode: DocumentsTopLevelMode) {
+        _topLevelMode.value = mode
+    }
 
     private val _resolvedThumbnails = MutableStateFlow<Map<Long, ResolvedThumbnail>>(emptyMap())
     val resolvedThumbnails: StateFlow<Map<Long, ResolvedThumbnail>> = _resolvedThumbnails.asStateFlow()
@@ -143,12 +148,17 @@ class DocumentsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private val filterInputs = combine(
+        _topLevelMode,
         currentFilter,
         categoryFilter,
         folders,
         quickFilter
-    ) { filter: FolderFilter, category: String?, folderList: List<FolderItem>, activeQuickFilter: QuickFilter? ->
-        FilterInputs(filter, category, folderList, activeQuickFilter)
+    ) { mode: DocumentsTopLevelMode,
+        filter: FolderFilter,
+        category: String?,
+        folderList: List<FolderItem>,
+        activeQuickFilter: QuickFilter? ->
+        FilterInputs(mode, filter, category, folderList, activeQuickFilter)
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
@@ -202,11 +212,15 @@ class DocumentsViewModel @Inject constructor(
                 invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
             )
 
-            val filteredByView = when (filter) {
-                is FolderFilter.All -> mapped
-                is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
-                is FolderFilter.PendingSignature -> mapped.filter { it.requiresSignature && !it.isSignedCopy }
-                is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
+            val filteredByView = when (filters.topLevelMode) {
+                DocumentsTopLevelMode.Favorites -> mapped.filter { it.isFavorite }
+                DocumentsTopLevelMode.Home,
+                DocumentsTopLevelMode.Folders -> when (filter) {
+                    is FolderFilter.All -> mapped
+                    is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
+                    is FolderFilter.PendingSignature -> mapped.filter { it.requiresSignature && !it.isSignedCopy }
+                    is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
+                }
             }
 
             val effectiveCategoryFilter = if (pro) catFilter else null
@@ -233,6 +247,7 @@ class DocumentsViewModel @Inject constructor(
 
             val state = if (
                 finalDocs.isEmpty() &&
+                filters.topLevelMode != DocumentsTopLevelMode.Favorites &&
                 filter is FolderFilter.All &&
                 query.isEmpty() &&
                 mapped.isEmpty() &&
@@ -296,11 +311,12 @@ class DocumentsViewModel @Inject constructor(
         }
         val allReminderUiModels = buildReminderUiModels(
             reminders = reminders,
-            documents = mapped
+            documents = mapped,
+            includeMissingDocuments = true
         )
         val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
         val nowMillis = System.currentTimeMillis()
-        val state = if (documentCount == 0 && folderList.isEmpty()) {
+        val state = if (documentCount == 0 && folderList.isEmpty() && homeReminderUiModels.isEmpty()) {
             DocumentsUiState.Empty
         } else {
             DocumentsUiState.Success(
@@ -398,6 +414,7 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.ShareSelected -> shareSelected()
             is DocumentsAction.MarkSelectedToSign -> markSelectedToSign()
             is DocumentsAction.ConfirmDelete -> confirmDelete(action.ids)
+            is DocumentsAction.ToggleFavorite -> toggleFavorite(action.id, action.isFavorite)
             is DocumentsAction.SetFilter -> setFilter(action.filter)
             is DocumentsAction.RequestDeleteFolder -> requestDeleteFolder(action.folder)
             is DocumentsAction.ConfirmDeleteFolder -> confirmDeleteFolder(action.folderId)
@@ -442,6 +459,17 @@ class DocumentsViewModel @Inject constructor(
                 repository.updateRequiresSignature(id, enabled)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "toggle_signature_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
+    private fun toggleFavorite(id: Long, isFavorite: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.updateFavorite(id, isFavorite)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "toggle_favorite_failed")
                 _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
             }
         }
@@ -933,6 +961,7 @@ private enum class MoveAnalyticsSource {
 }
 
 private data class FilterInputs(
+    val topLevelMode: DocumentsTopLevelMode,
     val folderFilter: FolderFilter,
     val categoryFilter: String?,
     val folders: List<FolderItem>,

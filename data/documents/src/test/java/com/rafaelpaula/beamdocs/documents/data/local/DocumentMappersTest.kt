@@ -27,7 +27,8 @@ class DocumentMappersTest {
             analysisType = "INVOICE",
             analysisIssuer = "Energa",
             analysisDate = "2026-05",
-            analysisConfidence = 0.91f
+            analysisConfidence = 0.91f,
+            isFavorite = true
         )
 
         val item = entity.toDomain()
@@ -38,6 +39,7 @@ class DocumentMappersTest {
         assertEquals("Energa", item.analysisIssuer)
         assertEquals("2026-05", item.analysisDate)
         assertEquals(0.91f, item.analysisConfidence)
+        assertEquals(true, item.isFavorite)
     }
 
     @Test
@@ -60,7 +62,8 @@ class DocumentMappersTest {
             analysisType = "INSURANCE",
             analysisIssuer = "AOK",
             analysisDate = "2026-05",
-            analysisConfidence = 0.72f
+            analysisConfidence = 0.72f,
+            isFavorite = true
         )
 
         val entity = item.toEntity()
@@ -70,6 +73,7 @@ class DocumentMappersTest {
         assertEquals("AOK", entity.analysisIssuer)
         assertEquals("2026-05", entity.analysisDate)
         assertEquals(0.72f, entity.analysisConfidence)
+        assertEquals(true, entity.isFavorite)
     }
 
     @Test

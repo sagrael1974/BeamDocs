@@ -7,6 +7,7 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,8 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -69,6 +72,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -91,6 +95,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDetentBottomSheet
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSheetDetent
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
@@ -330,6 +337,7 @@ fun DocumentDetailScreen(
     var showRenameDialog by remember { mutableStateOf(false) }
     var showMoveDialog by remember { mutableStateOf(false) }
     var showOverflowSheet by remember { mutableStateOf(false) }
+    var metadataSheetDetent by remember { mutableStateOf(BeamSheetDetent.Collapsed) }
     var showOcrTextViewer by remember { mutableStateOf(false) }
     val successState = uiState as? DocumentDetailUiState.Success
     val doc = successState?.document
@@ -361,7 +369,7 @@ fun DocumentDetailScreen(
                 },
                 title = {
                     Text(
-                        text = (uiState as? DocumentDetailUiState.Success)?.document?.displayName.orEmpty(),
+                        text = stringResource(R.string.detail_title),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium
@@ -442,8 +450,23 @@ fun DocumentDetailScreen(
             DetailPageIndicator(
                 visiblePage = previewPdfState.visiblePage,
                 pageCount = previewPdfState.pageCount,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = DetailMetadataCollapsedHeight + BeamUi.space8)
             )
+            if (successState != null) {
+                val sheetDocument = successState.document
+                DetailMetadataDetentSheet(
+                    document = sheetDocument,
+                    detent = metadataSheetDetent,
+                    onDetentChange = { metadataSheetDetent = it },
+                    onDelete = {
+                        metadataSheetDetent = BeamSheetDetent.Collapsed
+                        showDeleteDialog = true
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
+            }
         }
     }
 
@@ -472,6 +495,10 @@ fun DocumentDetailScreen(
                     showOverflowSheet = false
                     onAction(DocumentDetailAction.SignClick)
                 },
+                onToggleFavorite = {
+                    showOverflowSheet = false
+                    onAction(DocumentDetailAction.ToggleFavorite(!sheetDocument.isFavorite))
+                },
                 onCreateA4Copy = {
                     showOverflowSheet = false
                     onAction(DocumentDetailAction.CreateA4Copy)
@@ -483,10 +510,6 @@ fun DocumentDetailScreen(
                 onRemoveRequiresSignature = {
                     showOverflowSheet = false
                     onAction(DocumentDetailAction.RemoveRequiresSignature)
-                },
-                onDelete = {
-                    showOverflowSheet = false
-                    showDeleteDialog = true
                 }
             )
         }
@@ -584,6 +607,194 @@ private fun PdfViewerUiState.withDetailMetadataFallback(
     )
 
 @Composable
+private fun DetailMetadataDetentSheet(
+    document: DocumentDetailUiModel,
+    detent: BeamSheetDetent,
+    onDetentChange: (BeamSheetDetent) -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    BeamDetentBottomSheet(
+        detent = detent,
+        onDetentChange = onDetentChange,
+        collapsedHeight = DetailMetadataCollapsedHeight,
+        expandedHeight = DetailMetadataExpandedHeight,
+        modifier = modifier,
+        containerColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
+        contentColor = palette.text,
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft),
+        collapsedContent = {
+            DetailMetadataCollapsedContent(
+                document = document,
+                onExpand = { onDetentChange(BeamSheetDetent.Expanded) }
+            )
+        },
+        expandedContent = {
+            DetailMetadataSheetContent(
+                document = document,
+                onDelete = onDelete
+            )
+        }
+    )
+}
+
+@Composable
+private fun DetailMetadataCollapsedContent(
+    document: DocumentDetailUiModel,
+    onExpand: () -> Unit
+) {
+    val palette = BeamColors.current
+    val sheetContentDescription = stringResource(R.string.cd_detail_metadata_sheet)
+    val handleContentDescription = stringResource(R.string.cd_detail_metadata_sheet_handle)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = DetailMetadataCollapsedHeight)
+            .clickable(onClick = onExpand)
+            .semantics(mergeDescendants = true) {
+                contentDescription = sheetContentDescription
+                role = Role.Button
+            }
+            .padding(
+                start = BeamUi.space16,
+                top = BeamUi.space8,
+                end = BeamUi.space16,
+                bottom = BeamUi.space12
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        Surface(
+            modifier = Modifier
+                .size(width = DetailSheetHandleWidth, height = DetailSheetHandleHeight)
+                .clearAndSetSemantics {
+                    contentDescription = handleContentDescription
+                },
+            shape = RoundedCornerShape(BeamRadius.pill),
+            color = palette.textMuted.copy(alpha = DetailSheetHandleAlpha),
+            content = {}
+        )
+        Text(
+            text = document.displayName,
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.titleSmall,
+            color = palette.text,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun DetailMetadataSheetContent(
+    document: DocumentDetailUiModel,
+    onDelete: () -> Unit
+) {
+    val palette = BeamColors.current
+    val fileInfo = stringResource(
+        R.string.detail_file_info_value,
+        pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = BeamUi.space20)
+            .padding(bottom = BeamUi.space24),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+    ) {
+        Text(
+            text = stringResource(R.string.detail_metadata_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = palette.text,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        DetailMetadataRow(
+            label = stringResource(R.string.review_document_name_label),
+            value = document.displayName
+        )
+        DetailMetadataRow(
+            label = stringResource(R.string.review_folder_label),
+            value = document.folderName ?: stringResource(R.string.no_folder),
+            mutedValue = document.folderName == null
+        )
+        DetailMetadataRow(
+            label = stringResource(R.string.detail_created_at),
+            value = document.formattedDate
+        )
+        DetailMetadataRow(
+            label = stringResource(R.string.detail_file_info),
+            value = fileInfo
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(top = BeamUi.space4),
+            color = palette.borderSoft
+        )
+        Surface(
+            onClick = onDelete,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BeamUi.minTouchTarget),
+            shape = RoundedCornerShape(BeamRadius.md),
+            color = palette.dangerCont,
+            contentColor = palette.danger
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space12),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DeleteOutline,
+                    contentDescription = null,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+                Text(
+                    text = stringResource(R.string.delete),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailMetadataRow(
+    label: String,
+    value: String,
+    mutedValue: Boolean = false
+) {
+    val palette = BeamColors.current
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (mutedValue) palette.textMuted else palette.text,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
 private fun DetailBottomRail(
     canSign: Boolean,
     requiresSignature: Boolean,
@@ -678,14 +889,15 @@ private fun DetailRailAction(
     onPress: (() -> Unit)? = null
 ) {
     val palette = BeamColors.current
+    val stateLayer = BeamStateLayer.current
     val actionEnabled = !isLoading
     val containerColor = if (emphasized) {
-        palette.selectedSurface
+        stateLayer.selectedContainer
     } else {
         Color.Transparent
     }
     val contentColor = when {
-        !actionEnabled -> palette.disabledContent
+        !actionEnabled -> stateLayer.disabledContent
         emphasized -> palette.primary
         else -> palette.text
     }
@@ -760,10 +972,10 @@ private fun DetailOverflowSheetContent(
     onPrint: () -> Unit,
     onRename: () -> Unit,
     onSign: () -> Unit,
+    onToggleFavorite: () -> Unit,
     onCreateA4Copy: () -> Unit,
     onMarkRequiresSignature: () -> Unit,
-    onRemoveRequiresSignature: () -> Unit,
-    onDelete: () -> Unit
+    onRemoveRequiresSignature: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -789,6 +1001,17 @@ private fun DetailOverflowSheetContent(
             icon = Icons.Default.Edit,
             label = stringResource(R.string.rename),
             onClick = onRename
+        )
+        DetailOverflowAction(
+            icon = if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+            label = stringResource(
+                if (document.isFavorite) {
+                    R.string.action_remove_from_favorites
+                } else {
+                    R.string.action_add_to_favorites
+                }
+            ),
+            onClick = onToggleFavorite
         )
         if (!document.isSignedCopy && !document.requiresSignature) {
             DetailOverflowAction(
@@ -820,16 +1043,6 @@ private fun DetailOverflowSheetContent(
                 )
             }
         }
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = BeamUi.space8),
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-        DetailOverflowAction(
-            icon = Icons.Default.DeleteOutline,
-            label = stringResource(R.string.delete),
-            onClick = onDelete,
-            destructive = true
-        )
     }
 }
 
@@ -935,6 +1148,10 @@ private fun sharePlainText(context: Context, text: String) {
 private val DetailBottomRailHeight = 68.dp
 private val DetailBottomRailMaxWidth = 520.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
+private val DetailMetadataCollapsedHeight = 72.dp
+private val DetailMetadataExpandedHeight = 360.dp
+private val DetailSheetHandleWidth = 42.dp
+private val DetailSheetHandleHeight = 4.dp
 private val DetailRailIconSize = BeamUi.iconMd
 private val DetailOverflowIconSize = 24.dp
 
@@ -942,3 +1159,4 @@ private const val DetailTopBarTraversalIndex = 0f
 private const val DetailPageIndicatorTraversalIndex = 1.5f
 private const val DetailBottomRailTraversalIndex = 2f
 private const val DisabledActionAlpha = 0.38f
+private const val DetailSheetHandleAlpha = 0.38f

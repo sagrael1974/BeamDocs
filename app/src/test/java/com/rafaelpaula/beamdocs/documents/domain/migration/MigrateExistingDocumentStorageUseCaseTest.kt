@@ -307,6 +307,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
         override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = unsupported()
         override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
         override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
+        override suspend fun updateFavorite(id: Long, isFavorite: Boolean): Unit = unsupported()
         override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) {
             if (id in failStorageUpdatesForIds) error("update_failed")
             storageUpdates += StorageUpdate(id, fileUri, thumbnailUri)

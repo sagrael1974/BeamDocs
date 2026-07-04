@@ -16,6 +16,7 @@ sealed class DocumentsAction {
     data object SettingsClick : DocumentsAction()
     data object RetryClick : DocumentsAction()
     data class ShareClick(val document: DocumentUiModel) : DocumentsAction()
+    data class ToggleFavorite(val id: Long, val isFavorite: Boolean) : DocumentsAction()
     data object SortClick : DocumentsAction()
     data class ChangeSortOrder(val order: SortOrder) : DocumentsAction()
     data class SearchQueryChanged(val query: String) : DocumentsAction()

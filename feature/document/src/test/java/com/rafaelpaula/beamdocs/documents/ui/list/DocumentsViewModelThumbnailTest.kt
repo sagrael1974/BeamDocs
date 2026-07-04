@@ -52,6 +52,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsViewModelThumbnailTest {
@@ -124,6 +125,135 @@ class DocumentsViewModelThumbnailTest {
             assertNull(document.thumbnailUri)
             assertEquals("secure/document-${document.id}.bdthumb", document.thumbnailRef)
         }
+    }
+
+    @Test
+    fun `home state includes active reminder for document outside recent query`() = runTest(dispatcher) {
+        val documents = (1L..12L).map { id ->
+            document(id = id, thumbnailRef = "secure/document-$id.bdthumb")
+        }
+        val repository = FakeDocumentsRepository(initialDocuments = documents)
+        val remindersRepository = FakeDocumentRemindersRepository(
+            initialReminders = listOf(
+                reminder(id = "older-active", documentId = 12L, dueDate = LocalDate.now().toString())
+            )
+        )
+        val viewModel = createViewModel(repository, remindersRepository)
+
+        val state = viewModel.homeUiState
+            .filterIsInstance<DocumentsUiState.Success>()
+            .first { it.homeReminders.isNotEmpty() }
+
+        assertEquals(0, repository.getDocumentsCallCount)
+        assertEquals(listOf(10), repository.recentDocumentLimits)
+        assertEquals(listOf(12L), state.homeReminders.map { it.documentId })
+        assertEquals("", state.homeReminders.single().documentName)
+        assertEquals(1, state.allReminders.size)
+    }
+
+    @Test
+    fun `home state shows active reminder widget even when there are no documents`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(initialDocuments = emptyList())
+        val remindersRepository = FakeDocumentRemindersRepository(
+            initialReminders = listOf(
+                reminder(id = "active-without-visible-document", documentId = 42L, dueDate = LocalDate.now().toString())
+            )
+        )
+        val viewModel = createViewModel(repository, remindersRepository)
+
+        val state = viewModel.homeUiState
+            .filterIsInstance<DocumentsUiState.Success>()
+            .first { it.homeReminders.isNotEmpty() }
+
+        assertEquals(emptyList<DocumentUiModel>(), state.documents)
+        assertEquals(listOf(42L), state.homeReminders.map { it.documentId })
+        assertEquals(1, state.allReminders.size)
+    }
+
+    @Test
+    fun `favorites mode emits only favorite documents across folders`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(
+                document(id = 1L, thumbnailRef = null, folderId = 10L, isFavorite = true),
+                document(id = 2L, thumbnailRef = null, folderId = null, isFavorite = false),
+                document(id = 3L, thumbnailRef = null, folderId = 20L, isFavorite = true)
+            )
+        )
+        val viewModel = createViewModel(repository)
+
+        viewModel.setTopLevelMode(DocumentsTopLevelMode.Favorites)
+
+        val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        assertEquals(listOf(3L, 1L), state.documents.map { it.id })
+        assertEquals(listOf(true, true), state.documents.map { it.isFavorite })
+    }
+
+    @Test
+    fun `moving favorite document to folder preserves favorite flag`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(
+                document(id = 1L, thumbnailRef = null, folderId = null, isFavorite = true)
+            )
+        )
+        val viewModel = createViewModel(repository)
+
+        viewModel.onAction(DocumentsAction.MoveDocumentToFolder(documentId = 1L, folderId = 10L))
+        runCurrent()
+        viewModel.setTopLevelMode(DocumentsTopLevelMode.Favorites)
+
+        val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        assertEquals(listOf(1L), state.documents.map { it.id })
+        assertEquals(10L, state.documents.single().folderId)
+        assertEquals(true, state.documents.single().isFavorite)
+    }
+
+    @Test
+    fun `favorite toggle updates repository state without changing folder`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(
+                document(id = 1L, thumbnailRef = null, folderId = 10L, isFavorite = false)
+            )
+        )
+        val viewModel = createViewModel(repository)
+        viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        viewModel.onAction(DocumentsAction.ToggleFavorite(id = 1L, isFavorite = true))
+        runCurrent()
+        viewModel.setTopLevelMode(DocumentsTopLevelMode.Favorites)
+
+        val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        assertEquals(listOf(1L), state.documents.map { it.id })
+        assertEquals(10L, state.documents.single().folderId)
+        assertEquals(true, state.documents.single().isFavorite)
+    }
+
+    @Test
+    fun `bulk move moves selected documents and clears selection`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(
+                document(id = 1L, thumbnailRef = null, folderId = null, isFavorite = true),
+                document(id = 2L, thumbnailRef = null, folderId = null, isFavorite = false),
+                document(id = 3L, thumbnailRef = null, folderId = 7L, isFavorite = false)
+            )
+        )
+        val viewModel = createViewModel(repository)
+        viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        viewModel.onAction(DocumentsAction.ToggleSelection(1L))
+        viewModel.onAction(DocumentsAction.ToggleSelection(2L))
+        viewModel.onAction(DocumentsAction.MoveToFolder(folderId = 10L))
+        runCurrent()
+
+        val moved = repository.documents.value.associateBy { it.id }
+
+        assertEquals(emptySet<Long>(), viewModel.selectedIds.value)
+        assertEquals(10L, moved.getValue(1L).folderId)
+        assertEquals(true, moved.getValue(1L).isFavorite)
+        assertEquals(10L, moved.getValue(2L).folderId)
+        assertEquals(7L, moved.getValue(3L).folderId)
     }
 
     @Test
@@ -229,8 +359,10 @@ class DocumentsViewModelThumbnailTest {
             viewModel.uiState.collect {}
         }
 
-    private fun createViewModel(repository: FakeDocumentsRepository): DocumentsViewModel {
-        val remindersRepository = FakeDocumentRemindersRepository()
+    private fun createViewModel(
+        repository: FakeDocumentsRepository,
+        remindersRepository: FakeDocumentRemindersRepository = FakeDocumentRemindersRepository()
+    ): DocumentsViewModel {
         return DocumentsViewModel(
             repository = repository,
             pendingScanSessionRepository = FakePendingScanSessionRepository(),
@@ -252,7 +384,12 @@ class DocumentsViewModelThumbnailTest {
         )
     }
 
-    private fun document(id: Long, thumbnailRef: String?): DocumentItem =
+    private fun document(
+        id: Long,
+        thumbnailRef: String?,
+        folderId: Long? = null,
+        isFavorite: Boolean = false
+    ): DocumentItem =
         DocumentItem(
             id = id,
             fileName = "Document $id.pdf",
@@ -260,7 +397,9 @@ class DocumentsViewModelThumbnailTest {
             thumbnailUri = null,
             thumbnailRef = thumbnailRef,
             createdAt = id,
-            pageCount = 1
+            pageCount = 1,
+            folderId = folderId,
+            isFavorite = isFavorite
         )
 }
 
@@ -339,8 +478,25 @@ private class FakeDocumentsRepository(
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
     @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
     override fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>> = emptyFlow()
-    override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) = Unit
+    override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
+        documents.value = documents.value.map { document ->
+            if (document.id in ids) {
+                document.copy(folderId = folderId)
+            } else {
+                document
+            }
+        }
+    }
     override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean) = Unit
+    override suspend fun updateFavorite(id: Long, isFavorite: Boolean) {
+        documents.value = documents.value.map { document ->
+            if (document.id == id) {
+                document.copy(isFavorite = isFavorite)
+            } else {
+                document
+            }
+        }
+    }
     override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) = Unit
     override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
@@ -386,8 +542,11 @@ private class FakeDocumentsRepository(
     ) = Unit
 }
 
-private class FakeDocumentRemindersRepository : DocumentRemindersRepository {
-    override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = MutableStateFlow(emptyList())
+private class FakeDocumentRemindersRepository(
+    initialReminders: List<DocumentReminder> = emptyList()
+) : DocumentRemindersRepository {
+    private val reminders = MutableStateFlow(initialReminders)
+    override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = reminders
     override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> = emptyFlow()
     override suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder> = emptyList()
     override suspend fun getReminder(reminderId: String): DocumentReminder? = null
@@ -395,6 +554,19 @@ private class FakeDocumentRemindersRepository : DocumentRemindersRepository {
     override suspend fun commitPendingReminders(documentId: Long) = Unit
     override suspend fun deleteReminder(reminderId: String) = Unit
 }
+
+private fun reminder(id: String, documentId: Long, dueDate: String): DocumentReminder =
+    DocumentReminder(
+        reminderId = id,
+        documentId = documentId,
+        title = id,
+        dueDate = dueDate,
+        reminderOption = com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption.ONE_DAY,
+        source = com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource.MANUAL,
+        isPending = false,
+        createdAt = 1L,
+        updatedAt = 1L
+    )
 
 private class FakePendingScanSessionRepository : PendingScanSessionRepository {
     override suspend fun upsertSession(session: PendingScanSession) = Unit

@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
@@ -282,6 +283,7 @@ class CommitBdbakRestoreUseCaseTest {
         override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
         override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
         override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
+        override suspend fun updateFavorite(id: Long, isFavorite: Boolean): Unit = unsupported()
         override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?): Unit =
             unsupported()
         override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit = unsupported()
@@ -293,7 +295,9 @@ class CommitBdbakRestoreUseCaseTest {
             analysisType: String?,
             analysisIssuer: String?,
             analysisDate: String?,
-            analysisConfidence: Float?
+            analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
         ): Unit = unsupported()
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
@@ -304,6 +308,8 @@ class CommitBdbakRestoreUseCaseTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int,
             artifact: OcrArtifactWrite,
             derivedCache: OcrDerivedCacheWrite?
         ): Unit = unsupported()
@@ -314,7 +320,9 @@ class CommitBdbakRestoreUseCaseTest {
             analysisType: String?,
             analysisIssuer: String?,
             analysisDate: String?,
-            analysisConfidence: Float?
+            analysisConfidence: Float?,
+            namingFinalPrivacyBand: PrivacySafetyBand?,
+            namingSuppressedFieldCount: Int
         ): Unit = unsupported()
 
         private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")

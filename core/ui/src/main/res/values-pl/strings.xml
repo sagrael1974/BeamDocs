@@ -20,6 +20,11 @@
     <string name="document_deleted">Dokument usunięty</string>
 
     <!-- Document Detail -->
+    <string name="detail_title">Szczegóły</string>
+    <string name="detail_metadata_title">Szczegóły dokumentu</string>
+    <string name="detail_created_at">Data utworzenia</string>
+    <string name="detail_file_info">Informacje o pliku</string>
+    <string name="detail_file_info_value">%1$s - PDF</string>
     <string name="post_scan_review_title">Sprawdź skan</string>
     <string name="post_scan_review_pdf_title">Sprawdź PDF</string>
     <string name="post_scan_review_short_title">Przegląd</string>
@@ -41,6 +46,13 @@
     <string name="search_documents_text_hint">Szukaj dokumentów, tekstu...</string>
     <string name="bottom_nav_home">Home</string>
     <string name="folders">Foldery</string>
+    <string name="favorites">Ulubione</string>
+    <string name="action_add_to_favorites">Dodaj do ulubionych</string>
+    <string name="action_remove_from_favorites">Usu&#324; z ulubionych</string>
+    <string name="cd_add_to_favorites">Dodaj do ulubionych</string>
+    <string name="cd_remove_from_favorites">Usu&#324; z ulubionych</string>
+    <string name="favorites_empty_title">Brak ulubionych</string>
+    <string name="favorites_empty_body">Dokumenty oznaczone gwiazdką pojawią się tutaj.</string>
     <string name="home_views_title">Widoki</string>
     <string name="all_folders">Wszystkie foldery</string>
     <string name="documents_header">Dokumenty</string>
@@ -134,6 +146,8 @@
 
     <!-- Content Descriptions (Accessibility) -->
     <string name="cd_document_thumbnail">Miniaturka dokumentu</string>
+    <string name="cd_detail_metadata_sheet">Otwórz szczegóły dokumentu</string>
+    <string name="cd_detail_metadata_sheet_handle">Uchwyt panelu szczegółów dokumentu</string>
     <string name="cd_scan_fab">Skanuj dokument</string>
     <string name="cd_delete_document">Usuń dokument</string>
     <string name="cd_back_button">Wróć</string>
@@ -141,7 +155,7 @@
     <string name="cd_clear_selection">Wyczyść zaznaczenie</string>
     <string name="cd_move_to_folder">Przenieś do folderu lub utwórz folder</string>
     <string name="cd_delete_selected">Usuń zaznaczone dokumenty</string>
-    <string name="cd_document_options">Opcje dokumentu</string>
+    <string name="cd_document_options">Menu szybkich akcji dokumentu</string>
     <string name="cd_document_selected">Zaznaczony</string>
     <string name="cd_document_not_selected">Niezaznaczony</string>
     <string name="cd_paywall_close">Zamknij ekran subskrypcji</string>
@@ -483,6 +497,8 @@
     <string name="settings_my_signature">Mój podpis</string>
     <string name="settings_my_signature_desc">Lokalna sygnatura dla PDF.</string>
     <string name="settings_documents_section">Dokumenty</string>
+    <string name="settings_import_pdf_title">Dodaj PDF z urządzenia</string>
+    <string name="settings_import_pdf_desc">Wybierz istniejący PDF i zapisz lokalną kopię w BeamDocs.</string>
     <string name="smart_naming_mode_title">Smart Naming</string>
     <string name="smart_naming_mode_choose">Wybierz tryb Smart Naming</string>
     <string name="smart_naming_mode_private">Prywatny</string>
@@ -693,6 +709,7 @@
     <string name="folders_hub_subtitle">Lokalna organizacja</string>
     <string name="folders_hub_private_pill">Prywatnie</string>
     <string name="folders_hub_summary">%1$d folderów · Lokalna organizacja</string>
+    <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
     <string name="folders_hub_at_a_glance">W skrócie</string>
     <string name="folders_hub_total_label">Razem</string>
     <string name="folders_organization_title">Organizacja dokumentów</string>
@@ -738,4 +755,6 @@
     <string name="folder_selection_options">Opcje</string>
     <string name="folder_swipe_options">Opcje</string>
     <string name="folders_local_trust_hint">Organizujesz lokalnie. Bez chmury.</string>
+    <string name="home_trust_encrypted_title">Szyfrowane</string>
+    <string name="home_trust_encrypted_body">PDF-y i miniatury zostają chronione w lokalnej pamięci BeamDocs.</string>
 </resources>

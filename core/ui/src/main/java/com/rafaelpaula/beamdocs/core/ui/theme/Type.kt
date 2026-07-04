@@ -1,17 +1,42 @@
 package com.rafaelpaula.beamdocs.core.ui.theme
 
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
+import com.rafaelpaula.beamdocs.core.ui.R
 
-// Uses the platform sans stack with BeamDocs-controlled weights, tracking, and line heights.
-// To use a custom font: add font files to res/font/ and reference here.
-val AppFontFamily = FontFamily.SansSerif
+// Roboto Flex (variable font) drives all UI text per BeamDocs_plan_wdrozenia.md §1.
+// Each entry points at the same variable font file with a distinct "wght" axis value
+// so Compose renders the correct visual weight per FontWeight request.
+@OptIn(ExperimentalTextApi::class)
+private fun robotoFlexFont(weight: Int, fontWeight: FontWeight) = Font(
+    resId = R.font.roboto_flex,
+    weight = fontWeight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight))
+)
+
+val AppFontFamily = FontFamily(
+    robotoFlexFont(400, FontWeight.Normal),
+    robotoFlexFont(500, FontWeight.Medium),
+    robotoFlexFont(600, FontWeight.SemiBold),
+    robotoFlexFont(700, FontWeight.Bold)
+)
+
+// Source Serif 4 — reserved for the "BeamDocs" wordmark only, per plan §1.
+val BeamSerifFontFamily = FontFamily(
+    Font(R.font.source_serif_4_regular, FontWeight.Normal),
+    Font(R.font.source_serif_4_medium, FontWeight.Medium),
+    Font(R.font.source_serif_4_semibold, FontWeight.SemiBold),
+    Font(R.font.source_serif_4_bold, FontWeight.Bold)
+)
 
 val BeamBrandTitleStyle = TextStyle(
-    fontFamily = FontFamily.Serif,
+    fontFamily = BeamSerifFontFamily,
     fontWeight = FontWeight.Normal,
     fontSize = 30.sp,
     lineHeight = 36.sp,

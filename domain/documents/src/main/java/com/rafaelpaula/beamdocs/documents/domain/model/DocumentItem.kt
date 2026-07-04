@@ -28,6 +28,7 @@ data class DocumentItem(
     val analysisConfidence: Float? = null,
     val namingFinalPrivacyBand: PrivacySafetyBand? = null,
     val namingSuppressedFieldCount: Int = 0,
+    val isFavorite: Boolean = false,
     val isPending: Boolean = false
 )
 

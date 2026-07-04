@@ -79,6 +79,51 @@ object BeamSurface {
         get() = BeamColors.current.borderSoft
 }
 
+@Immutable
+data class BeamStateLayerColors(
+    val pressedContainer: Color,
+    val selectedContainer: Color,
+    val focusedBorder: Color,
+    val disabledContent: Color,
+    val selectedBorder: Color,
+    val featuredBorder: Color,
+    val primaryRestingContainer: Color,
+    val primaryHoveredContainer: Color,
+    val primaryBorder: Color,
+    val neutralBorder: Color,
+    val faintBorder: Color,
+    val secondaryContent: Color,
+    val tertiaryContent: Color,
+    val secondaryMeta: Color,
+    val tertiaryMeta: Color
+)
+
+object BeamStateLayer {
+    val current: BeamStateLayerColors
+        @Composable
+        @ReadOnlyComposable
+        get() {
+            val palette = BeamColors.current
+            return BeamStateLayerColors(
+                pressedContainer = palette.pressedSurface,
+                selectedContainer = palette.selectedSurface,
+                focusedBorder = palette.focusedBorder,
+                disabledContent = palette.disabledContent,
+                selectedBorder = palette.primary.copy(alpha = if (palette.isDark) 0.58f else 0.42f),
+                featuredBorder = palette.premium.copy(alpha = if (palette.isDark) 0.42f else 0.32f),
+                primaryRestingContainer = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.42f else 0.54f),
+                primaryHoveredContainer = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.58f else 0.70f),
+                primaryBorder = palette.borderSoft.copy(alpha = if (palette.isDark) 0.54f else 0.42f),
+                neutralBorder = palette.borderSoft.copy(alpha = if (palette.isDark) 0.36f else 0.24f),
+                faintBorder = palette.borderSoft.copy(alpha = if (palette.isDark) 0.28f else 0.18f),
+                secondaryContent = palette.textSub.copy(alpha = if (palette.isDark) 0.76f else 0.68f),
+                tertiaryContent = palette.textSub.copy(alpha = if (palette.isDark) 0.60f else 0.52f),
+                secondaryMeta = palette.textSub.copy(alpha = if (palette.isDark) 0.82f else 0.74f),
+                tertiaryMeta = palette.textSub.copy(alpha = if (palette.isDark) 0.60f else 0.52f)
+            )
+        }
+}
+
 object BeamType {
     val screenTitle: TextStyle
         @Composable
@@ -229,7 +274,7 @@ object BeamColors {
                     textTertiary = TextTertiaryDark,
                     primary = PrimaryDark,
                     primaryPressed = PrimaryPressedDark,
-                    onPrimary = BackgroundDark,
+                    onPrimary = OnPrimaryDark,
                     primaryCont = SelectedContainerDark,
                     onPrimaryCont = OnSelectedContainerDark,
                     selectedSurface = SelectedSurfaceDark,
@@ -241,9 +286,9 @@ object BeamColors {
                     successCont = SuccessDark.copy(alpha = 0.18f),
                     premium = PremiumDark,
                     premiumCont = PremiumDark.copy(alpha = 0.18f),
-                    onPremium = BackgroundDark,
+                    onPremium = Color(0xFF003733),
                     danger = ErrorDark,
-                    dangerCont = ErrorDark.copy(alpha = 0.16f),
+                    dangerCont = ErrorContainerDark,
                     previewOverlay = PreviewOverlayBase.copy(alpha = 0.65f),
                     onPreviewOverlay = Color.White,
                     actionDefaultContainer = SurfaceAltDark,
@@ -506,7 +551,6 @@ object BeamUi {
     val bottomNavSelectedItemHeight = 48.dp
     val bottomNavScanSize = 58.dp
     val bottomNavScanHalo = 0.dp
-    val bottomNavScanLift = 3.dp
 
     object Preview {
         val documentDetailHeight = 340.dp

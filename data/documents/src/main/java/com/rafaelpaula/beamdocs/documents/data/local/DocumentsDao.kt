@@ -76,6 +76,9 @@ interface DocumentsDao {
     @Query("UPDATE documents SET requiresSignature = :requiresSignature WHERE id = :id")
     suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean)
 
+    @Query("UPDATE documents SET isFavorite = :isFavorite WHERE id = :id")
+    suspend fun updateFavorite(id: Long, isFavorite: Boolean)
+
     @Query("UPDATE documents SET fileUri = :fileUri, thumbnailUri = :thumbnailUri WHERE id = :id")
     suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?)
 

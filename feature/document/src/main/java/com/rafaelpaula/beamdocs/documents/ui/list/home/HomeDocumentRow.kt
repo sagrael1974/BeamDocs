@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -28,6 +30,8 @@ import androidx.compose.material.icons.filled.EditOff
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -62,6 +68,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.ui.shouldShowDocumentOcrBadge
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 
@@ -75,6 +82,7 @@ internal fun HomeDocumentCard(
     highlightedFolderPill: Boolean = false,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
+    openQuickActionMenuOnLongClick: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -109,6 +117,7 @@ internal fun HomeDocumentCard(
             highlightedFolderPill = highlightedFolderPill,
             isSelected = isSelected,
             isSelectionMode = isSelectionMode,
+            openQuickActionMenuOnLongClick = openQuickActionMenuOnLongClick,
             onClick = onClick,
             onLongClick = onLongClick,
             onAction = onAction
@@ -125,6 +134,7 @@ internal fun HomeDocumentRow(
     highlightedFolderPill: Boolean = false,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
+    openQuickActionMenuOnLongClick: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onAction: (DocumentsAction) -> Unit
@@ -138,6 +148,13 @@ internal fun HomeDocumentRow(
     val selectionState = stringResource(
         if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
     )
+    var showQuickActionMenu by remember { mutableStateOf(false) }
+    val handleLongClick = {
+        when (documentLongClickBehavior(openQuickActionMenuOnLongClick, isSelectionMode)) {
+            DocumentLongClickBehavior.OpenQuickActionMenu -> showQuickActionMenu = true
+            DocumentLongClickBehavior.ToggleSelection -> onLongClick()
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -146,14 +163,14 @@ internal fun HomeDocumentRow(
                 selected = isSelected
                 stateDescription = selectionState
             }
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(onClick = onClick, onLongClick = handleLongClick)
             .padding(horizontal = BeamUi.space16, vertical = verticalPadding)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = BeamUi.minTouchTarget),
+                    .padding(end = if (isSelectionMode) 0.dp else BeamUi.minTouchTarget * 2f),
                 verticalAlignment = Alignment.Top
             ) {
                 Box(contentAlignment = Alignment.BottomEnd) {
@@ -218,12 +235,75 @@ internal fun HomeDocumentRow(
             }
         }
         if (!isSelectionMode) {
-            HomeDocumentMenu(
-                document = document,
-                onAction = onAction,
+            Row(
                 modifier = Modifier.align(Alignment.CenterEnd)
-            )
+            ) {
+                FavoriteStarButton(
+                    isFavorite = document.isFavorite,
+                    onClick = {
+                        onAction(DocumentsAction.ToggleFavorite(document.id, !document.isFavorite))
+                    }
+                )
+                HomeDocumentMenu(
+                    document = document,
+                    onAction = onAction,
+                    expandedFromParent = showQuickActionMenu,
+                    onParentExpandedChange = { showQuickActionMenu = it }
+                )
+            }
         }
+    }
+}
+
+internal enum class DocumentLongClickBehavior {
+    ToggleSelection,
+    OpenQuickActionMenu
+}
+
+internal fun documentLongClickBehavior(
+    openQuickActionMenuOnLongClick: Boolean,
+    isSelectionMode: Boolean
+): DocumentLongClickBehavior =
+    if (openQuickActionMenuOnLongClick && !isSelectionMode) {
+        DocumentLongClickBehavior.OpenQuickActionMenu
+    } else {
+        DocumentLongClickBehavior.ToggleSelection
+    }
+
+@Composable
+private fun FavoriteStarButton(
+    isFavorite: Boolean,
+    onClick: () -> Unit
+) {
+    val scale = remember { Animatable(1f) }
+    var hasFavoriteStateSettled by remember { mutableStateOf(false) }
+    LaunchedEffect(isFavorite) {
+        if (!hasFavoriteStateSettled) {
+            hasFavoriteStateSettled = true
+            return@LaunchedEffect
+        }
+        scale.snapTo(1f)
+        scale.animateTo(1.15f, animationSpec = spring(stiffness = 700f, dampingRatio = 0.62f))
+        scale.animateTo(1f, animationSpec = spring(stiffness = 650f, dampingRatio = 0.78f))
+    }
+    val label = stringResource(
+        if (isFavorite) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites
+    )
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(BeamUi.minTouchTarget)
+    ) {
+        Icon(
+            imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+            contentDescription = label,
+            tint = if (isFavorite) BeamColors.current.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .size(BeamUi.iconMd)
+                .graphicsLayer {
+                    scaleX = scale.value
+                    scaleY = scale.value
+                }
+        )
     }
 }
 
@@ -232,9 +312,9 @@ private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
     OcrStatus.PENDING -> R.string.ocr_status_pending
     OcrStatus.PROCESSING -> R.string.ocr_status_running
     OcrStatus.DONE -> null
-    OcrStatus.NO_TEXT,
-    OcrStatus.FAILED -> null
-}
+    OcrStatus.NO_TEXT -> null
+    OcrStatus.FAILED -> R.string.ocr_status_failed_short
+}.takeIf { status.shouldShowDocumentOcrBadge }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -342,9 +422,16 @@ private fun SignatureStatusThumbnailBadge(
 internal fun HomeDocumentMenu(
     document: DocumentUiModel,
     onAction: (DocumentsAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    expandedFromParent: Boolean = false,
+    onParentExpandedChange: (Boolean) -> Unit = {}
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val menuExpanded = showMenu || expandedFromParent
+    fun dismissMenu() {
+        showMenu = false
+        onParentExpandedChange(false)
+    }
     Box(modifier = modifier) {
         IconButton(onClick = { showMenu = true }) {
             Icon(
@@ -353,12 +440,16 @@ internal fun HomeDocumentMenu(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = BeamSurface.surfaceFloating) {
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { dismissMenu() },
+            containerColor = BeamSurface.surfaceFloating
+        ) {
             if (!document.isSignedCopy) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_sign_now)) },
                     onClick = {
-                        showMenu = false
+                        dismissMenu()
                         onAction(DocumentsAction.SignNow(document.id))
                     },
                     leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
@@ -376,7 +467,7 @@ internal fun HomeDocumentMenu(
                         )
                     },
                     onClick = {
-                        showMenu = false
+                        dismissMenu()
                         onAction(
                             if (document.requiresSignature) {
                                 DocumentsAction.RemoveRequiresSignature(document.id)
@@ -401,7 +492,7 @@ internal fun HomeDocumentMenu(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.detail_action_move_short)) },
                 onClick = {
-                    showMenu = false
+                    dismissMenu()
                     onAction(DocumentsAction.SingleMoveOpened(document.id))
                 },
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) }
@@ -409,7 +500,7 @@ internal fun HomeDocumentMenu(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_share)) },
                 onClick = {
-                    showMenu = false
+                    dismissMenu()
                     onAction(DocumentsAction.ShareClick(document))
                 },
                 leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) }
@@ -417,7 +508,7 @@ internal fun HomeDocumentMenu(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete)) },
                 onClick = {
-                    showMenu = false
+                    dismissMenu()
                     onAction(DocumentsAction.DeleteClick(document.id))
                 },
                 leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }
