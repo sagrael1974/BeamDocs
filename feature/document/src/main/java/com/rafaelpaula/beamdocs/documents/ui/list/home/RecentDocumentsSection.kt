@@ -61,6 +61,7 @@ import coil.compose.SubcomposeAsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -141,37 +142,41 @@ private fun RecentScanCarouselCard(
         if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
     )
     var showQuickActionMenu by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(BeamRadius.lg)
 
-    Column(
+    Surface(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        color = palette.surfaceVar,
+        contentColor = palette.text,
+        shape = cardShape,
+        border = BorderStroke(
+            width = BeamUi.borderThin,
+            color = if (palette.isDark) palette.outlineStrong else palette.borderSoft
+        ),
+        shadowElevation = BeamElevation.raised
     ) {
-        Box {
-            Surface(
+        Column(
+            modifier = Modifier
+                .semantics {
+                    selected = isSelected
+                    stateDescription = selectionState
+                }
+                .combinedClickable(
+                    onClick = {
+                        if (selectedIds.isNotEmpty()) {
+                            onDocumentLongClick(document)
+                        } else {
+                            onDocumentClick(document)
+                        }
+                    },
+                    onLongClick = { showQuickActionMenu = true }
+                )
+        ) {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(HOME_RECENT_PREVIEW_ASPECT_RATIO)
-                    .semantics {
-                        selected = isSelected
-                        stateDescription = selectionState
-                    }
-                    .combinedClickable(
-                        onClick = {
-                            if (selectedIds.isNotEmpty()) {
-                                onDocumentLongClick(document)
-                            } else {
-                                onDocumentClick(document)
-                            }
-                        },
-                        onLongClick = { showQuickActionMenu = true }
-                    ),
-                color = if (palette.isDark) palette.surfaceVar else palette.surface,
-                contentColor = palette.text,
-                shape = RoundedCornerShape(BeamRadius.lg),
-                border = BorderStroke(
-                    width = BeamUi.borderThin,
-                    color = if (palette.isDark) palette.outlineStrong else palette.borderSoft
-                )
+                    .padding(BeamUi.space8)
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     HomeRecentPreviewImage(
@@ -227,27 +232,34 @@ private fun RecentScanCarouselCard(
                     )
                 }
             }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
-            Text(
-                text = document.displayName,
-                style = BeamType.cardTitle,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.text,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = listOfNotNull(
-                    document.formattedDate,
-                    pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount),
-                    document.folderName
-                ).joinToString(" - "),
-                style = BeamType.cardMeta,
-                color = palette.textSub,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(
+                modifier = Modifier.padding(
+                    start = BeamUi.space12,
+                    end = BeamUi.space12,
+                    bottom = BeamUi.space12
+                ),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                Text(
+                    text = document.displayName,
+                    style = BeamType.cardTitle,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = listOfNotNull(
+                        document.formattedDate,
+                        pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount),
+                        document.folderName
+                    ).joinToString(" - "),
+                    style = BeamType.cardMeta,
+                    color = palette.textSub,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -261,9 +273,9 @@ private fun HomeRecentPreviewImage(
     val palette = BeamColors.current
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(BeamRadius.lg))
+            .clip(RoundedCornerShape(BeamRadius.md))
             .background(if (palette.isDark) palette.surfaceMuted else palette.surfaceRaised)
-            .border(BeamUi.borderHairline, palette.borderSoft, RoundedCornerShape(BeamRadius.lg)),
+            .border(BeamUi.borderHairline, palette.borderSoft, RoundedCornerShape(BeamRadius.md)),
         contentAlignment = Alignment.Center
     ) {
         if (thumbnailUri != null) {

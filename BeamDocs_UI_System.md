@@ -316,6 +316,11 @@ Start / Home:
 - Start recent cards may be roomier than dense library rows and should work in a
   carousel with a visible next-card peek. They need stable dimensions so snap,
   metadata, badges and thumbnails do not resize the row.
+- Start carousel document cards should read as one object: the thumbnail and
+  title/date metadata share one `surfaceAlt`-family card container with a
+  single radius and restrained elevation. Keep thumbnail padding inside the
+  card, keep text below the image inside the same container, and do not use
+  image overlay or gradient text for this pattern.
 - A document requiring signature can show a small semantic badge on the PDF
   thumbnail. Keep it compact and icon-led so it does not crowd title,
   date/page/folder metadata.
