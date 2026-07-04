@@ -41,10 +41,12 @@
     <string name="action_delete">Usuń</string>
 
     <string name="recent_documents">Ostatnie dokumenty</string>
+    <string name="home_recent_scans">Ostatnie skany</string>
+    <string name="home_recent_filter_today">Dzisiaj</string>
     <string name="all_documents">Wszystkie</string>
     <string name="search_documents_pro">Szukaj dokumentów</string>
     <string name="search_documents_text_hint">Szukaj dokumentów, tekstu...</string>
-    <string name="bottom_nav_home">Home</string>
+    <string name="bottom_nav_home">Start</string>
     <string name="folders">Foldery</string>
     <string name="favorites">Ulubione</string>
     <string name="action_add_to_favorites">Dodaj do ulubionych</string>

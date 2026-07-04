@@ -424,7 +424,8 @@ internal fun HomeDocumentMenu(
     onAction: (DocumentsAction) -> Unit,
     modifier: Modifier = Modifier,
     expandedFromParent: Boolean = false,
-    onParentExpandedChange: (Boolean) -> Unit = {}
+    onParentExpandedChange: (Boolean) -> Unit = {},
+    showButton: Boolean = true
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val menuExpanded = showMenu || expandedFromParent
@@ -433,12 +434,16 @@ internal fun HomeDocumentMenu(
         onParentExpandedChange(false)
     }
     Box(modifier = modifier) {
-        IconButton(onClick = { showMenu = true }) {
-            Icon(
-                imageVector = Icons.Default.MoreVert,
-                contentDescription = stringResource(R.string.cd_document_options),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (showButton) {
+            IconButton(onClick = { showMenu = true }) {
+                Icon(
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = stringResource(R.string.cd_document_options),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            Box(modifier = Modifier.size(BeamUi.space4))
         }
         DropdownMenu(
             expanded = menuExpanded,

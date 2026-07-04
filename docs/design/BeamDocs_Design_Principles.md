@@ -138,18 +138,22 @@ is true and explainable.
 
 ## Dark Mode Decision
 
-There is an active design-system decision to resolve before broad token work:
-`BeamDocs_UI_System.md` still describes a cool teal/cyan dark hierarchy, while
-the current code includes a warmer dark palette with gold primary emphasis.
+The dark palette decision is closed for the current redesign baseline:
+background `#131313`, surface-alt `#1E1E1E`, outline/secondary text `#9A9A9A`,
+on-background/on-surface `#F0EDE8`, primary interactive emerald `#2E9E6B` and
+error `#E05252`.
 
-Until Rafael explicitly closes that direction:
+Rules:
 
-- do not introduce new dark-mode color families
-- do not copy external palettes into production
-- map new component roles to existing semantic tokens
-- mark dark-theme screenshots or mocks with the palette variant used
-- treat palette reconciliation as a dedicated design decision, not incidental
-  cleanup
+- emerald is reserved for interactive emphasis such as buttons, FABs and
+  selected fills
+- neutral document text, dates and metadata stay neutral unless they are
+  directly actionable
+- do not reintroduce gold/yellow as primary dark-mode UI; use warning/premium
+  tokens only for explicit warning or monetization semantics
+- do not generate neutral dark surfaces from `primary` as a Material seed
+  palette
+- map new component roles to existing semantic tokens before adding colors
 
 ## Non-Goals
 

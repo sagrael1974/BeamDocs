@@ -4,6 +4,8 @@
     <string name="app_subtitle">PRIVATER PDF-SCANNER</string>
     <string name="scan_first_document">Mit deinem ersten Scan starten</string>
     <string name="recent_documents">Letzte Dokumente</string>
+    <string name="home_recent_scans">Letzte Scans</string>
+    <string name="home_recent_filter_today">Heute</string>
     <string name="all_documents">Alle Dokumente</string>
     <string name="view_all">Alle anzeigen</string>
     <string name="reminders_home_title">Anstehende Termine</string>

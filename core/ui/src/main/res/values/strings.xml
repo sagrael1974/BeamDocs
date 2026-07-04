@@ -56,6 +56,8 @@
     <string name="action_delete">Delete</string>
 
     <string name="recent_documents">Recent Documents</string>
+    <string name="home_recent_scans">Recent scans</string>
+    <string name="home_recent_filter_today">Today</string>
     <string name="all_documents">All Documents</string>
     <string name="view_all">View All</string>
     <string name="reminders_home_title">Upcoming due dates</string>

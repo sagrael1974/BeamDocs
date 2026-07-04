@@ -49,7 +49,7 @@ graph TD
     Paywall["Paywall"]
 
     Home -->|"Primary Scan"| Scanner
-    Home -->|"FAB long-press: Import PDF"| Import
+    Home -->|"FAB long-press: menu -> Import PDF"| Import
     Home -->|"Open document"| Detail
     Home -->|"Due-date widget"| Reminders
     Home -->|"Bottom nav: Foldery"| Folders
@@ -112,8 +112,8 @@ Start is the scanner hub and first screen:
 
 - expose scan through the global bottom-right Scan FAB
 - keep tap on the Scan FAB as immediate normal scan; a long-press on the FAB
-  may open a compact add-document menu for secondary creation actions such as
-  PDF import
+  opens a compact add-document menu, and PDF import starts only after the user
+  taps the visible `Import PDF` item
 - make the long-press import path discoverable through a one-time coach mark
   after the first successful scan, a subtle persistent FAB indicator and a
   Settings/help fallback for adding a file from the device
@@ -495,17 +495,15 @@ Detail is the saved-document workspace, not the main post-scan decision screen:
 
 - preview and read the document in the local PDF workspace
 - show name, metadata, folder, category and OCR status
-- expose OCR text through the Text bottom-rail action
-- offer fast bottom-rail actions for Share, Text, Folder and Sign
-- show `Create A4 copy` in the overflow menu only for committed imported
-  originals that are not portrait A4 under the v1 A4 policy; scans, pending
-  drafts and signed copies do not get this Detail action
-- create the A4 copy as a new committed document, leave the original unchanged,
-  queue OCR for the copy best-effort and report success/failure with
-  privacy-safe snackbar copy
-- keep Open externally, Print, Rename, Create A4 copy, mark/remove signature
-  requirement and Delete in overflow
-- keep delete visually separated and protected
+- expose OCR text through the Text action without adding a second bottom sheet
+- offer fast actions for Share, Text and Sign
+- keep metadata static on screen: name with rename pencil, folder, date and
+  file information
+- keep Delete visible at the bottom of the static metadata block, red,
+  separated and confirmation-protected
+- keep the only bottom sheet in Detail as overflow from the three-dot menu:
+  Open externally, Print, mark/remove signature requirement and add/remove
+  favorite
 
 Detail V2 makes the local PDF workspace the default document-open flow.
 External preview is explicit-only through overflow `Open externally`; tapping a
@@ -516,10 +514,9 @@ indicator visually uses `1 / N` while accessibility labels use localized
 
 Primary action rules:
 
-- bottom rail Share -> BeamDocs share path
-- bottom rail Text -> OCR bottom sheet with copy/share/retry
-- bottom rail Folder -> move-to-folder dialog
-- bottom rail Sign -> sign document when eligible
+- Share -> BeamDocs share path
+- Text -> OCR viewer/dialog with copy/share/retry
+- Sign -> sign document when eligible
 - overflow Open externally -> external PDF viewer via explicit user choice only
 
 ### Sign Document

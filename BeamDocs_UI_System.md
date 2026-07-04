@@ -152,11 +152,12 @@ theme.
 
 Rules:
 
-- Light mode uses premium blue as the primary action color. Use it for primary
-  actions, focused states and strong document-workflow emphasis, especially the
-  Scan FAB. Dark mode keeps the BeamDocs cool teal/cyan hierarchy for primary
-  action and trust emphasis. Do not use either hue as the generic color for
-  every badge or metadata chip.
+- Light mode uses the current BeamDocs primary action tokens. Dark mode uses a
+  neutral manual palette: app background `#131313`, card/sheet/tile
+  `surface-alt` `#1E1E1E`, secondary text/outline `#9A9A9A`, primary text
+  `#F0EDE8`, primary interactive emerald `#2E9E6B` and danger `#E05252`.
+  Emerald is for interactive emphasis such as buttons, FABs and selected fills;
+  do not use it as the generic color for every badge or metadata chip.
 - `primaryContainer` is reserved for selected, affirming or high-trust states.
   Ordinary badge-like elements start from a neutral or semantic badge container
   in both light and dark mode.
@@ -175,8 +176,8 @@ Rules:
   controls when separation is needed. They are not a requirement to draw a thin
   line around every element; use spacing, grouping or surface contrast when that
   communicates structure more calmly.
-- Dark surfaces must keep the current BeamDocs cool-teal hierarchy from
-  `BeamColors` and `MaterialTheme.colorScheme`; do not swap surface roles
+- Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
+  roles from the manual neutral/emerald palette; do not swap surface roles
   locally in components to tune one screen in isolation.
 - Light surfaces should stay close to white with cool off-white muted and
   raised surfaces. Prefer blue only through semantic tokens such as `primary`,
@@ -186,10 +187,9 @@ Rules:
   app canvas/background, base content surface, raised/featured content, and
   floating/selected state. Components should map to these roles deliberately
   instead of picking nearby dark tones by eye.
-- The dark app canvas uses the BeamDocs subtle teal gradient/radial root
-  background. Keep it at the app-root layer; feature cards, rows and toolbars
-  should still use `BeamColors`/Material surface tokens instead of local
-  gradients.
+- The dark app canvas uses the flat `#131313` root background. Feature cards,
+  rows and toolbars should still use `BeamColors`/Material surface tokens
+  instead of local gradients.
 - In dark mode, `surfaceRaised` is only for featured or floating containers
   such as the `Bez folderu` inbox card, bottom rails and prominent lifted
   content. It is not the default pressed, selected or focused color.
@@ -270,10 +270,11 @@ Start / Home:
 - The bottom-nav target has four labels: `Start`, `Foldery`, `Ulubione` and
   `Ustawienia`. Terminy stay available as a full screen opened from the Start
   widget, not as a bottom-nav item.
-- Scan is a global floating action, not a navigation tab. The redesign target
-  places the FAB at the bottom-right; tap starts normal scan and long-press
-  exposes PDF import. Do not re-center the FAB from older mockups unless Rafael
-  explicitly changes the target.
+- Scan is a global floating action, not a navigation tab. The implementation
+  target places the FAB at the bottom-right via `Scaffold.floatingActionButton`;
+  tap starts normal scan and long-press opens a named add-document menu with
+  `Import PDF`. Long-press must not launch import directly. Do not re-center
+  the FAB from older mockups unless Rafael explicitly changes the target.
 - In light mode, the selected bottom-nav destination uses secondary emphasis:
   a quiet shaped container, calmer selected content and subtle border. The
   Scan FAB owns the primary action treatment so selected tabs do not compete
@@ -398,41 +399,36 @@ PostScanReview:
 Document Detail:
 
 - PDF preview is the dominant object.
-- The consolidated redesign target is preview-first: a compact header with back,
-  localized details title and overflow; dominant document preview; compact
-  Share/Text/Sign action row; and a collapsed/expanded bottom sheet for
-  metadata and destructive actions.
-- The current Detail mockup direction uses a low-chrome workspace: app bar title,
-  centered rendered PDF page, compact page indicator and a floating bottom rail.
-  Avoid adding metadata cards above or below the preview just to fill space.
+- The final preview-first Detail target uses one screen and one bottom sheet:
+  compact header with back, localized details title and overflow; dominant
+  document preview; compact Share/Text/Sign action row; static metadata block;
+  and one overflow sheet opened only from the three-dot menu.
+- The current Detail direction uses a low-chrome workspace: app bar title,
+  centered rendered PDF page, compact page indicator and a compact action rail.
+  Avoid extra chrome that competes with the preview.
 - The saved-document workspace should minimize empty chrome around the rendered
   page; center the page in a large usable frame and keep pinch/double-tap zoom
   available through the shared transform helper.
-- Bottom rail actions should read as an equal bar for common Detail work:
-  Share, Text and Folder use similar width and touch area, while the active
-  contextual action is emphasized with color, label weight and subtle filled
-  background rather than a much wider button.
+- Main actions should read as an equal compact row for common Detail work:
+  Share, Text and Sign. Share may be emphasized as the default action without
+  becoming a much wider button. Sign is disabled or unavailable for signed
+  copies.
 - Detail bottom rail and page indicator should share the dark depth model:
   workspace canvas, floating rail, action selected state and page indicator.
   Emphasized rail actions use `selectedSurface`, not ad hoc primary alpha fills.
-- If a document requires a signature, Sign may replace Share as the emphasized
-  rail action; otherwise Sign belongs in overflow with other advanced actions.
 - A `do podpisu` state should use a compact semantic badge on the PDF/preview
   surface and must not push title, page indicator or rail actions out of the
   workspace.
-- OCR and metadata should be compact, honest and resilient. OCR text belongs in
-  a bottom sheet from the Text rail action, with copy/share/retry controls and a
-  calm local-processing status; raw OCR text should not be permanent main-screen
-  content.
-- Folder movement from Detail should be a short dialog for selecting or creating
-  a folder, with clear cancel/confirm controls. Do not turn a simple move action
-  into a full Foldery navigation flow.
-- The expanded metadata sheet should use the standardized labels `Nazwa
-  dokumentu` and `Folder` in Polish UI, plus creation/file information. Delete
-  stays red, separated and available only after the user is in the sheet context.
-- Overflow owns advanced and riskier actions such as Open externally, Print,
-  Rename, Create A4 copy, mark/remove `do podpisu` and Delete.
-- Destructive actions stay separated.
+- OCR and metadata should be compact, honest and resilient. Text opens a
+  non-bottom-sheet viewer/dialog so Detail keeps a single bottom-sheet gesture.
+  Raw OCR text should not be permanent main-screen content.
+- Static metadata uses the standardized labels `Nazwa dokumentu` and `Folder`
+  in Polish UI, plus creation/file information. Rename is exposed by the pencil
+  on the name row. Delete stays visible at the bottom of the metadata block,
+  red, separated and still protected by confirmation.
+- Overflow owns only the remaining sheet actions: Open externally, Print,
+  mark/remove `do podpisu`, and add/remove favorite.
+- Destructive actions stay separated and require explicit confirmation.
 
 Settings:
 

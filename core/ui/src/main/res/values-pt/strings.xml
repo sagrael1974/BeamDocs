@@ -48,6 +48,8 @@
     <string name="action_delete">Excluir</string>
 
     <string name="recent_documents">Documentos recentes</string>
+    <string name="home_recent_scans">Digitalizações recentes</string>
+    <string name="home_recent_filter_today">Hoje</string>
     <string name="all_documents">Todos</string>
     <string name="search_documents_pro">Pesquisar documentos</string>
     <string name="search_documents_text_hint">Pesquisar documentos, texto...</string>

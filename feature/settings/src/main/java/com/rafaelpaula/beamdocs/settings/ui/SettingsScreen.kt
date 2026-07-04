@@ -282,6 +282,9 @@ fun SettingsScreen(
     val palette = settingsPalette()
 
     Scaffold(
+        topBar = {
+            SettingsTopBar()
+        },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         BeamAdaptiveContent(
@@ -296,17 +299,11 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(
                     start = metrics.screenPaddingHorizontal,
                     end = metrics.screenPaddingHorizontal,
-                    top = metrics.screenPaddingHorizontal,
+                    top = BeamUi.space12,
                     bottom = metrics.adaptivePolicy.bottomBarContentPadding
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                item {
-                    BeamTopLevelHeader(
-                        title = stringResource(R.string.settings)
-                    )
-                }
-
                 if (!isPro) {
                     item {
                         SettingsProCard(
@@ -516,6 +513,22 @@ fun SettingsScreen(
                 onDismiss = { showDocumentNamingSheet = false }
             )
         }
+    }
+}
+
+@Composable
+private fun SettingsTopBar() {
+    Surface(
+        modifier = Modifier.statusBarsPadding(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        BeamTopLevelHeader(
+            title = stringResource(R.string.settings),
+            modifier = Modifier.padding(
+                start = BeamUi.space16,
+                end = BeamUi.space16
+            )
+        )
     }
 }
 

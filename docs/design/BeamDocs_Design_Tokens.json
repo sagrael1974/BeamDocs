@@ -2,7 +2,7 @@
   "meta": {
     "name": "beamdocs-design-tokens",
     "version": "0.1.0",
-    "status": "draft_pending_dark_palette_decision",
+    "status": "accepted_dark_neutral_emerald_palette",
     "platform": "android",
     "framework": "jetpack-compose",
     "designSystem": "material-3-plus-beamdocs",
@@ -151,7 +151,10 @@
       "selectedStateNeedsStructure": true,
       "pressedStateUsesDedicatedRole": true,
       "focusedStateUsesDedicatedRole": true,
-      "darkPaletteDecisionOpen": true
+      "darkPaletteDecisionOpen": false,
+      "darkPaletteAccepted": true,
+      "darkNeutralTokensAreManual": true,
+      "darkPrimaryInteractiveOnly": true
     },
     "coreRoles": {
       "background": "BeamColors.current.bg",
@@ -175,6 +178,14 @@
       "successContainer": "BeamColors.current.successCont",
       "premium": "BeamColors.current.premium",
       "premiumContainer": "BeamColors.current.premiumCont"
+    },
+    "acceptedDarkPalette": {
+      "background": "#131313",
+      "surfaceAlt": "#1E1E1E",
+      "outlineSecondaryText": "#9A9A9A",
+      "onBackgroundOnSurface": "#F0EDE8",
+      "primaryInteractive": "#2E9E6B",
+      "error": "#E05252"
     },
     "documentRoles": {
       "documentPillContainer": "BeamColors.current.documentPillContainer",

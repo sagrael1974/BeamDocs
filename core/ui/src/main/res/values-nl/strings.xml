@@ -30,6 +30,8 @@
     <string name="action_delete">Verwijderen</string>
 
     <string name="recent_documents">Recente documenten</string>
+    <string name="home_recent_scans">Recente scans</string>
+    <string name="home_recent_filter_today">Vandaag</string>
     <string name="all_documents">Alle</string>
     <string name="search_documents_pro">Documenten zoeken</string>
     <string name="search_documents_text_hint">Documenten, tekst zoeken...</string>

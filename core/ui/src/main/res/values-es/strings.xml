@@ -30,6 +30,8 @@
     <string name="action_delete">Eliminar</string>
 
     <string name="recent_documents">Documentos recientes</string>
+    <string name="home_recent_scans">Escaneos recientes</string>
+    <string name="home_recent_filter_today">Hoy</string>
     <string name="all_documents">Todos</string>
     <string name="search_documents_pro">Buscar documentos</string>
     <string name="search_documents_text_hint">Buscar documentos, texto...</string>

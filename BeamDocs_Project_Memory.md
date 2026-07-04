@@ -66,15 +66,15 @@ Current product decisions:
   `Home`, `Folders` or `Settings` only when referring to existing implementation
   identifiers.
 - Primary Home action opens ML Kit Scanner directly.
-- Home Scan FAB long-press may expose a compact add-document menu, with
-  `Import PDF` as the main secondary action, but tap on the FAB must still
-  start normal scan immediately. The long-press affordance is not allowed to be
-  hidden knowledge: use a one-time post-successful-scan coach mark, a subtle
-  persistent FAB corner indicator and a Settings/help fallback such as
-  `How to add a file from this device?`. Until the Home redesign slice removes
-  the standalone header import icon, keep the existing top-bar PDF import action
-  discoverable; the target replacement is the FAB long-press plus coach mark and
-  explicit fallback entry, validated at PL/DE 150-200% font scale.
+- Home Scan is a true bottom-right floating action button wired through
+  `Scaffold.floatingActionButton`, not a center item embedded in the bottom
+  navigation shell. Tap starts normal ML Kit scan immediately. Long-press opens
+  the add-document menu with a visible `Import PDF` action; it must not launch
+  the SAF picker directly before the user chooses the named menu item. The
+  long-press affordance is taught with a one-time post-successful-scan coach
+  mark, a subtle persistent FAB corner indicator and a Settings/help fallback
+  such as `How to add a file from this device?`, validated at PL/DE 150-200%
+  font scale.
 - ML Kit Document Scanner is the default scanner engine. BeamDocs requests
   `SCANNER_MODE_FULL` for on-device crop/rotate/cleanup, but quality still
   requires real-device QA and is not a pixel-perfect guarantee for every
@@ -132,12 +132,11 @@ Current product decisions:
   fails with a typed storage reason, BeamDocs logs only the safe reason code and
   falls back to the prior effective scan PDF. Imported PDFs are not
   automatically normalized.
-- Detail can create a separate A4 copy for committed imported originals that
-  are not portrait A4 under the v1 policy. The copy is render-based/rasterized,
-  saved as a new committed local document named from the current title with an
-  `A4` suffix, queued for OCR best-effort, and the original import stays
-  unchanged. Signed copies, pending drafts and already portrait-A4 imports do
-  not expose the action.
+- The A4-copy capability for committed imported originals remains a storage/
+  document operation, but the current preview-first Detail surface no longer
+  exposes `Create A4 copy` in its overflow menu. Reintroducing a user-facing
+  A4-copy action needs a separate approved surface decision so Detail keeps one
+  simple overflow sheet.
 - In-app PDF Viewer V1 Slice 1 is implemented as a `:core:storage` session
   foundation only. `PdfViewerSessionManager` opens readable PDFs through
   `SecureDocumentStore` with `ReadablePdfPurpose.PREVIEW_RENDER`, keeps
@@ -245,7 +244,9 @@ Current product decisions:
   mockup pack only, not production UI. The current direction keeps BeamDocs as
   a compact scanner hub: Home uses a clear top search, recent documents as the
   main content, a document-plus import PDF action in the top bar, no quick chips
-  under search, and the existing bottom navigation with central Scan FAB.
+  under search, and the then-existing bottom navigation with central Scan FAB.
+  This FAB placement has since been superseded by the bottom-right
+  `Scaffold.floatingActionButton` target.
   Document cards should stand apart from the background in both light and dark
   mode, use PDF thumbnails, two-line-safe titles, date/page/folder metadata and
   a small thumbnail badge for `do podpisu` when relevant. Folders now have a
@@ -637,21 +638,14 @@ When translating mockups into Compose:
 - Do not copy placeholder/mock behavior when it conflicts with product flow.
 - Keep BeamDocs compact and tool-like, not like a marketing landing page.
 
-Current Slate & Emerald palette after theme reconciliation:
-- Light: background `#F4F6F5`, surface/card `#FFFFFF`, raised/search surface
-  `#EEF3F1`, muted surface `#EAF1EE`, primary emerald `#1D9E75`,
-  primary container `#D9F3EA`, text `#17201D`, metadata `#5F6B66`,
-  border `#DCE5E1`, success `#1F8A5B`, danger `#B3261E`.
-- Dark: keep the BeamDocs deep cool-teal local/private character with the
-  subtle app-root teal gradient/radial canvas. The current depth ladder uses
-  gradient base around `#031014`, base surface `#101820`, muted utility surface
-  `#131C24`, raised/featured surface `#16212A`, alternate/floating surface
-  `#1B2731`, soft border `#2A3842`, strong outline `#40515B`,
-  primary teal `#2ED3C5`, primary pressed `#24BCAF`, selected surface
-  `#183F3D`, pressed surface `#1C3034`, focused border `#5EEADF`, text
-  `#E7EEF0`, secondary text `#C6D1D5`, muted/tertiary metadata
-  `#A4B0B6`/`#9AA7B2`, success `#3FBA77`, warning/premium `#F2B84B` and
-  danger `#F87171`.
+Current dark palette after theme reconciliation:
+- Dark neutral base: background `#131313`, card/sheet/tile surface-alt
+  `#1E1E1E`, secondary text/outline `#9A9A9A`, primary text
+  `#F0EDE8`, primary interactive/FAB/fill emerald `#2E9E6B`, danger
+  `#E05252`. Emerald is reserved for interactive emphasis; document titles,
+  subtitles and metadata should remain neutral unless they are truly
+  actionable. Neutral dark tokens are hand-authored and must not be generated
+  from `primary` as a Material seed palette.
 
 UI consistency rules:
 - Prefer shared `BeamUi` tokens before adding local `dp` values.
@@ -818,15 +812,14 @@ PostScanReview:
 Document Detail:
 - Detail V2 is the default and only in-app PDF workspace after opening a saved
   document. The main surface is a horizontal local PDF workspace with a bottom
-  page indicator and a bottom rail for Share, Text and Folder. The document
-  preview should occupy the working area as the dominant object, stay centered
-  in its frame, and avoid unused dark margins that do not add UX value.
-- The redesign target is preview-first: header with back, `Szczegóły`/localized
-  detail title and overflow; a dominant document preview; compact actions for
-  Share, Text and Sign; and a collapsed/expanded metadata sheet. The sheet uses
-  `Nazwa dokumentu`, `Folder`, creation/file information and separated Delete.
-  Delete must require the sheet context before the destructive action is
-  available.
+  page indicator and a compact Share/Text/Sign action row. The document preview
+  should occupy the working area as the dominant object, stay centered in its
+  frame, and avoid unused dark margins that do not add UX value.
+- The final preview-first Detail target is one screen with one bottom sheet:
+  header with back, localized detail title and overflow; a dominant document
+  preview; compact actions for Share, Text and Sign; static metadata using
+  `Nazwa dokumentu`, `Folder`, creation/file information and separated Delete;
+  and one overflow sheet opened from the three-dot menu.
 - The 2026-06-27 mockup pack explores Detail as a low-chrome PDF workspace:
   top bar title, centered page, compact `1 / N` page indicator and a floating
   bottom rail. A document marked `do podpisu` shows a compact badge on the PDF
@@ -834,19 +827,15 @@ Document Detail:
   rail action.
 - External PDF preview is explicit-only through overflow `Open externally`;
   document taps and primary preview paths must stay inside BeamDocs.
-- The Text rail action opens OCR in a bottom sheet with copy/share/retry actions
-  and canonical OCR block rhythm when available; OCR text is not part of the
-  main Detail content.
-- The Folder rail action opens a short move-to-folder dialog with cancel/
-  confirm controls. It should not route to the full folder hub for a simple
-  move decision.
-- The Detail bottom rail uses equal action footprints. Share is the default
+- The Text action opens OCR in a non-bottom-sheet viewer/dialog with
+  copy/share/retry actions and canonical OCR block rhythm when available; OCR
+  text is not part of the main Detail content.
+- The Detail action row uses equal action footprints. Share is the default
   emphasized action through color, stronger label weight and subtle filled
-  background rather than oversized width; when `requiresSignature == true`, Sign
-  replaces Share as the emphasized rail action.
-- Overflow owns Open externally, Print, Rename, Sign, Create A4 copy, mark/
-  remove signature requirement and Delete. Delete remains protected and visually
-  separated.
+  background rather than oversized width.
+- Overflow owns Open externally, Print, mark/remove signature requirement and
+  add/remove favorite. Rename is exposed on the name row. Delete is visible in
+  the static metadata block, red, separated and still confirmation-protected.
 - User-facing document names must hide storage extensions such as `.pdf` and
   `.bdpdf`, including Detail title and Rename dialog initial value.
 - The PDF workspace uses the viewer session/cache model: typed privacy-safe

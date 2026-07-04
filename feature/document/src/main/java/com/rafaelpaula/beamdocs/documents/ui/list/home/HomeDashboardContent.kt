@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -104,7 +104,6 @@ internal fun HomeDashboardContent(
     }
 
     BeamAdaptiveContent { layout ->
-        val rootHeaderTopPadding = BeamUi.space16
         val homeBottomContentPadding = BeamUi.listBottomActionPadding +
             layout.adaptivePolicy.bottomBarContentPadding
         if (!hasWorkspaceContext) {
@@ -114,7 +113,7 @@ internal fun HomeDashboardContent(
                     .padding(
                         start = layout.screenPaddingHorizontal,
                         end = layout.screenPaddingHorizontal,
-                        top = rootHeaderTopPadding,
+                        top = 0.dp,
                         bottom = BeamUi.space24
                     ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
@@ -139,7 +138,7 @@ internal fun HomeDashboardContent(
                     contentPadding = PaddingValues(
                         start = layout.screenPaddingHorizontal,
                         end = layout.screenPaddingHorizontal,
-                        top = rootHeaderTopPadding,
+                        top = 0.dp,
                         bottom = homeBottomContentPadding
                     ),
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
@@ -153,17 +152,31 @@ internal fun HomeDashboardContent(
 
                     item {
                         HomeFolderRail(
+                            allCount = counts.all,
                             folders = folders,
                             unfiledCount = counts.unfiled,
                             folderDocumentCounts = folderDocumentCounts,
+                            onAllClick = { onQuickFilterSelected(null) },
                             onRecentClick = { onQuickFilterSelected(QuickFilter.Recent) },
                             onUnfiledClick = onUnfiledClick,
                             onFolderClick = onFolderClick
                         )
                     }
 
-                    item {
-                        HomeEncryptedTrustCard()
+                    if (recentHomeDocuments.isNotEmpty()) {
+                        item {
+                            RecentDocumentsSection(
+                                documents = recentHomeDocuments,
+                                cardSpacing = layout.cardSpacing,
+                                showViewAll = recentHomeDocuments.size > 3,
+                                onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
+                                selectedIds = selectedIds,
+                                onDocumentClick = onDocumentClick,
+                                onDocumentLongClick = onDocumentLongClick,
+                                onAction = onDocumentMenuAction,
+                                onRequestThumbnail = onRequestThumbnail
+                            )
+                        }
                     }
 
                     if (counts.toSign > 0 || allReminderCount > 0) {
@@ -182,21 +195,8 @@ internal fun HomeDashboardContent(
                         }
                     }
 
-                    if (recentHomeDocuments.isNotEmpty()) {
-                        item {
-                            RecentDocumentsSection(
-                                documents = recentHomeDocuments,
-                                thumbnailSize = layout.thumbnailSize,
-                                cardSpacing = layout.cardSpacing,
-                                showViewAll = recentHomeDocuments.size > 3,
-                                onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
-                                selectedIds = selectedIds,
-                                onDocumentClick = onDocumentClick,
-                                onDocumentLongClick = onDocumentLongClick,
-                                onAction = onDocumentMenuAction,
-                                onRequestThumbnail = onRequestThumbnail
-                            )
-                        }
+                    item {
+                        HomeEncryptedTrustCard()
                     }
 
                     if (homeReminders.isNotEmpty()) {
@@ -228,9 +228,11 @@ internal fun HomeDashboardContent(
 
 @Composable
 private fun HomeFolderRail(
+    allCount: Int,
     folders: List<FolderItem>,
     unfiledCount: Int,
     folderDocumentCounts: Map<Long?, Int>,
+    onAllClick: () -> Unit,
     onRecentClick: () -> Unit,
     onUnfiledClick: () -> Unit,
     onFolderClick: (FolderItem) -> Unit
@@ -242,26 +244,34 @@ private fun HomeFolderRail(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             HomeFolderRailItem(
+                label = stringResource(R.string.all_documents),
+                supportingText = pluralStringResource(R.plurals.folder_document_count, allCount, allCount),
+                icon = Icons.Default.Folder,
+                onClick = onAllClick,
+                highlighted = true
+            )
+            HomeFolderRailItem(
                 label = stringResource(R.string.quick_filter_recent),
-                count = null,
+                supportingText = stringResource(R.string.home_recent_filter_today),
                 icon = Icons.Default.History,
                 onClick = onRecentClick
             )
             if (unfiledCount > 0) {
                 HomeFolderRailItem(
                     label = stringResource(R.string.unfiled_documents),
-                    count = unfiledCount,
+                    supportingText = pluralStringResource(R.plurals.folder_document_count, unfiledCount, unfiledCount),
                     icon = Icons.Default.MoveToInbox,
                     onClick = onUnfiledClick
                 )
             }
             visibleFolders.forEach { folder ->
+                val count = folderDocumentCounts[folder.id] ?: 0
                 HomeFolderRailItem(
                     label = folder.name,
-                    count = folderDocumentCounts[folder.id] ?: 0,
+                    supportingText = pluralStringResource(R.plurals.folder_document_count, count, count),
                     icon = Icons.Default.Folder,
                     onClick = { onFolderClick(folder) }
                 )
@@ -273,43 +283,45 @@ private fun HomeFolderRail(
 @Composable
 private fun HomeFolderRailItem(
     label: String,
-    count: Int?,
+    supportingText: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    highlighted: Boolean = false
 ) {
     val palette = BeamColors.current
     Surface(
         modifier = Modifier
-            .heightIn(min = BeamUi.minTouchTarget)
-            .widthIn(min = 128.dp, max = 196.dp)
+            .width(HOME_FOLDER_RAIL_ITEM_WIDTH)
+            .heightIn(min = HOME_FOLDER_RAIL_ITEM_HEIGHT)
             .clickable(onClick = onClick),
-        color = palette.surfaceMuted,
+        color = if (highlighted && palette.isDark) palette.selectedSurface else palette.surfaceRaised,
         contentColor = palette.text,
-        shape = RoundedCornerShape(BeamRadius.pill),
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        shape = RoundedCornerShape(BeamRadius.md),
+        border = BorderStroke(
+            BeamUi.borderHairline,
+            if (highlighted) palette.primary.copy(alpha = 0.38f) else palette.borderSoft
+        )
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.padding(BeamUi.space12),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconMd),
-                tint = palette.primary
+                tint = if (highlighted) palette.primary else palette.textSub
             )
-            Text(
-                text = label,
-                modifier = Modifier.weight(1f, fill = false),
-                style = BeamType.buttonLabel,
-                color = palette.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            count?.let {
+            Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4 / 2)) {
                 Text(
-                    text = it.toString(),
+                    text = label,
+                    style = BeamType.buttonLabel,
+                    color = if (highlighted) palette.primary else palette.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = supportingText,
                     style = BeamType.caption,
                     color = palette.textSub,
                     maxLines = 1
@@ -516,3 +528,5 @@ private fun HomeActionCenterButton(
 
 private const val HOME_RECENT_DOCUMENT_LIMIT = 10
 private const val HOME_FOLDER_RAIL_LIMIT = 5
+private val HOME_FOLDER_RAIL_ITEM_WIDTH = 104.dp
+private val HOME_FOLDER_RAIL_ITEM_HEIGHT = 82.dp
