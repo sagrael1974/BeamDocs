@@ -14,13 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSearchBar
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -41,7 +41,7 @@ internal fun HomeSearchRow(
         cornerRadius = BeamRadius.sheet,
         iconSize = BeamUi.iconMd,
         textStyle = MaterialTheme.typography.bodyMedium,
-        borderColor = BeamSurface.borderSubtle,
+        borderColor = Color.Transparent,
         trailingAction = {
             Box(
                 modifier = Modifier

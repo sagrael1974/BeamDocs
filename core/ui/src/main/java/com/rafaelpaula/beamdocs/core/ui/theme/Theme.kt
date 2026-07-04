@@ -10,7 +10,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -82,9 +81,9 @@ fun ScannerAppTheme(
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = if (darkTheme) {
-                BeamDarkGradientBase.toArgb()
+                BeamDarkBackground.toArgb()
             } else {
-                BeamLightGradientBase.toArgb()
+                BeamLightBackground.toArgb()
             }
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
@@ -104,49 +103,17 @@ fun ScannerAppTheme(
     }
 }
 
-private val BeamDarkGradientBase = BackgroundDark
-private val BeamLightGradientBase = Color(0xFFFCFCFD)
-
-private val BeamLightModeGradient = Brush.verticalGradient(
-    colorStops = arrayOf(
-        0f to Color(0xFFF5F8FF),
-        0.48f to BeamLightGradientBase,
-        1f to Color(0xFFF8FAFC)
-    )
-)
+private val BeamDarkBackground = BackgroundDark
+private val BeamLightBackground = Color(0xFFFCFCFD)
 
 private fun Modifier.beamAppBackground(darkTheme: Boolean): Modifier {
     return if (darkTheme) {
         drawBehind {
-            drawRect(BeamDarkGradientBase)
+            drawRect(BeamDarkBackground)
         }
     } else {
         drawBehind {
-            drawRect(BeamLightModeGradient)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF2563EB).copy(alpha = 0.08f),
-                        Color.Transparent
-                    ),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.18f, size.height * 0.12f),
-                    radius = size.maxDimension * 0.34f
-                ),
-                radius = size.maxDimension * 0.34f,
-                center = androidx.compose.ui.geometry.Offset(size.width * 0.18f, size.height * 0.12f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFC47A2C).copy(alpha = 0.10f),
-                        Color.Transparent
-                    ),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.88f, size.height * 0.72f),
-                    radius = size.maxDimension * 0.30f
-                ),
-                radius = size.maxDimension * 0.30f,
-                center = androidx.compose.ui.geometry.Offset(size.width * 0.88f, size.height * 0.72f)
-            )
+            drawRect(BeamLightBackground)
         }
     }
 }

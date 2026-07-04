@@ -1,7 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -30,8 +28,6 @@ import androidx.compose.material.icons.filled.EditOff
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -49,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,7 +54,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -68,7 +62,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.shouldShowDocumentOcrBadge
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 
@@ -78,11 +71,8 @@ internal fun HomeDocumentCard(
     document: DocumentUiModel,
     thumbnailSize: Dp = BeamUi.thumbnailCompact,
     verticalPadding: Dp = BeamUi.space12,
-    emphasizedSurface: Boolean = false,
-    highlightedFolderPill: Boolean = false,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
-    openQuickActionMenuOnLongClick: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -93,31 +83,19 @@ internal fun HomeDocumentCard(
         onRequestThumbnail(document.id, document.thumbnailRef)
     }
     val palette = BeamColors.current
-    val containerColor = if (emphasizedSurface) {
-        if (palette.isDark) palette.surfaceVar else palette.surface
-    } else {
-        BeamSurface.surfaceRaised
-    }
-    val borderColor = if (emphasizedSurface) {
-        if (palette.isDark) palette.outlineStrong else palette.borderSoft
-    } else {
-        BeamSurface.borderSubtle
-    }
-
+    val containerColor = if (palette.isDark) palette.surfaceRaised else palette.surfaceVar
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.lg),
         color = containerColor,
-        border = BorderStroke(BeamUi.borderThin, borderColor)
+        border = null
     ) {
         HomeDocumentRow(
             document = document,
             thumbnailSize = thumbnailSize,
             verticalPadding = verticalPadding,
-            highlightedFolderPill = highlightedFolderPill,
             isSelected = isSelected,
             isSelectionMode = isSelectionMode,
-            openQuickActionMenuOnLongClick = openQuickActionMenuOnLongClick,
             onClick = onClick,
             onLongClick = onLongClick,
             onAction = onAction
@@ -131,10 +109,8 @@ internal fun HomeDocumentRow(
     document: DocumentUiModel,
     thumbnailSize: Dp = BeamUi.thumbnailCompact, // fallback if not provided
     verticalPadding: Dp = BeamUi.space12,
-    highlightedFolderPill: Boolean = false,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
-    openQuickActionMenuOnLongClick: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onAction: (DocumentsAction) -> Unit
@@ -148,13 +124,6 @@ internal fun HomeDocumentRow(
     val selectionState = stringResource(
         if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
     )
-    var showQuickActionMenu by remember { mutableStateOf(false) }
-    val handleLongClick = {
-        when (documentLongClickBehavior(openQuickActionMenuOnLongClick, isSelectionMode)) {
-            DocumentLongClickBehavior.OpenQuickActionMenu -> showQuickActionMenu = true
-            DocumentLongClickBehavior.ToggleSelection -> onLongClick()
-        }
-    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -163,14 +132,14 @@ internal fun HomeDocumentRow(
                 selected = isSelected
                 stateDescription = selectionState
             }
-            .combinedClickable(onClick = onClick, onLongClick = handleLongClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = BeamUi.space16, vertical = verticalPadding)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = if (isSelectionMode) 0.dp else BeamUi.minTouchTarget * 2f),
+                    .padding(end = BeamUi.minTouchTarget),
                 verticalAlignment = Alignment.Top
             ) {
                 Box(contentAlignment = Alignment.BottomEnd) {
@@ -228,82 +197,18 @@ internal fun HomeDocumentRow(
                     DocumentInfoPills(
                         organizationLabel = document.folderName ?: stringResource(R.string.unfiled_documents),
                         ocrStatusText = ocrStatusText,
-                        highlightedFolderPill = highlightedFolderPill,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
         }
         if (!isSelectionMode) {
-            Row(
+            HomeDocumentMenu(
+                document = document,
+                onAction = onAction,
                 modifier = Modifier.align(Alignment.CenterEnd)
-            ) {
-                FavoriteStarButton(
-                    isFavorite = document.isFavorite,
-                    onClick = {
-                        onAction(DocumentsAction.ToggleFavorite(document.id, !document.isFavorite))
-                    }
-                )
-                HomeDocumentMenu(
-                    document = document,
-                    onAction = onAction,
-                    expandedFromParent = showQuickActionMenu,
-                    onParentExpandedChange = { showQuickActionMenu = it }
-                )
-            }
+            )
         }
-    }
-}
-
-internal enum class DocumentLongClickBehavior {
-    ToggleSelection,
-    OpenQuickActionMenu
-}
-
-internal fun documentLongClickBehavior(
-    openQuickActionMenuOnLongClick: Boolean,
-    isSelectionMode: Boolean
-): DocumentLongClickBehavior =
-    if (openQuickActionMenuOnLongClick && !isSelectionMode) {
-        DocumentLongClickBehavior.OpenQuickActionMenu
-    } else {
-        DocumentLongClickBehavior.ToggleSelection
-    }
-
-@Composable
-private fun FavoriteStarButton(
-    isFavorite: Boolean,
-    onClick: () -> Unit
-) {
-    val scale = remember { Animatable(1f) }
-    var hasFavoriteStateSettled by remember { mutableStateOf(false) }
-    LaunchedEffect(isFavorite) {
-        if (!hasFavoriteStateSettled) {
-            hasFavoriteStateSettled = true
-            return@LaunchedEffect
-        }
-        scale.snapTo(1f)
-        scale.animateTo(1.15f, animationSpec = spring(stiffness = 700f, dampingRatio = 0.62f))
-        scale.animateTo(1f, animationSpec = spring(stiffness = 650f, dampingRatio = 0.78f))
-    }
-    val label = stringResource(
-        if (isFavorite) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites
-    )
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.size(BeamUi.minTouchTarget)
-    ) {
-        Icon(
-            imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-            contentDescription = label,
-            tint = if (isFavorite) BeamColors.current.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .size(BeamUi.iconMd)
-                .graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
-                }
-        )
     }
 }
 
@@ -312,16 +217,15 @@ private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
     OcrStatus.PENDING -> R.string.ocr_status_pending
     OcrStatus.PROCESSING -> R.string.ocr_status_running
     OcrStatus.DONE -> null
-    OcrStatus.NO_TEXT -> null
-    OcrStatus.FAILED -> R.string.ocr_status_failed_short
-}.takeIf { status.shouldShowDocumentOcrBadge }
+    OcrStatus.NO_TEXT,
+    OcrStatus.FAILED -> null
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DocumentInfoPills(
     organizationLabel: String,
     ocrStatusText: String?,
-    highlightedFolderPill: Boolean,
     modifier: Modifier = Modifier
 ) {
     FlowRow(
@@ -331,8 +235,7 @@ private fun DocumentInfoPills(
     ) {
         DocumentInfoPill(
             text = organizationLabel,
-            leadingIcon = Icons.Default.Folder,
-            highlighted = highlightedFolderPill
+            leadingIcon = Icons.Default.Folder
         )
         ocrStatusText?.let { status ->
             DocumentInfoPill(text = status)
@@ -344,32 +247,16 @@ private fun DocumentInfoPills(
 private fun DocumentInfoPill(
     text: String,
     leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    highlighted: Boolean = false,
     containerColor: Color = BeamColors.current.documentPillContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    borderColor: Color = BeamColors.current.documentPillBorder
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
-    val palette = BeamColors.current
-    val resolvedContentColor = when {
-        highlighted && palette.isDark -> palette.primary
-        highlighted -> palette.primaryPressed
-        else -> contentColor
-    }
-    val resolvedContainerColor = if (highlighted) {
-        resolvedContentColor.copy(alpha = if (palette.isDark) 0.14f else 0.08f)
-    } else {
-        containerColor
-    }
-    val resolvedBorderColor = if (highlighted) {
-        resolvedContentColor.copy(alpha = if (palette.isDark) 0.55f else 0.42f)
-    } else {
-        borderColor
-    }
+    val resolvedContentColor = contentColor
+    val resolvedContainerColor = containerColor
     Surface(
         color = resolvedContainerColor,
         contentColor = resolvedContentColor,
         shape = RoundedCornerShape(BeamRadius.pill),
-        border = if (highlighted) null else BorderStroke(BeamUi.borderHairline, resolvedBorderColor)
+        border = null
     ) {
         Row(
             modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical),
@@ -407,7 +294,7 @@ private fun SignatureStatusThumbnailBadge(
         color = palette.badgePendingContainer,
         contentColor = palette.badgePendingContent,
         shape = CircleShape,
-        border = BorderStroke(BeamUi.borderThin, palette.badgePendingContent.copy(alpha = 0.24f))
+        border = null
     ) {
         Icon(
             imageVector = Icons.Default.Draw,
@@ -422,39 +309,23 @@ private fun SignatureStatusThumbnailBadge(
 internal fun HomeDocumentMenu(
     document: DocumentUiModel,
     onAction: (DocumentsAction) -> Unit,
-    modifier: Modifier = Modifier,
-    expandedFromParent: Boolean = false,
-    onParentExpandedChange: (Boolean) -> Unit = {},
-    showButton: Boolean = true
+    modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    val menuExpanded = showMenu || expandedFromParent
-    fun dismissMenu() {
-        showMenu = false
-        onParentExpandedChange(false)
-    }
     Box(modifier = modifier) {
-        if (showButton) {
-            IconButton(onClick = { showMenu = true }) {
-                Icon(
-                    imageVector = Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.cd_document_options),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            Box(modifier = Modifier.size(BeamUi.space4))
+        IconButton(onClick = { showMenu = true }) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.cd_document_options),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        DropdownMenu(
-            expanded = menuExpanded,
-            onDismissRequest = { dismissMenu() },
-            containerColor = BeamSurface.surfaceFloating
-        ) {
+        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = BeamSurface.surfaceFloating) {
             if (!document.isSignedCopy) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_sign_now)) },
                     onClick = {
-                        dismissMenu()
+                        showMenu = false
                         onAction(DocumentsAction.SignNow(document.id))
                     },
                     leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
@@ -472,7 +343,7 @@ internal fun HomeDocumentMenu(
                         )
                     },
                     onClick = {
-                        dismissMenu()
+                        showMenu = false
                         onAction(
                             if (document.requiresSignature) {
                                 DocumentsAction.RemoveRequiresSignature(document.id)
@@ -497,7 +368,7 @@ internal fun HomeDocumentMenu(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.detail_action_move_short)) },
                 onClick = {
-                    dismissMenu()
+                    showMenu = false
                     onAction(DocumentsAction.SingleMoveOpened(document.id))
                 },
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) }
@@ -505,7 +376,7 @@ internal fun HomeDocumentMenu(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_share)) },
                 onClick = {
-                    dismissMenu()
+                    showMenu = false
                     onAction(DocumentsAction.ShareClick(document))
                 },
                 leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) }
@@ -513,7 +384,7 @@ internal fun HomeDocumentMenu(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete)) },
                 onClick = {
-                    dismissMenu()
+                    showMenu = false
                     onAction(DocumentsAction.DeleteClick(document.id))
                 },
                 leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }

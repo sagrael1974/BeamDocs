@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.reminders
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,7 +72,7 @@ internal fun ReminderListRow(
         onClick = onClick,
         shape = RoundedCornerShape(BeamRadius.lg),
         color = BeamSurface.surfaceRaised,
-        border = BorderStroke(BeamUi.borderThin, BeamSurface.borderSubtle)
+        border = null
     ) {
         Row(
             modifier = Modifier
@@ -101,15 +100,13 @@ internal fun ReminderListRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (reminder.documentName.isNotBlank()) {
-                    Text(
-                        text = reminder.documentName,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = reminder.documentName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Column(
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
                 ) {

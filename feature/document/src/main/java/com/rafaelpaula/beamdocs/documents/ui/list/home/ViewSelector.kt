@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -92,7 +91,7 @@ internal fun ViewSelectorPill(
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(BeamRadius.pill),
         color = palette.surfaceMuted,
-        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
+        border = null
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -298,7 +297,7 @@ private fun ViewSelectorRow(
             )
             .border(
                 width = BeamUi.borderThin,
-                color = if (selected) palette.primary.copy(alpha = 0.32f) else Color.Transparent,
+                color = Color.Transparent,
                 shape = shape
             )
             .padding(horizontal = 12.dp, vertical = 12.dp),

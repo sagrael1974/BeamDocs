@@ -329,7 +329,7 @@ fun DocumentsScreen(
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                                 onDocumentClick = { onAction(DocumentsAction.DocumentClick(it.id)) },
-                                onDocumentLongClick = { },
+                                onDocumentLongClick = { onAction(DocumentsAction.ToggleSelection(it.id)) },
                                 onDocumentMenuAction = handleAction,
                                 onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
                                 onFolderClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name))) },

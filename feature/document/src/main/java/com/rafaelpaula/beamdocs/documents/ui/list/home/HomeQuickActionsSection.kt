@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -96,7 +95,7 @@ private fun QuickActionChip(
         shape = RoundedCornerShape(BeamRadius.pill),
         color = palette.surfaceMuted,
         contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
-        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
+        border = null
     ) {
         Row(
             modifier = Modifier
