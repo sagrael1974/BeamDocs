@@ -18,6 +18,10 @@ happen only after repeated production use.
 - Do not nest cards inside cards. Use rows, dividers, spacing or full-width
   sections instead.
 - Do not hardcode visible strings or depend on localized labels for logic.
+- Repeated semantic components keep one visual contract across screens. A saved
+  PDF card on Home, Ulubione, Foldery or search should not gain different
+  colors, borders, radius or elevation from call-site flags unless that variant
+  is explicitly named and documented.
 
 ## Core Components
 
@@ -49,10 +53,16 @@ Content:
 - compact semantic badge for `do podpisu` or similar document state
 
 Rules:
-- Cards must stand apart from the background in light and dark mode.
+- Cards must stand apart from the background in light and dark mode through
+  shared tonal surfaces.
+- Default saved-document cards should not use decorative frames. Borders are
+  reserved for selected, focused, destructive, warning or otherwise semantic
+  states.
 - Use semantic badge tokens, not local hue choices.
 - Avoid metadata overload; show what helps the next action.
 - Long titles use bounded wrapping or ellipsis, never horizontal overflow.
+- Tap opens the document, long-press enters multi-select, and the three-dot menu
+  owns single-document actions.
 
 ### `BeamDocumentRow`
 
@@ -179,6 +189,9 @@ Rules:
 - Search uses a stable command/search surface with a 48dp trailing action.
 - Bottom navigation does not own Scan. Scan is a separate bottom-right floating
   action button supplied by `Scaffold.floatingActionButton`.
+- Current production uses a vertical recent-document list, not a carousel.
+  Reintroducing a carousel, global gradient or encryption/trust card requires a
+  new explicit product/design decision.
 
 ### PostScanReview
 

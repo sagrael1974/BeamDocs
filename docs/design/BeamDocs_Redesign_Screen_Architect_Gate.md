@@ -1,6 +1,7 @@
 # BeamDocs Redesign Screen Architect Gate
 
-Status: Slice 0.5 gate for the 2026-07-04 consolidated redesign plan.
+Status: Historical Slice 0.5 gate for the 2026-07-04 consolidated redesign
+plan, partially superseded by the 2026-07-05 Home production decision.
 Scope: Home Redesign, Ulubione and Document Detail Preview-First.
 Mode: `beamdocs-screen-architect` review/spec pass before production UI
 implementation.
@@ -8,7 +9,9 @@ implementation.
 This document is not a new roadmap. It constrains later implementation slices
 so they stay local-first, accessible and aligned with the BeamDocs UI system.
 The consolidated redesign plan remains the source of truth when this document
-does not cover a detail.
+does not cover a detail. For Home/Start document cards, carousel behavior,
+global gradients and trust/encryption cards, the 2026-07-05 production baseline
+in `BeamDocs_Project_Memory.md` and `BeamDocs_UI_System.md` wins.
 
 ## Context Used
 
@@ -41,8 +44,9 @@ Global hard rules:
   typography and product-named document/folder components before local styling.
 - Stress PL/DE at 150% and 200% font scale before calling layout-sensitive UI
   work done.
-- Do not add bulk management to Start. Bulk belongs to Foldery, search/list
-  drill-downs and Ulubione.
+- Keep Start lighter than Foldery, but preserve shared saved-document list
+  basics where production now has them: tap opens, long-press enters
+  multi-select and the three-dot menu opens single-document actions.
 - Do not implement one-off custom motion that duplicates the later shared sheet
   or transition slice.
 
@@ -54,7 +58,7 @@ Global hard rules:
   import deliberately and return to recent documents.
 - Primary CTA: Scan through the global bottom-right `BeamScanFab`.
 - Secondary actions: PDF import through the long-press add action pattern,
-  search from the header, open recent document, open folder shortcut, open due
+  search, open recent document, document multi-select from long-press, open due
   dates only when the widget is present.
 - Rationale: Start must pass the squint test as "scan first, recent documents
   next", not as a generic file manager.
@@ -63,11 +67,10 @@ Global hard rules:
 
 ```text
 StartScaffold
-  BeamTopLevelHeader(title = Start, action = Search)
-  FolderRail / QuickAccessRail
-  RecentDocumentsCarousel
+  HomeHeader / top surface
+  Search / command surface
+  RecentDocumentsList
     BeamDocumentCard
-  BeamPrivacyBadge / trust card: Szyfrowane
   DueDateWidget, only when active due dates exist
   BeamBottomNavigation(Start, Foldery, Ulubione, Ustawienia)
   BeamScanFab(bottom-right, tap = scan, long-press = import PDF)
@@ -76,20 +79,20 @@ StartScaffold
 **Token Map**
 
 - Header: future `BeamTopLevelHeader`, title semantics, `BeamType.screenTitle`.
-- Folder rail: `BeamUi.space8/space12`, `BeamRadius.pill`, `surfaceMuted`,
-  `pressedSurface`, `focusedBorder`.
-- Carousel cards: `BeamDocumentCard`, `BeamRadius.xl`, `surface` or
-  `surfaceRaised`, `borderSoft`, stable card width with next-card peek.
-- Trust card: semantic trust surface only; avoid decorative security language.
+- Recent cards: shared `BeamDocumentCard` contract, tonal surface separation,
+  no decorative default border, stable thumbnail/title/action geometry and
+  consistent behavior across Home, Ulubione and Foldery/search lists.
 - FAB/bottom nav: existing bottom-nav roles and Scan FAB roles from
   `BeamColors.current`.
 
 **State Contract**
 
 - Empty: guide to first scan; optional import fallback must stay secondary.
-- Ready: recent carousel is primary content after scan action.
-- Search entry: header icon opens the search/list surface; do not keep the
-  current full Home search row in the redesign target.
+- Ready: vertical recent document list is primary content after scan action.
+- Document card actions: tap opens, long-press enters multi-select, three-dot
+  menu opens single-document actions.
+- Search entry: search may be header or compact row depending on the active UI
+  slice, but it must remain a clear entry into document search/list behavior.
 - Due dates: hide when there are no active due dates. Do not render an empty
   `0` widget.
 - Import discoverability: long-press cannot be hidden knowledge; it needs the
@@ -97,29 +100,31 @@ StartScaffold
 
 **Premium Redesign Audit**
 
-- Hierarchy: 4/5. Strong if Scan FAB and recent carousel dominate; risk if
-  folder rail/trust/widget compete equally.
+- Hierarchy: 4/5. Strong if Scan FAB and recent document list dominate; risk if
+  optional widgets compete equally.
 - Scanability: 4/5. The first viewport must communicate scan, recent documents
   and local trust in under five seconds.
 - Action clarity: 3/5 until pressed/loading/disabled states for FAB long-press,
-  header search and carousel cards are specified in Slice 10/12.
-- Visual depth: 4/5 if cards use tonal separation and restrained borders.
+  search and document cards are specified in Slice 10/12.
+- Visual depth: 4/5 if cards use tonal separation without decorative frames.
 - Token fit: 4/5 if implementation reuses product components instead of new
   local card wrappers.
-- Accessibility: 3/5 until PL/DE 150-200% carousel, bottom nav and FAB
+- Accessibility: 3/5 until PL/DE 150-200% document list, bottom nav and FAB
   indicator QA passes.
-- Privacy trust: 5/5 if `Szyfrowane` and import/help copy stay concrete and
-  local-first.
+- Privacy trust: 5/5 if import/help copy and any trust messaging stay concrete
+  and local-first.
 
 **Implementation Constraints**
 
 - Do not remove the current Home import affordance until the long-press FAB
   discoverability system is implemented.
-- Do not add Home multi-select, bulk action bar or document-management menus.
+- Do not remove Home multi-select or move single-document actions back into
+  long-press. Current split is long-press for selection, three-dot menu for
+  one-document actions.
 - Do not fake container transform if Compose APIs are unavailable. Record a
   follow-up from Slice 0.6 instead.
-- Carousel must use stable dimensions so snap, thumbnails, metadata and large
-  fonts do not resize the row during interaction.
+- Do not reintroduce the removed carousel, global gradient or encryption/trust
+  card without a new explicit product/design decision.
 
 **QA Required**
 
@@ -127,7 +132,8 @@ StartScaffold
 - Empty, one-document, many-documents and due-date-present states.
 - Tap FAB starts scan immediately; long-press opens import/add action without
   weakening scan.
-- Carousel snap and next-card peek after Slice 0.6 confirms the API path.
+- Long document titles, multi-select, three-dot menu, favorite, share, move and
+  `do podpisu` actions remain usable.
 
 ## Ulubione Gate
 

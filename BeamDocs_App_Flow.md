@@ -38,6 +38,7 @@ graph TD
     Detail["Document Detail"]
     Folders["Foldery"]
     Favorites["Ulubione"]
+    BulkActions["Selection / Bulk actions"]
     Reminders["Terminy / Due dates list"]
     Sign["Sign Document"]
     SignedCopy["Save signed copy"]
@@ -51,6 +52,7 @@ graph TD
     Home -->|"Primary Scan"| Scanner
     Home -->|"FAB long-press: menu -> Import PDF"| Import
     Home -->|"Open document"| Detail
+    Home -->|"Long-press document: multi-select"| BulkActions
     Home -->|"Due-date widget"| Reminders
     Home -->|"Bottom nav: Foldery"| Folders
     Home -->|"Bottom nav: Ulubione"| Favorites
@@ -120,9 +122,10 @@ Start is the scanner hub and first screen:
 - expose search as a header action, not a permanent full-width search row
 - show a lightweight folder rail / quick access layer without turning Start into
   folder management
-- show recent documents as the main content, with carousel behavior in the
-  redesign target
-- keep the trust signal card `Szyfrowane`
+- show recent documents as the main content in the current vertical list
+  baseline
+- do not reintroduce the removed carousel, encryption/trust card or global
+  gradient without a new explicit product/design decision
 - show a compact read-only preview of overdue and upcoming saved due dates when
   relevant
 - open the full saved due dates list from that widget; do not show an empty `0`
@@ -132,8 +135,9 @@ Start is the scanner hub and first screen:
   Ulubione; Scan is not a bottom-nav tab
 - keep full folder management in Foldery
 - keep signing contextual, not as a competing Home dock action
-- do not expose bulk management on Start; bulk selection belongs to Foldery,
-  search/list drill-downs and Ulubione
+- keep Start lighter than Foldery, but preserve saved-document basics: tap
+  opens, long-press enters multi-select, and the three-dot menu opens
+  single-document actions such as share, move, favorite, delete and `do podpisu`
 
 ### Settings
 

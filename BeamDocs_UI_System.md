@@ -15,9 +15,10 @@ This file is not a feature roadmap. Do not add screens, tabs, flows, billing
 rules or product scope just because a component or pattern is described here.
 
 The 2026-07-04 `BeamDocs Redesign Plan - Final Consolidated Implementation
-Slices` is the current redesign source of truth. If older UI notes, mockup
-descriptions or historical screen baselines conflict with it, the consolidated
-plan wins for future redesign slices. Standard user-facing labels for the
+Slices` remains historical redesign context, but the 2026-07-05 production Home
+decision supersedes its recent-document carousel and global-gradient direction.
+Current Home uses a vertical recent-document list, flat/tonal backgrounds and a
+shared saved-document card contract. Standard user-facing labels for the
 redesign are `Start`, `Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu`
 and `Folder`; use legacy names only when describing existing code/routes.
 
@@ -90,12 +91,11 @@ Rules:
   sheets or bulk action bars.
 - Home top-level sections should keep a clear block rhythm. The quick access
   rail to the next content section uses `BeamUi.space20`; a section title to
-  its direct content, such as `Ostatnie skany` to the carousel, stays tighter
-  at `BeamUi.space12`.
-
-- Home carousel favorite actions use a small visual badge inside a full touch
-  target: the visible favorite badge is about 28dp with a compact icon, while
-  the interactive area remains `BeamUi.minTouchTarget` / 48dp.
+  its direct content, such as the recent document list, stays tighter at
+  `BeamUi.space12`.
+- Document-card action affordances use full touch targets even when the visible
+  icon is compact. Prefer the three-dot menu for secondary per-document actions;
+  long-press on saved-document cards enters selection mode.
 
 ---
 
@@ -184,6 +184,10 @@ Rules:
   controls when separation is needed. They are not a requirement to draw a thin
   line around every element; use spacing, grouping or surface contrast when that
   communicates structure more calmly.
+- Saved-document cards on Home, Ulubione, Foldery/search lists and equivalent
+  surfaces should separate from the app canvas through shared tonal surfaces,
+  not decorative frames. Borders are reserved for selected, focused,
+  destructive, warning or otherwise semantic states.
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
   roles from the manual neutral/emerald palette; do not swap surface roles
   locally in components to tune one screen in isolation.
@@ -243,6 +247,10 @@ Preferred BeamDocs component vocabulary:
 Rules:
 
 - Use product-named components, not vague wrappers.
+- Repeated semantic components must keep one visual contract across screens. A
+  saved PDF card on Home, Ulubione, Foldery or search should use the same base
+  component, tonal recipe, radius and state behavior. If a true variant is
+  needed, name it explicitly and document why.
 - Shared components belong in `core/ui/components` only after the pattern is
   proven across features.
 - Feature-only components should stay near the feature and be `internal` when
@@ -268,13 +276,13 @@ Start / Home:
 - Import stays secondary but discoverable.
 - Empty state should guide directly to first scan without becoming a marketing
   page.
-- The consolidated redesign target supersedes the 2026-06-27 Home V2 mockup
-  where they conflict: Start uses a clean header, search as a header icon, a
-  lightweight folder rail / quick access layer, a recent-document carousel with
-  next-card peek, the `Szyfrowane` trust signal card, and a due-date widget only
-  when active due dates exist.
-- Start is not a full library or bulk-management surface. Bulk selection belongs
-  to Foldery, search/list drill-downs and Ulubione.
+- The current production Home baseline from 2026-07-05 supersedes the carousel
+  redesign experiment: Start uses a clean top surface, vertical recent-document
+  list, optional due-date/reminder widget only when relevant, flat/tonal app
+  background and no global gradient or decorative card frames.
+- Start is not a full library, but saved-document cards keep the same management
+  basics as the other list surfaces: tap opens, long-press enters multi-select
+  and the three-dot menu owns per-document actions.
 - The bottom-nav target has four labels: `Start`, `Foldery`, `Ulubione` and
   `Ustawienia`. Terminy stay available as a full screen opened from the Start
   widget, not as a bottom-nav item.
@@ -310,17 +318,12 @@ Start / Home:
   full list/drill-down, that surface can use the shared subtle search field
   language with a stable 52dp height and 48dp utility targets.
 - Recent document cards need enough surface contrast in both light and dark
-  mode. In dark mode, cards should be visibly lifted from the app background
-  through tonal surface contrast, a subtle outline and restrained shadow; they
-  should not blend into the screen shell.
-- Start recent cards may be roomier than dense library rows and should work in a
-  carousel with a visible next-card peek. They need stable dimensions so snap,
-  metadata, badges and thumbnails do not resize the row.
-- Start carousel document cards should read as one object: the thumbnail and
-  title/date metadata share one `surfaceAlt`-family card container with a
-  single radius and restrained elevation. Keep thumbnail padding inside the
-  card, keep text below the image inside the same container, and do not use
-  image overlay or gradient text for this pattern.
+  mode through tonal layers. Avoid decorative frames/borders on default cards;
+  selected, focused, warning and destructive states may add structure when the
+  state needs it.
+- Start recent cards use the same saved-document card visual contract as
+  Ulubione and Foldery/search lists. Do not tune color, border, radius or
+  elevation from individual call sites for the same semantic PDF card.
 - A document requiring signature can show a small semantic badge on the PDF
   thumbnail. Keep it compact and icon-led so it does not crowd title,
   date/page/folder metadata.
@@ -398,9 +401,9 @@ Ulubione:
 - Favorite/star controls need a 48dp tap target even when the visible star icon
   is smaller. Filled/unfilled states need color plus structure/content
   descriptions so state is not color-only.
-- Start carousel long-press may open the full quick-action menu for one
-  document, but Ulubione long-press enters multi-select like other management
-  lists.
+- Home, Ulubione and Foldery/search saved-document cards share the same
+  selection/menu split: long-press enters multi-select, while the three-dot menu
+  opens single-document actions.
 
 PostScanReview:
 

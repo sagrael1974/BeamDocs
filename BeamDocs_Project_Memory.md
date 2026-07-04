@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-04
+Last updated: 2026-07-05
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -75,6 +75,20 @@ Current product decisions:
   mark, a subtle persistent FAB corner indicator and a Settings/help fallback
   such as `How to add a file from this device?`, validated at PL/DE 150-200%
   font scale.
+- Home/Start production baseline from 2026-07-05 uses a vertical recent
+  documents list, not a horizontal carousel. The carousel experiment and its
+  test were removed in commit `1f321d77`; reintroducing a carousel requires a
+  new explicit product/design decision and matching documentation update.
+- Recent PDF cards share one repeated `HomeDocumentCard` visual contract across
+  Home, Ulubione, Foldery/search lists and other saved-document list surfaces.
+  Separation comes from tonal surfaces, not decorative frames. Tap opens the
+  document, long-press enters multi-select, and the three-dot menu owns
+  per-document actions such as favorite, share, move, delete and `do podpisu`.
+- Light and dark top-level surfaces are flat/tonal, not global gradients. Light
+  app background stays clean and cool-white. Dark mode uses the neutral
+  `#131313` / `#1E1E1E` / `#242424` family with no warm/brown card tint. Do
+  not make the same semantic card look different from separate call sites by
+  adding ad hoc style flags.
 - ML Kit Document Scanner is the default scanner engine. BeamDocs requests
   `SCANNER_MODE_FULL` for on-device crop/rotate/cleanup, but quality still
   requires real-device QA and is not a pixel-perfect guarantee for every
@@ -268,6 +282,9 @@ Current product decisions:
   chevron. The bottom navigation shell now reuses the document-card surface
   family while Scan keeps its distinct primary FAB treatment and visible pulse
   on Home.
+  This note is historical. The current 2026-07-05 Home baseline supersedes the
+  carousel/outlined/gradient-era visual details with a vertical recent list,
+  shared document-card component contract and flat tonal app background.
 - Folders visual alignment from 2026-06-28 makes the production Foldery root a
   dedicated organization surface instead of a second recent-documents area.
   `Recent scans` are removed from Foldery. The root now uses a compact
@@ -362,6 +379,9 @@ Current product decisions:
   weights, tracking and line heights; ordinary titles, row titles, section
   labels and metadata have clearer optical separation through `Type.kt` and
   the documented `BeamDocs_UI_System.md` scale.
+  This note is historical. Current top-level surfaces no longer use the global
+  gradient root; UI contrast is handled through flat app background plus tonal
+  component surfaces.
 - P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
   runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
   pending-review model, inserts only a hidden pending row before PostScanReview,
@@ -652,11 +672,15 @@ UI consistency rules:
 - Keep touch targets at least 48dp.
 - Use compact, readable hierarchy with proper spacing and contrast.
 - Avoid text alpha reductions that push contrast below WCAG AA.
-- Dark mode uses the BeamDocs app-root gradient/background as the root.
-  Screen-level scaffolds should not introduce local opaque dark page backgrounds
-  unless intentionally creating a contained surface.
+- Top-level light and dark modes use flat app backgrounds with tonal component
+  surfaces. Do not reintroduce global app-root gradients unless Rafael approves
+  a new visual direction.
 - Selected, pressed and focused dark states have separate state tokens. Do not
   use `surfaceRaised` as a generic substitute for selected or pressed feedback.
+- Repeated saved-document card surfaces must stay visually consistent across
+  Home, Ulubione, Foldery/search lists and any other saved-document surface.
+  Prefer one shared component contract over per-screen color/radius/border
+  tweaks.
 - Test Polish and German labels, especially chips, settings rows, sheets,
   action bars and bottom bars.
 - Every design cleanup should map to an audit-matrix row or a clear local
@@ -695,15 +719,20 @@ Home:
 - Compact scanner hub, not a file-manager landing page.
 - Redesign target label is `Start`; `Home` remains acceptable only for existing
   route/code references until the navigation slice renames visible copy.
-- Search is a mode/entry point. In the redesign target it is a header icon, not
-  a full Home search row.
+- Search is a mode/entry point. Current production may show a compact Home
+  search row; future redesign slices can move search into the header only with
+  an explicit UI slice.
 - Folder navigation lives in `Foldery`. Start may expose a lightweight folder
   rail / quick access layer, but full folder management belongs to Foldery.
 - Recent documents are primary content.
-- The redesign target uses a recent-document carousel with a peek of the next
-  card; Start is not a bulk-management surface.
-- Keep the trust signal card `Szyfrowane` unless Rafael explicitly approves a
-  separate product decision to remove it.
+- Current production uses a vertical recent-document list, not a carousel.
+  Document cards use the same `HomeDocumentCard` visual contract as Ulubione
+  and Foldery/search lists.
+- Start supports the same saved-document management basics as the other list
+  surfaces: tap opens, long-press enters multi-select, and the three-dot menu
+  opens per-document actions.
+- Do not reintroduce the removed `Szyfrowane` trust card, encryption widget or
+  recent-document carousel without a new explicit product/design decision.
 - First-run empty Home uses a calm Smart Snap welcome: one-shot document scan
   animation, scanner corner detection, scan line, PDF Ready confirmation and a
   pulsing Scan FAB. It should guide directly to scanning without adding a large
@@ -744,8 +773,9 @@ Ulubione:
 - It is a cross-folder saved-document list filtered by a local favorite flag.
   Favorite state must not change the document file, folder assignment, OCR,
   signature status or metadata.
-- Search and multi-select should follow the full document-list behavior, not
-  the lighter Start carousel behavior.
+- Search, multi-select and card visuals should follow the same saved-document
+  list behavior as Home and Foldery/search, with favorite-specific filtering
+  only where the product role requires it.
 - Removing a document from Ulubione changes only the favorite flag. Moving a
   favorite document to another folder keeps it favorite.
 

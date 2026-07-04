@@ -1,6 +1,6 @@
 # BeamDocs Development Rules
 
-Last updated: 2026-06-18
+Last updated: 2026-07-05
 
 This file contains daily engineering rules for implementing BeamDocs. It is a
 practical companion to `AGENTS.md`, `BeamDocs_Project_Memory.md`,
@@ -51,6 +51,13 @@ code.
   motion and large-font behavior.
 - Do not shrink text as the first response to overflow. Reflow, stack, wrap or
   regroup first.
+- Repeated semantic UI components own their visual contract. Do not make the
+  same saved-document card look different across Home, Ulubione, Foldery or
+  search by passing ad hoc color, radius, border or emphasis flags from call
+  sites. If a true variant is needed, name it explicitly and document it in the
+  UI system.
+- After changing a shared or repeated component, search all usages before
+  finishing and verify the change still fits every screen that renders it.
 
 ---
 
