@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -320,13 +321,29 @@ private fun HomeRecentFavoriteButton(
     val label = stringResource(
         if (isFavorite) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites
     )
-    Surface(
-        modifier = modifier.size(BeamUi.minTouchTarget),
-        color = palette.surface.copy(alpha = if (palette.isDark) 0.90f else 0.94f),
-        contentColor = if (isFavorite) palette.primary else palette.textSub,
-        shape = CircleShape,
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
-    ) {
+    Box(modifier = modifier.size(BeamUi.minTouchTarget)) {
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(HOME_RECENT_FAVORITE_BADGE_SIZE),
+            color = palette.surface.copy(alpha = if (palette.isDark) 0.90f else 0.94f),
+            contentColor = if (isFavorite) palette.primary else palette.textSub,
+            shape = CircleShape,
+            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(HOME_RECENT_FAVORITE_ICON_SIZE)
+                        .graphicsLayer {
+                            scaleX = scale.value
+                            scaleY = scale.value
+                        }
+                )
+            }
+        }
         IconButton(
             onClick = onClick,
             modifier = Modifier.fillMaxSize()
@@ -334,12 +351,8 @@ private fun HomeRecentFavoriteButton(
             Icon(
                 imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                 contentDescription = label,
-                modifier = Modifier
-                    .size(BeamUi.iconLg)
-                    .graphicsLayer {
-                        scaleX = scale.value
-                        scaleY = scale.value
-                    }
+                tint = Color.Transparent,
+                modifier = Modifier.size(HOME_RECENT_FAVORITE_ICON_SIZE)
             )
         }
     }
@@ -370,4 +383,6 @@ private fun SignatureStatusPreviewBadge(
 private val HOME_RECENT_CARD_PEEK = 56.dp
 private val HOME_RECENT_CARD_MIN_WIDTH = 248.dp
 private val HOME_RECENT_CARD_MAX_WIDTH = 320.dp
+private val HOME_RECENT_FAVORITE_BADGE_SIZE = 28.dp
+private val HOME_RECENT_FAVORITE_ICON_SIZE = 16.dp
 private const val HOME_RECENT_PREVIEW_ASPECT_RATIO = 0.75f

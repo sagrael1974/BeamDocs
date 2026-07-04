@@ -88,6 +88,14 @@ Rules:
 - Bottom navigation uses its own shell surface token rather than the generic
   floating surface token, so its contrast can be tuned without changing menus,
   sheets or bulk action bars.
+- Home top-level sections should keep a clear block rhythm. The quick access
+  rail to the next content section uses `BeamUi.space20`; a section title to
+  its direct content, such as `Ostatnie skany` to the carousel, stays tighter
+  at `BeamUi.space12`.
+
+- Home carousel favorite actions use a small visual badge inside a full touch
+  target: the visible favorite badge is about 28dp with a compact icon, while
+  the interactive area remains `BeamUi.minTouchTarget` / 48dp.
 
 ---
 

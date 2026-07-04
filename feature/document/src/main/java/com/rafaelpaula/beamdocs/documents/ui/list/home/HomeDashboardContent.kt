@@ -141,7 +141,7 @@ internal fun HomeDashboardContent(
                         top = 0.dp,
                         bottom = homeBottomContentPadding
                     ),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
                 ) {
                     item {
                         HomeTopBar(
