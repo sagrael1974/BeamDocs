@@ -188,14 +188,7 @@ fun FolderHubContent(
             collection.id == "recent" || collection.id == "to_sign" || collection.id == "unfiled"
         }
     }
-    val actionableReminderCount = remember(reminders) {
-        reminders.count { reminder ->
-            reminder.status == ReminderStatus.OVERDUE ||
-                reminder.status == ReminderStatus.TODAY ||
-                reminder.status == ReminderStatus.TOMORROW ||
-                reminder.status == ReminderStatus.UPCOMING
-        }
-    }
+    val savedReminderCount = remember(reminders) { reminders.size }
     val overdueReminderCount = remember(reminders) {
         reminders.count { it.status == ReminderStatus.OVERDUE }
     }
@@ -273,10 +266,10 @@ fun FolderHubContent(
                         item(key = "folder_status") {
                             FolderHubStatusCard(
                                 pendingSignatureCount = hub.summary.pendingSignatureDocuments,
-                                reminderCount = actionableReminderCount,
+                                reminderCount = savedReminderCount,
                                 overdueCount = overdueReminderCount,
                                 onReviewClick = {
-                                    if (actionableReminderCount > 0) {
+                                    if (savedReminderCount > 0) {
                                         onViewAllRemindersClick()
                                     } else {
                                         onQuickFilterSelected(QuickFilter.ToSign)

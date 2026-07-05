@@ -10,6 +10,7 @@ class DocumentTypeClassifier @Inject constructor() {
     
     companion object {
         private const val MIN_CLASSIFICATION_SCORE = 3.0f
+        private const val FISCAL_RECEIPT_CONTEXT_BONUS = 3.0f
 
         private val IGNORED_PHRASES = listOf(
             "dane posiadacza", "adres zamieszkania", "data urodzenia",
@@ -307,6 +308,16 @@ class DocumentTypeClassifier @Inject constructor() {
 
         if (ReceiptQualityGuards.hasStrongReceiptContext(text)) {
             scores.remove(DocumentType.OFFICIAL_LETTER)
+            if (ReceiptQualityGuards.hasFiscalReceiptPhrase(text)) {
+                scores[DocumentType.RECEIPT] = (scores[DocumentType.RECEIPT] ?: 0f) + FISCAL_RECEIPT_CONTEXT_BONUS
+                evidence.add(EvidenceItem(
+                    documentType = DocumentType.RECEIPT,
+                    evidenceType = EvidenceType.PHRASE,
+                    text = ReceiptQualityGuards.FISCAL_RECEIPT_CONTEXT_EVIDENCE,
+                    weight = FISCAL_RECEIPT_CONTEXT_BONUS,
+                    reason = "Explicit Polish fiscal receipt context"
+                ))
+            }
         }
         
         val sortedEntries = scores.entries.sortedByDescending { it.value }

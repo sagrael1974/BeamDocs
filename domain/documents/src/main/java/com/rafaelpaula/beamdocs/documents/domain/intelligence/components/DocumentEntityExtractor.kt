@@ -433,13 +433,27 @@ class DocumentEntityExtractor @Inject constructor() {
             .take(15) // First 15 lines
             .filterNot { isNoise(it.raw.lowercase()) }
             .filterNot { isRecipientOrPatientLine(it, text.lines) }
-            .maxByOrNull { scoreIssuer(it) }
-            ?.raw
-            ?.replace(Regex("(?i)^(seller|vendor|sprzedawca|wystawca|issuer|firma|company|anbieter|aussteller|rechnungsaussteller)\\s*:?\\s*"), "")
-            ?.replace(Regex("\\s+"), " ")
-            ?.trim()
-            ?.takeUnless(ReceiptQualityGuards::isBlockedReceiptIssuer)
+            .mapNotNull { line ->
+                val candidate = sanitizeIssuerCandidate(line.raw)
+                    ?.takeUnless(ReceiptQualityGuards::isBlockedReceiptIssuer)
+                    ?: return@mapNotNull null
+                IssuerCandidate(line = line, value = candidate)
+            }
+            .maxByOrNull { scoreIssuer(it.line) }
+            ?.value
     }
+
+    private data class IssuerCandidate(
+        val line: OcrTextLine,
+        val value: String
+    )
+
+    private fun sanitizeIssuerCandidate(raw: String): String? =
+        raw
+            .replace(Regex("(?i)^(seller|vendor|sprzedawca|wystawca|issuer|firma|company|anbieter|aussteller|rechnungsaussteller)\\s*:?\\s*"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .takeIf { it.isNotBlank() }
 
     private fun extractKnownIssuer(text: OcrDocumentText): String? {
         return when {

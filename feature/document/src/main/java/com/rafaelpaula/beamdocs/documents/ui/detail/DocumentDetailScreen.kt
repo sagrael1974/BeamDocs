@@ -29,9 +29,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.MoreVert
@@ -123,8 +124,8 @@ import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
@@ -439,53 +440,32 @@ fun DocumentDetailScreen(
                 )
                 is DocumentDetailUiState.Error -> DetailErrorContent(message = state.message)
                 is DocumentDetailUiState.Success -> {
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
+                            .fillMaxSize()
+                            .navigationBarsPadding()
+                            .padding(horizontal = BeamUi.space20)
+                            .padding(bottom = BeamUi.space20),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
                     ) {
-                        PdfWorkspaceContent(
-                            uiState = previewPdfState,
+                        DetailPreviewPanel(
+                            previewPdfState = previewPdfState,
                             onVisiblePageChanged = onVisiblePageChanged,
-                            pageLayout = PdfWorkspacePageLayout.Horizontal,
-                            pageSizing = PdfWorkspacePageSizing.FillFrame,
-                            backgroundColor = palette.bg,
-                            horizontalContentPadding = PaddingValues(horizontal = BeamUi.space8),
-                            pageContentPadding = PaddingValues(
-                                horizontal = BeamUi.space8,
-                                vertical = BeamUi.space8
-                            ),
-                            pageContentAlignment = Alignment.Center,
-                            pageSpacing = BeamUi.space4,
-                            pageInnerPadding = BeamUi.space16,
                             onRetryPage = onRetryPage,
-                            showLoadingIndicator = false,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        DetailPageIndicator(
-                            visiblePage = previewPdfState.visiblePage,
-                            pageCount = previewPdfState.pageCount,
+                            onOpenText = { showOcrTextViewer = true },
                             modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = BeamUi.space12, end = BeamUi.space12)
+                                .fillMaxWidth()
+                                .weight(1f)
                         )
-                        DetailFloatingTextButton(
-                            onClick = { showOcrTextViewer = true },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = BeamUi.space12, bottom = BeamUi.space12)
+                        DetailDocumentControlPanel(
+                            document = state.document,
+                            isPreparingShare = isPreparingShare,
+                            onSharePress = onSharePress,
+                            onShare = { onAction(DocumentDetailAction.ShareClick) },
+                            onSign = { onAction(DocumentDetailAction.SignClick) },
+                            onReminder = { showReminderSheet = true }
                         )
                     }
-                    DetailDocumentControlPanel(
-                        document = state.document,
-                        isPreparingShare = isPreparingShare,
-                        onSharePress = onSharePress,
-                        onShare = { onAction(DocumentDetailAction.ShareClick) },
-                        onSign = { onAction(DocumentDetailAction.SignClick) },
-                        onReminder = { showReminderSheet = true },
-                        onRename = { showRenameDialog = true },
-                        onDelete = { showDeleteDialog = true }
-                    )
                 }
             }
         }
@@ -507,6 +487,10 @@ fun DocumentDetailScreen(
                     showOverflowSheet = false
                     showDocumentInfoSheet = true
                 },
+                onRename = {
+                    showOverflowSheet = false
+                    showRenameDialog = true
+                },
                 onOpenExternally = {
                     showOverflowSheet = false
                     onAction(DocumentDetailAction.OpenPdfClick)
@@ -526,6 +510,10 @@ fun DocumentDetailScreen(
                 onRemoveRequiresSignature = {
                     showOverflowSheet = false
                     onAction(DocumentDetailAction.RemoveRequiresSignature)
+                },
+                onDelete = {
+                    showOverflowSheet = false
+                    showDeleteDialog = true
                 }
             )
         }
@@ -668,6 +656,57 @@ fun DocumentDetailScreen(
         )
     }
 
+}
+
+@Composable
+private fun DetailPreviewPanel(
+    previewPdfState: PdfViewerUiState,
+    onVisiblePageChanged: (Int, Int) -> Unit,
+    onRetryPage: (Int, Int) -> Unit,
+    onOpenText: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    Surface(
+        modifier = modifier.heightIn(min = DetailPreviewPanelMinHeight),
+        shape = RoundedCornerShape(BeamRadius.xl),
+        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+        contentColor = palette.text
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            PdfWorkspaceContent(
+                uiState = previewPdfState,
+                onVisiblePageChanged = onVisiblePageChanged,
+                pageLayout = PdfWorkspacePageLayout.Horizontal,
+                pageSizing = PdfWorkspacePageSizing.FillFrame,
+                backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
+                horizontalContentPadding = PaddingValues(horizontal = BeamUi.space16),
+                pageContentPadding = PaddingValues(
+                    horizontal = BeamUi.space8,
+                    vertical = BeamUi.space8
+                ),
+                pageContentAlignment = Alignment.Center,
+                pageSpacing = BeamUi.space4,
+                pageInnerPadding = BeamUi.space16,
+                onRetryPage = onRetryPage,
+                showLoadingIndicator = false,
+                modifier = Modifier.fillMaxSize()
+            )
+            DetailPageIndicator(
+                visiblePage = previewPdfState.visiblePage,
+                pageCount = previewPdfState.pageCount,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = BeamUi.space16, end = BeamUi.space16)
+            )
+            DetailFloatingTextButton(
+                onClick = onOpenText,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = BeamUi.space16, bottom = BeamUi.space16)
+            )
+        }
+    }
 }
 
 private fun PdfViewerUiState.withDetailMetadataFallback(
@@ -1056,22 +1095,12 @@ private fun DetailDocumentControlPanel(
     onSharePress: () -> Unit,
     onShare: () -> Unit,
     onSign: () -> Unit,
-    onReminder: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit
+    onReminder: () -> Unit
 ) {
     val palette = BeamColors.current
-    val fileInfo = stringResource(
-        R.string.detail_file_info_value,
-        pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)
-    )
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = BeamUi.space16)
-            .padding(top = BeamUi.space8, bottom = BeamUi.space12),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
         DetailMainActionRow(
             document = document,
@@ -1082,128 +1111,44 @@ private fun DetailDocumentControlPanel(
             onReminder = onReminder
         )
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(BeamRadius.md),
-            color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-            contentColor = palette.text,
-            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
-        ) {
-            Column(
-                modifier = Modifier.padding(BeamUi.space12),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-            ) {
-                DetailMetadataRow(
-                    label = stringResource(R.string.review_document_name_label),
-                    value = document.displayName,
-                    actionIcon = Icons.Default.Edit,
-                    actionContentDescription = stringResource(R.string.rename),
-                    onAction = onRename
-                )
-                DetailMetadataRow(
-                    label = stringResource(R.string.review_folder_label),
-                    value = document.folderName ?: stringResource(R.string.no_folder),
-                    mutedValue = document.folderName == null
-                )
-                DetailMetadataRow(
-                    label = stringResource(R.string.detail_created_at),
-                    value = document.formattedDate
-                )
-                DetailMetadataRow(
-                    label = stringResource(R.string.detail_file_info),
-                    value = fileInfo
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(top = BeamUi.space4),
-                    color = palette.borderSoft
-                )
-                Surface(
-                    onClick = onDelete,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = BeamUi.minTouchTarget),
-                    shape = RoundedCornerShape(BeamRadius.sm),
-                    color = Color.Transparent,
-                    contentColor = palette.danger
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = null,
-                            modifier = Modifier.size(BeamUi.iconMd)
-                        )
-                        Text(
-                            text = stringResource(R.string.delete),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
+        DetailFolderInfoRow(document = document, palette = palette)
     }
 }
 
 @Composable
-private fun DetailMetadataRow(
-    label: String,
-    value: String,
-    mutedValue: Boolean = false,
-    actionIcon: ImageVector? = null,
-    actionContentDescription: String? = null,
-    onAction: (() -> Unit)? = null
+private fun DetailFolderInfoRow(
+    document: DocumentDetailUiModel,
+    palette: BeamPalette
 ) {
-    val palette = BeamColors.current
-    val rowModifier = if (onAction != null) {
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = BeamUi.minTouchTarget)
-    } else {
-        Modifier.fillMaxWidth()
-    }
-    Row(
-        modifier = rowModifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BeamRadius.lg),
+        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+        contentColor = palette.text
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = DetailFolderRowMinHeight)
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
+            Icon(
+                imageVector = Icons.Default.Folder,
+                contentDescription = null,
+                tint = palette.textSub,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.textMuted,
+                text = document.folderName ?: stringResource(R.string.no_folder),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (document.folderName == null) palette.textSub else palette.text,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (mutedValue) palette.textMuted else palette.text,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (actionIcon != null && onAction != null) {
-            IconButton(
-                onClick = onAction,
-                modifier = Modifier.size(BeamUi.minTouchTarget)
-            ) {
-                Icon(
-                    imageVector = actionIcon,
-                    contentDescription = actionContentDescription,
-                    tint = palette.primary,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-            }
         }
     }
 }
@@ -1227,50 +1172,38 @@ private fun DetailMainActionRow(
             },
         contentAlignment = Alignment.Center
     ) {
-        Surface(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = DetailBottomRailMaxWidth)
                 .height(DetailBottomRailHeight),
-            shape = RoundedCornerShape(BeamRadius.lg),
-            color = if (palette.isDark) palette.surfaceRaised else BeamSurface.bottomNavigationContainer,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            tonalElevation = BeamElevation.raised,
-            border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .padding(horizontal = BeamUi.space4),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DetailRailAction(
-                    icon = Icons.Default.Share,
-                    label = stringResource(R.string.share),
-                    onClick = onShare,
-                    onPress = onSharePress,
-                    isLoading = isPreparingShare,
-                    emphasized = true,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
-                    icon = Icons.Default.Draw,
-                    label = stringResource(R.string.sign_document_action_short),
-                    onClick = onSign,
-                    enabled = !document.isSignedCopy,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
-                    icon = if (document.reminder == null) Icons.Default.NotificationsNone else Icons.Default.Event,
-                    label = document.reminder?.formattedDueDate ?: stringResource(R.string.detail_action_remind),
-                    onClick = onReminder,
-                    emphasized = document.reminder != null,
-                    overdue = document.reminder?.status == DocumentDetailReminderStatus.Overdue,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            DetailRailAction(
+                icon = Icons.Default.Share,
+                label = stringResource(R.string.share),
+                onClick = onShare,
+                onPress = onSharePress,
+                isLoading = isPreparingShare,
+                modifier = Modifier.weight(1f)
+            )
+            DetailRailAction(
+                icon = Icons.Default.Gesture,
+                label = stringResource(R.string.sign_document_action_short),
+                onClick = onSign,
+                enabled = !document.isSignedCopy,
+                modifier = Modifier.weight(1f)
+            )
+            DetailRailAction(
+                icon = if (document.reminder == null) Icons.Default.NotificationsNone else Icons.Default.Event,
+                label = document.reminder?.formattedDueDate ?: stringResource(R.string.detail_action_remind),
+                onClick = onReminder,
+                active = document.reminder != null,
+                emphasized = document.reminder != null,
+                overdue = document.reminder?.status == DocumentDetailReminderStatus.Overdue,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -1281,6 +1214,7 @@ private fun DetailRailAction(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    active: Boolean = true,
     emphasized: Boolean = false,
     overdue: Boolean = false,
     isLoading: Boolean = false,
@@ -1293,21 +1227,29 @@ private fun DetailRailAction(
     val containerColor = when {
         overdue -> palette.overdueContainer
         emphasized -> stateLayer.selectedContainer
-        else -> Color.Transparent
+        else -> if (palette.isDark) palette.surfaceRaised else palette.surface
     }
-    val contentColor = when {
+    val iconColor = when {
         !actionEnabled -> stateLayer.disabledContent
         overdue -> palette.overdueContent
-        emphasized -> palette.primary
+        active -> palette.primary
         else -> palette.text
     }
-    val border = if (overdue) BorderStroke(BeamUi.borderHairline, palette.overdueBorder) else null
+    val textColor = when {
+        !actionEnabled -> stateLayer.disabledContent
+        overdue -> palette.overdueContent
+        active -> palette.text
+        else -> palette.textMuted
+    }
+    val border = when {
+        overdue -> BorderStroke(BeamUi.borderHairline, palette.overdueBorder)
+        else -> null
+    }
 
     Surface(
         onClick = onClick,
         modifier = modifier
             .fillMaxHeight()
-            .padding(horizontal = BeamUi.space4, vertical = BeamUi.space6)
             .then(
                 if (onPress != null && actionEnabled) {
                     Modifier.pointerInput(onPress) {
@@ -1328,9 +1270,9 @@ private fun DetailRailAction(
                 }
         },
         enabled = actionEnabled,
-        shape = RoundedCornerShape(BeamRadius.md),
+        shape = RoundedCornerShape(BeamRadius.lg),
         color = containerColor,
-        contentColor = contentColor,
+        contentColor = textColor,
         border = border
     ) {
         Column(
@@ -1344,20 +1286,22 @@ private fun DetailRailAction(
                 CircularProgressIndicator(
                     modifier = Modifier.size(DetailRailIconSize),
                     strokeWidth = BeamUi.borderThin * 2,
-                    color = contentColor
+                    color = iconColor
                 )
             } else {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(DetailRailIconSize)
+                    modifier = Modifier.size(DetailRailIconSize),
+                    tint = iconColor
                 )
             }
             Spacer(Modifier.size(BeamUi.space4))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
+                color = textColor,
+                fontWeight = if (active || emphasized) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
@@ -1371,11 +1315,13 @@ private fun DetailOverflowSheetContent(
     document: DocumentDetailUiModel,
     onMoveToFolder: () -> Unit,
     onDocumentInfo: () -> Unit,
+    onRename: () -> Unit,
     onOpenExternally: () -> Unit,
     onPrint: () -> Unit,
     onToggleFavorite: () -> Unit,
     onMarkRequiresSignature: () -> Unit,
-    onRemoveRequiresSignature: () -> Unit
+    onRemoveRequiresSignature: () -> Unit,
+    onDelete: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -1392,6 +1338,11 @@ private fun DetailOverflowSheetContent(
             icon = Icons.Default.Info,
             label = stringResource(R.string.post_scan_action_document_info),
             onClick = onDocumentInfo
+        )
+        DetailOverflowAction(
+            icon = Icons.Default.Edit,
+            label = stringResource(R.string.rename),
+            onClick = onRename
         )
         DetailOverflowAction(
             icon = Icons.AutoMirrored.Filled.OpenInNew,
@@ -1430,6 +1381,16 @@ private fun DetailOverflowSheetContent(
                 }
             ),
             onClick = onToggleFavorite
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = BeamUi.space8),
+            color = BeamColors.current.borderSoft
+        )
+        DetailOverflowAction(
+            icon = Icons.Default.DeleteOutline,
+            label = stringResource(R.string.delete),
+            onClick = onDelete,
+            destructive = true
         )
     }
 }
@@ -1484,13 +1445,13 @@ private fun DetailPageIndicator(
     pageCount: Int,
     modifier: Modifier = Modifier
 ) {
-    if (pageCount <= 1) return
+    val safePageCount = pageCount.coerceAtLeast(1)
     val palette = BeamColors.current
-    val displayPage = visiblePage.coerceIn(0, pageCount - 1) + 1
+    val displayPage = visiblePage.coerceIn(0, safePageCount - 1) + 1
     val accessibilityLabel = stringResource(
         R.string.pdf_viewer_page_indicator,
         displayPage,
-        pageCount
+        safePageCount
     )
 
     Surface(
@@ -1506,7 +1467,7 @@ private fun DetailPageIndicator(
         tonalElevation = BeamUi.space4
     ) {
         Text(
-            text = "$displayPage / $pageCount",
+            text = "$displayPage / $safePageCount",
             modifier = Modifier.padding(
                 horizontal = BeamUi.space12,
                 vertical = BeamUi.space8
@@ -1531,8 +1492,10 @@ private fun sharePlainText(context: Context, text: String) {
     }
 }
 
-private val DetailBottomRailHeight = 68.dp
+private val DetailPreviewPanelMinHeight = 324.dp
+private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
+private val DetailFolderRowMinHeight = 56.dp
 private val DetailFloatingTextButtonSize = BeamUi.minTouchTarget
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailRailIconSize = BeamUi.iconMd

@@ -22,6 +22,17 @@ class DocumentListTitlePolicyTest {
     }
 
     @Test
+    fun `only GENERATED names can use safe suggested title`() {
+        DocumentNameSource.entries
+            .filterNot { it == DocumentNameSource.GENERATED }
+            .forEach { source ->
+                val title = resolveTitle(nameSource = source)
+
+                assertEquals(DISPLAY_NAME, title)
+            }
+    }
+
+    @Test
     fun `GENERATED name uses safe high confidence suggested name`() {
         val title = resolveTitle(nameSource = DocumentNameSource.GENERATED)
 

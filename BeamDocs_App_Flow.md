@@ -87,7 +87,7 @@ graph TD
     Detail -->|"Overflow: Open externally"| Detail
     Detail -->|"Share"| Detail
     Detail -->|"Rename / Move / Delete"| Detail
-    Detail -->|"Create A4 copy for eligible import"| Detail
+    Detail -->|"Overflow: Move / Document info"| Detail
     Detail -->|"Sign document"| Sign
     Detail -->|"Premium action blocked"| Paywall
 
@@ -454,6 +454,12 @@ document. If the user chooses Sign from PostScanReview, BeamDocs first saves the
 pending review with its current metadata and then continues into the signing
 flow.
 
+Pre-save header suggestions are provisional. Full OCR may replace a pre-save
+auto-filled name or proposed folder when the user has not edited that field
+manually. Explicit user choices stay authoritative: a typed title, an accepted
+Smart name, a selected folder, or an explicit `Brak folderu` choice must not be
+silently overwritten, and `Brak folderu` saves without a proposed folder name.
+
 Folder auto-suggestions are policy-driven, not label-driven. PostScanReview,
 Detail and their ViewModel may propose/create a folder only when the category is
 on the folderable allowlist and the confidence signal is formally high. `OTHER`,
@@ -468,6 +474,12 @@ only. Allowlisted generic header labels such as `Skierowanie`, `Referral` or
 `Uberweisung` may appear in the suggested name with a safe date, while names,
 addresses, access codes, barcodes, identifiers, issuer strings and medical
 details stay out of PostScan names.
+
+Receipt suggestions must use document structure, not only issuer extraction.
+When OCR contains explicit fiscal receipt context such as `PARAGON FISKALNY`,
+tax/payment markers and receipt layout evidence, it should classify as a receipt
+and may propose a safe receipt folder/name even if the store name is missing or
+blocked by noisy table tokens such as `RABAT`.
 
 Due dates in PostScanReview are local and user-confirmed. `Add due date` creates
 a pending reminder draft for the pending document; `Save document` commits it
@@ -499,15 +511,17 @@ Detail is the saved-document workspace, not the main post-scan decision screen:
 
 - preview and read the document in the local PDF workspace
 - show name, metadata, folder, category and OCR status
-- expose OCR text through the Text action without adding a second bottom sheet
-- offer fast actions for Share, Text and Sign
+- expose OCR text through the floating Text action in a full-screen viewer
+- offer fast actions for Share, Sign and Reminder
 - keep metadata static on screen: name with rename pencil, folder, date and
   file information
 - keep Delete visible at the bottom of the static metadata block, red,
   separated and confirmation-protected
-- keep the only bottom sheet in Detail as overflow from the three-dot menu:
-  Open externally, Print, mark/remove signature requirement and add/remove
-  favorite
+- keep the folder row informational only; moving a document to a folder is an
+  overflow/menu action, not the row tap target
+- keep Detail's overflow sheet for secondary actions: move to folder, document
+  information, open externally, print, mark/remove signature requirement and
+  add/remove favorite
 
 Detail V2 makes the local PDF workspace the default document-open flow.
 External preview is explicit-only through overflow `Open externally`; tapping a
@@ -519,9 +533,25 @@ indicator visually uses `1 / N` while accessibility labels use localized
 Primary action rules:
 
 - Share -> BeamDocs share path
-- Text -> OCR viewer/dialog with copy/share/retry
 - Sign -> sign document when eligible
+- Reminder -> add/edit/delete one local due date; v1 stores date/reminder option
+  only, without a note field
+- Text floating button -> OCR viewer/dialog with copy/share/retry
 - overflow Open externally -> external PDF viewer via explicit user choice only
+- overflow Move to folder -> existing folder picker/create-move behavior
+- overflow Document information -> creation date, PDF type and page count; file
+  size remains absent until a safe repository/model source exists
+
+Reminder state rules:
+
+- no reminder shows neutral `Przypomnij` / bell treatment
+- scheduled reminder shows the saved local date with subtle accent treatment
+- overdue reminder uses dedicated `overdueContainer`, `overdueContent` and
+  `overdueBorder` tokens
+- today is not overdue; yesterday is overdue, calculated from the local device
+  calendar date or an injected test date
+- deleting a reminder requires confirmation and removes it from Detail and the
+  saved due-date lists
 
 ### Sign Document
 

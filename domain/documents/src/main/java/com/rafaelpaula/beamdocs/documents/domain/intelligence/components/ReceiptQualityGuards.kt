@@ -5,6 +5,7 @@ import java.text.Normalizer
 import java.util.Locale
 
 internal object ReceiptQualityGuards {
+    const val FISCAL_RECEIPT_CONTEXT_EVIDENCE = "fiscal_receipt_context"
 
     fun hasStrongReceiptContext(text: OcrDocumentText): Boolean {
         val normalizedText = normalizeForContains(text.matchingReady)
@@ -25,6 +26,9 @@ internal object ReceiptQualityGuards {
 
         return signals.count { it } >= MIN_STRONG_RECEIPT_SIGNALS
     }
+
+    fun hasFiscalReceiptPhrase(text: OcrDocumentText): Boolean =
+        "paragon fiskalny" in normalizeForContains(text.matchingReady)
 
     fun isBlockedReceiptIssuer(value: String): Boolean {
         val tokens = normalizedTokens(value)
@@ -79,11 +83,15 @@ internal object ReceiptQualityGuards {
         "KARTA",
         "GOTOWKA",
         "SPRZEDAZ",
+        "OPODATKOWANA",
+        "OPODATKOWANY",
+        "OPODATKOWANE",
         "SPOPA"
     )
 
     private val BLOCKED_ISSUER_PHRASES = setOf(
         "PARAGON FISKALNY",
+        "SPRZEDAZ OPODATKOWANA",
         "SP OP A"
     )
 }

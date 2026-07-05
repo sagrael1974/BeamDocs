@@ -35,7 +35,11 @@ class ConfidenceScorer @Inject constructor() {
             else -> 1.0f
         }
         val structureBoost = candidateSet?.selectedStructureBoost(typeResult) ?: 0f
-        val overall = (rawOverall + structureBoost).coerceAtMost(maxOverallFromType)
+        val confidenceFloor = when {
+            typeResult.hasFiscalReceiptContext() -> FISCAL_RECEIPT_CONFIDENCE_FLOOR
+            else -> 0f
+        }
+        val overall = maxOf(rawOverall + structureBoost, confidenceFloor).coerceAtMost(maxOverallFromType)
         
         return ConfidenceBreakdown(
             overall = overall,
@@ -48,6 +52,10 @@ class ConfidenceScorer @Inject constructor() {
     }
 
 }
+
+private fun DocumentTypeClassifier.ClassificationResult.hasFiscalReceiptContext(): Boolean =
+    type == DocumentType.RECEIPT &&
+        evidence.any { it.text == ReceiptQualityGuards.FISCAL_RECEIPT_CONTEXT_EVIDENCE }
 
 private fun DocumentCandidateSet.selectedStructureBoost(
     typeResult: DocumentTypeClassifier.ClassificationResult
@@ -69,3 +77,4 @@ private fun DocumentCandidateSet.selectedStructureBoost(
 }
 
 private const val STRUCTURE_CONFIDENCE_BOOST = 0.03f
+private const val FISCAL_RECEIPT_CONFIDENCE_FLOOR = RecognitionThresholds.MIN_DETECTED_CONFIDENCE + 0.02f

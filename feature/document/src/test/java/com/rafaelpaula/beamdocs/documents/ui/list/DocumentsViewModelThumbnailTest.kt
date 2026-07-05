@@ -172,6 +172,29 @@ class DocumentsViewModelThumbnailTest {
     }
 
     @Test
+    fun `folder state keeps later saved reminders in all reminders count`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = null))
+        )
+        val remindersRepository = FakeDocumentRemindersRepository(
+            initialReminders = listOf(
+                reminder(id = "later-reminder", documentId = 1L, dueDate = LocalDate.now().plusDays(10).toString())
+            )
+        )
+        val viewModel = createViewModel(repository, remindersRepository)
+
+        viewModel.setTopLevelMode(DocumentsTopLevelMode.Folders)
+
+        val state = viewModel.uiState
+            .filterIsInstance<DocumentsUiState.Success>()
+            .first { it.allReminders.isNotEmpty() }
+
+        assertEquals(0, state.homeReminders.size)
+        assertEquals(1, state.allReminders.size)
+        assertEquals("later-reminder", state.allReminders.single().reminderId)
+    }
+
+    @Test
     fun `favorites mode emits only favorite documents across folders`() = runTest(dispatcher) {
         val repository = FakeDocumentsRepository(
             initialDocuments = listOf(

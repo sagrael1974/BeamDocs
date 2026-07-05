@@ -531,7 +531,10 @@ private fun PostScanReviewContent(
 ) {
     var name by remember(document.id, document.displayName) { mutableStateOf(document.displayName) }
     var selectedFolderId by remember(document.id, document.folderId) { mutableStateOf(document.folderId) }
-    var hasAutoPrefilledSuggestion by remember(document.id) { mutableStateOf(false) }
+    var hasAutoPrefilledName by remember(document.id) { mutableStateOf(false) }
+    var hasAutoPrefilledFolder by remember(document.id) { mutableStateOf(false) }
+    var autoPrefilledNameValue by remember(document.id) { mutableStateOf<String?>(null) }
+    var autoPrefilledFromPreSaveHeader by remember(document.id) { mutableStateOf(false) }
     var canUndoAutoPrefill by remember(document.id) { mutableStateOf(false) }
     var titleCorrectionIsExplicit by remember(document.id) { mutableStateOf(false) }
     var folderSelectionIsExplicit by remember(document.id) { mutableStateOf(false) }
@@ -670,27 +673,39 @@ private fun PostScanReviewContent(
         learnedTitleProposal,
         folders
     ) {
-        if (hasAutoPrefilledSuggestion) return@LaunchedEffect
         var applied = false
-        val autoName = learnedTitleProposal
+        val fullOcrName = learnedTitleProposal
             ?.takeIf { isPro && document.canAutoPrefillLearnedTitle }
             ?: suggestedName
-            ?: preSaveHeaderName?.takeIf { preSaveHeaderCanAutoFill }
-        if (!titleCorrectionIsExplicit && !autoName.isNullOrBlank() && autoName != name) {
+        val headerName = preSaveHeaderName?.takeIf { preSaveHeaderCanAutoFill }
+        val autoName = fullOcrName ?: headerName
+        val canReplacePreSaveHeaderName = hasAutoPrefilledName &&
+            autoPrefilledFromPreSaveHeader &&
+            !fullOcrName.isNullOrBlank() &&
+            name == autoPrefilledNameValue
+        if (
+            !titleCorrectionIsExplicit &&
+            !autoName.isNullOrBlank() &&
+            autoName != name &&
+            (!hasAutoPrefilledName || canReplacePreSaveHeaderName)
+        ) {
             name = autoName
+            hasAutoPrefilledName = true
+            autoPrefilledNameValue = autoName
+            autoPrefilledFromPreSaveHeader = fullOcrName == null && headerName != null
             titleCorrectionIsExplicit = false
             applied = true
         }
-        if (!folderSelectionIsExplicit && !suggestedFolderName.isNullOrBlank()) {
+        if (!hasAutoPrefilledFolder && !folderSelectionIsExplicit && !suggestedFolderName.isNullOrBlank()) {
             val matchedFolder = folders.firstOrNull {
                 it.name.equals(suggestedFolderName, ignoreCase = true)
             }
             selectedFolderId = matchedFolder?.id
+            hasAutoPrefilledFolder = true
             showProposedFolder = true
             applied = true
         }
         if (applied) {
-            hasAutoPrefilledSuggestion = true
             canUndoAutoPrefill = true
         }
     }
@@ -722,7 +737,9 @@ private fun PostScanReviewContent(
     val showAutoPrefillStrip = canUndoAutoPrefill && autoPrefillSummary.isNotBlank()
     val saveReview: (Boolean, Boolean) -> Unit = { requiresSignature, signNow ->
         if (!isSaving) {
-            val effectiveProposed = suggestedFolderName.takeIf { selectedFolderId == null }
+            val effectiveProposed = suggestedFolderName.takeIf {
+                selectedFolderId == null && !folderSelectionIsExplicit
+            }
             onSave(
                 name.trim(),
                 selectedFolderId,
@@ -769,6 +786,10 @@ private fun PostScanReviewContent(
                     name = document.displayName
                     selectedFolderId = document.folderId
                     showProposedFolder = false
+                    hasAutoPrefilledName = false
+                    hasAutoPrefilledFolder = false
+                    autoPrefilledNameValue = null
+                    autoPrefilledFromPreSaveHeader = false
                     canUndoAutoPrefill = false
                     titleCorrectionIsExplicit = false
                     folderSelectionIsExplicit = false
@@ -905,6 +926,9 @@ private fun PostScanReviewContent(
             onPick = { folderId ->
                 selectedFolderId = folderId
                 folderSelectionIsExplicit = true
+                if (folderId == null) {
+                    showProposedFolder = false
+                }
                 showFolderPicker = false
             },
             onCreateFolderClick = {

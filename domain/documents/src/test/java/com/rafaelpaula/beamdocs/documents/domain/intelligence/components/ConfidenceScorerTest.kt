@@ -4,8 +4,11 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentEntities
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentCandidate
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentCandidateSet
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceItem
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.EvidenceType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegment
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegmentType
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -101,6 +104,38 @@ class ConfidenceScorerTest {
 
         assertTrue(withStructure.overall > withoutStructure.overall)
         assertNotEquals(withoutStructure.overall, withStructure.overall)
+    }
+
+    @Test
+    fun `explicit fiscal receipt context reaches detected confidence without clean issuer`() {
+        val typeResult = DocumentTypeClassifier.ClassificationResult(
+            type = DocumentType.RECEIPT,
+            confidence = 0.75f,
+            score = 9f,
+            evidence = listOf(
+                EvidenceItem(
+                    documentType = DocumentType.RECEIPT,
+                    evidenceType = EvidenceType.PHRASE,
+                    text = ReceiptQualityGuards.FISCAL_RECEIPT_CONTEXT_EVIDENCE,
+                    weight = 3f,
+                    reason = "test fiscal context"
+                )
+            )
+        )
+
+        val result = scorer.score(
+            typeResult = typeResult,
+            entities = DocumentEntities(
+                date = "2026-05-29",
+                amount = "333.46"
+            ),
+            candidateSet = candidateSet(typeResult)
+        )
+
+        assertTrue(
+            "Fiscal receipt context should be enough for detected Smart/folder behavior, was ${result.overall}",
+            result.overall >= RecognitionThresholds.MIN_DETECTED_CONFIDENCE
+        )
     }
 
     private fun candidateSet(

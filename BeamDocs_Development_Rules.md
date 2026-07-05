@@ -182,6 +182,10 @@ code.
   PostScan helper. It may render the first-page header ROI for a safe suggestion,
   but `Save document` must never wait for it, and it must be cancelled on Save,
   Discard, document change and route disposal.
+- Pre-save header suggestions are provisional. Full OCR may replace auto-filled
+  pre-save name/folder suggestions only while the user has not manually edited
+  or explicitly selected those fields. Explicit no-folder selection suppresses
+  proposed folder creation on save.
 - Smart Organization uses stable domain keys and model values, not localized UI
   text.
 - Smart Naming V2 uses domain contracts from `:domain:documents`:
@@ -216,6 +220,12 @@ code.
   detection.
 - Weak classification must not be rescued into confident suggestions by random
   entity evidence.
+- Explicit fiscal receipt context such as `PARAGON FISKALNY`, combined with
+  receipt structure/tax/payment markers, is strong receipt evidence and must not
+  lose to `OFFICIAL_LETTER` merely because issuer extraction is noisy. Receipt
+  issuer/store extraction must block repeated fiscal/table tokens such as
+  `RABAT`, `NIP`, `SUMA`, `RAZEM`, `PTU`, `VAT` and `SP OP A` before ranking
+  candidates.
 - Keep raw OCR/entity values out of diagnostics and logs.
 - Fixture and benchmark updates should guard real regressions, not encode one
   user's document noise as broad product truth.

@@ -427,6 +427,12 @@ Document Detail:
   The top app bar title is the recognized document name, constrained to one
   line with ellipsis; when no recognized/stored name is available, fall back to
   `Scan yyyy-MM-dd`.
+- The implemented 2026-07-05 Detail slice conforms to the Slice 4 spec: preview
+  first, app-bar title ellipsis, floating page indicator, floating OCR/Text
+  button, three equal primary tiles for `Udostępnij`, `Podpisz` and
+  `Przypomnij`, a static folder row, overflow-owned move/info actions and a
+  visible confirmation-protected delete action. Future Detail polish should
+  preserve that structure unless Rafael explicitly changes the spec.
 - The current Detail direction uses a low-chrome workspace: app bar title,
   centered rendered PDF page, compact page indicator at the preview top-right
   and a floating OCR/Text button at the preview bottom-right. Avoid extra chrome
@@ -458,8 +464,10 @@ Document Detail:
   on the name row. The folder row is informational only: no chevron, no click
   handler and no button semantics. Delete stays visible at the bottom of the
   metadata block, red, separated and still protected by confirmation.
-- Overflow owns only the remaining sheet actions: Open externally, Print,
-  mark/remove `do podpisu`, and add/remove favorite.
+- Overflow owns the remaining sheet actions: Move to folder, Document
+  information, Open externally, Print, mark/remove `do podpisu`, and add/remove
+  favorite. Do not expose A4 copy from Detail unless a later product/surface
+  decision reintroduces it explicitly.
 - Destructive actions stay separated and require explicit confirmation.
 
 Settings:

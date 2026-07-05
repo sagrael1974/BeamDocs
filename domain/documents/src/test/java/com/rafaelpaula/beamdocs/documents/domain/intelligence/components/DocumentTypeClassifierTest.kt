@@ -268,6 +268,10 @@ class DocumentTypeClassifierTest {
 
         assertEquals(DocumentType.RECEIPT, result.type)
         assertTrue(
+            "Explicit PARAGON FISKALNY should be detected strongly enough for naming/folder suggestions, result=${result.evidenceSummary()}",
+            result.confidence >= 0.7f
+        )
+        assertTrue(
             "Receipt context must not leave Letter/official as second-best winner, result=${result.evidenceSummary()}",
             result.secondBestType != DocumentType.OFFICIAL_LETTER
         )

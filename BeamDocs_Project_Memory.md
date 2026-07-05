@@ -507,12 +507,13 @@ Current product decisions:
   session-route-loading guard that prevents Home flash during scanner/import
   handoff.
 - A4 normalization/localization QA baseline from 2026-06-17: EN, PL, DE, ES,
-  FR, IT, NL and PT include the Detail `Create A4 copy` action plus success and
-  error snackbar copy. Automated A4 regression gates cover storage policy,
-  scan commit normalization, Detail eligibility/action state and A4-copy
-  creation cleanup paths. Device smoke for real scan/import/open/share preview
-  remains deferred until a QA device is attached; `adb devices` returned no
-  connected device during this slice.
+  FR, IT, NL and PT include localized A4-copy strings and success/error snackbar
+  copy for the underlying storage/document capability. The current
+  preview-first Detail surface no longer exposes the action; automated A4
+  regression gates still cover storage policy, scan commit normalization and
+  A4-copy creation cleanup paths. Device smoke for real scan/import/open/share
+  preview remains deferred until a QA device is attached; `adb devices`
+  returned no connected device during this slice.
 - Paywall should appear before blocked Pro actions where possible.
 - Temporary QA/debug toggles from 2026-06-18 are intentionally not product
   features: Settings may expose `Allow screenshots` and `Enable Pro access`
@@ -564,6 +565,44 @@ Current product decisions:
   heuristic when Language ID is unavailable or low confidence. No raw OCR text,
   suggested names, issuer/title values, paths, URIs or entity values are logged
   or persisted for language detection.
+- Smart Naming Free/Pro contract from 2026-07-05: Free uses neutral generated
+  fallback names such as `Scan yyyy-MM-dd`/timestamp variants, plus manual
+  review and explicit suggestion apply. Free must not silently rename stored
+  document names in the background. Future Pro automation may be exposed only
+  behind a public setting/toggle and only for high-confidence, high-privacy
+  decisions that pass the same quality and privacy guards as Free. Low
+  confidence must never perform a silent rename, and `USER` or `SMART_APPLIED`
+  names remain user-owned across tiers.
+- OCR text viewing from 2026-07-05 uses a full-screen Detail dialog and a tall
+  PostScan bottom sheet, not the older narrow alert dialog. Copy/share/retry
+  actions stay full-width and the recognized text area keeps readable width,
+  scroll and selection. This is a UI layout contract only; OCR extraction,
+  date parsing and Smart Naming are unchanged by the viewer surface.
+- Receipt Smart Recognition guards from 2026-07-05 block receipt-like sales
+  context from resolving as an official letter and prevent receipt table labels
+  such as `RABAT`, `NIP`, `PARAGON`, `SUMA`, `RAZEM`, `PTU`, `VAT`, payment
+  labels and `SP OP A` from becoming issuer/store names. Matching is
+  token/phrase based after OCR normalization such as `P.T.U.` -> `PTU`, not
+  broad substring matching, and the same quality guard applies across Free and
+  Pro. Explicit fiscal context such as `PARAGON FISKALNY` plus receipt structure
+  is strong receipt evidence on its own: it must not fall back to `Letter`
+  simply because the issuer/store is noisy, missing or blocked. In that case
+  folder and naming policy should still receive a detected receipt confidence
+  result, with the visible name falling back to a safe receipt template such as
+  `Paragon yyyy-MM-dd` when no trusted issuer is available.
+- PostScan Smart/OCR auto-fill from 2026-07-05 treats pre-save header recognition
+  as provisional. Full OCR may replace an auto-filled pre-save title or folder
+  suggestion when the user has not edited that field manually. Manual title
+  edits and explicit folder choices remain user-owned; selecting no folder
+  intentionally must suppress a proposed folder on Save.
+- Detail screen behavior from 2026-07-05 is preview-first: the app bar shows
+  the document display name with one-line ellipsis, the local PDF workspace is
+  primary, the page indicator floats at the preview top-right and the OCR/Text
+  button floats at the preview bottom-right. The main action row is
+  `Share`/`Sign`/`Reminder`; `Reminder` opens the real add/edit/delete due-date
+  flow and updates saved due dates. The folder row is informational only, while
+  folder moves and document info live in the overflow menu. Delete remains a
+  visible red confirmation-protected action at the bottom of Detail metadata.
 - Due-date notifications are local reminders. Notification copy may use
   approved document title metadata, but must never include raw OCR text, entity
   values, local paths, SAF URIs, backup details or technical errors. Re-check
@@ -847,15 +886,17 @@ PostScanReview:
 
 Document Detail:
 - Detail V2 is the default and only in-app PDF workspace after opening a saved
-  document. The main surface is a horizontal local PDF workspace with a bottom
-  page indicator and a compact Share/Text/Sign action row. The document preview
-  should occupy the working area as the dominant object, stay centered in its
-  frame, and avoid unused dark margins that do not add UX value.
+  document. The main surface is a local PDF workspace with a floating page
+  indicator, a floating OCR/Text button and a compact Share/Sign/Reminder action
+  row. The document preview should occupy the working area as the dominant
+  object, stay centered in its frame, and avoid unused dark margins that do not
+  add UX value.
 - The final preview-first Detail target is one screen with one bottom sheet:
-  header with back, localized detail title and overflow; a dominant document
-  preview; compact actions for Share, Text and Sign; static metadata using
+  header with back, one-line document title and overflow; a dominant document
+  preview; compact actions for Share, Sign and Reminder; static metadata using
   `Nazwa dokumentu`, `Folder`, creation/file information and separated Delete;
-  and one overflow sheet opened from the three-dot menu.
+  a floating OCR/Text action; and one overflow sheet opened from the three-dot
+  menu.
 - The 2026-06-27 mockup pack explores Detail as a low-chrome PDF workspace:
   top bar title, centered page, compact `1 / N` page indicator and a floating
   bottom rail. A document marked `do podpisu` shows a compact badge on the PDF
@@ -869,9 +910,12 @@ Document Detail:
 - The Detail action row uses equal action footprints. Share is the default
   emphasized action through color, stronger label weight and subtle filled
   background rather than oversized width.
-- Overflow owns Open externally, Print, mark/remove signature requirement and
-  add/remove favorite. Rename is exposed on the name row. Delete is visible in
-  the static metadata block, red, separated and still confirmation-protected.
+- Overflow owns Move to folder, Document information, Open externally, Print,
+  mark/remove signature requirement and add/remove favorite. Rename is exposed
+  on the name row. Delete is visible in the static metadata block, red,
+  separated and still confirmation-protected. The A4-copy operation remains a
+  storage/document capability but is not exposed from Detail without a new
+  approved surface decision.
 - User-facing document names must hide storage extensions such as `.pdf` and
   `.bdpdf`, including Detail title and Rename dialog initial value.
 - The PDF workspace uses the viewer session/cache model: typed privacy-safe
@@ -1746,6 +1790,11 @@ Near-term:
   confidence is detected, `namingFinalPrivacyBand` is `HIGH`, and the suggestion
   is non-blank and different from the stored display name. This is presentation
   only: BeamDocs does not rename the document or persist the list title to Room.
+- Backlog: design and ship a public Pro Smart Naming automation toggle before
+  enabling any automatic rename behavior. The toggle must be clear enough to
+  preserve user trust, reuse the shared privacy/quality guards, and include
+  tests proving low-confidence, `USER` and `SMART_APPLIED` names cannot be
+  silently replaced.
 - Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
 - Re-check Paywall and Signature large-font behavior when those screens are
   touched again, but Slice 06's immediate button/preview regressions are fixed.

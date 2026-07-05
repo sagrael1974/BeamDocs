@@ -197,7 +197,8 @@ class DocumentsViewModel @Inject constructor(
             }
             val allReminderUiModels = buildReminderUiModels(
                 reminders = reminders,
-                documents = mapped
+                documents = mapped,
+                includeMissingDocuments = true
             )
             val homeReminderUiModels = upcomingHomeReminders(allReminderUiModels)
 

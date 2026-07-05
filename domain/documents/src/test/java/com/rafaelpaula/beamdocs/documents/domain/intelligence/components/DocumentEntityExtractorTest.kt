@@ -369,6 +369,30 @@ class DocumentEntityExtractorTest {
     }
 
     @Test
+    fun `receipt issuer extraction skips repeated discount labels and keeps store header`() {
+        val text = cleaner.clean(
+            """
+                Sklep Firmowy 4F
+                PARAGON FISKALNY
+                RABAT
+                Bluza 1.0 249,99
+                RABAT
+                Torba papierowa 1.0 1,50
+                RABAT
+                NIP 1234567890
+                P.T.U. A 23%
+                SUMA PLN 333,46
+                KARTA 333,46
+                2026-05-29
+            """.trimIndent()
+        )
+
+        val entities = extractor.extract(text, DocumentType.RECEIPT)
+
+        assertEquals("Sklep Firmowy 4F", entities.issuer)
+    }
+
+    @Test
     fun `receipt issuer blacklist does not use substring matching`() {
         val text = cleaner.clean(
             """
