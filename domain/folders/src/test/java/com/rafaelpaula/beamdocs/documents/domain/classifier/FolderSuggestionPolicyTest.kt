@@ -17,8 +17,37 @@ class FolderSuggestionPolicyTest {
     }
 
     @Test
-    fun `allowlisted category without high confidence is not folderable`() {
-        listOf(SuggestionStrength.MEDIUM, SuggestionStrength.LOW, null).forEach { strength ->
+    fun `new intelligence category keys with high confidence are folderable`() {
+        listOf(
+            DocumentClassifier.KEY_INSURANCE,
+            DocumentClassifier.KEY_OFFICIAL_LETTER,
+            DocumentClassifier.KEY_CAR,
+            DocumentClassifier.KEY_WORK
+        ).forEach { categoryKey ->
+            assertEquals(
+                FolderSuggestion.Allowed(categoryKey),
+                FolderSuggestionPolicy.computeFolderSuggestion(
+                    categoryKey = categoryKey,
+                    confidence = FolderSuggestionConfidence.HIGH
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `allowlisted category with medium confidence is folderable`() {
+        assertEquals(
+            FolderSuggestion.Allowed(DocumentClassifier.KEY_INVOICE),
+            FolderSuggestionPolicy.computeFolderSuggestion(
+                categoryKey = DocumentClassifier.KEY_INVOICE,
+                confidence = FolderSuggestionConfidence.from(SuggestionStrength.MEDIUM)
+            )
+        )
+    }
+
+    @Test
+    fun `allowlisted category below medium confidence is not folderable`() {
+        listOf(SuggestionStrength.LOW, null).forEach { strength ->
             assertEquals(
                 FolderSuggestion.None,
                 FolderSuggestionPolicy.computeFolderSuggestion(
@@ -30,7 +59,7 @@ class FolderSuggestionPolicyTest {
     }
 
     @Test
-    fun `detected analysis confidence is treated as high confidence`() {
+    fun `visible analysis confidence is folderable while hidden confidence is not`() {
         assertEquals(
             FolderSuggestion.Allowed(DocumentClassifier.KEY_BANK),
             FolderSuggestionPolicy.computeFolderSuggestion(
@@ -39,11 +68,30 @@ class FolderSuggestionPolicyTest {
             )
         )
         assertEquals(
-            FolderSuggestion.None,
+            FolderSuggestion.Allowed(DocumentClassifier.KEY_BANK),
             FolderSuggestionPolicy.computeFolderSuggestion(
                 categoryKey = DocumentClassifier.KEY_BANK,
                 confidence = FolderSuggestionConfidence.fromAnalysisConfidence(0.69f)
             )
+        )
+        assertEquals(
+            FolderSuggestion.None,
+            FolderSuggestionPolicy.computeFolderSuggestion(
+                categoryKey = DocumentClassifier.KEY_BANK,
+                confidence = FolderSuggestionConfidence.fromAnalysisConfidence(0.39f)
+            )
+        )
+    }
+
+    @Test
+    fun `binary high confidence factory does not infer medium confidence`() {
+        assertEquals(
+            FolderSuggestionConfidence.HIGH,
+            FolderSuggestionConfidence.fromHighConfidence(true)
+        )
+        assertEquals(
+            FolderSuggestionConfidence.NOT_ALLOWED,
+            FolderSuggestionConfidence.fromHighConfidence(false)
         )
     }
 
@@ -90,7 +138,7 @@ class FolderSuggestionPolicyTest {
             FolderSuggestion.None,
             FolderSuggestionPolicy.computeFolderSuggestion(
                 categoryKey = DocumentClassifier.KEY_BANK,
-                confidence = FolderSuggestionConfidence.HIGH,
+                confidence = FolderSuggestionConfidence.MEDIUM,
                 hasConflicts = true
             )
         )

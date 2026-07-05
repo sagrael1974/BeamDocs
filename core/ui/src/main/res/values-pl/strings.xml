@@ -428,6 +428,10 @@
     <string name="category_note">Notatka</string>
     <string name="category_medical">Medyczne</string>
     <string name="category_bank">Bankowe</string>
+    <string name="category_insurance">Ubezpieczenie</string>
+    <string name="category_official_letter">Pismo urz&#281;dowe</string>
+    <string name="category_car">Samoch&#243;d</string>
+    <string name="category_work">Praca</string>
     <string name="category_other">Inne</string>
     <string name="category_folder_invoice">Faktury</string>
     <string name="category_folder_receipt">Rachunki</string>
@@ -436,6 +440,10 @@
     <string name="category_folder_note">Notatki</string>
     <string name="category_folder_medical">Dokumenty medyczne</string>
     <string name="category_folder_bank">Dokumenty bankowe</string>
+    <string name="category_folder_insurance">Ubezpieczenia</string>
+    <string name="category_folder_official_letter">Pisma urz&#281;dowe</string>
+    <string name="category_folder_car">Samoch&#243;d</string>
+    <string name="category_folder_work">Praca</string>
     <string name="category_folder_other">Inne</string>
 
     <!-- Smart Organization -->

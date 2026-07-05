@@ -23,6 +23,10 @@ object CategoryLabelMapper {
         DocumentClassifier.KEY_NOTE     -> R.string.category_note
         DocumentClassifier.KEY_MEDICAL  -> R.string.category_medical
         DocumentClassifier.KEY_BANK     -> R.string.category_bank
+        DocumentClassifier.KEY_INSURANCE -> R.string.category_insurance
+        DocumentClassifier.KEY_OFFICIAL_LETTER -> R.string.category_official_letter
+        DocumentClassifier.KEY_CAR -> R.string.category_car
+        DocumentClassifier.KEY_WORK -> R.string.category_work
         DocumentClassifier.KEY_OTHER    -> R.string.category_other
         else                            -> null
     }
@@ -39,6 +43,10 @@ object CategoryLabelMapper {
         DocumentClassifier.KEY_NOTE     -> R.string.category_folder_note
         DocumentClassifier.KEY_MEDICAL  -> R.string.category_folder_medical
         DocumentClassifier.KEY_BANK     -> R.string.category_folder_bank
+        DocumentClassifier.KEY_INSURANCE -> R.string.category_folder_insurance
+        DocumentClassifier.KEY_OFFICIAL_LETTER -> R.string.category_folder_official_letter
+        DocumentClassifier.KEY_CAR -> R.string.category_folder_car
+        DocumentClassifier.KEY_WORK -> R.string.category_folder_work
         DocumentClassifier.KEY_OTHER    -> R.string.category_folder_other
         else                            -> null
     }

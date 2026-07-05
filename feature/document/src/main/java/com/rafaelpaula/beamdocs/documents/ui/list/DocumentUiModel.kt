@@ -82,15 +82,5 @@ fun DocumentItem.toUiModel(): DocumentUiModel {
 }
 
 private fun getCategoryLabel(key: String?): Int? {
-    return when (key) {
-        "invoice" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_invoice
-        "contract" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_contract
-        "receipt" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_receipt
-        "tax" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_tax
-        "note" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_note
-        "medical" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_medical
-        "bank" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_bank
-        "other" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_other
-        else -> null
-    }
+    return CategoryLabelMapper.labelResForKey(key)
 }

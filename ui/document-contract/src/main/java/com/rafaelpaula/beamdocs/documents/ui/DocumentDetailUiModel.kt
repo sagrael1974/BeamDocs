@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.classifier.DocumentClassifier
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
@@ -179,14 +180,18 @@ private fun scanFallbackDisplayName(createdAt: Long): String {
 
 private fun getCategoryLabel(key: String?): Int? {
     return when (key) {
-        "invoice" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_invoice
-        "contract" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_contract
-        "receipt" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_receipt
-        "tax" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_tax
-        "note" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_note
-        "medical" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_medical
-        "bank" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_bank
-        "other" -> com.rafaelpaula.beamdocs.core.ui.R.string.category_other
+        DocumentClassifier.KEY_INVOICE -> com.rafaelpaula.beamdocs.core.ui.R.string.category_invoice
+        DocumentClassifier.KEY_CONTRACT -> com.rafaelpaula.beamdocs.core.ui.R.string.category_contract
+        DocumentClassifier.KEY_RECEIPT -> com.rafaelpaula.beamdocs.core.ui.R.string.category_receipt
+        DocumentClassifier.KEY_TAX -> com.rafaelpaula.beamdocs.core.ui.R.string.category_tax
+        DocumentClassifier.KEY_NOTE -> com.rafaelpaula.beamdocs.core.ui.R.string.category_note
+        DocumentClassifier.KEY_MEDICAL -> com.rafaelpaula.beamdocs.core.ui.R.string.category_medical
+        DocumentClassifier.KEY_BANK -> com.rafaelpaula.beamdocs.core.ui.R.string.category_bank
+        DocumentClassifier.KEY_INSURANCE -> com.rafaelpaula.beamdocs.core.ui.R.string.category_insurance
+        DocumentClassifier.KEY_OFFICIAL_LETTER -> com.rafaelpaula.beamdocs.core.ui.R.string.category_official_letter
+        DocumentClassifier.KEY_CAR -> com.rafaelpaula.beamdocs.core.ui.R.string.category_car
+        DocumentClassifier.KEY_WORK -> com.rafaelpaula.beamdocs.core.ui.R.string.category_work
+        DocumentClassifier.KEY_OTHER -> com.rafaelpaula.beamdocs.core.ui.R.string.category_other
         else -> null
     }
 }

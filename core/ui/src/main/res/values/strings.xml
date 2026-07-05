@@ -437,6 +437,10 @@
     <string name="category_note">Note</string>
     <string name="category_medical">Medical</string>
     <string name="category_bank">Bank</string>
+    <string name="category_insurance">Insurance</string>
+    <string name="category_official_letter">Official letter</string>
+    <string name="category_car">Car</string>
+    <string name="category_work">Work</string>
     <string name="category_other">Other</string>
     <string name="category_folder_invoice">Invoices</string>
     <string name="category_folder_receipt">Receipts</string>
@@ -445,6 +449,10 @@
     <string name="category_folder_note">Notes</string>
     <string name="category_folder_medical">Medical</string>
     <string name="category_folder_bank">Bank</string>
+    <string name="category_folder_insurance">Insurance</string>
+    <string name="category_folder_official_letter">Official letters</string>
+    <string name="category_folder_car">Car</string>
+    <string name="category_folder_work">Work</string>
     <string name="category_folder_other">Other</string>
 
     <!-- Smart Organization -->

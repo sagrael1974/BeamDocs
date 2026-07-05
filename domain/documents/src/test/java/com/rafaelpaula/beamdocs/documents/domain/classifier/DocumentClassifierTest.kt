@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.classifier
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,5 +17,13 @@ class DocumentClassifierTest {
 
         assertFalse(name.contains("_"))
         assertTrue(name.contains(" "))
+    }
+
+    @Test
+    fun `new intelligence types expose dedicated category keys`() {
+        assertEquals(DocumentClassifier.KEY_INSURANCE, DocumentType.INSURANCE.categoryKey)
+        assertEquals(DocumentClassifier.KEY_OFFICIAL_LETTER, DocumentType.OFFICIAL_LETTER.categoryKey)
+        assertEquals(DocumentClassifier.KEY_CAR, DocumentType.CAR.categoryKey)
+        assertEquals(DocumentClassifier.KEY_WORK, DocumentType.WORK.categoryKey)
     }
 }

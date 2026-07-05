@@ -16,6 +16,10 @@ class DocumentClassifier @Inject constructor() {
         const val KEY_NOTE = "note"
         const val KEY_MEDICAL = "medical"
         const val KEY_BANK = "bank"
+        const val KEY_INSURANCE = "insurance"
+        const val KEY_OFFICIAL_LETTER = "official_letter"
+        const val KEY_CAR = "car"
+        const val KEY_WORK = "work"
         const val KEY_OTHER = "other"
 
         private val KEYWORDS_INVOICE = listOf("faktura", "invoice", "rechnung", "vat", "tax id", "nip")
@@ -95,6 +99,10 @@ class DocumentClassifier @Inject constructor() {
         KEY_NOTE     -> "Note"
         KEY_MEDICAL  -> "Medical"
         KEY_BANK     -> "Bank"
+        KEY_INSURANCE -> "Insurance"
+        KEY_OFFICIAL_LETTER -> "Official Letter"
+        KEY_CAR -> "Car"
+        KEY_WORK -> "Work"
         else         -> "Document"
     }
 

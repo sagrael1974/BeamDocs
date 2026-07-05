@@ -13,13 +13,13 @@ enum class DocumentType(val categoryKey: String) {
     TAX(DocumentClassifier.KEY_TAX),
     NOTE(DocumentClassifier.KEY_NOTE),
     
-    // Newer intelligence types can map to existing or dedicated stable category keys.
-    INSURANCE(DocumentClassifier.KEY_OTHER),
-    OFFICIAL_LETTER(DocumentClassifier.KEY_OTHER),
+    // Intelligence types map to stable category keys used by folders and UI.
+    INSURANCE(DocumentClassifier.KEY_INSURANCE),
+    OFFICIAL_LETTER(DocumentClassifier.KEY_OFFICIAL_LETTER),
     MEDICAL(DocumentClassifier.KEY_MEDICAL),
     BANK(DocumentClassifier.KEY_BANK),
-    CAR(DocumentClassifier.KEY_OTHER),
-    WORK(DocumentClassifier.KEY_OTHER),
+    CAR(DocumentClassifier.KEY_CAR),
+    WORK(DocumentClassifier.KEY_WORK),
     HOUSING_FEES(DocumentClassifier.KEY_RECEIPT),
     
     OTHER(DocumentClassifier.KEY_OTHER)

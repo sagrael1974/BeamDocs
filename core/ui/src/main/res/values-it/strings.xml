@@ -380,6 +380,10 @@
     <string name="category_note">Nota</string>
     <string name="category_medical">Medico</string>
     <string name="category_bank">Banca</string>
+    <string name="category_insurance">Assicurazione</string>
+    <string name="category_official_letter">Lettera ufficiale</string>
+    <string name="category_car">Auto</string>
+    <string name="category_work">Lavoro</string>
     <string name="category_other">Altro</string>
     <string name="category_folder_invoice">Fatture</string>
     <string name="category_folder_receipt">Ricevute</string>
@@ -388,6 +392,10 @@
     <string name="category_folder_note">Note</string>
     <string name="category_folder_medical">Medico</string>
     <string name="category_folder_bank">Banca</string>
+    <string name="category_folder_insurance">Assicurazioni</string>
+    <string name="category_folder_official_letter">Lettere ufficiali</string>
+    <string name="category_folder_car">Auto</string>
+    <string name="category_folder_work">Lavoro</string>
     <string name="category_folder_other">Altro</string>
     <string name="smart_suggestion_title">BeamDocs ha preparato questo documento</string>
     <string name="smart_recognized">Riconosciuto</string>

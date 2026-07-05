@@ -6,17 +6,24 @@ import java.util.Locale
 
 enum class FolderSuggestionConfidence {
     HIGH,
-    NOT_HIGH;
+    MEDIUM,
+    NOT_ALLOWED;
 
     companion object {
-        fun from(strength: SuggestionStrength?): FolderSuggestionConfidence =
-            if (strength == SuggestionStrength.HIGH) HIGH else NOT_HIGH
+        fun from(strength: SuggestionStrength?): FolderSuggestionConfidence = when (strength) {
+            SuggestionStrength.HIGH -> HIGH
+            SuggestionStrength.MEDIUM -> MEDIUM
+            else -> NOT_ALLOWED
+        }
 
         fun fromHighConfidence(isHighConfidence: Boolean): FolderSuggestionConfidence =
-            if (isHighConfidence) HIGH else NOT_HIGH
+            if (isHighConfidence) HIGH else NOT_ALLOWED
 
-        fun fromAnalysisConfidence(confidence: Float?): FolderSuggestionConfidence =
-            if (confidence != null && RecognitionThresholds.isDetected(confidence)) HIGH else NOT_HIGH
+        fun fromAnalysisConfidence(confidence: Float?): FolderSuggestionConfidence = when {
+            RecognitionThresholds.isDetected(confidence) -> HIGH
+            RecognitionThresholds.isVisible(confidence) -> MEDIUM
+            else -> NOT_ALLOWED
+        }
     }
 }
 
@@ -33,7 +40,11 @@ object FolderSuggestionPolicy {
         DocumentClassifier.KEY_TAX,
         DocumentClassifier.KEY_NOTE,
         DocumentClassifier.KEY_MEDICAL,
-        DocumentClassifier.KEY_BANK
+        DocumentClassifier.KEY_BANK,
+        DocumentClassifier.KEY_INSURANCE,
+        DocumentClassifier.KEY_OFFICIAL_LETTER,
+        DocumentClassifier.KEY_CAR,
+        DocumentClassifier.KEY_WORK
     )
 
     fun computeFolderSuggestion(
@@ -48,7 +59,7 @@ object FolderSuggestionPolicy {
             ?: return FolderSuggestion.None
 
         return if (
-            confidence == FolderSuggestionConfidence.HIGH &&
+            confidence != FolderSuggestionConfidence.NOT_ALLOWED &&
             !hasConflicts &&
             normalizedCategory in folderableCategoryKeys
         ) {

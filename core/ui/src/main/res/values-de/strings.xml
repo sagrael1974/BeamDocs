@@ -410,6 +410,10 @@
     <string name="category_note">Notiz</string>
     <string name="category_medical">Medizinisch</string>
     <string name="category_bank">Bank</string>
+    <string name="category_insurance">Versicherung</string>
+    <string name="category_official_letter">Beh&#246;rdenschreiben</string>
+    <string name="category_car">Auto</string>
+    <string name="category_work">Arbeit</string>
     <string name="category_other">Sonstiges</string>
     <string name="category_folder_invoice">Rechnungen</string>
     <string name="category_folder_receipt">Belege</string>
@@ -418,6 +422,10 @@
     <string name="category_folder_note">Notizen</string>
     <string name="category_folder_medical">Gesundheit</string>
     <string name="category_folder_bank">Bankunterlagen</string>
+    <string name="category_folder_insurance">Versicherungen</string>
+    <string name="category_folder_official_letter">Beh&#246;rdenschreiben</string>
+    <string name="category_folder_car">Auto</string>
+    <string name="category_folder_work">Arbeit</string>
     <string name="category_folder_other">Sonstiges</string>
 
     <!-- Smart Organization -->
