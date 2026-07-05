@@ -98,7 +98,7 @@ import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingContent
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
@@ -502,34 +502,25 @@ fun DocumentDetailScreen(
     }
 
     if (showOcrTextViewer && doc != null) {
-        AlertDialog(
-            onDismissRequest = { showOcrTextViewer = false },
-            confirmButton = {
-                TextButton(onClick = { showOcrTextViewer = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+        OcrTextViewerDialog(
+            title = stringResource(R.string.ocr_text_title),
+            text = ocrText.orEmpty(),
+            layoutJson = doc.ocrLayoutJson,
+            ocrStatus = doc.ocrStatus,
+            smartSummary = analysisSummaryText,
+            suggestedName = doc.suggestedName,
+            folderName = doc.preferredFolderName ?: doc.folderName,
+            privacyNote = privacyNote,
+            canRetryOcr = doc.ocrStatus.needsRecovery,
+            onDismiss = { showOcrTextViewer = false },
+            onCopyAll = { text ->
+                clipboardManager.setText(AnnotatedString(text))
+                Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
             },
-            text = {
-                OcrTextViewerSheetContent(
-                    title = stringResource(R.string.ocr_text_title),
-                    text = ocrText,
-                    ocrStatus = doc.ocrStatus,
-                    layoutJson = doc.ocrLayoutJson,
-                    smartSummary = analysisSummaryText,
-                    suggestedName = doc.suggestedName,
-                    folderName = doc.preferredFolderName ?: doc.folderName,
-                    privacyNote = privacyNote,
-                    canRetryOcr = doc.ocrStatus.needsRecovery,
-                    onCopyAll = { text ->
-                        clipboardManager.setText(AnnotatedString(text))
-                        Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
-                    },
-                    onShareText = { text -> sharePlainText(context, text) },
-                    onRetryOcr = {
-                        showOcrTextViewer = false
-                        onAction(DocumentDetailAction.RetryOcr)
-                    }
-                )
+            onShareText = { text -> sharePlainText(context, text) },
+            onRetryOcr = {
+                showOcrTextViewer = false
+                onAction(DocumentDetailAction.RetryOcr)
             }
         )
     }

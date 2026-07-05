@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -996,9 +997,11 @@ private fun PostScanReviewContent(
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { showOcrTextViewer = false },
-            sheetState = sheetState
+            sheetState = sheetState,
+            modifier = Modifier.fillMaxHeight(0.92f)
         ) {
             OcrTextViewerSheetContent(
+                modifier = Modifier.fillMaxHeight(),
                 title = stringResource(R.string.ocr_text_title),
                 text = document.extractedText,
                 ocrStatus = document.ocrStatus,
