@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
@@ -15,6 +16,7 @@ import java.util.*
 data class DocumentDetailUiModel(
     val id: Long,
     val fileName: String,
+    val nameSource: DocumentNameSource = DocumentNameSource.USER,
     val displayName: String,      // fileName without .pdf – for TopAppBar
     val formattedDate: String,
     val pageCount: Int,
@@ -66,6 +68,7 @@ fun DocumentItem.toDetailUiModel(
     return DocumentDetailUiModel(
         id = id,
         fileName = fileName,
+        nameSource = nameSource,
         displayName = DisplayNameFormatter.fromPdfFileName(fileName),
         formattedDate = dateFormatter.format(Date(createdAt)),
         pageCount = pageCount,

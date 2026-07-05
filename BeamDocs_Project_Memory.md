@@ -1737,6 +1737,13 @@ Near-term:
   when sensitive naming fields were suppressed. The UI still does not expose raw
   OCR snippets, issuer/title/entity values, paths, URIs or technical
   suppression reason codes.
+- Document name source tracking is implemented as an additive Room v21 contract
+  for the upcoming Smart list-title policy. `DocumentNameSource` distinguishes
+  `GENERATED`, `USER` and `SMART_APPLIED`; existing rows migrate to `USER`, new
+  scan/import rows are marked `GENERATED`, manual rename/save edits mark
+  `USER`, and explicit Smart name apply marks `SMART_APPLIED`. This does not
+  rename documents automatically and does not yet replace list titles with Smart
+  suggestions.
 - Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
 - Re-check Paywall and Signature large-font behavior when those screens are
   touched again, but Slice 06's immediate button/preview regressions are fixed.

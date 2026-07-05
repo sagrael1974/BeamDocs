@@ -10,7 +10,12 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import kotlinx.coroutines.CoroutineDispatcher
@@ -74,11 +79,27 @@ class DocumentsRepositoryImplTest {
 
         verify(dao).insert(argThat {
             this.fileName == fileName &&
+            this.nameSource == DocumentNameSource.GENERATED &&
             this.fileUri == fileUri &&
             this.thumbnailUri == thumbUri &&
             this.pageCount == pageCount
         })
         verify(autoBackupScheduler, never()).enqueueNewPdf(any())
+    }
+
+    @Test
+    fun `saveDocument marks imports as generated names`() = runTest {
+        repository.saveDocument(
+            fileName = "import.pdf",
+            fileUri = "secure/import.pdf",
+            thumbnailUri = null,
+            pageCount = 1,
+            sourceType = SOURCE_TYPE_IMPORT
+        )
+
+        verify(dao).insert(argThat {
+            fileName == "import.pdf" && nameSource == DocumentNameSource.GENERATED
+        })
     }
 
     @Test
@@ -92,9 +113,28 @@ class DocumentsRepositoryImplTest {
         )
 
         verify(dao).insert(argThat {
-            fileName == "draft.pdf" && isPending
+            fileName == "draft.pdf" &&
+                nameSource == DocumentNameSource.GENERATED &&
+                isPending
         })
         verify(autoBackupScheduler, never()).enqueueNewPdf(any())
+    }
+
+    @Test
+    fun `saveRestoredDocumentsAtomically keeps restored names user owned`() = runTest {
+        val restored = RestoredDocumentWrite(
+            fileName = "Restored.pdf",
+            fileUri = "secure/restored.pdf",
+            thumbnailUri = null,
+            pageCount = 1,
+            sourceType = SOURCE_TYPE_RESTORE
+        )
+
+        repository.saveRestoredDocumentsAtomically(listOf(restored))
+
+        verify(dao).insertAllAtomically(argThat { entities ->
+            entities.single().nameSource == DocumentNameSource.USER
+        })
     }
 
     @Test
@@ -131,6 +171,7 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals(77L, id)
         verify(dao).insert(argThat {
             fileName == "source signed.pdf" &&
+                nameSource == DocumentNameSource.USER &&
                 fileUri == "path/to/source signed.pdf" &&
                 signatureSourceDocumentId == 10L &&
                 folderId == 5L &&
@@ -408,6 +449,7 @@ class DocumentsRepositoryImplTest {
         verify(documentStore, never()).generateThumbnail(any())
         verify(dao).update(argThat {
             this.fileName == "New Name.pdf" &&
+                this.nameSource == DocumentNameSource.USER &&
                 this.fileUri == newPath &&
                 this.thumbnailUri == oldThumbnail
         })
@@ -439,7 +481,9 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
         verify(documentStore, never()).generateThumbnail(any())
         verify(dao).update(argThat {
-            fileUri == "secure/new.bdpdf" && thumbnailUri == "secure/old.bdthumb"
+            fileUri == "secure/new.bdpdf" &&
+                nameSource == DocumentNameSource.USER &&
+                thumbnailUri == "secure/old.bdthumb"
         })
     }
 
@@ -461,6 +505,7 @@ class DocumentsRepositoryImplTest {
         verify(documentStore, never()).generateThumbnail(any())
         verify(dao).update(argThat {
             fileName == "New Name.pdf" &&
+                nameSource == DocumentNameSource.USER &&
                 fileUri == "secure/old.bdpdf" &&
                 thumbnailUri == "secure/old.bdthumb"
         })
@@ -487,6 +532,15 @@ class DocumentsRepositoryImplTest {
         repository.updateFavorite(id = 7L, isFavorite = true)
 
         verify(dao).updateFavorite(7L, true)
+        verify(documentStore, never()).deleteArtifact(any())
+        verify(autoBackupScheduler, never()).enqueueNewPdf(any())
+    }
+
+    @Test
+    fun `updateDocumentNameSource delegates source update to dao`() = runTest {
+        repository.updateDocumentNameSource(7L, DocumentNameSource.SMART_APPLIED)
+
+        verify(dao).updateNameSource(7L, DocumentNameSource.SMART_APPLIED)
         verify(documentStore, never()).deleteArtifact(any())
         verify(autoBackupScheduler, never()).enqueueNewPdf(any())
     }

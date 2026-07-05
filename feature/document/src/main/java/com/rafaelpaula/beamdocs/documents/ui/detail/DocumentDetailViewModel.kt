@@ -19,6 +19,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
@@ -356,6 +357,7 @@ class DocumentDetailViewModel @Inject constructor(
             try {
                 if (name.isNotBlank() && name != doc.displayName) {
                     repository.renameDocument(doc.id, name)
+                    repository.updateDocumentNameSource(doc.id, DocumentNameSource.SMART_APPLIED)
                     recordTitleCorrectionIfChanged(doc, name)
                 }
 
@@ -418,6 +420,14 @@ class DocumentDetailViewModel @Inject constructor(
                     recordTitleCorrection
                 if (trimmedName.isNotBlank() && trimmedName != doc.displayName) {
                     repository.renameDocument(doc.id, trimmedName)
+                    repository.updateDocumentNameSource(
+                        doc.id,
+                        if (recordTitleCorrection) {
+                            DocumentNameSource.USER
+                        } else {
+                            DocumentNameSource.SMART_APPLIED
+                        }
+                    )
                     if (shouldRecordTitleCorrection) {
                         smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.EDITED)
                     }
@@ -714,6 +724,7 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.renameDocument(doc.id, name)
+                repository.updateDocumentNameSource(doc.id, DocumentNameSource.SMART_APPLIED)
                 smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
                 recordTitleCorrectionIfChanged(doc, name)
             } catch (e: Exception) {

@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -78,6 +79,9 @@ interface DocumentsDao {
 
     @Query("UPDATE documents SET isFavorite = :isFavorite WHERE id = :id")
     suspend fun updateFavorite(id: Long, isFavorite: Boolean)
+
+    @Query("UPDATE documents SET nameSource = :nameSource WHERE id = :id")
+    suspend fun updateNameSource(id: Long, nameSource: DocumentNameSource)
 
     @Query("UPDATE documents SET fileUri = :fileUri, thumbnailUri = :thumbnailUri WHERE id = :id")
     suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?)

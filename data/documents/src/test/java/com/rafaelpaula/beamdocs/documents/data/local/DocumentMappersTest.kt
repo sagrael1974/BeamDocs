@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -12,6 +13,7 @@ class DocumentMappersTest {
         val entity = DocumentEntity(
             id = 42L,
             fileName = "Invoice.pdf",
+            nameSource = DocumentNameSource.SMART_APPLIED,
             fileUri = "/docs/Invoice.pdf",
             thumbnailUri = "/thumbs/Invoice.jpg",
             createdAt = 123L,
@@ -35,6 +37,7 @@ class DocumentMappersTest {
 
         assertEquals("/thumbs/Invoice.jpg", item.thumbnailRef)
         assertEquals("/thumbs/Invoice.jpg", item.thumbnailUri)
+        assertEquals(DocumentNameSource.SMART_APPLIED, item.nameSource)
         assertEquals("INVOICE", item.analysisType)
         assertEquals("Energa", item.analysisIssuer)
         assertEquals("2026-05", item.analysisDate)
@@ -47,6 +50,7 @@ class DocumentMappersTest {
         val item = DocumentItem(
             id = 42L,
             fileName = "Insurance.pdf",
+            nameSource = DocumentNameSource.GENERATED,
             fileUri = "/docs/Insurance.pdf",
             thumbnailUri = "/thumbs/Insurance.jpg",
             createdAt = 123L,
@@ -69,6 +73,7 @@ class DocumentMappersTest {
         val entity = item.toEntity()
 
         assertEquals("/thumbs/Insurance.jpg", entity.thumbnailUri)
+        assertEquals(DocumentNameSource.GENERATED, entity.nameSource)
         assertEquals("INSURANCE", entity.analysisType)
         assertEquals("AOK", entity.analysisIssuer)
         assertEquals("2026-05", entity.analysisDate)
@@ -81,6 +86,7 @@ class DocumentMappersTest {
         val item = DocumentItem(
             id = 42L,
             fileName = "Insurance.pdf",
+            nameSource = DocumentNameSource.GENERATED,
             fileUri = "/docs/Insurance.pdf",
             thumbnailUri = null,
             thumbnailRef = "/secure/Insurance.bdthumb",

@@ -29,7 +29,8 @@ data class DocumentItem(
     val namingFinalPrivacyBand: PrivacySafetyBand? = null,
     val namingSuppressedFieldCount: Int = 0,
     val isFavorite: Boolean = false,
-    val isPending: Boolean = false
+    val isPending: Boolean = false,
+    val nameSource: DocumentNameSource = DocumentNameSource.USER
 )
 
 const val SOURCE_TYPE_SCAN = "scan"

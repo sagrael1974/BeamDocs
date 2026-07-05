@@ -1981,6 +1981,7 @@ private fun sharePlainText(context: Context, text: String) {
 private fun DocumentDetailUiModel.toDomainForPostScan() = DocumentItem(
     id = id,
     fileName = fileName,
+    nameSource = nameSource,
     fileUri = fileUri,
     thumbnailUri = thumbnailUri,
     createdAt = 0L,

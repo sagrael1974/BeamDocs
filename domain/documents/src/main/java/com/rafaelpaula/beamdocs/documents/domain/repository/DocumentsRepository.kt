@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.repository
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import kotlinx.coroutines.flow.Flow
@@ -55,6 +56,7 @@ interface DocumentsRepository {
         pageCount: Int
     ): Long
     suspend fun renameDocument(id: Long, newName: String)
+    suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) = Unit
     suspend fun deleteDocument(id: Long)
     suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long>
     suspend fun commitPendingDocument(id: Long)

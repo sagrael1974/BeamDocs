@@ -17,7 +17,9 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -145,6 +147,7 @@ class DocumentsRepositoryImpl @Inject constructor(
     ): Long {
         val entity = DocumentEntity(
             fileName = fileName,
+            nameSource = sourceType.toInitialNameSource(),
             fileUri = fileUri,
             thumbnailUri = thumbnailUri,
             createdAt = System.currentTimeMillis(),
@@ -167,6 +170,7 @@ class DocumentsRepositoryImpl @Inject constructor(
     ): Long {
         val entity = DocumentEntity(
             fileName = fileName,
+            nameSource = sourceType.toInitialNameSource(),
             fileUri = fileUri,
             thumbnailUri = thumbnailUri,
             createdAt = System.currentTimeMillis(),
@@ -193,6 +197,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         val entities = documents.map { document ->
             DocumentEntity(
                 fileName = document.fileName,
+                nameSource = DocumentNameSource.USER,
                 fileUri = document.fileUri,
                 thumbnailUri = document.thumbnailUri,
                 createdAt = document.createdAt,
@@ -215,6 +220,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         val source = dao.getById(sourceDocumentId)
         val entity = DocumentEntity(
             fileName = fileName,
+            nameSource = DocumentNameSource.USER,
             fileUri = fileUri,
             thumbnailUri = thumbnailUri,
             createdAt = System.currentTimeMillis(),
@@ -240,6 +246,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.update(
             entity.copy(
                 fileName = storedFileName,
+                nameSource = DocumentNameSource.USER,
                 fileUri = renamedFile ?: entity.fileUri,
                 thumbnailUri = entity.thumbnailUri
             )
@@ -315,6 +322,10 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override suspend fun updateFavorite(id: Long, isFavorite: Boolean) {
         dao.updateFavorite(id, isFavorite)
+    }
+
+    override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) {
+        dao.updateNameSource(id, nameSource)
     }
 
     override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) {
@@ -565,6 +576,12 @@ class DocumentsRepositoryImpl @Inject constructor(
             )
         )
     }
+
+    private fun String.toInitialNameSource(): DocumentNameSource =
+        when (this) {
+            SOURCE_TYPE_SCAN, SOURCE_TYPE_IMPORT -> DocumentNameSource.GENERATED
+            else -> DocumentNameSource.USER
+        }
 
     private suspend fun deleteStoredOcrArtifacts(documentId: Long) {
         deleteStoredOcrArtifactRefs(artifactDao.getByDocumentId(documentId))

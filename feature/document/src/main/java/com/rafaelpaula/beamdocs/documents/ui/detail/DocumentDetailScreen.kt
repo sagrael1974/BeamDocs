@@ -304,6 +304,7 @@ private suspend fun handlePrint(
 private fun DocumentDetailUiModel.toDomainForShare() = DocumentItem(
     id = id,
     fileName = fileName,
+    nameSource = nameSource,
     fileUri = fileUri,
     thumbnailUri = thumbnailUri,
     createdAt = 0L,

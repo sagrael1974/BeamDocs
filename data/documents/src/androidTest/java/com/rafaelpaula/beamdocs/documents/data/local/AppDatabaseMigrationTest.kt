@@ -284,6 +284,74 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate20To21AddsNameSourceWithDefaultUserForExistingDocuments() {
+        helper.createDatabase(TEST_DB, 15).apply {
+            createVersion15Schema()
+            execSQL("""
+                INSERT INTO documents (
+                    id,
+                    fileName,
+                    fileUri,
+                    createdAt,
+                    pageCount,
+                    ocrStatus,
+                    requiresSignature,
+                    sourceType,
+                    isPending
+                ) VALUES (
+                    1,
+                    'manual-name.pdf',
+                    'secure-ref',
+                    100,
+                    1,
+                    'DONE',
+                    0,
+                    'scan',
+                    0
+                )
+            """.trimIndent())
+            close()
+        }
+
+        helper.runMigrationsAndValidate(
+            TEST_DB,
+            20,
+            true,
+            AppDatabase.MIGRATION_15_16,
+            AppDatabase.MIGRATION_16_17,
+            AppDatabase.MIGRATION_17_18,
+            AppDatabase.MIGRATION_18_19,
+            AppDatabase.MIGRATION_19_20
+        ).close()
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            21,
+            true,
+            AppDatabase.MIGRATION_20_21
+        )
+
+        db.query("PRAGMA table_info(`documents`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            val columns = mutableSetOf<String>()
+            while (cursor.moveToNext()) {
+                columns += cursor.getString(nameIndex)
+            }
+            assertTrue(columns.contains("nameSource"))
+        }
+
+        db.query("""
+            SELECT fileName, nameSource
+            FROM documents
+            WHERE id = 1
+        """.trimIndent()).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("manual-name.pdf", cursor.getString(0))
+            assertEquals("USER", cursor.getString(1))
+        }
+    }
+
     private fun SupportSQLiteDatabase.createVersion15Schema() {
         execSQL("""
             CREATE TABLE IF NOT EXISTS `documents` (

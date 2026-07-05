@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     id = id,
     fileName = fileName,
+    nameSource = nameSource,
     fileUri = fileUri,
     thumbnailRef = thumbnailUri,
     thumbnailUri = thumbnailUri,
@@ -33,6 +34,7 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
 fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
     id = id,
     fileName = fileName,
+    nameSource = nameSource,
     fileUri = fileUri,
     thumbnailUri = thumbnailUri ?: thumbnailRef,
     createdAt = createdAt,

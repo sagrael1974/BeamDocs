@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.local
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 
 @Entity(
@@ -34,5 +35,6 @@ data class DocumentEntity(
     val namingSuppressedFieldCount: Int = 0,
     val isFavorite: Boolean = false,
     val isPending: Boolean = false,
-    val pendingSessionId: String? = null
+    val pendingSessionId: String? = null,
+    val nameSource: DocumentNameSource = DocumentNameSource.USER
 )

@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
 import androidx.room.TypeConverter
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
@@ -19,6 +20,18 @@ class Converters {
             OcrStatus.NONE
         }
     }
+
+    @TypeConverter
+    fun fromDocumentNameSource(source: DocumentNameSource): String =
+        source.name
+
+    @TypeConverter
+    fun toDocumentNameSource(value: String): DocumentNameSource =
+        try {
+            DocumentNameSource.valueOf(value)
+        } catch (e: Exception) {
+            DocumentNameSource.USER
+        }
 
     @TypeConverter
     fun fromPendingScanSessionSourceType(sourceType: PendingScanSessionSourceType): String =
