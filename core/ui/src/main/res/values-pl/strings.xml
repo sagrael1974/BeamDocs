@@ -341,6 +341,7 @@
     <string name="ocr_text_copied">Tekst OCR skopiowany</string>
     <string name="ocr_text_title">Rozpoznany tekst</string>
     <string name="detail_rail_text">Tekst</string>
+    <string name="detail_action_remind">Przypomnij</string>
     <string name="ocr_entity_amount">Kwota</string>
     <string name="ocr_entity_iban">IBAN</string>
     <string name="ocr_entity_bank_account">Numer konta</string>

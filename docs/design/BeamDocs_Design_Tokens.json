@@ -196,10 +196,28 @@
       "badgePdfContent": "BeamColors.current.badgePdfContent",
       "badgeDeadlineContainer": "BeamColors.current.badgeDeadlineContainer",
       "badgeDeadlineContent": "BeamColors.current.badgeDeadlineContent",
+      "overdueContainer": "BeamColors.current.overdueContainer",
+      "overdueContent": "BeamColors.current.overdueContent",
+      "overdueBorder": "BeamColors.current.overdueBorder",
       "badgeSuccessContainer": "BeamColors.current.badgeSuccessContainer",
       "badgeSuccessContent": "BeamColors.current.badgeSuccessContent",
       "badgeErrorContainer": "BeamColors.current.badgeErrorContainer",
       "badgeErrorContent": "BeamColors.current.badgeErrorContent"
+    },
+    "semanticValues": {
+      "overdue": {
+        "light": {
+          "container": "#FFEDE5",
+          "content": "#8C2B12",
+          "border": "#F2B39B"
+        },
+        "dark": {
+          "container": "#3A2118",
+          "content": "#FFB89C",
+          "border": "#7A3F2B"
+        },
+        "usage": "Reminder due date is past the local device date; not for destructive actions or generic errors."
+      }
     },
     "bottomNavigationRoles": {
       "container": "BeamColors.current.bottomNavContainer",

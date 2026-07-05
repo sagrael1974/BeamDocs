@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
 
 class DocumentDetailUiModelTest {
 
@@ -73,6 +74,25 @@ class DocumentDetailUiModelTest {
         assertEquals(true, uiModel.canCreateA4Copy)
         assertNull(uiModel.category)
         assertNull(uiModel.suggestedName)
+    }
+
+    @Test
+    fun `document detail reminder status treats today as scheduled and yesterday as overdue`() {
+        val today = LocalDate.of(2026, 7, 5)
+
+        assertEquals(
+            DocumentDetailReminderStatus.Scheduled,
+            documentDetailReminderStatus("2026-07-05", today)
+        )
+        assertEquals(
+            DocumentDetailReminderStatus.Overdue,
+            documentDetailReminderStatus("2026-07-04", today)
+        )
+        assertEquals(
+            DocumentDetailReminderStatus.Scheduled,
+            documentDetailReminderStatus("2026-07-06", today)
+        )
+        assertNull(documentDetailReminderStatus("not-a-date", today))
     }
 
     private fun recognizedDocument(status: OcrStatus) = DocumentItem(

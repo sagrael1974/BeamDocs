@@ -47,12 +47,14 @@ sealed class DocumentDetailAction {
     data class MoveToFolder(val folderId: Long?) : DocumentDetailAction()
     data class CreateFolder(val name: String) : DocumentDetailAction()
     data class AddDocumentReminder(
+        val existingReminderId: String? = null,
         val title: String,
         val dueDate: String,
         val reminderOption: com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption,
         val source: com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource,
         val notificationsEnabled: Boolean
     ) : DocumentDetailAction()
+    data class DeleteDocumentReminder(val reminderId: String) : DocumentDetailAction()
     data class ToggleSignature(val enabled: Boolean) : DocumentDetailAction()
     data object MarkRequiresSignature : DocumentDetailAction()
     data object RemoveRequiresSignature : DocumentDetailAction()

@@ -42,6 +42,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -122,7 +123,11 @@ class DocumentDetailViewModel @Inject constructor(
         documentObserverJob?.cancel()
         cancelPreSaveHeaderRecognition(resetState = true)
         documentObserverJob = viewModelScope.launch {
-            repository.getDocumentFlow(id).collect { doc ->
+            combine(
+                repository.getDocumentFlow(id),
+                remindersRepository.observeDocumentReminders(id)
+            ) { doc, reminders -> doc to reminders }
+                .collect { (doc, reminders) ->
                 if (doc == null) {
                     _uiState.value = DocumentDetailUiState.FileNotFound
                     return@collect
@@ -161,6 +166,9 @@ class DocumentDetailViewModel @Inject constructor(
                 }
                 _uiState.value = if (documentStore.exists(doc.fileUri)) {
                     val canCreateA4Copy = a4CopyEligibilityResolver.canCreateA4Copy(doc)
+                    val activeReminder = reminders
+                        .filterNot { it.isPending }
+                        .minByOrNull { it.dueDate }
                     DocumentDetailUiState.Success(
                         doc.toDetailUiModel(
                             preferredFolderName = preferredFolderName,
@@ -171,6 +179,7 @@ class DocumentDetailViewModel @Inject constructor(
                             folderName = folderName,
                             ocrLayoutJson = ocrLayoutJson,
                             dueDateCandidate = dueDateCandidate,
+                            reminder = activeReminder,
                             canCreateA4Copy = canCreateA4Copy
                         ),
                         isCreatingA4Copy = isCreatingA4Copy
@@ -278,12 +287,16 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.AddDocumentReminder ->
                 addDocumentReminder(
+                    existingReminderId = action.existingReminderId,
                     title = action.title,
                     dueDate = action.dueDate,
                     reminderOption = action.reminderOption,
                     source = action.source,
                     notificationsEnabled = action.notificationsEnabled
                 )
+
+            is DocumentDetailAction.DeleteDocumentReminder ->
+                deleteDocumentReminder(action.reminderId)
         }
     }
 
@@ -751,6 +764,7 @@ class DocumentDetailViewModel @Inject constructor(
     }
 
     private fun addDocumentReminder(
+        existingReminderId: String?,
         title: String,
         dueDate: String,
         reminderOption: DocumentReminderOption,
@@ -761,15 +775,16 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val now = System.currentTimeMillis()
+                val existingReminder = existingReminderId?.let { remindersRepository.getReminder(it) }
                 val reminder = DocumentReminder(
-                    reminderId = UUID.randomUUID().toString(),
+                    reminderId = existingReminder?.reminderId ?: UUID.randomUUID().toString(),
                     documentId = doc.id,
                     title = title.trim().ifBlank { doc.displayName },
                     dueDate = dueDate,
                     reminderOption = reminderOption,
                     source = source,
                     isPending = doc.isPending,
-                    createdAt = now,
+                    createdAt = existingReminder?.createdAt ?: now,
                     updatedAt = now
                 )
                 remindersRepository.upsertReminder(reminder)
@@ -779,6 +794,19 @@ class DocumentDetailViewModel @Inject constructor(
                 _events.send(DocumentDetailEvent.ReminderSaved(notificationsEnabled))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "add_document_reminder_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
+            }
+        }
+    }
+
+    private fun deleteDocumentReminder(reminderId: String) {
+        viewModelScope.launch {
+            try {
+                remindersRepository.deleteReminder(reminderId)
+                reminderScheduler.cancel(reminderId)
+                _events.send(DocumentDetailEvent.ShowMessage(R.string.reminder_deleted))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "delete_document_reminder_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
             }
         }

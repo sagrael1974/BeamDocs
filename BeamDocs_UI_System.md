@@ -178,6 +178,11 @@ Rules:
   `badgePdf*`, `badgePending*`, `badgeDeadline*`, `badgeSuccess*` and
   `badgeError*` instead of choosing a hue locally. New badge pairs must have
   explicit light and dark values and pass WCAG AA contrast for small text.
+- Overdue reminder UI must use dedicated BeamDocs tokens, not Material
+  `errorContainer` / `error` fallbacks. Use `overdueContainer`,
+  `overdueContent` and `overdueBorder`: light `#FFEDE5` / `#8C2B12` /
+  `#F2B39B`, dark `#3A2118` / `#FFB89C` / `#7A3F2B`. These tokens represent a
+  time-sensitive reminder state, not a destructive action or processing error.
 - Feature-local palettes, such as Settings' `settingsPalette()`, should remain
   thin mappings over `BeamColors`. Screen, sheet, selected and disabled states
   in those feature surfaces should use the local palette rather than reaching
@@ -418,20 +423,27 @@ PostScanReview:
 Document Detail:
 
 - PDF preview is the dominant object.
-- The final preview-first Detail target uses one screen and one bottom sheet:
-  compact header with back, localized details title and overflow; dominant
-  document preview; compact Share/Text/Sign action row; static metadata block;
-  and one overflow sheet opened only from the three-dot menu.
+- The final preview-first Detail target uses one screen and one bottom sheet.
+  The top app bar title is the recognized document name, constrained to one
+  line with ellipsis; when no recognized/stored name is available, fall back to
+  `Scan yyyy-MM-dd`.
 - The current Detail direction uses a low-chrome workspace: app bar title,
-  centered rendered PDF page, compact page indicator and a compact action rail.
-  Avoid extra chrome that competes with the preview.
+  centered rendered PDF page, compact page indicator at the preview top-right
+  and a floating OCR/Text button at the preview bottom-right. Avoid extra chrome
+  that competes with the preview.
 - The saved-document workspace should minimize empty chrome around the rendered
   page; center the page in a large usable frame and keep pinch/double-tap zoom
   available through the shared transform helper.
 - Main actions should read as an equal compact row for common Detail work:
-  Share, Text and Sign. Share may be emphasized as the default action without
-  becoming a much wider button. Sign is disabled or unavailable for signed
-  copies.
+  `Udostępnij`, `Podpisz` and `Przypomnij`. Use three equal tiles with the icon
+  above the label, stable 48dp+ touch targets and large-font wrapping before
+  truncation. `Przypomnij` must not ship as a dead tile; its implementation and
+  Terminy integration belong to the release slice that wires the reminder flow.
+- Reminder visual states are: no reminder = neutral bell and `Przypomnij`;
+  scheduled = subtle accent/selected treatment with the date; overdue =
+  date/status using `overdueContainer`, `overdueContent` and `overdueBorder`.
+  Today is not overdue; yesterday is overdue, based on the local device date or
+  an injected test date.
 - Detail bottom rail and page indicator should share the dark depth model:
   workspace canvas, floating rail, action selected state and page indicator.
   Emphasized rail actions use `selectedSurface`, not ad hoc primary alpha fills.
@@ -443,8 +455,9 @@ Document Detail:
   Raw OCR text should not be permanent main-screen content.
 - Static metadata uses the standardized labels `Nazwa dokumentu` and `Folder`
   in Polish UI, plus creation/file information. Rename is exposed by the pencil
-  on the name row. Delete stays visible at the bottom of the metadata block,
-  red, separated and still protected by confirmation.
+  on the name row. The folder row is informational only: no chevron, no click
+  handler and no button semantics. Delete stays visible at the bottom of the
+  metadata block, red, separated and still protected by confirmation.
 - Overflow owns only the remaining sheet actions: Open externally, Print,
   mark/remove `do podpisu`, and add/remove favorite.
 - Destructive actions stay separated and require explicit confirmation.

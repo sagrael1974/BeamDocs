@@ -28,6 +28,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
@@ -38,14 +40,21 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -54,6 +63,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -92,6 +102,8 @@ import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
@@ -100,6 +112,8 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoun
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
+import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderStatus
+import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
@@ -114,6 +128,10 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceContent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageSizing
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun DocumentDetailRoute(
@@ -209,7 +227,15 @@ fun DocumentDetailRoute(
                     onNavigateToDocuments()
 
                 is DocumentDetailEvent.FolderCreated -> Unit
-                is DocumentDetailEvent.ReminderSaved -> Unit
+                is DocumentDetailEvent.ReminderSaved -> snackbarHostState.showSnackbar(
+                    context.getString(
+                        if (event.notificationsEnabled) {
+                            R.string.reminder_saved
+                        } else {
+                            R.string.reminder_saved_notifications_off
+                        }
+                    )
+                )
             }
         }
     }
@@ -324,6 +350,8 @@ fun DocumentDetailScreen(
     onAction: (DocumentDetailAction) -> Unit
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showReminderSheet by remember { mutableStateOf(false) }
+    var reminderToDelete by remember { mutableStateOf<DocumentDetailReminderUiModel?>(null) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var showOverflowSheet by remember { mutableStateOf(false) }
     var showOcrTextViewer by remember { mutableStateOf(false) }
@@ -356,7 +384,7 @@ fun DocumentDetailScreen(
                 },
                 title = {
                     Text(
-                        text = stringResource(R.string.detail_title),
+                        text = doc?.displayName ?: stringResource(R.string.detail_title),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium
@@ -429,8 +457,14 @@ fun DocumentDetailScreen(
                             visiblePage = previewPdfState.visiblePage,
                             pageCount = previewPdfState.pageCount,
                             modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = BeamUi.space12)
+                                .align(Alignment.TopEnd)
+                                .padding(top = BeamUi.space12, end = BeamUi.space12)
+                        )
+                        DetailFloatingTextButton(
+                            onClick = { showOcrTextViewer = true },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = BeamUi.space12, bottom = BeamUi.space12)
                         )
                     }
                     DetailDocumentControlPanel(
@@ -438,8 +472,8 @@ fun DocumentDetailScreen(
                         isPreparingShare = isPreparingShare,
                         onSharePress = onSharePress,
                         onShare = { onAction(DocumentDetailAction.ShareClick) },
-                        onText = { showOcrTextViewer = true },
                         onSign = { onAction(DocumentDetailAction.SignClick) },
+                        onReminder = { showReminderSheet = true },
                         onRename = { showRenameDialog = true },
                         onDelete = { showDeleteDialog = true }
                     )
@@ -501,6 +535,61 @@ fun DocumentDetailScreen(
         )
     }
 
+    if (showReminderSheet && doc != null) {
+        AddOrEditReminderSheet(
+            document = doc,
+            onDismiss = { showReminderSheet = false },
+            onDelete = { reminder ->
+                reminderToDelete = reminder
+                showReminderSheet = false
+            },
+            onSave = { reminderId, dueDate, reminderOption, source ->
+                onAction(
+                    DocumentDetailAction.AddDocumentReminder(
+                        existingReminderId = reminderId,
+                        title = doc.displayName,
+                        dueDate = dueDate,
+                        reminderOption = reminderOption,
+                        source = source,
+                        notificationsEnabled = reminderOption == DocumentReminderOption.NONE ||
+                            android.os.Build.VERSION.SDK_INT < 33 ||
+                            androidx.core.content.ContextCompat.checkSelfPermission(
+                                context,
+                                android.Manifest.permission.POST_NOTIFICATIONS
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    )
+                )
+                showReminderSheet = false
+            }
+        )
+    }
+
+    reminderToDelete?.let { reminder ->
+        AlertDialog(
+            onDismissRequest = { reminderToDelete = null },
+            title = { Text(stringResource(R.string.reminder_delete_title)) },
+            text = { Text(stringResource(R.string.reminder_delete_body, doc?.displayName ?: reminder.formattedDueDate)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onAction(DocumentDetailAction.DeleteDocumentReminder(reminder.reminderId))
+                        reminderToDelete = null
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.reminder_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { reminderToDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     if (showOcrTextViewer && doc != null) {
         OcrTextViewerDialog(
             title = stringResource(R.string.ocr_text_title),
@@ -555,14 +644,296 @@ private fun PdfViewerUiState.withDetailMetadataFallback(
         visiblePage = visiblePage.coerceAtLeast(0)
     )
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddOrEditReminderSheet(
+    document: DocumentDetailUiModel,
+    onDismiss: () -> Unit,
+    onDelete: (DocumentDetailReminderUiModel) -> Unit,
+    onSave: (String?, String, DocumentReminderOption, DocumentReminderSource) -> Unit
+) {
+    val existingReminder = document.reminder
+    val today = remember { LocalDate.now() }
+    var dueDate by remember(existingReminder?.dueDateIso) {
+        mutableStateOf(reminderInitialDueDate(existingReminder?.dueDateIso, today))
+    }
+    var reminderOption by remember(existingReminder?.reminderOption) {
+        mutableStateOf(existingReminder?.reminderOption ?: DocumentReminderOption.ONE_DAY)
+    }
+    var showDatePicker by remember { mutableStateOf(false) }
+    val formattedDueDate = remember(dueDate) { dueDate.formatLocalizedDate() }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.compactPadding, vertical = BeamUi.space8)
+                .padding(bottom = BeamUi.bottomSheetBottomPadding),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Text(
+                text = stringResource(R.string.reminder_sheet_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = stringResource(R.string.reminder_sheet_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { showDatePicker = true },
+                color = BeamColors.current.surfaceMuted,
+                shape = RoundedCornerShape(BeamRadius.md)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = BeamUi.minTouchTarget)
+                        .padding(BeamUi.space12),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Event,
+                        contentDescription = null,
+                        tint = BeamColors.current.primary
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.reminder_due_date_label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BeamColors.current.text,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = formattedDueDate,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = BeamColors.current.textSub
+                        )
+                    }
+                }
+            }
+            Text(
+                text = stringResource(R.string.reminder_offset_title),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                DocumentReminderOption.entries.forEach { option ->
+                    ReminderOptionRow(
+                        option = option,
+                        selected = reminderOption == option,
+                        onClick = { reminderOption = option }
+                    )
+                }
+            }
+            if (existingReminder != null) {
+                TextButton(
+                    onClick = { onDelete(existingReminder) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.reminder_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+                Button(
+                    onClick = {
+                        onSave(
+                            existingReminder?.reminderId,
+                            dueDate.toReminderIsoDate(),
+                            reminderOption,
+                            existingReminder?.source ?: DocumentReminderSource.MANUAL
+                        )
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.reminder_save))
+                }
+            }
+        }
+    }
+
+    if (showDatePicker) {
+        ReminderDatePickerDialog(
+            selectedDate = dueDate,
+            minDate = today,
+            onDismiss = { showDatePicker = false },
+            onConfirm = { selectedDate ->
+                dueDate = selectedDate
+                showDatePicker = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ReminderOptionRow(
+    option: DocumentReminderOption,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        color = if (selected) BeamColors.current.selectedSurface else BeamColors.current.surface,
+        shape = RoundedCornerShape(BeamRadius.md)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BeamUi.minTouchTarget)
+                .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            RadioButton(
+                selected = selected,
+                onClick = onClick
+            )
+            Text(
+                text = stringResource(option.labelRes()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = BeamColors.current.text,
+                modifier = Modifier.weight(1f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderDatePickerDialog(
+    selectedDate: LocalDate,
+    minDate: LocalDate,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit
+) {
+    val minDateMillis = remember(minDate) { minDate.toUtcDatePickerMillis() }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = selectedDate.coerceAtLeast(minDate).toUtcDatePickerMillis(),
+        selectableDates = remember(minDateMillis) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis >= minDateMillis
+            }
+        }
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val picked = datePickerState.selectedDateMillis
+                        ?.toLocalDateFromUtcDatePickerMillis()
+                        ?: selectedDate
+                    onConfirm(picked)
+                }
+            ) {
+                Text(stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    ) {
+        DatePicker(state = datePickerState)
+    }
+}
+
+private fun reminderInitialDueDate(initialDueDate: String?, today: LocalDate): LocalDate =
+    initialDueDate
+        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        ?.coerceAtLeast(today)
+        ?: today
+
+private fun LocalDate.formatLocalizedDate(): String =
+    format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
+
+private fun LocalDate.toReminderIsoDate(): String =
+    format(DateTimeFormatter.ISO_LOCAL_DATE)
+
+private fun LocalDate.toUtcDatePickerMillis(): Long =
+    atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+
+private fun Long.toLocalDateFromUtcDatePickerMillis(): LocalDate =
+    Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+
+private fun DocumentReminderOption.labelRes(): Int = when (this) {
+    DocumentReminderOption.NONE -> R.string.reminder_option_none
+    DocumentReminderOption.SAME_DAY -> R.string.reminder_option_same_day
+    DocumentReminderOption.ONE_DAY -> R.string.reminder_option_one_day
+    DocumentReminderOption.THREE_DAYS -> R.string.reminder_option_three_days
+    DocumentReminderOption.SEVEN_DAYS -> R.string.reminder_option_seven_days
+}
+
+@Composable
+private fun DetailFloatingTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    val textLabel = stringResource(R.string.detail_rail_text)
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .size(DetailFloatingTextButtonSize)
+            .semantics(mergeDescendants = true) {
+                contentDescription = textLabel
+                role = Role.Button
+            },
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = if (palette.isDark) palette.surfaceRaised else palette.surface.copy(alpha = 0.94f),
+        contentColor = palette.primary,
+        tonalElevation = BeamElevation.floating,
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.TextSnippet,
+                contentDescription = null,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
+        }
+    }
+}
+
 @Composable
 private fun DetailDocumentControlPanel(
     document: DocumentDetailUiModel,
     isPreparingShare: Boolean,
     onSharePress: () -> Unit,
     onShare: () -> Unit,
-    onText: () -> Unit,
     onSign: () -> Unit,
+    onReminder: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -584,8 +955,8 @@ private fun DetailDocumentControlPanel(
             isPreparingShare = isPreparingShare,
             onSharePress = onSharePress,
             onShare = onShare,
-            onText = onText,
-            onSign = onSign
+            onSign = onSign,
+            onReminder = onReminder
         )
 
         Surface(
@@ -720,8 +1091,8 @@ private fun DetailMainActionRow(
     isPreparingShare: Boolean,
     onSharePress: () -> Unit,
     onShare: () -> Unit,
-    onText: () -> Unit,
-    onSign: () -> Unit
+    onSign: () -> Unit,
+    onReminder: () -> Unit
 ) {
     val palette = BeamColors.current
     Box(
@@ -762,16 +1133,18 @@ private fun DetailMainActionRow(
                     modifier = Modifier.weight(1f)
                 )
                 DetailRailAction(
-                    icon = Icons.AutoMirrored.Filled.TextSnippet,
-                    label = stringResource(R.string.detail_rail_text),
-                    onClick = onText,
-                    modifier = Modifier.weight(1f)
-                )
-                DetailRailAction(
                     icon = Icons.Default.Draw,
                     label = stringResource(R.string.sign_document_action_short),
                     onClick = onSign,
                     enabled = !document.isSignedCopy,
+                    modifier = Modifier.weight(1f)
+                )
+                DetailRailAction(
+                    icon = if (document.reminder == null) Icons.Default.NotificationsNone else Icons.Default.Event,
+                    label = document.reminder?.formattedDueDate ?: stringResource(R.string.detail_action_remind),
+                    onClick = onReminder,
+                    emphasized = document.reminder != null,
+                    overdue = document.reminder?.status == DocumentDetailReminderStatus.Overdue,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -786,6 +1159,7 @@ private fun DetailRailAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     emphasized: Boolean = false,
+    overdue: Boolean = false,
     isLoading: Boolean = false,
     onPress: (() -> Unit)? = null,
     enabled: Boolean = true
@@ -793,16 +1167,18 @@ private fun DetailRailAction(
     val palette = BeamColors.current
     val stateLayer = BeamStateLayer.current
     val actionEnabled = enabled && !isLoading
-    val containerColor = if (emphasized) {
-        stateLayer.selectedContainer
-    } else {
-        Color.Transparent
+    val containerColor = when {
+        overdue -> palette.overdueContainer
+        emphasized -> stateLayer.selectedContainer
+        else -> Color.Transparent
     }
     val contentColor = when {
         !actionEnabled -> stateLayer.disabledContent
+        overdue -> palette.overdueContent
         emphasized -> palette.primary
         else -> palette.text
     }
+    val border = if (overdue) BorderStroke(BeamUi.borderHairline, palette.overdueBorder) else null
 
     Surface(
         onClick = onClick,
@@ -827,11 +1203,12 @@ private fun DetailRailAction(
                 if (!actionEnabled) {
                     disabled()
                 }
-            },
+        },
         enabled = actionEnabled,
         shape = RoundedCornerShape(BeamRadius.md),
         color = containerColor,
-        contentColor = contentColor
+        contentColor = contentColor,
+        border = border
     ) {
         Column(
             modifier = Modifier
@@ -983,8 +1360,6 @@ private fun DetailPageIndicator(
 
     Surface(
         modifier = modifier
-            .navigationBarsPadding()
-            .padding(bottom = BeamUi.space16)
             .widthIn(max = DetailPageIndicatorMaxWidth)
             .clearAndSetSemantics {
                 contentDescription = accessibilityLabel
@@ -1023,6 +1398,7 @@ private fun sharePlainText(context: Context, text: String) {
 
 private val DetailBottomRailHeight = 68.dp
 private val DetailBottomRailMaxWidth = 520.dp
+private val DetailFloatingTextButtonSize = BeamUi.minTouchTarget
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailRailIconSize = BeamUi.iconMd
 private val DetailOverflowIconSize = 24.dp

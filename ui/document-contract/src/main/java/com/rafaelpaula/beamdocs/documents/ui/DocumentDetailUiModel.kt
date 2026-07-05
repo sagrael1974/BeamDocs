@@ -2,11 +2,20 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.FormatStyle
 import java.util.*
 
 /**
@@ -18,6 +27,7 @@ data class DocumentDetailUiModel(
     val fileName: String,
     val nameSource: DocumentNameSource = DocumentNameSource.USER,
     val displayName: String,      // fileName without .pdf – for TopAppBar
+    val fallbackDisplayName: String = displayName,
     val formattedDate: String,
     val pageCount: Int,
     val thumbnailUri: String?,
@@ -46,11 +56,14 @@ data class DocumentDetailUiModel(
     val namingSuppressedFieldCount: Int = 0,
     val isFavorite: Boolean = false,
     val dueDateCandidate: DocumentDueDateCandidate? = null,
+    val reminder: DocumentDetailReminderUiModel? = null,
     val canCreateA4Copy: Boolean = false,
     val isPending: Boolean = false
 )
 
 private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
+private val fallbackNameFormatter = DateTimeFormatter.ISO_LOCAL_DATE
+private val reminderDateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
 fun DocumentItem.toDetailUiModel(
     preferredFolderName: String? = null,
@@ -61,15 +74,18 @@ fun DocumentItem.toDetailUiModel(
     folderName: String? = null,
     ocrLayoutJson: String? = null,
     dueDateCandidate: DocumentDueDateCandidate? = null,
+    reminder: DocumentReminder? = null,
     canCreateA4Copy: Boolean = false
 ): DocumentDetailUiModel {
     val smartReady = ocrStatus == OcrStatus.DONE
     val safeCategory = category.takeIf { smartReady }
+    val fallbackDisplayName = scanFallbackDisplayName(createdAt)
     return DocumentDetailUiModel(
         id = id,
         fileName = fileName,
         nameSource = nameSource,
-        displayName = DisplayNameFormatter.fromPdfFileName(fileName),
+        displayName = DisplayNameFormatter.fromPdfFileName(fileName).ifBlank { fallbackDisplayName },
+        fallbackDisplayName = fallbackDisplayName,
         formattedDate = dateFormatter.format(Date(createdAt)),
         pageCount = pageCount,
         thumbnailUri = thumbnailUri,
@@ -101,9 +117,64 @@ fun DocumentItem.toDetailUiModel(
         namingSuppressedFieldCount = namingSuppressedFieldCount.takeIf { smartReady } ?: 0,
         isFavorite = isFavorite,
         dueDateCandidate = dueDateCandidate.takeIf { smartReady },
+        reminder = reminder?.takeUnless { it.isPending }?.toDetailReminderUiModel(),
         canCreateA4Copy = canCreateA4Copy,
         isPending = isPending
     )
+}
+
+data class DocumentDetailReminderUiModel(
+    val reminderId: String,
+    val dueDateIso: String,
+    val formattedDueDate: String,
+    val reminderOption: DocumentReminderOption,
+    val source: DocumentReminderSource,
+    val createdAt: Long,
+    val status: DocumentDetailReminderStatus
+)
+
+enum class DocumentDetailReminderStatus {
+    Scheduled,
+    Overdue
+}
+
+fun documentDetailReminderStatus(
+    dueDateIso: String,
+    today: LocalDate = LocalDate.now()
+): DocumentDetailReminderStatus? =
+    try {
+        if (LocalDate.parse(dueDateIso).isBefore(today)) {
+            DocumentDetailReminderStatus.Overdue
+        } else {
+            DocumentDetailReminderStatus.Scheduled
+        }
+    } catch (_: DateTimeParseException) {
+        null
+    }
+
+private fun DocumentReminder.toDetailReminderUiModel(): DocumentDetailReminderUiModel? {
+    val dueDate = try {
+        LocalDate.parse(dueDate)
+    } catch (_: DateTimeParseException) {
+        return null
+    }
+    return DocumentDetailReminderUiModel(
+        reminderId = reminderId,
+        dueDateIso = this.dueDate,
+        formattedDueDate = dueDate.format(reminderDateFormatter),
+        reminderOption = reminderOption,
+        source = source,
+        createdAt = createdAt,
+        status = documentDetailReminderStatus(this.dueDate) ?: return null
+    )
+}
+
+private fun scanFallbackDisplayName(createdAt: Long): String {
+    val date = Instant.ofEpochMilli(createdAt)
+        .atZone(ZoneId.systemDefault())
+        .toLocalDate()
+        .format(fallbackNameFormatter)
+    return "Scan $date"
 }
 
 private fun getCategoryLabel(key: String?): Int? {

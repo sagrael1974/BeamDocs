@@ -23,6 +23,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrText
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
@@ -466,6 +468,132 @@ class DocumentDetailViewModelTest {
         assertEquals(listOf(8L), correctionMemoryRepository.recordedFolderCorrections)
     }
 
+    @Test
+    fun `adding detail reminder stores reminder and schedules committed document`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Invoice.pdf",
+            fileUri = "secure/invoice.bdpdf",
+            thumbnailUri = "secure/invoice.bdthumb",
+            createdAt = 1L,
+            pageCount = 1
+        )
+        val remindersRepository = FakeDocumentRemindersRepository()
+        val reminderScheduler = FakeReminderScheduler()
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            remindersRepository = remindersRepository,
+            reminderScheduler = reminderScheduler
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.AddDocumentReminder(
+                title = "Invoice",
+                dueDate = "2026-07-05",
+                reminderOption = DocumentReminderOption.ONE_DAY,
+                source = DocumentReminderSource.MANUAL,
+                notificationsEnabled = true
+            )
+        )
+        runCurrent()
+
+        val savedReminder = remindersRepository.upserted.single()
+        assertEquals(7L, savedReminder.documentId)
+        assertEquals("Invoice", savedReminder.title)
+        assertEquals("2026-07-05", savedReminder.dueDate)
+        assertEquals(DocumentReminderOption.ONE_DAY, savedReminder.reminderOption)
+        assertEquals(listOf(savedReminder.reminderId), reminderScheduler.scheduledReminderIds)
+        assertEquals(DocumentDetailEvent.ReminderSaved(true), viewModel.events.first())
+    }
+
+    @Test
+    fun `editing detail reminder reuses reminder id and created time`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Invoice.pdf",
+            fileUri = "secure/invoice.bdpdf",
+            thumbnailUri = "secure/invoice.bdthumb",
+            createdAt = 1L,
+            pageCount = 1
+        )
+        val existingReminder = DocumentReminder(
+            reminderId = "reminder-1",
+            documentId = 7L,
+            title = "Invoice",
+            dueDate = "2026-07-05",
+            reminderOption = DocumentReminderOption.ONE_DAY,
+            source = DocumentReminderSource.MANUAL,
+            createdAt = 123L,
+            updatedAt = 456L
+        )
+        val remindersRepository = FakeDocumentRemindersRepository(
+            initialReminders = listOf(existingReminder)
+        )
+        val reminderScheduler = FakeReminderScheduler()
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            remindersRepository = remindersRepository,
+            reminderScheduler = reminderScheduler
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.AddDocumentReminder(
+                existingReminderId = "reminder-1",
+                title = "Invoice",
+                dueDate = "2026-07-06",
+                reminderOption = DocumentReminderOption.SAME_DAY,
+                source = DocumentReminderSource.MANUAL,
+                notificationsEnabled = true
+            )
+        )
+        runCurrent()
+
+        val savedReminder = remindersRepository.upserted.single()
+        assertEquals("reminder-1", savedReminder.reminderId)
+        assertEquals(123L, savedReminder.createdAt)
+        assertEquals("2026-07-06", savedReminder.dueDate)
+        assertEquals(DocumentReminderOption.SAME_DAY, savedReminder.reminderOption)
+        assertEquals(listOf("reminder-1"), reminderScheduler.scheduledReminderIds)
+    }
+
+    @Test
+    fun `deleting detail reminder removes reminder and cancels schedule`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Invoice.pdf",
+            fileUri = "secure/invoice.bdpdf",
+            thumbnailUri = "secure/invoice.bdthumb",
+            createdAt = 1L,
+            pageCount = 1
+        )
+        val remindersRepository = FakeDocumentRemindersRepository()
+        val reminderScheduler = FakeReminderScheduler()
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            remindersRepository = remindersRepository,
+            reminderScheduler = reminderScheduler
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.DeleteDocumentReminder("reminder-1"))
+        runCurrent()
+
+        assertEquals(listOf("reminder-1"), remindersRepository.deletedReminderIds)
+        assertEquals(listOf("reminder-1"), reminderScheduler.cancelledReminderIds)
+        assertEquals(
+            DocumentDetailEvent.ShowMessage(com.rafaelpaula.beamdocs.core.ui.R.string.reminder_deleted),
+            viewModel.events.first()
+        )
+    }
+
     private fun createViewModel(
         documentsRepository: DocumentsRepository,
         settingsRepository: DocumentSettingsRepository,
@@ -473,17 +601,16 @@ class DocumentDetailViewModelTest {
         preSaveHeaderRecognizer: PreSaveHeaderRecognizer = FakePreSaveHeaderRecognizer(),
         documentStore: FakeSecureDocumentStore = FakeSecureDocumentStore(),
         foldersRepository: FoldersRepository = FakeFoldersRepository(),
-        correctionMemoryRepository: CorrectionMemoryRepository = FakeCorrectionMemoryRepository()
+        correctionMemoryRepository: CorrectionMemoryRepository = FakeCorrectionMemoryRepository(),
+        remindersRepository: DocumentRemindersRepository = FakeDocumentRemindersRepository(),
+        reminderScheduler: ReminderScheduler = FakeReminderScheduler()
     ): DocumentDetailViewModel {
         return DocumentDetailViewModel(
             repository = documentsRepository,
-            remindersRepository = FakeDocumentRemindersRepository(),
+            remindersRepository = remindersRepository,
             foldersRepository = foldersRepository,
             ocrScheduler = ocrScheduler,
-            reminderScheduler = object : ReminderScheduler {
-                override fun schedule(reminder: DocumentReminder) = Unit
-                override fun cancel(reminderId: String) = Unit
-            },
+            reminderScheduler = reminderScheduler,
             dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
             featureManager = com.rafaelpaula.beamdocs.core.billing.FeatureManager(),
             settingsRepository = settingsRepository,
@@ -694,14 +821,39 @@ private class FakeDocumentSettingsRepository : DocumentSettingsRepository {
     override suspend fun setFolderViewMode(mode: FolderViewMode) = Unit
 }
 
-private class FakeDocumentRemindersRepository : DocumentRemindersRepository {
+private class FakeDocumentRemindersRepository(
+    private val initialReminders: List<DocumentReminder> = emptyList()
+) : DocumentRemindersRepository {
+    val upserted = mutableListOf<DocumentReminder>()
+    val deletedReminderIds = mutableListOf<String>()
+
     override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = emptyFlow()
-    override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> = emptyFlow()
-    override suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder> = emptyList()
-    override suspend fun getReminder(reminderId: String): DocumentReminder? = null
-    override suspend fun upsertReminder(reminder: DocumentReminder) = Unit
+    override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> =
+        flowOf(initialReminders.filter { it.documentId == documentId })
+    override suspend fun getDocumentReminders(documentId: Long): List<DocumentReminder> =
+        initialReminders.filter { it.documentId == documentId }
+    override suspend fun getReminder(reminderId: String): DocumentReminder? =
+        initialReminders.firstOrNull { it.reminderId == reminderId }
+    override suspend fun upsertReminder(reminder: DocumentReminder) {
+        upserted += reminder
+    }
     override suspend fun commitPendingReminders(documentId: Long) = Unit
-    override suspend fun deleteReminder(reminderId: String) = Unit
+    override suspend fun deleteReminder(reminderId: String) {
+        deletedReminderIds += reminderId
+    }
+}
+
+private class FakeReminderScheduler : ReminderScheduler {
+    val scheduledReminderIds = mutableListOf<String>()
+    val cancelledReminderIds = mutableListOf<String>()
+
+    override fun schedule(reminder: DocumentReminder) {
+        scheduledReminderIds += reminder.reminderId
+    }
+
+    override fun cancel(reminderId: String) {
+        cancelledReminderIds += reminderId
+    }
 }
 
 private class FakeFoldersRepository(
