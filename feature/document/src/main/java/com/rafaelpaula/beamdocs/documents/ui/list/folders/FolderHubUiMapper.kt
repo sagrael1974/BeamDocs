@@ -251,7 +251,7 @@ object FolderHubUiMapper {
     ): List<FolderActivityUiModel> {
         val documentRows = documents
             .asSequence()
-            .filter { it.displayName.isNotBlank() && it.formattedDate.isNotBlank() }
+            .filter { it.listTitle.isNotBlank() && it.formattedDate.isNotBlank() }
             .sortedByDescending { it.createdAtMillis }
             .map { document ->
                 val place = document.folderName
@@ -261,7 +261,7 @@ object FolderHubUiMapper {
                     sortMillis = document.createdAtMillis,
                     row = FolderActivityUiModel(
                         id = "document-${document.id}",
-                        title = document.displayName,
+                        title = document.listTitle,
                         actionRes = R.string.folders_activity_added_to,
                         place = place,
                         timeLabel = document.formattedDate,

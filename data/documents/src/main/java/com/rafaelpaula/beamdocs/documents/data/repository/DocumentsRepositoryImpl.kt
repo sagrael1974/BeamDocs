@@ -238,7 +238,11 @@ class DocumentsRepositoryImpl @Inject constructor(
         return id
     }
 
-    override suspend fun renameDocument(id: Long, newName: String) = withContext(dispatchers.io) {
+    override suspend fun renameDocumentWithNameSource(
+        id: Long,
+        newName: String,
+        nameSource: DocumentNameSource
+    ) = withContext(dispatchers.io) {
         val entity = dao.getById(id) ?: return@withContext
         val renamedFile = documentStore.renamePdf(entity.fileUri, newName)
         val storedFileName = renamedFile?.let { File(it).name }
@@ -246,7 +250,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.update(
             entity.copy(
                 fileName = storedFileName,
-                nameSource = DocumentNameSource.USER,
+                nameSource = nameSource,
                 fileUri = renamedFile ?: entity.fileUri,
                 thumbnailUri = entity.thumbnailUri
             )

@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,21 +13,37 @@ class DocumentSearchMatcherTest {
         displayName: String = "Document",
         suggestedName: String? = null,
         folderName: String? = null,
-        extractedText: String? = null
+        extractedText: String? = null,
+        nameSource: DocumentNameSource = DocumentNameSource.USER,
+        ocrStatus: OcrStatus = OcrStatus.NONE,
+        analysisConfidence: Float? = null,
+        namingFinalPrivacyBand: PrivacySafetyBand? = null
     ): DocumentUiModel {
+        val listTitle = DocumentListTitlePolicy.resolveTitle(
+            displayName = displayName,
+            suggestedName = suggestedName,
+            nameSource = nameSource,
+            ocrStatus = ocrStatus,
+            analysisConfidence = analysisConfidence,
+            namingFinalPrivacyBand = namingFinalPrivacyBand
+        )
         return DocumentUiModel(
             id = 1L,
             fileName = "Document.pdf",
             displayName = displayName,
+            listTitle = listTitle,
             formattedDate = "1. Jan 2026",
             pageCount = 1,
             thumbnailUri = null,
             fileUri = "uri",
             formattedSize = "1 KB",
-            ocrStatus = OcrStatus.NONE,
+            ocrStatus = ocrStatus,
             extractedText = extractedText,
             suggestedName = suggestedName,
-            folderName = folderName
+            folderName = folderName,
+            nameSource = nameSource,
+            analysisConfidence = analysisConfidence,
+            namingFinalPrivacyBand = namingFinalPrivacyBand
         )
     }
 
@@ -85,5 +103,55 @@ class DocumentSearchMatcherTest {
         // All tokens must match
         assertTrue(DocumentSearchMatcher.matchesSearchQuery(doc, "orange styczen", false, null))
         assertFalse(DocumentSearchMatcher.matchesSearchQuery(doc, "orange luty", false, null))
+    }
+
+    @Test
+    fun testMatch_UserAndSmartApplied_DoNotMatchHiddenSuggestedName() {
+        listOf(DocumentNameSource.USER, DocumentNameSource.SMART_APPLIED).forEach { source ->
+            val doc = createDummyDocument(
+                displayName = "Scan 2026",
+                suggestedName = "Faktura Orange",
+                nameSource = source,
+                ocrStatus = OcrStatus.DONE,
+                analysisConfidence = 0.9f,
+                namingFinalPrivacyBand = PrivacySafetyBand.HIGH
+            )
+
+            assertFalse(DocumentSearchMatcher.matchesSearchQuery(doc, "Orange", false, null))
+        }
+    }
+
+    @Test
+    fun testMatch_GeneratedSafeTitle_MatchesListTitle() {
+        val doc = createDummyDocument(
+            displayName = "Scan 2026",
+            suggestedName = "Faktura Orange",
+            nameSource = DocumentNameSource.GENERATED,
+            ocrStatus = OcrStatus.DONE,
+            analysisConfidence = 0.9f,
+            namingFinalPrivacyBand = PrivacySafetyBand.HIGH
+        )
+
+        assertTrue(DocumentSearchMatcher.matchesSearchQuery(doc, "Orange", false, null))
+    }
+
+    @Test
+    fun testMatch_GeneratedUnsafeSuggestion_DoesNotMatchSuggestedName() {
+        listOf(
+            Triple(0.69f, PrivacySafetyBand.HIGH, OcrStatus.DONE),
+            Triple(0.9f, PrivacySafetyBand.MEDIUM, OcrStatus.DONE),
+            Triple(0.9f, PrivacySafetyBand.HIGH, OcrStatus.PROCESSING)
+        ).forEach { (confidence, privacyBand, ocrStatus) ->
+            val doc = createDummyDocument(
+                displayName = "Scan 2026",
+                suggestedName = "Faktura Orange",
+                nameSource = DocumentNameSource.GENERATED,
+                ocrStatus = ocrStatus,
+                analysisConfidence = confidence,
+                namingFinalPrivacyBand = privacyBand
+            )
+
+            assertFalse(DocumentSearchMatcher.matchesSearchQuery(doc, "Orange", false, null))
+        }
     }
 }

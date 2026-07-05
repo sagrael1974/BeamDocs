@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
@@ -273,6 +274,12 @@ class CommitBdbakRestoreUseCaseTest {
         ): Long = unsupported()
 
         override suspend fun renameDocument(id: Long, newName: String): Unit = unsupported()
+        override suspend fun renameDocumentWithNameSource(
+            id: Long,
+            newName: String,
+            nameSource: DocumentNameSource
+        ): Unit = unsupported()
+        override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource): Unit = unsupported()
         override suspend fun deleteDocument(id: Long): Unit = unsupported()
         override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = unsupported()
         override suspend fun commitPendingDocument(id: Long): Unit = unsupported()

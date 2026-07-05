@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.file.PreparedDocumentStorageMigration
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -299,6 +300,12 @@ class MigrateExistingDocumentStorageUseCaseTest {
             pageCount: Int
         ): Long = unsupported()
         override suspend fun renameDocument(id: Long, newName: String): Unit = unsupported()
+        override suspend fun renameDocumentWithNameSource(
+            id: Long,
+            newName: String,
+            nameSource: DocumentNameSource
+        ): Unit = unsupported()
+        override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource): Unit = unsupported()
         override suspend fun deleteDocument(id: Long): Unit = unsupported()
         override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = unsupported()
         override suspend fun commitPendingDocument(id: Long): Unit = unsupported()

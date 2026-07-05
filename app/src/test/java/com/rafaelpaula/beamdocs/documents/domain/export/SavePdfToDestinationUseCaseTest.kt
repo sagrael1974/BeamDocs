@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -152,6 +153,12 @@ class SavePdfToDestinationUseCaseTest {
             pageCount: Int
         ): Long = error("unused")
         override suspend fun renameDocument(id: Long, newName: String) = Unit
+        override suspend fun renameDocumentWithNameSource(
+            id: Long,
+            newName: String,
+            nameSource: DocumentNameSource
+        ) = Unit
+        override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) = Unit
         override suspend fun deleteDocument(id: Long) = Unit
         override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = emptyList()
         override suspend fun commitPendingDocument(id: Long) = Unit

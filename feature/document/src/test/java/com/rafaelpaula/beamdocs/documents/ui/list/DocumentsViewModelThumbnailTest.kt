@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -471,6 +472,12 @@ private class FakeDocumentsRepository(
     ): Long = 1L
 
     override suspend fun renameDocument(id: Long, newName: String) = Unit
+    override suspend fun renameDocumentWithNameSource(
+        id: Long,
+        newName: String,
+        nameSource: DocumentNameSource
+    ) = Unit
+    override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) = Unit
     override suspend fun deleteDocument(id: Long) = Unit
     override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> =
         cleanupPendingDocumentsResult?.await() ?: emptyList()

@@ -432,7 +432,7 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `renameDocument updates both file and database`() = runTest {
+    fun `renameDocument updates both file and database with user source`() = runTest {
         val id = 1L
         val oldPath = "old/path.pdf"
         val newName = "New Name"
@@ -453,6 +453,35 @@ class DocumentsRepositoryImplTest {
                 this.fileUri == newPath &&
                 this.thumbnailUri == oldThumbnail
         })
+    }
+
+    @Test
+    fun `renameDocumentWithNameSource updates file and database with smart applied source`() = runTest {
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Old Name.pdf",
+            fileUri = "secure/old.bdpdf",
+            thumbnailUri = "secure/old.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(documentStore.renamePdf("secure/old.bdpdf", "Smart Name")).thenReturn("secure/Smart Name.pdf")
+
+        repository.renameDocumentWithNameSource(
+            id = 1L,
+            newName = "Smart Name",
+            nameSource = DocumentNameSource.SMART_APPLIED
+        )
+
+        verify(documentStore).renamePdf("secure/old.bdpdf", "Smart Name")
+        verify(dao).update(argThat {
+            fileName == "Smart Name.pdf" &&
+                nameSource == DocumentNameSource.SMART_APPLIED &&
+                fileUri == "secure/Smart Name.pdf" &&
+                thumbnailUri == "secure/old.bdthumb"
+        })
+        verify(dao, never()).updateNameSource(any(), any())
     }
 
     @Test

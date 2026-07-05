@@ -225,6 +225,27 @@ class FolderHubUiMapperTest {
     }
 
     @Test
+    fun `maps document activity title from list title`() {
+        val actual = FolderHubUiMapper.map(
+            documents = listOf(
+                buildDocument(
+                    id = 1,
+                    folderId = null,
+                    displayName = "Scan 2026",
+                    listTitle = "Faktura 2026"
+                )
+            ),
+            folders = emptyList(),
+            reminders = emptyList(),
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines"
+        )
+
+        assertEquals("Faktura 2026", actual.activity.single().title)
+    }
+
+    @Test
     fun `hides activity when there are no elegant derived rows`() {
         val actual = FolderHubUiMapper.map(
             documents = listOf(
@@ -266,6 +287,7 @@ class FolderHubUiMapperTest {
         folderId: Long?,
         createdAtMillis: Long = 1_746_900_000_000L,
         displayName: String = "Document $id",
+        listTitle: String = displayName,
         formattedDate: String = "today",
         folderName: String? = null,
         requiresSignature: Boolean = false,
@@ -275,6 +297,7 @@ class FolderHubUiMapperTest {
             id = id,
             fileName = "Document $id.pdf",
             displayName = displayName,
+            listTitle = listTitle,
             createdAtMillis = createdAtMillis,
             formattedDate = formattedDate,
             pageCount = 1,

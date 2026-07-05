@@ -32,20 +32,18 @@ object DocumentSearchMatcher {
         val tokens = normalize(query).split(Regex("\\s+")).filter { it.isNotBlank() }
         if (tokens.isEmpty()) return true
 
-        val normalizedDisplayName = normalize(document.displayName)
-        val normalizedSuggestedName = document.suggestedName?.let { normalize(it) }
+        val normalizedListTitle = normalize(document.listTitle)
         val normalizedFolderName = document.folderName?.let { normalize(it) }
         val normalizedCategory = translatedCategory?.let { normalize(it) }
         val normalizedExtractedText = document.extractedText?.let { normalize(it) }
 
         return tokens.all { token ->
-            val inDisplayName = normalizedDisplayName.contains(token)
-            val inSuggestedName = normalizedSuggestedName?.contains(token) == true
+            val inListTitle = normalizedListTitle.contains(token)
             val inFolderName = normalizedFolderName?.contains(token) == true
             val inCategory = normalizedCategory?.contains(token) == true
             val inExtractedText = normalizedExtractedText?.contains(token) == true
 
-            inDisplayName || inSuggestedName || inFolderName || inCategory || inExtractedText
+            inListTitle || inFolderName || inCategory || inExtractedText
         }
     }
 }

@@ -21,6 +21,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentDueDateCandidateDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -315,6 +316,36 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `apply suggested name uses atomic smart rename without separate source update`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            suggestedName = "Smart name",
+            ocrStatus = OcrStatus.DONE
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.ApplySuggestedName("Smart name"))
+        runCurrent()
+
+        assertEquals(
+            listOf(RenameCall(7L, "Smart name", DocumentNameSource.SMART_APPLIED)),
+            documentsRepository.renameCalls
+        )
+        assertEquals(emptyList<Pair<Long, DocumentNameSource>>(), documentsRepository.nameSourceUpdates)
+    }
+
+    @Test
     fun `other category does not resolve existing other folder as preferred folder`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
@@ -505,6 +536,12 @@ private class BlockingPreSaveHeaderRecognizer : PreSaveHeaderRecognizer {
     }
 }
 
+private data class RenameCall(
+    val id: Long,
+    val name: String,
+    val nameSource: DocumentNameSource
+)
+
 private class FakeDocumentsRepository(
     private val document: DocumentItem
 ) : DocumentsRepository {
@@ -514,6 +551,8 @@ private class FakeDocumentsRepository(
     val ocrStatuses = mutableListOf<OcrStatus>()
     val requiresSignatureUpdates = mutableListOf<Pair<Long, Boolean>>()
     val movedFolderIds = mutableListOf<Long?>()
+    val renameCalls = mutableListOf<RenameCall>()
+    val nameSourceUpdates = mutableListOf<Pair<Long, DocumentNameSource>>()
 
     override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(listOf(document))
     override suspend fun getDocument(id: Long): DocumentItem? = document.takeIf { it.id == id }
@@ -541,7 +580,22 @@ private class FakeDocumentsRepository(
         pageCount: Int
     ): Long = 1L
 
-    override suspend fun renameDocument(id: Long, newName: String) = Unit
+    override suspend fun renameDocument(id: Long, newName: String) {
+        renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
+    }
+
+    override suspend fun renameDocumentWithNameSource(
+        id: Long,
+        newName: String,
+        nameSource: DocumentNameSource
+    ) {
+        renameCalls += RenameCall(id, newName, nameSource)
+    }
+
+    override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) {
+        nameSourceUpdates += id to nameSource
+    }
+
     override suspend fun deleteDocument(id: Long) = Unit
     override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> = emptyList()
     override suspend fun commitPendingDocument(id: Long) {

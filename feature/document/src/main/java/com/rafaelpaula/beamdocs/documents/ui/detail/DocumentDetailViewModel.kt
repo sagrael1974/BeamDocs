@@ -356,8 +356,11 @@ class DocumentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 if (name.isNotBlank() && name != doc.displayName) {
-                    repository.renameDocument(doc.id, name)
-                    repository.updateDocumentNameSource(doc.id, DocumentNameSource.SMART_APPLIED)
+                    repository.renameDocumentWithNameSource(
+                        doc.id,
+                        name,
+                        DocumentNameSource.SMART_APPLIED
+                    )
                     recordTitleCorrectionIfChanged(doc, name)
                 }
 
@@ -419,9 +422,9 @@ class DocumentDetailViewModel @Inject constructor(
                     trimmedName != doc.displayName &&
                     recordTitleCorrection
                 if (trimmedName.isNotBlank() && trimmedName != doc.displayName) {
-                    repository.renameDocument(doc.id, trimmedName)
-                    repository.updateDocumentNameSource(
+                    repository.renameDocumentWithNameSource(
                         doc.id,
+                        trimmedName,
                         if (recordTitleCorrection) {
                             DocumentNameSource.USER
                         } else {
@@ -723,8 +726,11 @@ class DocumentDetailViewModel @Inject constructor(
         val doc = currentDoc() ?: return
         viewModelScope.launch {
             try {
-                repository.renameDocument(doc.id, name)
-                repository.updateDocumentNameSource(doc.id, DocumentNameSource.SMART_APPLIED)
+                repository.renameDocumentWithNameSource(
+                    doc.id,
+                    name,
+                    DocumentNameSource.SMART_APPLIED
+                )
                 smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
                 recordTitleCorrectionIfChanged(doc, name)
             } catch (e: Exception) {
