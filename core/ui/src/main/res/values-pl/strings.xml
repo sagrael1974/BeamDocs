@@ -81,6 +81,12 @@
         <item quantity="many">%d stron</item>
         <item quantity="other">%d stron</item>
     </plurals>
+    <plurals name="cd_page_count">
+        <item quantity="one">%d strona</item>
+        <item quantity="few">%d strony</item>
+        <item quantity="many">%d stron</item>
+        <item quantity="other">%d stron</item>
+    </plurals>
     <plurals name="ocr_word_count">
         <item quantity="one">%d słowo</item>
         <item quantity="few">%d słowa</item>

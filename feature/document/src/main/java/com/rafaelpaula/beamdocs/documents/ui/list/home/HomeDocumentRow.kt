@@ -21,13 +21,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditOff
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -48,11 +53,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
@@ -120,7 +127,6 @@ internal fun HomeDocumentRow(
         fontScale = LocalDensity.current.fontScale
     )
     val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space6
-    val ocrStatusText = ocrStatusLabelRes(document.ocrStatus)?.let { stringResource(it) }
     val selectionState = stringResource(
         if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
     )
@@ -185,18 +191,16 @@ internal fun HomeDocumentRow(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = listOfNotNull(
-                            document.formattedDate,
-                            pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount)
-                        ).joinToString(" - "),
+                        text = document.formattedDate,
                         style = BeamType.cardMeta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = if (policy.useLargeTextRows) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    DocumentInfoPills(
-                        organizationLabel = document.folderName ?: stringResource(R.string.unfiled_documents),
-                        ocrStatusText = ocrStatusText,
+                    DocumentMetadataIndicators(
+                        folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
+                        pageCount = document.pageCount,
+                        ocrStatus = document.ocrStatus,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -214,18 +218,19 @@ internal fun HomeDocumentRow(
 
 private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
     OcrStatus.NONE -> null
-    OcrStatus.PENDING -> R.string.ocr_status_pending
+    OcrStatus.PENDING -> R.string.ocr_status_running
     OcrStatus.PROCESSING -> R.string.ocr_status_running
-    OcrStatus.DONE -> null
-    OcrStatus.NO_TEXT,
-    OcrStatus.FAILED -> null
+    OcrStatus.DONE -> R.string.ocr_status_done
+    OcrStatus.NO_TEXT -> R.string.ocr_status_no_text
+    OcrStatus.FAILED -> R.string.ocr_status_failed
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DocumentInfoPills(
-    organizationLabel: String,
-    ocrStatusText: String?,
+private fun DocumentMetadataIndicators(
+    folderName: String,
+    pageCount: Int,
+    ocrStatus: OcrStatus,
     modifier: Modifier = Modifier
 ) {
     FlowRow(
@@ -233,26 +238,98 @@ private fun DocumentInfoPills(
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
-        DocumentInfoPill(
-            text = organizationLabel,
-            leadingIcon = Icons.Default.Folder
-        )
-        ocrStatusText?.let { status ->
-            DocumentInfoPill(text = status)
-        }
+        DocumentFolderInfoPill(folderName = folderName)
+        DocumentPageCountIndicator(pageCount = pageCount)
+        DocumentOcrStatusIndicator(status = ocrStatus)
     }
 }
 
 @Composable
-private fun DocumentInfoPill(
+private fun DocumentFolderInfoPill(
+    folderName: String,
+    modifier: Modifier = Modifier
+) {
+    DocumentMetadataPill(
+        text = folderName,
+        leadingIcon = Icons.Default.Folder,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun DocumentPageCountIndicator(
+    pageCount: Int,
+    modifier: Modifier = Modifier
+) {
+    val label = pluralStringResource(R.plurals.cd_page_count, pageCount, pageCount)
+    DocumentMetadataPill(
+        text = label,
+        leadingIcon = Icons.Default.Description,
+        modifier = modifier.semantics {
+            contentDescription = label
+        }
+    )
+}
+
+@Composable
+private fun DocumentOcrStatusIndicator(
+    status: OcrStatus,
+    modifier: Modifier = Modifier
+) {
+    val labelRes = ocrStatusLabelRes(status) ?: return
+    val palette = BeamColors.current
+    val statusStyle = when (status) {
+        OcrStatus.PENDING,
+        OcrStatus.PROCESSING -> DocumentMetadataPillStyle(
+            icon = Icons.Default.Sync,
+            containerColor = palette.badgePendingContainer,
+            contentColor = palette.badgePendingContent
+        )
+        OcrStatus.DONE -> DocumentMetadataPillStyle(
+            icon = Icons.Default.CheckCircle,
+            containerColor = palette.badgeSuccessContainer,
+            contentColor = palette.badgeSuccessContent
+        )
+        OcrStatus.NO_TEXT -> DocumentMetadataPillStyle(
+            icon = Icons.Default.ErrorOutline,
+            containerColor = palette.documentPillContainer,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OcrStatus.FAILED -> DocumentMetadataPillStyle(
+            icon = Icons.Default.Error,
+            containerColor = palette.badgeErrorContainer,
+            contentColor = palette.badgeErrorContent
+        )
+        OcrStatus.NONE -> return
+    }
+    val label = stringResource(labelRes)
+    DocumentMetadataPill(
+        text = label,
+        leadingIcon = statusStyle.icon,
+        containerColor = statusStyle.containerColor,
+        contentColor = statusStyle.contentColor,
+        modifier = modifier
+    )
+}
+
+private data class DocumentMetadataPillStyle(
+    val icon: ImageVector,
+    val containerColor: Color,
+    val contentColor: Color
+)
+
+@Composable
+private fun DocumentMetadataPill(
     text: String,
-    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    leadingIcon: ImageVector,
+    modifier: Modifier = Modifier,
     containerColor: Color = BeamColors.current.documentPillContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
     val resolvedContentColor = contentColor
     val resolvedContainerColor = containerColor
     Surface(
+        modifier = modifier,
         color = resolvedContainerColor,
         contentColor = resolvedContentColor,
         shape = RoundedCornerShape(BeamRadius.pill),
@@ -262,15 +339,13 @@ private fun DocumentInfoPill(
             modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (leadingIcon != null) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    tint = resolvedContentColor,
-                    modifier = Modifier.size(BeamUi.documentChipIcon)
-                )
-                Spacer(Modifier.width(BeamUi.space4))
-            }
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = resolvedContentColor,
+                modifier = Modifier.size(BeamUi.documentChipIcon)
+            )
+            Spacer(Modifier.width(BeamUi.space4))
             Text(
                 text = text,
                 style = BeamType.caption,
