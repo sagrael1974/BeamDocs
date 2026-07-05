@@ -33,8 +33,10 @@ import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
@@ -105,10 +107,12 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
@@ -148,6 +152,7 @@ fun DocumentDetailRoute(
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val routeScope = androidx.compose.runtime.rememberCoroutineScope()
     val shareManager = rememberShareManager(context)
@@ -243,6 +248,7 @@ fun DocumentDetailRoute(
     DocumentDetailScreen(
         uiState = uiState,
         pdfViewerState = pdfViewerState,
+        folders = folders,
         isPreparingShare = isPreparingShare,
         snackbarHostState = snackbarHostState,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
@@ -342,6 +348,7 @@ private fun DocumentDetailUiModel.toDomainForShare() = DocumentItem(
 fun DocumentDetailScreen(
     uiState: DocumentDetailUiState,
     pdfViewerState: PdfViewerUiState,
+    folders: List<FolderItem>,
     isPreparingShare: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onVisiblePageChanged: (Int, Int) -> Unit,
@@ -354,6 +361,8 @@ fun DocumentDetailScreen(
     var reminderToDelete by remember { mutableStateOf<DocumentDetailReminderUiModel?>(null) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var showOverflowSheet by remember { mutableStateOf(false) }
+    var showMoveFolderDialog by remember { mutableStateOf(false) }
+    var showDocumentInfoSheet by remember { mutableStateOf(false) }
     var showOcrTextViewer by remember { mutableStateOf(false) }
     val successState = uiState as? DocumentDetailUiState.Success
     val doc = successState?.document
@@ -490,6 +499,14 @@ fun DocumentDetailScreen(
         ) {
             DetailOverflowSheetContent(
                 document = sheetDocument,
+                onMoveToFolder = {
+                    showOverflowSheet = false
+                    showMoveFolderDialog = true
+                },
+                onDocumentInfo = {
+                    showOverflowSheet = false
+                    showDocumentInfoSheet = true
+                },
                 onOpenExternally = {
                     showOverflowSheet = false
                     onAction(DocumentDetailAction.OpenPdfClick)
@@ -512,6 +529,25 @@ fun DocumentDetailScreen(
                 }
             )
         }
+    }
+
+    if (showMoveFolderDialog && doc != null) {
+        DetailMoveToFolderDialog(
+            folders = folders,
+            selectedFolderId = doc.folderId,
+            onMove = { folderId ->
+                onAction(DocumentDetailAction.MoveToFolder(folderId))
+                showMoveFolderDialog = false
+            },
+            onDismiss = { showMoveFolderDialog = false }
+        )
+    }
+
+    if (showDocumentInfoSheet && doc != null) {
+        DetailDocumentInfoSheet(
+            document = doc,
+            onDismiss = { showDocumentInfoSheet = false }
+        )
     }
 
     if (showDeleteDialog) {
@@ -643,6 +679,93 @@ private fun PdfViewerUiState.withDetailMetadataFallback(
         pageCount = pageCount.takeIf { it > 0 } ?: document.pageCount.coerceAtLeast(1),
         visiblePage = visiblePage.coerceAtLeast(0)
     )
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailDocumentInfoSheet(
+    document: DocumentDetailUiModel,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.compactPadding, vertical = BeamUi.space8)
+                .padding(bottom = BeamUi.bottomSheetBottomPadding),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Text(
+                text = stringResource(R.string.post_scan_action_document_info),
+                style = MaterialTheme.typography.titleMedium,
+                color = BeamColors.current.text,
+                fontWeight = FontWeight.SemiBold
+            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(BeamRadius.md),
+                color = BeamColors.current.surfaceMuted,
+                contentColor = BeamColors.current.text
+            ) {
+                Column(
+                    modifier = Modifier.padding(BeamUi.space12),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                ) {
+                    DetailInfoRow(
+                        label = stringResource(R.string.detail_created_at),
+                        value = document.formattedDate
+                    )
+                    DetailInfoRow(
+                        label = stringResource(R.string.detail_file_type),
+                        value = stringResource(R.string.detail_file_type_pdf)
+                    )
+                    DetailInfoRow(
+                        label = stringResource(R.string.sort_page_count),
+                        value = pluralStringResource(
+                            R.plurals.page_count,
+                            document.pageCount,
+                            document.pageCount
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailInfoRow(
+    label: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(0.42f),
+            style = MaterialTheme.typography.labelMedium,
+            color = BeamColors.current.textMuted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = value,
+            modifier = Modifier.weight(0.58f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = BeamColors.current.text,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1246,6 +1369,8 @@ private fun DetailRailAction(
 @Composable
 private fun DetailOverflowSheetContent(
     document: DocumentDetailUiModel,
+    onMoveToFolder: () -> Unit,
+    onDocumentInfo: () -> Unit,
     onOpenExternally: () -> Unit,
     onPrint: () -> Unit,
     onToggleFavorite: () -> Unit,
@@ -1258,6 +1383,16 @@ private fun DetailOverflowSheetContent(
             .padding(horizontal = BeamUi.space16)
             .padding(bottom = BeamUi.space20)
     ) {
+        DetailOverflowAction(
+            icon = Icons.AutoMirrored.Filled.DriveFileMove,
+            label = stringResource(R.string.move_to_folder),
+            onClick = onMoveToFolder
+        )
+        DetailOverflowAction(
+            icon = Icons.Default.Info,
+            label = stringResource(R.string.post_scan_action_document_info),
+            onClick = onDocumentInfo
+        )
         DetailOverflowAction(
             icon = Icons.AutoMirrored.Filled.OpenInNew,
             label = stringResource(R.string.detail_action_open_externally),

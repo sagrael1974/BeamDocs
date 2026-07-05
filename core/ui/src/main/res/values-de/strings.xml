@@ -57,6 +57,8 @@
     <string name="detail_created_at">Erstellt</string>
     <string name="detail_file_info">Dateiinformationen</string>
     <string name="detail_file_info_value">%1$s - PDF</string>
+    <string name="detail_file_type">Typ</string>
+    <string name="detail_file_type_pdf">PDF</string>
     <string name="post_scan_review_title">Scan prüfen</string>
     <string name="post_scan_review_pdf_title">PDF prüfen</string>
     <string name="post_scan_review_short_title">Prüfen</string>
