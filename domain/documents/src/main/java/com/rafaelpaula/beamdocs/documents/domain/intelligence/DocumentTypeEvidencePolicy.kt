@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.ReceiptQualityGuards
+
 /**
  * Minimum evidence packs for user-facing Smart Recognition.
  *
@@ -56,6 +58,14 @@ object DocumentTypeEvidencePolicy {
                     key = "receipt_tax_identifier"
                 )
             }
+        }
+
+        if (type == DocumentType.OFFICIAL_LETTER && ReceiptQualityGuards.hasStrongReceiptContext(text)) {
+            penalties += strongConflict(
+                type = type,
+                reason = "Receipt sales context should not become an official letter",
+                key = "receipt_context_blocks_letter"
+            )
         }
 
         if (type == DocumentType.BANK && hasOnlyGenericBankEvidence(evidence)) {

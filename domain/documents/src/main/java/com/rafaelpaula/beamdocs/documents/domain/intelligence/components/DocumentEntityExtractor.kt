@@ -438,6 +438,7 @@ class DocumentEntityExtractor @Inject constructor() {
             ?.replace(Regex("(?i)^(seller|vendor|sprzedawca|wystawca|issuer|firma|company|anbieter|aussteller|rechnungsaussteller)\\s*:?\\s*"), "")
             ?.replace(Regex("\\s+"), " ")
             ?.trim()
+            ?.takeUnless(ReceiptQualityGuards::isBlockedReceiptIssuer)
     }
 
     private fun extractKnownIssuer(text: OcrDocumentText): String? {

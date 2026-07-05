@@ -304,6 +304,10 @@ class DocumentTypeClassifier @Inject constructor() {
                 }
             }
         }
+
+        if (ReceiptQualityGuards.hasStrongReceiptContext(text)) {
+            scores.remove(DocumentType.OFFICIAL_LETTER)
+        }
         
         val sortedEntries = scores.entries.sortedByDescending { it.value }
         val bestEntry = sortedEntries.getOrNull(0)

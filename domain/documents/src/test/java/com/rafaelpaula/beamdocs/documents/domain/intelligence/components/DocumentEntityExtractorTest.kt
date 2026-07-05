@@ -341,6 +341,49 @@ class DocumentEntityExtractorTest {
     }
 
     @Test
+    fun `receipt issuer extraction blocks discount and tax labels by whole token`() {
+        val blockedLabels = listOf(
+            "RABAT",
+            "NIP",
+            "PARAGON FISKALNY",
+            "P.T.U.",
+            "SP.OP.A"
+        )
+
+        blockedLabels.forEach { label ->
+            val text = cleaner.clean(
+                """
+                    $label
+                    PARAGON FISKALNY
+                    NIP 1234567890
+                    SUMA PLN 18,90
+                    KARTA 18,90
+                    2026-05-29
+                """.trimIndent()
+            )
+
+            val entities = extractor.extract(text, DocumentType.RECEIPT)
+
+            assertEquals("Failed for $label", null, entities.issuer)
+        }
+    }
+
+    @Test
+    fun `receipt issuer blacklist does not use substring matching`() {
+        val text = cleaner.clean(
+            """
+                Rabatex Market
+                PARAGON FISKALNY
+                SUMA PLN 18,90
+            """.trimIndent()
+        )
+
+        val entities = extractor.extract(text, DocumentType.RECEIPT)
+
+        assertEquals("Rabatex Market", entities.issuer)
+    }
+
+    @Test
     fun `should prefer payment notice date over later cash receipt date`() {
         val text = cleaner.clean(
             "Wplata na wezwanie nr 009129 data : 2016-08-12 " +

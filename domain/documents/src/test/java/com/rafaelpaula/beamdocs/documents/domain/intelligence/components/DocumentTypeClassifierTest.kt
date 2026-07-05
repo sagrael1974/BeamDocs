@@ -249,6 +249,46 @@ class DocumentTypeClassifierTest {
         )
     }
 
+    @Test
+    fun `Polish fiscal receipt with discount line should not classify as official letter`() {
+        val text = cleaner.clean(
+            """
+                PARAGON FISKALNY
+                RABAT
+                SprzedaĹĽ opodatkowana
+                NIP 1234567890
+                P.T.U. A 23%
+                SUMA PLN 18,90
+                KARTA 18,90
+                2026-05-29
+            """.trimIndent()
+        )
+
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.RECEIPT, result.type)
+        assertTrue(
+            "Receipt context must not leave Letter/official as second-best winner, result=${result.evidenceSummary()}",
+            result.secondBestType != DocumentType.OFFICIAL_LETTER
+        )
+    }
+
+    @Test
+    fun `ordinary official letter can still classify as letter`() {
+        val text = cleaner.clean(
+            """
+                Poczta Polska
+                Pelnomocnictwo pocztowe
+                Upowaznienie do odbioru przesylek
+                Warszawa, 27 czerwca 2024 r.
+            """.trimIndent()
+        )
+
+        val result = classifier.classify(text)
+
+        assertEquals(DocumentType.OFFICIAL_LETTER, result.type)
+    }
+
     private fun readResource(name: String): String {
         val stream = javaClass.classLoader?.getResourceAsStream("document_intelligence/$name")
         assertNotNull("Resource $name not found", stream)

@@ -233,6 +233,31 @@ class DocumentCandidateExtractorTest {
     }
 
     @Test
+    fun `receipt with discount label and date does not become letter or issuer`() {
+        val text = textCleaner.cleanToDocumentText(
+            """
+                RABAT
+                PARAGON FISKALNY
+                SprzedaĹĽ opodatkowana
+                NIP 1234567890
+                P.T.U. A 23%
+                SUMA PLN 18,90
+                KARTA 18,90
+                2026-05-29
+            """.trimIndent()
+        )
+
+        val result = extractor.extract(text)
+
+        assertEquals(DocumentType.RECEIPT, result.selected.type)
+        assertEquals(null, result.selected.entities.issuer)
+        assertTrue(
+            "Receipt should not expose Letter as selected or alternate winner",
+            result.candidates.none { it.type == DocumentType.OFFICIAL_LETTER }
+        )
+    }
+
+    @Test
     fun `bank alternate from iban only carries strong conflict`() {
         val text = textCleaner.cleanToDocumentText(
             """
