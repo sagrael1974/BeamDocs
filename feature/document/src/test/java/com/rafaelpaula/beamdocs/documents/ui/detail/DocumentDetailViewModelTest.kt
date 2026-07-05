@@ -348,6 +348,58 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `changing document type updates analysis metadata without learning correction yet`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Receipt.pdf",
+            fileUri = "secure/receipt.bdpdf",
+            thumbnailUri = "secure/receipt.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            ocrStatus = OcrStatus.DONE,
+            category = "receipt",
+            suggestedName = "Receipt",
+            analysisType = "RECEIPT",
+            analysisIssuer = "issuer-key",
+            analysisDate = "2026-07-05",
+            analysisConfidence = 0.72f,
+            namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
+            namingSuppressedFieldCount = 1
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.ChangeDocumentType(DocumentType.INSURANCE))
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                AnalysisUpdateCall(
+                    id = 7L,
+                    category = "insurance",
+                    suggestedName = "Receipt",
+                    analysisType = "INSURANCE",
+                    analysisIssuer = "issuer-key",
+                    analysisDate = "2026-07-05",
+                    analysisConfidence = 0.72f,
+                    namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
+                    namingSuppressedFieldCount = 1
+                )
+            ),
+            documentsRepository.analysisUpdates
+        )
+        assertEquals(
+            DocumentDetailEvent.ShowMessage(com.rafaelpaula.beamdocs.core.ui.R.string.document_type_picker_saved),
+            viewModel.events.first()
+        )
+    }
+
+    @Test
     fun `other category does not resolve existing other folder as preferred folder`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
@@ -669,6 +721,18 @@ private data class RenameCall(
     val nameSource: DocumentNameSource
 )
 
+private data class AnalysisUpdateCall(
+    val id: Long,
+    val category: String?,
+    val suggestedName: String?,
+    val analysisType: String?,
+    val analysisIssuer: String?,
+    val analysisDate: String?,
+    val analysisConfidence: Float?,
+    val namingFinalPrivacyBand: PrivacySafetyBand?,
+    val namingSuppressedFieldCount: Int
+)
+
 private class FakeDocumentsRepository(
     private val document: DocumentItem
 ) : DocumentsRepository {
@@ -680,6 +744,7 @@ private class FakeDocumentsRepository(
     val movedFolderIds = mutableListOf<Long?>()
     val renameCalls = mutableListOf<RenameCall>()
     val nameSourceUpdates = mutableListOf<Pair<Long, DocumentNameSource>>()
+    val analysisUpdates = mutableListOf<AnalysisUpdateCall>()
 
     override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(listOf(document))
     override suspend fun getDocument(id: Long): DocumentItem? = document.takeIf { it.id == id }
@@ -784,7 +849,19 @@ private class FakeDocumentsRepository(
         analysisConfidence: Float?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int
-    ) = Unit
+    ) {
+        analysisUpdates += AnalysisUpdateCall(
+            id = id,
+            category = category,
+            suggestedName = suggestedName,
+            analysisType = analysisType,
+            analysisIssuer = analysisIssuer,
+            analysisDate = analysisDate,
+            analysisConfidence = analysisConfidence,
+            namingFinalPrivacyBand = namingFinalPrivacyBand,
+            namingSuppressedFieldCount = namingSuppressedFieldCount
+        )
+    }
 }
 
 private class FakeOcrScheduler : OcrScheduler {

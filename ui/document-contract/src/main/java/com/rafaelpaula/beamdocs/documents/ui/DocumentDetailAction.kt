@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+
 /**
  * All user actions from DocumentDetailScreen funneled through a single sealed class.
  */
@@ -12,6 +14,7 @@ sealed class DocumentDetailAction {
     data object SignClick : DocumentDetailAction()
     data class ToggleFavorite(val isFavorite: Boolean) : DocumentDetailAction()
     data class RenameConfirm(val newName: String) : DocumentDetailAction()
+    data class ChangeDocumentType(val documentType: DocumentType) : DocumentDetailAction()
     data object DeleteClick : DocumentDetailAction()
     data object DeleteOrphanClick : DocumentDetailAction()
     data object RetryOcr : DocumentDetailAction()

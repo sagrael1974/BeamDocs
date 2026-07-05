@@ -27,6 +27,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Folder
@@ -110,7 +111,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentTypePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
@@ -363,6 +366,7 @@ fun DocumentDetailScreen(
     var showRenameDialog by remember { mutableStateOf(false) }
     var showOverflowSheet by remember { mutableStateOf(false) }
     var showMoveFolderDialog by remember { mutableStateOf(false) }
+    var showDocumentTypeDialog by remember { mutableStateOf(false) }
     var showDocumentInfoSheet by remember { mutableStateOf(false) }
     var showOcrTextViewer by remember { mutableStateOf(false) }
     val successState = uiState as? DocumentDetailUiState.Success
@@ -487,6 +491,10 @@ fun DocumentDetailScreen(
                     showOverflowSheet = false
                     showDocumentInfoSheet = true
                 },
+                onChangeDocumentType = {
+                    showOverflowSheet = false
+                    showDocumentTypeDialog = true
+                },
                 onRename = {
                     showOverflowSheet = false
                     showRenameDialog = true
@@ -528,6 +536,17 @@ fun DocumentDetailScreen(
                 showMoveFolderDialog = false
             },
             onDismiss = { showMoveFolderDialog = false }
+        )
+    }
+
+    if (showDocumentTypeDialog && doc != null) {
+        DocumentTypePickerDialog(
+            selectedType = doc.currentDocumentType(),
+            onTypeSelected = { type ->
+                onAction(DocumentDetailAction.ChangeDocumentType(type))
+                showDocumentTypeDialog = false
+            },
+            onDismiss = { showDocumentTypeDialog = false }
         )
     }
 
@@ -1057,6 +1076,13 @@ private fun DocumentReminderOption.labelRes(): Int = when (this) {
     DocumentReminderOption.SEVEN_DAYS -> R.string.reminder_option_seven_days
 }
 
+private fun DocumentDetailUiModel.currentDocumentType(): DocumentType? =
+    analysisType
+        ?.let { typeName -> DocumentType.entries.firstOrNull { it.name == typeName } }
+        ?: category?.let { categoryKey ->
+            DocumentType.entries.firstOrNull { it.categoryKey == categoryKey }
+        }
+
 @Composable
 private fun DetailFloatingTextButton(
     onClick: () -> Unit,
@@ -1315,6 +1341,7 @@ private fun DetailOverflowSheetContent(
     document: DocumentDetailUiModel,
     onMoveToFolder: () -> Unit,
     onDocumentInfo: () -> Unit,
+    onChangeDocumentType: () -> Unit,
     onRename: () -> Unit,
     onOpenExternally: () -> Unit,
     onPrint: () -> Unit,
@@ -1338,6 +1365,11 @@ private fun DetailOverflowSheetContent(
             icon = Icons.Default.Info,
             label = stringResource(R.string.post_scan_action_document_info),
             onClick = onDocumentInfo
+        )
+        DetailOverflowAction(
+            icon = Icons.AutoMirrored.Filled.Label,
+            label = stringResource(R.string.document_type_picker_action),
+            onClick = onChangeDocumentType
         )
         DetailOverflowAction(
             icon = Icons.Default.Edit,

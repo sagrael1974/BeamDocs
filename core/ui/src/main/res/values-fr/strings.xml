@@ -628,6 +628,9 @@
     <string name="analysis_type_housing_fees">charges de logement</string>
     <string name="analysis_type_note">note</string>
     <string name="analysis_type_other">document</string>
+    <string name="document_type_picker_title">Type de document</string>
+    <string name="document_type_picker_action">Changer le type de document</string>
+    <string name="document_type_picker_saved">Type de document mis à jour.</string>
     <string name="smart_postscan_title">Sugg&#233;r&#233; par BeamDocs</string>
     <string name="post_scan_more_actions">Plus d\'actions</string>
     <string name="post_scan_action_add_reminder">Ajouter une &#233;ch&#233;ance</string>

@@ -725,6 +725,9 @@
     <string name="analysis_type_housing_fees">opłaty mieszkaniowe</string>
     <string name="analysis_type_note">notatka</string>
     <string name="analysis_type_other">dokument</string>
+    <string name="document_type_picker_title">Typ dokumentu</string>
+    <string name="document_type_picker_action">Zmień typ dokumentu</string>
+    <string name="document_type_picker_saved">Typ dokumentu zaktualizowany.</string>
     <string name="folders_hub_subtitle">Lokalna organizacja</string>
     <string name="folders_hub_private_pill">Prywatnie</string>
     <string name="folders_hub_summary">%1$d folderów · Lokalna organizacja</string>

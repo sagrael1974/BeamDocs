@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTitlePatternPolicy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentDueDateCandidateDetector
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
@@ -231,6 +232,9 @@ class DocumentDetailViewModel @Inject constructor(
             is DocumentDetailAction.RenameConfirm ->
                 renameDocument(action.newName)
 
+            is DocumentDetailAction.ChangeDocumentType ->
+                changeDocumentType(action.documentType)
+
             is DocumentDetailAction.DeleteClick ->
                 deleteDocument()
 
@@ -360,6 +364,30 @@ class DocumentDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "rename_document_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_rename_failed))
+            }
+        }
+    }
+
+    private fun changeDocumentType(documentType: DocumentType) {
+        val doc = currentDoc() ?: return
+        if (doc.analysisType == documentType.name && doc.category == documentType.categoryKey) return
+        viewModelScope.launch {
+            try {
+                repository.updateDocumentAnalysis(
+                    id = doc.id,
+                    category = documentType.categoryKey,
+                    suggestedName = doc.suggestedName,
+                    analysisType = documentType.name,
+                    analysisIssuer = doc.analysisIssuer,
+                    analysisDate = doc.analysisDate,
+                    analysisConfidence = doc.analysisConfidence,
+                    namingFinalPrivacyBand = doc.namingFinalPrivacyBand,
+                    namingSuppressedFieldCount = doc.namingSuppressedFieldCount
+                )
+                _events.send(DocumentDetailEvent.ShowMessage(R.string.document_type_picker_saved))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "change_document_type_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
             }
         }
     }
