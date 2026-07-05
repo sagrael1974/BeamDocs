@@ -138,14 +138,19 @@ is true and explainable.
 
 ## Dark Mode Decision
 
-The dark palette decision is closed for the current redesign baseline:
-background `#131313`, surface-alt `#1E1E1E`, outline/secondary text `#9A9A9A`,
-on-background/on-surface `#F0EDE8`, primary interactive emerald `#2E9E6B` and
-error `#E05252`.
+The palette decision is closed for the current redesign baseline:
+light mode uses background `#FAFAFA`, surface `#FFFFFF`, border `#E3E3E3`,
+primary text `#1A1A1A`, secondary text `#5C5C5C`, muted text `#8C8C8C`,
+primary interactive green `#20794F` and subtle selected/accent background
+`#E3F7EC`. Dark mode uses background `#121212`, surface `#1C1C1C`, elevated
+surface `#242424`, border `#2E2E2E`, primary text `#F2F2F2`, secondary text
+`#A8A8A8`, muted text `#6E6E6E`, primary interactive mint `#76E4B1`,
+pressed `#4BCF91`, on-accent `#0F2A1D` and subtle selected/accent background
+`#16332A`.
 
 Rules:
 
-- emerald is reserved for interactive emphasis such as buttons, FABs and
+- accent is reserved for interactive emphasis such as buttons, FABs and
   selected fills
 - neutral document text, dates and metadata stay neutral unless they are
   directly actionable

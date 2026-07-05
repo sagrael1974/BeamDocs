@@ -22,17 +22,17 @@ private val DarkColorScheme = darkColorScheme(
     onPrimary = OnPrimaryDark,
     primaryContainer = SelectedContainerDark,
     onPrimaryContainer = OnSelectedContainerDark,
-    secondary = SuccessDark,
+    secondary = PrimaryDark,
     onSecondary = OnPrimaryDark,
     tertiary = PremiumDark,
     onTertiary = Color(0xFF003733),
-    background = Color.Transparent,
+    background = BackgroundDark,
     onBackground = OnSurfaceDark,
     surface = SurfaceDark,
     onSurface = OnSurfaceDark,
-    surfaceVariant = SurfaceAltDark,
+    surfaceVariant = SurfaceRaisedDark,
     onSurfaceVariant = OnSurfaceVariantDark,
-    outline = OutlineStrongDark,
+    outline = BorderSoftDark,
     outlineVariant = BorderSoftDark,
     error = ErrorDark,
     onError = OnErrorDark,
@@ -45,17 +45,17 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = OnPrimaryLight,
     primaryContainer = SelectedContainerLight,
     onPrimaryContainer = OnSelectedContainerLight,
-    secondary = SuccessLight,
-    onSecondary = Color.White,
+    secondary = PrimaryLight,
+    onSecondary = OnPrimaryLight,
     tertiary = WarningLight,
     onTertiary = Color.White,
-    background = Color.Transparent,
+    background = BackgroundLight,
     onBackground = OnSurfaceLight,
     surface = SurfaceLight,
     onSurface = OnSurfaceLight,
-    surfaceVariant = SurfaceRaisedLight,
+    surfaceVariant = SurfaceLight,
     onSurfaceVariant = OnSurfaceVariantLight,
-    outline = OutlineStrongLight,
+    outline = BorderSoftLight,
     outlineVariant = OutlineLight,
     error = ErrorLight,
     onError = Color.White,
@@ -104,7 +104,7 @@ fun ScannerAppTheme(
 }
 
 private val BeamDarkBackground = BackgroundDark
-private val BeamLightBackground = Color(0xFFFCFCFD)
+private val BeamLightBackground = BackgroundLight
 
 private fun Modifier.beamAppBackground(darkTheme: Boolean): Modifier {
     return if (darkTheme) {

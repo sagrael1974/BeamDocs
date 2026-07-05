@@ -160,11 +160,16 @@ theme.
 
 Rules:
 
-- Light mode uses the current BeamDocs primary action tokens. Dark mode uses a
-  neutral manual palette: app background `#131313`, card/sheet/tile
-  `surface-alt` `#1E1E1E`, secondary text/outline `#9A9A9A`, primary text
-  `#F0EDE8`, primary interactive emerald `#2E9E6B` and danger `#E05252`.
-  Emerald is for interactive emphasis such as buttons, FABs and selected fills;
+- Light mode uses the BeamDocs green primary action palette: background
+  `#FAFAFA`, surface `#FFFFFF`, border `#E3E3E3`, primary text `#1A1A1A`,
+  secondary text `#5C5C5C`, muted text `#8C8C8C`, accent `#20794F`,
+  pressed accent `#175E3C` and subtle selected/accent background `#E3F7EC`.
+- Dark mode uses the BeamDocs neutral/mint palette: background `#121212`,
+  surface `#1C1C1C`, elevated surface `#242424`, border `#2E2E2E`, primary
+  text `#F2F2F2`, secondary text `#A8A8A8`, muted text `#6E6E6E`, accent
+  `#76E4B1`, pressed accent `#4BCF91`, on-accent `#0F2A1D` and subtle
+  selected/accent background `#16332A`.
+- Accent is for interactive emphasis such as buttons, FABs and selected fills;
   do not use it as the generic color for every badge or metadata chip.
 - `primaryContainer` is reserved for selected, affirming or high-trust states.
   Ordinary badge-like elements start from a neutral or semantic badge container
@@ -189,17 +194,15 @@ Rules:
   not decorative frames. Borders are reserved for selected, focused,
   destructive, warning or otherwise semantic states.
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
-  roles from the manual neutral/emerald palette; do not swap surface roles
+  roles from the manual neutral/mint palette; do not swap surface roles
   locally in components to tune one screen in isolation.
-- Light surfaces should stay close to white with cool off-white muted and
-  raised surfaces. Prefer blue only through semantic tokens such as `primary`,
-  `selectedSurface`, focus borders and explicit action states, not by locally
-  tinting whole screen sections.
+- Light surfaces should stay close to white with neutral muted surfaces and
+  green action states. Do not locally reintroduce blue/purple primary tints.
 - Dark mode uses a four-level depth model:
   app canvas/background, base content surface, raised/featured content, and
   floating/selected state. Components should map to these roles deliberately
   instead of picking nearby dark tones by eye.
-- The dark app canvas uses the flat `#131313` root background. Feature cards,
+- The dark app canvas uses the flat `#121212` root background. Feature cards,
   rows and toolbars should still use `BeamColors`/Material surface tokens
   instead of local gradients.
 - In dark mode, `surfaceRaised` is only for featured or floating containers

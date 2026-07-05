@@ -85,8 +85,9 @@ Current product decisions:
   document, long-press enters multi-select, and the three-dot menu owns
   per-document actions such as favorite, share, move, delete and `do podpisu`.
 - Light and dark top-level surfaces are flat/tonal, not global gradients. Light
-  app background stays clean and cool-white. Dark mode uses the neutral
-  `#131313` / `#1E1E1E` / `#242424` family with no warm/brown card tint. Do
+  app background stays clean and near-white with green primary actions
+  (`#20794F`). Dark mode uses the neutral `#121212` / `#1C1C1C` / `#242424`
+  family with mint primary actions (`#76E4B1`) and no warm/brown card tint. Do
   not make the same semantic card look different from separate call sites by
   adding ad hoc style flags.
 - ML Kit Document Scanner is the default scanner engine. BeamDocs requests
@@ -658,14 +659,19 @@ When translating mockups into Compose:
 - Do not copy placeholder/mock behavior when it conflicts with product flow.
 - Keep BeamDocs compact and tool-like, not like a marketing landing page.
 
-Current dark palette after theme reconciliation:
-- Dark neutral base: background `#131313`, card/sheet/tile surface-alt
-  `#1E1E1E`, secondary text/outline `#9A9A9A`, primary text
-  `#F0EDE8`, primary interactive/FAB/fill emerald `#2E9E6B`, danger
-  `#E05252`. Emerald is reserved for interactive emphasis; document titles,
-  subtitles and metadata should remain neutral unless they are truly
-  actionable. Neutral dark tokens are hand-authored and must not be generated
-  from `primary` as a Material seed palette.
+Current palette after theme reconciliation:
+- Light base: background `#FAFAFA`, surface `#FFFFFF`, border `#E3E3E3`,
+  primary text `#1A1A1A`, secondary text `#5C5C5C`, muted text `#8C8C8C`,
+  primary interactive/FAB/link green `#20794F`, pressed `#175E3C` and subtle
+  selected/accent background `#E3F7EC`.
+- Dark neutral base: background `#121212`, surface `#1C1C1C`, elevated surface
+  `#242424`, border `#2E2E2E`, secondary text `#A8A8A8`, muted text
+  `#6E6E6E`, primary text `#F2F2F2`, primary interactive/FAB/fill mint
+  `#76E4B1`, pressed `#4BCF91`, on-accent `#0F2A1D` and subtle selected/accent
+  background `#16332A`. Accent is reserved for interactive emphasis; document
+  titles, subtitles and metadata should remain neutral unless they are truly
+  actionable. Neutral tokens are hand-authored and must not be generated from
+  `primary` as a Material seed palette.
 
 UI consistency rules:
 - Prefer shared `BeamUi` tokens before adding local `dp` values.
