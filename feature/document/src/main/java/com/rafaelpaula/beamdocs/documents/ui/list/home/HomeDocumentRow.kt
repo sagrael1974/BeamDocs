@@ -262,12 +262,62 @@ private fun DocumentPageCountIndicator(
     modifier: Modifier = Modifier
 ) {
     val label = pluralStringResource(R.plurals.cd_page_count, pageCount, pageCount)
-    DocumentMetadataPill(
-        text = label,
+    DocumentMetadataInlineIndicator(
+        text = pageCount.toString(),
         leadingIcon = Icons.Default.Description,
+        contentDescription = label,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun DocumentMetadataInlineIndicator(
+    text: String,
+    leadingIcon: ImageVector,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    Row(
         modifier = modifier.semantics {
-            contentDescription = label
-        }
+            this.contentDescription = contentDescription
+        },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = leadingIcon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(BeamUi.documentChipIcon)
+        )
+        Spacer(Modifier.width(BeamUi.space4))
+        Text(
+            text = text,
+            style = BeamType.caption,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
+private fun DocumentMetadataIconIndicator(
+    leadingIcon: ImageVector,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    contentColor: Color = MaterialTheme.colorScheme.primary
+) {
+    Icon(
+        imageVector = leadingIcon,
+        contentDescription = null,
+        tint = contentColor,
+        modifier = modifier
+            .size(BeamUi.documentChipIcon)
+            .semantics {
+                this.contentDescription = contentDescription
+            }
     )
 }
 
@@ -278,22 +328,31 @@ private fun DocumentOcrStatusIndicator(
 ) {
     val labelRes = ocrStatusLabelRes(status) ?: return
     val palette = BeamColors.current
-    val statusStyle = when (status) {
+    val label = stringResource(labelRes)
+    when (status) {
+        OcrStatus.DONE -> {
+            DocumentMetadataIconIndicator(
+                leadingIcon = Icons.Default.CheckCircle,
+                contentDescription = label,
+                contentColor = MaterialTheme.colorScheme.primary,
+                modifier = modifier
+            )
+            return
+        }
+        OcrStatus.NO_TEXT -> {
+            DocumentMetadataIconIndicator(
+                leadingIcon = Icons.Default.ErrorOutline,
+                contentDescription = label,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = modifier
+            )
+            return
+        }
         OcrStatus.PENDING,
         OcrStatus.PROCESSING -> DocumentMetadataPillStyle(
             icon = Icons.Default.Sync,
             containerColor = palette.badgePendingContainer,
             contentColor = palette.badgePendingContent
-        )
-        OcrStatus.DONE -> DocumentMetadataPillStyle(
-            icon = Icons.Default.CheckCircle,
-            containerColor = palette.badgeSuccessContainer,
-            contentColor = palette.badgeSuccessContent
-        )
-        OcrStatus.NO_TEXT -> DocumentMetadataPillStyle(
-            icon = Icons.Default.ErrorOutline,
-            containerColor = palette.documentPillContainer,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         )
         OcrStatus.FAILED -> DocumentMetadataPillStyle(
             icon = Icons.Default.Error,
@@ -301,15 +360,15 @@ private fun DocumentOcrStatusIndicator(
             contentColor = palette.badgeErrorContent
         )
         OcrStatus.NONE -> return
+    }.let { statusStyle ->
+        DocumentMetadataPill(
+            text = label,
+            leadingIcon = statusStyle.icon,
+            containerColor = statusStyle.containerColor,
+            contentColor = statusStyle.contentColor,
+            modifier = modifier
+        )
     }
-    val label = stringResource(labelRes)
-    DocumentMetadataPill(
-        text = label,
-        leadingIcon = statusStyle.icon,
-        containerColor = statusStyle.containerColor,
-        contentColor = statusStyle.contentColor,
-        modifier = modifier
-    )
 }
 
 private data class DocumentMetadataPillStyle(
