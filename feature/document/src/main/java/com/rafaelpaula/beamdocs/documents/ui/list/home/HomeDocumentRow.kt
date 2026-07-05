@@ -183,7 +183,7 @@ internal fun HomeDocumentRow(
                     verticalArrangement = Arrangement.spacedBy(rowSpacing)
                 ) {
                     Text(
-                        text = document.displayName,
+                        text = document.listTitle,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
