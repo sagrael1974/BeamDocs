@@ -129,7 +129,7 @@ class OcrWorkProcessor @Inject constructor(
                             privacyLogger.debug(SafeErrorCode.of("language_id_detection_failed"), ocrMetadata(documentId))
                             null
                         }
-                    analyzer.analyze(
+                    analyzer.analyzeWithCorrectionMemory(
                         ocrText = documentText,
                         createdAtMillis = document.createdAt,
                         namingMode = namingMode,
@@ -178,6 +178,7 @@ class OcrWorkProcessor @Inject constructor(
                     analysisIssuer = analysis.entities.issuer.takeIf { hasUserFacingSuggestion },
                     analysisDate = analysis.entities.date.takeIf { hasUserFacingSuggestion },
                     analysisConfidence = analysis.confidence.overall.takeIf { hasUserFacingSuggestion },
+                    analysisSignalFingerprint = analysis.analysisSignalFingerprint.takeIf { hasUserFacingSuggestion },
                     namingFinalPrivacyBand = analysis.nameDecision.suppression.finalPrivacyBand,
                     namingSuppressedFieldCount = analysis.nameDecision.suppression.suppressedFieldCount(),
                     artifact = artifactWrite,

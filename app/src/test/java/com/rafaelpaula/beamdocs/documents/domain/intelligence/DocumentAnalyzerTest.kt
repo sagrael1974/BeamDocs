@@ -2,6 +2,11 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.*
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
+import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitleSignal
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -9,19 +14,8 @@ import org.junit.Test
 
 class DocumentAnalyzerTest {
 
-    private val analyzer = DocumentAnalyzer(
-        TextCleaner(),
-        OcrTextEntityReader.default(),
-        DocumentCandidateExtractor(
-            DocumentTypeClassifier(),
-            DocumentEntityExtractor()
-        ),
-        DocumentUnderstandingEngine(
-            ConfidenceScorer(),
-            DocumentNameGenerator(PrivacySafetyEvaluator())
-        ),
-        NoOpDocumentTypeModelClassifier()
-    )
+    private val textCleaner = TextCleaner()
+    private val analyzer = createAnalyzer()
 
     @Test
     fun `should analyze approved document intelligence manifest fixtures`() {
@@ -150,7 +144,142 @@ class DocumentAnalyzerTest {
         assertTrue("Suggested name should not use generic bank name: ${result.suggestedName}", !result.suggestedName.contains("Bank"))
     }
 
+    @Test
+    fun `correction memory boost promotes eligible medium recognition to high`() = runTest {
+        val ocr = """
+            Faktura VAT
+            NIP 5210000000
+            Data wystawienia 14.05.2026
+        """.trimIndent()
+        val baseline = analyzer.analyze(ocr, 0L)
+        val correctionMemoryRepository = BoostingCorrectionMemoryRepository()
+        val boostedAnalyzer = createAnalyzer(correctionMemoryRepository)
+
+        val boosted = boostedAnalyzer.analyzeWithCorrectionMemory(
+            ocrText = textCleaner.cleanToDocumentText(ocr),
+            createdAtMillis = 0L,
+            namingMode = DocumentNamingMode.PRIVATE,
+            detectedLanguage = null
+        )
+
+        assertEquals(SuggestionStrength.MEDIUM, baseline.recognitionStrength)
+        assertEquals(SuggestionStrength.HIGH, boosted.recognitionStrength)
+        assertEquals(DocumentType.INVOICE, boosted.recognitionSuggestedType)
+        assertEquals(DocumentType.INVOICE, correctionMemoryRepository.requests.single().candidateType)
+        assertEquals(boosted.analysisSignalFingerprint, correctionMemoryRepository.requests.single().signalFingerprint?.value)
+    }
+
     private fun readFixture(name: String): String {
         return DocumentIntelligenceManifest.readFixture(javaClass, name)
+    }
+
+    private fun createAnalyzer(
+        correctionMemoryRepository: CorrectionMemoryRepository? = null
+    ): DocumentAnalyzer =
+        DocumentAnalyzer(
+            textCleaner,
+            OcrTextEntityReader.default(),
+            DocumentCandidateExtractor(
+                DocumentTypeClassifier(),
+                DocumentEntityExtractor()
+            ),
+            DocumentUnderstandingEngine(
+                ConfidenceScorer(),
+                DocumentNameGenerator(PrivacySafetyEvaluator())
+            ),
+            NoOpDocumentTypeModelClassifier(),
+            correctionMemoryRepository = correctionMemoryRepository
+        )
+
+    private data class TypeBoostRequest(
+        val analysisType: String?,
+        val issuer: String?,
+        val signalFingerprint: CorrectionMemorySignalFingerprint?,
+        val candidateType: DocumentType?,
+        val confidence: Float?
+    )
+
+    private class BoostingCorrectionMemoryRepository : CorrectionMemoryRepository {
+        val requests = mutableListOf<TypeBoostRequest>()
+
+        override suspend fun recordCorrection(
+            analysisType: String?,
+            issuer: String?,
+            title: String?,
+            targetKind: String,
+            targetKey: String?,
+            confidence: Float?
+        ) = Unit
+
+        override suspend fun recordFolderCorrection(
+            analysisType: String?,
+            issuer: String?,
+            folderId: Long?,
+            confidence: Float?
+        ) = Unit
+
+        override suspend fun recordTitleCorrection(
+            analysisType: String?,
+            issuer: String?,
+            title: String?,
+            confidence: Float?
+        ) = Unit
+
+        override suspend fun recordDocumentTypeCorrection(
+            analysisType: String?,
+            issuer: String?,
+            signalFingerprint: CorrectionMemorySignalFingerprint?,
+            correctedType: DocumentType?,
+            confidence: Float?
+        ) = Unit
+
+        override suspend fun getPreferredFolderForAnalysis(
+            analysisType: String?,
+            issuer: String?,
+            confidence: Float?
+        ): CorrectionMemoryFolderSuggestion? = null
+
+        override suspend fun getTitleMemorySignal(
+            analysisType: String?,
+            issuer: String?,
+            title: String?,
+            confidence: Float?,
+            analysisDate: String?,
+            createdAtMillis: Long?
+        ): CorrectionMemoryTitleSignal? = null
+
+        override suspend fun getDocumentTypeBoost(
+            analysisType: String?,
+            issuer: String?,
+            signalFingerprint: CorrectionMemorySignalFingerprint?,
+            candidateType: DocumentType?,
+            confidence: Float?
+        ): CorrectionMemoryTypeBoost? {
+            requests += TypeBoostRequest(
+                analysisType = analysisType,
+                issuer = issuer,
+                signalFingerprint = signalFingerprint,
+                candidateType = candidateType,
+                confidence = confidence
+            )
+            return signalFingerprint?.let { fingerprint ->
+                candidateType?.let { type ->
+                    CorrectionMemoryTypeBoost(
+                        targetType = type,
+                        signalFingerprint = fingerprint,
+                        positiveCount = 3,
+                        negativeCount = 0,
+                        score = 75,
+                        scoreGap = 75,
+                        sourceRuleId = "type-rule-1"
+                    )
+                }
+            }
+        }
+
+        override suspend fun hasCorrectionsForIssuer(issuer: String?): Boolean = false
+        override suspend fun forgetCorrectionsForIssuer(issuer: String?) = Unit
+        override suspend fun demoteRule(ruleId: String?, reason: String?) = Unit
+        override suspend fun pruneWeakRules(now: Long) = Unit
     }
 }

@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -367,6 +368,7 @@ fun DocumentDetailScreen(
     var showOverflowSheet by remember { mutableStateOf(false) }
     var showMoveFolderDialog by remember { mutableStateOf(false) }
     var showDocumentTypeDialog by remember { mutableStateOf(false) }
+    var showForgetCorrectionMemoryDialog by remember { mutableStateOf(false) }
     var showDocumentInfoSheet by remember { mutableStateOf(false) }
     var showOcrTextViewer by remember { mutableStateOf(false) }
     val successState = uiState as? DocumentDetailUiState.Success
@@ -495,6 +497,10 @@ fun DocumentDetailScreen(
                     showOverflowSheet = false
                     showDocumentTypeDialog = true
                 },
+                onForgetCorrectionMemory = {
+                    showOverflowSheet = false
+                    showForgetCorrectionMemoryDialog = true
+                },
                 onRename = {
                     showOverflowSheet = false
                     showRenameDialog = true
@@ -547,6 +553,32 @@ fun DocumentDetailScreen(
                 showDocumentTypeDialog = false
             },
             onDismiss = { showDocumentTypeDialog = false }
+        )
+    }
+
+    if (showForgetCorrectionMemoryDialog && doc != null) {
+        AlertDialog(
+            onDismissRequest = { showForgetCorrectionMemoryDialog = false },
+            title = { Text(stringResource(R.string.correction_memory_forget_issuer_title)) },
+            text = { Text(stringResource(R.string.correction_memory_forget_issuer_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onAction(DocumentDetailAction.ForgetCorrectionMemoryForIssuer)
+                        showForgetCorrectionMemoryDialog = false
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.correction_memory_forget_issuer_confirm),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showForgetCorrectionMemoryDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
         )
     }
 
@@ -1342,6 +1374,7 @@ private fun DetailOverflowSheetContent(
     onMoveToFolder: () -> Unit,
     onDocumentInfo: () -> Unit,
     onChangeDocumentType: () -> Unit,
+    onForgetCorrectionMemory: () -> Unit,
     onRename: () -> Unit,
     onOpenExternally: () -> Unit,
     onPrint: () -> Unit,
@@ -1371,6 +1404,13 @@ private fun DetailOverflowSheetContent(
             label = stringResource(R.string.document_type_picker_action),
             onClick = onChangeDocumentType
         )
+        if (document.hasCorrectionMemoryForIssuer) {
+            DetailOverflowAction(
+                icon = Icons.Default.Restore,
+                label = stringResource(R.string.correction_memory_forget_issuer_action),
+                onClick = onForgetCorrectionMemory
+            )
+        }
         DetailOverflowAction(
             icon = Icons.Default.Edit,
             label = stringResource(R.string.rename),

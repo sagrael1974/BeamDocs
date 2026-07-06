@@ -547,6 +547,13 @@ class CorrectionMemoryRepositoryImplTest {
             confidence = 0.8f
         )
 
+        verify(dao).deleteRulesForAnalysisExceptTarget(
+            analysisType = eq("INVOICE"),
+            issuerKey = eq("ACME"),
+            titleKey = eq(fingerprint.value),
+            targetKind = eq(TARGET_KIND_DOCUMENT_TYPE),
+            targetKey = eq("INVOICE")
+        )
         verify(dao).incrementRule(
             ruleId = eq("INVOICE|ACME|${fingerprint.value.replace("|", " ")}|DOCUMENT_TYPE|INVOICE"),
             analysisType = eq("INVOICE"),
@@ -586,7 +593,7 @@ class CorrectionMemoryRepositoryImplTest {
     }
 
     @Test
-    fun `getDocumentTypeBoost returns clear matching winner`() = runTest {
+    fun `getDocumentTypeBoost returns clear matching newest winner`() = runTest {
         val fingerprint = CorrectionMemorySignalFingerprint("TYPE=INVOICE|EVIDENCE=KEYWORD:2|PACK=1")
         whenever(dao.getRulesForAnalysis("INVOICE", "ACME", fingerprint.value, TARGET_KIND_DOCUMENT_TYPE))
             .thenReturn(
@@ -597,7 +604,47 @@ class CorrectionMemoryRepositoryImplTest {
                         titleKey = fingerprint.value,
                         positiveCount = 3,
                         negativeCount = 0,
+                        lastUsedAt = 300L
+                    ),
+                    rule(
+                        targetKind = TARGET_KIND_DOCUMENT_TYPE,
+                        targetKey = "RECEIPT",
+                        titleKey = fingerprint.value,
+                        positiveCount = 1,
+                        negativeCount = 0,
                         lastUsedAt = 200L
+                    )
+                )
+            )
+
+        val result = repository.getDocumentTypeBoost(
+            analysisType = "invoice",
+            issuer = "ACME",
+            signalFingerprint = fingerprint,
+            candidateType = DocumentType.INVOICE,
+            confidence = 0.8f
+        )
+
+        assertEquals(DocumentType.INVOICE, result?.targetType)
+        assertEquals(fingerprint, result?.signalFingerprint)
+        assertEquals(3, result?.positiveCount)
+        assertEquals(75, result?.score)
+        assertEquals(75, result?.scoreGap)
+    }
+
+    @Test
+    fun `getDocumentTypeBoost stops favoring older type after newer conflicting correction`() = runTest {
+        val fingerprint = CorrectionMemorySignalFingerprint("TYPE=INVOICE|EVIDENCE=KEYWORD:2|PACK=1")
+        whenever(dao.getRulesForAnalysis("INVOICE", "ACME", fingerprint.value, TARGET_KIND_DOCUMENT_TYPE))
+            .thenReturn(
+                listOf(
+                    rule(
+                        targetKind = TARGET_KIND_DOCUMENT_TYPE,
+                        targetKey = "INVOICE",
+                        titleKey = fingerprint.value,
+                        positiveCount = 2,
+                        negativeCount = 0,
+                        lastUsedAt = 100L
                     ),
                     rule(
                         targetKind = TARGET_KIND_DOCUMENT_TYPE,
@@ -618,11 +665,66 @@ class CorrectionMemoryRepositoryImplTest {
             confidence = 0.8f
         )
 
-        assertEquals(DocumentType.INVOICE, result?.targetType)
-        assertEquals(fingerprint, result?.signalFingerprint)
+        assertNull(result)
+    }
+
+    @Test
+    fun `getDocumentTypeBoost prefers fresh repeated type over older corrections`() = runTest {
+        val fingerprint = CorrectionMemorySignalFingerprint("TYPE=RECEIPT|EVIDENCE=KEYWORD:2|PACK=1")
+        whenever(dao.getRulesForAnalysis("RECEIPT", "ACME", fingerprint.value, TARGET_KIND_DOCUMENT_TYPE))
+            .thenReturn(
+                listOf(
+                    rule(
+                        targetKind = TARGET_KIND_DOCUMENT_TYPE,
+                        targetKey = "INVOICE",
+                        titleKey = fingerprint.value,
+                        positiveCount = 2,
+                        negativeCount = 0,
+                        lastUsedAt = 100L
+                    ),
+                    rule(
+                        targetKind = TARGET_KIND_DOCUMENT_TYPE,
+                        targetKey = "RECEIPT",
+                        titleKey = fingerprint.value,
+                        positiveCount = 3,
+                        negativeCount = 0,
+                        lastUsedAt = 500L
+                    )
+                )
+            )
+
+        val result = repository.getDocumentTypeBoost(
+            analysisType = "receipt",
+            issuer = "ACME",
+            signalFingerprint = fingerprint,
+            candidateType = DocumentType.RECEIPT,
+            confidence = 0.8f
+        )
+
+        assertEquals(DocumentType.RECEIPT, result?.targetType)
         assertEquals(3, result?.positiveCount)
         assertEquals(75, result?.score)
-        assertEquals(50, result?.scoreGap)
+        assertEquals(75, result?.scoreGap)
+    }
+
+    @Test
+    fun `forgetCorrectionsForIssuer deletes only normalized issuer buckets`() = runTest {
+        repository.forgetCorrectionsForIssuer("ACME sp. z o.o.")
+
+        verify(dao).deleteRulesForIssuer("ACME")
+        verify(dao).deletePreferencesForIssuer("ACME")
+    }
+
+    @Test
+    fun `hasCorrectionsForIssuer checks rules and legacy preferences for normalized issuer`() = runTest {
+        whenever(dao.countRulesForIssuer("ACME")).thenReturn(0)
+        whenever(dao.countPreferencesForIssuer("ACME")).thenReturn(1)
+
+        val result = repository.hasCorrectionsForIssuer("ACME sp. z o.o.")
+
+        assertEquals(true, result)
+        verify(dao).countRulesForIssuer("ACME")
+        verify(dao).countPreferencesForIssuer("ACME")
     }
 
     @Test

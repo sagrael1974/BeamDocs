@@ -155,6 +155,13 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
         }
 
         val now = System.currentTimeMillis()
+        dao.deleteRulesForAnalysisExceptTarget(
+            analysisType = type,
+            issuerKey = issuerKey,
+            titleKey = signalFingerprint.value,
+            targetKind = TARGET_KIND_DOCUMENT_TYPE,
+            targetKey = correctedType.name
+        )
         val ruleId = ruleId(
             type = type,
             issuerKey = issuerKey,
@@ -273,6 +280,16 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
             titleKey = signalFingerprint.value,
             targetKind = TARGET_KIND_DOCUMENT_TYPE
         )
+        val newestTargetRule = rules
+            .filter { it.isUsable() }
+            .maxWithOrNull(
+                compareBy<DocumentCorrectionMemoryRuleEntity> { it.lastUsedAt }
+                    .thenBy { it.score() }
+            )
+        if (newestTargetRule?.targetKey != candidateType.name) {
+            return null
+        }
+
         val ranked = rules.filter { it.isUsable() && it.targetKey == candidateType.name }
             .map { it to it.score() }
             .sortedWith(compareByDescending<Pair<DocumentCorrectionMemoryRuleEntity, Int>> { it.second }
@@ -280,7 +297,11 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
 
         val best = ranked.firstOrNull() ?: return null
         val secondScore = rules
-            .filter { it.isUsable() && it.targetKey != candidateType.name }
+            .filter {
+                it.isUsable() &&
+                    it.targetKey != candidateType.name &&
+                    it.lastUsedAt >= best.first.lastUsedAt
+            }
             .maxOfOrNull { it.score() } ?: 0
 
         if (best.second < MIN_TYPE_BOOST_SCORE || best.second - secondScore < MIN_SCORE_GAP) {
@@ -296,6 +317,20 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
             scoreGap = best.second - secondScore,
             sourceRuleId = best.first.ruleId
         )
+    }
+
+    override suspend fun hasCorrectionsForIssuer(issuer: String?): Boolean {
+        val issuerKey = CorrectionMemoryKeyNormalizer.normalizeIssuer(issuer)
+        if (issuerKey == NO_ISSUER_KEY) return false
+        return dao.countRulesForIssuer(issuerKey) > 0 ||
+            dao.countPreferencesForIssuer(issuerKey) > 0
+    }
+
+    override suspend fun forgetCorrectionsForIssuer(issuer: String?) {
+        val issuerKey = CorrectionMemoryKeyNormalizer.normalizeIssuer(issuer)
+        if (issuerKey == NO_ISSUER_KEY) return
+        dao.deleteRulesForIssuer(issuerKey)
+        dao.deletePreferencesForIssuer(issuerKey)
     }
 
     override suspend fun demoteRule(ruleId: String?, reason: String?) {

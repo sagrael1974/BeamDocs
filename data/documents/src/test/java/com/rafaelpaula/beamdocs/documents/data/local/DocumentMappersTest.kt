@@ -30,6 +30,7 @@ class DocumentMappersTest {
             analysisIssuer = "Energa",
             analysisDate = "2026-05",
             analysisConfidence = 0.91f,
+            analysisSignalFingerprint = "fingerprint-v1",
             isFavorite = true
         )
 
@@ -42,6 +43,7 @@ class DocumentMappersTest {
         assertEquals("Energa", item.analysisIssuer)
         assertEquals("2026-05", item.analysisDate)
         assertEquals(0.91f, item.analysisConfidence)
+        assertEquals("fingerprint-v1", item.analysisSignalFingerprint)
         assertEquals(true, item.isFavorite)
     }
 
@@ -67,6 +69,7 @@ class DocumentMappersTest {
             analysisIssuer = "AOK",
             analysisDate = "2026-05",
             analysisConfidence = 0.72f,
+            analysisSignalFingerprint = "fingerprint-v2",
             isFavorite = true
         )
 
@@ -78,6 +81,7 @@ class DocumentMappersTest {
         assertEquals("AOK", entity.analysisIssuer)
         assertEquals("2026-05", entity.analysisDate)
         assertEquals(0.72f, entity.analysisConfidence)
+        assertEquals("fingerprint-v2", entity.analysisSignalFingerprint)
         assertEquals(true, entity.isFavorite)
     }
 

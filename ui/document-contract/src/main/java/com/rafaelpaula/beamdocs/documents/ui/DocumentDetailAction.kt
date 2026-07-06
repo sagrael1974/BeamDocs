@@ -15,6 +15,7 @@ sealed class DocumentDetailAction {
     data class ToggleFavorite(val isFavorite: Boolean) : DocumentDetailAction()
     data class RenameConfirm(val newName: String) : DocumentDetailAction()
     data class ChangeDocumentType(val documentType: DocumentType) : DocumentDetailAction()
+    data object ForgetCorrectionMemoryForIssuer : DocumentDetailAction()
     data object DeleteClick : DocumentDetailAction()
     data object DeleteOrphanClick : DocumentDetailAction()
     data object RetryOcr : DocumentDetailAction()

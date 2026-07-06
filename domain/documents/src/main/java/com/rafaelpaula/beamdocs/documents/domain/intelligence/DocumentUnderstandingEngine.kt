@@ -24,6 +24,51 @@ class DocumentUnderstandingEngine @Inject constructor(
         correctionMemoryBoost: CorrectionMemoryTypeBoost? = null,
         namingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE
     ): DocumentUnderstandingResult {
+        val context = buildUnderstandingContext(
+            candidateSet = candidateSet,
+            createdAtMillis = createdAtMillis,
+            namingMode = namingMode
+        )
+        return context.toResult(
+            candidateSet = candidateSet,
+            modelSignal = modelSignal,
+            correctionMemoryBoost = correctionMemoryBoost
+        )
+    }
+
+    suspend fun understandWithCorrectionMemory(
+        candidateSet: DocumentCandidateSet,
+        createdAtMillis: Long,
+        modelSignal: ModelUnderstandingSignal? = null,
+        namingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
+        correctionMemoryBoostProvider: suspend (
+            candidateSet: DocumentCandidateSet,
+            confidence: ConfidenceBreakdown,
+            signalFingerprint: CorrectionMemorySignalFingerprint?
+        ) -> CorrectionMemoryTypeBoost?
+    ): DocumentUnderstandingResult {
+        val context = buildUnderstandingContext(
+            candidateSet = candidateSet,
+            createdAtMillis = createdAtMillis,
+            namingMode = namingMode
+        )
+        val correctionMemoryBoost = correctionMemoryBoostProvider(
+            candidateSet,
+            context.confidence,
+            context.analysisSignalFingerprint
+        )
+        return context.toResult(
+            candidateSet = candidateSet,
+            modelSignal = modelSignal,
+            correctionMemoryBoost = correctionMemoryBoost
+        )
+    }
+
+    private fun buildUnderstandingContext(
+        candidateSet: DocumentCandidateSet,
+        createdAtMillis: Long,
+        namingMode: DocumentNamingMode
+    ): UnderstandingContext {
         val selected = candidateSet.selected
         val typeResult = candidateSet.classification
         val entities = selected.entities
@@ -35,7 +80,22 @@ class DocumentUnderstandingEngine @Inject constructor(
             createdAtMillis = createdAtMillis,
             mode = namingMode
         )
+        val analysisSignalFingerprint = CorrectionMemorySignalFingerprintPolicy
+            .from(candidateSet)
+        return UnderstandingContext(
+            selected = selected,
+            entities = entities,
+            confidence = confidence,
+            nameDecision = nameDecision,
+            analysisSignalFingerprint = analysisSignalFingerprint
+        )
+    }
 
+    private fun UnderstandingContext.toResult(
+        candidateSet: DocumentCandidateSet,
+        modelSignal: ModelUnderstandingSignal?,
+        correctionMemoryBoost: CorrectionMemoryTypeBoost?
+    ): DocumentUnderstandingResult {
         val recognition = SmartRecognitionResult.from(candidateSet, confidence, correctionMemoryBoost)
 
         return DocumentUnderstandingResult(
@@ -47,7 +107,8 @@ class DocumentUnderstandingEngine @Inject constructor(
                 confidence = confidence,
                 recognitionStatus = recognition.status,
                 recognitionSuggestedType = recognition.suggestedType,
-                recognitionStrength = recognition.strength
+                recognitionStrength = recognition.strength,
+                analysisSignalFingerprint = analysisSignalFingerprint?.value
             ),
             recognition = recognition,
             selectedCandidate = selected,
@@ -57,4 +118,12 @@ class DocumentUnderstandingEngine @Inject constructor(
             modelSignal = modelSignal
         )
     }
+
+    private data class UnderstandingContext(
+        val selected: DocumentCandidate,
+        val entities: DocumentEntities,
+        val confidence: ConfidenceBreakdown,
+        val nameDecision: com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNameDecision,
+        val analysisSignalFingerprint: CorrectionMemorySignalFingerprint?
+    )
 }

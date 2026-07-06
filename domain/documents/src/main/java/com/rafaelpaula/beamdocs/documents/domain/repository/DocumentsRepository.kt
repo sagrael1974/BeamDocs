@@ -81,6 +81,7 @@ interface DocumentsRepository {
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String? = null,
         namingFinalPrivacyBand: PrivacySafetyBand? = null,
         namingSuppressedFieldCount: Int = 0
     )
@@ -93,6 +94,7 @@ interface DocumentsRepository {
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String? = null,
         namingFinalPrivacyBand: PrivacySafetyBand? = null,
         namingSuppressedFieldCount: Int = 0,
         artifact: OcrArtifactWrite,
@@ -106,6 +108,7 @@ interface DocumentsRepository {
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String? = null,
         namingFinalPrivacyBand: PrivacySafetyBand? = null,
         namingSuppressedFieldCount: Int = 0
     )

@@ -32,6 +32,7 @@ import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliase
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemorySignalFingerprint
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
@@ -154,6 +155,8 @@ class DocumentDetailViewModel @Inject constructor(
                     ?.let { foldersRepository.getFolderById(it) }
                     ?.name
                 val learnedTitleProposal = resolveLearnedTitleProposal(doc)
+                val hasCorrectionMemoryForIssuer = correctionMemoryRepository
+                    .hasCorrectionsForIssuer(doc.analysisIssuer)
                 val ocrLayoutJson = if (doc.ocrStatus == OcrStatus.DONE) {
                     repository.getReadyOcrLayoutJson(doc.id)
                 } else {
@@ -177,6 +180,7 @@ class DocumentDetailViewModel @Inject constructor(
                             preferredFolderMemoryRuleId = memoryFolderSuggestion?.sourceRuleId,
                             learnedTitleProposal = learnedTitleProposal?.name,
                             canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
+                            hasCorrectionMemoryForIssuer = hasCorrectionMemoryForIssuer,
                             folderName = folderName,
                             ocrLayoutJson = ocrLayoutJson,
                             dueDateCandidate = dueDateCandidate,
@@ -234,6 +238,9 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.ChangeDocumentType ->
                 changeDocumentType(action.documentType)
+
+            is DocumentDetailAction.ForgetCorrectionMemoryForIssuer ->
+                forgetCorrectionMemoryForIssuer()
 
             is DocumentDetailAction.DeleteClick ->
                 deleteDocument()
@@ -381,9 +388,11 @@ class DocumentDetailViewModel @Inject constructor(
                     analysisIssuer = doc.analysisIssuer,
                     analysisDate = doc.analysisDate,
                     analysisConfidence = doc.analysisConfidence,
+                    analysisSignalFingerprint = doc.analysisSignalFingerprint,
                     namingFinalPrivacyBand = doc.namingFinalPrivacyBand,
                     namingSuppressedFieldCount = doc.namingSuppressedFieldCount
                 )
+                recordDocumentTypeCorrectionIfAvailable(doc, documentType)
                 _events.send(DocumentDetailEvent.ShowMessage(R.string.document_type_picker_saved))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "change_document_type_failed")
@@ -761,6 +770,37 @@ class DocumentDetailViewModel @Inject constructor(
             title = trimmedName,
             confidence = doc.analysisConfidence
         )
+    }
+
+    private suspend fun recordDocumentTypeCorrectionIfAvailable(
+        doc: DocumentDetailUiModel,
+        correctedType: DocumentType
+    ) {
+        val fingerprint = doc.analysisSignalFingerprint
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: return
+        correctionMemoryRepository.recordDocumentTypeCorrection(
+            analysisType = doc.analysisType,
+            issuer = doc.analysisIssuer,
+            signalFingerprint = CorrectionMemorySignalFingerprint(fingerprint),
+            correctedType = correctedType,
+            confidence = doc.analysisConfidence
+        )
+    }
+
+    private fun forgetCorrectionMemoryForIssuer() {
+        val doc = currentDoc() ?: return
+        if (doc.analysisIssuer.isNullOrBlank() || !doc.hasCorrectionMemoryForIssuer) return
+        viewModelScope.launch {
+            try {
+                correctionMemoryRepository.forgetCorrectionsForIssuer(doc.analysisIssuer)
+                _events.send(DocumentDetailEvent.ShowMessage(R.string.correction_memory_forget_issuer_done))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "forget_correction_memory_for_issuer_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
+            }
+        }
     }
 
     private fun applySuggestedName(name: String) {

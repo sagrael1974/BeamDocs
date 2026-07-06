@@ -331,6 +331,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int
         ): Unit = unsupported()
@@ -343,6 +344,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
             artifact: OcrArtifactWrite,
@@ -356,6 +358,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int
         ): Unit = unsupported()

@@ -751,6 +751,11 @@
     <string name="document_type_picker_title">Document type</string>
     <string name="document_type_picker_action">Change document type</string>
     <string name="document_type_picker_saved">Document type updated.</string>
+    <string name="correction_memory_forget_issuer_action">Forget pattern for this issuer</string>
+    <string name="correction_memory_forget_issuer_title">Forget learned pattern?</string>
+    <string name="correction_memory_forget_issuer_body">BeamDocs will remove locally learned type, title and folder corrections for this issuer. Other issuers stay unchanged.</string>
+    <string name="correction_memory_forget_issuer_confirm">Forget pattern</string>
+    <string name="correction_memory_forget_issuer_done">Learned pattern forgotten.</string>
     <string name="folders_hub_subtitle">Local organization</string>
     <string name="folders_hub_private_pill">Private</string>
     <string name="folders_hub_summary">%1$d folders · Private local organization</string>

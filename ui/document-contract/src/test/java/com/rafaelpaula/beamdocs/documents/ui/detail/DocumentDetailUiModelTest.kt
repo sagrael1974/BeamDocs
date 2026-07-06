@@ -37,6 +37,7 @@ class DocumentDetailUiModelTest {
             assertNull(uiModel.analysisIssuer)
             assertNull(uiModel.analysisDate)
             assertNull(uiModel.analysisConfidence)
+            assertNull(uiModel.analysisSignalFingerprint)
             assertNull(uiModel.namingFinalPrivacyBand)
             assertEquals(0, uiModel.namingSuppressedFieldCount)
             assertEquals(false, uiModel.canCreateA4Copy)
@@ -61,6 +62,7 @@ class DocumentDetailUiModelTest {
         assertEquals("BNP PARIBAS", uiModel.analysisIssuer)
         assertEquals("2026-05-10", uiModel.analysisDate)
         assertEquals(0.91f, uiModel.analysisConfidence)
+        assertEquals("fingerprint-v1", uiModel.analysisSignalFingerprint)
         assertEquals(PrivacySafetyBand.HIGH, uiModel.namingFinalPrivacyBand)
         assertEquals(2, uiModel.namingSuppressedFieldCount)
     }
@@ -111,6 +113,7 @@ class DocumentDetailUiModelTest {
         analysisIssuer = "BNP PARIBAS",
         analysisDate = "2026-05-10",
         analysisConfidence = 0.91f,
+        analysisSignalFingerprint = "fingerprint-v1",
         namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
         namingSuppressedFieldCount = 2
     )

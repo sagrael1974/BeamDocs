@@ -631,6 +631,11 @@
     <string name="document_type_picker_title">Type de document</string>
     <string name="document_type_picker_action">Changer le type de document</string>
     <string name="document_type_picker_saved">Type de document mis à jour.</string>
+    <string name="correction_memory_forget_issuer_action">Oublier le modèle de cet émetteur</string>
+    <string name="correction_memory_forget_issuer_title">Oublier le modèle appris ?</string>
+    <string name="correction_memory_forget_issuer_body">BeamDocs supprimera les corrections locales apprises pour le type, le nom et le dossier de cet émetteur. Les autres émetteurs restent inchangés.</string>
+    <string name="correction_memory_forget_issuer_confirm">Oublier le modèle</string>
+    <string name="correction_memory_forget_issuer_done">Modèle appris oublié.</string>
     <string name="smart_postscan_title">Sugg&#233;r&#233; par BeamDocs</string>
     <string name="post_scan_more_actions">Plus d\'actions</string>
     <string name="post_scan_action_add_reminder">Ajouter une &#233;ch&#233;ance</string>

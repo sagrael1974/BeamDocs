@@ -348,7 +348,7 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
-    fun `changing document type updates analysis metadata without learning correction yet`() = runTest(dispatcher) {
+    fun `changing document type updates analysis metadata and records type correction`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
             fileName = "Receipt.pdf",
@@ -363,13 +363,16 @@ class DocumentDetailViewModelTest {
             analysisIssuer = "issuer-key",
             analysisDate = "2026-07-05",
             analysisConfidence = 0.72f,
+            analysisSignalFingerprint = "candidate-fingerprint",
             namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
             namingSuppressedFieldCount = 1
         )
         val documentsRepository = FakeDocumentsRepository(document)
+        val correctionMemoryRepository = FakeCorrectionMemoryRepository()
         val viewModel = createViewModel(
             documentsRepository = documentsRepository,
-            settingsRepository = FakeDocumentSettingsRepository()
+            settingsRepository = FakeDocumentSettingsRepository(),
+            correctionMemoryRepository = correctionMemoryRepository
         )
 
         viewModel.loadDocument(7L)
@@ -387,6 +390,7 @@ class DocumentDetailViewModelTest {
                     analysisIssuer = "issuer-key",
                     analysisDate = "2026-07-05",
                     analysisConfidence = 0.72f,
+                    analysisSignalFingerprint = "candidate-fingerprint",
                     namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
                     namingSuppressedFieldCount = 1
                 )
@@ -394,7 +398,59 @@ class DocumentDetailViewModelTest {
             documentsRepository.analysisUpdates
         )
         assertEquals(
+            listOf(
+                DocumentTypeCorrectionCall(
+                    analysisType = "RECEIPT",
+                    issuer = "issuer-key",
+                    signalFingerprint = CorrectionMemorySignalFingerprint("candidate-fingerprint"),
+                    correctedType = DocumentType.INSURANCE,
+                    confidence = 0.72f
+                )
+            ),
+            correctionMemoryRepository.recordedDocumentTypeCorrections
+        )
+        assertEquals(
             DocumentDetailEvent.ShowMessage(com.rafaelpaula.beamdocs.core.ui.R.string.document_type_picker_saved),
+            viewModel.events.first()
+        )
+    }
+
+    @Test
+    fun `forget correction memory action removes learned issuer patterns`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Invoice.pdf",
+            fileUri = "secure/invoice.bdpdf",
+            thumbnailUri = "secure/invoice.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            ocrStatus = OcrStatus.DONE,
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisIssuer = "ACME",
+            analysisConfidence = 0.72f
+        )
+        val correctionMemoryRepository = FakeCorrectionMemoryRepository().apply {
+            hasCorrectionsForIssuer = true
+        }
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            correctionMemoryRepository = correctionMemoryRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+
+        val state = viewModel.uiState.value as DocumentDetailUiState.Success
+        assertEquals(true, state.document.hasCorrectionMemoryForIssuer)
+
+        viewModel.onAction(DocumentDetailAction.ForgetCorrectionMemoryForIssuer)
+        runCurrent()
+
+        assertEquals(listOf("ACME"), correctionMemoryRepository.forgottenIssuers)
+        assertEquals(
+            DocumentDetailEvent.ShowMessage(com.rafaelpaula.beamdocs.core.ui.R.string.correction_memory_forget_issuer_done),
             viewModel.events.first()
         )
     }
@@ -729,8 +785,17 @@ private data class AnalysisUpdateCall(
     val analysisIssuer: String?,
     val analysisDate: String?,
     val analysisConfidence: Float?,
+    val analysisSignalFingerprint: String? = null,
     val namingFinalPrivacyBand: PrivacySafetyBand?,
     val namingSuppressedFieldCount: Int
+)
+
+private data class DocumentTypeCorrectionCall(
+    val analysisType: String?,
+    val issuer: String?,
+    val signalFingerprint: CorrectionMemorySignalFingerprint?,
+    val correctedType: DocumentType?,
+    val confidence: Float?
 )
 
 private class FakeDocumentsRepository(
@@ -820,6 +885,7 @@ private class FakeDocumentsRepository(
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int
     ) = Unit
@@ -833,6 +899,7 @@ private class FakeDocumentsRepository(
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int,
         artifact: OcrArtifactWrite,
@@ -847,6 +914,7 @@ private class FakeDocumentsRepository(
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int
     ) {
@@ -858,6 +926,7 @@ private class FakeDocumentsRepository(
             analysisIssuer = analysisIssuer,
             analysisDate = analysisDate,
             analysisConfidence = analysisConfidence,
+            analysisSignalFingerprint = analysisSignalFingerprint,
             namingFinalPrivacyBand = namingFinalPrivacyBand,
             namingSuppressedFieldCount = namingSuppressedFieldCount
         )
@@ -967,6 +1036,9 @@ private class FakeProAccessManager : ProAccessManager {
 
 private class FakeCorrectionMemoryRepository : CorrectionMemoryRepository {
     val recordedFolderCorrections = mutableListOf<Long?>()
+    val recordedDocumentTypeCorrections = mutableListOf<DocumentTypeCorrectionCall>()
+    val forgottenIssuers = mutableListOf<String?>()
+    var hasCorrectionsForIssuer: Boolean = false
 
     override suspend fun recordCorrection(
         analysisType: String?,
@@ -999,7 +1071,15 @@ private class FakeCorrectionMemoryRepository : CorrectionMemoryRepository {
         signalFingerprint: CorrectionMemorySignalFingerprint?,
         correctedType: DocumentType?,
         confidence: Float?
-    ) = Unit
+    ) {
+        recordedDocumentTypeCorrections += DocumentTypeCorrectionCall(
+            analysisType = analysisType,
+            issuer = issuer,
+            signalFingerprint = signalFingerprint,
+            correctedType = correctedType,
+            confidence = confidence
+        )
+    }
 
     override suspend fun getPreferredFolderForAnalysis(
         analysisType: String?,
@@ -1023,6 +1103,12 @@ private class FakeCorrectionMemoryRepository : CorrectionMemoryRepository {
         candidateType: DocumentType?,
         confidence: Float?
     ): CorrectionMemoryTypeBoost? = null
+
+    override suspend fun hasCorrectionsForIssuer(issuer: String?): Boolean = hasCorrectionsForIssuer
+
+    override suspend fun forgetCorrectionsForIssuer(issuer: String?) {
+        forgottenIssuers += issuer
+    }
 
     override suspend fun demoteRule(ruleId: String?, reason: String?) = Unit
     override suspend fun pruneWeakRules(now: Long) = Unit

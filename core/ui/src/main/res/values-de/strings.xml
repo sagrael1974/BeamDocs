@@ -709,6 +709,11 @@
     <string name="document_type_picker_title">Dokumenttyp</string>
     <string name="document_type_picker_action">Dokumenttyp ändern</string>
     <string name="document_type_picker_saved">Dokumenttyp aktualisiert.</string>
+    <string name="correction_memory_forget_issuer_action">Muster für diesen Aussteller vergessen</string>
+    <string name="correction_memory_forget_issuer_title">Gelerntes Muster vergessen?</string>
+    <string name="correction_memory_forget_issuer_body">BeamDocs entfernt lokal gelernte Korrekturen für Typ, Name und Ordner dieses Ausstellers. Andere Aussteller bleiben unverändert.</string>
+    <string name="correction_memory_forget_issuer_confirm">Muster vergessen</string>
+    <string name="correction_memory_forget_issuer_done">Gelerntes Muster vergessen.</string>
     <string name="folders_hub_subtitle">Lokale Organisation</string>
     <string name="folders_hub_private_pill">Privat</string>
     <string name="folders_hub_summary">%1$d Ordner · Lokale Organisation</string>

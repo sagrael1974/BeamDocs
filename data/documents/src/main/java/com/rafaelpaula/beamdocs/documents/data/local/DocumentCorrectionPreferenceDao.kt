@@ -122,6 +122,22 @@ interface DocumentCorrectionPreferenceDao {
     ): List<DocumentCorrectionMemoryRuleEntity>
 
     @Query("""
+        DELETE FROM document_correction_memory_rules
+        WHERE analysisType = :analysisType
+          AND normalizedIssuerKey = :issuerKey
+          AND normalizedTitleKey = :titleKey
+          AND targetKind = :targetKind
+          AND targetKey != :targetKey
+    """)
+    suspend fun deleteRulesForAnalysisExceptTarget(
+        analysisType: String,
+        issuerKey: String,
+        titleKey: String,
+        targetKind: String,
+        targetKey: String
+    ): Int
+
+    @Query("""
         SELECT * FROM document_correction_memory_rules
         WHERE analysisType = :analysisType
           AND normalizedIssuerKey = :issuerKey
@@ -150,4 +166,16 @@ interface DocumentCorrectionPreferenceDao {
 
     @Query("DELETE FROM document_correction_memory_rules WHERE ruleId IN (:ruleIds)")
     suspend fun deleteRules(ruleIds: List<String>): Int
+
+    @Query("SELECT COUNT(*) FROM document_correction_memory_rules WHERE normalizedIssuerKey = :issuerKey")
+    suspend fun countRulesForIssuer(issuerKey: String): Int
+
+    @Query("SELECT COUNT(*) FROM document_correction_preferences WHERE normalizedIssuerKey = :issuerKey")
+    suspend fun countPreferencesForIssuer(issuerKey: String): Int
+
+    @Query("DELETE FROM document_correction_memory_rules WHERE normalizedIssuerKey = :issuerKey")
+    suspend fun deleteRulesForIssuer(issuerKey: String): Int
+
+    @Query("DELETE FROM document_correction_preferences WHERE normalizedIssuerKey = :issuerKey")
+    suspend fun deletePreferencesForIssuer(issuerKey: String): Int
 }

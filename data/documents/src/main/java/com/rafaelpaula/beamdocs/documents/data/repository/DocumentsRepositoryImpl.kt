@@ -294,6 +294,7 @@ class DocumentsRepositoryImpl @Inject constructor(
                 analysisIssuer = if (shouldClearAnalysis) null else entity.analysisIssuer,
                 analysisDate = if (shouldClearAnalysis) null else entity.analysisDate,
                 analysisConfidence = if (shouldClearAnalysis) null else entity.analysisConfidence,
+                analysisSignalFingerprint = if (shouldClearAnalysis) null else entity.analysisSignalFingerprint,
                 namingFinalPrivacyBand = if (shouldClearAnalysis) null else entity.namingFinalPrivacyBand,
                 namingSuppressedFieldCount = if (shouldClearAnalysis) 0 else entity.namingSuppressedFieldCount
             )
@@ -361,6 +362,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int
     ) {
@@ -373,6 +375,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             analysisIssuer = analysisIssuer,
             analysisDate = analysisDate,
             analysisConfidence = analysisConfidence,
+            analysisSignalFingerprint = analysisSignalFingerprint,
             namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
             namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0)
         )
@@ -387,6 +390,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int,
         artifact: OcrArtifactWrite,
@@ -414,6 +418,7 @@ class DocumentsRepositoryImpl @Inject constructor(
                 analysisIssuer = analysisIssuer,
                 analysisDate = analysisDate,
                 analysisConfidence = analysisConfidence,
+                analysisSignalFingerprint = analysisSignalFingerprint,
                 namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
                 namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
                 artifact = requireNotNull(artifactEntity),
@@ -438,6 +443,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int
     ) {
@@ -449,6 +455,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             analysisIssuer = analysisIssuer,
             analysisDate = analysisDate,
             analysisConfidence = analysisConfidence,
+            analysisSignalFingerprint = analysisSignalFingerprint,
             namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
             namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0)
         )

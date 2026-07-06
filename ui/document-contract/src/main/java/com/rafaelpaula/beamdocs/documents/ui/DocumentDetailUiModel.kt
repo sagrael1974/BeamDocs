@@ -53,6 +53,8 @@ data class DocumentDetailUiModel(
     val analysisIssuer: String? = null,
     val analysisDate: String? = null,
     val analysisConfidence: Float? = null,
+    val analysisSignalFingerprint: String? = null,
+    val hasCorrectionMemoryForIssuer: Boolean = false,
     val namingFinalPrivacyBand: PrivacySafetyBand? = null,
     val namingSuppressedFieldCount: Int = 0,
     val isFavorite: Boolean = false,
@@ -76,7 +78,8 @@ fun DocumentItem.toDetailUiModel(
     ocrLayoutJson: String? = null,
     dueDateCandidate: DocumentDueDateCandidate? = null,
     reminder: DocumentReminder? = null,
-    canCreateA4Copy: Boolean = false
+    canCreateA4Copy: Boolean = false,
+    hasCorrectionMemoryForIssuer: Boolean = false
 ): DocumentDetailUiModel {
     val smartReady = ocrStatus == OcrStatus.DONE
     val safeCategory = category.takeIf { smartReady }
@@ -114,6 +117,8 @@ fun DocumentItem.toDetailUiModel(
         analysisIssuer = analysisIssuer.takeIf { smartReady },
         analysisDate = analysisDate.takeIf { smartReady },
         analysisConfidence = analysisConfidence.takeIf { smartReady },
+        analysisSignalFingerprint = analysisSignalFingerprint.takeIf { smartReady },
+        hasCorrectionMemoryForIssuer = hasCorrectionMemoryForIssuer && smartReady,
         namingFinalPrivacyBand = namingFinalPrivacyBand.takeIf { smartReady },
         namingSuppressedFieldCount = namingSuppressedFieldCount.takeIf { smartReady } ?: 0,
         isFavorite = isFavorite,

@@ -181,6 +181,7 @@ class SavePdfToDestinationUseCaseTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int
         ) = Unit
@@ -193,6 +194,7 @@ class SavePdfToDestinationUseCaseTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
             artifact: OcrArtifactWrite,
@@ -206,6 +208,7 @@ class SavePdfToDestinationUseCaseTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int
         ) = Unit

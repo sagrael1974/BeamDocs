@@ -631,6 +631,11 @@
     <string name="document_type_picker_title">Documenttype</string>
     <string name="document_type_picker_action">Documenttype wijzigen</string>
     <string name="document_type_picker_saved">Documenttype bijgewerkt.</string>
+    <string name="correction_memory_forget_issuer_action">Patroon voor deze uitgever vergeten</string>
+    <string name="correction_memory_forget_issuer_title">Geleerd patroon vergeten?</string>
+    <string name="correction_memory_forget_issuer_body">BeamDocs verwijdert lokaal geleerde correcties voor type, naam en map van deze uitgever. Andere uitgevers blijven ongewijzigd.</string>
+    <string name="correction_memory_forget_issuer_confirm">Patroon vergeten</string>
+    <string name="correction_memory_forget_issuer_done">Geleerd patroon vergeten.</string>
     <string name="smart_postscan_title">Voorgesteld door BeamDocs</string>
     <string name="post_scan_more_actions">Meer acties</string>
     <string name="post_scan_action_add_reminder">Datum toevoegen</string>

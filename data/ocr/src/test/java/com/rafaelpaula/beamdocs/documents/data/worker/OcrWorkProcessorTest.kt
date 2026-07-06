@@ -86,6 +86,7 @@ class OcrWorkProcessorTest {
                 analysisIssuer = "Acme",
                 analysisDate = "2026-05-26",
                 analysisConfidence = 0.82f,
+                analysisSignalFingerprint = "fingerprint-v1",
                 namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
                 namingSuppressedFieldCount = 0,
                 artifact = repository.successUpdate?.artifact,
@@ -174,6 +175,7 @@ class OcrWorkProcessorTest {
         assertNull(update.analysisIssuer)
         assertNull(update.analysisDate)
         assertNull(update.analysisConfidence)
+        assertNull(update.analysisSignalFingerprint)
         assertEquals(DocumentOcrArtifactStatus.READY, update.artifact?.status)
     }
 
@@ -524,7 +526,8 @@ class OcrWorkProcessorTest {
 
     private fun analysisResult(
         type: DocumentType = DocumentType.INVOICE,
-        suggestedName: String = "Suggested name"
+        suggestedName: String = "Suggested name",
+        analysisSignalFingerprint: String? = "fingerprint-v1"
     ) = DocumentAnalysisResult(
         suggestedName = suggestedName,
         nameDecision = nameDecision(suggestedName),
@@ -540,7 +543,8 @@ class OcrWorkProcessorTest {
             date = 0.7f,
             number = 0.0f,
             amount = 0.0f
-        )
+        ),
+        analysisSignalFingerprint = analysisSignalFingerprint
     )
 
     private fun nameDecision(
@@ -775,6 +779,7 @@ class OcrWorkProcessorTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int
         ) {
@@ -786,7 +791,8 @@ class OcrWorkProcessorTest {
                 analysisType = analysisType,
                 analysisIssuer = analysisIssuer,
                 analysisDate = analysisDate,
-                analysisConfidence = analysisConfidence
+                analysisConfidence = analysisConfidence,
+                analysisSignalFingerprint = analysisSignalFingerprint
             )
         }
 
@@ -799,6 +805,7 @@ class OcrWorkProcessorTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
             artifact: OcrArtifactWrite,
@@ -813,6 +820,7 @@ class OcrWorkProcessorTest {
                 analysisIssuer = analysisIssuer,
                 analysisDate = analysisDate,
                 analysisConfidence = analysisConfidence,
+                analysisSignalFingerprint = analysisSignalFingerprint,
                 namingFinalPrivacyBand = namingFinalPrivacyBand,
                 namingSuppressedFieldCount = namingSuppressedFieldCount,
                 artifact = artifact,
@@ -869,6 +877,7 @@ class OcrWorkProcessorTest {
             analysisIssuer: String?,
             analysisDate: String?,
             analysisConfidence: Float?,
+            analysisSignalFingerprint: String?,
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int
         ): Unit = unsupported()
@@ -891,6 +900,7 @@ class OcrWorkProcessorTest {
         val analysisIssuer: String?,
         val analysisDate: String?,
         val analysisConfidence: Float?,
+        val analysisSignalFingerprint: String? = null,
         val namingFinalPrivacyBand: PrivacySafetyBand? = null,
         val namingSuppressedFieldCount: Int = 0,
         val artifact: OcrArtifactWrite? = null,

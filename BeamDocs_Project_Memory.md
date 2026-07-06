@@ -1686,7 +1686,9 @@ Smart Recognition V1 Shadow Slice C closure from 2026-06-01:
   base `MEDIUM` Smart Recognition result to `HIGH`; it cannot replace a missing
   evidence pack, beat a strong conflict, create a suggestion from `LOW`, or
   change the selected document type. Existing folder/title correction memory is
-  unchanged.
+  unchanged. If the user makes a wrong correction and never scans another
+  document from the same issuer, there is no later local interaction from which
+  BeamDocs can learn the repair.
 - Local Smart Recognition v1 Slice 6 is implemented as a domain-local corpus
   benchmark/report over the synthetic privacy-safe fixture corpus. The gate
   reports expected vs actual type, strength, score, top/second candidate,
@@ -1795,6 +1797,9 @@ Near-term:
   preserve user trust, reuse the shared privacy/quality guards, and include
   tests proving low-confidence, `USER` and `SMART_APPLIED` names cannot be
   silently replaced.
+- Backlog: global Correction Memory management in Settings, such as a list of
+  all issuers with learned patterns, remains outside the current Detail-scoped
+  forget action until real usage shows it is needed.
 - Extend `BeamUi.AdaptivePolicy` to remaining shared components when touched.
 - Re-check Paywall and Signature large-font behavior when those screens are
   touched again, but Slice 06's immediate button/preview regressions are fixed.

@@ -728,6 +728,11 @@
     <string name="document_type_picker_title">Typ dokumentu</string>
     <string name="document_type_picker_action">Zmień typ dokumentu</string>
     <string name="document_type_picker_saved">Typ dokumentu zaktualizowany.</string>
+    <string name="correction_memory_forget_issuer_action">Zapomnij wzorzec dla tego wystawcy</string>
+    <string name="correction_memory_forget_issuer_title">Zapomnieć nauczony wzorzec?</string>
+    <string name="correction_memory_forget_issuer_body">BeamDocs usunie lokalnie nauczone korekty typu, nazwy i folderu dla tego wystawcy. Inni wystawcy pozostaną bez zmian.</string>
+    <string name="correction_memory_forget_issuer_confirm">Zapomnij wzorzec</string>
+    <string name="correction_memory_forget_issuer_done">Nauczony wzorzec usunięty.</string>
     <string name="folders_hub_subtitle">Lokalna organizacja</string>
     <string name="folders_hub_private_pill">Prywatnie</string>
     <string name="folders_hub_summary">%1$d folderów · Lokalna organizacja</string>

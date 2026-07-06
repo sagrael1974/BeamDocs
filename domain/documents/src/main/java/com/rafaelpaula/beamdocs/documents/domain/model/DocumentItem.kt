@@ -26,6 +26,7 @@ data class DocumentItem(
     val analysisIssuer: String? = null,
     val analysisDate: String? = null,
     val analysisConfidence: Float? = null,
+    val analysisSignalFingerprint: String? = null,
     val namingFinalPrivacyBand: PrivacySafetyBand? = null,
     val namingSuppressedFieldCount: Int = 0,
     val isFavorite: Boolean = false,

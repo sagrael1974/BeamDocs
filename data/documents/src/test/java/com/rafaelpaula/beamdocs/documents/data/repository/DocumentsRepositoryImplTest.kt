@@ -678,10 +678,11 @@ class DocumentsRepositoryImplTest {
                     ocrStatus == status &&
                     category == null &&
                     suggestedName == null &&
-                    analysisType == null &&
-                    analysisIssuer == null &&
-                    analysisDate == null &&
-                    analysisConfidence == null
+            analysisType == null &&
+            analysisIssuer == null &&
+            analysisDate == null &&
+            analysisConfidence == null &&
+            analysisSignalFingerprint == null
             })
         }
     }
@@ -703,6 +704,7 @@ class DocumentsRepositoryImplTest {
                 analysisIssuer == null &&
                 analysisDate == null &&
                 analysisConfidence == null &&
+                analysisSignalFingerprint == null &&
                 namingFinalPrivacyBand == null &&
                 namingSuppressedFieldCount == 0
         })
@@ -718,7 +720,8 @@ class DocumentsRepositoryImplTest {
             analysisType = "BANK",
             analysisIssuer = "BNP PARIBAS",
             analysisDate = "2026-05-10",
-            analysisConfidence = 0.91f
+            analysisConfidence = 0.91f,
+            analysisSignalFingerprint = "fingerprint-v1"
         )
 
         verify(dao).updateOcrSuccessWithAnalysis(
@@ -730,6 +733,7 @@ class DocumentsRepositoryImplTest {
             analysisIssuer = "BNP PARIBAS",
             analysisDate = "2026-05-10",
             analysisConfidence = 0.91f,
+            analysisSignalFingerprint = "fingerprint-v1",
             namingFinalPrivacyBand = null,
             namingSuppressedFieldCount = 0
         )
@@ -765,6 +769,7 @@ class DocumentsRepositoryImplTest {
             analysisIssuer = "BNP PARIBAS",
             analysisDate = "2026-05-10",
             analysisConfidence = 0.91f,
+            analysisSignalFingerprint = "fingerprint-v1",
             artifact = artifact
         )
 
@@ -777,6 +782,7 @@ class DocumentsRepositoryImplTest {
             analysisIssuer = eq("BNP PARIBAS"),
             analysisDate = eq("2026-05-10"),
             analysisConfidence = eq(0.91f),
+            analysisSignalFingerprint = eq("fingerprint-v1"),
             namingFinalPrivacyBand = isNull(),
             namingSuppressedFieldCount = eq(0),
             artifact = argThat {
@@ -806,6 +812,7 @@ class DocumentsRepositoryImplTest {
             analysisIssuer = null,
             analysisDate = null,
             analysisConfidence = 0.7f,
+            analysisSignalFingerprint = "fingerprint-v2",
             artifact = OcrArtifactWrite(
                 status = DocumentOcrArtifactStatus.READY,
                 errorCode = null,
@@ -844,6 +851,7 @@ class DocumentsRepositoryImplTest {
             analysisIssuer = isNull(),
             analysisDate = isNull(),
             analysisConfidence = eq(0.7f),
+            analysisSignalFingerprint = eq("fingerprint-v2"),
             namingFinalPrivacyBand = isNull(),
             namingSuppressedFieldCount = eq(0),
             artifact = any(),
@@ -900,7 +908,8 @@ class DocumentsRepositoryImplTest {
         analysisType = "BANK",
         analysisIssuer = "BNP PARIBAS",
         analysisDate = "2026-05-10",
-        analysisConfidence = 0.91f
+        analysisConfidence = 0.91f,
+        analysisSignalFingerprint = "fingerprint-v1"
     )
 
     private fun secureRef(kind: SecureTextArtifactKind, text: String): String =

@@ -631,6 +631,11 @@
     <string name="document_type_picker_title">Tipo de documento</string>
     <string name="document_type_picker_action">Alterar tipo de documento</string>
     <string name="document_type_picker_saved">Tipo de documento atualizado.</string>
+    <string name="correction_memory_forget_issuer_action">Esquecer padrão deste emissor</string>
+    <string name="correction_memory_forget_issuer_title">Esquecer padrão aprendido?</string>
+    <string name="correction_memory_forget_issuer_body">O BeamDocs removerá as correções locais aprendidas de tipo, nome e pasta para este emissor. Outros emissores não serão alterados.</string>
+    <string name="correction_memory_forget_issuer_confirm">Esquecer padrão</string>
+    <string name="correction_memory_forget_issuer_done">Padrão aprendido esquecido.</string>
     <string name="smart_postscan_title">Sugerido pelo BeamDocs</string>
     <string name="post_scan_more_actions">Mais a&#231;&#245;es</string>
     <string name="post_scan_action_add_reminder">Adicionar data</string>

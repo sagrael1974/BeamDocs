@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -349,6 +350,125 @@ class AppDatabaseMigrationTest {
             assertTrue(cursor.moveToFirst())
             assertEquals("manual-name.pdf", cursor.getString(0))
             assertEquals("USER", cursor.getString(1))
+        }
+    }
+
+    @Test
+    fun migrate21To22AddsNullableAnalysisSignalFingerprintAndAllowsNewWrites() {
+        helper.createDatabase(TEST_DB, 21).apply {
+            execSQL("""
+                INSERT INTO documents (
+                    id,
+                    fileName,
+                    fileUri,
+                    createdAt,
+                    pageCount,
+                    ocrStatus,
+                    requiresSignature,
+                    sourceType,
+                    analysisType,
+                    analysisIssuer,
+                    analysisConfidence,
+                    namingSuppressedFieldCount,
+                    isFavorite,
+                    isPending,
+                    nameSource
+                ) VALUES (
+                    1,
+                    'recognized.pdf',
+                    'secure-ref',
+                    100,
+                    1,
+                    'DONE',
+                    0,
+                    'scan',
+                    'BANK',
+                    'issuer-key',
+                    0.72,
+                    0,
+                    0,
+                    0,
+                    'GENERATED'
+                )
+            """.trimIndent())
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            22,
+            true,
+            AppDatabase.MIGRATION_21_22
+        )
+
+        db.query("PRAGMA table_info(`documents`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            val columns = mutableSetOf<String>()
+            while (cursor.moveToNext()) {
+                columns += cursor.getString(nameIndex)
+            }
+            assertTrue(columns.contains("analysisSignalFingerprint"))
+        }
+
+        db.query("""
+            SELECT analysisType, analysisIssuer, analysisSignalFingerprint
+            FROM documents
+            WHERE id = 1
+        """.trimIndent()).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("BANK", cursor.getString(0))
+            assertEquals("issuer-key", cursor.getString(1))
+            assertNull(cursor.getString(2))
+        }
+
+        db.execSQL("""
+            INSERT INTO documents (
+                id,
+                fileName,
+                fileUri,
+                createdAt,
+                pageCount,
+                ocrStatus,
+                requiresSignature,
+                sourceType,
+                analysisType,
+                analysisIssuer,
+                analysisConfidence,
+                analysisSignalFingerprint,
+                namingSuppressedFieldCount,
+                isFavorite,
+                isPending,
+                nameSource
+            ) VALUES (
+                2,
+                'new-recognized.pdf',
+                'secure-ref-2',
+                200,
+                1,
+                'DONE',
+                0,
+                'scan',
+                'INSURANCE',
+                'issuer-key',
+                0.81,
+                'TYPE=INSURANCE|EVIDENCE=KEYWORD:2|ENTITY=NONE|STRUCTURE=NONE|PACK=1|CONFLICT=NONE',
+                0,
+                0,
+                0,
+                'GENERATED'
+            )
+        """.trimIndent())
+
+        db.query("""
+            SELECT analysisSignalFingerprint
+            FROM documents
+            WHERE id = 2
+        """.trimIndent()).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(
+                "TYPE=INSURANCE|EVIDENCE=KEYWORD:2|ENTITY=NONE|STRUCTURE=NONE|PACK=1|CONFLICT=NONE",
+                cursor.getString(0)
+            )
         }
     }
 

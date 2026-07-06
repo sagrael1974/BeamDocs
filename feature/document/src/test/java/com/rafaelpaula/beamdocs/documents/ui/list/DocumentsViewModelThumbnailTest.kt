@@ -540,6 +540,7 @@ private class FakeDocumentsRepository(
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int
     ) = Unit
@@ -553,6 +554,7 @@ private class FakeDocumentsRepository(
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int,
         artifact: OcrArtifactWrite,
@@ -567,6 +569,7 @@ private class FakeDocumentsRepository(
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int
     ) = Unit

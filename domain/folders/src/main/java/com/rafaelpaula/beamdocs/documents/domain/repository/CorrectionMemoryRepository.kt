@@ -75,6 +75,14 @@ interface CorrectionMemoryRepository {
         confidence: Float?
     ): CorrectionMemoryTypeBoost?
 
+    suspend fun hasCorrectionsForIssuer(
+        issuer: String?
+    ): Boolean
+
+    suspend fun forgetCorrectionsForIssuer(
+        issuer: String?
+    )
+
     suspend fun demoteRule(ruleId: String?, reason: String? = null)
 
     suspend fun pruneWeakRules(now: Long = System.currentTimeMillis())

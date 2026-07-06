@@ -114,6 +114,7 @@ interface DocumentsDao {
             analysisIssuer = :analysisIssuer,
             analysisDate = :analysisDate,
             analysisConfidence = :analysisConfidence,
+            analysisSignalFingerprint = :analysisSignalFingerprint,
             namingFinalPrivacyBand = :namingFinalPrivacyBand,
             namingSuppressedFieldCount = :namingSuppressedFieldCount
         WHERE id = :id
@@ -127,6 +128,7 @@ interface DocumentsDao {
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: String?,
         namingSuppressedFieldCount: Int
     )
@@ -150,6 +152,7 @@ interface DocumentsDao {
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: String?,
         namingSuppressedFieldCount: Int,
         artifact: DocumentOcrArtifactEntity,
@@ -164,6 +167,7 @@ interface DocumentsDao {
             analysisIssuer = analysisIssuer,
             analysisDate = analysisDate,
             analysisConfidence = analysisConfidence,
+            analysisSignalFingerprint = analysisSignalFingerprint,
             namingFinalPrivacyBand = namingFinalPrivacyBand,
             namingSuppressedFieldCount = namingSuppressedFieldCount
         )
@@ -181,6 +185,7 @@ interface DocumentsDao {
             analysisIssuer = :analysisIssuer,
             analysisDate = :analysisDate,
             analysisConfidence = :analysisConfidence,
+            analysisSignalFingerprint = :analysisSignalFingerprint,
             namingFinalPrivacyBand = :namingFinalPrivacyBand,
             namingSuppressedFieldCount = :namingSuppressedFieldCount
         WHERE id = :id
@@ -193,6 +198,7 @@ interface DocumentsDao {
         analysisIssuer: String?,
         analysisDate: String?,
         analysisConfidence: Float?,
+        analysisSignalFingerprint: String?,
         namingFinalPrivacyBand: String?,
         namingSuppressedFieldCount: Int
     )
