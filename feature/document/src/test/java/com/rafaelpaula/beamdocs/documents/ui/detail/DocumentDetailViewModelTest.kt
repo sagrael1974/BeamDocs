@@ -261,63 +261,6 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
-    fun `mark requires signature updates document and emits feedback`() = runTest(dispatcher) {
-        val document = DocumentItem(
-            id = 7L,
-            fileName = "Contract.pdf",
-            fileUri = "secure/contract.bdpdf",
-            thumbnailUri = "secure/contract.bdthumb",
-            createdAt = 1L,
-            pageCount = 1
-        )
-        val documentsRepository = FakeDocumentsRepository(document)
-        val viewModel = createViewModel(
-            documentsRepository = documentsRepository,
-            settingsRepository = FakeDocumentSettingsRepository()
-        )
-
-        viewModel.loadDocument(7L)
-        runCurrent()
-        viewModel.onAction(DocumentDetailAction.MarkRequiresSignature)
-        runCurrent()
-
-        assertEquals(listOf(7L to true), documentsRepository.requiresSignatureUpdates)
-        assertEquals(
-            DocumentDetailEvent.ShowMessage(com.rafaelpaula.beamdocs.core.ui.R.string.signature_marked_title),
-            viewModel.events.first()
-        )
-    }
-
-    @Test
-    fun `remove requires signature updates document and emits feedback`() = runTest(dispatcher) {
-        val document = DocumentItem(
-            id = 7L,
-            fileName = "Contract.pdf",
-            fileUri = "secure/contract.bdpdf",
-            thumbnailUri = "secure/contract.bdthumb",
-            createdAt = 1L,
-            pageCount = 1,
-            requiresSignature = true
-        )
-        val documentsRepository = FakeDocumentsRepository(document)
-        val viewModel = createViewModel(
-            documentsRepository = documentsRepository,
-            settingsRepository = FakeDocumentSettingsRepository()
-        )
-
-        viewModel.loadDocument(7L)
-        runCurrent()
-        viewModel.onAction(DocumentDetailAction.RemoveRequiresSignature)
-        runCurrent()
-
-        assertEquals(listOf(7L to false), documentsRepository.requiresSignatureUpdates)
-        assertEquals(
-            DocumentDetailEvent.ShowMessage(com.rafaelpaula.beamdocs.core.ui.R.string.action_remove_to_sign),
-            viewModel.events.first()
-        )
-    }
-
-    @Test
     fun `apply suggested name uses atomic smart rename without separate source update`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,

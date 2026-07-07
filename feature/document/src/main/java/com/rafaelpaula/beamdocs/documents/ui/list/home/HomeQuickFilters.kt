@@ -68,9 +68,6 @@ internal fun HomeQuickFilters(
 ) {
     val chips = buildList {
         add(HomeChipData.QuickFilterChip(stringResource(R.string.all_documents), null))
-        if (counts.toSign > 0) {
-            add(HomeChipData.QuickFilterChip(stringResource(R.string.pending_signature_filter), QuickFilter.ToSign))
-        }
         if (unfiledCount > 0 && onUnfiledClick != null) {
             add(HomeChipData.ActionChip(stringResource(R.string.unfiled_documents), HomeChipAction.Unfiled))
         }

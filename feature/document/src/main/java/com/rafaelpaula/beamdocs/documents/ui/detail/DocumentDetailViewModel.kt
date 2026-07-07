@@ -266,15 +266,6 @@ class DocumentDetailViewModel @Inject constructor(
             is DocumentDetailAction.ApplySmartSuggestion ->
                 applySmartSuggestion(action.name, action.category, action.folderName)
 
-            is DocumentDetailAction.ToggleSignature ->
-                toggleSignature(action.enabled)
-
-            is DocumentDetailAction.MarkRequiresSignature ->
-                toggleSignature(true)
-
-            is DocumentDetailAction.RemoveRequiresSignature ->
-                toggleSignature(false)
-
             is DocumentDetailAction.SavePostScanReview ->
                 savePostScanReview(
                     name = action.name,
@@ -327,27 +318,6 @@ class DocumentDetailViewModel @Inject constructor(
     override fun onPrintFailed(errorType: String) {
         errorTracker.logNonFatal(Exception("Print PDF failed: $errorType"), "print_pdf_failed")
         _events.trySend(DocumentDetailEvent.ShowError(R.string.error_print_failed))
-    }
-
-    private fun toggleSignature(enabled: Boolean) {
-        val doc = currentDoc() ?: return
-        viewModelScope.launch {
-            try {
-                repository.updateRequiresSignature(doc.id, enabled)
-                _events.send(
-                    DocumentDetailEvent.ShowMessage(
-                        if (enabled) {
-                            R.string.signature_marked_title
-                        } else {
-                            R.string.action_remove_to_sign
-                        }
-                    )
-                )
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "toggle_signature_failed")
-                _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
-            }
-        }
     }
 
     private fun toggleFavorite(isFavorite: Boolean) {

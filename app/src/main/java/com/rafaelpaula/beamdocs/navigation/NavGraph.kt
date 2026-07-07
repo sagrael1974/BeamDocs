@@ -585,7 +585,6 @@ fun NavGraph(
                             onImportPdfClick = startImport,
                             showCoachMark = scanCoachMarkVisible,
                             onCoachMarkDismiss = { scanCoachMarkVisible = false },
-                            pulse = currentRoute == Routes.DOCUMENTS,
                             scanEmphasis = currentRoute == Routes.DOCUMENTS,
                             modifier = Modifier.padding(
                                 end = BeamUi.space8,

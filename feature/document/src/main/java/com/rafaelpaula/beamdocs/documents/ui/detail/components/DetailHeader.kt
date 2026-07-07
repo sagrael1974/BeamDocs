@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,17 +43,8 @@ internal fun DetailHeader(document: DocumentDetailUiModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (document.isSignedCopy || document.requiresSignature) {
-            val statusColor = if (document.isSignedCopy) {
-                MaterialTheme.colorScheme.secondary
-            } else {
-                MaterialTheme.colorScheme.tertiary
-            }
-            val statusTextRes = if (document.isSignedCopy) {
-                R.string.signed_status
-            } else {
-                R.string.pending_signature_status
-            }
+        if (document.isSignedCopy) {
+            val statusColor = MaterialTheme.colorScheme.secondary
             Surface(
                 color = statusColor.copy(alpha = 0.12f),
                 shape = RoundedCornerShape(12.dp)
@@ -66,14 +56,14 @@ internal fun DetailHeader(document: DocumentDetailUiModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = if (document.isSignedCopy) Icons.Default.Verified else Icons.Default.Draw,
+                        imageVector = Icons.Default.Verified,
                         contentDescription = null,
                         tint = statusColor,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = stringResource(statusTextRes),
+                        text = stringResource(R.string.signed_status),
                         style = MaterialTheme.typography.labelLarge,
                         color = statusColor,
                         fontWeight = FontWeight.SemiBold

@@ -185,7 +185,7 @@ fun FolderHubContent(
     }
     val quickAccessCollections = remember(hub.smartCollections) {
         hub.smartCollections.filter { collection ->
-            collection.id == "recent" || collection.id == "to_sign" || collection.id == "unfiled"
+            collection.id == "recent" || collection.id == "unfiled"
         }
     }
     val savedReminderCount = remember(reminders) { reminders.size }
@@ -199,7 +199,6 @@ fun FolderHubContent(
             customItems
         } else {
             when (activeQuickFilter) {
-                QuickFilter.ToSign -> customItems.filter { it.pendingSignatureCount > 0 }
                 QuickFilter.Unfiled -> hub.items.filter { it.kind == FolderHubItemKind.SYSTEM_UNFILED }
                 else -> customItems
             }
@@ -265,15 +264,10 @@ fun FolderHubContent(
                     if (!isSearchActive) {
                         item(key = "folder_status") {
                             FolderHubStatusCard(
-                                pendingSignatureCount = hub.summary.pendingSignatureDocuments,
                                 reminderCount = savedReminderCount,
                                 overdueCount = overdueReminderCount,
                                 onReviewClick = {
-                                    if (savedReminderCount > 0) {
-                                        onViewAllRemindersClick()
-                                    } else {
-                                        onQuickFilterSelected(QuickFilter.ToSign)
-                                    }
+                                    onViewAllRemindersClick()
                                 }
                             )
                             Spacer(modifier = Modifier.height(FolderHubRhythm.section))
@@ -330,8 +324,6 @@ fun FolderHubContent(
                                 } else {
                                     R.string.folders_search_no_results_title
                                 }
-                            } else if (activeQuickFilter == QuickFilter.ToSign) {
-                                R.string.pending_signature_filter
                             } else if (activeQuickFilter == QuickFilter.Unfiled) {
                                 R.string.unfiled_documents
                             } else if (activeQuickFilter == QuickFilter.Recent) {
@@ -457,7 +449,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
 
 @Composable
 private fun FolderHubStatusCard(
-    pendingSignatureCount: Int,
     reminderCount: Int,
     overdueCount: Int,
     onReviewClick: () -> Unit
@@ -489,17 +480,10 @@ private fun FolderHubStatusCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FolderStatusMetric(
-                        label = stringResource(R.string.pending_signature_filter),
-                        count = pendingSignatureCount,
-                        emphasized = pendingSignatureCount > 0,
-                        modifier = Modifier.weight(1f)
-                    )
-                    FolderStatusDivider()
-                    FolderStatusMetric(
                         label = stringResource(R.string.reminders_screen_title),
                         count = reminderCount,
                         emphasized = reminderCount > 0,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
                 if (overdueCount > 0) {
@@ -514,13 +498,13 @@ private fun FolderHubStatusCard(
             }
             Surface(
                 onClick = onReviewClick,
-                enabled = pendingSignatureCount > 0 || reminderCount > 0,
-                color = if (pendingSignatureCount > 0 || reminderCount > 0) {
+                enabled = reminderCount > 0,
+                color = if (reminderCount > 0) {
                     palette.primary
                 } else {
                     palette.surfaceMuted
                 },
-                contentColor = if (pendingSignatureCount > 0 || reminderCount > 0) {
+                contentColor = if (reminderCount > 0) {
                     palette.onPrimary
                 } else {
                     palette.textMuted
@@ -562,16 +546,6 @@ private fun FolderStatusMetric(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
-    )
-}
-
-@Composable
-private fun FolderStatusDivider() {
-    Text(
-        text = "|",
-        style = BeamType.caption,
-        color = BeamColors.current.textMuted.copy(alpha = 0.34f),
-        maxLines = 1
     )
 }
 
@@ -765,11 +739,10 @@ private fun FolderFilterChip(
 ) {
     val label = stringResource(collection.labelRes)
     val count = if (collection.id == "recent") folderCount else collection.count
-    val attention = collection.id == "to_sign" && collection.count > 0
     FolderFilterChipSurface(
         label = if (count > 0) "$label $count" else label,
         selected = collection.selected,
-        attention = attention,
+        attention = false,
         onClick = onClick,
         modifier = modifier
     )
@@ -1826,12 +1799,6 @@ private fun FolderDocumentMark(
                 detailColor = detailColor,
                 strokeWidth = strokeWidth
             )
-            FolderDocumentMarkType.ToSign -> drawSignedDocument(
-                fillColor = fillColor,
-                strokeColor = strokeColor,
-                detailColor = detailColor,
-                strokeWidth = strokeWidth
-            )
             FolderDocumentMarkType.Invoice -> drawInvoiceDocument(
                 fillColor = fillColor,
                 strokeColor = strokeColor,
@@ -1864,7 +1831,6 @@ private enum class FolderDocumentMarkType {
     GenericStack,
     RecentStack,
     LoosePages,
-    ToSign,
     Invoice,
     Travel,
     Archive,
@@ -1874,7 +1840,6 @@ private enum class FolderDocumentMarkType {
 private fun FolderSmartCollectionMarkType.toDocumentMarkType(): FolderDocumentMarkType =
     when (this) {
         FolderSmartCollectionMarkType.Recent -> FolderDocumentMarkType.RecentStack
-        FolderSmartCollectionMarkType.ToSign -> FolderDocumentMarkType.ToSign
         FolderSmartCollectionMarkType.Unfiled -> FolderDocumentMarkType.LoosePages
         FolderSmartCollectionMarkType.Deadlines -> FolderDocumentMarkType.Deadlines
     }
@@ -1961,53 +1926,6 @@ private fun DrawScope.drawLoosePages(
         color = detailColor,
         radius = size.minDimension * 0.055f,
         center = Offset(size.width * 0.80f, size.height * 0.78f)
-    )
-}
-
-private fun DrawScope.drawSignedDocument(
-    fillColor: Color,
-    strokeColor: Color,
-    detailColor: Color,
-    strokeWidth: Float
-) {
-    val pageTopLeft = Offset(size.width * 0.18f, size.height * 0.08f)
-    val pageSize = Size(size.width * 0.56f, size.height * 0.76f)
-    drawDocumentPage(
-        topLeft = pageTopLeft,
-        pageSize = pageSize,
-        fillColor = fillColor,
-        strokeColor = strokeColor,
-        strokeWidth = strokeWidth
-    )
-    drawDocumentLines(
-        topLeft = pageTopLeft,
-        pageSize = pageSize,
-        color = detailColor,
-        strokeWidth = strokeWidth
-    )
-    val signature = Path().apply {
-        moveTo(pageTopLeft.x + pageSize.width * 0.16f, pageTopLeft.y + pageSize.height * 0.76f)
-        cubicTo(
-            pageTopLeft.x + pageSize.width * 0.28f,
-            pageTopLeft.y + pageSize.height * 0.62f,
-            pageTopLeft.x + pageSize.width * 0.34f,
-            pageTopLeft.y + pageSize.height * 0.88f,
-            pageTopLeft.x + pageSize.width * 0.48f,
-            pageTopLeft.y + pageSize.height * 0.72f
-        )
-        cubicTo(
-            pageTopLeft.x + pageSize.width * 0.56f,
-            pageTopLeft.y + pageSize.height * 0.64f,
-            pageTopLeft.x + pageSize.width * 0.62f,
-            pageTopLeft.y + pageSize.height * 0.80f,
-            pageTopLeft.x + pageSize.width * 0.78f,
-            pageTopLeft.y + pageSize.height * 0.72f
-        )
-    }
-    drawPath(
-        path = signature,
-        color = detailColor,
-        style = Stroke(width = strokeWidth * 1.3f, cap = StrokeCap.Round)
     )
 }
 

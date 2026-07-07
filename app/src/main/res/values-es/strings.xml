@@ -33,6 +33,7 @@
     <string name="search_documents_pro">Buscar documentos</string>
     <string name="search_documents_text_hint">Buscar documentos, texto...</string>
     <string name="bottom_nav_home">Inicio</string>
+    <string name="bottom_nav_settings">Opciones</string>
     <string name="folders">Carpetas</string>
     <string name="favorites">Favoritos</string>
     <string name="favorites_empty_title">Aun no hay favoritos</string>

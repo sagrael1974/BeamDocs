@@ -34,7 +34,6 @@ sealed class DocumentsAction {
     data class CreateAndMoveDocumentToFolder(val documentId: Long, val name: String) : DocumentsAction()
     data object DeleteSelected : DocumentsAction()
     data object ShareSelected : DocumentsAction()
-    data object MarkSelectedToSign : DocumentsAction()
     data class SetFilter(val filter: com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter) : DocumentsAction()
     data class SetCategoryFilter(val category: String?) : DocumentsAction()
     
@@ -49,7 +48,4 @@ sealed class DocumentsAction {
 
     // Signature
     data class SignNow(val id: Long) : DocumentsAction()
-    data class ToggleSignature(val id: Long, val enabled: Boolean) : DocumentsAction()
-    data class MarkRequiresSignature(val id: Long) : DocumentsAction()
-    data class RemoveRequiresSignature(val id: Long) : DocumentsAction()
 }

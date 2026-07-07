@@ -44,12 +44,7 @@ internal fun DocumentInfoSection(document: DocumentDetailUiModel) {
                 value = document.folderName ?: stringResource(R.string.no_folder)
             )
 
-            if (document.requiresSignature && !document.isSignedCopy) {
-                StatusNotice(
-                    text = stringResource(R.string.pending_signature_status),
-                    color = MaterialTheme.colorScheme.tertiary
-                )
-            } else if (document.isSignedCopy) {
+            if (document.isSignedCopy) {
                 StatusNotice(
                     text = stringResource(R.string.signed_status),
                     color = MaterialTheme.colorScheme.secondary

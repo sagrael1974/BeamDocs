@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -27,9 +26,8 @@ internal fun DetailPrimaryAction(
     onOpenPdf: () -> Unit,
     onSign: () -> Unit
 ) {
-    val shouldSign = document.requiresSignature && !document.isSignedCopy
     Button(
-        onClick = if (shouldSign) onSign else onOpenPdf,
+        onClick = onOpenPdf,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = BeamUi.buttonHeight),
@@ -37,13 +35,13 @@ internal fun DetailPrimaryAction(
         contentPadding = PaddingValues(vertical = BeamUi.space12)
     ) {
         Icon(
-            imageVector = if (shouldSign) Icons.Default.Draw else Icons.AutoMirrored.Filled.OpenInNew,
+            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
             contentDescription = null,
             modifier = Modifier.size(BeamUi.iconMd)
         )
         Spacer(Modifier.width(BeamUi.space8))
         Text(
-            text = stringResource(if (shouldSign) R.string.sign_document_action else R.string.open_pdf),
+            text = stringResource(R.string.open_pdf),
             maxLines = 2
         )
     }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.LabelOff
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -60,14 +59,12 @@ internal fun selectedViewLabel(
     folders: List<FolderItem>
 ): String {
     return when {
-        activeQuickFilter == QuickFilter.ToSign -> stringResource(R.string.pending_signature_filter)
         activeQuickFilter == QuickFilter.Unfiled -> stringResource(R.string.unsorted)
         activeQuickFilter == QuickFilter.Recent -> stringResource(R.string.quick_filter_recent)
         activeQuickFilter == QuickFilter.ThisMonth -> stringResource(R.string.quick_filter_this_month)
         activeQuickFilter == QuickFilter.Receipts -> stringResource(R.string.category_folder_receipt)
         activeQuickFilter == QuickFilter.Invoices -> stringResource(R.string.quick_filter_invoices)
         currentFilter is FolderFilter.Unfiled -> stringResource(R.string.unsorted)
-        currentFilter is FolderFilter.PendingSignature -> stringResource(R.string.pending_signature_filter)
         currentFilter is FolderFilter.Folder -> folders
             .firstOrNull { it.id == currentFilter.id }
             ?.name
@@ -170,21 +167,6 @@ internal fun ViewSelectorSheet(
                     onDismiss()
                 }
             )
-            if (counts.toSign > 0 || currentFilter is FolderFilter.PendingSignature) {
-                ViewSelectorRow(
-                    label = stringResource(R.string.pending_signature_filter),
-                    selected = (currentFilter is FolderFilter.PendingSignature && activeQuickFilter == null) ||
-                        activeQuickFilter == QuickFilter.ToSign,
-                    count = counts.toSign,
-                    icon = Icons.AutoMirrored.Filled.Assignment,
-                    onClick = {
-                        onFilterSelected(FolderFilter.PendingSignature)
-                        onQuickFilterSelected(null)
-                        onDismiss()
-                    }
-                )
-            }
-
             // Quick Filters Section
             ViewSelectorRow(
                 label = stringResource(R.string.quick_filter_recent),

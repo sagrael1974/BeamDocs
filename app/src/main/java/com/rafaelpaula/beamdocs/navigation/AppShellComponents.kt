@@ -1,11 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -50,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.res.stringResource
@@ -66,7 +60,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.navigation.Routes
-import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
@@ -211,28 +204,11 @@ internal fun BeamDocsScanFab(
     onImportPdfClick: () -> Unit,
     showCoachMark: Boolean,
     onCoachMarkDismiss: () -> Unit,
-    pulse: Boolean,
     scanEmphasis: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     val visuals = bottomNavVisuals(palette = palette, scanEmphasis = scanEmphasis)
-    val pulseProgress = if (pulse) {
-        val transition = rememberInfiniteTransition(label = "bottom_scan_pulse")
-        val progress by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1800),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "bottom_scan_pulse_progress"
-        )
-        progress
-    } else {
-        0f
-    }
-    val ringAlpha = (1f - pulseProgress).coerceIn(0f, 1f)
     val scanLabel = stringResource(R.string.scan_signature)
     val importLabel = stringResource(R.string.import_pdf)
     val coachTitle = stringResource(R.string.scan_fab_coach_title)
@@ -307,22 +283,6 @@ internal fun BeamDocsScanFab(
                     )
                 },
                 onClick = launchImport
-            )
-        }
-        if (pulse) {
-            Box(
-                modifier = Modifier
-                    .size(visuals.scanSize + BeamUi.space16)
-                    .graphicsLayer {
-                        alpha = 0.16f * ringAlpha
-                        scaleX = 1f + pulseProgress * 0.18f
-                        scaleY = 1f + pulseProgress * 0.18f
-                    }
-                    .border(
-                        width = 2.dp,
-                        color = palette.bottomNavScanBottom,
-                        shape = CircleShape
-                    )
             )
         }
         Box(
@@ -415,12 +375,8 @@ private fun bottomNavVisuals(
                 alpha = if (palette.isDark) 0.16f else 0.10f
             ),
             scanSize = BeamUi.bottomNavScanSize,
-            scanTopColor = palette.bottomNavScanTop.copy(
-                alpha = if (palette.isDark) 0.88f else 0.82f
-            ),
-            scanBottomColor = palette.bottomNavScanBottom.copy(
-                alpha = if (palette.isDark) 0.90f else 0.84f
-            )
+            scanTopColor = palette.bottomNavScanTop,
+            scanBottomColor = palette.bottomNavScanBottom
         )
     } else {
         BottomNavVisuals(
@@ -435,12 +391,8 @@ private fun bottomNavVisuals(
                 alpha = if (palette.isDark) 0.08f else 0.06f
             ),
             scanSize = 52.dp,
-            scanTopColor = palette.bottomNavScanTop.copy(
-                alpha = if (palette.isDark) 0.58f else 0.50f
-            ),
-            scanBottomColor = palette.bottomNavScanBottom.copy(
-                alpha = if (palette.isDark) 0.62f else 0.54f
-            )
+            scanTopColor = palette.bottomNavScanTop,
+            scanBottomColor = palette.bottomNavScanBottom
         )
     }
 
@@ -464,7 +416,7 @@ private val bottomDestinations = listOf(
     BottomDestination(Routes.DOCUMENTS, R.string.bottom_nav_home, BeamBottomNavIcons.Home),
     BottomDestination(Routes.FOLDERS, R.string.folders, BeamBottomNavIcons.Folders),
     BottomDestination(Routes.FAVORITES, R.string.favorites, BeamBottomNavIcons.Favorites),
-    BottomDestination(Routes.SETTINGS, CoreUiR.string.settings, BeamBottomNavIcons.Settings)
+    BottomDestination(Routes.SETTINGS, R.string.bottom_nav_settings, BeamBottomNavIcons.Settings)
 )
 
 internal val topLevelRoutes = bottomDestinations.map { it.route }.toSet()

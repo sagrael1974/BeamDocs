@@ -140,21 +140,20 @@ class FolderHubUiMapperTest {
             unfiledName = "Unfiled",
             foldersName = "Folders",
             remindersName = "Deadlines",
-            activeQuickFilter = QuickFilter.ToSign,
+            activeQuickFilter = QuickFilter.Recent,
             nowMillis = nowMillis
         )
 
-        assertEquals(listOf("recent", "to_sign", "unfiled"), actual.smartCollections.map { it.id })
-        assertEquals(listOf(2, 1, 2), actual.smartCollections.map { it.count })
+        assertEquals(listOf("recent", "unfiled"), actual.smartCollections.map { it.id })
+        assertEquals(listOf(2, 2), actual.smartCollections.map { it.count })
         assertEquals(
             listOf(
-                FolderSmartCollectionStyle.PRIMARY,
                 FolderSmartCollectionStyle.PRIMARY,
                 FolderSmartCollectionStyle.PRIMARY
             ),
             actual.smartCollections.map { it.style }
         )
-        assertEquals(listOf(false, true, false), actual.smartCollections.map { it.selected })
+        assertEquals(listOf(true, false), actual.smartCollections.map { it.selected })
         assertTrue(actual.smartCollections.all { it.target is FolderSmartCollectionTarget.QuickFilterTarget })
     }
 

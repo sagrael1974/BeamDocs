@@ -43,7 +43,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -148,17 +147,18 @@ fun BeamDocsWordmark(modifier: Modifier = Modifier) {
 
 @Composable
 private fun HomeCountBadge(label: String) {
+    val palette = BeamColors.current
+    val shape = RoundedCornerShape(BeamRadius.pill)
     Surface(
-        shape = RoundedCornerShape(BeamRadius.pill),
-        color = BeamSurface.surfaceRaised,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        border = BorderStroke(BeamUi.borderThin, BeamColors.current.borderSoft)
+        modifier = Modifier.heightIn(min = BeamUi.space24),
+        shape = shape,
+        color = palette.surfaceRaised,
+        contentColor = palette.textSub,
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
         Text(
             text = label,
-            modifier = Modifier
-                .heightIn(min = BeamUi.space24)
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

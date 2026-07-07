@@ -413,7 +413,6 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.CreateAndMoveDocumentToFolder -> createAndMoveDocumentToFolder(action.documentId, action.name)
             is DocumentsAction.DeleteSelected -> deleteSelected()
             is DocumentsAction.ShareSelected -> shareSelected()
-            is DocumentsAction.MarkSelectedToSign -> markSelectedToSign()
             is DocumentsAction.ConfirmDelete -> confirmDelete(action.ids)
             is DocumentsAction.ToggleFavorite -> toggleFavorite(action.id, action.isFavorite)
             is DocumentsAction.SetFilter -> setFilter(action.filter)
@@ -428,9 +427,6 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.DeleteReminder -> deleteReminder(action.reminderId)
 
             is DocumentsAction.SignNow -> signDocument(action.id)
-            is DocumentsAction.ToggleSignature -> toggleSignature(action.id, action.enabled)
-            is DocumentsAction.MarkRequiresSignature -> toggleSignature(action.id, true)
-            is DocumentsAction.RemoveRequiresSignature -> toggleSignature(action.id, false)
 
             else -> Unit // Handled by Route
         }
@@ -443,24 +439,10 @@ class DocumentsViewModel @Inject constructor(
                     _events.emit(DocumentsEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
                     return@launch
                 }
-                // Ensure it's marked as requiring signature before navigating
-                // to make sure post-sign cleanup works correctly on the original
-                repository.updateRequiresSignature(id, true)
                 _events.emit(DocumentsEvent.NavigateToSignDocument(id))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "sign_document_action_failed")
                 _events.emit(DocumentsEvent.Error(R.string.signature_error_document))
-            }
-        }
-    }
-
-    private fun toggleSignature(id: Long, enabled: Boolean) {
-        viewModelScope.launch {
-            try {
-                repository.updateRequiresSignature(id, enabled)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "toggle_signature_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
             }
         }
     }
@@ -576,29 +558,6 @@ class DocumentsViewModel @Inject constructor(
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "share_selected_failed")
                 _events.emit(DocumentsEvent.Error(R.string.error_share_no_app))
-            }
-        }
-    }
-
-    private fun markSelectedToSign() {
-        val ids = _selectedIds.value.toList()
-        if (ids.isEmpty()) return
-
-        if (!canUsePdfSignatures()) {
-            viewModelScope.launch {
-                _events.emit(DocumentsEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
-            }
-            return
-        }
-
-        viewModelScope.launch {
-            try {
-                ids.forEach { id -> repository.updateRequiresSignature(id, true) }
-                _events.emit(DocumentsEvent.DocumentsMarkedToSign(ids.size))
-                clearSelection()
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "mark_selected_to_sign_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
             }
         }
     }
@@ -999,7 +958,6 @@ sealed class DocumentsEvent {
 
     /** Route handles building the actual share intent via ShareManager. */
     data class ShareSelectedDocuments(val documents: List<DocumentItem>) : DocumentsEvent()
-    data class DocumentsMarkedToSign(val count: Int) : DocumentsEvent()
     data object ReminderDeleted : DocumentsEvent()
 }
 

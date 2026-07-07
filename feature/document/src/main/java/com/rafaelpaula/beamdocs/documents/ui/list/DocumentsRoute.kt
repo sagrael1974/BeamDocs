@@ -229,15 +229,6 @@ fun DocumentsRoute(
                         snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
                     }
                 }
-                is DocumentsEvent.DocumentsMarkedToSign -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    val message = context.resources.getQuantityString(
-                        R.plurals.documents_marked_to_sign,
-                        event.count,
-                        event.count
-                    )
-                    snackbarHostState.showSnackbar(message)
-                }
                 else -> Unit
             }
         }

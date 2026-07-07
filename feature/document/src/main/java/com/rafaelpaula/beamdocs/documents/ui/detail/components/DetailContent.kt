@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
@@ -392,14 +391,7 @@ private fun DetailMetaChips(
             palette = palette,
             mutedValue = document.folderName == null
         )
-        if (document.requiresSignature && !document.isSignedCopy) {
-            DetailMetaChip(
-                label = stringResource(R.string.smart_recognized),
-                value = stringResource(R.string.pending_signature_status),
-                icon = Icons.Default.Draw,
-                palette = palette
-            )
-        } else if (document.isSignedCopy) {
+        if (document.isSignedCopy) {
             DetailMetaChip(
                 label = stringResource(R.string.smart_recognized),
                 value = stringResource(R.string.signed_status),

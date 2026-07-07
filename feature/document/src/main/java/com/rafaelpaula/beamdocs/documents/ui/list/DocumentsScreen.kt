@@ -465,9 +465,6 @@ fun DocumentsScreen(
                     onShareClick = {
                         onAction(DocumentsAction.ShareSelected)
                     },
-                    onMarkToSignClick = {
-                        onAction(DocumentsAction.MarkSelectedToSign)
-                    },
                     onDeleteClick = {
                         onAction(DocumentsAction.DeleteSelected)
                     },

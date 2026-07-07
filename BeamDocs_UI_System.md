@@ -453,9 +453,9 @@ Document Detail:
 - Detail bottom rail and page indicator should share the dark depth model:
   workspace canvas, floating rail, action selected state and page indicator.
   Emphasized rail actions use `selectedSurface`, not ad hoc primary alpha fills.
-- A `do podpisu` state should use a compact semantic badge on the PDF/preview
-  surface and must not push title, page indicator or rail actions out of the
-  workspace.
+- The legacy `do podpisu` state is not surfaced as a badge, quick filter,
+  Foldery widget item or Detail status. Users should use the explicit `Podpisz`
+  action when they want to sign a PDF.
 - OCR and metadata should be compact, honest and resilient. Text opens a
   non-bottom-sheet viewer/dialog so Detail keeps a single bottom-sheet gesture.
   Raw OCR text should not be permanent main-screen content.
@@ -465,9 +465,9 @@ Document Detail:
   handler and no button semantics. Delete stays visible at the bottom of the
   metadata block, red, separated and still protected by confirmation.
 - Overflow owns the remaining sheet actions: Move to folder, Document
-  information, Open externally, Print, mark/remove `do podpisu`, and add/remove
-  favorite. Do not expose A4 copy from Detail unless a later product/surface
-  decision reintroduces it explicitly.
+  information, Open externally, Print and add/remove favorite. Do not expose A4
+  copy from Detail unless a later product/surface decision reintroduces it
+  explicitly.
 - Destructive actions stay separated and require explicit confirmation.
 
 Settings:

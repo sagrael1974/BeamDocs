@@ -59,8 +59,5 @@ sealed class DocumentDetailAction {
         val notificationsEnabled: Boolean
     ) : DocumentDetailAction()
     data class DeleteDocumentReminder(val reminderId: String) : DocumentDetailAction()
-    data class ToggleSignature(val enabled: Boolean) : DocumentDetailAction()
-    data object MarkRequiresSignature : DocumentDetailAction()
-    data object RemoveRequiresSignature : DocumentDetailAction()
     data object IgnoreSmartSuggestion : DocumentDetailAction()
 }

@@ -83,7 +83,8 @@ Current product decisions:
   Home, Ulubione, Foldery/search lists and other saved-document list surfaces.
   Separation comes from tonal surfaces, not decorative frames. Tap opens the
   document, long-press enters multi-select, and the three-dot menu owns
-  per-document actions such as favorite, share, move, delete and `do podpisu`.
+  per-document actions such as sign, favorite, share, move and delete. Manual
+  `oznacz do podpisu` task marking is not exposed in the saved-document UI.
 - Light and dark top-level surfaces are flat/tonal, not global gradients. Light
   app background stays clean and near-white with green primary actions
   (`#20794F`). Dark mode uses the neutral `#121212` / `#1C1C1C` / `#242424`
@@ -263,13 +264,15 @@ Current product decisions:
   This FAB placement has since been superseded by the bottom-right
   `Scaffold.floatingActionButton` target.
   Document cards should stand apart from the background in both light and dark
-  mode, use PDF thumbnails, two-line-safe titles, date/page/folder metadata and
-  a small thumbnail badge for `do podpisu` when relevant. Folders now have a
-  matching light/dark concept with a compact summary surface, create-folder
-  action, folder rows with counts, and the Foldery bottom-nav item selected.
+  mode, use PDF thumbnails, two-line-safe titles and date/page/folder metadata.
+  The mockup-era `do podpisu` badge is no longer part of the current UI target.
+  Folders now have a matching light/dark concept with a compact summary surface,
+  create-folder action, folder rows with counts, and the Foldery bottom-nav item
+  selected.
   The pack also includes a bottom-bar lab, Settings light/free and dark/pro
   directions, and Detail workspace states for PDF preview, OCR sheet, folder
-  move dialog, overflow menu and a document marked `do podpisu`.
+  move dialog and overflow menu; its document-marked-`do podpisu` state is
+  historical only.
   This does not approve new navigation, new folder data models or production
   implementation yet.
 - Home visual alignment from 2026-06-28 moves the production Home screen closer
@@ -304,9 +307,9 @@ Current product decisions:
 - Folders Slice 2 from 2026-06-29 keeps the same domain model, routes, folder
   limits, sorting, search and document filters while replacing the standalone
   `Bez folderu` root section with a compact horizontal `Szybki dostep` utility
-  row. The row exposes only existing filters: `Ostatnie` maps to
-  `QuickFilter.Recent`, `Nieprzypisane` maps to `QuickFilter.Unfiled`, and
-  `Do podpisu` maps to `QuickFilter.ToSign`. Custom folders remain the primary
+  row. The row exposes only active visible filters such as `Ostatnie` and
+  `Nieprzypisane`; the legacy `Do podpisu` shortcut is no longer exposed.
+  Custom folders remain the primary
   `Moje foldery` section with the existing grid/list toggle, sort, pinning and
   options behavior. Folder search searches custom folders only; quick shortcuts
   disappear while searching, and search no-results remain separate from the
@@ -318,7 +321,7 @@ Current product decisions:
   folders render as full-width row cards with folder icon, name, document count
   and options affordance; the previous two-column custom-folder grid is no
   longer exposed in the production Foldery root. Quick shortcuts keep explicit
-  document marks for recent, unfiled and to-sign. The prior loose name-based
+  document marks for recent and unfiled. The prior loose name-based
   custom-folder icon mapping was removed.
 - Folders Slice 5 from 2026-06-29 closes the Foldery premium-light/document-mark
   pass as behavior-preserving polish. Folder search now uses folder-specific
@@ -899,9 +902,8 @@ Document Detail:
   menu.
 - The 2026-06-27 mockup pack explores Detail as a low-chrome PDF workspace:
   top bar title, centered page, compact `1 / N` page indicator and a floating
-  bottom rail. A document marked `do podpisu` shows a compact badge on the PDF
-  page and elevates Sign in the rail; otherwise Share remains the emphasized
-  rail action.
+  bottom rail. Its compact `do podpisu` badge and mark/remove signature
+  requirement ideas are superseded by the current explicit `Podpisz` action.
 - External PDF preview is explicit-only through overflow `Open externally`;
   document taps and primary preview paths must stay inside BeamDocs.
 - The Text action opens OCR in a non-bottom-sheet viewer/dialog with
@@ -910,8 +912,8 @@ Document Detail:
 - The Detail action row uses equal action footprints. Share is the default
   emphasized action through color, stronger label weight and subtle filled
   background rather than oversized width.
-- Overflow owns Move to folder, Document information, Open externally, Print,
-  mark/remove signature requirement and add/remove favorite. Rename is exposed
+- Overflow owns Move to folder, Document information, Open externally, Print
+  and add/remove favorite. Rename is exposed
   on the name row. Delete is visible in the static metadata block, red,
   separated and still confirmation-protected. The A4-copy operation remains a
   storage/document capability but is not exposed from Detail without a new

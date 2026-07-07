@@ -25,8 +25,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EditOff
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
@@ -91,11 +89,16 @@ internal fun HomeDocumentCard(
     }
     val palette = BeamColors.current
     val containerColor = if (palette.isDark) palette.surfaceRaised else palette.surfaceVar
+    val cardBorder = if (palette.isDark) {
+        BorderStroke(BeamUi.borderThin, palette.documentCardBorder)
+    } else {
+        null
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.lg),
         color = containerColor,
-        border = null
+        border = cardBorder
     ) {
         HomeDocumentRow(
             document = document,
@@ -154,11 +157,6 @@ internal fun HomeDocumentRow(
                         size = thumbnailSize,
                         hasSignature = document.isSignedCopy
                     )
-                    if (document.requiresSignature && !document.isSignedCopy) {
-                        SignatureStatusThumbnailBadge(
-                            modifier = Modifier.align(Alignment.TopEnd)
-                        )
-                    }
                     if (isSelected) {
                         Surface(
                             modifier = Modifier
@@ -417,29 +415,6 @@ private fun DocumentMetadataPill(
 }
 
 @Composable
-private fun SignatureStatusThumbnailBadge(
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    Surface(
-        modifier = modifier
-            .padding(BeamUi.space4)
-            .size(BeamUi.iconMd),
-        color = palette.badgePendingContainer,
-        contentColor = palette.badgePendingContent,
-        shape = CircleShape,
-        border = null
-    ) {
-        Icon(
-            imageVector = Icons.Default.Draw,
-            contentDescription = stringResource(R.string.pending_signature_status),
-            modifier = Modifier.padding(BeamUi.space4 / 2),
-            tint = palette.badgePendingContent
-        )
-    }
-}
-
-@Composable
 internal fun HomeDocumentMenu(
     document: DocumentUiModel,
     onAction: (DocumentsAction) -> Unit,
@@ -463,35 +438,6 @@ internal fun HomeDocumentMenu(
                         onAction(DocumentsAction.SignNow(document.id))
                     },
                     leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                if (document.requiresSignature) {
-                                    R.string.action_remove_to_sign
-                                } else {
-                                    R.string.action_mark_to_sign
-                                }
-                            )
-                        )
-                    },
-                    onClick = {
-                        showMenu = false
-                        onAction(
-                            if (document.requiresSignature) {
-                                DocumentsAction.RemoveRequiresSignature(document.id)
-                            } else {
-                                DocumentsAction.MarkRequiresSignature(document.id)
-                            }
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = if (document.requiresSignature) Icons.Default.EditOff else Icons.Default.Edit,
-                            contentDescription = null
-                        )
-                    }
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = BeamUi.space4),

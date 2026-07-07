@@ -55,7 +55,6 @@ data class FolderSmartCollectionUiModel(
 
 enum class FolderSmartCollectionMarkType {
     Recent,
-    ToSign,
     Unfiled,
     Deadlines
 }
@@ -148,7 +147,6 @@ object FolderHubUiMapper {
                 documents = documents,
                 reminders = reminders,
                 unfiledCount = unfiledDocuments.size,
-                pendingSignatureCount = summary.pendingSignatureDocuments,
                 activeQuickFilter = activeQuickFilter,
                 nowMillis = nowMillis
             ),
@@ -168,7 +166,6 @@ object FolderHubUiMapper {
         documents: List<DocumentUiModel>,
         reminders: List<DocumentReminderUiModel>,
         unfiledCount: Int,
-        pendingSignatureCount: Int,
         activeQuickFilter: QuickFilter?,
         nowMillis: Long
     ): List<FolderSmartCollectionUiModel> {
@@ -180,15 +177,6 @@ object FolderHubUiMapper {
                 priority = 0,
                 markType = FolderSmartCollectionMarkType.Recent,
                 filter = QuickFilter.Recent,
-                activeQuickFilter = activeQuickFilter
-            ),
-            quickFilterCollection(
-                id = "to_sign",
-                labelRes = R.string.pending_signature_filter,
-                count = pendingSignatureCount,
-                priority = 1,
-                markType = FolderSmartCollectionMarkType.ToSign,
-                filter = QuickFilter.ToSign,
                 activeQuickFilter = activeQuickFilter
             ),
             quickFilterCollection(

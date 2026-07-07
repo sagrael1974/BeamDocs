@@ -33,6 +33,7 @@
     <string name="search_documents_pro">Documenten zoeken</string>
     <string name="search_documents_text_hint">Documenten, tekst zoeken...</string>
     <string name="bottom_nav_home">Start</string>
+    <string name="bottom_nav_settings">Opties</string>
     <string name="folders">Mappen</string>
     <string name="favorites">Favorieten</string>
     <string name="favorites_empty_title">Nog geen favorieten</string>

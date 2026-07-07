@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +42,6 @@ fun BulkActionBar(
     selectedCount: Int,
     onMoveClick: () -> Unit,
     onShareClick: () -> Unit,
-    onMarkToSignClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -91,12 +89,6 @@ fun BulkActionBar(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
                     BulkActionButton(
-                        icon = Icons.Default.Draw,
-                        label = stringResource(R.string.bulk_action_mark_to_sign),
-                        contentDescription = stringResource(R.string.cd_bulk_mark_to_sign),
-                        onClick = onMarkToSignClick
-                    )
-                    BulkActionButton(
                         icon = Icons.Default.Delete,
                         label = stringResource(R.string.bulk_action_delete),
                         contentDescription = stringResource(R.string.cd_delete_selected),
@@ -117,12 +109,6 @@ fun BulkActionBar(
                         label = stringResource(R.string.bulk_action_share),
                         contentDescription = stringResource(R.string.cd_bulk_share),
                         onClick = onShareClick
-                    )
-                    BulkActionButton(
-                        icon = Icons.Default.Draw,
-                        label = stringResource(R.string.bulk_action_mark_to_sign),
-                        contentDescription = stringResource(R.string.cd_bulk_mark_to_sign),
-                        onClick = onMarkToSignClick
                     )
                     BulkActionButton(
                         icon = Icons.Default.Delete,

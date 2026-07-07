@@ -517,14 +517,6 @@ fun DocumentDetailScreen(
                     showOverflowSheet = false
                     onAction(DocumentDetailAction.ToggleFavorite(!sheetDocument.isFavorite))
                 },
-                onMarkRequiresSignature = {
-                    showOverflowSheet = false
-                    onAction(DocumentDetailAction.MarkRequiresSignature)
-                },
-                onRemoveRequiresSignature = {
-                    showOverflowSheet = false
-                    onAction(DocumentDetailAction.RemoveRequiresSignature)
-                },
                 onDelete = {
                     showOverflowSheet = false
                     showDeleteDialog = true
@@ -1379,8 +1371,6 @@ private fun DetailOverflowSheetContent(
     onOpenExternally: () -> Unit,
     onPrint: () -> Unit,
     onToggleFavorite: () -> Unit,
-    onMarkRequiresSignature: () -> Unit,
-    onRemoveRequiresSignature: () -> Unit,
     onDelete: () -> Unit
 ) {
     Column(
@@ -1426,23 +1416,6 @@ private fun DetailOverflowSheetContent(
             label = stringResource(R.string.post_scan_action_print),
             onClick = onPrint
         )
-        if (!document.isSignedCopy) {
-            DetailOverflowAction(
-                icon = Icons.Default.Edit,
-                label = stringResource(
-                    if (document.requiresSignature) {
-                        R.string.action_remove_to_sign
-                    } else {
-                        R.string.action_mark_to_sign
-                    }
-                ),
-                onClick = if (document.requiresSignature) {
-                    onRemoveRequiresSignature
-                } else {
-                    onMarkRequiresSignature
-                }
-            )
-        }
         DetailOverflowAction(
             icon = if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
             label = stringResource(

@@ -137,7 +137,7 @@ Start is the scanner hub and first screen:
 - keep signing contextual, not as a competing Home dock action
 - keep Start lighter than Foldery, but preserve saved-document basics: tap
   opens, long-press enters multi-select, and the three-dot menu opens
-  single-document actions such as share, move, favorite, delete and `do podpisu`
+  single-document actions such as sign, share, move, favorite and delete
 
 ### Settings
 
@@ -163,9 +163,8 @@ Foldery is the top-level organization surface:
 Selection mode:
 
 - top bar shows selected count and clear action
-- bottom bulk action bar offers Move, Share, Mark to sign, Delete
+- bottom bulk action bar offers Move, Share and Delete
 - Delete stays protected by confirmation or undo behavior
-- Free users hit the PDF-signature paywall before signature-only bulk actions
 
 ### Ulubione
 
