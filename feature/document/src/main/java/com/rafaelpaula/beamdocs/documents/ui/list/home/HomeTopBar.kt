@@ -5,7 +5,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamRootHeader
 
 @Composable
 internal fun HomeTopBar(
-    summary: String?
+    documentCountLabel: String?
 ) {
-    BeamRootHeader(summary = summary)
+    BeamRootHeader(documentCountLabel = documentCountLabel)
 }

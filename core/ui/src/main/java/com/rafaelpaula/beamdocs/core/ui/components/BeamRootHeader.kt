@@ -49,7 +49,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BeamRootHeader(
-    summary: String?,
+    documentCountLabel: String?,
     modifier: Modifier = Modifier,
     sectionTitle: String? = null,
     sectionSummary: String? = null,
@@ -93,11 +93,11 @@ fun BeamRootHeader(
                         overflow = TextOverflow.Ellipsis
                     )
                     AnimatedVisibility(
-                        visible = summary != null,
+                        visible = documentCountLabel != null,
                         enter = fadeIn(BeamMotion.standard()) + expandVertically(BeamMotion.standard()),
                         exit = fadeOut(BeamMotion.fast()) + shrinkVertically(BeamMotion.fast())
                     ) {
-                        HomeCountBadge(label = summary.orEmpty())
+                        HomeCountBadge(label = documentCountLabel.orEmpty())
                     }
                 }
             }

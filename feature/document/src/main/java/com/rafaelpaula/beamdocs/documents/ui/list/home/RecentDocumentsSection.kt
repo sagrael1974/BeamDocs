@@ -25,7 +25,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 internal fun RecentDocumentsSection(
     documents: List<DocumentUiModel>,
     thumbnailSize: Dp = BeamUi.thumbnailCompact,
-    cardSpacing: Dp = BeamUi.space8,
+    cardSpacing: Dp = BeamUi.space12,
     listMaxHeight: Dp? = null,
     showViewAll: Boolean = documents.size > 3,
     onViewAllClick: () -> Unit,

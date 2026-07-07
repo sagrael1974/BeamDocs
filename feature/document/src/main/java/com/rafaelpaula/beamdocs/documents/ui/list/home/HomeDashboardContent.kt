@@ -82,7 +82,7 @@ internal fun HomeDashboardContent(
     var listVisible by remember { mutableStateOf(false) }
     var openDocumentMenuId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(Unit) { listVisible = true }
-    val summary = if (counts.all > 0) {
+    val documentCountLabel = if (counts.all > 0) {
         pluralStringResource(R.plurals.folder_document_count, counts.all, counts.all)
     } else {
         null
@@ -106,7 +106,7 @@ internal fun HomeDashboardContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                HomeTopBar(summary = summary)
+                HomeTopBar(documentCountLabel = documentCountLabel)
                 AnimatedVisibility(
                     visible = listVisible,
                     modifier = Modifier.weight(1f),
@@ -137,7 +137,7 @@ internal fun HomeDashboardContent(
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
                 ) {
                     item {
-                        HomeTopBar(summary = summary)
+                        HomeTopBar(documentCountLabel = documentCountLabel)
                     }
                     item {
                         HomeSearchRow(
@@ -151,7 +151,6 @@ internal fun HomeDashboardContent(
                         RecentDocumentsSection(
                             documents = recentHomeDocuments,
                             thumbnailSize = layout.thumbnailSize,
-                            cardSpacing = layout.cardSpacing,
                             listMaxHeight = recentListMaxHeight,
                             showViewAll = recentHomeDocuments.size > 3,
                             onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
