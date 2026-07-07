@@ -714,7 +714,7 @@ Current palette after theme reconciliation:
   `#E3F7EC`.
 - Dark neutral base: background `#121212`, surface `#1C1C1C`, elevated surface
   `#242424`, border `#2E2E2E`, secondary text `#A8A8A8`, muted text
-  `#6E6E6E`, primary text `#F2F2F2`, primary interactive/FAB/fill mint
+  `#8F8F8F`, primary text `#F2F2F2`, primary interactive/FAB/fill mint
   `#76E4B1`, pressed `#4BCF91`, on-accent `#0F2A1D` and subtle selected/accent
   background `#16332A`. Accent is reserved for interactive emphasis; document
   titles, subtitles and metadata should remain neutral unless they are truly

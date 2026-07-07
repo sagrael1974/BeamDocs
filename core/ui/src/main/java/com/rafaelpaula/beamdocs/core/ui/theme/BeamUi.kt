@@ -231,7 +231,6 @@ data class BeamPalette(
     val actionDestructiveContainer: Color,
     val documentPillContainer: Color,
     val documentPillBorder: Color,
-    val documentCardBorder: Color,
     val documentThumbnailBorder: Color,
     val badgePendingContainer: Color,
     val badgePendingContent: Color,
@@ -315,7 +314,6 @@ object BeamColors {
                     actionDestructiveContainer = ErrorDark.copy(alpha = 0.18f),
                     documentPillContainer = Color.Transparent,
                     documentPillBorder = BorderSoftDark,
-                    documentCardBorder = DocumentCardBorderDark,
                     documentThumbnailBorder = DocumentThumbnailBorderDark,
                     badgePendingContainer = BadgePendingContainerDark,
                     badgePendingContent = BadgePendingContentDark,
@@ -391,7 +389,6 @@ object BeamColors {
                     actionDestructiveContainer = ErrorContainerLight.copy(alpha = 0.6f),
                     documentPillContainer = Color.Transparent,
                     documentPillBorder = BorderSoftLight,
-                    documentCardBorder = DocumentCardBorderLight,
                     documentThumbnailBorder = DocumentThumbnailBorderLight,
                     badgePendingContainer = BadgePendingContainerLight,
                     badgePendingContent = BadgePendingContentLight,
@@ -517,6 +514,7 @@ object BeamUi {
     val thumbnailDetail = 120.dp // Explicitly larger for detail screen
     val documentRowMinHeight = 76.dp
     val documentChipIcon = 12.dp
+    val documentMetadataItemMinHeight = 20.dp
     val compactBadgePaddingVertical = 1.dp
     val compactPillPaddingVertical = 2.dp
     val chipPaddingHorizontal = 10.dp

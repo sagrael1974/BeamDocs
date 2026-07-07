@@ -368,13 +368,13 @@ private fun bottomNavVisuals(
         BottomNavVisuals(
             scanEmphasis = true,
             selectedContainerColor = palette.bottomNavSelectedContainer.copy(
-                alpha = if (palette.isDark) 0.58f else 0.38f
+                alpha = if (palette.isDark) 0.42f else 0.24f
             ),
             selectedContentColor = palette.bottomNavSelectedContent.copy(
-                alpha = if (palette.isDark) 0.88f else 0.80f
+                alpha = if (palette.isDark) 0.82f else 0.72f
             ),
             selectedBorderColor = palette.bottomNavSelectedContent.copy(
-                alpha = if (palette.isDark) 0.16f else 0.10f
+                alpha = if (palette.isDark) 0.12f else 0.08f
             ),
             scanSize = BeamUi.bottomNavScanSize,
             scanTopColor = palette.bottomNavScanTop,
@@ -384,13 +384,13 @@ private fun bottomNavVisuals(
         BottomNavVisuals(
             scanEmphasis = false,
             selectedContainerColor = palette.bottomNavSelectedContainer.copy(
-                alpha = if (palette.isDark) 0.34f else 0.22f
+                alpha = if (palette.isDark) 0.28f else 0.16f
             ),
             selectedContentColor = palette.bottomNavSelectedContent.copy(
-                alpha = if (palette.isDark) 0.72f else 0.64f
+                alpha = if (palette.isDark) 0.68f else 0.58f
             ),
             selectedBorderColor = palette.bottomNavSelectedContent.copy(
-                alpha = if (palette.isDark) 0.08f else 0.06f
+                alpha = if (palette.isDark) 0.06f else 0.05f
             ),
             scanSize = 52.dp,
             scanTopColor = palette.bottomNavScanTop,

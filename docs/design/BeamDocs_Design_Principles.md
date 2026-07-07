@@ -146,7 +146,7 @@ light mode uses an iOS-style inverted elevation model with app background
 `#6B7480`, primary interactive green `#20794F`, on-accent `#FFFFFF` and subtle
 selected/accent background `#E3F7EC`. Dark mode uses background `#121212`,
 surface `#1C1C1C`, elevated surface `#242424`, border `#2E2E2E`, primary text
-`#F2F2F2`, secondary text `#A8A8A8`, muted text `#6E6E6E`, primary interactive
+`#F2F2F2`, secondary text `#A8A8A8`, muted text `#8F8F8F`, primary interactive
 mint `#76E4B1`, pressed `#4BCF91`, on-accent `#0F2A1D` and subtle
 selected/accent background `#16332A`.
 

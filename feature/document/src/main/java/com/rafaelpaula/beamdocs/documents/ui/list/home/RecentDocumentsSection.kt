@@ -1,22 +1,36 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.MaterialTheme
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
@@ -37,13 +51,10 @@ internal fun RecentDocumentsSection(
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
     Column {
-        BeamSectionHeader(
-            title = stringResource(R.string.recent_documents),
-            actionText = if (showViewAll) stringResource(R.string.view_all) else null,
+        RecentDocumentsHeader(
+            count = documents.size,
+            showViewAll = showViewAll,
             onActionClick = if (showViewAll) onViewAllClick else null,
-            titleStyle = MaterialTheme.typography.titleMedium,
-            titleFontWeight = FontWeight.SemiBold,
-            showActionChevron = true
         )
         Spacer(Modifier.height(BeamUi.space12))
         if (listMaxHeight != null) {
@@ -82,6 +93,69 @@ internal fun RecentDocumentsSection(
                             onRequestThumbnail = onRequestThumbnail
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentDocumentsHeader(
+    count: Int,
+    showViewAll: Boolean,
+    onActionClick: (() -> Unit)?
+) {
+    val palette = BeamColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.recent_documents),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.width(BeamUi.space8))
+            Text(
+                text = "\u00B7 $count",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
+                color = palette.textSub,
+                maxLines = 1,
+                overflow = TextOverflow.Clip
+            )
+        }
+        if (showViewAll && onActionClick != null) {
+            Box(
+                modifier = Modifier
+                    .defaultMinSize(minHeight = BeamUi.minTouchTarget, minWidth = BeamUi.minTouchTarget)
+                    .clickable { onActionClick() }
+                    .padding(horizontal = BeamUi.space8),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.view_all),
+                        style = BeamType.buttonLabel,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Clip
+                    )
+                    Spacer(Modifier.width(BeamUi.space4))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(BeamUi.iconSm)
+                    )
                 }
             }
         }

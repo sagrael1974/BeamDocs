@@ -25,3 +25,25 @@ code.
   ergonomics over flashy visual ideas.
 - Overlay icons on thumbnails or document previews need a contrast-safe
   backdrop and must use semantic BeamDocs tokens, not ad hoc or nearby colors.
+- Saved-document cards need explicit visual separation from the app canvas in
+  both themes; dark mode cannot rely on tiny tonal differences alone.
+- Document thumbnails inside saved-document cards need their own visible
+  radius and border token; do not rely on the card surface to separate previews.
+- Trailing actions on document cards must share one alignment grid; favorite,
+  menu and similar 48dp targets should not mix top and center anchoring.
+- When two trailing document-card actions sit side by side, render them in one
+  shared row with one vertical alignment instead of separate overlay children.
+- If trailing document-card actions still look misaligned, move them into the
+  card's main content row instead of trying more overlay offsets.
+- For visually sensitive trailing menu icons, use an explicit 48dp action slot
+  with centered icon content instead of relying on default `IconButton` optics.
+- Do not increase saved-document card height to fix trailing menu alignment;
+  keep the card compact and align the action slot relative to the content row.
+- Empty, helper and low-content states near document lists must not mimic
+  document-card silhouettes; differentiate them with inset, shape, border or
+  surface treatment.
+- When preserving an existing visual value that has no exact design-system
+  match, add a named semantic token instead of leaving a local hardcoded value.
+- Document metadata rows must give pills, inline icon+text indicators and
+  icon-only states the same height contract; do not fix optical misalignment
+  with offsets.

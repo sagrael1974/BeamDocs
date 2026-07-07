@@ -100,16 +100,11 @@ internal fun HomeDocumentCard(
     }
     val palette = BeamColors.current
     val containerColor = if (palette.isDark) palette.surfaceRaised else palette.surfaceVar
-    val cardBorder = BorderStroke(
-        BeamUi.borderThin,
-        palette.documentCardBorder.copy(alpha = if (palette.isDark) 0.9f else 0.78f)
-    )
     val shadowElevation = BeamUi.documentCardShadowElevation
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = containerColor,
-        border = cardBorder,
         tonalElevation = BeamElevation.none,
         shadowElevation = shadowElevation
     ) {
@@ -257,7 +252,8 @@ private fun DocumentMetadataIndicators(
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        itemVerticalAlignment = Alignment.CenterVertically
     ) {
         DocumentFolderInfoPill(folderName = folderName)
         DocumentPageCountIndicator(pageCount = pageCount)
@@ -323,9 +319,11 @@ private fun DocumentMetadataInlineIndicator(
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
     Row(
-        modifier = modifier.semantics {
-            this.contentDescription = contentDescription
-        },
+        modifier = modifier
+            .heightIn(min = BeamUi.documentMetadataItemMinHeight)
+            .semantics {
+                this.contentDescription = contentDescription
+            },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -353,16 +351,21 @@ private fun DocumentMetadataIconIndicator(
     modifier: Modifier = Modifier,
     contentColor: Color = MaterialTheme.colorScheme.primary
 ) {
-    Icon(
-        imageVector = leadingIcon,
-        contentDescription = null,
-        tint = contentColor,
+    Box(
         modifier = modifier
-            .size(BeamUi.documentChipIcon)
+            .heightIn(min = BeamUi.documentMetadataItemMinHeight)
             .semantics {
                 this.contentDescription = contentDescription
-            }
-    )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = leadingIcon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(BeamUi.documentChipIcon)
+        )
+    }
 }
 
 @Composable
@@ -438,7 +441,7 @@ private fun DocumentMetadataPill(
     val resolvedContainerColor = containerColor
     val resolvedBorderColor = borderColor
     Surface(
-        modifier = modifier,
+        modifier = modifier.heightIn(min = BeamUi.documentMetadataItemMinHeight),
         color = resolvedContainerColor,
         contentColor = resolvedContentColor,
         shape = RoundedCornerShape(BeamRadius.pill),

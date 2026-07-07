@@ -16,7 +16,6 @@ val SurfaceMutedLight = Color(0xFFEEF0F2)
 val OnSurfaceLight = Color(0xFF111827)
 val OnSurfaceVariantLight = Color(0xFF4B5563)
 val BorderSoftLight = Color(0xFFE1E4E8)
-val DocumentCardBorderLight = Color(0xFFDDE1E6)
 val DocumentThumbnailBorderLight = Color.Black.copy(alpha = 0.08f)
 val OutlineLight = BorderSoftLight
 val OutlineStrongLight = BorderSoftLight
@@ -47,7 +46,7 @@ val PrimaryPressedDark = Color(0xFF4BCF91)
 val OnPrimaryDark = Color(0xFF0F2A1D)
 val BackgroundDark = Color(0xFF121212)
 val SurfaceDark = Color(0xFF1C1C1C)
-val SurfaceRaisedDark = Color(0xFF272727)
+val SurfaceRaisedDark = Color(0xFF242424)
 val SurfaceMutedDark = Color(0xFF1C1C1C)
 val SurfaceAltDark = SurfaceRaisedDark
 val OnSurfaceDark = Color(0xFFF2F2F2)
@@ -55,7 +54,6 @@ val OnSurfaceDark = Color(0xFFF2F2F2)
 val OnSurfaceVariantDark = Color(0xFFA8A8A8)
 val TextMutedDark = Color(0xFF8F8F8F)
 val BorderSoftDark = Color(0xFF2E2E2E)
-val DocumentCardBorderDark = Color(0xFF3A3A3A)
 val DocumentThumbnailBorderDark = Color.White.copy(alpha = 0.14f)
 val OutlineDark = BorderSoftDark
 val OutlineStrongDark = BorderSoftDark

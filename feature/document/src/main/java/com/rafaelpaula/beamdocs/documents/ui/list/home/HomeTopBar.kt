@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.components.BeamRootHeader
 
 @Composable
-internal fun HomeTopBar(
-    documentCountLabel: String?
-) {
-    BeamRootHeader(documentCountLabel = documentCountLabel)
+internal fun HomeTopBar() {
+    BeamRootHeader()
 }

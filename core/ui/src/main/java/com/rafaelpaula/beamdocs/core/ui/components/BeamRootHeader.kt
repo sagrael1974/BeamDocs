@@ -1,15 +1,7 @@
 package com.rafaelpaula.beamdocs.core.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -20,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,14 +33,11 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BeamRootHeader(
-    documentCountLabel: String?,
     modifier: Modifier = Modifier,
     sectionTitle: String? = null,
     sectionSummary: String? = null,
@@ -76,30 +64,18 @@ fun BeamRootHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                ) {
-                    Text(
-                        text = buildAnnotatedString {
-                            append("Beam")
-                            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-                                append("Docs")
-                            }
-                        },
-                        style = BeamBrandTitleStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    AnimatedVisibility(
-                        visible = documentCountLabel != null,
-                        enter = fadeIn(BeamMotion.standard()) + expandVertically(BeamMotion.standard()),
-                        exit = fadeOut(BeamMotion.fast()) + shrinkVertically(BeamMotion.fast())
-                    ) {
-                        HomeCountBadge(label = documentCountLabel.orEmpty())
-                    }
-                }
+                Text(
+                    text = buildAnnotatedString {
+                        append("Beam")
+                        withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
+                            append("Docs")
+                        }
+                    },
+                    style = BeamBrandTitleStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             actions()
         }
@@ -144,28 +120,6 @@ fun BeamDocsWordmark(modifier: Modifier = Modifier) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
-}
-
-@Composable
-private fun HomeCountBadge(label: String) {
-    val palette = BeamColors.current
-    val shape = RoundedCornerShape(BeamRadius.pill)
-    Surface(
-        modifier = Modifier.heightIn(min = BeamUi.space24),
-        shape = shape,
-        color = palette.surfaceRaised,
-        contentColor = palette.textSub,
-        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
 }
 
 @Composable

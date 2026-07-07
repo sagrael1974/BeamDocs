@@ -25,6 +25,10 @@ product-minded UI/UX developer.
 
 For every BeamDocs task, start here and then use progressive disclosure:
 
+0. `AI_LESSONS.md`
+   Reusable lessons from Rafael's corrections and agent mistakes. Read this
+   first when it exists, and update it before continuing whenever Rafael
+   corrects a repeated mistake or the agent discovers one.
 1. `BeamDocs_Project_Memory.md`
    Current product baseline, recent decisions, verification commands and open
    follow-ups. This is mandatory before product, architecture, UI or code work.
@@ -152,14 +156,16 @@ passwords unless Rafael explicitly approves a product direction change.
 
 For implementation tasks:
 
-1. Read the required context.
-2. Check `git status --short` when scope discipline matters.
-3. Identify exact files/components expected to be touched.
-4. Identify protected or out-of-scope files.
-5. Implement narrowly using existing patterns.
-6. Run targeted verification.
-7. Inspect scoped diff.
-8. Report context used, changed files, verification, skipped checks, risks and
+1. Read `AI_LESSONS.md` if it exists, then read the required task context.
+2. If Rafael corrects you, or you catch a repeated mistake, add one concise,
+   reusable rule to `AI_LESSONS.md` before continuing.
+3. Check `git status --short` when scope discipline matters.
+4. Identify exact files/components expected to be touched.
+5. Identify protected or out-of-scope files.
+6. Implement narrowly using existing patterns.
+7. Run targeted verification.
+8. Inspect scoped diff.
+9. Report context used, changed files, verification, skipped checks, risks and
    whether scope stayed clean.
 
 For small focused fixes, make a reasonable implementation without unnecessary

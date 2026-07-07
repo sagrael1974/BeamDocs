@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,11 +81,6 @@ internal fun HomeDashboardContent(
     var listVisible by remember { mutableStateOf(false) }
     var openDocumentMenuId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(Unit) { listVisible = true }
-    val documentCountLabel = if (counts.all > 0) {
-        pluralStringResource(R.plurals.folder_document_count, counts.all, counts.all)
-    } else {
-        null
-    }
     val hasDocuments = documents.isNotEmpty()
     val hasWorkspaceContext = hasDocuments || folders.isNotEmpty()
 
@@ -106,7 +100,7 @@ internal fun HomeDashboardContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                HomeTopBar(documentCountLabel = documentCountLabel)
+                HomeTopBar()
                 AnimatedVisibility(
                     visible = listVisible,
                     modifier = Modifier.weight(1f),
@@ -137,7 +131,7 @@ internal fun HomeDashboardContent(
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
                 ) {
                     item {
-                        HomeTopBar(documentCountLabel = documentCountLabel)
+                        HomeTopBar()
                     }
                     item {
                         HomeSearchRow(
