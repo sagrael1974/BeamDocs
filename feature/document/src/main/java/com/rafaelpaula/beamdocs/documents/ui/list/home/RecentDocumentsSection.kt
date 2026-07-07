@@ -33,6 +33,7 @@ internal fun RecentDocumentsSection(
     onDocumentClick: (DocumentUiModel) -> Unit,
     onDocumentLongClick: (DocumentUiModel) -> Unit,
     onAction: (DocumentsAction) -> Unit,
+    onDocumentMenuExpandedChange: (Long, Boolean) -> Unit = { _, _ -> },
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
     Column {
@@ -61,6 +62,7 @@ internal fun RecentDocumentsSection(
                         onDocumentClick = onDocumentClick,
                         onDocumentLongClick = onDocumentLongClick,
                         onAction = onAction,
+                        onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                         onRequestThumbnail = onRequestThumbnail
                     )
                 }
@@ -76,6 +78,7 @@ internal fun RecentDocumentsSection(
                             onDocumentClick = onDocumentClick,
                             onDocumentLongClick = onDocumentLongClick,
                             onAction = onAction,
+                            onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                             onRequestThumbnail = onRequestThumbnail
                         )
                     }
@@ -93,6 +96,7 @@ private fun RecentDocumentCard(
     onDocumentClick: (DocumentUiModel) -> Unit,
     onDocumentLongClick: (DocumentUiModel) -> Unit,
     onAction: (DocumentsAction) -> Unit,
+    onDocumentMenuExpandedChange: (Long, Boolean) -> Unit,
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
     HomeDocumentCard(
@@ -110,6 +114,9 @@ private fun RecentDocumentCard(
         },
         onLongClick = { onDocumentLongClick(document) },
         onAction = onAction,
+        onMenuExpandedChange = { expanded ->
+            onDocumentMenuExpandedChange(document.id, expanded)
+        },
         onRequestThumbnail = onRequestThumbnail
     )
 }

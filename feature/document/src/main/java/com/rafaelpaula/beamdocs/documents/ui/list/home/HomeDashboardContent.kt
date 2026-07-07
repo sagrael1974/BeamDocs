@@ -61,6 +61,7 @@ internal fun HomeDashboardContent(
 ) {
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var listVisible by remember { mutableStateOf(false) }
+    var openDocumentMenuId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(Unit) { listVisible = true }
     val summary = if (counts.all > 0) {
         pluralStringResource(R.plurals.folder_document_count, counts.all, counts.all)
@@ -142,6 +143,13 @@ internal fun HomeDashboardContent(
                             onDocumentClick = onDocumentClick,
                             onDocumentLongClick = onDocumentLongClick,
                             onAction = onDocumentMenuAction,
+                            onDocumentMenuExpandedChange = { documentId, expanded ->
+                                openDocumentMenuId = if (expanded) {
+                                    documentId
+                                } else {
+                                    openDocumentMenuId.takeUnless { it == documentId }
+                                }
+                            },
                             onRequestThumbnail = onRequestThumbnail
                         )
                     }
@@ -158,6 +166,7 @@ internal fun HomeDashboardContent(
                         }
                     }
                 }
+                DocumentMenuScrim(visible = openDocumentMenuId != null)
             }
         }
     }

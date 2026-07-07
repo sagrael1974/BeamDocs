@@ -450,6 +450,7 @@ class DocumentsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateFavorite(id, isFavorite)
+                _events.emit(DocumentsEvent.FavoriteChanged(isFavorite))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "toggle_favorite_failed")
                 _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
@@ -947,6 +948,7 @@ sealed class DocumentsEvent {
 
     /** Route handles building the actual share intent via ShareManager. */
     data class ShareSelectedDocuments(val documents: List<DocumentItem>) : DocumentsEvent()
+    data class FavoriteChanged(val isFavorite: Boolean) : DocumentsEvent()
     data object ReminderDeleted : DocumentsEvent()
 }
 

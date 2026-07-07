@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -255,6 +256,28 @@ class DocumentsViewModelThumbnailTest {
     }
 
     @Test
+    fun `favorite toggle updates home recent state`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(
+                document(id = 1L, thumbnailRef = null, folderId = null, isFavorite = false)
+            )
+        )
+        val viewModel = createViewModel(repository)
+        viewModel.homeUiState
+            .filterIsInstance<DocumentsUiState.Success>()
+            .first { it.documents.isNotEmpty() }
+
+        viewModel.onAction(DocumentsAction.ToggleFavorite(id = 1L, isFavorite = true))
+        runCurrent()
+
+        val state = viewModel.homeUiState
+            .filterIsInstance<DocumentsUiState.Success>()
+            .first { it.documents.single().isFavorite }
+
+        assertEquals(true, state.documents.single().isFavorite)
+    }
+
+    @Test
     fun `bulk move moves selected documents and clears selection`() = runTest(dispatcher) {
         val repository = FakeDocumentsRepository(
             initialDocuments = listOf(
@@ -446,7 +469,7 @@ private class FakeDocumentsRepository(
 
     override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> {
         recentDocumentLimits += limit
-        return MutableStateFlow(documents.value.take(limit))
+        return documents.map { it.take(limit) }
     }
 
     override fun getDocumentCount(): Flow<Int> = MutableStateFlow(documents.value.size)

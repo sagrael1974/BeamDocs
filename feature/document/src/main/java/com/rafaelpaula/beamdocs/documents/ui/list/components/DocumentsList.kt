@@ -34,6 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -50,6 +53,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
+import com.rafaelpaula.beamdocs.documents.ui.list.home.DocumentMenuScrim
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -90,56 +94,67 @@ internal fun DocumentsList(
         return
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = BeamUi.listBottomActionPadding, top = BeamUi.space8),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-    ) {
-        items(documents, key = { it.id }) { doc ->
-            val isSelected = selectedIds.contains(doc.id)
-            HomeDocumentCard(
-                document = doc,
-                isSelected = isSelected,
-                isSelectionMode = selectedIds.isNotEmpty(),
-                onClick = {
-                    if (selectedIds.isNotEmpty()) {
-                        onAction(DocumentsAction.ToggleSelection(doc.id))
-                    } else {
-                        onAction(DocumentsAction.DocumentClick(doc.id))
-                    }
-                },
-                onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
-                onAction = onAction,
-                onRequestThumbnail = onRequestThumbnail,
-                modifier = Modifier.padding(horizontal = BeamUi.space16).animateItem()
-            )
-        }
-
-        if (documents.isNotEmpty() && showNextStepHint) {
-            item {
-                OrganizationHint(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = BeamUi.space24, vertical = BeamUi.space16)
+    var openDocumentMenuId by remember { mutableStateOf<Long?>(null) }
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = BeamUi.listBottomActionPadding, top = BeamUi.space8),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            items(documents, key = { it.id }) { doc ->
+                val isSelected = selectedIds.contains(doc.id)
+                HomeDocumentCard(
+                    document = doc,
+                    isSelected = isSelected,
+                    isSelectionMode = selectedIds.isNotEmpty(),
+                    onClick = {
+                        if (selectedIds.isNotEmpty()) {
+                            onAction(DocumentsAction.ToggleSelection(doc.id))
+                        } else {
+                            onAction(DocumentsAction.DocumentClick(doc.id))
+                        }
+                    },
+                    onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
+                    onAction = onAction,
+                    onMenuExpandedChange = { expanded ->
+                        openDocumentMenuId = if (expanded) {
+                            doc.id
+                        } else {
+                            openDocumentMenuId.takeUnless { it == doc.id }
+                        }
+                    },
+                    onRequestThumbnail = onRequestThumbnail,
+                    modifier = Modifier.padding(horizontal = BeamUi.space16).animateItem()
                 )
             }
-        }
 
-        val isProcessingAny = documents.any {
-            it.ocrStatus == OcrStatus.PENDING || it.ocrStatus == OcrStatus.PROCESSING
-        }
-        if (isProcessingAny) {
-            item {
-                Text(
-                    text = stringResource(R.string.ocr_search_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(horizontal = BeamUi.space24, vertical = BeamUi.space8),
-                    textAlign = TextAlign.Center
-                )
+            if (documents.isNotEmpty() && showNextStepHint) {
+                item {
+                    OrganizationHint(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = BeamUi.space24, vertical = BeamUi.space16)
+                    )
+                }
+            }
+
+            val isProcessingAny = documents.any {
+                it.ocrStatus == OcrStatus.PENDING || it.ocrStatus == OcrStatus.PROCESSING
+            }
+            if (isProcessingAny) {
+                item {
+                    Text(
+                        text = stringResource(R.string.ocr_search_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(horizontal = BeamUi.space24, vertical = BeamUi.space8),
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
+        DocumentMenuScrim(visible = openDocumentMenuId != null)
     }
 }
 

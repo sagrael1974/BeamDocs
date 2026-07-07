@@ -209,6 +209,18 @@ fun DocumentsRoute(
                     viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.Folder(event.folder.id, event.folder.name)))
                     snackbarHostState.showSnackbar(context.getString(R.string.new_folder_title))
                 }
+                is DocumentsEvent.FavoriteChanged -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    snackbarHostState.showSnackbar(
+                        context.getString(
+                            if (event.isFavorite) {
+                                R.string.action_add_to_favorites
+                            } else {
+                                R.string.action_remove_from_favorites
+                            }
+                        )
+                    )
+                }
                 is DocumentsEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
                 is DocumentsEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
                 is DocumentsEvent.ShareSelectedDocuments -> {

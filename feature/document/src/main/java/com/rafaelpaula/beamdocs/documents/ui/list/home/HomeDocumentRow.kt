@@ -2,9 +2,11 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -30,6 +32,8 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -37,9 +41,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,10 +64,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
@@ -82,6 +91,7 @@ internal fun HomeDocumentCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onAction: (DocumentsAction) -> Unit,
+    onMenuExpandedChange: (Boolean) -> Unit = {},
     onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> }
 ) {
     LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
@@ -108,7 +118,8 @@ internal fun HomeDocumentCard(
             isSelectionMode = isSelectionMode,
             onClick = onClick,
             onLongClick = onLongClick,
-            onAction = onAction
+            onAction = onAction,
+            onMenuExpandedChange = onMenuExpandedChange
         )
     }
 }
@@ -123,7 +134,8 @@ internal fun HomeDocumentRow(
     isSelectionMode: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onAction: (DocumentsAction) -> Unit
+    onAction: (DocumentsAction) -> Unit,
+    onMenuExpandedChange: (Boolean) -> Unit = {}
 ) {
     val policy = BeamUi.adaptivePolicyFor(
         width = androidx.compose.ui.unit.Dp.Unspecified,
@@ -151,15 +163,37 @@ internal fun HomeDocumentRow(
                     .padding(end = BeamUi.minTouchTarget),
                 verticalAlignment = Alignment.Top
             ) {
-                Box(contentAlignment = Alignment.BottomEnd) {
+                Box {
                     BeamThumbnail(
                         thumbnailUri = document.thumbnailUri,
                         size = thumbnailSize,
                         hasSignature = document.isSignedCopy
                     )
+                    if (document.isFavorite) {
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(BeamUi.space4)
+                                .size(BeamUi.iconMd),
+                            color = Color.Black.copy(alpha = 0.62f),
+                            contentColor = MaterialTheme.colorScheme.primary,
+                            shape = CircleShape,
+                            border = BorderStroke(
+                                BeamUi.borderHairline,
+                                Color.White.copy(alpha = 0.16f)
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                modifier = Modifier.padding(BeamUi.space4 / 2)
+                            )
+                        }
+                    }
                     if (isSelected) {
                         Surface(
                             modifier = Modifier
+                                .align(Alignment.BottomEnd)
                                 .padding(BeamUi.space4)
                                 .size(BeamUi.iconMd),
                             color = MaterialTheme.colorScheme.primary,
@@ -208,6 +242,7 @@ internal fun HomeDocumentRow(
             HomeDocumentMenu(
                 document = document,
                 onAction = onAction,
+                onExpandedChange = onMenuExpandedChange,
                 modifier = Modifier.align(Alignment.CenterEnd)
             )
         }
@@ -418,9 +453,18 @@ private fun DocumentMetadataPill(
 internal fun HomeDocumentMenu(
     document: DocumentUiModel,
     onAction: (DocumentsAction) -> Unit,
+    onExpandedChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(showMenu) {
+        onExpandedChange(showMenu)
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            onExpandedChange(false)
+        }
+    }
     Box(modifier = modifier) {
         IconButton(onClick = { showMenu = true }) {
             Icon(
@@ -429,7 +473,16 @@ internal fun HomeDocumentMenu(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = BeamSurface.surfaceFloating) {
+        DropdownMenu(
+            expanded = showMenu,
+            onDismissRequest = { showMenu = false },
+            offset = DpOffset(x = 0.dp, y = BeamUi.space24),
+            shape = RoundedCornerShape(BeamRadius.lg),
+            containerColor = BeamSurface.surfaceFloating,
+            tonalElevation = BeamElevation.none,
+            shadowElevation = BeamElevation.modal,
+            border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle.copy(alpha = 0.55f))
+        ) {
             if (!document.isSignedCopy) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_sign_now)) },
@@ -438,11 +491,6 @@ internal fun HomeDocumentMenu(
                         onAction(DocumentsAction.SignNow(document.id))
                     },
                     leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = BeamUi.space4),
-                    thickness = BeamUi.borderHairline,
-                    color = BeamSurface.borderSubtle
                 )
             }
             DropdownMenuItem(
@@ -454,6 +502,29 @@ internal fun HomeDocumentMenu(
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) }
             )
             DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(
+                            if (document.isFavorite) {
+                                R.string.action_remove_from_favorites
+                            } else {
+                                R.string.action_add_to_favorites
+                            }
+                        )
+                    )
+                },
+                onClick = {
+                    showMenu = false
+                    onAction(DocumentsAction.ToggleFavorite(document.id, !document.isFavorite))
+                },
+                leadingIcon = {
+                    Icon(
+                        if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                        contentDescription = null
+                    )
+                }
+            )
+            DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_share)) },
                 onClick = {
                     showMenu = false
@@ -461,14 +532,37 @@ internal fun HomeDocumentMenu(
                 },
                 leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) }
             )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = BeamUi.space4),
+                thickness = BeamUi.borderHairline,
+                color = BeamSurface.borderSubtle
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete)) },
                 onClick = {
                     showMenu = false
                     onAction(DocumentsAction.DeleteClick(document.id))
                 },
-                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }
+                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                colors = MenuDefaults.itemColors(
+                    textColor = BeamColors.current.danger,
+                    leadingIconColor = BeamColors.current.danger
+                )
             )
         }
+    }
+}
+
+@Composable
+internal fun BoxScope.DocumentMenuScrim(
+    visible: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (visible) {
+        Box(
+            modifier = modifier
+                .matchParentSize()
+                .background(Color.Black.copy(alpha = 0.40f))
+        )
     }
 }
