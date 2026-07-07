@@ -18,26 +18,36 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class ExternalPdfBackupWriter @Inject constructor(
-    @ApplicationContext private val context: Context,
+class ExternalPdfBackupWriter internal constructor(
     private val documentStore: SecureDocumentStore,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val documentTree: BackupDocumentTree,
+    private val autoManifestReader: AutoBackupManifestReader,
+    private val autoManifestWriter: AutoBackupManifestWriter
 ) {
-    private val autoManifestReader = AutoBackupManifestReader(context.contentResolver)
-    private val autoManifestWriter = AutoBackupManifestWriter(context.contentResolver, privacyLogger)
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        documentStore: SecureDocumentStore,
+        privacyLogger: PrivacyLogger
+    ) : this(
+        documentStore = documentStore,
+        privacyLogger = privacyLogger,
+        documentTree = AndroidBackupDocumentTree(context.contentResolver),
+        autoManifestReader = AutoBackupManifestReader(context.contentResolver),
+        autoManifestWriter = AutoBackupManifestWriter(context.contentResolver, privacyLogger)
+    )
 
     suspend fun validateAccess(treeUri: OperationalUri): Boolean =
         validateAccess(treeUri.unwrapForOperation())
 
     suspend fun validateAccess(treeUri: Uri): Boolean = withContext(Dispatchers.IO) {
-        hasPersistedWritePermission(treeUri) && runCatching {
-            val root = rootDocumentUri(treeUri)
-            DocumentsContract.getDocumentId(root).isNotBlank()
-        }.getOrDefault(false)
+        documentTree.hasPersistedWritePermission(treeUri) && documentTree.rootDocumentUri(treeUri) != null
     }
 
     suspend fun writeManualSnapshot(treeUri: OperationalUri, snapshot: BackupSnapshot): BackupResult =
@@ -45,12 +55,13 @@ class ExternalPdfBackupWriter @Inject constructor(
 
     suspend fun writeManualSnapshot(treeUri: Uri, snapshot: BackupSnapshot): BackupResult =
         withContext(Dispatchers.IO) {
-            if (!hasPersistedWritePermission(treeUri)) {
+            if (!documentTree.hasPersistedWritePermission(treeUri)) {
                 return@withContext BackupResult(0, snapshot.documents.size, 0, BackupErrorType.ACCESS_LOST)
             }
 
             runCatching {
-                val root = rootDocumentUri(treeUri)
+                val root = documentTree.rootDocumentUri(treeUri)
+                    ?: return@withContext BackupResult(0, snapshot.documents.size, 0, BackupErrorType.ACCESS_LOST)
                 val beamDocsDir = findOrCreateDirectory(root, "BeamDocs")
                     ?: return@withContext BackupResult(0, snapshot.documents.size, 0, BackupErrorType.ROOT_CREATE_FAILED)
                 val manualDir = findOrCreateDirectory(beamDocsDir, "Manual")
@@ -69,12 +80,13 @@ class ExternalPdfBackupWriter @Inject constructor(
 
     suspend fun writeAutoDocument(treeUri: Uri, backupDocument: AutoBackupDocument): BackupResult =
         withContext(Dispatchers.IO) {
-            if (!hasPersistedWritePermission(treeUri)) {
+            if (!documentTree.hasPersistedWritePermission(treeUri)) {
                 return@withContext BackupResult(0, 1, 0, BackupErrorType.ACCESS_LOST)
             }
 
             runCatching {
-                val root = rootDocumentUri(treeUri)
+                val root = documentTree.rootDocumentUri(treeUri)
+                    ?: return@withContext BackupResult(0, 1, 0, BackupErrorType.ACCESS_LOST)
                 val beamDocsDir = findOrCreateDirectory(root, "BeamDocs")
                     ?: return@withContext BackupResult(0, 1, 0, BackupErrorType.ROOT_CREATE_FAILED)
                 val autoDir = findOrCreateDirectory(beamDocsDir, "Auto")
@@ -193,10 +205,10 @@ class ExternalPdfBackupWriter @Inject constructor(
 
     private fun copyFile(source: File, targetUri: Uri): Boolean =
         runCatching {
-            context.contentResolver.openOutputStream(targetUri, "w")?.use { output ->
+            documentTree.openOutputStream(targetUri, "w")?.use { output ->
                 source.inputStream().use { input -> input.copyTo(output) }
             } ?: return false
-            val writtenSize = querySize(targetUri)
+            val writtenSize = documentTree.querySize(targetUri)
             writtenSize == null || writtenSize == source.length()
         }.getOrDefault(false)
 
@@ -208,7 +220,7 @@ class ExternalPdfBackupWriter @Inject constructor(
         val manifest = createFile(sessionDir, BACKUP_MIME_TYPE_JSON, "manifest_${snapshot.sessionId}.json")
             ?: return false
         return runCatching {
-            context.contentResolver.openOutputStream(manifest, "w")?.use { output ->
+            documentTree.openOutputStream(manifest, "w")?.use { output ->
                 output.write(BackupManifestBuilder.build(snapshot, documents).toByteArray(Charsets.UTF_8))
             } ?: return false
             true
@@ -250,42 +262,60 @@ class ExternalPdfBackupWriter @Inject constructor(
         return writeResult.writeSuccess
     }
 
-    private fun hasPersistedWritePermission(treeUri: Uri): Boolean {
-        val resolver = context.contentResolver
-        return resolver.persistedUriPermissions.any { permission ->
-            permission.uri == treeUri && permission.isWritePermission
-        }
-    }
-
-    private fun rootDocumentUri(treeUri: Uri): Uri =
-        DocumentsContract.buildDocumentUriUsingTree(
-            treeUri,
-            DocumentsContract.getTreeDocumentId(treeUri)
-        )
-
     private fun findOrCreateDirectory(parentUri: Uri, name: String): Uri? {
         findChild(parentUri, name, DocumentsContract.Document.MIME_TYPE_DIR)?.let { return it }
-        return DocumentsContract.createDocument(
-            context.contentResolver,
-            parentUri,
-            DocumentsContract.Document.MIME_TYPE_DIR,
-            name
-        )
+        return documentTree.createDocument(parentUri, DocumentsContract.Document.MIME_TYPE_DIR, name)
     }
 
     private fun createFile(parentUri: Uri, mimeType: String, displayName: String): Uri? =
-        DocumentsContract.createDocument(
-            context.contentResolver,
-            parentUri,
-            mimeType,
-            displayName
-        )
+        documentTree.createDocument(parentUri, mimeType, displayName)
 
     private fun deleteDocument(uri: Uri) {
-        runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+        documentTree.deleteDocument(uri)
     }
 
-    private fun findChild(parentUri: Uri, displayName: String, mimeType: String): Uri? {
+    private fun findChild(parentUri: Uri, displayName: String, mimeType: String): Uri? =
+        documentTree.findChild(parentUri, displayName, mimeType)
+
+    private fun queryDisplayName(uri: Uri): String =
+        documentTree.queryDisplayName(uri) ?: "document.pdf"
+
+    private sealed interface SingleDocumentWriteOutcome {
+        data class Exported(val manifestDocument: BackupManifestDocument) : SingleDocumentWriteOutcome
+        data object Skipped : SingleDocumentWriteOutcome
+        data object Failed : SingleDocumentWriteOutcome
+    }
+}
+
+internal interface BackupDocumentTree {
+    fun hasPersistedWritePermission(treeUri: Uri): Boolean
+    fun rootDocumentUri(treeUri: Uri): Uri?
+    fun findChild(parentUri: Uri, displayName: String, mimeType: String): Uri?
+    fun createDocument(parentUri: Uri, mimeType: String, displayName: String): Uri?
+    fun openOutputStream(uri: Uri, mode: String): OutputStream?
+    fun queryDisplayName(uri: Uri): String?
+    fun querySize(uri: Uri): Long?
+    fun deleteDocument(uri: Uri)
+}
+
+internal class AndroidBackupDocumentTree(
+    private val contentResolver: ContentResolver
+) : BackupDocumentTree {
+    override fun hasPersistedWritePermission(treeUri: Uri): Boolean =
+        contentResolver.persistedUriPermissions.any { permission ->
+            permission.uri == treeUri && permission.isWritePermission
+        }
+
+    override fun rootDocumentUri(treeUri: Uri): Uri? =
+        runCatching {
+            val root = DocumentsContract.buildDocumentUriUsingTree(
+                treeUri,
+                DocumentsContract.getTreeDocumentId(treeUri)
+            )
+            root.takeIf { DocumentsContract.getDocumentId(it).isNotBlank() }
+        }.getOrNull()
+
+    override fun findChild(parentUri: Uri, displayName: String, mimeType: String): Uri? {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
             parentUri,
             DocumentsContract.getDocumentId(parentUri)
@@ -295,36 +325,39 @@ class ExternalPdfBackupWriter @Inject constructor(
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE
         )
-        context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+        contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
             val idIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
             val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
             val mimeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
             while (cursor.moveToNext()) {
                 if (cursor.getString(nameIndex) == displayName && cursor.getString(mimeIndex) == mimeType) {
-                    return DocumentsContract.buildDocumentUriUsingTree(
-                        parentUri,
-                        cursor.getString(idIndex)
-                    )
+                    return DocumentsContract.buildDocumentUriUsingTree(parentUri, cursor.getString(idIndex))
                 }
             }
         }
         return null
     }
 
-    private fun queryDisplayName(uri: Uri): String {
+    override fun createDocument(parentUri: Uri, mimeType: String, displayName: String): Uri? =
+        DocumentsContract.createDocument(contentResolver, parentUri, mimeType, displayName)
+
+    override fun openOutputStream(uri: Uri, mode: String): OutputStream? =
+        contentResolver.openOutputStream(uri, mode)
+
+    override fun queryDisplayName(uri: Uri): String? {
         val projection = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-        context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+        contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
             val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
             if (cursor.moveToFirst()) {
                 return cursor.getString(nameIndex)
             }
         }
-        return "document.pdf"
+        return null
     }
 
-    private fun querySize(uri: Uri): Long? {
+    override fun querySize(uri: Uri): Long? {
         val projection = arrayOf(DocumentsContract.Document.COLUMN_SIZE)
-        context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+        contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
             val sizeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
             if (cursor.moveToFirst() && !cursor.isNull(sizeIndex)) {
                 return cursor.getLong(sizeIndex)
@@ -333,9 +366,7 @@ class ExternalPdfBackupWriter @Inject constructor(
         return null
     }
 
-    private sealed interface SingleDocumentWriteOutcome {
-        data class Exported(val manifestDocument: BackupManifestDocument) : SingleDocumentWriteOutcome
-        data object Skipped : SingleDocumentWriteOutcome
-        data object Failed : SingleDocumentWriteOutcome
+    override fun deleteDocument(uri: Uri) {
+        runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }
     }
 }
