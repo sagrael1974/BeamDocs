@@ -20,8 +20,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSemanticColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
 fun BeamThumbnail(
@@ -31,12 +33,13 @@ fun BeamThumbnail(
     hasSignature: Boolean = false,
     contentDescription: String? = null
 ) {
+    val palette = BeamColors.current
+    val thumbnailShape = RoundedCornerShape(BeamUi.thumbnailRadius)
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(BeamRadius.sm))
-            .background(BeamSurface.surfaceRaised)
-            .border(1.dp, BeamSurface.borderSubtle, RoundedCornerShape(BeamRadius.sm)),
+            .clip(thumbnailShape)
+            .background(palette.surfaceRaised),
         contentAlignment = Alignment.Center
     ) {
         if (thumbnailUri != null) {
@@ -59,6 +62,12 @@ fun BeamThumbnail(
         } else {
             PdfPlaceholder()
         }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .border(BeamUi.borderThin, palette.documentThumbnailBorder, thumbnailShape)
+        )
 
         if (hasSignature) {
             Box(

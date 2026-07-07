@@ -145,9 +145,15 @@ structure without making every object look identical.
 Rules:
 
 - Document previews may keep a more rectangular geometry than soft controls.
+- Saved-document thumbnails use a visible `10dp` radius and a dedicated subtle
+  thumbnail border token in both themes, so bitmap previews do not look pasted
+  onto the card surface.
 - Avoid heavy shadows. Prefer tonal/elevation surfaces and subtle outlines.
 - Do not nest cards inside cards. Use sections, rows, dividers or full-width
   surfaces instead.
+- Empty, helper and low-content states placed near document lists must not
+  reuse the exact document-card silhouette. Use a different inset, shape,
+  border style or surface treatment so they do not read as document rows.
 - Keep destructive actions visually separated and unmistakable.
 
 ---
@@ -170,11 +176,15 @@ Rules:
   `#E3F7EC`.
 - Dark mode uses the BeamDocs neutral/mint palette: background `#121212`,
   surface `#1C1C1C`, elevated surface `#242424`, border `#2E2E2E`, primary
-  text `#F2F2F2`, secondary text `#A8A8A8`, muted text `#6E6E6E`, accent
+  text `#F2F2F2`, secondary text `#A8A8A8`, muted text `#8F8F8F`, accent
   `#76E4B1`, pressed accent `#4BCF91`, on-accent `#0F2A1D` and subtle
   selected/accent background `#16332A`.
 - Accent is for interactive emphasis such as buttons, FABs and selected fills;
   do not use it as the generic color for every badge or metadata chip.
+- Favorite, success and processing are separate semantic states, not variants of
+  the primary accent. Favorite uses dedicated gold/yellow tokens, success uses
+  completion tokens and OCR/active processing uses processing tokens with
+  explicit light/dark twins.
 - `primaryContainer` is reserved for selected, affirming or high-trust states.
   Ordinary badge-like elements start from a neutral or semantic badge container
   in both light and dark mode.

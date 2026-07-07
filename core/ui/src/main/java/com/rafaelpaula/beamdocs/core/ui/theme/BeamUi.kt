@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.isSpecified
 object BeamRadius {
     val xs = 6.dp
     val sm = 8.dp
+    val compactAction = 10.dp
     val md = 12.dp
     val lg = 16.dp
     val xl = 20.dp
@@ -183,7 +184,8 @@ object BeamSemanticColors {
     val info: Color = Teal400
     val premium: Color = WarningAmber
     val signature: Color = Teal600
-    val ocrProcessing: Color = Teal400
+    val favorite: Color = FavoriteLight
+    val ocrProcessing: Color = ProcessingLight
     val ocrFailed: Color = ErrorRed
 }
 
@@ -213,6 +215,10 @@ data class BeamPalette(
     val fabContent: Color,
     val success: Color,
     val successCont: Color,
+    val processing: Color,
+    val processingCont: Color,
+    val favorite: Color,
+    val favoriteCont: Color,
     val premium: Color,
     val premiumCont: Color,
     val onPremium: Color,
@@ -226,6 +232,7 @@ data class BeamPalette(
     val documentPillContainer: Color,
     val documentPillBorder: Color,
     val documentCardBorder: Color,
+    val documentThumbnailBorder: Color,
     val badgePendingContainer: Color,
     val badgePendingContent: Color,
     val badgePdfContainer: Color,
@@ -237,6 +244,10 @@ data class BeamPalette(
     val overdueBorder: Color,
     val badgeSuccessContainer: Color,
     val badgeSuccessContent: Color,
+    val badgeProcessingContainer: Color,
+    val badgeProcessingContent: Color,
+    val badgeFavoriteContainer: Color,
+    val badgeFavoriteContent: Color,
     val badgeErrorContainer: Color,
     val badgeErrorContent: Color,
     val compactBadgeBorder: Color,
@@ -288,6 +299,10 @@ object BeamColors {
                     fabContent = FabContentDark,
                     success = SuccessDark,
                     successCont = SuccessDark.copy(alpha = 0.18f),
+                    processing = ProcessingDark,
+                    processingCont = ProcessingContainerDark,
+                    favorite = FavoriteDark,
+                    favoriteCont = FavoriteContainerDark,
                     premium = PremiumDark,
                     premiumCont = PremiumDark.copy(alpha = 0.18f),
                     onPremium = Color(0xFF003733),
@@ -298,9 +313,10 @@ object BeamColors {
                     actionDefaultContainer = SurfaceAltDark,
                     actionEmphasizedContainer = SelectedContainerDark,
                     actionDestructiveContainer = ErrorDark.copy(alpha = 0.18f),
-                    documentPillContainer = SurfaceAltDark,
+                    documentPillContainer = Color.Transparent,
                     documentPillBorder = BorderSoftDark,
-                    documentCardBorder = BorderSoftDark,
+                    documentCardBorder = DocumentCardBorderDark,
+                    documentThumbnailBorder = DocumentThumbnailBorderDark,
                     badgePendingContainer = BadgePendingContainerDark,
                     badgePendingContent = BadgePendingContentDark,
                     badgePdfContainer = BadgePdfContainerDark,
@@ -312,6 +328,10 @@ object BeamColors {
                     overdueBorder = OverdueBorderDark,
                     badgeSuccessContainer = BadgeSuccessContainerDark,
                     badgeSuccessContent = BadgeSuccessContentDark,
+                    badgeProcessingContainer = BadgeProcessingContainerDark,
+                    badgeProcessingContent = BadgeProcessingContentDark,
+                    badgeFavoriteContainer = BadgeFavoriteContainerDark,
+                    badgeFavoriteContent = BadgeFavoriteContentDark,
                     badgeErrorContainer = BadgeErrorContainerDark,
                     badgeErrorContent = BadgeErrorContentDark,
                     compactBadgeBorder = OutlineStrongDark,
@@ -355,6 +375,10 @@ object BeamColors {
                     fabContent = FabContentLight,
                     success = SuccessLight,
                     successCont = SuccessContainerLight,
+                    processing = ProcessingLight,
+                    processingCont = ProcessingContainerLight,
+                    favorite = FavoriteLight,
+                    favoriteCont = FavoriteContainerLight,
                     premium = PremiumLight,
                     premiumCont = PremiumContainerLight,
                     onPremium = PremiumTextLight,
@@ -365,9 +389,10 @@ object BeamColors {
                     actionDefaultContainer = SurfaceMutedLight,
                     actionEmphasizedContainer = SelectedContainerLight,
                     actionDestructiveContainer = ErrorContainerLight.copy(alpha = 0.6f),
-                    documentPillContainer = SurfaceLight,
+                    documentPillContainer = Color.Transparent,
                     documentPillBorder = BorderSoftLight,
-                    documentCardBorder = BorderSoftLight,
+                    documentCardBorder = DocumentCardBorderLight,
+                    documentThumbnailBorder = DocumentThumbnailBorderLight,
                     badgePendingContainer = BadgePendingContainerLight,
                     badgePendingContent = BadgePendingContentLight,
                     badgePdfContainer = BadgePdfContainerLight,
@@ -379,6 +404,10 @@ object BeamColors {
                     overdueBorder = OverdueBorderLight,
                     badgeSuccessContainer = BadgeSuccessContainerLight,
                     badgeSuccessContent = BadgeSuccessContentLight,
+                    badgeProcessingContainer = BadgeProcessingContainerLight,
+                    badgeProcessingContent = BadgeProcessingContentLight,
+                    badgeFavoriteContainer = BadgeFavoriteContainerLight,
+                    badgeFavoriteContent = BadgeFavoriteContentLight,
                     badgeErrorContainer = BadgeErrorContainerLight,
                     badgeErrorContent = BadgeErrorContentLight,
                     compactBadgeBorder = OutlineStrongLight,
@@ -552,10 +581,13 @@ object BeamUi {
     val statusChipHeight = 28.dp
     val documentStatusChipPaddingVertical = 3.dp
     val documentCardSelectedBorderWidth = 1.5.dp
+    val documentCardShadowElevation = 1.dp
     val compactActionVisualHeight = space32
     val actionTileMinHeight = 64.dp
     val actionIconContainer = 44.dp
     val thumbnailSize = 64.dp
+    val thumbnailRadius = 10.dp
+    val documentTrailingActionIconSize = 24.dp
     val bottomNavShellHeight = 70.dp
     val bottomNavShellRadius = 18.dp
     val bottomNavItemHeight = 50.dp
@@ -612,7 +644,7 @@ object BeamUi {
                 contentMaxWidth = Dp.Infinity,
                 sectionSpacing = space24,
                 itemSpacing = space12,
-                cardSpacing = space8,
+                cardSpacing = space12,
                 thumbnailSize = thumbnailCompact
             )
         }

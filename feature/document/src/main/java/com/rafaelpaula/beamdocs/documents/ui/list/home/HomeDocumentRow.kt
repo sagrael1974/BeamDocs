@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -99,16 +100,18 @@ internal fun HomeDocumentCard(
     }
     val palette = BeamColors.current
     val containerColor = if (palette.isDark) palette.surfaceRaised else palette.surfaceVar
-    val cardBorder = if (palette.isDark) {
-        BorderStroke(BeamUi.borderThin, palette.documentCardBorder)
-    } else {
-        null
-    }
+    val cardBorder = BorderStroke(
+        BeamUi.borderThin,
+        palette.documentCardBorder.copy(alpha = if (palette.isDark) 0.9f else 0.78f)
+    )
+    val shadowElevation = BeamUi.documentCardShadowElevation
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BeamRadius.lg),
+        shape = MaterialTheme.shapes.large,
         color = containerColor,
-        border = cardBorder
+        border = cardBorder,
+        tonalElevation = BeamElevation.none,
+        shadowElevation = shadowElevation
     ) {
         HomeDocumentRow(
             document = document,
@@ -141,7 +144,7 @@ internal fun HomeDocumentRow(
         width = androidx.compose.ui.unit.Dp.Unspecified,
         fontScale = LocalDensity.current.fontScale
     )
-    val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space6
+    val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space8
     val selectionState = stringResource(
         if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
     )
@@ -159,8 +162,7 @@ internal fun HomeDocumentRow(
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(end = BeamUi.minTouchTarget),
+                    .fillMaxWidth(),
                 verticalAlignment = Alignment.Top
             ) {
                 Box {
@@ -169,27 +171,6 @@ internal fun HomeDocumentRow(
                         size = thumbnailSize,
                         hasSignature = document.isSignedCopy
                     )
-                    if (document.isFavorite) {
-                        Surface(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(BeamUi.space4)
-                                .size(BeamUi.iconMd),
-                            color = Color.Black.copy(alpha = 0.62f),
-                            contentColor = MaterialTheme.colorScheme.primary,
-                            shape = CircleShape,
-                            border = BorderStroke(
-                                BeamUi.borderHairline,
-                                Color.White.copy(alpha = 0.16f)
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                modifier = Modifier.padding(BeamUi.space4 / 2)
-                            )
-                        }
-                    }
                     if (isSelected) {
                         Surface(
                             modifier = Modifier
@@ -236,15 +217,22 @@ internal fun HomeDocumentRow(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                if (!isSelectionMode) {
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (document.isFavorite) {
+                            FavoriteIndicator()
+                        }
+                        HomeDocumentMenu(
+                            document = document,
+                            onAction = onAction,
+                            onExpandedChange = onMenuExpandedChange
+                        )
+                    }
+                }
             }
-        }
-        if (!isSelectionMode) {
-            HomeDocumentMenu(
-                document = document,
-                onAction = onAction,
-                onExpandedChange = onMenuExpandedChange,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            )
         }
     }
 }
@@ -274,6 +262,29 @@ private fun DocumentMetadataIndicators(
         DocumentFolderInfoPill(folderName = folderName)
         DocumentPageCountIndicator(pageCount = pageCount)
         DocumentOcrStatusIndicator(status = ocrStatus)
+    }
+}
+
+@Composable
+private fun FavoriteIndicator(
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    val favoriteDescription = stringResource(R.string.favorites)
+    Box(
+        modifier = modifier
+            .size(BeamUi.minTouchTarget)
+            .semantics {
+                contentDescription = favoriteDescription
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Star,
+            contentDescription = null,
+            tint = palette.favorite,
+            modifier = Modifier.size(BeamUi.documentTrailingActionIconSize)
+        )
     }
 }
 
@@ -367,7 +378,7 @@ private fun DocumentOcrStatusIndicator(
             DocumentMetadataIconIndicator(
                 leadingIcon = Icons.Default.CheckCircle,
                 contentDescription = label,
-                contentColor = MaterialTheme.colorScheme.primary,
+                contentColor = palette.success,
                 modifier = modifier
             )
             return
@@ -384,13 +395,15 @@ private fun DocumentOcrStatusIndicator(
         OcrStatus.PENDING,
         OcrStatus.PROCESSING -> DocumentMetadataPillStyle(
             icon = Icons.Default.Sync,
-            containerColor = palette.badgePendingContainer,
-            contentColor = palette.badgePendingContent
+            containerColor = palette.badgeProcessingContainer,
+            contentColor = palette.badgeProcessingContent,
+            borderColor = null
         )
         OcrStatus.FAILED -> DocumentMetadataPillStyle(
             icon = Icons.Default.Error,
             containerColor = palette.badgeErrorContainer,
-            contentColor = palette.badgeErrorContent
+            contentColor = palette.badgeErrorContent,
+            borderColor = null
         )
         OcrStatus.NONE -> return
     }.let { statusStyle ->
@@ -399,6 +412,7 @@ private fun DocumentOcrStatusIndicator(
             leadingIcon = statusStyle.icon,
             containerColor = statusStyle.containerColor,
             contentColor = statusStyle.contentColor,
+            borderColor = statusStyle.borderColor,
             modifier = modifier
         )
     }
@@ -407,7 +421,8 @@ private fun DocumentOcrStatusIndicator(
 private data class DocumentMetadataPillStyle(
     val icon: ImageVector,
     val containerColor: Color,
-    val contentColor: Color
+    val contentColor: Color,
+    val borderColor: Color?
 )
 
 @Composable
@@ -416,16 +431,18 @@ private fun DocumentMetadataPill(
     leadingIcon: ImageVector,
     modifier: Modifier = Modifier,
     containerColor: Color = BeamColors.current.documentPillContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    borderColor: Color? = BeamColors.current.documentPillBorder
 ) {
     val resolvedContentColor = contentColor
     val resolvedContainerColor = containerColor
+    val resolvedBorderColor = borderColor
     Surface(
         modifier = modifier,
         color = resolvedContainerColor,
         contentColor = resolvedContentColor,
         shape = RoundedCornerShape(BeamRadius.pill),
-        border = null
+        border = resolvedBorderColor?.let { BorderStroke(BeamUi.borderHairline, it) }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical),
@@ -465,12 +482,25 @@ internal fun HomeDocumentMenu(
             onExpandedChange(false)
         }
     }
-    Box(modifier = modifier) {
-        IconButton(onClick = { showMenu = true }) {
+    val menuDescription = stringResource(R.string.cd_document_options)
+    Box(modifier = modifier.size(BeamUi.minTouchTarget)) {
+        Box(
+            modifier = Modifier
+                .size(BeamUi.minTouchTarget)
+                .semantics {
+                    contentDescription = menuDescription
+                }
+                .clickable(
+                    role = Role.Button,
+                    onClick = { showMenu = true }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
-                contentDescription = stringResource(R.string.cd_document_options),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(BeamUi.documentTrailingActionIconSize)
             )
         }
         DropdownMenu(

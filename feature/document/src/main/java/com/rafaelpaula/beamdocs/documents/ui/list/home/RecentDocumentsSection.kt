@@ -102,7 +102,7 @@ private fun RecentDocumentCard(
     HomeDocumentCard(
         document = document,
         thumbnailSize = thumbnailSize,
-        verticalPadding = BeamUi.space16,
+        verticalPadding = BeamUi.space12,
         isSelected = document.id in selectedIds,
         isSelectionMode = selectedIds.isNotEmpty(),
         onClick = {
