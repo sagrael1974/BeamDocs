@@ -60,6 +60,8 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,6 +75,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
+import com.rafaelpaula.beamdocs.documents.ui.detail.DetailSmartSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
@@ -115,12 +118,23 @@ internal fun DetailContent(
         currentName = document.displayName,
         hasCategoryLabel = document.categoryLabel != null
     )
+    val smartSuggestionDecision = DetailSmartSuggestionPolicy.evaluate(
+        suggestedName = document.suggestedName,
+        displayName = document.displayName,
+        folderId = document.folderId,
+        proposedFolderName = proposedFolderName
+    )
     val learnedTitleProposal = document.learnedTitleProposal
     val categoryLabel = document.categoryLabel
     val namePrivacyState = AnalysisSummaryUi.buildNamePrivacyState(
-        document = document,
-        suggestionGate = suggestionGate,
-        learnedTitleProposal = learnedTitleProposal.takeIf { isPro }
+        ocrStatus = document.ocrStatus,
+        finalPrivacyBand = document.namingFinalPrivacyBand,
+        suppressedFieldCount = document.namingSuppressedFieldCount,
+        hasAnalysisSummary = analysisSummary != null,
+        hasVisibleSmartSuggestion = isPro &&
+            suggestionGate.showSmartSuggestion &&
+            smartSuggestionDecision.shouldShow,
+        hasLearnedTitleProposal = isPro && !learnedTitleProposal.isNullOrBlank()
     )
 
     Box(
@@ -169,23 +183,37 @@ internal fun DetailContent(
                     )
                 } else if (isPro &&
                     suggestionGate.showSmartSuggestion &&
-                    !document.suggestedName.isNullOrBlank() &&
-                    document.suggestedName != document.displayName
+                    smartSuggestionDecision.shouldShow
                 ) {
                     val detailText = listOfNotNull(
-                        document.suggestedName?.let { stringResource(R.string.smart_suggested_name) + ": " + it },
-                        proposedFolderName?.let { stringResource(R.string.smart_proposed_folder) + ": " + it }
+                        document.suggestedName
+                            ?.takeIf { smartSuggestionDecision.hasActionableName }
+                            ?.let { stringResource(R.string.smart_suggested_name) + ": " + it },
+                        proposedFolderName
+                            ?.takeIf { smartSuggestionDecision.hasActionableFolder }
+                            ?.let { stringResource(R.string.smart_proposed_folder) + ": " + it }
                     ).joinToString(" · ")
                     DetailInlineSmartSuggestion(
                         title = stringResource(R.string.smart_suggestion_title),
                         detailText = detailText,
                         palette = palette,
                         onApply = {
-                            val name = document.suggestedName ?: return@DetailInlineSmartSuggestion
+                            val name = document.suggestedName
+                                ?.takeIf { smartSuggestionDecision.hasActionableName }
+                                ?: document.displayName
                             onApplySmartSuggestion(name, document.category, proposedFolderName)
                         },
-                        onEdit = { showSmartEditDialog = true },
-                        actionLabel = stringResource(R.string.smart_apply)
+                        onEdit = if (smartSuggestionDecision.hasActionableName) {
+                            { showSmartEditDialog = true }
+                        } else {
+                            null
+                        },
+                        actionLabel = stringResource(R.string.smart_apply),
+                        contentDescription = listOf(
+                            stringResource(R.string.smart_suggestion_title),
+                            detailText,
+                            stringResource(R.string.smart_apply)
+                        ).joinToString(". ")
                     )
                 } else if (!isPro && categoryLabel != null && suggestionGate.showFreeHint) {
                     DetailFreeSmartHint(
@@ -206,7 +234,7 @@ internal fun DetailContent(
         }
     }
 
-    if (showSmartEditDialog && !document.suggestedName.isNullOrBlank()) {
+    if (showSmartEditDialog && smartSuggestionDecision.shouldShow) {
         SmartSuggestionEditDialog(
             document = document,
             folders = folders,
@@ -588,10 +616,19 @@ private fun DetailInlineSmartSuggestion(
     palette: PostScanPalette,
     onApply: () -> Unit,
     onEdit: (() -> Unit)?,
-    actionLabel: String
+    actionLabel: String,
+    contentDescription: String? = null
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (contentDescription != null) {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                } else {
+                    Modifier
+                }
+            ),
         color = palette.primaryCont,
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(BeamUi.borderThin, palette.smartSuggestionBorder)

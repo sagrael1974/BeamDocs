@@ -113,19 +113,25 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
+import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionPolicy
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentTypePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingContent
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartHintCard
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSuggestionCard
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderStatus
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
+import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
@@ -156,6 +162,7 @@ fun DocumentDetailRoute(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -254,6 +261,7 @@ fun DocumentDetailRoute(
         uiState = uiState,
         pdfViewerState = pdfViewerState,
         folders = folders,
+        isPro = isPro,
         isPreparingShare = isPreparingShare,
         snackbarHostState = snackbarHostState,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
@@ -354,6 +362,7 @@ fun DocumentDetailScreen(
     uiState: DocumentDetailUiState,
     pdfViewerState: PdfViewerUiState,
     folders: List<FolderItem>,
+    isPro: Boolean,
     isPreparingShare: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onVisiblePageChanged: (Int, Int) -> Unit,
@@ -371,6 +380,7 @@ fun DocumentDetailScreen(
     var showForgetCorrectionMemoryDialog by remember { mutableStateOf(false) }
     var showDocumentInfoSheet by remember { mutableStateOf(false) }
     var showOcrTextViewer by remember { mutableStateOf(false) }
+    var showSmartEditDialog by remember { mutableStateOf(false) }
     val successState = uiState as? DocumentDetailUiState.Success
     val doc = successState?.document
     val ocrText = doc?.extractedText?.takeIf { it.isNotBlank() }
@@ -466,10 +476,16 @@ fun DocumentDetailScreen(
                         DetailDocumentControlPanel(
                             document = state.document,
                             isPreparingShare = isPreparingShare,
+                            isPro = isPro,
                             onSharePress = onSharePress,
                             onShare = { onAction(DocumentDetailAction.ShareClick) },
                             onSign = { onAction(DocumentDetailAction.SignClick) },
-                            onReminder = { showReminderSheet = true }
+                            onReminder = { showReminderSheet = true },
+                            onApplySmartSuggestion = { name, category, folderName ->
+                                onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
+                            },
+                            onEditSmartSuggestion = { showSmartEditDialog = true },
+                            onIgnoreSmartSuggestion = { onAction(DocumentDetailAction.IgnoreSmartSuggestion) }
                         )
                     }
                 }
@@ -696,6 +712,26 @@ fun DocumentDetailScreen(
                 showRenameDialog = false
             },
             onDismiss = { showRenameDialog = false }
+        )
+    }
+
+    if (showSmartEditDialog && doc != null) {
+        val proposedFolderName = doc.preferredFolderName
+            ?: folderSuggestionName(
+                FolderSuggestionPolicy.computeFolderSuggestion(
+                    categoryKey = doc.category,
+                    confidence = FolderSuggestionConfidence.fromAnalysisConfidence(doc.analysisConfidence)
+                )
+            )
+        SmartSuggestionEditDialog(
+            document = doc,
+            folders = folders,
+            proposedFolderName = proposedFolderName,
+            onApply = { name, category, folderName ->
+                onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
+                showSmartEditDialog = false
+            },
+            onDismiss = { showSmartEditDialog = false }
         )
     }
 
@@ -1142,12 +1178,39 @@ private fun DetailFloatingTextButton(
 private fun DetailDocumentControlPanel(
     document: DocumentDetailUiModel,
     isPreparingShare: Boolean,
+    isPro: Boolean,
     onSharePress: () -> Unit,
     onShare: () -> Unit,
     onSign: () -> Unit,
-    onReminder: () -> Unit
+    onReminder: () -> Unit,
+    onApplySmartSuggestion: (String, String?, String?) -> Unit,
+    onEditSmartSuggestion: () -> Unit,
+    onIgnoreSmartSuggestion: () -> Unit
 ) {
     val palette = BeamColors.current
+    val categoryLabel = document.categoryLabel
+    val proposedFolderName = document.preferredFolderName
+        ?: folderSuggestionName(
+            FolderSuggestionPolicy.computeFolderSuggestion(
+                categoryKey = document.category,
+                confidence = FolderSuggestionConfidence.fromAnalysisConfidence(document.analysisConfidence)
+            )
+        )
+    val analysisSummary = AnalysisSummaryUi.rememberSummary(document)
+    val suggestionGate = AnalysisSummaryUi.buildSuggestionGate(
+        ocrStatus = document.ocrStatus,
+        confidence = document.analysisConfidence,
+        hasAnalysisSummary = analysisSummary != null,
+        suggestedName = document.suggestedName,
+        currentName = document.displayName,
+        hasCategoryLabel = categoryLabel != null
+    )
+    val smartSuggestionDecision = DetailSmartSuggestionPolicy.evaluate(
+        suggestedName = document.suggestedName,
+        displayName = document.displayName,
+        folderId = document.folderId,
+        proposedFolderName = proposedFolderName
+    )
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
@@ -1160,6 +1223,28 @@ private fun DetailDocumentControlPanel(
             onSign = onSign,
             onReminder = onReminder
         )
+
+        if (isPro && suggestionGate.showSmartSuggestion && smartSuggestionDecision.shouldShow) {
+            DetailSmartSuggestionCard(
+                document = document,
+                proposedFolderName = proposedFolderName,
+                decision = smartSuggestionDecision,
+                onApply = {
+                    val name = document.suggestedName
+                        ?.takeIf { smartSuggestionDecision.hasActionableName }
+                        ?: document.displayName
+                    onApplySmartSuggestion(name, document.category, proposedFolderName)
+                },
+                onEdit = if (smartSuggestionDecision.hasActionableName) {
+                    onEditSmartSuggestion
+                } else {
+                    null
+                },
+                onIgnore = onIgnoreSmartSuggestion
+            )
+        } else if (!isPro && categoryLabel != null && suggestionGate.showFreeHint) {
+            DetailSmartHintCard(categoryLabel = stringResource(categoryLabel))
+        }
 
         DetailFolderInfoRow(document = document, palette = palette)
     }

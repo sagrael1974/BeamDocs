@@ -35,11 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.detail.DetailSmartSuggestionDecision
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 import java.util.Locale
 
@@ -47,12 +50,35 @@ import java.util.Locale
 internal fun DetailSmartSuggestionCard(
     document: DocumentDetailUiModel,
     proposedFolderName: String?,
+    decision: DetailSmartSuggestionDecision,
     onApply: () -> Unit,
-    onEdit: () -> Unit,
+    onEdit: (() -> Unit)?,
     onIgnore: () -> Unit
 ) {
+    val title = stringResource(R.string.smart_suggestion_title)
+    val suggestedNameLine = document.suggestedName
+        ?.takeIf { decision.hasActionableName }
+        ?.let { stringResource(R.string.smart_suggested_name) to it }
+    val folderLine = proposedFolderName
+        ?.takeIf { decision.hasActionableFolder }
+        ?.let { folderName ->
+            val value = if (document.preferredFolderName != null) {
+                stringResource(R.string.smart_preferred_folder_value, folderName)
+            } else {
+                folderName
+            }
+            stringResource(R.string.smart_proposed_folder) to value
+        }
+    val detailLines = listOfNotNull(suggestedNameLine, folderLine)
+    val cardContentDescription = (listOf(title) + detailLines.map { (label, value) -> "$label: $value" })
+        .joinToString(". ")
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = cardContentDescription
+            },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
@@ -72,32 +98,16 @@ internal fun DetailSmartSuggestionCard(
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = stringResource(R.string.smart_suggestion_title),
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
 
-            SmartSuggestionLine(
-                label = stringResource(R.string.smart_recognized),
-                value = document.categoryLabel?.let { stringResource(it) } ?: stringResource(R.string.category_other)
-            )
-            SmartSuggestionLine(
-                label = stringResource(R.string.smart_suggested_name),
-                value = document.suggestedName.orEmpty()
-            )
-            SmartSuggestionLine(
-                label = stringResource(R.string.smart_proposed_folder),
-                value = when {
-                    proposedFolderName == null -> stringResource(R.string.no_folder)
-                    document.preferredFolderName != null -> stringResource(
-                        R.string.smart_preferred_folder_value,
-                        proposedFolderName
-                    )
-                    else -> proposedFolderName
-                }
-            )
+            detailLines.forEach { (label, value) ->
+                SmartSuggestionLine(label = label, value = value)
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -111,13 +121,15 @@ internal fun DetailSmartSuggestionCard(
                 ) {
                     Text(stringResource(R.string.smart_apply), maxLines = 1)
                 }
-                OutlinedButton(
-                    onClick = onEdit,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                ) {
-                    Text(stringResource(R.string.smart_edit), maxLines = 1)
+                if (onEdit != null) {
+                    OutlinedButton(
+                        onClick = onEdit,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                    ) {
+                        Text(stringResource(R.string.smart_edit), maxLines = 1)
+                    }
                 }
                 TextButton(
                     onClick = onIgnore,
