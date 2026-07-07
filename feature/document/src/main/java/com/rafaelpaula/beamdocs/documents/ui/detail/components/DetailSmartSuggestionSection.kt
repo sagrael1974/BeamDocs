@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.detail.DetailSmartSuggestionDecision
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
@@ -79,7 +80,7 @@ internal fun DetailSmartSuggestionCard(
             .semantics {
                 contentDescription = cardContentDescription
             },
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
         ),
@@ -113,10 +114,11 @@ internal fun DetailSmartSuggestionCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val compactActionShape = RoundedCornerShape(BeamRadius.compactAction)
                 Button(
                     onClick = onApply,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = compactActionShape,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                 ) {
                     Text(stringResource(R.string.smart_apply), maxLines = 1)
@@ -125,7 +127,7 @@ internal fun DetailSmartSuggestionCard(
                     OutlinedButton(
                         onClick = onEdit,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = compactActionShape,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                     ) {
                         Text(stringResource(R.string.smart_edit), maxLines = 1)
@@ -165,7 +167,7 @@ private fun SmartSuggestionLine(label: String, value: String) {
 internal fun DetailSmartHintCard(categoryLabel: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
         )

@@ -91,7 +91,8 @@ fun ScannerAppTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = AppTypography
+        typography = AppTypography,
+        shapes = BeamShapes
     ) {
         Box(
             modifier = Modifier
