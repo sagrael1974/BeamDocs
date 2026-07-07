@@ -175,7 +175,7 @@ Rules:
   pressed accent is `#175E3C` and subtle selected/accent background remains
   `#E3F7EC`.
 - Dark mode uses the BeamDocs neutral/mint palette: background `#121212`,
-  surface `#1C1C1C`, elevated surface `#242424`, border `#2E2E2E`, primary
+  surface `#1C1C1C`, elevated surface `#272727`, border `#2E2E2E`, primary
   text `#F2F2F2`, secondary text `#A8A8A8`, muted text `#8F8F8F`, accent
   `#76E4B1`, pressed accent `#4BCF91`, on-accent `#0F2A1D` and subtle
   selected/accent background `#16332A`.
