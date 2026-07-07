@@ -3,17 +3,19 @@ package com.rafaelpaula.beamdocs.core.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // --- Premium Light Theme ---
+// iOS-style elevation model: the page background is pure white, while cards
+// and controls step down through neutral greys. Intentional as of 2026-07-07.
 val PrimaryLight = Color(0xFF20794F)
 val PrimaryPressedLight = Color(0xFF175E3C)
 val OnPrimaryLight = Color(0xFFFFFFFF)
-val BackgroundLight = Color(0xFFFAFAFA)
-val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceRaisedLight = SurfaceLight
-val SurfaceAltLight = SurfaceLight
-val SurfaceMutedLight = Color(0xFFF5F5F5)
-val OnSurfaceLight = Color(0xFF1A1A1A)
-val OnSurfaceVariantLight = Color(0xFF5C5C5C)
-val BorderSoftLight = Color(0xFFE3E3E3)
+val BackgroundLight = Color(0xFFFFFFFF)
+val SurfaceLight = Color(0xFFF7F8FA)
+val SurfaceRaisedLight = Color(0xFFF2F3F5)
+val SurfaceAltLight = SurfaceRaisedLight
+val SurfaceMutedLight = Color(0xFFEEF0F2)
+val OnSurfaceLight = Color(0xFF111827)
+val OnSurfaceVariantLight = Color(0xFF4B5563)
+val BorderSoftLight = Color(0xFFE1E4E8)
 val OutlineLight = BorderSoftLight
 val OutlineStrongLight = BorderSoftLight
 val SelectedContainerLight = Color(0xFFE3F7EC)
@@ -21,7 +23,7 @@ val OnSelectedContainerLight = PrimaryLight
 val ErrorLight = Color(0xFFB3261E)
 val WarningLight = Color(0xFFB7791F)
 val TextSubLight = OnSurfaceVariantLight
-val TextMutedLight = Color(0xFF8C8C8C)
+val TextMutedLight = Color(0xFF6B7480)
 val TextTertiaryLight = TextMutedLight
 val PrimaryContainerTextLight = OnSelectedContainerLight
 val SuccessLight = Color(0xFF1F8A5B)
@@ -60,7 +62,7 @@ val OnErrorContainerDark = Color(0xFFFFDAD2)
 val SuccessDark = Color(0xFF4DB6AC)
 val PremiumDark = Color(0xFF4DB6AC)
 val SelectedSurfaceLight = SelectedContainerLight
-val PressedSurfaceLight = SelectedContainerLight
+val PressedSurfaceLight = Color(0xFFE8EAED)
 val FocusedBorderLight = PrimaryLight
 val SelectedSurfaceDark = SelectedContainerDark
 val PressedSurfaceDark = SurfaceRaisedDark

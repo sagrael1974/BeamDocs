@@ -259,8 +259,11 @@ Current product decisions:
   `design/beamdocs-home-v2-mockup.html`. It is a
   mockup pack only, not production UI. The current direction keeps BeamDocs as
   a compact scanner hub: Home uses a clear top search, recent documents as the
-  main content, a document-plus import PDF action in the top bar, no quick chips
-  under search, and the then-existing bottom navigation with central Scan FAB.
+  main content and no quick chips under search. The mockup-era document-plus
+  import PDF action in the top bar is not part of the current production
+  target; import is handled through the Scan FAB long-press menu and
+  Settings/help fallback.
+  The then-existing bottom navigation used a central Scan FAB.
   This FAB placement has since been superseded by the bottom-right
   `Scaffold.floatingActionButton` target.
   Document cards should stand apart from the background in both light and dark
@@ -702,10 +705,13 @@ When translating mockups into Compose:
 - Keep BeamDocs compact and tool-like, not like a marketing landing page.
 
 Current palette after theme reconciliation:
-- Light base: background `#FAFAFA`, surface `#FFFFFF`, border `#E3E3E3`,
-  primary text `#1A1A1A`, secondary text `#5C5C5C`, muted text `#8C8C8C`,
-  primary interactive/FAB/link green `#20794F`, pressed `#175E3C` and subtle
-  selected/accent background `#E3F7EC`.
+- Light base uses an iOS-style inverted elevation model: app background
+  `#FFFFFF`, primary cards/surfaces `#F7F8FA`, raised/secondary surfaces
+  `#F2F3F5`, muted controls `#EEF0F2`, pressed subtle state `#E8EAED`,
+  border `#E1E4E8`, primary text `#111827`, secondary text `#4B5563`, muted
+  text `#6B7480`, primary interactive/FAB/link green `#20794F`, pressed
+  `#175E3C`, on-accent `#FFFFFF` and subtle selected/accent background
+  `#E3F7EC`.
 - Dark neutral base: background `#121212`, surface `#1C1C1C`, elevated surface
   `#242424`, border `#2E2E2E`, secondary text `#A8A8A8`, muted text
   `#6E6E6E`, primary text `#F2F2F2`, primary interactive/FAB/fill mint

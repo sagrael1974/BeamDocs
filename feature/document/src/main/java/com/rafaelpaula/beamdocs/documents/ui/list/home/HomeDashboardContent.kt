@@ -56,7 +56,6 @@ internal fun HomeDashboardContent(
     onQuickFilterSelected: (QuickFilter?) -> Unit,
     onReminderClick: (DocumentReminderUiModel) -> Unit,
     onViewAllRemindersClick: () -> Unit,
-    onImportClick: () -> Unit = {},
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
     var showCreateFolderDialog by remember { mutableStateOf(false) }
@@ -87,10 +86,7 @@ internal fun HomeDashboardContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                HomeTopBar(
-                    summary = summary,
-                    onImportClick = onImportClick
-                )
+                HomeTopBar(summary = summary)
                 AnimatedVisibility(
                     visible = listVisible,
                     modifier = Modifier.weight(1f),
@@ -118,10 +114,7 @@ internal fun HomeDashboardContent(
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
                 ) {
                     item {
-                        HomeTopBar(
-                            summary = summary,
-                            onImportClick = onImportClick
-                        )
+                        HomeTopBar(summary = summary)
                     }
                     item {
                         HomeSearchRow(

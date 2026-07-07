@@ -97,9 +97,11 @@ internal fun BeamDocsBottomNavigation(
                 .height(BeamUi.bottomNavShellHeight)
                 .shadow(BeamElevation.raised, shellShape, clip = false)
                 .background(
-                    BeamSurface.bottomNavigationContainer.copy(
-                        alpha = if (palette.isDark) 0.86f else 0.80f
-                    ),
+                    if (palette.isDark) {
+                        BeamSurface.bottomNavigationContainer.copy(alpha = 0.86f)
+                    } else {
+                        BeamSurface.bottomNavigationContainer
+                    },
                     shellShape
                 )
                 .border(
