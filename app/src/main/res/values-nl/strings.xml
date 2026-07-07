@@ -625,6 +625,7 @@
     <string name="reminder_notification_channel_name">Documentdatums</string>
     <string name="reminder_notification_title">Documentdatum</string>
     <string name="reminder_notification_body">%1$s komt eraan.</string>
+    <string name="reminder_notification_private_body">Een datum voor een opgeslagen document komt eraan.</string>
     <string name="folders_hub_subtitle">Lokale organisatie</string>
     <string name="folders_hub_private_pill">Privé</string>
     <string name="folders_hub_summary">%1$d mappen · Lokale organisatie</string>

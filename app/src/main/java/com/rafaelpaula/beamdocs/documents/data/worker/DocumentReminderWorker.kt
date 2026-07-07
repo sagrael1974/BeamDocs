@@ -33,14 +33,13 @@ class DocumentReminderWorker @AssistedInject constructor(
         if (!context.canPostNotifications()) return Result.success()
 
         ensureChannel()
+        val privateText = context.getString(R.string.reminder_notification_private_body)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(context.getString(R.string.reminder_notification_title))
-            .setContentText(reminder.title)
-            .setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText(context.getString(R.string.reminder_notification_body, reminder.title))
-            )
+            .setContentText(privateText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(privateText))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(context.launchPendingIntent())
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

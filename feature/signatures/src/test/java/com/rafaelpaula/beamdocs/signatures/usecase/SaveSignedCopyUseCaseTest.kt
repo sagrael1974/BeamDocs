@@ -85,6 +85,20 @@ class SaveSignedCopyUseCaseTest {
     }
 
     @Test
+    fun `invalid placement maps to typed failure before storage commit`() = runTest {
+        whenever(documentsRepository.getDocument(7L)).thenReturn(sourceDocument)
+        whenever(signatureRepository.getDefaultSignature()).thenReturn(SignatureItem("signature.png", 2_000L))
+        whenever(pdfSigningRepository.createSignedCopy(sourceDocument, "signature.png", placement))
+            .thenReturn(SignedPdfOutcome.InvalidPlacement)
+
+        val result = useCase(7L, placement)
+
+        assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.InvalidPlacement), result)
+        verify(documentStore, never()).securePdf(any())
+        verify(documentsRepository, never()).saveSignedCopy(any(), any(), any(), any(), any())
+    }
+
+    @Test
     fun `secure copy failure deletes generated signed pdf and thumbnail`() = runTest {
         whenever(documentsRepository.getDocument(7L)).thenReturn(sourceDocument)
         whenever(signatureRepository.getDefaultSignature()).thenReturn(SignatureItem("signature.png", 2_000L))

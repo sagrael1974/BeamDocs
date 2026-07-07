@@ -136,6 +136,7 @@ class SignDocumentViewModel @Inject constructor(
             SaveSignedCopyError.TooLarge -> R.string.error_pdf_too_large
             SaveSignedCopyError.TooManyPages -> R.string.error_pdf_too_many_pages
             SaveSignedCopyError.UnreadablePdf -> R.string.error_pdf_unreadable
+            SaveSignedCopyError.InvalidPlacement,
             SaveSignedCopyError.DocumentMissing,
             SaveSignedCopyError.SignatureMissing,
             SaveSignedCopyError.SaveFailed -> R.string.signature_error_save

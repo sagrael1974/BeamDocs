@@ -63,8 +63,11 @@ internal class AutoBackupManifestWriter(
                     manifestUri = manifestUri
                 )
             }
-            verifyWrittenManifestBestEffort(manifestUri, manifest)
-            true
+            verifyWrittenManifest(manifestUri, manifest).also { verified ->
+                if (!verified) {
+                    deleteManifest(manifestUri)
+                }
+            }
         }.onFailure {
             privacyLogger.warn(SafeErrorCode.of("auto_backup_manifest_write_failed"))
             deleteManifest(manifestUri)
@@ -76,10 +79,10 @@ internal class AutoBackupManifestWriter(
         )
     }
 
-    private fun verifyWrittenManifestBestEffort(
+    private fun verifyWrittenManifest(
         manifestUri: Uri,
         expected: AutoBackupManifest
-    ) {
+    ): Boolean {
         repeat(READ_BACK_ATTEMPTS) { attempt ->
             val readBackText = readText(manifestUri)
             if (readBackText != null) {
@@ -89,7 +92,7 @@ internal class AutoBackupManifestWriter(
                         SafeErrorCode.of("auto_backup_manifest_readback_parse_failed"),
                         PrivacyMetadata.of("length" to PrivacySafeString.count(readBackText.length))
                     )
-                    return
+                    return false
                 }
                 if (
                     readBack.month != expected.month ||
@@ -106,14 +109,16 @@ internal class AutoBackupManifestWriter(
                             )
                         )
                     )
+                    return false
                 }
-                return
+                return true
             }
             if (attempt < READ_BACK_ATTEMPTS - 1) {
                 Thread.sleep(READ_BACK_DELAY_MS)
             }
         }
         privacyLogger.warn(SafeErrorCode.of("auto_backup_manifest_readback_unavailable"))
+        return false
     }
 
     private fun manifestMetadata(manifest: AutoBackupManifest): PrivacyMetadata =

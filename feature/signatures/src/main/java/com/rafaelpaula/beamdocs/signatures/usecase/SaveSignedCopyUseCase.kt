@@ -29,6 +29,9 @@ class SaveSignedCopyUseCase @Inject constructor(
             SignedPdfOutcome.SignatureMissing -> {
                 return SaveSignedCopyResult.Failure(SaveSignedCopyError.SignatureMissing)
             }
+            SignedPdfOutcome.InvalidPlacement -> {
+                return SaveSignedCopyResult.Failure(SaveSignedCopyError.InvalidPlacement)
+            }
             SignedPdfOutcome.TooLarge -> {
                 return SaveSignedCopyResult.Failure(SaveSignedCopyError.TooLarge)
             }
@@ -84,6 +87,7 @@ sealed interface SaveSignedCopyResult {
 enum class SaveSignedCopyError {
     DocumentMissing,
     SignatureMissing,
+    InvalidPlacement,
     TooLarge,
     TooManyPages,
     UnreadablePdf,

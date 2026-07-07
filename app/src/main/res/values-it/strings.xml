@@ -625,6 +625,7 @@
     <string name="reminder_notification_channel_name">Scadenze documenti</string>
     <string name="reminder_notification_title">Scadenza documento</string>
     <string name="reminder_notification_body">%1$s si avvicina.</string>
+    <string name="reminder_notification_private_body">Si avvicina la scadenza di un documento salvato.</string>
     <string name="folders_hub_subtitle">Organizzazione locale</string>
     <string name="folders_hub_private_pill">Privato</string>
     <string name="folders_hub_summary">%1$d cartelle · Organizzazione locale</string>

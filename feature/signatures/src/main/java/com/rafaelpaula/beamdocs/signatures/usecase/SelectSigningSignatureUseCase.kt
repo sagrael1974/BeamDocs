@@ -17,9 +17,8 @@ class SelectSigningSignatureUseCase @Inject constructor(
             SelectSigningSignatureRequest.Saved -> signatureRepository.getDefaultSignature()
         } ?: return SelectSigningSignatureResult.Missing
 
-        return SelectSigningSignatureResult.Selected(
-            preview = signature.decodePreview()
-        )
+        val preview = signature.decodePreview() ?: return SelectSigningSignatureResult.Missing
+        return SelectSigningSignatureResult.Selected(preview)
     }
 
     private fun SignatureItem.decodePreview(): Bitmap? =

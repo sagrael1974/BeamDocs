@@ -625,6 +625,7 @@
     <string name="reminder_notification_channel_name">Datas de documentos</string>
     <string name="reminder_notification_title">Data do documento</string>
     <string name="reminder_notification_body">%1$s est&#225; chegando.</string>
+    <string name="reminder_notification_private_body">A data de um documento salvo est&#225; chegando.</string>
     <string name="folders_hub_subtitle">Organização local</string>
     <string name="folders_hub_private_pill">Privado</string>
     <string name="folders_hub_summary">%1$d pastas · Organização local</string>

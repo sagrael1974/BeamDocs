@@ -625,6 +625,7 @@
     <string name="reminder_notification_channel_name">Fechas de documentos</string>
     <string name="reminder_notification_title">Fecha de documento</string>
     <string name="reminder_notification_body">%1$s se acerca.</string>
+    <string name="reminder_notification_private_body">Se acerca la fecha de un documento guardado.</string>
     <string name="folders_hub_subtitle">Organización local</string>
     <string name="folders_hub_private_pill">Privado</string>
     <string name="folders_hub_summary">%1$d carpetas · Organización local</string>

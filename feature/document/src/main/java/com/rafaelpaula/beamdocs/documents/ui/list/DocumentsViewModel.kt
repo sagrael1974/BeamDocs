@@ -48,7 +48,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import java.io.File
 import javax.inject.Inject
 
 @HiltViewModel
@@ -891,16 +890,6 @@ class DocumentsViewModel @Inject constructor(
             )
         )
     }
-}
-
-data class ResolvedThumbnail(
-    val ref: String,
-    val readablePath: String
-)
-
-private fun ResolvedThumbnail.isReadableCachePresent(): Boolean {
-    if (readablePath.startsWith("content://") || readablePath.startsWith("file://")) return true
-    return File(readablePath).isFile
 }
 
 data class ThumbnailRequestKey(

@@ -625,6 +625,7 @@
     <string name="reminder_notification_channel_name">&#201;ch&#233;ances des documents</string>
     <string name="reminder_notification_title">&#201;ch&#233;ance de document</string>
     <string name="reminder_notification_body">%1$s approche.</string>
+    <string name="reminder_notification_private_body">Une &#233;ch&#233;ance de document enregistr&#233; approche.</string>
     <string name="folders_hub_subtitle">Organisation locale</string>
     <string name="folders_hub_private_pill">Privé</string>
     <string name="folders_hub_summary">%1$d dossiers · Organisation locale</string>

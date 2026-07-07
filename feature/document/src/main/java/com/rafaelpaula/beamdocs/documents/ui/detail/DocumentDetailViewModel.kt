@@ -6,7 +6,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
-import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -36,7 +35,6 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemorySi
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
-import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -81,7 +79,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val createA4CopyUseCase: CreateA4CopyUseCase,
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository,
     private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder,
-    private val preSaveHeaderRecognizer: PreSaveHeaderRecognizer,
+    private val finalPreSaveHeaderRecognition: FinalPreSaveHeaderRecognitionUseCase,
     private val privacyLogger: PrivacyLogger
 ) : ViewModel(), DocumentDetailController {
 
@@ -390,18 +388,20 @@ class DocumentDetailViewModel @Inject constructor(
                     ?.let { ensureFolder(category, doc.analysisConfidence, it) }
 
                 repository.updateSmartMetadata(doc.id, category, null)
-                demoteMemoryFolderIfCorrected(doc, targetFolderId)
-                repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
-                foldersRepository.recordFolderPreference(category, targetFolderId)
                 smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
 
-                // Record correction memory (Explicit user action: Apply)
-                correctionMemoryRepository.recordFolderCorrection(
-                    analysisType = doc.analysisType,
-                    issuer = doc.analysisIssuer,
-                    folderId = targetFolderId,
-                    confidence = doc.analysisConfidence
-                )
+                if (targetFolderId != null) {
+                    demoteMemoryFolderIfCorrected(doc, targetFolderId)
+                    repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
+                    foldersRepository.recordFolderPreference(category, targetFolderId)
+
+                    correctionMemoryRepository.recordFolderCorrection(
+                        analysisType = doc.analysisType,
+                        issuer = doc.analysisIssuer,
+                        folderId = targetFolderId,
+                        confidence = doc.analysisConfidence
+                    )
+                }
 
                 _events.send(DocumentDetailEvent.SmartSuggestionApplied)
             } catch (e: Exception) {
@@ -535,12 +535,10 @@ class DocumentDetailViewModel @Inject constructor(
         )
         preSaveHeaderRecognitionJob = viewModelScope.launch {
             val result = runCatching {
-                documentStore.withReadablePdfSuspending(doc.fileUri, ReadablePdfPurpose.OCR) { readablePdf ->
-                    preSaveHeaderRecognizer.recognize(
-                        readablePdfPath = readablePdf.absolutePath,
-                        createdAtMillis = System.currentTimeMillis()
-                    )
-                } ?: PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.NO_SIGNAL)
+                finalPreSaveHeaderRecognition(
+                    pdfRef = doc.fileUri,
+                    createdAtMillis = System.currentTimeMillis()
+                )
             }.getOrElse { error ->
                 if (error is CancellationException) throw error
                 errorTracker.logNonFatal(error, "presave_header_recognition_failed")

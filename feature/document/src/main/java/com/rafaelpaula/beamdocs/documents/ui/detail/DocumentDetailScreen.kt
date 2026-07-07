@@ -1233,7 +1233,9 @@ private fun DetailDocumentControlPanel(
                     val name = document.suggestedName
                         ?.takeIf { smartSuggestionDecision.hasActionableName }
                         ?: document.displayName
-                    onApplySmartSuggestion(name, document.category, proposedFolderName)
+                    val actionableFolderName = proposedFolderName
+                        ?.takeIf { smartSuggestionDecision.hasActionableFolder }
+                    onApplySmartSuggestion(name, document.category, actionableFolderName)
                 },
                 onEdit = if (smartSuggestionDecision.hasActionableName) {
                     onEditSmartSuggestion

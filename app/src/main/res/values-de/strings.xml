@@ -636,6 +636,7 @@
     <string name="reminder_notification_channel_name">Dokumenttermine</string>
     <string name="reminder_notification_title">Dokumenttermin</string>
     <string name="reminder_notification_body">%1$s steht bald an.</string>
+    <string name="reminder_notification_private_body">Ein gespeicherter Dokumenttermin steht bald an.</string>
     <string name="signature_optional_title">Könnte Unterschrift benötigen?</string>
     <string name="signature_marked_title">Zur Unterschrift markiert</string>
     <string name="search_empty_for_query">Keine Ergebnisse für: %1$s</string>

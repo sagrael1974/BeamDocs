@@ -653,6 +653,7 @@
     <string name="reminder_notification_channel_name">Terminy dokumentów</string>
     <string name="reminder_notification_title">Termin dokumentu</string>
     <string name="reminder_notification_body">Zbliża się: %1$s.</string>
+    <string name="reminder_notification_private_body">Zbliża się termin zapisanego dokumentu.</string>
     <string name="signature_optional_title">Wymaga podpisu?</string>
     <string name="signature_marked_title">Oznaczono do podpisu</string>
     <string name="search_empty_for_query">Brak wyników dla: %1$s</string>

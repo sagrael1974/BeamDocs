@@ -34,7 +34,6 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
-import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
@@ -146,15 +145,11 @@ class DocumentDetailViewModelTest {
         )
         val documentsRepository = FakeDocumentsRepository(document)
         val settingsRepository = FakeDocumentSettingsRepository()
-        val recognizer = BlockingPreSaveHeaderRecognizer()
-        val documentStore = FakeSecureDocumentStore().apply {
-            readablePdf = File("readable.pdf")
-        }
+        val recognitionUseCase = BlockingFinalPreSaveHeaderRecognitionUseCase()
         val viewModel = createViewModel(
             documentsRepository = documentsRepository,
             settingsRepository = settingsRepository,
-            preSaveHeaderRecognizer = recognizer,
-            documentStore = documentStore
+            finalPreSaveHeaderRecognition = recognitionUseCase
         )
 
         viewModel.loadDocument(7L)
@@ -163,7 +158,7 @@ class DocumentDetailViewModelTest {
         runCurrent()
 
         assertEquals(PreSaveHeaderRecognitionStatus.RUNNING, viewModel.preSaveHeaderRecognition.value.status)
-        assertEquals(1, recognizer.calls)
+        assertEquals(1, recognitionUseCase.calls)
 
         viewModel.onAction(
             DocumentDetailAction.SavePostScanReview(
@@ -190,12 +185,12 @@ class DocumentDetailViewModelTest {
             sourceType = SOURCE_TYPE_SCAN,
             isPending = true
         )
-        val recognizer = FakePreSaveHeaderRecognizer()
+        val recognitionUseCase = FakeFinalPreSaveHeaderRecognitionUseCase()
         val documentStore = FakeSecureDocumentStore()
         val viewModel = createViewModel(
             documentsRepository = FakeDocumentsRepository(document),
             settingsRepository = FakeDocumentSettingsRepository(),
-            preSaveHeaderRecognizer = recognizer,
+            finalPreSaveHeaderRecognition = recognitionUseCase,
             documentStore = documentStore
         )
 
@@ -222,7 +217,7 @@ class DocumentDetailViewModelTest {
 
         assertEquals(PreSaveHeaderRecognitionStatus.READY, viewModel.preSaveHeaderRecognition.value.status)
         assertEquals(PreSaveHeaderRecognitionSource.STAGED, viewModel.preSaveHeaderRecognition.value.source)
-        assertEquals(emptyList<String>(), recognizer.calls)
+        assertEquals(emptyList<String>(), recognitionUseCase.calls)
     }
 
     @Test
@@ -520,6 +515,94 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `applying smart name only does not move existing folder to unfiled`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            folderId = 8L,
+            suggestedName = "Invoice 2026",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val correctionMemoryRepository = FakeCorrectionMemoryRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository(),
+            correctionMemoryRepository = correctionMemoryRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.ApplySmartSuggestion(
+                name = "Invoice 2026",
+                category = "invoice",
+                folderName = null
+            )
+        )
+        runCurrent()
+
+        assertEquals(
+            listOf(RenameCall(7L, "Invoice 2026", DocumentNameSource.SMART_APPLIED)),
+            documentsRepository.renameCalls
+        )
+        assertEquals(emptyList<Long?>(), documentsRepository.movedFolderIds)
+        assertEquals(emptyList<Long?>(), correctionMemoryRepository.recordedFolderCorrections)
+    }
+
+    @Test
+    fun `applying smart folder only moves when folder proposal resolves`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Invoice.pdf",
+            fileUri = "secure/invoice.bdpdf",
+            thumbnailUri = "secure/invoice.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            folderId = null,
+            suggestedName = "Invoice",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(FolderItem(id = 8L, name = "Invoices", createdAt = 1L))
+        )
+        val correctionMemoryRepository = FakeCorrectionMemoryRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository(),
+            foldersRepository = foldersRepository,
+            correctionMemoryRepository = correctionMemoryRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.ApplySmartSuggestion(
+                name = "Invoice",
+                category = "invoice",
+                folderName = "Invoices"
+            )
+        )
+        runCurrent()
+
+        assertEquals(emptyList<RenameCall>(), documentsRepository.renameCalls)
+        assertEquals(listOf(8L), documentsRepository.movedFolderIds)
+        assertEquals(listOf("invoice" to 8L), foldersRepository.recordedFolderPreferences)
+        assertEquals(listOf(8L), correctionMemoryRepository.recordedFolderCorrections)
+    }
+
+    @Test
     fun `adding detail reminder stores reminder and schedules committed document`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
@@ -649,7 +732,7 @@ class DocumentDetailViewModelTest {
         documentsRepository: DocumentsRepository,
         settingsRepository: DocumentSettingsRepository,
         ocrScheduler: OcrScheduler = FakeOcrScheduler(),
-        preSaveHeaderRecognizer: PreSaveHeaderRecognizer = FakePreSaveHeaderRecognizer(),
+        finalPreSaveHeaderRecognition: FinalPreSaveHeaderRecognitionUseCase = FakeFinalPreSaveHeaderRecognitionUseCase(),
         documentStore: FakeSecureDocumentStore = FakeSecureDocumentStore(),
         foldersRepository: FoldersRepository = FakeFoldersRepository(),
         correctionMemoryRepository: CorrectionMemoryRepository = FakeCorrectionMemoryRepository(),
@@ -685,30 +768,30 @@ class DocumentDetailViewModelTest {
             ),
             correctionMemoryRepository = correctionMemoryRepository,
             smartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
-            preSaveHeaderRecognizer = preSaveHeaderRecognizer,
+            finalPreSaveHeaderRecognition = finalPreSaveHeaderRecognition,
             privacyLogger = PrivacyLogger()
         )
     }
 }
 
-private class FakePreSaveHeaderRecognizer(
+private class FakeFinalPreSaveHeaderRecognitionUseCase(
     private val result: PreSaveHeaderRecognitionResult = PreSaveHeaderRecognitionResult(
         status = PreSaveHeaderRecognitionStatus.NO_SIGNAL
     )
-) : PreSaveHeaderRecognizer {
+) : FinalPreSaveHeaderRecognitionUseCase {
     val calls = mutableListOf<String>()
 
-    override suspend fun recognize(readablePdfPath: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
-        calls += readablePdfPath
+    override suspend fun invoke(pdfRef: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
+        calls += pdfRef
         return result
     }
 }
 
-private class BlockingPreSaveHeaderRecognizer : PreSaveHeaderRecognizer {
+private class BlockingFinalPreSaveHeaderRecognitionUseCase : FinalPreSaveHeaderRecognitionUseCase {
     var calls = 0
         private set
 
-    override suspend fun recognize(readablePdfPath: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
+    override suspend fun invoke(pdfRef: String, createdAtMillis: Long): PreSaveHeaderRecognitionResult {
         calls += 1
         awaitCancellation()
     }

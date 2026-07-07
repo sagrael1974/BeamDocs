@@ -678,6 +678,7 @@
     <string name="reminder_notification_channel_name">Document due dates</string>
     <string name="reminder_notification_title">Document due date</string>
     <string name="reminder_notification_body">%1$s is coming up.</string>
+    <string name="reminder_notification_private_body">A saved document due date is coming up.</string>
     <string name="signature_optional_title">Could need a signature?</string>
     <string name="signature_marked_title">Marked to sign</string>
     <string name="search_empty_for_query">No results for: %1$s</string>
