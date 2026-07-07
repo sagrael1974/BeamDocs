@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -47,7 +46,9 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -100,7 +101,7 @@ internal fun DocumentsList(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = BeamUi.listBottomActionPadding, top = BeamUi.space8),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             items(documents, key = { it.id }) { doc ->
                 val isSelected = selectedIds.contains(doc.id)
@@ -163,16 +164,25 @@ private fun OrganizationHint(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val infiniteTransition = rememberInfiniteTransition(label = "folder_hint")
-    val iconAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "folder_hint_alpha"
-    )
+    val reducedMotionEnabled = rememberBeamReducedMotionEnabled()
+    val iconAlpha = if (reducedMotionEnabled) {
+        1f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "folder_hint")
+        val animatedIconAlpha by infiniteTransition.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = BeamMotion.durationAmbientHintPulse,
+                    easing = BeamMotion.easingStandard
+                ),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "folder_hint_alpha"
+        )
+        animatedIconAlpha
+    }
 
     Surface(
         modifier = modifier,

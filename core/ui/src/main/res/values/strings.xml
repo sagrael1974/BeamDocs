@@ -285,6 +285,8 @@
     <string name="empty_value_ocr">No cloud</string>
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
+    <string name="home_low_content_title">Your document desk is just getting started</string>
+    <string name="home_low_content_body">Scan or import another PDF and recent documents will fill this space without leaving BeamDocs.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
     <string name="empty_unsorted_documents">No unsorted documents.</string>
     <string name="empty_to_sign_documents">No documents to sign.</string>

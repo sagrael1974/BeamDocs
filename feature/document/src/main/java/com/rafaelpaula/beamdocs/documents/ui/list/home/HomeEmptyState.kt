@@ -55,9 +55,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 
 @Composable
 internal fun HomeEmptyState(
@@ -134,11 +136,16 @@ private fun SmartSnapHero(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val animationProgress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        animationProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 5600)
-        )
+    val reducedMotionEnabled = rememberBeamReducedMotionEnabled()
+    LaunchedEffect(reducedMotionEnabled) {
+        if (reducedMotionEnabled) {
+            animationProgress.snapTo(1f)
+        } else {
+            animationProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = BeamMotion.durationAmbientHomeEmpty)
+            )
+        }
     }
     val progress by animationProgress.asState()
     val documentAlpha = stagedProgress(progress, start = 0.06f, end = 0.15f)

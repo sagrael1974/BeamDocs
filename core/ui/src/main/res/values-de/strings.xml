@@ -268,6 +268,8 @@
     <string name="empty_value_ocr">Keine Cloud</string>
     <string name="home_folder_hint_title">In Ordnern organisieren</string>
     <string name="home_next_step_hint">Halte ein Dokument gedrückt und tippe dann auf das Ordner-Symbol.</string>
+    <string name="home_low_content_title">Dein Dokumentenbereich füllt sich gerade</string>
+    <string name="home_low_content_body">Scanne oder importiere ein weiteres PDF. Deine letzten Dokumente füllen diesen Bereich, ohne BeamDocs zu verlassen.</string>
     <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden.</string>
     <string name="empty_unsorted_documents">Keine unsortierten Dokumente.</string>
     <string name="empty_to_sign_documents">Keine Dokumente zu unterschreiben.</string>

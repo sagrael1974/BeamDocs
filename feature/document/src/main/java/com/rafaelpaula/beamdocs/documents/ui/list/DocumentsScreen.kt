@@ -44,6 +44,7 @@ import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -260,8 +261,14 @@ fun DocumentsScreen(
                 targetState = contentState,
                 label = "ui_state_content",
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)) togetherWith
-                        fadeOut(animationSpec = tween(durationMillis = 120))
+                    fadeIn(
+                        animationSpec = tween(
+                            durationMillis = BeamMotion.durationScreenTransition,
+                            easing = BeamMotion.easingStandard
+                        )
+                    ) togetherWith fadeOut(
+                        animationSpec = tween(durationMillis = BeamMotion.durationFadeOut)
+                    )
                 }
             ) { targetState ->
                 when (targetState) {
@@ -542,8 +549,8 @@ private fun FavoritesRootTopBar(
             .statusBarsPadding()
             .animateContentSize(
                 animationSpec = tween(
-                    durationMillis = 260,
-                    easing = FastOutSlowInEasing
+                    durationMillis = BeamMotion.durationSheet,
+                    easing = BeamMotion.easingStandard
                 )
             ),
         color = MaterialTheme.colorScheme.background
@@ -554,11 +561,13 @@ private fun FavoritesRootTopBar(
             transitionSpec = {
                 fadeIn(
                     animationSpec = tween(
-                        durationMillis = 180,
-                        delayMillis = 60,
-                        easing = FastOutSlowInEasing
+                        durationMillis = BeamMotion.durationColor,
+                        delayMillis = BeamMotion.delaySearchEnter,
+                        easing = BeamMotion.easingStandard
                     )
-                ) togetherWith fadeOut(animationSpec = tween(durationMillis = 110)) using
+                ) togetherWith fadeOut(
+                    animationSpec = tween(durationMillis = BeamMotion.durationQuickExit)
+                ) using
                     SizeTransform(clip = false)
             }
         ) { isSearchActive ->
@@ -663,8 +672,8 @@ private fun FoldersRootTopBar(
             .statusBarsPadding()
             .animateContentSize(
                 animationSpec = tween(
-                    durationMillis = 260,
-                    easing = FastOutSlowInEasing
+                    durationMillis = BeamMotion.durationSheet,
+                    easing = BeamMotion.easingStandard
                 )
             ),
         color = MaterialTheme.colorScheme.background
@@ -675,30 +684,30 @@ private fun FoldersRootTopBar(
             transitionSpec = {
                 val enter = fadeIn(
                     animationSpec = tween(
-                        durationMillis = 180,
-                        delayMillis = 60,
-                        easing = FastOutSlowInEasing
+                        durationMillis = BeamMotion.durationColor,
+                        delayMillis = BeamMotion.delaySearchEnter,
+                        easing = BeamMotion.easingStandard
                     )
                 ) + scaleIn(
                     initialScale = 0.96f,
                     animationSpec = tween(
-                        durationMillis = 220,
-                        easing = FastOutSlowInEasing
+                        durationMillis = BeamMotion.durationScreenTransition,
+                        easing = BeamMotion.easingStandard
                     )
                 ) + slideInVertically(
                     animationSpec = tween(
-                        durationMillis = 220,
-                        easing = FastOutSlowInEasing
+                        durationMillis = BeamMotion.durationScreenTransition,
+                        easing = BeamMotion.easingStandard
                     )
                 ) { height -> height / 8 }
 
                 val exit = fadeOut(
-                    animationSpec = tween(durationMillis = 110)
+                    animationSpec = tween(durationMillis = BeamMotion.durationQuickExit)
                 ) + scaleOut(
                     targetScale = 0.98f,
-                    animationSpec = tween(durationMillis = 140)
+                    animationSpec = tween(durationMillis = BeamMotion.durationExitTransform)
                 ) + slideOutVertically(
-                    animationSpec = tween(durationMillis = 140)
+                    animationSpec = tween(durationMillis = BeamMotion.durationExitTransform)
                 ) { height -> -height / 12 }
 
                 enter togetherWith exit using SizeTransform(clip = false)
@@ -960,7 +969,7 @@ private fun ScannerLoadingOverlay() {
             .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.24f)),
         contentAlignment = Alignment.Center
     ) {
-        Card(shape = RoundedCornerShape(16.dp)) {
+        Card(shape = MaterialTheme.shapes.large) {
             Row(
                 modifier = Modifier.padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically

@@ -301,6 +301,8 @@
     <string name="empty_value_ocr">Bez chmury</string>
     <string name="home_folder_hint_title">Organizuj w folderach</string>
     <string name="home_next_step_hint">Przytrzymaj dokument, a potem stuknij ikonę folderu.</string>
+    <string name="home_low_content_title">Twój pulpit dokumentów dopiero się zapełnia</string>
+    <string name="home_low_content_body">Zeskanuj lub zaimportuj kolejny PDF, a ostatnie dokumenty wypełnią to miejsce bez wychodzenia z BeamDocs.</string>
     <string name="filtered_empty_message">Nie znaleziono dokumentów w tym widoku.</string>
     <string name="empty_unsorted_documents">Brak nieprzypisanych dokumentów.</string>
     <string name="empty_to_sign_documents">Brak dokumentów do podpisu.</string>

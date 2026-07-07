@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -93,8 +94,8 @@ fun BeamRootHeader(
                     )
                     AnimatedVisibility(
                         visible = summary != null,
-                        enter = fadeIn(tween(250)) + expandVertically(tween(250)),
-                        exit = fadeOut(tween(150)) + shrinkVertically(tween(150))
+                        enter = fadeIn(BeamMotion.standard()) + expandVertically(BeamMotion.standard()),
+                        exit = fadeOut(BeamMotion.fast()) + shrinkVertically(BeamMotion.fast())
                     ) {
                         HomeCountBadge(label = summary.orEmpty())
                     }
@@ -203,7 +204,7 @@ fun BeamTopLevelHeader(
     val palette = BeamColors.current
     val containerColor by animateColorAsState(
         targetValue = if (scrolled) palette.surface else MaterialTheme.colorScheme.background,
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = tween(durationMillis = BeamMotion.durationColor),
         label = "beam_top_level_header_container"
     )
     val dividerColor = palette.borderSoft.copy(alpha = if (scrolled) 1f else 0f)
