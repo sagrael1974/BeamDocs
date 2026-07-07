@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
+import com.rafaelpaula.beamdocs.core.billing.ProEntitlementDebugController
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
@@ -44,6 +45,7 @@ class SettingsViewModelBackupFlowTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repository: SettingsRepository
     private lateinit var proAccessManager: ProAccessManager
+    private lateinit var proEntitlementDebugController: ProEntitlementDebugController
     private lateinit var signatureRepository: SavedSignatureRepository
     private lateinit var backupRepository: BackupRepository
     private lateinit var enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase
@@ -52,6 +54,7 @@ class SettingsViewModelBackupFlowTest {
     private lateinit var documentNamingModeFlow: MutableStateFlow<DocumentNamingMode>
     private lateinit var languageFlow: MutableStateFlow<String>
     private lateinit var proFlow: MutableStateFlow<Boolean>
+    private lateinit var proOverrideEnabledFlow: MutableStateFlow<Boolean>
     private lateinit var appLockFlow: MutableStateFlow<Boolean>
     private lateinit var savedSignatureFlow: MutableStateFlow<SignatureItem?>
 
@@ -63,6 +66,7 @@ class SettingsViewModelBackupFlowTest {
         languageFlow = MutableStateFlow("system")
         backupSettingsFlow = MutableStateFlow(BackupSettings())
         proFlow = MutableStateFlow(false)
+        proOverrideEnabledFlow = MutableStateFlow(false)
         appLockFlow = MutableStateFlow(false)
         savedSignatureFlow = MutableStateFlow(null)
         repository = mock {
@@ -75,6 +79,10 @@ class SettingsViewModelBackupFlowTest {
         }
         proAccessManager = mock {
             on { isProUnlockedFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.proFlow)
+        }
+        proEntitlementDebugController = mock {
+            on { isAvailable }.thenReturn(false)
+            on { overrideEnabledFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.proOverrideEnabledFlow)
         }
         signatureRepository = mock {
             on { savedSignatureFlow }.thenReturn(this@SettingsViewModelBackupFlowTest.savedSignatureFlow)
@@ -242,6 +250,35 @@ class SettingsViewModelBackupFlowTest {
         assertEquals(true, viewModel.debugProSettingsState.value.isPro)
     }
 
+    @Test
+    fun `debug pro state reflects controller availability and override state`() = runTestWithDispatcher {
+        whenever(proEntitlementDebugController.isAvailable).thenReturn(true)
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.debugProSettingsState.collect() }
+
+        proFlow.value = true
+        proOverrideEnabledFlow.value = true
+        advanceUntilIdle()
+
+        assertEquals(
+            DebugProSettingsUiState(
+                isPro = true,
+                debugOverrideAvailable = true,
+                debugOverrideEnabled = true
+            ),
+            viewModel.debugProSettingsState.value
+        )
+    }
+
+    @Test
+    fun `debug pro override toggle delegates to controller`() = runTestWithDispatcher {
+        val viewModel = createViewModel()
+
+        viewModel.setDebugProOverrideEnabled(true)
+
+        verify(proEntitlementDebugController).setOverrideEnabled(true)
+    }
+
     private fun runTestWithDispatcher(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
         runTest(dispatcher, testBody = block)
 
@@ -249,6 +286,7 @@ class SettingsViewModelBackupFlowTest {
         SettingsViewModel(
             repository = repository,
             proAccessManager = proAccessManager,
+            proEntitlementDebugController = proEntitlementDebugController,
             signatureRepository = signatureRepository,
             backupRepository = backupRepository,
             enqueueAutoBackupCatchUp = enqueueAutoBackupCatchUp,
