@@ -962,7 +962,7 @@ private fun SearchTopAppBar(
 @Composable
 private fun LoadingContent() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+        CircularProgressIndicator(color = BeamColors.current.primary)
     }
 }
 
@@ -990,6 +990,7 @@ private fun ScannerLoadingOverlay() {
 
 @Composable
 private fun ErrorContent(message: String, onRetryClick: () -> Unit) {
+    val palette = BeamColors.current
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -997,7 +998,15 @@ private fun ErrorContent(message: String, onRetryClick: () -> Unit) {
     ) {
         Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetryClick) { Text(stringResource(R.string.retry)) }
+        Button(
+            onClick = onRetryClick,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = palette.primary,
+                contentColor = palette.onPrimary
+            )
+        ) {
+            Text(stringResource(R.string.retry))
+        }
     }
 }
 

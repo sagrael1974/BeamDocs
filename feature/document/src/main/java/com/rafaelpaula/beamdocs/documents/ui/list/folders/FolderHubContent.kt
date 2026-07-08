@@ -59,6 +59,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -554,6 +555,7 @@ private fun CreateFolderBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
+    val palette = BeamColors.current
     var folderName by remember { mutableStateOf("") }
     val trimmedName = folderName.trim()
     val isError = folderName.length > MAX_FOLDER_NAME_LENGTH
@@ -610,7 +612,13 @@ private fun CreateFolderBottomSheet(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = BeamUi.buttonHeight),
-                    shape = RoundedCornerShape(BeamRadius.pill)
+                    shape = RoundedCornerShape(BeamRadius.pill),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.primary,
+                        contentColor = palette.onPrimary,
+                        disabledContainerColor = palette.surfaceMuted,
+                        disabledContentColor = palette.textMuted
+                    )
                 ) {
                     Text(text = stringResource(R.string.confirm))
                 }
@@ -2250,8 +2258,9 @@ private fun FolderHubTrustHint(
 private fun FolderHubNoCustomFoldersEmpty(
     onCreateFolderClick: () -> Unit
 ) {
+    val palette = BeamColors.current
     Surface(
-        color = BeamColors.current.surfaceMuted,
+        color = palette.surfaceMuted,
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
     ) {
@@ -2276,7 +2285,11 @@ private fun FolderHubNoCustomFoldersEmpty(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamRadius.pill)
+                shape = RoundedCornerShape(BeamRadius.pill),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = palette.primary,
+                    contentColor = palette.onPrimary
+                )
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
@@ -2323,7 +2336,7 @@ private fun FolderHubSearchEmpty(query: String) {
 }
 
 private fun folderPrimaryContentColor(palette: BeamPalette): Color =
-    if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed
+    palette.primary
 
 private fun FolderUiSort.labelRes(): Int =
     when (this) {
