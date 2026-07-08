@@ -1660,7 +1660,7 @@ private fun FolderHubRowContent(
                         text = stringResource(R.string.folders_inbox_label),
                         style = BeamType.caption,
                         fontWeight = FontWeight.Bold,
-                        color = BeamColors.current.premium,
+                        color = folderAccentContent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -2179,12 +2179,12 @@ private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
     return FolderVisual(
         icon = icon,
         containerColor = if (isSystemFolder) {
-            palette.premiumCont.copy(alpha = if (palette.isDark) 0.35f else 1f)
+            palette.primaryCont.copy(alpha = if (palette.isDark) 0.72f else 1f)
         } else {
             palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.48f else 0.58f)
         },
         contentColor = if (isSystemFolder) {
-            palette.premium
+            folderPrimaryContentColor(palette)
         } else {
             folderPrimaryContentColor(palette)
         },

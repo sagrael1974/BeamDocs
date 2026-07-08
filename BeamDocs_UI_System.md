@@ -181,10 +181,10 @@ Rules:
   selected/accent background `#16332A`.
 - Accent is for interactive emphasis such as buttons, FABs and selected fills;
   do not use it as the generic color for every badge or metadata chip.
-- Favorite, success and processing are separate semantic states, not variants of
-  the primary accent. Favorite uses dedicated gold/yellow tokens, success uses
-  completion tokens and OCR/active processing uses processing tokens with
-  explicit light/dark twins.
+- Favorite, success and processing are separate semantic states. Favorite keeps
+  dedicated favorite tokens, but those tokens intentionally resolve to the
+  BeamDocs mint/primary accent rather than gold/yellow so Ulubione does not
+  reintroduce orange into active document actions.
 - `primaryContainer` is reserved for selected, affirming or high-trust states.
   Ordinary badge-like elements start from a neutral or semantic badge container
   in both light and dark mode.

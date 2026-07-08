@@ -111,7 +111,7 @@ object BeamStateLayer {
                 focusedBorder = palette.focusedBorder,
                 disabledContent = palette.disabledContent,
                 selectedBorder = palette.primary.copy(alpha = if (palette.isDark) 0.58f else 0.42f),
-                featuredBorder = palette.premium.copy(alpha = if (palette.isDark) 0.42f else 0.32f),
+                featuredBorder = palette.primary.copy(alpha = if (palette.isDark) 0.42f else 0.32f),
                 primaryRestingContainer = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.42f else 0.54f),
                 primaryHoveredContainer = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.58f else 0.70f),
                 primaryBorder = palette.borderSoft.copy(alpha = if (palette.isDark) 0.54f else 0.42f),
