@@ -30,8 +30,10 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -88,6 +90,7 @@ internal fun HomeDocumentCard(
     verticalPadding: Dp = BeamUi.space12,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
+    hasReminder: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -114,6 +117,7 @@ internal fun HomeDocumentCard(
             verticalPadding = verticalPadding,
             isSelected = isSelected,
             isSelectionMode = isSelectionMode,
+            hasReminder = hasReminder,
             onClick = onClick,
             onLongClick = onLongClick,
             onAction = onAction,
@@ -130,6 +134,7 @@ internal fun HomeDocumentRow(
     verticalPadding: Dp = BeamUi.space12,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
+    hasReminder: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onAction: (DocumentsAction) -> Unit,
@@ -209,6 +214,7 @@ internal fun HomeDocumentRow(
                         folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
                         pageCount = document.pageCount,
                         ocrStatus = document.ocrStatus,
+                        hasReminder = hasReminder,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -247,6 +253,7 @@ private fun DocumentMetadataIndicators(
     folderName: String,
     pageCount: Int,
     ocrStatus: OcrStatus,
+    hasReminder: Boolean,
     modifier: Modifier = Modifier
 ) {
     FlowRow(
@@ -257,6 +264,9 @@ private fun DocumentMetadataIndicators(
     ) {
         DocumentFolderInfoPill(folderName = folderName)
         DocumentPageCountIndicator(pageCount = pageCount)
+        if (hasReminder) {
+            DocumentReminderIndicator()
+        }
         DocumentOcrStatusIndicator(status = ocrStatus)
     }
 }
@@ -306,6 +316,18 @@ private fun DocumentPageCountIndicator(
         text = pageCount.toString(),
         leadingIcon = Icons.Default.Description,
         contentDescription = label,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun DocumentReminderIndicator(
+    modifier: Modifier = Modifier
+) {
+    DocumentMetadataIconIndicator(
+        leadingIcon = Icons.Default.Schedule,
+        contentDescription = stringResource(R.string.reminders_screen_title),
+        contentColor = BeamColors.current.primary,
         modifier = modifier
     )
 }
@@ -526,6 +548,14 @@ internal fun HomeDocumentMenu(
                     leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.post_scan_action_add_reminder)) },
+                onClick = {
+                    showMenu = false
+                    onAction(DocumentsAction.AddReminderClick(document.id))
+                },
+                leadingIcon = { Icon(Icons.Default.Event, contentDescription = null) }
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.detail_action_move_short)) },
                 onClick = {

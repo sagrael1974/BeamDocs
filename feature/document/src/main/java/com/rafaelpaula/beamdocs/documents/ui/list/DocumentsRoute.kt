@@ -49,6 +49,7 @@ fun DocumentsRoute(
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
     onNavigateToDetail: (Long) -> Unit,
+    onNavigateToDocumentReminder: (Long) -> Unit,
     onNavigateToReminders: () -> Unit,
     onNavigateToPostScanReview: (Long) -> Unit,
     onNavigateToSettings: () -> Unit,
@@ -57,6 +58,7 @@ fun DocumentsRoute(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit = {},
+    onSavedRemindersChanged: (Boolean) -> Unit = {},
     onFirstFrame: () -> Unit = {},
     viewModel: DocumentsViewModel = hiltViewModel(),
 ) {
@@ -89,6 +91,14 @@ fun DocumentsRoute(
     var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
     var documentsToDelete by remember { mutableStateOf<List<Long>?>(null) }
+    val hasSavedReminders = (uiState as? DocumentsUiState.Success)
+        ?.allReminders
+        .orEmpty()
+        .isNotEmpty()
+
+    LaunchedEffect(hasSavedReminders) {
+        onSavedRemindersChanged(hasSavedReminders)
+    }
 
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -282,6 +292,7 @@ fun DocumentsRoute(
                     onImportPdfClick()
                 }
                 is DocumentsAction.DocumentClick -> onNavigateToDetail(action.id)
+                is DocumentsAction.AddReminderClick -> onNavigateToDocumentReminder(action.id)
                 is DocumentsAction.ViewAllRemindersClick -> onNavigateToReminders()
                 is DocumentsAction.SettingsClick -> onNavigateToSettings()
                 is DocumentsAction.DeleteClick -> {

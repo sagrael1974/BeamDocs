@@ -42,6 +42,7 @@ internal fun RecentDocumentsSection(
     cardSpacing: Dp = BeamUi.space12,
     listMaxHeight: Dp? = null,
     showViewAll: Boolean = documents.size > 3,
+    reminderDocumentIds: Set<Long> = emptySet(),
     onViewAllClick: () -> Unit,
     selectedIds: Set<Long> = emptySet(),
     onDocumentClick: (DocumentUiModel) -> Unit,
@@ -69,6 +70,7 @@ internal fun RecentDocumentsSection(
                     RecentDocumentCard(
                         document = document,
                         thumbnailSize = thumbnailSize,
+                        hasReminder = document.id in reminderDocumentIds,
                         selectedIds = selectedIds,
                         onDocumentClick = onDocumentClick,
                         onDocumentLongClick = onDocumentLongClick,
@@ -85,6 +87,7 @@ internal fun RecentDocumentsSection(
                         RecentDocumentCard(
                             document = document,
                             thumbnailSize = thumbnailSize,
+                            hasReminder = document.id in reminderDocumentIds,
                             selectedIds = selectedIds,
                             onDocumentClick = onDocumentClick,
                             onDocumentLongClick = onDocumentLongClick,
@@ -166,6 +169,7 @@ private fun RecentDocumentsHeader(
 private fun RecentDocumentCard(
     document: DocumentUiModel,
     thumbnailSize: Dp,
+    hasReminder: Boolean,
     selectedIds: Set<Long>,
     onDocumentClick: (DocumentUiModel) -> Unit,
     onDocumentLongClick: (DocumentUiModel) -> Unit,
@@ -179,6 +183,7 @@ private fun RecentDocumentCard(
         verticalPadding = BeamUi.space12,
         isSelected = document.id in selectedIds,
         isSelectionMode = selectedIds.isNotEmpty(),
+        hasReminder = hasReminder,
         onClick = {
             if (selectedIds.isNotEmpty()) {
                 onDocumentLongClick(document)

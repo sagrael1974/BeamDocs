@@ -152,6 +152,7 @@ import java.time.format.DateTimeFormatter
 fun DocumentDetailRoute(
     documentId: Long,
     isReviewMode: Boolean,
+    openReminderSheet: Boolean,
     onNavigateBack: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
@@ -264,6 +265,7 @@ fun DocumentDetailRoute(
         isPro = isPro,
         isPreparingShare = isPreparingShare,
         snackbarHostState = snackbarHostState,
+        openReminderSheet = openReminderSheet,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
         onRetryPage = pdfViewerViewModel::retryPage,
         onSharePress = {
@@ -365,6 +367,7 @@ fun DocumentDetailScreen(
     isPro: Boolean,
     isPreparingShare: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    openReminderSheet: Boolean = false,
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onSharePress: () -> Unit,
@@ -399,6 +402,12 @@ fun DocumentDetailScreen(
     val previewPdfState = doc?.let { document ->
         pdfViewerState.withDetailMetadataFallback(document)
     } ?: pdfViewerState
+
+    LaunchedEffect(openReminderSheet, doc?.id) {
+        if (openReminderSheet && doc != null) {
+            showReminderSheet = true
+        }
+    }
 
     Scaffold(
         containerColor = palette.bg,

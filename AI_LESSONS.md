@@ -47,3 +47,7 @@ code.
 - Document metadata rows must give pills, inline icon+text indicators and
   icon-only states the same height contract; do not fix optical misalignment
   with offsets.
+- Short mobile action labels must be localization-safe. Prefer compact verbs
+  such as `Przypomnij` over long literal labels like `Dodaj przypomnienie`.
+- Navigation code must not assume the Home/Documents back stack entry exists
+  after process restore or direct top-level entry; guard `getBackStackEntry`.

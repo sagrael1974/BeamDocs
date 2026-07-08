@@ -245,13 +245,13 @@ Current product decisions:
   values or raw document identifiers. Use `privacy_event=*timing` in logcat to
   correlate slow flows and decide whether further lazy visible-only thumbnail
   resolution is still needed.
-- Home/Folder/Terminy cold-entry polish from 2026-06-23 removes the visible
+- Home/Folder/Przypomnienia cold-entry polish from 2026-06-23 removes the visible
   full-screen spinner from normal top-level entry. Home now starts from a
   neutral empty dashboard state while the first Room flows emit, Foldery map
-  top-level `Loading` to the folder hub shell, and Terminy show their normal
+  top-level `Loading` to the folder hub shell, and Przypomnienia show their normal
   top-level empty/reminder shell instead of a blocking spinner. The shared
   `DocumentsViewModel` also prewarms the full library state after Home's first
-  frame so Foldery and Terminy are usually ready before the user switches tabs.
+  frame so Foldery and Przypomnienia are usually ready before the user switches tabs.
   This is UI-state polish only: document queries, reminders, folder filters,
   pending scan semantics, OCR and storage behavior are unchanged.
 - Home/Folders/Settings/Detail visual direction brainstorming from 2026-06-27
@@ -348,7 +348,7 @@ Current product decisions:
   `No results`. Search v1 still filters only custom folders.
 - Folders Slice 10 from 2026-06-29 calms the shared bottom nav/FAB treatment on
   non-Home top-level routes without changing the global Scan action or
-  navigation. Home keeps the stronger Scan emphasis and pulse. Foldery, Terminy
+  navigation. Home keeps the stronger Scan emphasis and pulse. Foldery, Przypomnienia
   and Opcje use the same shell with a smaller/lower Scan button, softer selected
   route container and lower selected-state border/foreground intensity so the
   screen content remains the primary visual anchor.
@@ -377,7 +377,7 @@ Current product decisions:
   folder options sheet. This is interaction polish only; folder routes, sort,
   filters, options sheet events and delete flow are unchanged.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
-  between Home, Foldery, Terminy and Opcje by giving shared headers a common
+  between Home, Foldery, Przypomnienia and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the
   brand exception, but its import action no longer has a local vertical offset.
   Dark mode uses the prior subtle app-root teal gradient/radial background
@@ -745,7 +745,7 @@ UI consistency rules:
 - Root tab headers use shared components, not local one-off app bars:
   `BeamRootHeader` is reserved for Home/brand presentation with the stylized
   `BeamDocs` wordmark, while `BeamTopLevelHeader` is used for top-level section
-  screens such as Folders, Due dates and Settings. Section headers should use
+  screens such as Folders, Reminders and Settings. Section headers should use
   the same brand-style type treatment without repeating the `BeamDocs` name.
   Subscreens and task flows with back navigation keep conventional TopAppBars.
 
@@ -791,10 +791,11 @@ Home:
   animation, scanner corner detection, scan line, PDF Ready confirmation and a
   pulsing Scan FAB. It should guide directly to scanning without adding a large
   secondary PDF import button to the empty state.
-- Saved local due dates surface as a conditional Start widget only when active
-  due dates exist. Do not show an empty `0` state. Tapping the widget opens the
-  full due-date screen; Terminy are not a top-level bottom-nav destination in
-  the redesign target.
+- Saved local reminders belong to Foldery, not Start. Start should not render
+  an upcoming-reminders widget. When any saved reminder exists, the Foldery
+  bottom-nav item may show a subtle clock indicator; the Foldery root owns the
+  `Przypomnienia` widget and `Zobacz wszystkie` entry into the full reminders screen.
+  Przypomnienia are not a top-level bottom-nav destination in the redesign target.
 - Bottom navigation target has four top-level tabs: `Start`, `Foldery`,
   `Ulubione` and `Ustawienia`.
 - Bottom navigation keeps Scan as a separate global action, not a tab. The
@@ -878,11 +879,11 @@ PostScanReview:
   `Skierowanie`/`Referral`; they may be used in the suggested name with a safe
   date, but patient names, issuers, addresses, access codes, barcodes, document
   IDs, medical details and other raw OCR/entity values must not enter the name.
-- PostScanReview now supports local document due-date drafts. The overflow menu
-  includes `Add due date`; the modal sheet saves a pending reminder draft that
+- PostScanReview now supports local document reminder drafts. The overflow menu
+  includes `Przypomnij`; the modal sheet saves a pending reminder draft that
   commits only with `Save document` and is deleted with `Discard`. Strong OCR
   due-date candidates may show one calm suggestion with source text plus
-  `Add due date` and `Ignore`, but BeamDocs never creates a reminder
+  `Przypomnij` and `Ignore`, but BeamDocs never creates a reminder
   automatically. The sheet uses a calendar picker and a radio-style reminder
   option list; due dates are stored as LocalDate-style ISO dates, and
   scheduling maps closed reminder options to WorkManager behavior in one place.

@@ -300,14 +300,15 @@ Start / Home:
   page.
 - The current production Home baseline from 2026-07-05 supersedes the carousel
   redesign experiment: Start uses a clean top surface, vertical recent-document
-  list, optional due-date/reminder widget only when relevant, flat/tonal app
-  background and no global gradient or decorative card frames.
+  list, flat/tonal app background and no global gradient or decorative card
+  frames. Reminder widgets belong to Foldery, not Start.
 - Start is not a full library, but saved-document cards keep the same management
   basics as the other list surfaces: tap opens, long-press enters multi-select
   and the three-dot menu owns per-document actions.
 - The bottom-nav target has four labels: `Start`, `Foldery`, `Ulubione` and
-  `Ustawienia`. Terminy stay available as a full screen opened from the Start
-  widget, not as a bottom-nav item.
+  `Ustawienia`. Przypomnienia stay available as a full screen opened from the
+  Foldery widget, not as a bottom-nav item. When saved reminders exist, Foldery
+  may show a small clock indicator near its bottom-nav icon.
 - Scan is a global floating action, not a navigation tab. The implementation
   target places the FAB at the bottom-right via `Scaffold.floatingActionButton`;
   tap starts normal scan and long-press expands the FAB into a named `Import
@@ -429,6 +430,9 @@ Ulubione:
 - Home, Ulubione and Foldery/search saved-document cards share the same
   selection/menu split: long-press enters multi-select, while the three-dot menu
   opens single-document actions.
+- Home recent-document cards may show a small clock metadata icon when the
+  document has a saved reminder. Keep it informational, non-interactive and
+  aligned with the folder/page/OCR metadata row.
 
 PostScanReview:
 
@@ -461,7 +465,7 @@ Document Detail:
   `Udostępnij`, `Podpisz` and `Przypomnij`. Use three equal tiles with the icon
   above the label, stable 48dp+ touch targets and large-font wrapping before
   truncation. `Przypomnij` must not ship as a dead tile; its implementation and
-  Terminy integration belong to the release slice that wires the reminder flow.
+  Przypomnienia integration belong to the release slice that wires the reminder flow.
 - Reminder visual states are: no reminder = neutral bell and `Przypomnij`;
   scheduled = subtle accent/selected treatment with the date; overdue =
   date/status using `overdueContainer`, `overdueContent` and `overdueBorder`.

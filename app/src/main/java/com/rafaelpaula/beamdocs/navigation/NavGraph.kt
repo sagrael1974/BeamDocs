@@ -113,6 +113,7 @@ fun NavGraph(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     var screenshotsAllowedForQa by remember { mutableStateOf(false) }
+    var hasSavedReminders by rememberSaveable { mutableStateOf(false) }
     val discoveryPrefs = remember(context.applicationContext) {
         context.applicationContext.getSharedPreferences(
             DISCOVERY_PREFS_NAME,
@@ -569,6 +570,7 @@ fun NavGraph(
                     if (showShell && !appLockState.isInitializing && !appLockState.isLocked) {
                         BeamDocsBottomNavigation(
                             currentRoute = currentRoute,
+                            hasSavedReminders = hasSavedReminders,
                             onDestinationClick = { route ->
                                 navController.navigate(route) {
                                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
@@ -619,6 +621,7 @@ fun NavGraph(
                             onScanClick = startScan,
                             onImportPdfClick = startImport,
                             onHomeEmptyChanged = {},
+                            onSavedRemindersChanged = { hasSavedReminders = it },
                             onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
                             onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
                             screenshotsAllowedForQa = screenshotsAllowedForQa,

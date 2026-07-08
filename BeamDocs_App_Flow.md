@@ -39,7 +39,7 @@ graph TD
     Folders["Foldery"]
     Favorites["Ulubione"]
     BulkActions["Selection / Bulk actions"]
-    Reminders["Terminy / Due dates list"]
+    Reminders["Przypomnienia / Reminders list"]
     Sign["Sign Document"]
     SignedCopy["Save signed copy"]
     Settings["Ustawienia"]
@@ -53,7 +53,7 @@ graph TD
     Home -->|"FAB long-press: expanded Import PDF -> tap"| Import
     Home -->|"Open document"| Detail
     Home -->|"Long-press document: multi-select"| BulkActions
-    Home -->|"Due-date widget"| Reminders
+    Folders -->|"Reminders widget"| Reminders
     Home -->|"Bottom nav: Foldery"| Folders
     Home -->|"Bottom nav: Ulubione"| Favorites
     Home -->|"Bottom nav: Ustawienia"| Settings
@@ -80,8 +80,8 @@ graph TD
     Review -->|"Save and sign"| Sign
     Review -->|"Premium automation blocked"| Paywall
 
-    Reminders -->|"Open due document"| Detail
-    Reminders -->|"Delete due date"| Reminders
+    Reminders -->|"Open reminded document"| Detail
+    Reminders -->|"Delete reminder"| Reminders
 
     Detail -->|"PDF workspace"| Detail
     Detail -->|"Overflow: Open externally"| Detail
@@ -127,10 +127,8 @@ Start is the scanner hub and first screen:
   baseline
 - do not reintroduce the removed carousel, encryption/trust card or global
   gradient without a new explicit product/design decision
-- show a compact read-only preview of overdue and upcoming saved due dates when
-  relevant
-- open the full saved due dates list from that widget; do not show an empty `0`
-  due-date widget
+- do not show the overdue/upcoming saved reminder widget on Start; saved
+  reminders are an organization concern owned by Foldery
 - use bottom navigation labels `Start`, `Foldery`, `Ulubione` and `Ustawienia`
 - keep normal scan as a one-tap global FAB action on Start, Foldery and
   Ulubione; Scan is not a bottom-nav tab
@@ -158,6 +156,10 @@ Foldery is the top-level organization surface:
 - create folders from the Folders root
 - open unfiled documents or a specific folder as a drill-down document list
 - keep folder rename/delete options in the Folders tab
+- show the `Przypomnienia` widget with `Zobacz wszystkie` as the entry to the
+  full saved reminders list
+- show a subtle clock indicator near the Foldery bottom-nav icon when any saved
+  due date exists
 - use existing folder IDs and filters; no separate folder data model
 - back from a folder drill-down returns to the Folders root
 
@@ -481,7 +483,7 @@ tax/payment markers and receipt layout evidence, it should classify as a receipt
 and may propose a safe receipt folder/name even if the store name is missing or
 blocked by noisy table tokens such as `RABAT`.
 
-Due dates in PostScanReview are local and user-confirmed. `Add due date` creates
+Reminders in PostScanReview are local and user-confirmed. `Przypomnij` creates
 a pending reminder draft for the pending document; `Save document` commits it
 and schedules local WorkManager reminder work by stable `reminderId`, while
 `Discard` deletes the draft with the pending document. OCR may prefill a due
@@ -495,13 +497,13 @@ Relative payment terms such as `net 30` may become a suggestion only when OCR
 also finds a trusted invoice/issue date in the document; service, delivery, scan
 or OCR processing dates are not valid base dates.
 
-Saved due dates are visible from Start as a conditional widget when active due
-dates exist. Start shows at most three overdue/upcoming due dates and hides the
-widget entirely when none exist; do not render an empty `0` widget. Terminy
-remain a full screen opened from the widget, not a top-level bottom-nav
-destination in the redesign target. The full due dates list groups saved
+Saved reminders are visible from Foldery through the `Przypomnienia` widget and
+its `Zobacz wszystkie` action. Start does not render an overdue/upcoming
+reminder widget. When any saved reminder exists, the Foldery bottom-nav item may
+show a small clock indicator; Przypomnienia remain a full screen, not a
+top-level bottom-nav destination in the redesign target. The full reminders list groups saved
 reminders into Overdue, Upcoming and Later, sorts each group by `dueDate`, opens
-the linked document on tap, and can delete a due date with best-effort
+the linked document on tap, and can delete a reminder with best-effort
 cancellation of its scheduled WorkManager reminder. Status is calculated from
 the local device calendar date, not reminder permission or WorkManager state.
 

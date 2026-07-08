@@ -54,7 +54,6 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.*
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
-import com.rafaelpaula.beamdocs.documents.ui.reminders.activeHomeReminderCount
 
 
 // ─────────────────────────────────────────────
@@ -304,8 +303,7 @@ fun DocumentsScreen(
                                 documents = emptyList(),
                                 folders = folders,
                                 counts = HomeViewCounts(), // Empty state
-                                homeReminders = emptyList(),
-                                allReminderCount = 0,
+                                reminderDocumentIds = emptySet(),
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                                 onDocumentClick = { },
@@ -317,21 +315,20 @@ fun DocumentsScreen(
                                 onFolderOptionsClick = { },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
-                                onReminderClick = { },
-                                onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
                                 onRequestThumbnail = onRequestThumbnail
                             )
                         }
                     DocumentsContentState.Success -> {
                         val state = uiState as? DocumentsUiState.Success ?: return@AnimatedContent
                         if (showHomeDashboard) {
-                            val activeReminderCount = activeHomeReminderCount(state.allReminders)
+                            val reminderDocumentIds = remember(state.allReminders) {
+                                state.allReminders.mapTo(mutableSetOf()) { it.documentId }
+                            }
                             HomeDashboardContent(
                                 documents = state.documents,
                                 folders = folders,
                                 counts = state.homeViewCounts,
-                                homeReminders = state.homeReminders,
-                                allReminderCount = activeReminderCount,
+                                reminderDocumentIds = reminderDocumentIds,
                                 selectedIds = selectedIds,
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
@@ -343,8 +340,6 @@ fun DocumentsScreen(
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
-                                onReminderClick = { onAction(DocumentsAction.DocumentClick(it.documentId)) },
-                                onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
                                 onRequestThumbnail = onRequestThumbnail
                             )
                         } else if (showFoldersRoot) {

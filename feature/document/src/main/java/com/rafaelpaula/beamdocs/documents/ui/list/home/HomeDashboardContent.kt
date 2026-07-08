@@ -51,16 +51,13 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
-import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
-import com.rafaelpaula.beamdocs.documents.ui.reminders.HomeUpcomingRemindersSection
 
 @Composable
 internal fun HomeDashboardContent(
     documents: List<DocumentUiModel>,
     folders: List<FolderItem>,
     counts: HomeViewCounts,
-    homeReminders: List<DocumentReminderUiModel>,
-    allReminderCount: Int,
+    reminderDocumentIds: Set<Long> = emptySet(),
     selectedIds: Set<Long>,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -73,8 +70,6 @@ internal fun HomeDashboardContent(
     onCreateFolder: (String) -> Unit,
     onSortClick: () -> Unit = {},
     onQuickFilterSelected: (QuickFilter?) -> Unit,
-    onReminderClick: (DocumentReminderUiModel) -> Unit,
-    onViewAllRemindersClick: () -> Unit,
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
     var showCreateFolderDialog by remember { mutableStateOf(false) }
@@ -113,8 +108,7 @@ internal fun HomeDashboardContent(
             BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
                 val recentHomeDocuments = documents.take(HOME_RECENT_DOCUMENT_LIMIT)
                 val showLowContentState = recentHomeDocuments.isNotEmpty() &&
-                    recentHomeDocuments.size < HOME_LOW_CONTENT_DOCUMENT_THRESHOLD &&
-                    homeReminders.isEmpty()
+                    recentHomeDocuments.size < HOME_LOW_CONTENT_DOCUMENT_THRESHOLD
                 val recentListMaxHeight = homeRecentListMaxHeight(
                     maxHeight = maxHeight,
                     adaptivePolicy = layout.adaptivePolicy
@@ -147,6 +141,7 @@ internal fun HomeDashboardContent(
                             thumbnailSize = layout.thumbnailSize,
                             listMaxHeight = recentListMaxHeight,
                             showViewAll = recentHomeDocuments.size > 3,
+                            reminderDocumentIds = reminderDocumentIds,
                             onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
                             selectedIds = selectedIds,
                             onDocumentClick = onDocumentClick,
@@ -169,17 +164,6 @@ internal fun HomeDashboardContent(
                         }
                     }
 
-                    if (homeReminders.isNotEmpty()) {
-                        item {
-                            Spacer(Modifier.height(BeamUi.space8))
-                            HomeUpcomingRemindersSection(
-                                reminders = homeReminders,
-                                showViewAll = allReminderCount > homeReminders.size,
-                                onViewAllClick = onViewAllRemindersClick,
-                                onReminderClick = onReminderClick
-                            )
-                        }
-                    }
                 }
                 DocumentMenuScrim(visible = openDocumentMenuId != null)
             }

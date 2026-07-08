@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -43,6 +42,7 @@ internal fun BeamDocsAppNavHost(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit,
+    onSavedRemindersChanged: (Boolean) -> Unit,
     onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
@@ -70,6 +70,11 @@ internal fun BeamDocsAppNavHost(
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id ->
                         navController.navigate(Routes.documentDetail(id)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToDocumentReminder = { id ->
+                        navController.navigate(Routes.documentDetail(id, openReminder = true)) {
                             launchSingleTop = true
                         }
                     },
@@ -103,6 +108,7 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = onHomeEmptyChanged,
+                    onSavedRemindersChanged = onSavedRemindersChanged,
                     onFirstFrame = onDocumentsFirstFrame,
                     viewModel = documentsViewModel
                 )
@@ -110,10 +116,7 @@ internal fun BeamDocsAppNavHost(
         }
 
         composable(Routes.FOLDERS) {
-            val documentsBackStackEntry = remember(navController) {
-                navController.getBackStackEntry(Routes.DOCUMENTS)
-            }
-            val documentsViewModel: DocumentsViewModel = hiltViewModel(documentsBackStackEntry)
+            val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
                     topLevelMode = DocumentsTopLevelMode.Folders,
@@ -125,6 +128,11 @@ internal fun BeamDocsAppNavHost(
                             launchSingleTop = true
                         }
                     },
+                    onNavigateToDocumentReminder = { id ->
+                        navController.navigate(Routes.documentDetail(id, openReminder = true)) {
+                            launchSingleTop = true
+                        }
+                    },
                     onNavigateToReminders = {
                         navController.navigate(Routes.DOCUMENT_REMINDERS) {
                             launchSingleTop = true
@@ -155,16 +163,14 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onSavedRemindersChanged = onSavedRemindersChanged,
                     viewModel = documentsViewModel
                 )
             }
         }
 
         composable(Routes.FAVORITES) {
-            val documentsBackStackEntry = remember(navController) {
-                navController.getBackStackEntry(Routes.DOCUMENTS)
-            }
-            val documentsViewModel: DocumentsViewModel = hiltViewModel(documentsBackStackEntry)
+            val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
                     topLevelMode = DocumentsTopLevelMode.Favorites,
@@ -176,6 +182,11 @@ internal fun BeamDocsAppNavHost(
                             launchSingleTop = true
                         }
                     },
+                    onNavigateToDocumentReminder = { id ->
+                        navController.navigate(Routes.documentDetail(id, openReminder = true)) {
+                            launchSingleTop = true
+                        }
+                    },
                     onNavigateToReminders = {
                         navController.navigate(Routes.DOCUMENT_REMINDERS) {
                             launchSingleTop = true
@@ -206,16 +217,14 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onSavedRemindersChanged = onSavedRemindersChanged,
                     viewModel = documentsViewModel
                 )
             }
         }
 
         composable(Routes.DOCUMENT_REMINDERS) {
-            val documentsBackStackEntry = remember(navController) {
-                navController.getBackStackEntry(Routes.DOCUMENTS)
-            }
-            val documentsViewModel: DocumentsViewModel = hiltViewModel(documentsBackStackEntry)
+            val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
             TopLevelDestination(shellPadding) {
                 DocumentRemindersRoute(
                     snackbarHostState = snackbarHostState,
@@ -237,14 +246,20 @@ internal fun BeamDocsAppNavHost(
                 navArgument("review") {
                     type = NavType.BoolType
                     defaultValue = false
+                },
+                navArgument("openReminder") {
+                    type = NavType.BoolType
+                    defaultValue = false
                 }
             )
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
             val isReviewMode = backStackEntry.arguments?.getBoolean("review") ?: false
+            val openReminderSheet = backStackEntry.arguments?.getBoolean("openReminder") ?: false
             DocumentDetailRoute(
                 documentId = id,
                 isReviewMode = isReviewMode,
+                openReminderSheet = openReminderSheet,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToPaywall = { source ->
                     navController.navigate(Routes.paywall(source)) {
@@ -448,6 +463,21 @@ internal fun BeamDocsAppNavHost(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
+    }
+}
+
+@Composable
+private fun sharedDocumentsViewModelOrLocal(
+    navController: NavHostController
+): DocumentsViewModel {
+    val documentsBackStackEntry = runCatching {
+        navController.getBackStackEntry(Routes.DOCUMENTS)
+    }.getOrNull()
+
+    return if (documentsBackStackEntry != null) {
+        hiltViewModel(documentsBackStackEntry)
+    } else {
+        hiltViewModel()
     }
 }
 

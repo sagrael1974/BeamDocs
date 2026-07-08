@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -31,6 +32,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -58,6 +60,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -75,6 +78,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 @Composable
 internal fun BeamDocsBottomNavigation(
     currentRoute: String?,
+    hasSavedReminders: Boolean,
     onDestinationClick: (String) -> Unit
 ) {
     val palette = BeamColors.current
@@ -132,6 +136,7 @@ internal fun BeamDocsBottomNavigation(
                         selected = currentRoute == destination.route,
                         isFirst = index == 0,
                         isLast = index == bottomDestinations.lastIndex,
+                        showReminderIndicator = hasSavedReminders && destination.route == Routes.FOLDERS,
                         visuals = visuals,
                         onClick = { onDestinationClick(destination.route) },
                         modifier = Modifier.weight(1f)
@@ -148,12 +153,15 @@ private fun BeamDocsBottomNavigationItem(
     selected: Boolean,
     isFirst: Boolean,
     isLast: Boolean,
+    showReminderIndicator: Boolean,
     visuals: BottomNavVisuals,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     val contentColor = if (selected) visuals.selectedContentColor else palette.bottomNavContent
+    val label = stringResource(destination.labelRes)
+    val reminderStateDescription = stringResource(R.string.reminders_screen_title)
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -171,18 +179,52 @@ private fun BeamDocsBottomNavigationItem(
                     onClick = onClick,
                     role = Role.Tab
                 )
+                .semantics {
+                    if (showReminderIndicator) {
+                        stateDescription = reminderStateDescription
+                    }
+                }
                 .padding(horizontal = BeamUi.space6, vertical = BeamUi.space4),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
-            Icon(
-                imageVector = destination.icon,
-                contentDescription = stringResource(destination.labelRes),
-                tint = contentColor,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
+            Box {
+                Icon(
+                    imageVector = destination.icon,
+                    contentDescription = label,
+                    tint = contentColor,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+                if (showReminderIndicator) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = BeamUi.space6, y = (-2).dp)
+                            .size(16.dp),
+                        shape = CircleShape,
+                        color = palette.surfaceRaised,
+                        contentColor = palette.primary,
+                        border = BorderStroke(
+                            BeamUi.borderHairline,
+                            palette.borderSoft.copy(alpha = if (palette.isDark) 0.54f else 0.72f)
+                        )
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Schedule,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(10.dp)
+                            )
+                        }
+                    }
+                }
+            }
             Text(
-                text = stringResource(destination.labelRes),
+                text = label,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = contentColor,
