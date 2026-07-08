@@ -50,7 +50,7 @@ graph TD
     Paywall["Paywall"]
 
     Home -->|"Primary Scan"| Scanner
-    Home -->|"FAB long-press: menu -> Import PDF"| Import
+    Home -->|"FAB long-press: expanded Import PDF -> tap"| Import
     Home -->|"Open document"| Detail
     Home -->|"Long-press document: multi-select"| BulkActions
     Home -->|"Due-date widget"| Reminders
@@ -114,8 +114,9 @@ Start is the scanner hub and first screen:
 
 - expose scan through the global bottom-right Scan FAB
 - keep tap on the Scan FAB as immediate normal scan; a long-press on the FAB
-  opens a compact add-document menu, and PDF import starts only after the user
-  taps the visible `Import PDF` item
+  expands it into a compact `Import PDF` capsule, and PDF import starts only
+  after the user taps that visible import action; the right-side close handle
+  or Back collapses the capsule without importing
 - make the long-press import path discoverable through a one-time coach mark
   after the first successful scan, a subtle persistent FAB indicator and a
   Settings/help fallback for adding a file from the device

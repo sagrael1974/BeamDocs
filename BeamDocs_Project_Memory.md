@@ -68,13 +68,13 @@ Current product decisions:
 - Primary Home action opens ML Kit Scanner directly.
 - Home Scan is a true bottom-right floating action button wired through
   `Scaffold.floatingActionButton`, not a center item embedded in the bottom
-  navigation shell. Tap starts normal ML Kit scan immediately. Long-press opens
-  the add-document menu with a visible `Import PDF` action; it must not launch
-  the SAF picker directly before the user chooses the named menu item. The
-  long-press affordance is taught with a one-time post-successful-scan coach
-  mark, a subtle persistent FAB corner indicator and a Settings/help fallback
-  such as `How to add a file from this device?`, validated at PL/DE 150-200%
-  font scale.
+  navigation shell. Tap starts normal ML Kit scan immediately. Long-press
+  morphs the FAB into an expanded `Import PDF` capsule; PDF import must launch
+  only after the user taps that named action, while the capsule's right-side
+  close handle or Back collapses it back to Scan. The long-press affordance is
+  taught with a one-time post-successful-scan coach mark, a subtle persistent
+  FAB corner indicator and a Settings/help fallback such as `How to add a file
+  from this device?`, validated at PL/DE 150-200% font scale.
 - Home/Start production baseline from 2026-07-05 uses a vertical recent
   documents list, not a horizontal carousel. The carousel experiment and its
   test were removed in commit `1f321d77`; reintroducing a carousel requires a
@@ -799,7 +799,8 @@ Home:
   `Ulubione` and `Ustawienia`.
 - Bottom navigation keeps Scan as a separate global action, not a tab. The
   redesign target moves the FAB to the bottom-right: tap starts scan, long-press
-  exposes PDF import with a quiet discoverability system.
+  expands the FAB into a named PDF import capsule with a quiet discoverability
+  system and an in-capsule collapse handle.
 - Import remains secondary and discoverable, but the redesign target removes the
   standalone Home header import icon in favor of the FAB long-press, coach mark
   and an explicit fallback entry.

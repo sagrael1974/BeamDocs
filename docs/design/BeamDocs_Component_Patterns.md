@@ -34,11 +34,13 @@ Rules:
 - Home may use the strongest Scan treatment and pulse.
 - Non-Home top-level routes should keep Scan available but calmer.
 - The tap target remains at least 48dp even when the visual size changes.
-- Tap on the FAB starts scan immediately. Long-press opens a compact
-  add-document menu with a visible `Import PDF` action; it must not launch the
-  SAF picker directly before the user chooses the named menu item. Import
-  discoverability is reinforced by a one-time coach mark, a subtle persistent
-  indicator and a Settings/help fallback.
+- Tap on the FAB starts scan immediately. Long-press expands the FAB into a
+  compact capsule with a visible `Import PDF` action; it must not launch the
+  SAF picker directly before the user chooses the named action. The expanded
+  capsule must include an obvious 48dp collapse affordance, such as a right-side
+  close handle, and Back should also collapse it. Import discoverability is
+  reinforced by a one-time coach mark, a subtle persistent indicator and a
+  Settings/help fallback.
 - Do not add broader secondary choices directly into the FAB unless product
   scope explicitly changes the scan/import flow.
 
@@ -183,8 +185,9 @@ Rules:
 - Recent documents are primary content.
 - Import PDF is secondary but discoverable.
 - If PDF import is also reachable through FAB long-press, that gesture must be
-  taught with a one-time coach mark, signaled by a quiet indicator and available
-  through Settings/help copy; it must not replace the one-tap scan path.
+  taught with a one-time coach mark, signaled by a quiet indicator, available
+  through Settings/help copy and dismissible from the expanded capsule; it must
+  not replace the one-tap scan path.
 - No quick filters directly under search unless product direction changes.
 - Search uses a stable command/search surface with a 48dp trailing action.
 - Bottom navigation does not own Scan. Scan is a separate bottom-right floating

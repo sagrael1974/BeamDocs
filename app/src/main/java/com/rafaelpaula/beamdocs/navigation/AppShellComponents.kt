@@ -23,10 +23,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,6 +66,7 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -210,24 +215,60 @@ internal fun BeamDocsScanFab(
 ) {
     val palette = BeamColors.current
     val visuals = bottomNavVisuals(palette = palette, scanEmphasis = scanEmphasis)
+    val haptic = LocalHapticFeedback.current
     val scanLabel = stringResource(R.string.scan_signature)
     val importLabel = stringResource(R.string.import_pdf)
+    val closeLabel = stringResource(R.string.close)
     val coachTitle = stringResource(R.string.scan_fab_coach_title)
     val coachBody = stringResource(R.string.scan_fab_coach_body)
-    var menuExpanded by remember { mutableStateOf(false) }
+    var importExpanded by remember { mutableStateOf(false) }
     val openImportMenu = {
         onCoachMarkDismiss()
-        menuExpanded = true
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        importExpanded = true
     }
     val launchImport = {
-        menuExpanded = false
+        importExpanded = false
         onCoachMarkDismiss()
         onImportPdfClick()
     }
+    val collapseImport = {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        importExpanded = false
+    }
+    val fabWidth by animateDpAsState(
+        targetValue = if (importExpanded) 224.dp else visuals.scanSize,
+        animationSpec = BeamMotion.emphasized(),
+        label = "scanFabWidth"
+    )
+    val fabCorner by animateDpAsState(
+        targetValue = if (importExpanded) BeamRadius.pill else visuals.scanSize / 2,
+        animationSpec = BeamMotion.emphasized(),
+        label = "scanFabCorner"
+    )
+    val fabHorizontalPadding by animateDpAsState(
+        targetValue = if (importExpanded) BeamUi.space16 else 0.dp,
+        animationSpec = BeamMotion.emphasized(),
+        label = "scanFabHorizontalPadding"
+    )
+    val scanContentAlpha by animateFloatAsState(
+        targetValue = if (importExpanded) 0f else 1f,
+        animationSpec = BeamMotion.fast(),
+        label = "scanFabScanContentAlpha"
+    )
+    val importContentAlpha by animateFloatAsState(
+        targetValue = if (importExpanded) 1f else 0f,
+        animationSpec = BeamMotion.standard(),
+        label = "scanFabImportContentAlpha"
+    )
+
+    BackHandler(enabled = importExpanded) {
+        collapseImport()
+    }
 
     Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
+        modifier = modifier.width(fabWidth + BeamUi.bottomNavScanHalo * 2),
+        contentAlignment = Alignment.CenterEnd
     ) {
         if (showCoachMark) {
             Surface(
@@ -264,44 +305,29 @@ internal fun BeamDocsScanFab(
                 }
             }
         }
-        DropdownMenu(
-            expanded = menuExpanded,
-            onDismissRequest = { menuExpanded = false },
-            modifier = Modifier.widthIn(min = 196.dp)
-        ) {
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = importLabel,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.PictureAsPdf,
-                        contentDescription = null
-                    )
-                },
-                onClick = launchImport
-            )
-        }
         Box(
             modifier = Modifier
-                .size(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
-                .shadow(BeamElevation.floating, CircleShape, clip = false),
-            contentAlignment = Alignment.Center
+                .width(fabWidth + BeamUi.bottomNavScanHalo * 2)
+                .height(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
+                .shadow(
+                    BeamElevation.floating,
+                    RoundedCornerShape(fabCorner + BeamUi.bottomNavScanHalo),
+                    clip = false
+                ),
+            contentAlignment = Alignment.CenterEnd
         ) {
             Box(
                 modifier = Modifier
-                    .size(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
-                    .clip(CircleShape)
+                    .width(fabWidth + BeamUi.bottomNavScanHalo * 2)
+                    .height(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
+                    .clip(RoundedCornerShape(fabCorner + BeamUi.bottomNavScanHalo))
                     .background(palette.bottomNavScanHalo)
             )
-            Column(
+            Box(
                 modifier = Modifier
-                    .size(visuals.scanSize)
-                    .clip(CircleShape)
+                    .width(fabWidth)
+                    .height(visuals.scanSize)
+                    .clip(RoundedCornerShape(fabCorner))
                     .background(
                         Brush.verticalGradient(
                             listOf(
@@ -312,46 +338,126 @@ internal fun BeamDocsScanFab(
                     )
                     .combinedClickable(
                         role = Role.Button,
-                        onClick = onClick,
+                        onClick = {
+                            if (importExpanded) {
+                                launchImport()
+                            } else {
+                                onClick()
+                            }
+                        },
                         onLongClick = openImportMenu
                     )
                     .semantics {
                         role = Role.Button
-                        contentDescription = scanLabel
-                        customActions = listOf(
-                            CustomAccessibilityAction(importLabel) {
-                                launchImport()
-                                true
-                            }
+                        contentDescription = if (importExpanded) importLabel else scanLabel
+                        if (!importExpanded) {
+                            customActions = listOf(
+                                CustomAccessibilityAction(importLabel) {
+                                    launchImport()
+                                    true
+                                }
+                            )
+                        }
+                    }
+                    .padding(horizontal = fabHorizontalPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .fillMaxWidth()
+                        .padding(top = BeamUi.space6, bottom = BeamUi.space8)
+                        .clip(RoundedCornerShape(fabCorner)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        Icon(
+                            imageVector = BeamBottomNavIcons.Scan,
+                            contentDescription = null,
+                            tint = palette.bottomNavScanContent.copy(alpha = scanContentAlpha),
+                            modifier = Modifier.size(BeamUi.iconMd)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .offset(x = 2.dp, y = (-2).dp)
+                                .clip(CircleShape)
+                                .background(palette.bottomNavScanContent.copy(alpha = 0.82f * scanContentAlpha))
                         )
                     }
-                    .padding(top = BeamUi.space6, bottom = BeamUi.space8),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Box(contentAlignment = Alignment.TopEnd) {
-                    Icon(
-                        imageVector = BeamBottomNavIcons.Scan,
-                        contentDescription = null,
-                        tint = palette.bottomNavScanContent,
-                        modifier = Modifier.size(BeamUi.iconMd)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .offset(x = 2.dp, y = (-2).dp)
-                            .clip(CircleShape)
-                            .background(palette.bottomNavScanContent.copy(alpha = 0.82f))
+                    Text(
+                        text = scanLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.bottomNavScanContent.copy(alpha = scanContentAlpha),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(
-                    text = scanLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.bottomNavScanContent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (importContentAlpha > 0.01f) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                BeamUi.space8,
+                                Alignment.CenterHorizontally
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PictureAsPdf,
+                                contentDescription = null,
+                                tint = palette.bottomNavScanContent.copy(alpha = importContentAlpha),
+                                modifier = Modifier.size(BeamUi.iconMd)
+                            )
+                            Text(
+                                text = importLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.bottomNavScanContent.copy(alpha = importContentAlpha),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .clickable(
+                                    enabled = importExpanded,
+                                    role = Role.Button,
+                                    onClick = collapseImport
+                                )
+                                .semantics {
+                                    contentDescription = closeLabel
+                                    role = Role.Button
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.bottomNavScanContent.copy(alpha = 0.18f * importContentAlpha)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = null,
+                                    tint = palette.bottomNavScanContent.copy(alpha = importContentAlpha),
+                                    modifier = Modifier.size(BeamUi.iconSm)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

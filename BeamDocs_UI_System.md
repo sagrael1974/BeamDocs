@@ -310,9 +310,12 @@ Start / Home:
   widget, not as a bottom-nav item.
 - Scan is a global floating action, not a navigation tab. The implementation
   target places the FAB at the bottom-right via `Scaffold.floatingActionButton`;
-  tap starts normal scan and long-press opens a named add-document menu with
-  `Import PDF`. Long-press must not launch import directly. Do not re-center
-  the FAB from older mockups unless Rafael explicitly changes the target.
+  tap starts normal scan and long-press expands the FAB into a named `Import
+  PDF` capsule. Long-press must not launch import directly; the user must tap
+  the named import action. The expanded capsule needs an obvious 48dp collapse
+  affordance, such as the right-side close handle, plus Back support. Do not
+  re-center the FAB from older mockups unless Rafael explicitly changes the
+  target.
 - In light mode, the selected bottom-nav destination uses secondary emphasis:
   a quiet shaped container, calmer selected content and subtle border. The
   Scan FAB owns the primary action treatment so selected tabs do not compete
@@ -322,13 +325,13 @@ Start / Home:
   content/search/list remains the first visual anchor on non-Start top-level
   routes.
 - Home Scan FAB supports a layered discovery model for secondary add-document
-  actions: tap starts scan immediately, long-press may open a compact
-  add-document menu, a one-time coach mark after the first successful scan may
+  actions: tap starts scan immediately, long-press may expand into a compact
+  import capsule, a one-time coach mark after the first successful scan may
   teach import, and a subtle FAB corner indicator may signal that another
-  action exists. The indicator must stay visually quiet, avoid badge-like
-  urgency, and remain accessible with a content description or custom
-  accessibility action. Settings/help should include a fallback explanation for
-  adding a file from the device.
+  action exists. The indicator and collapse handle must stay visually quiet,
+  avoid badge-like urgency, preserve 48dp touch targets, and remain accessible
+  with content descriptions or custom accessibility actions. Settings/help
+  should include a fallback explanation for adding a file from the device.
 - Keep the approved bottom-nav labels unless a localization/accessibility pass
   proves a specific label cannot fit at PL/DE 150-200% font scale.
 - If a visible import affordance is needed outside the FAB long-press pattern,
