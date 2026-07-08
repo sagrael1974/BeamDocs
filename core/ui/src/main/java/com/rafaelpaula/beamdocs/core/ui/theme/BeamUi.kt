@@ -588,6 +588,7 @@ object BeamUi {
     val documentTrailingActionIconSize = 24.dp
     val bottomNavShellHeight = 70.dp
     val bottomNavShellRadius = 18.dp
+    val bottomNavNestedCornerRadius = bottomNavShellRadius - space6
     val bottomNavItemHeight = 50.dp
     val bottomNavSelectedItemWidth = 64.dp
     val bottomNavSelectedItemHeight = 48.dp

@@ -121,10 +121,12 @@ internal fun BeamDocsBottomNavigation(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                bottomDestinations.forEach { destination ->
+                bottomDestinations.forEachIndexed { index, destination ->
                     BeamDocsBottomNavigationItem(
                         destination = destination,
                         selected = currentRoute == destination.route,
+                        isFirst = index == 0,
+                        isLast = index == bottomDestinations.lastIndex,
                         visuals = visuals,
                         onClick = { onDestinationClick(destination.route) },
                         modifier = Modifier.weight(1f)
@@ -139,21 +141,17 @@ internal fun BeamDocsBottomNavigation(
 private fun BeamDocsBottomNavigationItem(
     destination: BottomDestination,
     selected: Boolean,
+    isFirst: Boolean,
+    isLast: Boolean,
     visuals: BottomNavVisuals,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     val contentColor = if (selected) visuals.selectedContentColor else palette.bottomNavContent
-    val selectedShape = RoundedCornerShape(BeamRadius.md)
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .selectable(
-                selected = selected,
-                onClick = onClick,
-                role = Role.Tab
-            )
             .padding(vertical = BeamUi.space6),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -162,20 +160,11 @@ private fun BeamDocsBottomNavigationItem(
             modifier = Modifier
                 .width(BeamUi.bottomNavSelectedItemWidth)
                 .height(BeamUi.bottomNavSelectedItemHeight)
-                .clip(selectedShape)
-                .background(if (selected) visuals.selectedContainerColor else Color.Transparent)
-                .then(
-                    if (selected) {
-                        Modifier.border(
-                            BorderStroke(
-                                BeamUi.borderHairline,
-                                visuals.selectedBorderColor
-                            ),
-                            selectedShape
-                        )
-                    } else {
-                        Modifier
-                    }
+                .clip(bottomNavItemPressShape(isFirst = isFirst, isLast = isLast))
+                .selectable(
+                    selected = selected,
+                    onClick = onClick,
+                    role = Role.Tab
                 )
                 .padding(horizontal = BeamUi.space6, vertical = BeamUi.space4),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -198,6 +187,16 @@ private fun BeamDocsBottomNavigationItem(
         }
     }
 }
+
+private fun bottomNavItemPressShape(
+    isFirst: Boolean,
+    isLast: Boolean
+) = RoundedCornerShape(
+    topStart = if (isFirst) BeamUi.bottomNavNestedCornerRadius else BeamRadius.md,
+    bottomStart = if (isFirst) BeamUi.bottomNavNestedCornerRadius else BeamRadius.md,
+    topEnd = if (isLast) BeamUi.bottomNavNestedCornerRadius else BeamRadius.md,
+    bottomEnd = if (isLast) BeamUi.bottomNavNestedCornerRadius else BeamRadius.md
+)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -366,32 +365,14 @@ private fun bottomNavVisuals(
 ): BottomNavVisuals =
     if (scanEmphasis) {
         BottomNavVisuals(
-            scanEmphasis = true,
-            selectedContainerColor = palette.bottomNavSelectedContainer.copy(
-                alpha = if (palette.isDark) 0.42f else 0.24f
-            ),
-            selectedContentColor = palette.bottomNavSelectedContent.copy(
-                alpha = if (palette.isDark) 0.82f else 0.72f
-            ),
-            selectedBorderColor = palette.bottomNavSelectedContent.copy(
-                alpha = if (palette.isDark) 0.12f else 0.08f
-            ),
+            selectedContentColor = palette.primary,
             scanSize = BeamUi.bottomNavScanSize,
             scanTopColor = palette.bottomNavScanTop,
             scanBottomColor = palette.bottomNavScanBottom
         )
     } else {
         BottomNavVisuals(
-            scanEmphasis = false,
-            selectedContainerColor = palette.bottomNavSelectedContainer.copy(
-                alpha = if (palette.isDark) 0.28f else 0.16f
-            ),
-            selectedContentColor = palette.bottomNavSelectedContent.copy(
-                alpha = if (palette.isDark) 0.68f else 0.58f
-            ),
-            selectedBorderColor = palette.bottomNavSelectedContent.copy(
-                alpha = if (palette.isDark) 0.06f else 0.05f
-            ),
+            selectedContentColor = palette.primary,
             scanSize = 52.dp,
             scanTopColor = palette.bottomNavScanTop,
             scanBottomColor = palette.bottomNavScanBottom
@@ -399,10 +380,7 @@ private fun bottomNavVisuals(
     }
 
 private data class BottomNavVisuals(
-    val scanEmphasis: Boolean,
-    val selectedContainerColor: Color,
     val selectedContentColor: Color,
-    val selectedBorderColor: Color,
     val scanSize: Dp,
     val scanTopColor: Color,
     val scanBottomColor: Color
