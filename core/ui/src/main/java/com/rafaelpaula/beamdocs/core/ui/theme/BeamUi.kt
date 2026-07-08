@@ -594,6 +594,10 @@ object BeamUi {
     val bottomNavSelectedItemHeight = 48.dp
     val bottomNavScanSize = 58.dp
     val bottomNavScanHalo = 0.dp
+    val topLevelNestedFabClearance = bottomNavScanSize + fabPadding + space24
+
+    fun topLevelScrollableBottomPadding(adaptivePolicy: AdaptivePolicy): Dp =
+        listBottomActionPadding + adaptivePolicy.bottomBarContentPadding
 
     object Preview {
         val documentDetailHeight = 340.dp

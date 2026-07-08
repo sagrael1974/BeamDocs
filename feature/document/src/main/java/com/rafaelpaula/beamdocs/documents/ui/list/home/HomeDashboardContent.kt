@@ -80,8 +80,7 @@ internal fun HomeDashboardContent(
 
     BeamAdaptiveContent { layout ->
         val rootHeaderTopPadding = 0.dp
-        val homeBottomContentPadding = BeamUi.listBottomActionPadding +
-            layout.adaptivePolicy.bottomBarContentPadding
+        val homeBottomContentPadding = BeamUi.topLevelScrollableBottomPadding(layout.adaptivePolicy)
         if (!hasWorkspaceContext) {
             Column(
                 modifier = Modifier
@@ -133,6 +132,7 @@ internal fun HomeDashboardContent(
                             thumbnailSize = layout.thumbnailSize,
                             listMaxHeight = recentListMaxHeight,
                             showViewAll = recentHomeDocuments.size > 3,
+                            listBottomPadding = BeamUi.topLevelNestedFabClearance,
                             reminderDocumentIds = reminderDocumentIds,
                             onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
                             selectedIds = selectedIds,

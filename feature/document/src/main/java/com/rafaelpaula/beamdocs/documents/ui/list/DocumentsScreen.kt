@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -248,11 +249,18 @@ fun DocumentsScreen(
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            val topLevelScrollableBottomPadding = BeamUi.topLevelScrollableBottomPadding(
+                BeamUi.adaptivePolicyFor(
+                    width = maxWidth,
+                    height = maxHeight,
+                    fontScale = LocalDensity.current.fontScale
+                )
+            )
             AnimatedContent(
                 targetState = contentState,
                 label = "ui_state_content",
@@ -307,6 +315,7 @@ fun DocumentsScreen(
                                 onRequestThumbnail = onRequestThumbnail,
                                 showNextStepHint = false,
                                 listState = listState,
+                                bottomContentPadding = topLevelScrollableBottomPadding,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
@@ -418,6 +427,7 @@ fun DocumentsScreen(
                                         currentFilter is FolderFilter.All &&
                                         !isSelectionMode,
                                     listState = listState,
+                                    bottomContentPadding = topLevelScrollableBottomPadding,
                                     modifier = Modifier.weight(1f)
                                 )
                             }

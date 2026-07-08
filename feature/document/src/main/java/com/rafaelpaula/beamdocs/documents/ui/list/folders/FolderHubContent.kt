@@ -241,8 +241,7 @@ fun FolderHubContent(
             }
         }
         val listBottomPadding =
-            BeamUi.listBottomActionPadding +
-                FolderHubRhythm.section +
+            BeamUi.topLevelScrollableBottomPadding(layout.adaptivePolicy) +
                 FolderHubRhythm.section
         Box(modifier = Modifier.fillMaxSize()) {
             Column(

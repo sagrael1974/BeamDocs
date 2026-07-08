@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -27,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -41,6 +43,7 @@ internal fun RecentDocumentsSection(
     thumbnailSize: Dp = BeamUi.thumbnailCompact,
     cardSpacing: Dp = BeamUi.space12,
     listMaxHeight: Dp? = null,
+    listBottomPadding: Dp = 0.dp,
     showViewAll: Boolean = documents.size > 3,
     reminderDocumentIds: Set<Long> = emptySet(),
     onViewAllClick: () -> Unit,
@@ -61,6 +64,7 @@ internal fun RecentDocumentsSection(
         if (listMaxHeight != null) {
             LazyColumn(
                 modifier = Modifier.heightIn(max = listMaxHeight),
+                contentPadding = PaddingValues(bottom = listBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(cardSpacing)
             ) {
                 items(

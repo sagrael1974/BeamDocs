@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -71,6 +72,7 @@ internal fun DocumentsList(
     onRequestThumbnail: (Long, String?) -> Unit,
     showNextStepHint: Boolean,
     listState: LazyListState,
+    bottomContentPadding: Dp = BeamUi.listBottomActionPadding,
     modifier: Modifier = Modifier
 ) {
     if (documents.isEmpty()) {
@@ -101,7 +103,7 @@ internal fun DocumentsList(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = BeamUi.listBottomActionPadding, top = BeamUi.space8),
+            contentPadding = PaddingValues(bottom = bottomContentPadding, top = BeamUi.space8),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             items(documents, key = { it.id }) { doc ->
