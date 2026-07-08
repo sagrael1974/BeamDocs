@@ -243,11 +243,16 @@ private fun homeRecentListMaxHeight(
     val minimumHeight = if (adaptivePolicy.useLargeTextRows) {
         BeamUi.largeTextRowMinHeight * 3f + BeamUi.space8 * 2
     } else {
-        (BeamUi.thumbnailCompact + BeamUi.space16 * 2) * 5f + BeamUi.space12 * 4 + 10.dp
+        val cardHeight = BeamUi.documentCardThumbnailSize + BeamUi.documentCardVerticalPadding * 2
+        cardHeight * HOME_RECENT_MIN_VISIBLE_DOCUMENTS.toFloat() +
+            BeamUi.space12 * (HOME_RECENT_MIN_VISIBLE_DOCUMENTS - 1).toFloat() +
+            10.dp
     }
     val maximumHeight = if (adaptivePolicy.useLargeTextRows) 420.dp else 560.dp
-    return (maxHeight - reservedHeight).coerceIn(minimumHeight, maximumHeight)
+    val safeMaximumHeight = maxOf(minimumHeight, maximumHeight)
+    return (maxHeight - reservedHeight).coerceIn(minimumHeight, safeMaximumHeight)
 }
 
 private const val HOME_RECENT_DOCUMENT_LIMIT = 10
 private const val HOME_LOW_CONTENT_DOCUMENT_THRESHOLD = 3
+private const val HOME_RECENT_MIN_VISIBLE_DOCUMENTS = 4

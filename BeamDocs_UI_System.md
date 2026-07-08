@@ -148,6 +148,10 @@ Rules:
 - Saved-document thumbnails use a visible `10dp` radius and a dedicated subtle
   thumbnail border token in both themes, so bitmap previews do not look pasted
   onto the card surface.
+- Saved-document cards with title, added-date and metadata rows use a thumbnail
+  around `76dp` so the preview visually balances the three-line text block
+  without increasing the card height; pair it with compact `8dp` vertical card
+  padding rather than roomy row padding.
 - Avoid heavy shadows. Prefer tonal/elevation surfaces and subtle outlines.
 - Do not nest cards inside cards. Use sections, rows, dividers or full-width
   surfaces instead.

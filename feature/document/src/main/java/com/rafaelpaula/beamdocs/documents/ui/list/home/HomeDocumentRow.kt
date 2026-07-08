@@ -82,8 +82,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 @Composable
 internal fun HomeDocumentCard(
     document: DocumentUiModel,
-    thumbnailSize: Dp = BeamUi.thumbnailCompact,
-    verticalPadding: Dp = BeamUi.space12,
+    thumbnailSize: Dp = BeamUi.documentCardThumbnailSize,
+    verticalPadding: Dp = BeamUi.documentCardVerticalPadding,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
     hasReminder: Boolean = false,
@@ -126,8 +126,8 @@ internal fun HomeDocumentCard(
 @Composable
 internal fun HomeDocumentRow(
     document: DocumentUiModel,
-    thumbnailSize: Dp = BeamUi.thumbnailCompact, // fallback if not provided
-    verticalPadding: Dp = BeamUi.space12,
+    thumbnailSize: Dp = BeamUi.documentCardThumbnailSize,
+    verticalPadding: Dp = BeamUi.documentCardVerticalPadding,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
     hasReminder: Boolean = false,

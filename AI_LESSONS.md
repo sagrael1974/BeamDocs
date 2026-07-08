@@ -70,3 +70,9 @@ code.
   Center; signing is no longer a Foldery action-center function.
 - Favorite stars need their own muted cool olive-gold semantic token; do not
   reuse orange or primary mint for favorite state.
+- Saved-document PDF thumbnails should visually balance the three-line card text
+  block without increasing card height; use the shared document-card thumbnail
+  token around 76dp with compact 8dp vertical padding, not legacy 56-64dp
+  sizing with roomy padding.
+- When changing card dimensions, update any derived min/max height math in the
+  same pass and guard `coerceIn` calls so layout ranges cannot become empty.

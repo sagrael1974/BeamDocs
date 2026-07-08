@@ -580,12 +580,14 @@ object BeamUi {
     val documentStatusChipPaddingVertical = 3.dp
     val documentCardSelectedBorderWidth = 1.5.dp
     val documentCardShadowElevation = 1.dp
+    val documentCardThumbnailSize = 76.dp
+    val documentCardVerticalPadding = space8
     val compactActionVisualHeight = space32
     val actionTileMinHeight = 64.dp
     val actionIconContainer = 44.dp
     val thumbnailSize = 64.dp
-    val documentThumbnailMinSize = 56.dp
-    val documentThumbnailMaxSize = thumbnailCompact
+    val documentThumbnailMinSize = thumbnailCompact
+    val documentThumbnailMaxSize = documentCardThumbnailSize
     val thumbnailRadius = BeamRadius.compactAction
     val documentTrailingActionIconSize = 22.dp
     val bottomNavShellHeight = 70.dp
@@ -628,7 +630,7 @@ object BeamUi {
                 sectionSpacing = space32,
                 itemSpacing = space16,
                 cardSpacing = space12,
-                thumbnailSize = thumbnailMedium
+                thumbnailSize = documentCardThumbnailSize
             )
             width >= 600.dp -> LayoutMetrics(
                 widthClass = WidthClass.Medium,
@@ -639,7 +641,7 @@ object BeamUi {
                 sectionSpacing = space24,
                 itemSpacing = space16,
                 cardSpacing = space12,
-                thumbnailSize = thumbnailMedium
+                thumbnailSize = documentCardThumbnailSize
             )
             else -> LayoutMetrics(
                 widthClass = WidthClass.Compact,
@@ -650,7 +652,7 @@ object BeamUi {
                 sectionSpacing = space24,
                 itemSpacing = space12,
                 cardSpacing = space12,
-                thumbnailSize = thumbnailCompact
+                thumbnailSize = documentCardThumbnailSize
             )
         }
     }

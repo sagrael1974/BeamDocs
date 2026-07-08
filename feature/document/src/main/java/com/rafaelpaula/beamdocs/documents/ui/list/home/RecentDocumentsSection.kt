@@ -40,7 +40,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 @Composable
 internal fun RecentDocumentsSection(
     documents: List<DocumentUiModel>,
-    thumbnailSize: Dp = BeamUi.thumbnailCompact,
+    thumbnailSize: Dp = BeamUi.documentCardThumbnailSize,
     cardSpacing: Dp = BeamUi.space12,
     listMaxHeight: Dp? = null,
     listBottomPadding: Dp = 0.dp,
@@ -184,7 +184,7 @@ private fun RecentDocumentCard(
     HomeDocumentCard(
         document = document,
         thumbnailSize = thumbnailSize,
-        verticalPadding = BeamUi.space12,
+        verticalPadding = BeamUi.documentCardVerticalPadding,
         isSelected = document.id in selectedIds,
         isSelectionMode = selectedIds.isNotEmpty(),
         hasReminder = hasReminder,
