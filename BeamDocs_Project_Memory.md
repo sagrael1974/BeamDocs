@@ -376,6 +376,13 @@ Current product decisions:
   on row content closes the reveal, and tapping `Options` opens the existing
   folder options sheet. This is interaction polish only; folder routes, sort,
   filters, options sheet events and delete flow are unchanged.
+- Home + Foldery UI Fixes Slice 5 from 2026-07-08 updates Foldery Action Center
+  and loading polish without changing folder data, routes, reminders or saved
+  document behavior. Action Center is reminder-only (`Przypomnienia: X`) with a
+  centered mint `Przejrzyj` CTA when reminders exist and a calm `Gotowe` state
+  at zero. It must not reintroduce `Do podpisu` / to-sign shortcuts. Foldery
+  loading now uses skeletons proportional to the final Action Center, smart
+  rail and full-width folder rows, with no pager dots or unrelated geometry.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
   between Home, Foldery, Przypomnienia and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the

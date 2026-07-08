@@ -720,6 +720,9 @@
     <string name="folders_hub_private_pill">Privat</string>
     <string name="folders_hub_summary">%1$d Ordner · Lokale Organisation</string>
     <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
+    <string name="folders_action_center_reminders_count">Erinnerungen: %1$d</string>
+    <string name="folders_action_center_review">Pr&#252;fen</string>
+    <string name="folders_action_center_done">Erledigt</string>
     <string name="folders_hub_at_a_glance">Auf einen Blick</string>
     <string name="folders_hub_total_label">Gesamt</string>
     <string name="folders_organization_title">Dokumente organisieren</string>

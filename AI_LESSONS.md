@@ -66,3 +66,5 @@ code.
 - Do not fix uneven saved-document card heights by reserving extra title
   lines; keep the shared PDF card compact unless a slice explicitly defines a
   taller variant.
+- Do not reintroduce `Do podpisu`/to-sign shortcuts into Foldery or Action
+  Center; signing is no longer a Foldery action-center function.
