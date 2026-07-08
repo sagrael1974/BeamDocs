@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-05
+Last updated: 2026-07-08
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -839,6 +839,9 @@ Ulubione:
 - Search, multi-select and card visuals should follow the same saved-document
   list behavior as Home and Foldery/search, with favorite-specific filtering
   only where the product role requires it.
+- Favorite visuals use a dedicated muted cool olive-gold semantic token around
+  hue 95-100, not orange and not primary mint, so favorite state is distinct
+  from CTA, FAB and selected navigation accents while staying premium/calm.
 - Removing a document from Ulubione changes only the favorite flag. Moving a
   favorite document to another folder keeps it favorite.
 

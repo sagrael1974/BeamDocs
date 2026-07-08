@@ -527,7 +527,7 @@ object BeamUi {
     val smartHintCompactPaddingHorizontal = 10.dp
     val smartHintCompactPaddingVertical = 6.dp
     val smartHintCompactIconSize = 18.dp
-    val smartHintCompactActionMinHeight = 28.dp
+    val smartHintCompactActionMinHeight = minTouchTarget
     val signaturePreviewWidth = 100.dp
     val signaturePreviewHeight = 64.dp
     val signaturePreviewPadding = 8.dp
@@ -587,7 +587,7 @@ object BeamUi {
     val documentThumbnailMinSize = 56.dp
     val documentThumbnailMaxSize = thumbnailCompact
     val thumbnailRadius = BeamRadius.compactAction
-    val documentTrailingActionIconSize = 24.dp
+    val documentTrailingActionIconSize = 22.dp
     val bottomNavShellHeight = 70.dp
     val bottomNavShellRadius = 18.dp
     val bottomNavNestedCornerRadius = bottomNavShellRadius - space6

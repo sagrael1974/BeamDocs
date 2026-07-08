@@ -68,3 +68,5 @@ code.
   taller variant.
 - Do not reintroduce `Do podpisu`/to-sign shortcuts into Foldery or Action
   Center; signing is no longer a Foldery action-center function.
+- Favorite stars need their own muted cool olive-gold semantic token; do not
+  reuse orange or primary mint for favorite state.

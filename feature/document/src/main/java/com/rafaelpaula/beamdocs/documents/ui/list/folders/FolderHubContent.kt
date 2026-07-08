@@ -905,9 +905,9 @@ private fun FolderFilterChipSurface(
         isSelected = selected,
         isPrimary = true
     )
-    Surface(
+    Box(
         modifier = modifier
-            .height(36.dp)
+            .heightIn(min = BeamUi.minTouchTarget)
             .scale(surfaceState.scale)
             .hoverable(interactionSource = interactionSource)
             .focusable(interactionSource = interactionSource)
@@ -921,33 +921,38 @@ private fun FolderFilterChipSurface(
                 role = Role.Button
                 contentDescription = label
             },
-        color = surfaceState.containerColor,
-        contentColor = surfaceState.contentColor,
-        shape = RoundedCornerShape(BeamRadius.pill),
-        border = BorderStroke(BeamUi.borderHairline, surfaceState.borderColor)
+        contentAlignment = Alignment.Center
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space16),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            modifier = Modifier.height(BeamUi.chipHeight),
+            color = surfaceState.containerColor,
+            contentColor = surfaceState.contentColor,
+            shape = RoundedCornerShape(BeamRadius.pill),
+            border = BorderStroke(BeamUi.borderHairline, surfaceState.borderColor)
         ) {
-            if (attention) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(RoundedCornerShape(BeamRadius.pill))
-                        .background(BeamColors.current.danger)
-                        .clearAndSetSemantics {}
+            Row(
+                modifier = Modifier.padding(horizontal = BeamUi.space16),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (attention) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(RoundedCornerShape(BeamRadius.pill))
+                            .background(BeamColors.current.danger)
+                            .clearAndSetSemantics {}
+                    )
+                }
+                Text(
+                    text = label,
+                    style = BeamType.caption.copy(letterSpacing = 0.04.em),
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = surfaceState.contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = label,
-                style = BeamType.caption.copy(letterSpacing = 0.04.em),
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = surfaceState.contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
@@ -1046,6 +1051,7 @@ private fun FolderHubActivityRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
             .clip(RoundedCornerShape(BeamRadius.md))
             .background(containerColor)
             .then(rowModifier)

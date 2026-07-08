@@ -182,9 +182,9 @@ Rules:
 - Accent is for interactive emphasis such as buttons, FABs and selected fills;
   do not use it as the generic color for every badge or metadata chip.
 - Favorite, success and processing are separate semantic states. Favorite keeps
-  dedicated favorite tokens, but those tokens intentionally resolve to the
-  BeamDocs mint/primary accent rather than gold/yellow so Ulubione does not
-  reintroduce orange into active document actions.
+  dedicated favorite tokens using a muted cool olive-gold accent around hue
+  95-100, not orange and not primary mint, so the star remains a calm visual
+  distinguisher without competing with CTA, FAB or selected navigation states.
 - `primaryContainer` is reserved for selected, affirming or high-trust states.
   Ordinary badge-like elements start from a neutral or semantic badge container
   in both light and dark mode.
@@ -425,8 +425,10 @@ Ulubione:
 - Favorite state is a local document flag. The UI must not imply a separate
   file copy, cloud collection, folder change, OCR change or signature change.
 - Favorite/star controls need a 48dp tap target even when the visible star icon
-  is smaller. Filled/unfilled states need color plus structure/content
-  descriptions so state is not color-only.
+  is smaller. The visible star should stay aligned with other trailing action
+  icons, around 22-24dp, and must not visually dominate the kebab/options
+  action. Filled/unfilled states need color plus structure/content descriptions
+  so state is not color-only.
 - Home, Ulubione and Foldery/search saved-document cards share the same
   selection/menu split: long-press enters multi-select, while the three-dot menu
   opens single-document actions.
