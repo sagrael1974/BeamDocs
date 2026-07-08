@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
@@ -102,11 +103,15 @@ internal fun HomeFolderRow(
             )
         }
         if (onOptionsClick != null) {
-            IconButton(onClick = onOptionsClick) {
+            IconButton(
+                onClick = onOptionsClick,
+                modifier = Modifier.size(BeamUi.minTouchTarget)
+            ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "Folder options",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    contentDescription = stringResource(R.string.cd_folder_options),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(BeamUi.iconMd)
                 )
             }
         } else {

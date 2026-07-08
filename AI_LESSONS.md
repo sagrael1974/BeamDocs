@@ -63,3 +63,6 @@ code.
 - In saved-document metadata rows, do not use similar neighboring icons for
   different concepts; folder/category can use a folder pill, while page count
   should remain a distinct textual metadata value.
+- Do not fix uneven saved-document card heights by reserving extra title
+  lines; keep the shared PDF card compact unless a slice explicitly defines a
+  taller variant.

@@ -513,7 +513,7 @@ object BeamUi {
     val thumbnailMedium = 72.dp
     val thumbnailDetail = 120.dp // Explicitly larger for detail screen
     val documentRowMinHeight = 76.dp
-    val documentChipIcon = 12.dp
+    val documentChipIcon = 16.dp
     val documentMetadataItemMinHeight = 20.dp
     val compactBadgePaddingVertical = 1.dp
     val compactPillPaddingVertical = 2.dp
@@ -584,7 +584,9 @@ object BeamUi {
     val actionTileMinHeight = 64.dp
     val actionIconContainer = 44.dp
     val thumbnailSize = 64.dp
-    val thumbnailRadius = 10.dp
+    val documentThumbnailMinSize = 56.dp
+    val documentThumbnailMaxSize = thumbnailCompact
+    val thumbnailRadius = BeamRadius.compactAction
     val documentTrailingActionIconSize = 24.dp
     val bottomNavShellHeight = 70.dp
     val bottomNavShellRadius = 18.dp

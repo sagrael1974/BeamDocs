@@ -141,6 +141,10 @@ internal fun HomeDocumentRow(
         fontScale = LocalDensity.current.fontScale
     )
     val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space8
+    val stableThumbnailSize = thumbnailSize.coerceIn(
+        minimumValue = BeamUi.documentThumbnailMinSize,
+        maximumValue = BeamUi.documentThumbnailMaxSize
+    )
     val selectionState = stringResource(
         if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
     )
@@ -164,7 +168,7 @@ internal fun HomeDocumentRow(
                 Box {
                     BeamThumbnail(
                         thumbnailUri = document.thumbnailUri,
-                        size = thumbnailSize,
+                        size = stableThumbnailSize,
                         hasSignature = document.isSignedCopy
                     )
                     DocumentThumbnailStatusIndicators(
@@ -396,7 +400,7 @@ private fun DocumentThumbnailCornerIcon(
     Surface(
         modifier = modifier
             .padding(BeamUi.space4)
-            .size(24.dp)
+            .size(BeamUi.iconLg)
             .semantics {
                 this.contentDescription = contentDescription
             },
@@ -412,7 +416,7 @@ private fun DocumentThumbnailCornerIcon(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(BeamUi.iconSm),
                 tint = contentColor
             )
         }
