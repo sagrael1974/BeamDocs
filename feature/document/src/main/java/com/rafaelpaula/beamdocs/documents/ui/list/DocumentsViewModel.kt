@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -125,6 +126,23 @@ class DocumentsViewModel @Inject constructor(
 
     fun setTopLevelMode(mode: DocumentsTopLevelMode) {
         _topLevelMode.value = mode
+    }
+
+    fun enterDocumentList(filter: DocumentListFilter) {
+        _topLevelMode.value = DocumentsTopLevelMode.Home
+        _searchQuery.value = ""
+        _currentFilter.value = when (filter) {
+            DocumentListFilter.ALL,
+            DocumentListFilter.RECENT -> FolderFilter.All
+            DocumentListFilter.UNASSIGNED -> FolderFilter.Unfiled
+        }
+        _categoryFilter.value = null
+        _quickFilter.value = when (filter) {
+            DocumentListFilter.ALL,
+            DocumentListFilter.UNASSIGNED -> null
+            DocumentListFilter.RECENT -> QuickFilter.Recent
+        }
+        clearSelection()
     }
 
     private val _resolvedThumbnails = MutableStateFlow<Map<Long, ResolvedThumbnail>>(emptyMap())

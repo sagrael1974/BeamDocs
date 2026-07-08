@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeResult
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeSource
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
@@ -14,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
@@ -51,6 +53,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -301,6 +304,47 @@ class DocumentsViewModelThumbnailTest {
         assertEquals(true, moved.getValue(1L).isFavorite)
         assertEquals(10L, moved.getValue(2L).folderId)
         assertEquals(7L, moved.getValue(3L).folderId)
+    }
+
+    @Test
+    fun `document list entry resets shared search filters and selection between drill downs`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(
+                document(id = 1L, thumbnailRef = null, folderId = null),
+                document(id = 2L, thumbnailRef = null, folderId = 7L)
+            )
+        )
+        val viewModel = createViewModel(repository)
+
+        viewModel.setTopLevelMode(DocumentsTopLevelMode.Folders)
+        viewModel.setSearchQuery("invoice")
+        viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.Folder(7L, "Bills")))
+        viewModel.onAction(DocumentsAction.SetCategoryFilter("invoice"))
+        viewModel.onAction(DocumentsAction.SetQuickFilter(QuickFilter.Receipts))
+        viewModel.onAction(DocumentsAction.ToggleSelection(2L))
+
+        viewModel.enterDocumentList(DocumentListFilter.UNASSIGNED)
+
+        assertEquals("", viewModel.searchQuery.value)
+        assertEquals(FolderFilter.Unfiled, viewModel.currentFilter.value)
+        assertNull(viewModel.categoryFilter.value)
+        assertNull(viewModel.quickFilter.value)
+        assertTrue(viewModel.selectedIds.value.isEmpty())
+
+        viewModel.setTopLevelMode(DocumentsTopLevelMode.Favorites)
+        viewModel.setSearchQuery("receipt")
+        viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled))
+        viewModel.onAction(DocumentsAction.SetCategoryFilter("receipt"))
+        viewModel.onAction(DocumentsAction.SetQuickFilter(QuickFilter.Recent))
+        viewModel.onAction(DocumentsAction.ToggleSelection(1L))
+
+        viewModel.enterDocumentList(DocumentListFilter.ALL)
+
+        assertEquals("", viewModel.searchQuery.value)
+        assertEquals(FolderFilter.All, viewModel.currentFilter.value)
+        assertNull(viewModel.categoryFilter.value)
+        assertNull(viewModel.quickFilter.value)
+        assertTrue(viewModel.selectedIds.value.isEmpty())
     }
 
     @Test

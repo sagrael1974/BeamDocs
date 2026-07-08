@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-08
+Last updated: 2026-07-09
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -79,6 +79,13 @@ Current product decisions:
   documents list, not a horizontal carousel. The carousel experiment and its
   test were removed in commit `1f321d77`; reintroducing a carousel requires a
   new explicit product/design decision and matching documentation update.
+- Shared document-list drill-down uses the enum-backed
+  `DocumentListFilter` route input with only `all`, `recent` and `unassigned`
+  accepted as route keys. Entering `documents/list/{filter}` resets the shared
+  `DocumentsViewModel` search query, folder filter, category filter, quick
+  filter and selection before applying the requested list filter, so Home,
+  Foldery and Ulubione do not leak list state into each other. Home `Zobacz
+  wszystkie` enters `ALL`.
 - Recent PDF cards share one repeated `HomeDocumentCard` visual contract across
   Home, Ulubione, Foldery/search lists and other saved-document list surfaces.
   Separation comes from tonal surfaces, not decorative frames. Tap opens the

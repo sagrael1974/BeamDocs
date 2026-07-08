@@ -63,6 +63,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 @Composable
 fun DocumentsScreen(
     topLevelMode: DocumentsTopLevelMode,
+    forceDocumentList: Boolean = false,
     uiState: DocumentsUiState,
     isScanning: Boolean,
     isSaving: Boolean,
@@ -79,6 +80,7 @@ fun DocumentsScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onHomeEmptyChanged: (Boolean) -> Unit = {},
     onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> },
+    onNavigateBackFromDocumentList: (() -> Unit)? = null,
     onAction: (DocumentsAction) -> Unit
 ) {
 
@@ -103,7 +105,8 @@ fun DocumentsScreen(
         uiState is DocumentsUiState.Success &&
         !isSearchMode &&
         !isSelectionMode &&
-        isAtTopLevelRoot
+        isAtTopLevelRoot &&
+        !forceDocumentList
     val isFoldersRoot = topLevelMode == DocumentsTopLevelMode.Folders &&
         !isSelectionMode &&
         isAtTopLevelRoot
@@ -125,7 +128,8 @@ fun DocumentsScreen(
     val showHomeEmptyWelcome = topLevelMode == DocumentsTopLevelMode.Home &&
         uiState is DocumentsUiState.Empty &&
         !isSearchMode &&
-        !isSelectionMode
+        !isSelectionMode &&
+        !forceDocumentList
 
     LaunchedEffect(showHomeEmptyWelcome) {
         onHomeEmptyChanged(showHomeEmptyWelcome)
@@ -145,11 +149,20 @@ fun DocumentsScreen(
         onAction(DocumentsAction.ClearSelection)
     }
 
-    BackHandler(enabled = !isSearchMode && !isSelectionMode && moveRequest == null && hasActiveHomeDrillDown) {
-        onAction(DocumentsAction.SearchQueryChanged(""))
-        onAction(DocumentsAction.SetFilter(FolderFilter.All))
-        onAction(DocumentsAction.SetCategoryFilter(null))
-        onAction(DocumentsAction.SetQuickFilter(null))
+    BackHandler(
+        enabled = !isSearchMode &&
+            !isSelectionMode &&
+            moveRequest == null &&
+            (hasActiveHomeDrillDown || onNavigateBackFromDocumentList != null)
+    ) {
+        if (onNavigateBackFromDocumentList != null) {
+            onNavigateBackFromDocumentList()
+        } else {
+            onAction(DocumentsAction.SearchQueryChanged(""))
+            onAction(DocumentsAction.SetFilter(FolderFilter.All))
+            onAction(DocumentsAction.SetCategoryFilter(null))
+            onAction(DocumentsAction.SetQuickFilter(null))
+        }
     }
 
     val handleAction: (DocumentsAction) -> Unit = { action ->
@@ -218,10 +231,14 @@ fun DocumentsScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = {
-                                onAction(DocumentsAction.SearchQueryChanged(""))
-                                onAction(DocumentsAction.SetFilter(FolderFilter.All))
-                                onAction(DocumentsAction.SetCategoryFilter(null))
-                                onAction(DocumentsAction.SetQuickFilter(null))
+                                if (onNavigateBackFromDocumentList != null) {
+                                    onNavigateBackFromDocumentList()
+                                } else {
+                                    onAction(DocumentsAction.SearchQueryChanged(""))
+                                    onAction(DocumentsAction.SetFilter(FolderFilter.All))
+                                    onAction(DocumentsAction.SetCategoryFilter(null))
+                                    onAction(DocumentsAction.SetQuickFilter(null))
+                                }
                             }
                         ) {
                             Icon(
@@ -340,6 +357,7 @@ fun DocumentsScreen(
                                 onFolderClick = { },
                                 onFolderOptionsClick = { },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                                onViewAllDocumentsClick = { onAction(DocumentsAction.ViewAllDocumentsClick) },
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onRequestThumbnail = onRequestThumbnail
                             )
@@ -365,6 +383,7 @@ fun DocumentsScreen(
                                 onFolderClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name))) },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                                onViewAllDocumentsClick = { onAction(DocumentsAction.ViewAllDocumentsClick) },
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onRequestThumbnail = onRequestThumbnail
                             )

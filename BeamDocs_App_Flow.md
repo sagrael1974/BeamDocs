@@ -125,6 +125,8 @@ Start is the scanner hub and first screen:
   folder management
 - show recent documents as the main content in the current vertical list
   baseline
+- use `documents/list/all` for Home `Zobacz wszystkie`; this is a drill-down
+  list entry, not an in-place Home quick-filter mutation
 - do not reintroduce the removed carousel, encryption/trust card or global
   gradient without a new explicit product/design decision
 - do not show the overdue/upcoming saved reminder widget on Start; saved
@@ -155,6 +157,9 @@ Foldery is the top-level organization surface:
 - show `Unfiled` and all custom folders
 - create folders from the Folders root
 - open unfiled documents or a specific folder as a drill-down document list
+- smart document shortcuts should drill down through the shared
+  `DocumentListFilter` contract (`all`, `recent`, `unassigned`) and reset
+  shared list search/filter/selection state on entry
 - keep folder rename/delete options in the Folders tab
 - show the `Przypomnienia` widget with `Zobacz wszystkie` as the entry to the
   full saved reminders list

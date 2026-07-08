@@ -68,6 +68,7 @@ internal fun HomeDashboardContent(
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
     onCreateFolder: (String) -> Unit,
+    onViewAllDocumentsClick: () -> Unit,
     onQuickFilterSelected: (QuickFilter?) -> Unit,
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
@@ -136,7 +137,7 @@ internal fun HomeDashboardContent(
                                 showViewAll = recentHomeDocuments.size > 3,
                                 listBottomPadding = BeamUi.topLevelNestedFabClearance,
                                 reminderDocumentIds = reminderDocumentIds,
-                                onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
+                                onViewAllClick = onViewAllDocumentsClick,
                                 selectedIds = selectedIds,
                                 onDocumentClick = onDocumentClick,
                                 onDocumentLongClick = onDocumentLongClick,
@@ -178,7 +179,7 @@ internal fun HomeDashboardContent(
                             showViewAll = recentHomeDocuments.size > 3,
                             listBottomPadding = BeamUi.topLevelNestedFabClearance,
                             reminderDocumentIds = reminderDocumentIds,
-                            onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
+                            onViewAllClick = onViewAllDocumentsClick,
                             selectedIds = selectedIds,
                             onDocumentClick = onDocumentClick,
                             onDocumentLongClick = onDocumentLongClick,

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -16,6 +17,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
@@ -104,10 +106,83 @@ internal fun BeamDocsAppNavHost(
                             launchSingleTop = true
                         }
                     },
+                    onNavigateToDocumentList = { filter ->
+                        navController.navigate(Routes.documentList(filter)) {
+                            launchSingleTop = true
+                        }
+                    },
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = onHomeEmptyChanged,
                     onFirstFrame = onDocumentsFirstFrame,
+                    viewModel = documentsViewModel
+                )
+            }
+        }
+
+        composable(
+            route = Routes.DOCUMENT_LIST,
+            arguments = listOf(navArgument("filter") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val filter = DocumentListFilter.fromRouteKey(backStackEntry.arguments?.getString("filter"))
+            if (filter == null) {
+                LaunchedEffect(Unit) {
+                    navController.navigate(Routes.DOCUMENTS) {
+                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+                return@composable
+            }
+            val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
+            TopLevelDestination(shellPadding) {
+                DocumentsRoute(
+                    topLevelMode = DocumentsTopLevelMode.Home,
+                    documentListFilter = filter,
+                    isScanning = false,
+                    isSaving = false,
+                    snackbarHostState = snackbarHostState,
+                    onNavigateToDetail = { id ->
+                        navController.navigate(Routes.documentDetail(id)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToDocumentReminder = { id ->
+                        navController.navigate(Routes.documentDetail(id, openReminder = true)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToReminders = {
+                        navController.navigate(Routes.DOCUMENT_REMINDERS) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPostScanReview = { id ->
+                        navController.navigate(Routes.postScanReview(id)) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToSettings = {
+                        navController.navigate(Routes.SETTINGS) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source)) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToSignDocument = { id ->
+                        navController.navigate(Routes.signDocument(id)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onScanClick = onScanClick,
+                    onImportPdfClick = onImportPdfClick,
+                    onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onNavigateBackFromDocumentList = { navController.popBackStack() },
                     viewModel = documentsViewModel
                 )
             }

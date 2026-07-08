@@ -22,6 +22,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -45,6 +46,7 @@ enum class DocumentsTopLevelMode {
 @Composable
 fun DocumentsRoute(
     topLevelMode: DocumentsTopLevelMode,
+    documentListFilter: DocumentListFilter? = null,
     isScanning: Boolean,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
@@ -55,10 +57,12 @@ fun DocumentsRoute(
     onNavigateToSettings: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
+    onNavigateToDocumentList: (DocumentListFilter) -> Unit = {},
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit = {},
     onFirstFrame: () -> Unit = {},
+    onNavigateBackFromDocumentList: (() -> Unit)? = null,
     viewModel: DocumentsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -103,11 +107,14 @@ fun DocumentsRoute(
         }
     }
 
-    LaunchedEffect(topLevelMode) {
-        viewModel.setTopLevelMode(topLevelMode)
+    LaunchedEffect(topLevelMode, documentListFilter) {
+        if (documentListFilter == null) {
+            viewModel.setTopLevelMode(topLevelMode)
+        }
         DebugTimelineLogger.mark(
             "documents.enter",
             "mode" to topLevelMode.name,
+            "filter" to (documentListFilter?.routeKey ?: "root"),
             "isScanning" to isScanning,
             "isSaving" to isSaving
         )
@@ -115,6 +122,7 @@ fun DocumentsRoute(
         DebugTimelineLogger.mark(
             "documents.first_frame",
             "mode" to topLevelMode.name,
+            "filter" to (documentListFilter?.routeKey ?: "root"),
             "isScanning" to isScanning,
             "isSaving" to isSaving
         )
@@ -124,11 +132,15 @@ fun DocumentsRoute(
         }
     }
 
-    LaunchedEffect(topLevelMode) {
-        viewModel.setSearchQuery("")
-        viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.All))
-        viewModel.onAction(DocumentsAction.SetCategoryFilter(null))
-        viewModel.onAction(DocumentsAction.SetQuickFilter(null))
+    LaunchedEffect(topLevelMode, documentListFilter) {
+        if (documentListFilter != null) {
+            viewModel.enterDocumentList(documentListFilter)
+        } else {
+            viewModel.setSearchQuery("")
+            viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.All))
+            viewModel.onAction(DocumentsAction.SetCategoryFilter(null))
+            viewModel.onAction(DocumentsAction.SetQuickFilter(null))
+        }
     }
 
     LaunchedEffect(viewModel) {
@@ -248,6 +260,7 @@ fun DocumentsRoute(
     }
     DocumentsScreen(
         topLevelMode = topLevelMode,
+        forceDocumentList = documentListFilter != null,
         uiState = uiState,
         isScanning = isScanning,
         isSaving = isSaving,
@@ -264,6 +277,7 @@ fun DocumentsRoute(
         snackbarHostState = snackbarHostState,
         onHomeEmptyChanged = onHomeEmptyChanged,
         onRequestThumbnail = viewModel::requestThumbnail,
+        onNavigateBackFromDocumentList = onNavigateBackFromDocumentList,
         onAction = { action ->
             when (action) {
                 is DocumentsAction.SortClick -> {
@@ -286,6 +300,7 @@ fun DocumentsRoute(
                 is DocumentsAction.AddReminderClick -> onNavigateToDocumentReminder(action.id)
                 is DocumentsAction.ViewAllRemindersClick -> onNavigateToReminders()
                 is DocumentsAction.SettingsClick -> onNavigateToSettings()
+                is DocumentsAction.ViewAllDocumentsClick -> onNavigateToDocumentList(DocumentListFilter.ALL)
                 is DocumentsAction.DeleteClick -> {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     viewModel.onAction(action)

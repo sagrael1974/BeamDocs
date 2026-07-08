@@ -12,6 +12,7 @@ sealed class DocumentsAction {
     data object ImportPdfClick : DocumentsAction()
     data class DocumentClick(val id: Long) : DocumentsAction()
     data object ViewAllRemindersClick : DocumentsAction()
+    data object ViewAllDocumentsClick : DocumentsAction()
     data class AddReminderClick(val id: Long) : DocumentsAction()
     data class DeleteClick(val id: Long) : DocumentsAction()
     data object SettingsClick : DocumentsAction()

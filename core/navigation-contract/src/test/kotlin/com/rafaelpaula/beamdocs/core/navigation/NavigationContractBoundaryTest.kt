@@ -1,10 +1,24 @@
 package com.rafaelpaula.beamdocs.core.navigation
 
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
 
 class NavigationContractBoundaryTest {
+    @Test
+    fun documentListFilterAcceptsOnlyAllowlistedRouteKeys() {
+        assertEquals(DocumentListFilter.ALL, DocumentListFilter.fromRouteKey("all"))
+        assertEquals(DocumentListFilter.RECENT, DocumentListFilter.fromRouteKey("recent"))
+        assertEquals(DocumentListFilter.UNASSIGNED, DocumentListFilter.fromRouteKey("unassigned"))
+
+        assertNull(DocumentListFilter.fromRouteKey(null))
+        assertNull(DocumentListFilter.fromRouteKey(""))
+        assertNull(DocumentListFilter.fromRouteKey("favorites"))
+        assertNull(DocumentListFilter.fromRouteKey("../recent"))
+    }
+
     @Test
     fun navigationContractDoesNotImportAppFeatureOrDataImplementationPackages() {
         val violations = File("src/main/kotlin")
