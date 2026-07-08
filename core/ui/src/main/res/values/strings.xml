@@ -77,6 +77,7 @@
     <string name="reminder_delete_title">Delete due date?</string>
     <string name="reminder_delete_body">This removes “%1$s” from BeamDocs and cancels its local reminder if one is scheduled.</string>
     <string name="reminder_deleted">Due date deleted</string>
+    <string name="document_added_date">Added: %1$s</string>
     <string name="modified_at">Modified %s</string>
     <plurals name="page_count">
         <item quantity="one">%d page</item>

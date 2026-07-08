@@ -51,3 +51,15 @@ code.
   such as `Przypomnij` over long literal labels like `Dodaj przypomnienie`.
 - Navigation code must not assume the Home/Documents back stack entry exists
   after process restore or direct top-level entry; guard `getBackStackEntry`.
+- Saved-document cards must not use `primary`/teal for passive status or folder
+  metadata icons; use neutral metadata tokens for folders and semantic
+  time/status tokens for reminders.
+- Thumbnail status markers must name one clear semantic state before choosing
+  icon/color; saved reminders use the deadline/reminder visual language, not a
+  generic clock or decorative accent color.
+- When a saved-document title may contain a Smart Naming document date, label
+  any separate scan/import date explicitly so the UI does not create a false
+  date conflict.
+- In saved-document metadata rows, do not use similar neighboring icons for
+  different concepts; folder/category can use a folder pill, while page count
+  should remain a distinct textual metadata value.

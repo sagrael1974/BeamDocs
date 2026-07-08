@@ -320,10 +320,10 @@ fun DocumentsScreen(
                         }
                     DocumentsContentState.Success -> {
                         val state = uiState as? DocumentsUiState.Success ?: return@AnimatedContent
+                        val reminderDocumentIds = remember(state.allReminders) {
+                            state.allReminders.mapTo(mutableSetOf()) { it.documentId }
+                        }
                         if (showHomeDashboard) {
-                            val reminderDocumentIds = remember(state.allReminders) {
-                                state.allReminders.mapTo(mutableSetOf()) { it.documentId }
-                            }
                             HomeDashboardContent(
                                 documents = state.documents,
                                 folders = folders,
@@ -394,6 +394,7 @@ fun DocumentsScreen(
                                 DocumentsList(
                                     documents = state.documents,
                                     selectedIds = selectedIds,
+                                    reminderDocumentIds = reminderDocumentIds,
                                     searchQuery = searchQuery,
                                     currentFilter = currentFilter,
                                     quickFilter = quickFilter,

@@ -307,8 +307,8 @@ Start / Home:
   and the three-dot menu owns per-document actions.
 - The bottom-nav target has four labels: `Start`, `Foldery`, `Ulubione` and
   `Ustawienia`. Przypomnienia stay available as a full screen opened from the
-  Foldery widget, not as a bottom-nav item. When saved reminders exist, Foldery
-  may show a small clock indicator near its bottom-nav icon.
+  Foldery widget, not as a bottom-nav item. Saved reminders do not add a clock
+  badge to the Foldery bottom-nav item.
 - Scan is a global floating action, not a navigation tab. The implementation
   target places the FAB at the bottom-right via `Scaffold.floatingActionButton`;
   tap starts normal scan and long-press expands the FAB into a named `Import
@@ -430,9 +430,22 @@ Ulubione:
 - Home, Ulubione and Foldery/search saved-document cards share the same
   selection/menu split: long-press enters multi-select, while the three-dot menu
   opens single-document actions.
-- Home recent-document cards may show a small clock metadata icon when the
-  document has a saved reminder. Keep it informational, non-interactive and
-  aligned with the folder/page/OCR metadata row.
+- Saved PDF cards keep structural metadata in the row: folder and page count.
+  Exceptional states live on the thumbnail: saved reminder in the top-right
+  corner, OCR pending/processing or failed in the top-left corner. OCR done is
+  the default state and does not render an icon.
+- Folder metadata and page count should remain functionally distinct at a
+  glance: render the folder/category as the neutral folder pill, and render page
+  count as textual metadata rather than a second neighboring icon pill.
+- If a saved PDF card shows the scan/import timestamp below the title, label it
+  as an app-context date such as `Added: <date>`. Smart Naming may put a
+  document date in the title, so an unlabeled second date can look like a data
+  conflict.
+- The saved-reminder thumbnail marker means a saved document deadline/reminder,
+  not OCR processing, recency or a generic time state. Use the same calendar
+  language as Detail (`Event`) with `badgeDeadlineContainer` and
+  `badgeDeadlineContent`; do not use teal/primary, premium or decorative clock
+  coloring for this marker.
 
 PostScanReview:
 

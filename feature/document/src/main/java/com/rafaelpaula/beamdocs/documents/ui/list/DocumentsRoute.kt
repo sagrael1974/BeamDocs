@@ -58,7 +58,6 @@ fun DocumentsRoute(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit = {},
-    onSavedRemindersChanged: (Boolean) -> Unit = {},
     onFirstFrame: () -> Unit = {},
     viewModel: DocumentsViewModel = hiltViewModel(),
 ) {
@@ -91,14 +90,6 @@ fun DocumentsRoute(
     var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
     var documentsToDelete by remember { mutableStateOf<List<Long>?>(null) }
-    val hasSavedReminders = (uiState as? DocumentsUiState.Success)
-        ?.allReminders
-        .orEmpty()
-        .isNotEmpty()
-
-    LaunchedEffect(hasSavedReminders) {
-        onSavedRemindersChanged(hasSavedReminders)
-    }
 
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->

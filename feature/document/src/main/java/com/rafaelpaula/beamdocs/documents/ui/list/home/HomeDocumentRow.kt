@@ -24,16 +24,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -171,6 +167,10 @@ internal fun HomeDocumentRow(
                         size = thumbnailSize,
                         hasSignature = document.isSignedCopy
                     )
+                    DocumentThumbnailStatusIndicators(
+                        ocrStatus = document.ocrStatus,
+                        hasReminder = hasReminder
+                    )
                     if (isSelected) {
                         Surface(
                             modifier = Modifier
@@ -204,7 +204,7 @@ internal fun HomeDocumentRow(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = document.formattedDate,
+                        text = stringResource(R.string.document_added_date, document.formattedDate),
                         style = BeamType.cardMeta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = if (policy.useLargeTextRows) 2 else 1,
@@ -213,8 +213,6 @@ internal fun HomeDocumentRow(
                     DocumentMetadataIndicators(
                         folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
                         pageCount = document.pageCount,
-                        ocrStatus = document.ocrStatus,
-                        hasReminder = hasReminder,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -238,12 +236,12 @@ internal fun HomeDocumentRow(
     }
 }
 
-private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
+private fun ocrThumbnailStatusLabelRes(status: OcrStatus): Int? = when (status) {
     OcrStatus.NONE -> null
     OcrStatus.PENDING -> R.string.ocr_status_running
     OcrStatus.PROCESSING -> R.string.ocr_status_running
-    OcrStatus.DONE -> R.string.ocr_status_done
-    OcrStatus.NO_TEXT -> R.string.ocr_status_no_text
+    OcrStatus.DONE -> null
+    OcrStatus.NO_TEXT -> null
     OcrStatus.FAILED -> R.string.ocr_status_failed
 }
 
@@ -252,8 +250,6 @@ private fun ocrStatusLabelRes(status: OcrStatus): Int? = when (status) {
 private fun DocumentMetadataIndicators(
     folderName: String,
     pageCount: Int,
-    ocrStatus: OcrStatus,
-    hasReminder: Boolean,
     modifier: Modifier = Modifier
 ) {
     FlowRow(
@@ -264,10 +260,51 @@ private fun DocumentMetadataIndicators(
     ) {
         DocumentFolderInfoPill(folderName = folderName)
         DocumentPageCountIndicator(pageCount = pageCount)
-        if (hasReminder) {
-            DocumentReminderIndicator()
+    }
+}
+
+@Composable
+private fun BoxScope.DocumentThumbnailStatusIndicators(
+    ocrStatus: OcrStatus,
+    hasReminder: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val ocrLabelRes = ocrThumbnailStatusLabelRes(ocrStatus)
+    if (ocrLabelRes != null) {
+        val palette = BeamColors.current
+        val (icon, containerColor, contentColor) = when (ocrStatus) {
+            OcrStatus.PENDING,
+            OcrStatus.PROCESSING -> Triple(
+                Icons.Default.Sync,
+                palette.badgeProcessingContainer,
+                palette.badgeProcessingContent
+            )
+            OcrStatus.FAILED -> Triple(
+                Icons.Default.Error,
+                palette.badgeErrorContainer,
+                palette.badgeErrorContent
+            )
+            OcrStatus.NONE,
+            OcrStatus.DONE,
+            OcrStatus.NO_TEXT -> return
         }
-        DocumentOcrStatusIndicator(status = ocrStatus)
+        DocumentThumbnailCornerIcon(
+            icon = icon,
+            contentDescription = stringResource(ocrLabelRes),
+            containerColor = containerColor,
+            contentColor = contentColor,
+            modifier = modifier.align(Alignment.TopStart)
+        )
+    }
+    if (hasReminder) {
+        val palette = BeamColors.current
+        DocumentThumbnailCornerIcon(
+            icon = Icons.Default.Event,
+            contentDescription = stringResource(R.string.reminders_screen_title),
+            containerColor = palette.badgeDeadlineContainer,
+            contentColor = palette.badgeDeadlineContent,
+            modifier = modifier.align(Alignment.TopEnd)
+        )
     }
 }
 
@@ -299,9 +336,11 @@ private fun DocumentFolderInfoPill(
     folderName: String,
     modifier: Modifier = Modifier
 ) {
+    val palette = BeamColors.current
     DocumentMetadataPill(
         text = folderName,
         leadingIcon = Icons.Default.Folder,
+        contentColor = palette.textMuted,
         modifier = modifier
     )
 }
@@ -313,21 +352,8 @@ private fun DocumentPageCountIndicator(
 ) {
     val label = pluralStringResource(R.plurals.cd_page_count, pageCount, pageCount)
     DocumentMetadataInlineIndicator(
-        text = pageCount.toString(),
-        leadingIcon = Icons.Default.Description,
+        text = pluralStringResource(R.plurals.page_count, pageCount, pageCount),
         contentDescription = label,
-        modifier = modifier
-    )
-}
-
-@Composable
-private fun DocumentReminderIndicator(
-    modifier: Modifier = Modifier
-) {
-    DocumentMetadataIconIndicator(
-        leadingIcon = Icons.Default.Schedule,
-        contentDescription = stringResource(R.string.reminders_screen_title),
-        contentColor = BeamColors.current.primary,
         modifier = modifier
     )
 }
@@ -335,7 +361,6 @@ private fun DocumentReminderIndicator(
 @Composable
 private fun DocumentMetadataInlineIndicator(
     text: String,
-    leadingIcon: ImageVector,
     contentDescription: String,
     modifier: Modifier = Modifier,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -348,13 +373,6 @@ private fun DocumentMetadataInlineIndicator(
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = leadingIcon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(BeamUi.documentChipIcon)
-        )
-        Spacer(Modifier.width(BeamUi.space4))
         Text(
             text = text,
             style = BeamType.caption,
@@ -367,88 +385,39 @@ private fun DocumentMetadataInlineIndicator(
 }
 
 @Composable
-private fun DocumentMetadataIconIndicator(
-    leadingIcon: ImageVector,
+private fun DocumentThumbnailCornerIcon(
+    icon: ImageVector,
     contentDescription: String,
-    modifier: Modifier = Modifier,
-    contentColor: Color = MaterialTheme.colorScheme.primary
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
 ) {
-    Box(
+    val palette = BeamColors.current
+    Surface(
         modifier = modifier
-            .heightIn(min = BeamUi.documentMetadataItemMinHeight)
+            .padding(BeamUi.space4)
+            .size(24.dp)
             .semantics {
                 this.contentDescription = contentDescription
             },
-        contentAlignment = Alignment.Center
+        shape = CircleShape,
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(
+            BeamUi.borderHairline,
+            palette.borderSoft.copy(alpha = if (palette.isDark) 0.60f else 0.72f)
+        )
     ) {
-        Icon(
-            imageVector = leadingIcon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(BeamUi.documentChipIcon)
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = contentColor
+            )
+        }
     }
 }
-
-@Composable
-private fun DocumentOcrStatusIndicator(
-    status: OcrStatus,
-    modifier: Modifier = Modifier
-) {
-    val labelRes = ocrStatusLabelRes(status) ?: return
-    val palette = BeamColors.current
-    val label = stringResource(labelRes)
-    when (status) {
-        OcrStatus.DONE -> {
-            DocumentMetadataIconIndicator(
-                leadingIcon = Icons.Default.CheckCircle,
-                contentDescription = label,
-                contentColor = palette.success,
-                modifier = modifier
-            )
-            return
-        }
-        OcrStatus.NO_TEXT -> {
-            DocumentMetadataIconIndicator(
-                leadingIcon = Icons.Default.ErrorOutline,
-                contentDescription = label,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = modifier
-            )
-            return
-        }
-        OcrStatus.PENDING,
-        OcrStatus.PROCESSING -> DocumentMetadataPillStyle(
-            icon = Icons.Default.Sync,
-            containerColor = palette.badgeProcessingContainer,
-            contentColor = palette.badgeProcessingContent,
-            borderColor = null
-        )
-        OcrStatus.FAILED -> DocumentMetadataPillStyle(
-            icon = Icons.Default.Error,
-            containerColor = palette.badgeErrorContainer,
-            contentColor = palette.badgeErrorContent,
-            borderColor = null
-        )
-        OcrStatus.NONE -> return
-    }.let { statusStyle ->
-        DocumentMetadataPill(
-            text = label,
-            leadingIcon = statusStyle.icon,
-            containerColor = statusStyle.containerColor,
-            contentColor = statusStyle.contentColor,
-            borderColor = statusStyle.borderColor,
-            modifier = modifier
-        )
-    }
-}
-
-private data class DocumentMetadataPillStyle(
-    val icon: ImageVector,
-    val containerColor: Color,
-    val contentColor: Color,
-    val borderColor: Color?
-)
 
 @Composable
 private fun DocumentMetadataPill(

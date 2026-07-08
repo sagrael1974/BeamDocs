@@ -62,6 +62,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 internal fun DocumentsList(
     documents: List<DocumentUiModel>,
     selectedIds: Set<Long>,
+    reminderDocumentIds: Set<Long> = emptySet(),
     searchQuery: String,
     currentFilter: FolderFilter,
     quickFilter: QuickFilter?,
@@ -109,6 +110,7 @@ internal fun DocumentsList(
                     document = doc,
                     isSelected = isSelected,
                     isSelectionMode = selectedIds.isNotEmpty(),
+                    hasReminder = doc.id in reminderDocumentIds,
                     onClick = {
                         if (selectedIds.isNotEmpty()) {
                             onAction(DocumentsAction.ToggleSelection(doc.id))

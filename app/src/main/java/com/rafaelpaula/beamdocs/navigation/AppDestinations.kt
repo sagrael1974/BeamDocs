@@ -42,7 +42,6 @@ internal fun BeamDocsAppNavHost(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit,
-    onSavedRemindersChanged: (Boolean) -> Unit,
     onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
@@ -108,7 +107,6 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = onHomeEmptyChanged,
-                    onSavedRemindersChanged = onSavedRemindersChanged,
                     onFirstFrame = onDocumentsFirstFrame,
                     viewModel = documentsViewModel
                 )
@@ -163,7 +161,6 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onSavedRemindersChanged = onSavedRemindersChanged,
                     viewModel = documentsViewModel
                 )
             }
@@ -217,7 +214,6 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onSavedRemindersChanged = onSavedRemindersChanged,
                     viewModel = documentsViewModel
                 )
             }

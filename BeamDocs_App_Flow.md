@@ -158,8 +158,7 @@ Foldery is the top-level organization surface:
 - keep folder rename/delete options in the Folders tab
 - show the `Przypomnienia` widget with `Zobacz wszystkie` as the entry to the
   full saved reminders list
-- show a subtle clock indicator near the Foldery bottom-nav icon when any saved
-  due date exists
+- do not show a reminder clock badge on the Foldery bottom-nav item
 - use existing folder IDs and filters; no separate folder data model
 - back from a folder drill-down returns to the Folders root
 
@@ -499,9 +498,9 @@ or OCR processing dates are not valid base dates.
 
 Saved reminders are visible from Foldery through the `Przypomnienia` widget and
 its `Zobacz wszystkie` action. Start does not render an overdue/upcoming
-reminder widget. When any saved reminder exists, the Foldery bottom-nav item may
-show a small clock indicator; Przypomnienia remain a full screen, not a
-top-level bottom-nav destination in the redesign target. The full reminders list groups saved
+reminder widget. The Foldery bottom-nav item does not show a saved-reminder
+clock badge; Przypomnienia remain a full screen, not a top-level bottom-nav
+destination in the redesign target. The full reminders list groups saved
 reminders into Overdue, Upcoming and Later, sorts each group by `dueDate`, opens
 the linked document on tap, and can delete a reminder with best-effort
 cancellation of its scheduled WorkManager reminder. Status is calculated from
