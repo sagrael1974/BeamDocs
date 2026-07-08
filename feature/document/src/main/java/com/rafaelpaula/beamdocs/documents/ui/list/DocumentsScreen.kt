@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -166,8 +165,6 @@ fun DocumentsScreen(
         topBar = {
             if (isFoldersRoot) {
                 FoldersRootTopBar(
-                    folderCount = folders.size,
-                    documentCount = (uiState as? DocumentsUiState.Success)?.documents.orEmpty().size,
                     searchMode = isSearchMode,
                     searchQuery = folderSearchQuery,
                     onSearchClick = { isSearchMode = true },
@@ -189,7 +186,7 @@ fun DocumentsScreen(
                         onAction(DocumentsAction.SearchQueryChanged(""))
                     }
                 )
-            } else if (showHomeDashboard || uiState is DocumentsUiState.Empty) {
+            } else if (showHomeDashboard || showHomeEmptyWelcome) {
                 // Dashboard and first-start states render their own brand/header.
             } else if (isSelectionMode) {
                 SelectionTopAppBar(
@@ -297,6 +294,20 @@ fun DocumentsScreen(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(horizontal = BeamUi.space32)
+                            )
+                        } else if (topLevelMode == DocumentsTopLevelMode.Home && isSearchMode) {
+                            DocumentsList(
+                                documents = emptyList(),
+                                selectedIds = selectedIds,
+                                searchQuery = searchQuery,
+                                currentFilter = currentFilter,
+                                quickFilter = quickFilter,
+                                hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
+                                onAction = handleAction,
+                                onRequestThumbnail = onRequestThumbnail,
+                                showNextStepHint = false,
+                                listState = listState,
+                                modifier = Modifier.fillMaxSize()
                             )
                         } else {
                             HomeDashboardContent(
@@ -577,6 +588,7 @@ private fun FavoritesRootTopBar(
             } else {
                 BeamTopLevelHeader(
                     title = stringResource(R.string.favorites),
+                    subtitle = stringResource(R.string.top_level_brand_eyebrow),
                     scrolled = scrolled,
                     modifier = Modifier.padding(
                         start = BeamUi.space16,
@@ -647,22 +659,12 @@ private fun FavoritesEmptyState(
 
 @Composable
 private fun FoldersRootTopBar(
-    folderCount: Int,
-    documentCount: Int,
     searchMode: Boolean,
     searchQuery: String,
     onSearchClick: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSearchClose: () -> Unit
 ) {
-    val folderCountText = pluralStringResource(R.plurals.folder_count, folderCount, folderCount)
-    val documentCountText = pluralStringResource(R.plurals.folder_document_count, documentCount, documentCount)
-    val subtitle = stringResource(
-        R.string.folders_top_bar_subtitle,
-        folderCountText,
-        documentCountText
-    )
-
     Surface(
         modifier = Modifier
             .statusBarsPadding()
@@ -717,7 +719,6 @@ private fun FoldersRootTopBar(
                 )
             } else {
                 FoldersSummaryTopBarContent(
-                    subtitle = subtitle,
                     onSearchClick = onSearchClick
                 )
             }
@@ -727,12 +728,11 @@ private fun FoldersRootTopBar(
 
 @Composable
 private fun FoldersSummaryTopBarContent(
-    subtitle: String,
     onSearchClick: () -> Unit
 ) {
     BeamTopLevelHeader(
         title = stringResource(R.string.folders),
-        subtitle = subtitle,
+        subtitle = stringResource(R.string.top_level_brand_eyebrow),
         modifier = Modifier
             .padding(
                 start = BeamUi.space16,

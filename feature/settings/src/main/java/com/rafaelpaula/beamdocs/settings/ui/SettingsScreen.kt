@@ -524,6 +524,7 @@ private fun SettingsTopBar() {
     ) {
         BeamTopLevelHeader(
             title = stringResource(R.string.settings),
+            subtitle = stringResource(R.string.top_level_brand_eyebrow),
             modifier = Modifier.padding(
                 start = BeamUi.space16,
                 end = BeamUi.space16

@@ -24,10 +24,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -106,7 +108,11 @@ fun BeamRootHeader(
 }
 
 @Composable
-fun BeamDocsWordmark(modifier: Modifier = Modifier) {
+fun BeamDocsWordmark(
+    modifier: Modifier = Modifier,
+    style: TextStyle = BeamBrandTitleStyle,
+    color: Color = MaterialTheme.colorScheme.onSurface
+) {
     Text(
         modifier = modifier,
         text = buildAnnotatedString {
@@ -115,8 +121,8 @@ fun BeamDocsWordmark(modifier: Modifier = Modifier) {
                 append("Docs")
             }
         },
-        style = BeamBrandTitleStyle,
-        color = MaterialTheme.colorScheme.onSurface,
+        style = style,
+        color = color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
@@ -127,6 +133,7 @@ fun BeamTopLevelHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    subtitleContent: (@Composable () -> Unit)? = null,
     scrolled: Boolean = false,
     action: (@Composable () -> Unit)? = null
 ) {
@@ -142,6 +149,7 @@ fun BeamTopLevelHeader(
         },
         modifier = modifier,
         subtitle = subtitle,
+        subtitleContent = subtitleContent,
         scrolled = scrolled,
         action = action
     )
@@ -152,6 +160,7 @@ fun BeamTopLevelHeader(
     titleContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    subtitleContent: (@Composable () -> Unit)? = null,
     scrolled: Boolean = false,
     action: (@Composable () -> Unit)? = null
 ) {
@@ -162,7 +171,8 @@ fun BeamTopLevelHeader(
         label = "beam_top_level_header_container"
     )
     val dividerColor = palette.borderSoft.copy(alpha = if (scrolled) 1f else 0f)
-    val headerHeight = if (subtitle == null) 72.dp else 92.dp
+    val hasSubtitle = subtitle != null || subtitleContent != null
+    val headerHeight = if (hasSubtitle) 92.dp else 72.dp
 
     Surface(
         modifier = modifier
@@ -193,16 +203,20 @@ fun BeamTopLevelHeader(
                     .semantics(mergeDescendants = true) { heading() }
             ) {
                 titleContent()
-                if (subtitle != null) {
+                if (hasSubtitle) {
                     Spacer(Modifier.size(BeamUi.space4))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = palette.textSub,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (subtitleContent != null) {
+                        subtitleContent()
+                    } else if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = palette.textSub,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
             if (action != null) {

@@ -68,7 +68,6 @@ internal fun HomeDashboardContent(
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
     onCreateFolder: (String) -> Unit,
-    onSortClick: () -> Unit = {},
     onQuickFilterSelected: (QuickFilter?) -> Unit,
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
@@ -80,7 +79,7 @@ internal fun HomeDashboardContent(
     val hasWorkspaceContext = hasDocuments || folders.isNotEmpty()
 
     BeamAdaptiveContent { layout ->
-        val rootHeaderTopPadding = BeamUi.space16
+        val rootHeaderTopPadding = 0.dp
         val homeBottomContentPadding = BeamUi.listBottomActionPadding +
             layout.adaptivePolicy.bottomBarContentPadding
         if (!hasWorkspaceContext) {
@@ -95,7 +94,7 @@ internal fun HomeDashboardContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                HomeTopBar()
+                HomeTopBar(onSearchClick = onSearchClick)
                 AnimatedVisibility(
                     visible = listVisible,
                     modifier = Modifier.weight(1f),
@@ -125,14 +124,7 @@ internal fun HomeDashboardContent(
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
                 ) {
                     item {
-                        HomeTopBar()
-                    }
-                    item {
-                        HomeSearchRow(
-                            onSearchClick = onSearchClick,
-                            onSortClick = onSortClick,
-                            horizontalPadding = 0.dp
-                        )
+                        HomeTopBar(onSearchClick = onSearchClick)
                     }
 
                     item {
