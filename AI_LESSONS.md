@@ -76,3 +76,5 @@ code.
   sizing with roomy padding.
 - When changing card dimensions, update any derived min/max height math in the
   same pass and guard `coerceIn` calls so layout ranges cannot become empty.
+- On the Foldery screen, document-filter chips must make their scope clear; do
+  not let labels like `Wszystkie` or `Ostatnie` read as folder filters.

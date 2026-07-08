@@ -121,7 +121,7 @@ internal fun HomeDashboardContent(
                             top = rootHeaderTopPadding,
                             bottom = homeBottomContentPadding
                         ),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         item {
                             HomeTopBar(onSearchClick = onSearchClick)
@@ -129,6 +129,7 @@ internal fun HomeDashboardContent(
 
                         item {
                             RecentDocumentsSection(
+                                modifier = Modifier.padding(top = HOME_HEADER_TO_RECENT_SECTION_SPACING),
                                 documents = recentHomeDocuments,
                                 thumbnailSize = layout.thumbnailSize,
                                 listMaxHeight = recentListMaxHeight,
@@ -152,7 +153,9 @@ internal fun HomeDashboardContent(
                         }
 
                         item {
-                            HomeLowContentState()
+                            HomeLowContentState(
+                                modifier = Modifier.padding(top = BeamUi.space16)
+                            )
                         }
                     }
                 } else {
@@ -164,7 +167,7 @@ internal fun HomeDashboardContent(
                                 end = layout.screenPaddingHorizontal,
                                 top = rootHeaderTopPadding
                             ),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                        verticalArrangement = Arrangement.spacedBy(HOME_HEADER_TO_RECENT_SECTION_SPACING)
                     ) {
                         HomeTopBar(onSearchClick = onSearchClick)
                         RecentDocumentsSection(
@@ -290,3 +293,4 @@ private fun homeRecentListMaxHeight(
 private const val HOME_RECENT_DOCUMENT_LIMIT = 10
 private const val HOME_LOW_CONTENT_DOCUMENT_THRESHOLD = 3
 private const val HOME_RECENT_MIN_VISIBLE_DOCUMENTS = 4
+private val HOME_HEADER_TO_RECENT_SECTION_SPACING = BeamUi.space8

@@ -366,37 +366,18 @@ internal fun BeamDocsScanFab(
                     .padding(horizontal = fabHorizontalPadding),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .align(Alignment.Center)
                         .fillMaxWidth()
-                        .padding(top = BeamUi.space6, bottom = BeamUi.space8)
                         .clip(RoundedCornerShape(fabCorner)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.TopEnd) {
-                        Icon(
-                            imageVector = BeamBottomNavIcons.Scan,
-                            contentDescription = null,
-                            tint = palette.bottomNavScanContent.copy(alpha = scanContentAlpha),
-                            modifier = Modifier.size(BeamUi.iconMd)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .offset(x = 2.dp, y = (-2).dp)
-                                .clip(CircleShape)
-                                .background(palette.bottomNavScanContent.copy(alpha = 0.82f * scanContentAlpha))
-                        )
-                    }
-                    Text(
-                        text = scanLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.bottomNavScanContent.copy(alpha = scanContentAlpha),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    Icon(
+                        imageVector = BeamBottomNavIcons.Scan,
+                        contentDescription = null,
+                        tint = palette.bottomNavScanContent.copy(alpha = scanContentAlpha),
+                        modifier = Modifier.size(BeamUi.iconLg)
                     )
                 }
                 if (importContentAlpha > 0.01f) {

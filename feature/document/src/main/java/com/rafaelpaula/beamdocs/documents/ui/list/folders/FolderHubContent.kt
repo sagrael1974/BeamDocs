@@ -143,6 +143,8 @@ private object FolderHubRhythm {
     val utilitySortMinWidth = 124.dp
     val utilitySortMaxWidth = 148.dp
     val folderRowMinHeight = 72.dp
+    val statusCardMinHeight = 52.dp
+    val statusCardActionHeight = BeamUi.space40
     val folderRevealWidth = 104.dp
     val folderTrailingWidth = 52.dp
 }
@@ -276,7 +278,7 @@ fun FolderHubContent(
                             } else {
                                 FolderHubSmartRail(
                                     collections = quickAccessCollections,
-                                    folderCount = customItems.size,
+                                    documentCount = documents.size,
                                     activeQuickFilter = activeQuickFilter,
                                     onAllSelected = { onQuickFilterSelected(null) },
                                     onTargetSelected = { target ->
@@ -477,7 +479,13 @@ private fun FolderHubStatusCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+                .heightIn(min = FolderHubRhythm.statusCardMinHeight)
+                .clickable(
+                    enabled = hasOpenActions,
+                    role = Role.Button,
+                    onClick = onReviewClick
+                )
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space6),
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -493,20 +501,19 @@ private fun FolderHubStatusCard(
                     style = BeamType.cardMeta,
                     fontWeight = if (hasOpenActions) FontWeight.SemiBold else FontWeight.Medium,
                     color = if (hasOpenActions) palette.text else palette.textMuted,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             if (hasOpenActions) {
                 Surface(
-                    onClick = onReviewClick,
                     color = palette.primary,
                     contentColor = palette.onPrimary,
                     shape = RoundedCornerShape(BeamRadius.md)
                 ) {
                     Box(
                         modifier = Modifier
-                            .height(BeamUi.minTouchTarget)
+                            .height(FolderHubRhythm.statusCardActionHeight)
                             .padding(horizontal = BeamUi.space12),
                         contentAlignment = Alignment.Center
                     ) {
@@ -527,7 +534,7 @@ private fun FolderHubStatusCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .height(BeamUi.minTouchTarget)
+                            .height(FolderHubRhythm.statusCardActionHeight)
                             .padding(horizontal = BeamUi.space12),
                         contentAlignment = Alignment.Center
                     ) {
@@ -564,7 +571,8 @@ private fun FolderHubActionCenterSkeleton() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+                .heightIn(min = FolderHubRhythm.statusCardMinHeight)
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space6),
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -576,7 +584,7 @@ private fun FolderHubActionCenterSkeleton() {
             FolderHubSkeletonBlock(
                 modifier = Modifier
                     .width(84.dp)
-                    .heightIn(min = BeamUi.minTouchTarget)
+                    .height(FolderHubRhythm.statusCardActionHeight)
             )
         }
     }
@@ -814,7 +822,7 @@ private fun CreateFolderListRow(
 @Composable
 private fun FolderHubSmartRail(
     collections: List<FolderSmartCollectionUiModel>,
-    folderCount: Int,
+    documentCount: Int,
     activeQuickFilter: QuickFilter?,
     onAllSelected: () -> Unit,
     onTargetSelected: (FolderSmartCollectionTarget) -> Unit
@@ -835,13 +843,13 @@ private fun FolderHubSmartRail(
         ) {
             FolderFilterChip(
                 label = stringResource(R.string.all_documents),
+                count = documentCount,
                 selected = activeQuickFilter == null,
                 onClick = onAllSelected
             )
             collections.forEach { collection ->
                 FolderFilterChip(
                     collection = collection,
-                    folderCount = folderCount,
                     onClick = { onTargetSelected(collection.target) }
                 )
             }
@@ -853,12 +861,13 @@ private fun FolderHubSmartRail(
 @Composable
 private fun FolderFilterChip(
     label: String,
+    count: Int,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     FolderFilterChipSurface(
-        label = label,
+        label = "$label $count",
         selected = selected,
         attention = false,
         onClick = onClick,
@@ -869,14 +878,12 @@ private fun FolderFilterChip(
 @Composable
 private fun FolderFilterChip(
     collection: FolderSmartCollectionUiModel,
-    folderCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val label = stringResource(collection.labelRes)
-    val count = if (collection.id == "recent") folderCount else collection.count
     FolderFilterChipSurface(
-        label = if (count > 0) "$label $count" else label,
+        label = "$label ${collection.count}",
         selected = collection.selected,
         attention = false,
         onClick = onClick,

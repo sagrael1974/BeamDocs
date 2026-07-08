@@ -140,7 +140,7 @@ internal fun HomeDocumentRow(
         width = androidx.compose.ui.unit.Dp.Unspecified,
         fontScale = LocalDensity.current.fontScale
     )
-    val rowSpacing = if (policy.useLargeTextRows) BeamUi.documentRowLargeTextSpacing else BeamUi.space8
+    val textGroupSpacing = if (policy.useLargeTextRows) BeamUi.space8 else BeamUi.space4
     val stableThumbnailSize = thumbnailSize.coerceIn(
         minimumValue = BeamUi.documentThumbnailMinSize,
         maximumValue = BeamUi.documentThumbnailMaxSize
@@ -163,7 +163,7 @@ internal fun HomeDocumentRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth(),
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box {
                     BeamThumbnail(
@@ -196,8 +196,13 @@ internal fun HomeDocumentRow(
                 }
                 Spacer(Modifier.width(BeamUi.space12))
                 Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(rowSpacing)
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = stableThumbnailSize),
+                    verticalArrangement = Arrangement.spacedBy(
+                        space = textGroupSpacing,
+                        alignment = Alignment.CenterVertically
+                    )
                 ) {
                     Text(
                         text = document.listTitle,
