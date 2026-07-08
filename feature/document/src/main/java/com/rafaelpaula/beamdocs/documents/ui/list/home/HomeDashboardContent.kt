@@ -111,26 +111,67 @@ internal fun HomeDashboardContent(
                     maxHeight = maxHeight,
                     adaptivePolicy = layout.adaptivePolicy
                 )
-                LazyColumn(
-                    modifier = Modifier.fillMaxHeight(),
-                    userScrollEnabled = false,
-                    contentPadding = PaddingValues(
-                        start = layout.screenPaddingHorizontal,
-                        end = layout.screenPaddingHorizontal,
-                        top = rootHeaderTopPadding,
-                        bottom = homeBottomContentPadding
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-                ) {
-                    item {
-                        HomeTopBar(onSearchClick = onSearchClick)
-                    }
+                if (showLowContentState) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxHeight(),
+                        userScrollEnabled = false,
+                        contentPadding = PaddingValues(
+                            start = layout.screenPaddingHorizontal,
+                            end = layout.screenPaddingHorizontal,
+                            top = rootHeaderTopPadding,
+                            bottom = homeBottomContentPadding
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                    ) {
+                        item {
+                            HomeTopBar(onSearchClick = onSearchClick)
+                        }
 
-                    item {
+                        item {
+                            RecentDocumentsSection(
+                                documents = recentHomeDocuments,
+                                thumbnailSize = layout.thumbnailSize,
+                                listMaxHeight = recentListMaxHeight,
+                                showViewAll = recentHomeDocuments.size > 3,
+                                listBottomPadding = BeamUi.topLevelNestedFabClearance,
+                                reminderDocumentIds = reminderDocumentIds,
+                                onViewAllClick = { onQuickFilterSelected(QuickFilter.Recent) },
+                                selectedIds = selectedIds,
+                                onDocumentClick = onDocumentClick,
+                                onDocumentLongClick = onDocumentLongClick,
+                                onAction = onDocumentMenuAction,
+                                onDocumentMenuExpandedChange = { documentId, expanded ->
+                                    openDocumentMenuId = if (expanded) {
+                                        documentId
+                                    } else {
+                                        openDocumentMenuId.takeUnless { it == documentId }
+                                    }
+                                },
+                                onRequestThumbnail = onRequestThumbnail
+                            )
+                        }
+
+                        item {
+                            HomeLowContentState()
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .padding(
+                                start = layout.screenPaddingHorizontal,
+                                end = layout.screenPaddingHorizontal,
+                                top = rootHeaderTopPadding
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                    ) {
+                        HomeTopBar(onSearchClick = onSearchClick)
                         RecentDocumentsSection(
+                            modifier = Modifier.weight(1f),
                             documents = recentHomeDocuments,
                             thumbnailSize = layout.thumbnailSize,
-                            listMaxHeight = recentListMaxHeight,
+                            fillAvailableHeight = true,
                             showViewAll = recentHomeDocuments.size > 3,
                             listBottomPadding = BeamUi.topLevelNestedFabClearance,
                             reminderDocumentIds = reminderDocumentIds,
@@ -149,13 +190,6 @@ internal fun HomeDashboardContent(
                             onRequestThumbnail = onRequestThumbnail
                         )
                     }
-
-                    if (showLowContentState) {
-                        item {
-                            HomeLowContentState()
-                        }
-                    }
-
                 }
                 DocumentMenuScrim(visible = openDocumentMenuId != null)
             }

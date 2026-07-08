@@ -39,10 +39,12 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 
 @Composable
 internal fun RecentDocumentsSection(
+    modifier: Modifier = Modifier,
     documents: List<DocumentUiModel>,
     thumbnailSize: Dp = BeamUi.documentCardThumbnailSize,
     cardSpacing: Dp = BeamUi.space12,
     listMaxHeight: Dp? = null,
+    fillAvailableHeight: Boolean = false,
     listBottomPadding: Dp = 0.dp,
     showViewAll: Boolean = documents.size > 3,
     reminderDocumentIds: Set<Long> = emptySet(),
@@ -54,16 +56,20 @@ internal fun RecentDocumentsSection(
     onDocumentMenuExpandedChange: (Long, Boolean) -> Unit = { _, _ -> },
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
-    Column {
+    Column(modifier = modifier) {
         RecentDocumentsHeader(
             count = documents.size,
             showViewAll = showViewAll,
             onActionClick = if (showViewAll) onViewAllClick else null,
         )
         Spacer(Modifier.height(BeamUi.space12))
-        if (listMaxHeight != null) {
+        if (fillAvailableHeight || listMaxHeight != null) {
             LazyColumn(
-                modifier = Modifier.heightIn(max = listMaxHeight),
+                modifier = if (fillAvailableHeight) {
+                    Modifier.weight(1f)
+                } else {
+                    Modifier.heightIn(max = requireNotNull(listMaxHeight))
+                },
                 contentPadding = PaddingValues(bottom = listBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(cardSpacing)
             ) {

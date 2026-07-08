@@ -261,6 +261,11 @@ fun DocumentsScreen(
                     fontScale = LocalDensity.current.fontScale
                 )
             )
+            val documentListBottomPadding = if (topLevelMode == DocumentsTopLevelMode.Folders) {
+                BeamUi.topLevelNestedFabClearance
+            } else {
+                topLevelScrollableBottomPadding
+            }
             AnimatedContent(
                 targetState = contentState,
                 label = "ui_state_content",
@@ -316,7 +321,7 @@ fun DocumentsScreen(
                                 onRequestThumbnail = onRequestThumbnail,
                                 showNextStepHint = false,
                                 listState = listState,
-                                bottomContentPadding = topLevelScrollableBottomPadding,
+                                bottomContentPadding = documentListBottomPadding,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
@@ -429,7 +434,7 @@ fun DocumentsScreen(
                                         currentFilter is FolderFilter.All &&
                                         !isSelectionMode,
                                     listState = listState,
-                                    bottomContentPadding = topLevelScrollableBottomPadding,
+                                    bottomContentPadding = documentListBottomPadding,
                                     modifier = Modifier.weight(1f)
                                 )
                             }

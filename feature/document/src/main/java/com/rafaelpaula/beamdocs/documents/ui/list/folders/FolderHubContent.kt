@@ -238,9 +238,7 @@ fun FolderHubContent(
                 openSwipeFolderId = null
             }
         }
-        val listBottomPadding =
-            BeamUi.topLevelScrollableBottomPadding(layout.adaptivePolicy) +
-                FolderHubRhythm.section
+        val listBottomPadding = BeamUi.topLevelNestedFabClearance
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier

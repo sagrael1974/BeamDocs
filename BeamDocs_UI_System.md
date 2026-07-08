@@ -89,6 +89,10 @@ Rules:
 - Bottom navigation uses its own shell surface token rather than the generic
   floating surface token, so its contrast can be tuned without changing menus,
   sheets or bulk action bars.
+- Populated top-level lists that live above the global bottom nav and Scan FAB
+  should use enough viewport height to reach visually close to the nav shell.
+  Keep safety as scroll content padding, normally the named nested FAB
+  clearance, instead of shortening the list container and leaving dead space.
 - Home top-level sections should keep a clear block rhythm. The quick access
   rail to the next content section uses `BeamUi.space20`; a section title to
   its direct content, such as the recent document list, stays tighter at
@@ -354,6 +358,10 @@ Start / Home:
 - Start recent cards use the same saved-document card visual contract as
   Ulubione and Foldery/search lists. Do not tune color, border, radius or
   elevation from individual call sites for the same semantic PDF card.
+- Populated Start recent lists should fill the available content height and use
+  internal bottom padding for FAB/nav clearance. Do not cap the list container
+  so high that it stops well above the bottom nav when more documents are
+  available.
 - A document requiring signature can show a small semantic badge on the PDF
   thumbnail. Keep it compact and icon-led so it does not crowd title,
   date/page/folder metadata.
@@ -416,6 +424,10 @@ Folders:
   pattern. Folders should be judged screen-to-screen against Start and should
   feel calmer than Start rather than giving the bottom nav/FAB equal weight to
   the folder list.
+- Foldery root, custom folder document lists and `Bez folderu` / unfiled lists
+  should follow the same populated-list height contract as Start: the content
+  area reaches close to the bottom nav, while the final scrollable item remains
+  protected by internal FAB/nav padding.
 - Use the existing folder model and system-folder concepts such as `Unfiled`;
   do not imply a separate hierarchy or cloud-like workspace.
 
