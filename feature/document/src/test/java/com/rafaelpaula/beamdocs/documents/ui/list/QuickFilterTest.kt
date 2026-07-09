@@ -87,10 +87,11 @@ class QuickFilterTest {
     }
 
     @Test
-    fun `applyQuickFilter should return only recent documents`() {
+    fun `applyQuickFilter should return top 10 newest documents even when older than seven days`() {
         val documents = listOf(
-            buildDocument(id = 1, createdAtMillis = NOW - (2L * 24L * 60L * 60L * 1000L)),
-            buildDocument(id = 2, createdAtMillis = NOW - (10L * 24L * 60L * 60L * 1000L))
+            buildDocument(id = 1, createdAtMillis = NOW - days(20)),
+            buildDocument(id = 2, createdAtMillis = NOW - days(40)),
+            buildDocument(id = 3, createdAtMillis = NOW - days(10))
         )
 
         val actualResult = applyQuickFilter(
@@ -99,7 +100,23 @@ class QuickFilterTest {
             nowMillis = NOW
         )
 
-        assertEquals(listOf(1L), actualResult.map { it.id })
+        assertEquals(listOf(3L, 1L, 2L), actualResult.map { it.id })
+    }
+
+    @Test
+    fun `applyQuickFilter should cap recent documents at 10 newest first`() {
+        val documents = (1L..12L).map { id ->
+            buildDocument(id = id, createdAtMillis = NOW - days(id))
+        }.shuffled()
+
+        val actualResult = applyQuickFilter(
+            documents = documents,
+            filter = QuickFilter.Recent,
+            nowMillis = NOW
+        )
+
+        assertEquals(10, actualResult.size)
+        assertEquals((1L..10L).toList(), actualResult.map { it.id })
     }
 
     @Test
@@ -116,8 +133,10 @@ class QuickFilterTest {
             nowMillis = NOW
         )
 
-        assertEquals(listOf(1L, 2L), actualResult.map { it.id })
+        assertEquals(listOf(1L, 2L, 3L), actualResult.map { it.id })
     }
+
+    private fun days(value: Long): Long = value * 24L * 60L * 60L * 1000L
 
     private fun buildDocument(
         id: Long,

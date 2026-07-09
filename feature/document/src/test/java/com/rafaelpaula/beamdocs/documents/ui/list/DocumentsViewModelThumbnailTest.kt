@@ -123,9 +123,10 @@ class DocumentsViewModelThumbnailTest {
             .first { it.documents.isNotEmpty() }
 
         assertEquals(0, repository.getDocumentsCallCount)
-        assertEquals(listOf(10), repository.recentDocumentLimits)
+        assertEquals(listOf(5, 10), repository.recentDocumentLimits)
         assertEquals(0, repository.resolveCallCount)
-        assertEquals((1L..10L).toList(), state.documents.map { it.id })
+        assertEquals((1L..5L).toList(), state.documents.map { it.id })
+        assertEquals(10, state.homeViewCounts.recent)
         state.documents.forEach { document ->
             assertNull(document.thumbnailUri)
             assertEquals("secure/document-${document.id}.bdthumb", document.thumbnailRef)
@@ -150,7 +151,7 @@ class DocumentsViewModelThumbnailTest {
             .first { it.homeReminders.isNotEmpty() }
 
         assertEquals(0, repository.getDocumentsCallCount)
-        assertEquals(listOf(10), repository.recentDocumentLimits)
+        assertEquals(listOf(5, 10), repository.recentDocumentLimits)
         assertEquals(listOf(12L), state.homeReminders.map { it.documentId })
         assertEquals("", state.homeReminders.single().documentName)
         assertEquals(1, state.allReminders.size)
@@ -345,6 +346,23 @@ class DocumentsViewModelThumbnailTest {
         assertNull(viewModel.categoryFilter.value)
         assertNull(viewModel.quickFilter.value)
         assertTrue(viewModel.selectedIds.value.isEmpty())
+    }
+
+    @Test
+    fun `recent document list entry emits exactly top 10 newest documents`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = (1L..12L).map { id ->
+                document(id = id, thumbnailRef = null)
+            }
+        )
+        val viewModel = createViewModel(repository)
+
+        viewModel.enterDocumentList(DocumentListFilter.RECENT)
+
+        val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        assertEquals(10, state.documents.size)
+        assertEquals((12L downTo 3L).toList(), state.documents.map { it.id })
     }
 
     @Test

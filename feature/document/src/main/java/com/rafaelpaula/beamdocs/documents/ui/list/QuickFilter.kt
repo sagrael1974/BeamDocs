@@ -2,7 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import java.time.Instant
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
+internal const val HOME_RECENT_PREVIEW_LIMIT = 5
+internal const val RECENT_LIMIT = 10
 
 enum class QuickFilter {
     ToSign,
@@ -19,6 +20,11 @@ internal fun applyQuickFilter(
     nowMillis: Long
 ): List<DocumentUiModel> {
     if (filter == null) return documents
+    if (filter == QuickFilter.Recent) {
+        return documents
+            .sortedByDescending { it.createdAtMillis }
+            .take(RECENT_LIMIT)
+    }
     return documents.filter { document ->
         document.matchesQuickFilter(filter, nowMillis)
     }
@@ -30,15 +36,9 @@ private fun DocumentUiModel.matchesQuickFilter(filter: QuickFilter, nowMillis: L
         QuickFilter.Unfiled -> folderId == null
         QuickFilter.Receipts -> category == "receipt"
         QuickFilter.Invoices -> category == "invoice"
-        QuickFilter.Recent -> isRecent(createdAtMillis, nowMillis)
+        QuickFilter.Recent -> true
         QuickFilter.ThisMonth -> isInCurrentMonth(createdAtMillis, nowMillis)
     }
-}
-
-private fun isRecent(createdAtMillis: Long, nowMillis: Long): Boolean {
-    val now = Instant.ofEpochMilli(nowMillis)
-    val createdAt = Instant.ofEpochMilli(createdAtMillis)
-    return createdAt.isAfter(now.minus(7, ChronoUnit.DAYS))
 }
 
 private fun isInCurrentMonth(createdAtMillis: Long, nowMillis: Long): Boolean {

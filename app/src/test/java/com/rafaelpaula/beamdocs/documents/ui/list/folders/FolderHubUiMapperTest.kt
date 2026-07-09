@@ -145,7 +145,7 @@ class FolderHubUiMapperTest {
         )
 
         assertEquals(listOf("recent", "unfiled"), actual.smartCollections.map { it.id })
-        assertEquals(listOf(2, 2), actual.smartCollections.map { it.count })
+        assertEquals(listOf(3, 2), actual.smartCollections.map { it.count })
         assertEquals(
             listOf(
                 FolderSmartCollectionStyle.PRIMARY,
@@ -155,6 +155,29 @@ class FolderHubUiMapperTest {
         )
         assertEquals(listOf(true, false), actual.smartCollections.map { it.selected })
         assertTrue(actual.smartCollections.all { it.target is FolderSmartCollectionTarget.QuickFilterTarget })
+    }
+
+    @Test
+    fun `recent smart rail badge matches recent list size`() {
+        val documents = (1L..12L).map { id ->
+            buildDocument(
+                id = id,
+                folderId = if (id % 2L == 0L) 4L else null,
+                createdAtMillis = 1_746_900_000_000L - id
+            )
+        }
+
+        val hub = FolderHubUiMapper.map(
+            documents = documents,
+            folders = listOf(FolderItem(id = 4, name = "Contracts", createdAt = 1, isPinned = false)),
+            reminders = emptyList(),
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines"
+        )
+        val recentListSize = documents.sortedByDescending { it.createdAtMillis }.take(10).size
+
+        assertEquals(recentListSize, hub.smartCollections.single { it.id == "recent" }.count)
     }
 
     @Test

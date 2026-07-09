@@ -308,18 +308,26 @@ class DocumentsViewModel @Inject constructor(
         initialValue = DocumentsUiState.Loading
     )
 
+    private val homeRecentDocuments = combine(
+        repository.getRecentDocuments(HOME_RECENT_PREVIEW_LIMIT),
+        repository.getRecentDocuments(RECENT_LIMIT)
+    ) { previewDocs, recentDocs ->
+        HomeRecentDocuments(previewDocs = previewDocs, recentDocs = recentDocs)
+    }
+
     val homeUiState: StateFlow<DocumentsUiState> = combine(
-        repository.getRecentDocuments(HOME_RECENT_DOCUMENT_LIMIT),
+        homeRecentDocuments,
         repository.getDocumentCount(),
         remindersRepository.observeCommittedReminders(),
         resolvedThumbnails,
         folders
-    ) { docs: List<DocumentItem>,
+    ) { homeRecent: HomeRecentDocuments,
         documentCount: Int,
         reminders: List<DocumentReminder>,
         thumbnailMap: Map<Long, ResolvedThumbnail>,
         folderList: List<FolderItem> ->
         val startedAt = System.currentTimeMillis()
+        val docs = homeRecent.previewDocs
         updateCurrentThumbnailRefs(docs)
         val mapped = docs.map { doc ->
             val name = folderList.find { it.id == doc.folderId }?.name
@@ -343,7 +351,7 @@ class DocumentsViewModel @Inject constructor(
                     all = documentCount,
                     unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
                     toSign = applyQuickFilter(mapped, QuickFilter.ToSign, nowMillis).size,
-                    recent = mapped.size,
+                    recent = homeRecent.recentDocs.size,
                     thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
                     receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
                     invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
@@ -918,7 +926,6 @@ data class ThumbnailRequestKey(
 
 private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
 private const val THUMBNAIL_RESOLVE_CONCURRENCY = 3
-private const val HOME_RECENT_DOCUMENT_LIMIT = 10
 private const val MOVE_TARGET_FOLDER = "folder"
 private const val MOVE_TARGET_UNFILED = "unfiled"
 private const val MOVE_TARGET_SAME_NOOP = "same_target_noop"
@@ -940,6 +947,11 @@ private data class UiInputs(
     val isPro: Boolean,
     val sortOrder: SortOrder,
     val filters: FilterInputs
+)
+
+private data class HomeRecentDocuments(
+    val previewDocs: List<DocumentItem>,
+    val recentDocs: List<DocumentItem>
 )
 
 private fun DocumentUiModel.withResolvedThumbnail(resolvedThumbnail: ResolvedThumbnail?): DocumentUiModel {

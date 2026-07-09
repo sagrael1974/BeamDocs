@@ -49,6 +49,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.components.CreateFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+import com.rafaelpaula.beamdocs.documents.ui.list.HOME_RECENT_PREVIEW_LIMIT
 import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 
@@ -105,7 +106,7 @@ internal fun HomeDashboardContent(
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
-                val recentHomeDocuments = documents.take(HOME_RECENT_DOCUMENT_LIMIT)
+                val recentHomeDocuments = documents.take(HOME_RECENT_PREVIEW_LIMIT)
                 val showLowContentState = recentHomeDocuments.isNotEmpty() &&
                     recentHomeDocuments.size < HOME_LOW_CONTENT_DOCUMENT_THRESHOLD
                 val recentListMaxHeight = homeRecentListMaxHeight(
@@ -291,7 +292,6 @@ private fun homeRecentListMaxHeight(
     return (maxHeight - reservedHeight).coerceIn(minimumHeight, safeMaximumHeight)
 }
 
-private const val HOME_RECENT_DOCUMENT_LIMIT = 10
 private const val HOME_LOW_CONTENT_DOCUMENT_THRESHOLD = 3
 private const val HOME_RECENT_MIN_VISIBLE_DOCUMENTS = 4
 private val HOME_HEADER_TO_RECENT_SECTION_SPACING = BeamUi.space8

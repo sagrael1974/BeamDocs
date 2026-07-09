@@ -85,7 +85,9 @@ Current product decisions:
   `DocumentsViewModel` search query, folder filter, category filter, quick
   filter and selection before applying the requested list filter, so Home,
   Foldery and Ulubione do not leak list state into each other. Home `Zobacz
-  wszystkie` enters `ALL`.
+  wszystkie` enters `ALL`. `Ostatnie` means the top 10 newest committed
+  documents, not a rolling 7-day window; Home renders the top 5 inline, while
+  the full `RECENT` drill-down and Foldery badge use the same top-10 policy.
 - Recent PDF cards share one repeated `HomeDocumentCard` visual contract across
   Home, Ulubione, Foldery/search lists and other saved-document list surfaces.
   Separation comes from tonal surfaces, not decorative frames. Tap opens the

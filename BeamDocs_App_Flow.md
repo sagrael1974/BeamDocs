@@ -125,6 +125,9 @@ Start is the scanner hub and first screen:
   folder management
 - show recent documents as the main content in the current vertical list
   baseline
+- treat `Ostatnie` / recent documents as the newest committed documents, not a
+  7-day date filter: Start shows the top 5 inline, while
+  `documents/list/recent` shows the top 10 newest documents
 - use `documents/list/all` for Home `Zobacz wszystkie`; this is a drill-down
   list entry, not an in-place Home quick-filter mutation
 - do not reintroduce the removed carousel, encryption/trust card or global
@@ -160,6 +163,8 @@ Foldery is the top-level organization surface:
 - smart document shortcuts should drill down through the shared
   `DocumentListFilter` contract (`all`, `recent`, `unassigned`) and reset
   shared list search/filter/selection state on entry
+- the Foldery `Ostatnie` shortcut badge must use the same top-10 newest policy
+  as the `recent` drill-down list
 - keep folder rename/delete options in the Folders tab
 - show the `Przypomnienia` widget with `Zobacz wszystkie` as the entry to the
   full saved reminders list
