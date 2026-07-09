@@ -1,6 +1,6 @@
 # BeamDocs Development Rules
 
-Last updated: 2026-07-05
+Last updated: 2026-07-09
 
 This file contains daily engineering rules for implementing BeamDocs. It is a
 practical companion to `AGENTS.md`, `BeamDocs_Project_Memory.md`,
@@ -22,6 +22,20 @@ code.
   or create a necessary privacy/security boundary.
 - Do not mix UI polish, product behavior, data model changes and security work
   in one slice unless the task explicitly requires it.
+
+---
+
+## Repo Hygiene
+
+- Keep local IDE/device state out of commits. `.idea/deviceManager.xml` is
+  ignored because it reflects a local Android Studio device-table view, not a
+  project setting.
+- Keep downloaded source font packages out of the repository root. Root-level
+  `Fonts/` is ignored; app-shipped font assets belong only in module resources
+  such as `core/ui/src/main/res/font` when they are referenced by `R.font.*`.
+- Before committing broad cleanup, check `git status --short`,
+  `git diff --cached --stat` and `git diff --cached --check` so generated,
+  local or bulky artifacts do not hide real product changes.
 
 ---
 
