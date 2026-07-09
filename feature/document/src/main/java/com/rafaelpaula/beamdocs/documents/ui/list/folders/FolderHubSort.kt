@@ -5,8 +5,8 @@ import java.util.Locale
 
 enum class FolderUiSort {
     NEWEST,
-    OLDEST,
-    NAME_ASC
+    NAME_ASC,
+    DOCUMENT_COUNT_DESC
 }
 
 fun sortFolderCards(
@@ -36,12 +36,13 @@ private fun compareBySort(
         FolderUiSort.NEWEST ->
             compareValues(right.createdAt, left.createdAt)
                 .thenIfEqual { collator.compare(left.name, right.name) }
-        FolderUiSort.OLDEST ->
-            compareValues(left.createdAt, right.createdAt)
-                .thenIfEqual { collator.compare(left.name, right.name) }
         FolderUiSort.NAME_ASC ->
             collator.compare(left.name, right.name)
                 .thenIfEqual { compareValues(right.createdAt, left.createdAt) }
+        FolderUiSort.DOCUMENT_COUNT_DESC ->
+            compareValues(right.documentCount, left.documentCount)
+                .thenIfEqual { compareValues(right.createdAt, left.createdAt) }
+                .thenIfEqual { collator.compare(left.name, right.name) }
     }
 
 private inline fun Int.thenIfEqual(next: () -> Int): Int =

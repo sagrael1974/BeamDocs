@@ -382,12 +382,17 @@ Folders:
   every layer between search and folder rows must stay lighter than the list.
 - The utility row shows the section title and one sort chip. Do not reintroduce
   a visible `View: List` status badge or root grid/list switch. The sort chip
-  must have a stable minimum width and must not force section-title wrapping or
-  compression in longer localizations.
+  is a secondary outline-pill control, visually aligned with smart-rail chips:
+  transparent background, subtle border, compact icon/text/chevron treatment
+  and a slim visible container inside a 48dp touch target. It must have a stable
+  minimum width and must not force section-title wrapping or compression in
+  longer localizations.
 - Smart rail chips are shortcuts, not folder cards. Keep at most three primary
-  chips, integrate count inline with the label, and keep secondary chips
-  visually quieter. Long chip labels ellipsize or shorten; do not increase rail
-  height to accommodate localized text.
+  chips, integrate count inline with the label, and keep labels fully readable:
+  `Dokumenty`, `Ostatnie` and `Nieprzypisane` must not use ellipsis. Prefer one
+  horizontal row with a clear scroll/fade/peek affordance over a visually heavy
+  two-row chip block. Keep the visible chip container slim and preserve the
+  48dp touch target outside the visible shape.
 - The activity panel is supporting context only. Cap it at three useful rows,
   keep row height and separators compact/subtle, and never show fake activity
   or technical copy.

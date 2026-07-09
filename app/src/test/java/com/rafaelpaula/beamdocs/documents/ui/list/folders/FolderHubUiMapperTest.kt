@@ -65,20 +65,6 @@ class FolderHubUiMapperTest {
     }
 
     @Test
-    fun `sortFolderCards sorts oldest inside pinned groups`() {
-        val items = buildFolderItems(
-            FolderItem(id = 1, name = "Pinned newer", createdAt = 30, isPinned = true),
-            FolderItem(id = 2, name = "Pinned older", createdAt = 10, isPinned = true),
-            FolderItem(id = 3, name = "Later", createdAt = 40, isPinned = false),
-            FolderItem(id = 4, name = "Earlier", createdAt = 20, isPinned = false)
-        )
-
-        val actual = sortFolderCards(items, FolderUiSort.OLDEST)
-
-        assertEquals(listOf(2L, 1L, 4L, 3L), actual.map { it.folder?.id })
-    }
-
-    @Test
     fun `sortFolderCards sorts name ascending case-insensitively with deterministic ties`() {
         val items = buildFolderItems(
             FolderItem(id = 4, name = "zeta", createdAt = 40, isPinned = false),
@@ -90,6 +76,21 @@ class FolderHubUiMapperTest {
         val actual = sortFolderCards(items, FolderUiSort.NAME_ASC)
 
         assertEquals(listOf(1L, 2L, 3L, 4L), actual.map { it.folder?.id })
+    }
+
+    @Test
+    fun `sortFolderCards sorts document count descending inside pinned groups`() {
+        val items = listOf(
+            buildFolderItem(FolderItem(id = 1, name = "Pinned smaller", createdAt = 10, isPinned = true), count = 2),
+            buildFolderItem(FolderItem(id = 2, name = "Pinned larger", createdAt = 20, isPinned = true), count = 5),
+            buildFolderItem(FolderItem(id = 3, name = "Later", createdAt = 40, isPinned = false), count = 1),
+            buildFolderItem(FolderItem(id = 4, name = "Earlier", createdAt = 20, isPinned = false), count = 7),
+            buildFolderItem(FolderItem(id = 5, name = "Tie newer", createdAt = 50, isPinned = false), count = 7)
+        )
+
+        val actual = sortFolderCards(items, FolderUiSort.DOCUMENT_COUNT_DESC)
+
+        assertEquals(listOf(2L, 1L, 5L, 4L, 3L), actual.map { it.folder?.id })
     }
 
     @Test
@@ -354,15 +355,16 @@ class FolderHubUiMapperTest {
         )
 
     private fun buildFolderItems(vararg folders: FolderItem): List<FolderHubItemUiModel> =
-        folders.map { folder ->
-            FolderHubItemUiModel(
-                kind = FolderHubItemKind.CUSTOM_FOLDER,
-                folder = folder,
-                name = folder.name,
-                documentCount = 0,
-                pendingSignatureCount = 0,
-                isPinned = folder.isPinned,
-                createdAt = folder.createdAt
-            )
-        }
+        folders.map { folder -> buildFolderItem(folder) }
+
+    private fun buildFolderItem(folder: FolderItem, count: Int = 0): FolderHubItemUiModel =
+        FolderHubItemUiModel(
+            kind = FolderHubItemKind.CUSTOM_FOLDER,
+            folder = folder,
+            name = folder.name,
+            documentCount = count,
+            pendingSignatureCount = 0,
+            isPinned = folder.isPinned,
+            createdAt = folder.createdAt
+        )
 }

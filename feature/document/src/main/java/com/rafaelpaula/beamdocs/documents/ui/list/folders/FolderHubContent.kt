@@ -43,6 +43,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -55,6 +56,9 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MoveToInbox
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
@@ -78,15 +82,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -110,6 +111,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -142,13 +144,19 @@ private object FolderHubRhythm {
     val smartPrimaryMarkSize = 24.dp
     val smartSecondaryMarkSize = 18.dp
     val smartRailFadeWidth = 28.dp
-    val utilitySortMinWidth = 124.dp
+    val utilitySortMinWidth = 112.dp
     val utilitySortMaxWidth = 148.dp
+    val utilitySortVisibleHeight = 36.dp
+    val utilitySortIconSize = 16.dp
+    val utilitySortChevronSize = 14.dp
     val folderRowMinHeight = 72.dp
+    val createFolderRowMinHeight = 56.dp
+    val createFolderIconContainer = 32.dp
     val statusCardMinHeight = 52.dp
     val statusCardActionHeight = BeamUi.space40
     val folderRevealWidth = 104.dp
     val folderTrailingWidth = 52.dp
+    const val customFolderHintThreshold = 3
 }
 
 @Composable
@@ -261,18 +269,20 @@ fun FolderHubContent(
                     contentPadding = PaddingValues(bottom = listBottomPadding)
                 ) {
                     if (!isSearchActive) {
-                        item(key = "folder_status") {
-                            if (isLoading) {
-                                FolderHubActionCenterSkeleton()
-                            } else {
-                                FolderHubStatusCard(
-                                    reminderCount = savedReminderCount,
-                                    onReviewClick = {
-                                        onViewAllRemindersClick()
-                                    }
-                                )
+                        if (isLoading || savedReminderCount > 0) {
+                            item(key = "folder_status") {
+                                if (isLoading) {
+                                    FolderHubActionCenterSkeleton()
+                                } else {
+                                    FolderHubStatusCard(
+                                        reminderCount = savedReminderCount,
+                                        onReviewClick = {
+                                            onViewAllRemindersClick()
+                                        }
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(FolderHubRhythm.section))
                             }
-                            Spacer(modifier = Modifier.height(FolderHubRhythm.section))
                         }
                         item(key = "quick_filters") {
                             if (isLoading) {
@@ -374,6 +384,11 @@ fun FolderHubContent(
                                 CreateFolderListRow(
                                     onClick = { showCreateFolderSheet = true }
                                 )
+                            }
+                            if (customItems.size < FolderHubRhythm.customFolderHintThreshold) {
+                                item(key = "custom_folder_growth_hint") {
+                                    FolderHubCustomFolderHint()
+                                }
                             }
                         }
                     }
@@ -770,26 +785,30 @@ private fun CreateFolderListRow(
             .fillMaxWidth()
             .padding(bottom = FolderHubRhythm.tight),
         color = Color.Transparent,
-        contentColor = palette.text,
+        contentColor = palette.primary,
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(
             BeamUi.borderThin,
-            palette.borderSoft.copy(alpha = if (palette.isDark) 0.46f else 0.34f)
+            palette.primary.copy(alpha = if (palette.isDark) 0.62f else 0.50f)
         )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = FolderHubRhythm.folderRowMinHeight)
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                .heightIn(min = FolderHubRhythm.createFolderRowMinHeight)
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space6),
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(BeamRadius.md))
-                    .background(palette.borderSoft.copy(alpha = if (palette.isDark) 0.18f else 0.10f)),
+                    .size(FolderHubRhythm.createFolderIconContainer)
+                    .clip(RoundedCornerShape(BeamRadius.pill))
+                    .border(
+                        width = BeamUi.borderHairline,
+                        color = palette.primary.copy(alpha = if (palette.isDark) 0.56f else 0.44f),
+                        shape = RoundedCornerShape(BeamRadius.pill)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -797,15 +816,15 @@ private fun CreateFolderListRow(
                     contentDescription = null,
                     tint = palette.primary,
                     modifier = Modifier
-                        .size(BeamUi.iconMd)
+                        .size(BeamUi.iconSm)
                         .clearAndSetSemantics {}
                 )
             }
             Text(
                 text = stringResource(R.string.new_folder_title),
-                style = BeamType.cardTitle,
+                style = BeamType.buttonLabel,
                 fontWeight = FontWeight.SemiBold,
-                color = palette.text,
+                color = palette.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -822,152 +841,137 @@ private fun FolderHubSmartRail(
     onTargetSelected: (FolderSmartCollectionTarget) -> Unit
 ) {
     val scrollState = rememberScrollState()
+    val palette = BeamColors.current
     Column(verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.tight)) {
-        val fadeModifier = if (scrollState.maxValue > 0) {
-            Modifier.folderRailFade()
-        } else {
-            Modifier
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(fadeModifier)
-                .horizontalScroll(scrollState),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        Box(
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            FolderFilterChip(
-                label = stringResource(R.string.documents_header),
-                count = documentCount,
-                onClick = onAllSelected
-            )
-            collections.forEach { collection ->
-                FolderFilterChip(
-                    collection = collection,
-                    onClick = { onTargetSelected(collection.target) }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(scrollState),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                FolderNavigationChip(
+                    label = stringResource(R.string.documents_header),
+                    count = documentCount,
+                    onClick = onAllSelected
+                )
+                collections.forEach { collection ->
+                    FolderNavigationChip(
+                        collection = collection,
+                        onClick = { onTargetSelected(collection.target) }
+                    )
+                }
+                Spacer(modifier = Modifier.width(BeamUi.space24))
+            }
+            if (scrollState.maxValue > scrollState.value) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(FolderHubRhythm.smartRailFadeWidth)
+                        .height(BeamUi.minTouchTarget)
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    palette.bg
+                                )
+                            )
+                        )
                 )
             }
-            Spacer(modifier = Modifier.width(BeamUi.space20))
         }
     }
 }
 
 @Composable
-private fun FolderFilterChip(
+private fun FolderNavigationChip(
     label: String,
     count: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    FolderFilterChipSurface(
-        label = "$label $count",
-        attention = false,
+    FolderNavigationChipSurface(
+        label = label,
+        count = count,
         onClick = onClick,
         modifier = modifier
     )
 }
 
 @Composable
-private fun FolderFilterChip(
+private fun FolderNavigationChip(
     collection: FolderSmartCollectionUiModel,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val label = stringResource(collection.labelRes)
-    FolderFilterChipSurface(
-        label = "$label ${collection.count}",
-        attention = false,
+    FolderNavigationChipSurface(
+        label = stringResource(collection.labelRes),
+        count = collection.count,
         onClick = onClick,
         modifier = modifier
     )
 }
 
 @Composable
-private fun FolderFilterChipSurface(
+private fun FolderNavigationChipSurface(
     label: String,
-    attention: Boolean,
+    count: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val isHovered by interactionSource.collectIsHoveredAsState()
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val surfaceState = rememberSmartCollectionSurfaceState(
-        isPressed = isPressed,
-        isHovered = isHovered,
-        isFocused = isFocused,
-        isSelected = false,
-        isPrimary = true
-    )
-    Box(
+    val palette = BeamColors.current
+    AssistChip(
+        onClick = onClick,
         modifier = modifier
-            .heightIn(min = BeamUi.minTouchTarget)
-            .scale(surfaceState.scale)
-            .hoverable(interactionSource = interactionSource)
-            .focusable(interactionSource = interactionSource)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick
-            )
             .semantics(mergeDescendants = true) {
                 role = Role.Button
-                contentDescription = label
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            modifier = Modifier.height(BeamUi.chipHeight),
-            color = surfaceState.containerColor,
-            contentColor = surfaceState.contentColor,
-            shape = RoundedCornerShape(BeamRadius.pill),
-            border = BorderStroke(BeamUi.borderHairline, surfaceState.borderColor)
-        ) {
+                contentDescription = "$label ($count)"
+        },
+        label = {
             Row(
-                modifier = Modifier.padding(horizontal = BeamUi.space16),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (attention) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(RoundedCornerShape(BeamRadius.pill))
-                            .background(BeamColors.current.danger)
-                            .clearAndSetSemantics {}
-                    )
-                }
                 Text(
                     text = label,
                     style = BeamType.caption.copy(letterSpacing = 0.04.em),
                     fontWeight = FontWeight.Medium,
-                    color = surfaceState.contentColor,
+                    maxLines = 1
+                )
+                Text(
+                    text = "($count)",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.70f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Clip
                 )
             }
-        }
-    }
-}
-
-private fun Modifier.folderRailFade(): Modifier =
-    graphicsLayer {
-        compositingStrategy = CompositingStrategy.Offscreen
-    }.drawWithContent {
-        drawContent()
-        val fadeWidth = FolderHubRhythm.smartRailFadeWidth.toPx()
-        drawRect(
-            brush = Brush.horizontalGradient(
-                colorStops = arrayOf(
-                    0f to Color.Black,
-                    ((size.width - fadeWidth) / size.width).coerceIn(0f, 1f) to Color.Black,
-                    1f to Color.Transparent
-                )
-            ),
-            blendMode = BlendMode.DstIn
+        },
+        trailingIcon = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(BeamUi.iconSm)
+                    .clearAndSetSemantics {}
+            )
+        },
+        shape = RoundedCornerShape(BeamRadius.pill),
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = Color.Transparent,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            trailingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ),
+        border = AssistChipDefaults.assistChipBorder(
+            enabled = true,
+            borderColor = palette.borderSoft,
+            borderWidth = BeamUi.borderHairline
         )
-    }
+    )
+}
 
 @Composable
 private fun FolderHubActivityPanel(
@@ -1275,30 +1279,49 @@ private fun FolderHubSortMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val palette = BeamColors.current
-    Box {
+    val sortLabel = stringResource(sort.labelRes())
+    Box(
+        modifier = modifier
+            .heightIn(min = BeamUi.minTouchTarget)
+            .clickable(
+                role = Role.Button,
+                onClick = { expanded = true }
+            )
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = sortLabel
+            },
+        contentAlignment = Alignment.CenterEnd
+    ) {
         Surface(
-            onClick = { expanded = true },
-            color = palette.surfaceMuted,
-            contentColor = palette.text,
-            shape = RoundedCornerShape(BeamRadius.lg),
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            shape = RoundedCornerShape(BeamRadius.pill),
             border = BorderStroke(BeamUi.borderHairline, palette.borderSoft),
-            modifier = modifier.heightIn(min = BeamUi.minTouchTarget)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(FolderHubRhythm.utilitySortVisibleHeight)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = BeamUi.space12, end = BeamUi.space8),
+                    .padding(horizontal = BeamUi.space12),
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Sort,
                     contentDescription = null,
-                    modifier = Modifier.size(BeamUi.iconMd)
+                    modifier = Modifier
+                        .size(FolderHubRhythm.utilitySortIconSize)
+                        .clearAndSetSemantics {}
                 )
                 Text(
-                    text = stringResource(sort.labelRes()),
-                    style = BeamType.caption,
+                    text = sortLabel,
+                    style = BeamType.caption.copy(
+                        fontSize = 13.sp,
+                        letterSpacing = 0.04.em
+                    ),
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1307,8 +1330,9 @@ private fun FolderHubSortMenu(
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = palette.textSub,
-                    modifier = Modifier.size(BeamUi.iconSm)
+                    modifier = Modifier
+                        .size(FolderHubRhythm.utilitySortChevronSize)
+                        .clearAndSetSemantics {}
                 )
             }
         }
@@ -2448,6 +2472,39 @@ private fun FolderHubNoCustomFoldersEmpty(
 }
 
 @Composable
+private fun FolderHubCustomFolderHint(
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = BeamUi.space4, bottom = FolderHubRhythm.default),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.CreateNewFolder,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            modifier = Modifier
+                .size(BeamUi.iconLg)
+                .clearAndSetSemantics {}
+        )
+        Text(
+            text = stringResource(R.string.folders_add_another_folder_hint),
+            style = BeamType.cardMeta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space24)
+        )
+    }
+}
+
+@Composable
 private fun FolderHubSearchEmpty(query: String) {
     Surface(
         color = BeamColors.current.surfaceMuted,
@@ -2480,6 +2537,6 @@ private fun folderPrimaryContentColor(palette: BeamPalette): Color =
 private fun FolderUiSort.labelRes(): Int =
     when (this) {
         FolderUiSort.NEWEST -> R.string.folder_sort_newest
-        FolderUiSort.OLDEST -> R.string.folder_sort_oldest
+        FolderUiSort.DOCUMENT_COUNT_DESC -> R.string.folder_sort_document_count_desc
         FolderUiSort.NAME_ASC -> R.string.folder_sort_name_asc
     }

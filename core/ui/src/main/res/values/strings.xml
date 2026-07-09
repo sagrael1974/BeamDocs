@@ -807,11 +807,13 @@
     <string name="folder_sort_newest">Newest</string>
     <string name="folder_sort_oldest">Oldest</string>
     <string name="folder_sort_name_asc">Name A-Z</string>
+    <string name="folder_sort_document_count_desc">Document count</string>
     <string name="folder_selection_clear">Clear</string>
     <string name="folder_selection_select_all">Select all</string>
     <string name="folder_selection_more">More folder actions</string>
     <string name="folder_selection_options">Options</string>
     <string name="folder_swipe_options">Options</string>
+    <string name="folders_add_another_folder_hint">Add another folder to find documents faster.</string>
     <string name="folders_local_trust_hint">Organized on this device. No cloud.</string>
     <string name="home_trust_encrypted_title">Encrypted</string>
     <string name="home_trust_encrypted_body">PDFs and thumbnails stay protected in local BeamDocs storage.</string>

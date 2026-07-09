@@ -763,11 +763,13 @@
     <string name="folder_sort_newest">Neueste</string>
     <string name="folder_sort_oldest">Älteste</string>
     <string name="folder_sort_name_asc">Name A-Z</string>
+    <string name="folder_sort_document_count_desc">Dokumentanzahl</string>
     <string name="folder_selection_clear">Leeren</string>
     <string name="folder_selection_select_all">Alle auswählen</string>
     <string name="folder_selection_more">Weitere Ordneraktionen</string>
     <string name="folder_selection_options">Optionen</string>
     <string name="folder_swipe_options">Optionen</string>
+    <string name="folders_add_another_folder_hint">Füge einen weiteren Ordner hinzu, um Dokumente schneller zu finden.</string>
     <string name="folders_local_trust_hint">Lokal organisiert. Ohne Cloud.</string>
     <string name="home_trust_encrypted_title">Verschlüsselt</string>
     <string name="home_trust_encrypted_body">PDFs und Miniaturen bleiben im lokalen BeamDocs-Speicher geschützt.</string>

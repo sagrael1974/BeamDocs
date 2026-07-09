@@ -78,6 +78,18 @@ code.
   same pass and guard `coerceIn` calls so layout ranges cannot become empty.
 - On the Foldery screen, document-filter chips must make their scope clear; do
   not let labels like `Wszystkie` or `Ostatnie` read as folder filters.
+- On the Foldery smart rail, never let the last navigation chip clip at the
+  screen edge without an affordance; fit the three primary chips or show a clear
+  scroll/fade/peek signal.
+- Do not put the 48dp minimum touch target directly on the visible Foldery
+  AssistChip container; keep the chip visually slim and let the touch area live
+  outside the visible shape.
+- The three Foldery smart-rail labels must remain fully readable; use a clear
+  scroll affordance or wrapping before ellipsis for `Dokumenty`, `Ostatnie` and
+  `Nieprzypisane`.
+- On Foldery, secondary navigation/selection controls such as smart-rail chips
+  and sort controls should share one outline-pill visual family; reserve filled
+  treatment for real primary CTAs.
 - On saved-document cards, do not prevent metadata wrapping by forcing folder
   names into aggressive truncation; first reduce passive status indicators such
   as the favorite star so they do not steal row width.
