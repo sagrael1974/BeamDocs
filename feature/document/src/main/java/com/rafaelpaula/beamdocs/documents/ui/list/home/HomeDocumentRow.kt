@@ -33,12 +33,8 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,6 +62,9 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuDivider
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
@@ -505,89 +504,68 @@ internal fun HomeDocumentMenu(
                 modifier = Modifier.size(BeamUi.documentTrailingActionIconSize)
             )
         }
-        DropdownMenu(
+        BeamDropdownMenu(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
-            offset = DpOffset(x = 0.dp, y = BeamUi.space24),
-            shape = RoundedCornerShape(BeamRadius.lg),
-            containerColor = BeamSurface.surfaceFloating,
-            tonalElevation = BeamElevation.none,
-            shadowElevation = BeamElevation.modal,
-            border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle.copy(alpha = 0.55f))
+            offset = DpOffset(x = 0.dp, y = BeamUi.space24)
         ) {
             if (!document.isSignedCopy) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_sign_now)) },
+                BeamMenuRow(
+                    icon = Icons.Default.Draw,
+                    label = stringResource(R.string.action_sign_now),
                     onClick = {
                         showMenu = false
                         onAction(DocumentsAction.SignNow(document.id))
-                    },
-                    leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null) }
+                    }
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.post_scan_action_add_reminder)) },
+            BeamMenuRow(
+                icon = Icons.Default.Event,
+                label = stringResource(R.string.post_scan_action_add_reminder),
                 onClick = {
                     showMenu = false
                     onAction(DocumentsAction.AddReminderClick(document.id))
-                },
-                leadingIcon = { Icon(Icons.Default.Event, contentDescription = null) }
+                }
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.detail_action_move_short)) },
+            BeamMenuRow(
+                icon = Icons.AutoMirrored.Filled.DriveFileMove,
+                label = stringResource(R.string.detail_action_move_short),
                 onClick = {
                     showMenu = false
                     onAction(DocumentsAction.SingleMoveOpened(document.id))
-                },
-                leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) }
+                }
             )
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        stringResource(
-                            if (document.isFavorite) {
-                                R.string.action_remove_from_favorites
-                            } else {
-                                R.string.action_add_to_favorites
-                            }
-                        )
-                    )
-                },
+            BeamMenuRow(
+                icon = if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                label = stringResource(
+                    if (document.isFavorite) {
+                        R.string.action_remove_from_favorites
+                    } else {
+                        R.string.action_add_to_favorites
+                    }
+                ),
                 onClick = {
                     showMenu = false
                     onAction(DocumentsAction.ToggleFavorite(document.id, !document.isFavorite))
-                },
-                leadingIcon = {
-                    Icon(
-                        if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                        contentDescription = null
-                    )
                 }
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.action_share)) },
+            BeamMenuRow(
+                icon = Icons.Default.Share,
+                label = stringResource(R.string.action_share),
                 onClick = {
                     showMenu = false
                     onAction(DocumentsAction.ShareClick(document))
-                },
-                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) }
+                }
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = BeamUi.space4),
-                thickness = BeamUi.borderHairline,
-                color = BeamSurface.borderSubtle
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.action_delete)) },
+            BeamMenuDivider()
+            BeamMenuRow(
+                icon = Icons.Default.Delete,
+                label = stringResource(R.string.action_delete),
                 onClick = {
                     showMenu = false
                     onAction(DocumentsAction.DeleteClick(document.id))
                 },
-                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-                colors = MenuDefaults.itemColors(
-                    textColor = BeamColors.current.danger,
-                    leadingIconColor = BeamColors.current.danger
-                )
+                isDestructive = true
             )
         }
     }

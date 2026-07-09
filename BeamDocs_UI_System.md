@@ -270,6 +270,7 @@ Preferred BeamDocs component vocabulary:
 | `BeamProgressCard` | OCR, export, backup or restore work status with retry when relevant. |
 | `BeamEmptyState` | Calm empty/result/error state with one clear next action. |
 | `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. |
+| `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. |
 | `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |
 | Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets, use equal footprints unless a workflow explicitly needs a dominant sticky CTA, and allow labels to wrap before truncating. |
 | Shared document transform helper | Reusable PDF/image preview gestures for document workspaces and full previews: double-tap zoom, pinch zoom, bounded drag and reset-to-fit behavior. |
@@ -286,6 +287,10 @@ Rules:
 - Feature-only components should stay near the feature and be `internal` when
   practical.
 - Do not extract during narrow cleanup unless extraction is the actual slice.
+- Kebab, overflow and short action-list menus should share `BeamDropdownMenu`,
+  `BeamMenuRow` and `BeamMenuDivider` so shape, floating surface, row height,
+  icon/text alignment and destructive styling stay consistent across Home,
+  Foldery, Detail and PostScan.
 - Document-workspace page indicators should be compact visual affordances, not
   navigation controls. Use `1 / N` visually, but provide localized accessibility
   labels such as `Page 1 of N`.

@@ -55,8 +55,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -107,6 +105,9 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageRepositoryEntryPoints
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.ShareManager
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuDivider
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
@@ -1546,7 +1547,7 @@ private fun PostScanOverflowMenu(
             contentDescription = stringResource(R.string.post_scan_more_actions)
         )
     }
-    DropdownMenu(
+    BeamDropdownMenu(
         expanded = expanded,
         onDismissRequest = { expanded = false }
     ) {
@@ -1583,64 +1584,34 @@ private fun PostScanActionsMenuItems(
     onDocumentInfo: () -> Unit,
     onDiscard: () -> Unit
 ) {
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.post_scan_action_add_reminder)) },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Default.Event,
-                contentDescription = null
-            )
-        },
+    BeamMenuRow(
+        icon = Icons.Default.Event,
+        label = stringResource(R.string.post_scan_action_add_reminder),
         onClick = onAddReminder
     )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.post_scan_action_print)) },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Default.Print,
-                contentDescription = null
-            )
-        },
+    BeamMenuRow(
+        icon = Icons.Default.Print,
+        label = stringResource(R.string.post_scan_action_print),
         onClick = onPrint
     )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.post_scan_action_smart_suggestions_pro)) },
+    BeamMenuRow(
+        icon = Icons.Default.TipsAndUpdates,
+        label = stringResource(R.string.post_scan_action_smart_suggestions_pro),
         enabled = false,
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Default.TipsAndUpdates,
-                contentDescription = null
-            )
-        },
         onClick = onSmartSuggestions
     )
-    HorizontalDivider()
-    DropdownMenuItem(
-        text = {
-            Text(
-                text = stringResource(R.string.post_scan_action_discard),
-                color = MaterialTheme.colorScheme.error
-            )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Default.DeleteOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-        },
-        onClick = onDiscard
+    BeamMenuDivider()
+    BeamMenuRow(
+        icon = Icons.Default.DeleteOutline,
+        label = stringResource(R.string.post_scan_action_discard),
+        onClick = onDiscard,
+        isDestructive = true
     )
-    HorizontalDivider()
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.post_scan_action_document_info)) },
+    BeamMenuDivider()
+    BeamMenuRow(
+        icon = Icons.Default.Info,
+        label = stringResource(R.string.post_scan_action_document_info),
         enabled = false,
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Default.Info,
-                contentDescription = null
-            )
-        },
         onClick = onDocumentInfo
     )
 }

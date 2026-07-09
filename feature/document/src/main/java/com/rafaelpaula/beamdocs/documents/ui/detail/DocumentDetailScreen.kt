@@ -106,6 +106,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
@@ -1544,40 +1545,15 @@ private fun DetailOverflowAction(
     enabled: Boolean = true,
     destructive: Boolean = false
 ) {
-    val contentColor = when {
-        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledActionAlpha)
-        destructive -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-
-    Surface(
+    BeamMenuRow(
+        icon = icon,
+        label = label,
         onClick = onClick,
         modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = BeamUi.minTouchTarget),
+            .fillMaxWidth(),
         enabled = enabled,
-        shape = RoundedCornerShape(BeamRadius.md),
-        color = Color.Transparent,
-        contentColor = contentColor
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(DetailOverflowIconSize)
-            )
-            Spacer(Modifier.size(BeamUi.space12))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+        isDestructive = destructive
+    )
 }
 
 @Composable
@@ -1640,9 +1616,7 @@ private val DetailFolderRowMinHeight = 56.dp
 private val DetailFloatingTextButtonSize = BeamUi.minTouchTarget
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailRailIconSize = BeamUi.iconMd
-private val DetailOverflowIconSize = 24.dp
 
 private const val DetailTopBarTraversalIndex = 0f
 private const val DetailPageIndicatorTraversalIndex = 1.5f
 private const val DetailBottomRailTraversalIndex = 2f
-private const val DisabledActionAlpha = 0.38f

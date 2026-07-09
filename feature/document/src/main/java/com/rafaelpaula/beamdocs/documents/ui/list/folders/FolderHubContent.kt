@@ -46,6 +46,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -56,8 +57,6 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -115,6 +114,8 @@ import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
@@ -1230,28 +1231,31 @@ private fun FolderHubSelectionBar(
                         contentDescription = stringResource(R.string.folder_selection_more)
                     )
                 }
-                DropdownMenu(
+                BeamDropdownMenu(
                     expanded = overflowExpanded,
                     onDismissRequest = { overflowExpanded = false }
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.folder_selection_options)) },
+                    BeamMenuRow(
+                        icon = Icons.Default.MoreVert,
+                        label = stringResource(R.string.folder_selection_options),
                         enabled = selectedSingleFolder != null,
                         onClick = {
                             overflowExpanded = false
                             selectedSingleFolder?.let(onOptionsClick)
                         }
                     )
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.folder_selection_select_all)) },
+                    BeamMenuRow(
+                        icon = Icons.Default.SelectAll,
+                        label = stringResource(R.string.folder_selection_select_all),
                         enabled = selectedCount < totalCount,
                         onClick = {
                             overflowExpanded = false
                             onSelectAll()
                         }
                     )
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.folder_selection_clear)) },
+                    BeamMenuRow(
+                        icon = Icons.Default.Close,
+                        label = stringResource(R.string.folder_selection_clear),
                         onClick = {
                             overflowExpanded = false
                             onClearSelection()
@@ -1308,13 +1312,18 @@ private fun FolderHubSortMenu(
                 )
             }
         }
-        DropdownMenu(
+        BeamDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
             FolderUiSort.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(option.labelRes())) },
+                BeamMenuRow(
+                    icon = if (option == sort) {
+                        Icons.Default.Check
+                    } else {
+                        Icons.AutoMirrored.Filled.Sort
+                    },
+                    label = stringResource(option.labelRes()),
                     onClick = {
                         onSortChange(option)
                         expanded = false
