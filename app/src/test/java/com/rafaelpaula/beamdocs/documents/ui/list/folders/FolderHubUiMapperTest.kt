@@ -2,8 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import org.junit.Assert.assertEquals
@@ -126,7 +126,7 @@ class FolderHubUiMapperTest {
     }
 
     @Test
-    fun `maps smart rail primary collections in stable order with counts and selected state`() {
+    fun `maps smart rail primary collections in stable order with neutral shortcut state`() {
         val nowMillis = 1_746_900_000_000L
 
         val actual = FolderHubUiMapper.map(
@@ -140,7 +140,6 @@ class FolderHubUiMapperTest {
             unfiledName = "Unfiled",
             foldersName = "Folders",
             remindersName = "Deadlines",
-            activeQuickFilter = QuickFilter.Recent,
             nowMillis = nowMillis
         )
 
@@ -153,8 +152,14 @@ class FolderHubUiMapperTest {
             ),
             actual.smartCollections.map { it.style }
         )
-        assertEquals(listOf(true, false), actual.smartCollections.map { it.selected })
-        assertTrue(actual.smartCollections.all { it.target is FolderSmartCollectionTarget.QuickFilterTarget })
+        assertEquals(listOf(false, false), actual.smartCollections.map { it.selected })
+        assertEquals(
+            listOf(
+                FolderSmartCollectionTarget.DocumentList(DocumentListFilter.RECENT),
+                FolderSmartCollectionTarget.DocumentList(DocumentListFilter.UNASSIGNED)
+            ),
+            actual.smartCollections.map { it.target }
+        )
     }
 
     @Test

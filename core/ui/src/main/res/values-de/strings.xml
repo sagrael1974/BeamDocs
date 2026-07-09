@@ -276,6 +276,7 @@
     <string name="empty_folder_documents">Dieser Ordner ist leer.</string>
     <string name="empty_receipts_documents">Keine Belege in dieser Ansicht.</string>
     <string name="empty_recent_documents">Keine letzten Dokumente.</string>
+    <string name="empty_unassigned_documents">Alle Dokumente haben einen Ordner.</string>
     <string name="empty_this_month_documents">Keine Dokumente aus diesem Monat.</string>
     <string name="empty_invoices_documents">Keine Rechnungen gefunden.</string>
     <string name="selection_count">%d ausgewählt</string>

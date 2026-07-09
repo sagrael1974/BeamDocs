@@ -233,6 +233,11 @@ internal fun BeamDocsAppNavHost(
                             launchSingleTop = true
                         }
                     },
+                    onNavigateToDocumentList = { filter ->
+                        navController.navigate(Routes.documentList(filter)) {
+                            launchSingleTop = true
+                        }
+                    },
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },

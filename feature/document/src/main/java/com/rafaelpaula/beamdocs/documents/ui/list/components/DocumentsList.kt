@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
@@ -65,6 +66,7 @@ internal fun DocumentsList(
     selectedIds: Set<Long>,
     reminderDocumentIds: Set<Long> = emptySet(),
     searchQuery: String,
+    documentListFilter: DocumentListFilter? = null,
     currentFilter: FolderFilter,
     quickFilter: QuickFilter?,
     hasActiveViewFilter: Boolean,
@@ -82,6 +84,7 @@ internal fun DocumentsList(
         ) {
             FilteredEmptyState(
                 query = searchQuery,
+                documentListFilter = documentListFilter,
                 currentFilter = currentFilter,
                 quickFilter = quickFilter,
                 hasActiveViewFilter = hasActiveViewFilter,
@@ -231,6 +234,7 @@ private fun OrganizationHint(
 @Composable
 private fun FilteredEmptyState(
     query: String,
+    documentListFilter: DocumentListFilter?,
     currentFilter: FolderFilter,
     quickFilter: QuickFilter?,
     hasActiveViewFilter: Boolean,
@@ -255,6 +259,9 @@ private fun FilteredEmptyState(
 
         val emptyText = when {
             query.isNotBlank() -> stringResource(R.string.search_empty_for_query, query)
+            documentListFilter == DocumentListFilter.ALL -> stringResource(R.string.no_documents_title)
+            documentListFilter == DocumentListFilter.RECENT -> stringResource(R.string.empty_recent_documents)
+            documentListFilter == DocumentListFilter.UNASSIGNED -> stringResource(R.string.empty_unassigned_documents)
             quickFilter == QuickFilter.ToSign -> stringResource(R.string.empty_to_sign_documents)
             quickFilter == QuickFilter.Unfiled -> stringResource(R.string.empty_unsorted_documents)
             quickFilter == QuickFilter.Recent -> stringResource(R.string.empty_recent_documents)

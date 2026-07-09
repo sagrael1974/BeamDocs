@@ -111,6 +111,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
@@ -160,6 +161,7 @@ fun FolderHubContent(
     searchActive: Boolean = false,
     activeQuickFilter: QuickFilter? = null,
     onQuickFilterSelected: (QuickFilter?) -> Unit,
+    onDocumentListFilterSelected: (DocumentListFilter) -> Unit,
     onViewAllRemindersClick: () -> Unit = {},
     onDocumentClick: (Long) -> Unit = {},
     onFolderClick: (FolderItem) -> Unit,
@@ -172,15 +174,14 @@ fun FolderHubContent(
     val unfiledName = stringResource(R.string.folders_unfiled_title)
     val foldersName = stringResource(R.string.folders)
     val remindersName = stringResource(R.string.reminders_screen_title)
-    val hub = remember(documents, folders, reminders, unfiledName, foldersName, remindersName, activeQuickFilter) {
+    val hub = remember(documents, folders, reminders, unfiledName, foldersName, remindersName) {
         FolderHubUiMapper.map(
             documents = documents,
             folders = folders,
             reminders = reminders,
             unfiledName = unfiledName,
             foldersName = foldersName,
-            remindersName = remindersName,
-            activeQuickFilter = activeQuickFilter
+            remindersName = remindersName
         )
     }
     val customItems = remember(hub.items) {
@@ -279,19 +280,12 @@ fun FolderHubContent(
                                 FolderHubSmartRail(
                                     collections = quickAccessCollections,
                                     documentCount = documents.size,
-                                    activeQuickFilter = activeQuickFilter,
-                                    onAllSelected = { onQuickFilterSelected(null) },
+                                    onAllSelected = { onDocumentListFilterSelected(DocumentListFilter.ALL) },
                                     onTargetSelected = { target ->
                                         when (target) {
                                             FolderSmartCollectionTarget.Reminders -> onViewAllRemindersClick()
-                                            is FolderSmartCollectionTarget.QuickFilterTarget -> {
-                                                val nextFilter = if (activeQuickFilter == target.filter) {
-                                                    null
-                                                } else {
-                                                    target.filter
-                                                }
-                                                onQuickFilterSelected(nextFilter)
-                                            }
+                                            is FolderSmartCollectionTarget.DocumentList ->
+                                                onDocumentListFilterSelected(target.filter)
                                         }
                                     }
                                 )
@@ -823,7 +817,6 @@ private fun CreateFolderListRow(
 private fun FolderHubSmartRail(
     collections: List<FolderSmartCollectionUiModel>,
     documentCount: Int,
-    activeQuickFilter: QuickFilter?,
     onAllSelected: () -> Unit,
     onTargetSelected: (FolderSmartCollectionTarget) -> Unit
 ) {
@@ -842,9 +835,8 @@ private fun FolderHubSmartRail(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             FolderFilterChip(
-                label = stringResource(R.string.all_documents),
+                label = stringResource(R.string.documents_header),
                 count = documentCount,
-                selected = activeQuickFilter == null,
                 onClick = onAllSelected
             )
             collections.forEach { collection ->
@@ -862,13 +854,11 @@ private fun FolderHubSmartRail(
 private fun FolderFilterChip(
     label: String,
     count: Int,
-    selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     FolderFilterChipSurface(
         label = "$label $count",
-        selected = selected,
         attention = false,
         onClick = onClick,
         modifier = modifier
@@ -884,7 +874,6 @@ private fun FolderFilterChip(
     val label = stringResource(collection.labelRes)
     FolderFilterChipSurface(
         label = "$label ${collection.count}",
-        selected = collection.selected,
         attention = false,
         onClick = onClick,
         modifier = modifier
@@ -894,7 +883,6 @@ private fun FolderFilterChip(
 @Composable
 private fun FolderFilterChipSurface(
     label: String,
-    selected: Boolean,
     attention: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -907,7 +895,7 @@ private fun FolderFilterChipSurface(
         isPressed = isPressed,
         isHovered = isHovered,
         isFocused = isFocused,
-        isSelected = selected,
+        isSelected = false,
         isPrimary = true
     )
     Box(
@@ -952,7 +940,7 @@ private fun FolderFilterChipSurface(
                 Text(
                     text = label,
                     style = BeamType.caption.copy(letterSpacing = 0.04.em),
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = FontWeight.Medium,
                     color = surfaceState.contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

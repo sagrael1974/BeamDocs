@@ -349,6 +349,31 @@ class DocumentsViewModelThumbnailTest {
     }
 
     @Test
+    fun `top level entry clears shared drill down state and selection`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(
+                document(id = 1L, thumbnailRef = null, folderId = null),
+                document(id = 2L, thumbnailRef = null, folderId = 7L)
+            )
+        )
+        val viewModel = createViewModel(repository)
+
+        viewModel.enterDocumentList(DocumentListFilter.UNASSIGNED)
+        viewModel.setSearchQuery("invoice")
+        viewModel.onAction(DocumentsAction.SetCategoryFilter("invoice"))
+        viewModel.onAction(DocumentsAction.SetQuickFilter(QuickFilter.Recent))
+        viewModel.onAction(DocumentsAction.ToggleSelection(1L))
+
+        viewModel.enterTopLevel(DocumentsTopLevelMode.Home)
+
+        assertEquals("", viewModel.searchQuery.value)
+        assertEquals(FolderFilter.All, viewModel.currentFilter.value)
+        assertNull(viewModel.categoryFilter.value)
+        assertNull(viewModel.quickFilter.value)
+        assertTrue(viewModel.selectedIds.value.isEmpty())
+    }
+
+    @Test
     fun `recent document list entry emits exactly top 10 newest documents`() = runTest(dispatcher) {
         val repository = FakeDocumentsRepository(
             initialDocuments = (1L..12L).map { id ->

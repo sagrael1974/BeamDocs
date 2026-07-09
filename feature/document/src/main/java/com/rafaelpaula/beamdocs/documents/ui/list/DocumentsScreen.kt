@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import coil.compose.AsyncImage
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
@@ -63,6 +64,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 @Composable
 fun DocumentsScreen(
     topLevelMode: DocumentsTopLevelMode,
+    documentListFilter: DocumentListFilter? = null,
     forceDocumentList: Boolean = false,
     uiState: DocumentsUiState,
     isScanning: Boolean,
@@ -89,6 +91,13 @@ fun DocumentsScreen(
     var moveRequest by remember { mutableStateOf<MoveRequest?>(null) }
     var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
     var folderSearchQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(documentListFilter) {
+        if (documentListFilter != null) {
+            isSearchMode = false
+            folderSearchQuery = ""
+        }
+    }
 
     val listState = rememberLazyListState()
     val topLevelHeaderScrolled by remember {
@@ -221,11 +230,12 @@ fun DocumentsScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = if (topLevelMode == DocumentsTopLevelMode.Folders) {
-                                selectedViewLabel(currentFilter, quickFilter, folders)
-                            } else {
-                                stringResource(R.string.documents_header)
-                            }
+                            text = documentListFilter?.let { stringResource(it.titleRes()) }
+                                ?: if (topLevelMode == DocumentsTopLevelMode.Folders) {
+                                    selectedViewLabel(currentFilter, quickFilter, folders)
+                                } else {
+                                    stringResource(R.string.documents_header)
+                                }
                         )
                     },
                     navigationIcon = {
@@ -311,6 +321,9 @@ fun DocumentsScreen(
                                 searchActive = isSearchMode,
                                 activeQuickFilter = quickFilter,
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
+                                onDocumentListFilterSelected = {
+                                    onAction(DocumentsAction.OpenDocumentListFilter(it))
+                                },
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
                                 onDocumentClick = { onAction(DocumentsAction.DocumentClick(it)) },
                                 onFolderClick = {
@@ -331,6 +344,23 @@ fun DocumentsScreen(
                                 documents = emptyList(),
                                 selectedIds = selectedIds,
                                 searchQuery = searchQuery,
+                                documentListFilter = documentListFilter,
+                                currentFilter = currentFilter,
+                                quickFilter = quickFilter,
+                                hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
+                                onAction = handleAction,
+                                onRequestThumbnail = onRequestThumbnail,
+                                showNextStepHint = false,
+                                listState = listState,
+                                bottomContentPadding = documentListBottomPadding,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else if (forceDocumentList) {
+                            DocumentsList(
+                                documents = emptyList(),
+                                selectedIds = selectedIds,
+                                searchQuery = searchQuery,
+                                documentListFilter = documentListFilter,
                                 currentFilter = currentFilter,
                                 quickFilter = quickFilter,
                                 hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
@@ -398,6 +428,9 @@ fun DocumentsScreen(
                                 searchActive = isSearchMode,
                                 activeQuickFilter = quickFilter,
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
+                                onDocumentListFilterSelected = {
+                                    onAction(DocumentsAction.OpenDocumentListFilter(it))
+                                },
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
                                 onDocumentClick = { onAction(DocumentsAction.DocumentClick(it)) },
                                 onFolderClick = {
@@ -419,7 +452,7 @@ fun DocumentsScreen(
                             )
                         } else {
                             Column(modifier = Modifier.fillMaxSize()) {
-                                if (!isSearchMode && topLevelMode != DocumentsTopLevelMode.Favorites) {
+                                if (!isSearchMode && topLevelMode != DocumentsTopLevelMode.Favorites && !forceDocumentList) {
                                     DocumentsHeaderToolbar(
                                         sortOrder = sortOrder,
                                         currentFilter = currentFilter,
@@ -442,6 +475,7 @@ fun DocumentsScreen(
                                     selectedIds = selectedIds,
                                     reminderDocumentIds = reminderDocumentIds,
                                     searchQuery = searchQuery,
+                                    documentListFilter = documentListFilter,
                                     currentFilter = currentFilter,
                                     quickFilter = quickFilter,
                                     hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
@@ -547,6 +581,13 @@ private enum class DocumentsContentState {
     Success,
     Error
 }
+
+private fun DocumentListFilter.titleRes(): Int =
+    when (this) {
+        DocumentListFilter.ALL -> R.string.documents_header
+        DocumentListFilter.RECENT -> R.string.quick_filter_recent
+        DocumentListFilter.UNASSIGNED -> R.string.folders_unfiled_title
+    }
 
 private sealed class MoveRequest {
     data object Bulk : MoveRequest()

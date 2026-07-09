@@ -310,6 +310,7 @@
     <string name="empty_folder_documents">Ten folder jest pusty.</string>
     <string name="empty_receipts_documents">Brak rachunków w tym widoku.</string>
     <string name="empty_recent_documents">Brak ostatnich dokumentów.</string>
+    <string name="empty_unassigned_documents">Wszystkie dokumenty mają folder.</string>
     <string name="empty_this_month_documents">Brak dokumentów z tego miesiąca.</string>
     <string name="empty_invoices_documents">Brak faktur w tym widoku.</string>
     <string name="selection_count">%d zaznaczono</string>

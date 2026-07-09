@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 
 /**
@@ -13,6 +14,7 @@ sealed class DocumentsAction {
     data class DocumentClick(val id: Long) : DocumentsAction()
     data object ViewAllRemindersClick : DocumentsAction()
     data object ViewAllDocumentsClick : DocumentsAction()
+    data class OpenDocumentListFilter(val filter: DocumentListFilter) : DocumentsAction()
     data class AddReminderClick(val id: Long) : DocumentsAction()
     data class DeleteClick(val id: Long) : DocumentsAction()
     data object SettingsClick : DocumentsAction()

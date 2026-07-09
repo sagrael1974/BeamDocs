@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
@@ -65,7 +66,7 @@ enum class FolderSmartCollectionStyle {
 }
 
 sealed interface FolderSmartCollectionTarget {
-    data class QuickFilterTarget(val filter: QuickFilter) : FolderSmartCollectionTarget
+    data class DocumentList(val filter: DocumentListFilter) : FolderSmartCollectionTarget
     data object Reminders : FolderSmartCollectionTarget
 }
 
@@ -99,7 +100,6 @@ object FolderHubUiMapper {
         unfiledName: String,
         foldersName: String,
         remindersName: String,
-        activeQuickFilter: QuickFilter? = null,
         nowMillis: Long = System.currentTimeMillis()
     ): FolderHubUiModel {
         val unfiledDocuments = documents.filter { it.folderId == null }
@@ -147,7 +147,6 @@ object FolderHubUiMapper {
                 documents = documents,
                 reminders = reminders,
                 unfiledCount = unfiledDocuments.size,
-                activeQuickFilter = activeQuickFilter,
                 nowMillis = nowMillis
             ),
             activity = buildActivity(
@@ -166,7 +165,6 @@ object FolderHubUiMapper {
         documents: List<DocumentUiModel>,
         reminders: List<DocumentReminderUiModel>,
         unfiledCount: Int,
-        activeQuickFilter: QuickFilter?,
         nowMillis: Long
     ): List<FolderSmartCollectionUiModel> {
         val primary = listOf(
@@ -176,8 +174,7 @@ object FolderHubUiMapper {
                 count = applyQuickFilter(documents, QuickFilter.Recent, nowMillis).size,
                 priority = 0,
                 markType = FolderSmartCollectionMarkType.Recent,
-                filter = QuickFilter.Recent,
-                activeQuickFilter = activeQuickFilter
+                filter = DocumentListFilter.RECENT
             ),
             quickFilterCollection(
                 id = "unfiled",
@@ -185,8 +182,7 @@ object FolderHubUiMapper {
                 count = unfiledCount,
                 priority = 2,
                 markType = FolderSmartCollectionMarkType.Unfiled,
-                filter = QuickFilter.Unfiled,
-                activeQuickFilter = activeQuickFilter
+                filter = DocumentListFilter.UNASSIGNED
             )
         )
         val secondary = buildList {
@@ -214,8 +210,7 @@ object FolderHubUiMapper {
         count: Int,
         priority: Int,
         markType: FolderSmartCollectionMarkType,
-        filter: QuickFilter,
-        activeQuickFilter: QuickFilter?
+        filter: DocumentListFilter
     ): FolderSmartCollectionUiModel =
         FolderSmartCollectionUiModel(
             id = id,
@@ -223,8 +218,8 @@ object FolderHubUiMapper {
             count = count,
             priority = priority,
             markType = markType,
-            target = FolderSmartCollectionTarget.QuickFilterTarget(filter),
-            selected = activeQuickFilter == filter,
+            target = FolderSmartCollectionTarget.DocumentList(filter),
+            selected = false,
             style = FolderSmartCollectionStyle.PRIMARY
         )
 

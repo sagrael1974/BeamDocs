@@ -128,6 +128,15 @@ class DocumentsViewModel @Inject constructor(
         _topLevelMode.value = mode
     }
 
+    fun enterTopLevel(mode: DocumentsTopLevelMode) {
+        _topLevelMode.value = mode
+        _searchQuery.value = ""
+        _currentFilter.value = FolderFilter.All
+        _categoryFilter.value = null
+        _quickFilter.value = null
+        clearSelection()
+    }
+
     fun enterDocumentList(filter: DocumentListFilter) {
         _topLevelMode.value = DocumentsTopLevelMode.Home
         _searchQuery.value = ""

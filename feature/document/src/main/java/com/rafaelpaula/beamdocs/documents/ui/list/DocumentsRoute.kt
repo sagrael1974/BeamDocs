@@ -74,12 +74,15 @@ fun DocumentsRoute(
     val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
     val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
-    val useHomeRecentState = topLevelMode == DocumentsTopLevelMode.Home &&
-        searchQuery.isEmpty() &&
-        selectedIds.isEmpty() &&
-        currentFilter is FolderFilter.All &&
-        categoryFilter == null &&
-        quickFilter == null
+    val useHomeRecentState = shouldUseHomeRecentState(
+        topLevelMode = topLevelMode,
+        documentListFilter = documentListFilter,
+        searchQuery = searchQuery,
+        selectedIds = selectedIds,
+        currentFilter = currentFilter,
+        categoryFilter = categoryFilter,
+        quickFilter = quickFilter
+    )
     val uiStateFlow = remember(viewModel, useHomeRecentState) {
         if (useHomeRecentState) viewModel.homeUiState else viewModel.uiState
     }
@@ -136,10 +139,7 @@ fun DocumentsRoute(
         if (documentListFilter != null) {
             viewModel.enterDocumentList(documentListFilter)
         } else {
-            viewModel.setSearchQuery("")
-            viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.All))
-            viewModel.onAction(DocumentsAction.SetCategoryFilter(null))
-            viewModel.onAction(DocumentsAction.SetQuickFilter(null))
+            viewModel.enterTopLevel(topLevelMode)
         }
     }
 
@@ -260,6 +260,7 @@ fun DocumentsRoute(
     }
     DocumentsScreen(
         topLevelMode = topLevelMode,
+        documentListFilter = documentListFilter,
         forceDocumentList = documentListFilter != null,
         uiState = uiState,
         isScanning = isScanning,
@@ -301,6 +302,7 @@ fun DocumentsRoute(
                 is DocumentsAction.ViewAllRemindersClick -> onNavigateToReminders()
                 is DocumentsAction.SettingsClick -> onNavigateToSettings()
                 is DocumentsAction.ViewAllDocumentsClick -> onNavigateToDocumentList(DocumentListFilter.ALL)
+                is DocumentsAction.OpenDocumentListFilter -> onNavigateToDocumentList(action.filter)
                 is DocumentsAction.DeleteClick -> {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     viewModel.onAction(action)
@@ -388,3 +390,19 @@ fun DocumentsRoute(
         )
     }
 }
+
+internal fun shouldUseHomeRecentState(
+    topLevelMode: DocumentsTopLevelMode,
+    documentListFilter: DocumentListFilter?,
+    searchQuery: String,
+    selectedIds: Set<Long>,
+    currentFilter: FolderFilter,
+    categoryFilter: String?,
+    quickFilter: QuickFilter?,
+): Boolean = documentListFilter == null &&
+    topLevelMode == DocumentsTopLevelMode.Home &&
+    searchQuery.isEmpty() &&
+    selectedIds.isEmpty() &&
+    currentFilter is FolderFilter.All &&
+    categoryFilter == null &&
+    quickFilter == null
