@@ -32,7 +32,7 @@ app/google-services.json
 *.jks
 *.keystore
 beamdocs-keystore
- 
+
 # Kotlin logs
 .kotlin/
 
@@ -52,3 +52,7 @@ __pycache__/
 /deep-research-report.md
 /design/*.html
 /design/*.png
+
+# Local IDE/device state and downloaded font source packages.
+/.idea/deviceManager.xml
+/Fonts/
