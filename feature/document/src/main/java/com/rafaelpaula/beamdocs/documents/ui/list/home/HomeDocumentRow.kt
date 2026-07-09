@@ -140,7 +140,7 @@ internal fun HomeDocumentRow(
         width = androidx.compose.ui.unit.Dp.Unspecified,
         fontScale = LocalDensity.current.fontScale
     )
-    val textGroupSpacing = if (policy.useLargeTextRows) BeamUi.space8 else BeamUi.space4
+    val textGroupSpacing = if (policy.useLargeTextRows) BeamUi.space8 else BeamUi.space6
     val stableThumbnailSize = thumbnailSize.coerceIn(
         minimumValue = BeamUi.documentThumbnailMinSize,
         maximumValue = BeamUi.documentThumbnailMaxSize
@@ -325,7 +325,7 @@ private fun FavoriteIndicator(
     val favoriteDescription = stringResource(R.string.favorites)
     Box(
         modifier = modifier
-            .size(BeamUi.minTouchTarget)
+            .size(BeamUi.iconLg)
             .semantics {
                 contentDescription = favoriteDescription
             },
@@ -335,7 +335,7 @@ private fun FavoriteIndicator(
             imageVector = Icons.Default.Star,
             contentDescription = null,
             tint = palette.favorite,
-            modifier = Modifier.size(BeamUi.documentTrailingActionIconSize)
+            modifier = Modifier.size(BeamUi.iconSm)
         )
     }
 }

@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresho
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import java.util.Locale
 
 object DocumentListTitlePolicy {
     fun resolveTitle(
@@ -25,6 +26,30 @@ object DocumentListTitlePolicy {
             safeSuggestedName.isNotEmpty() &&
             safeSuggestedName != displayName
 
-        return if (canUseSuggestedName) safeSuggestedName else displayName
+        val resolvedTitle = if (canUseSuggestedName) safeSuggestedName else displayName
+        return normalizeGeneratedTitleCasing(resolvedTitle)
+    }
+
+    private fun normalizeGeneratedTitleCasing(title: String): String {
+        val trimmed = title.trim()
+        if (trimmed.isEmpty()) return trimmed
+
+        val letters = trimmed.filter { it.isLetter() }
+        if (letters.isEmpty()) return trimmed
+
+        val locale = Locale.getDefault()
+        val shouldNormalize = letters.all { it.isUpperCase() } || letters.all { it.isLowerCase() }
+        if (!shouldNormalize) return trimmed
+
+        val lowerCased = trimmed.lowercase(locale)
+        val firstLetterIndex = lowerCased.indexOfFirst { it.isLetter() }
+        if (firstLetterIndex == -1) return lowerCased
+
+        val firstLetter = lowerCased[firstLetterIndex].titlecase(locale)
+        return buildString(lowerCased.length + firstLetter.length) {
+            append(lowerCased.substring(0, firstLetterIndex))
+            append(firstLetter)
+            append(lowerCased.substring(firstLetterIndex + 1))
+        }
     }
 }

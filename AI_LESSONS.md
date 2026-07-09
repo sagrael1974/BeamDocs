@@ -78,3 +78,6 @@ code.
   same pass and guard `coerceIn` calls so layout ranges cannot become empty.
 - On the Foldery screen, document-filter chips must make their scope clear; do
   not let labels like `Wszystkie` or `Ostatnie` read as folder filters.
+- On saved-document cards, do not prevent metadata wrapping by forcing folder
+  names into aggressive truncation; first reduce passive status indicators such
+  as the favorite star so they do not steal row width.

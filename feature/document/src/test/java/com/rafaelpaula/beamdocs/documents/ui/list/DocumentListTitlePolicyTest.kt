@@ -40,6 +40,44 @@ class DocumentListTitlePolicyTest {
     }
 
     @Test
+    fun `GENERATED title normalizes all caps OCR casing for list presentation`() {
+        val title = resolveTitle(
+            nameSource = DocumentNameSource.GENERATED,
+            suggestedName = "TWOJA REZERWACJA ..."
+        )
+
+        assertEquals("Twoja rezerwacja ...", title)
+    }
+
+    @Test
+    fun `GENERATED fallback title normalizes lowercase file-name casing for list presentation`() {
+        val title = DocumentListTitlePolicy.resolveTitle(
+            displayName = "sealf...olio-export",
+            suggestedName = null,
+            nameSource = DocumentNameSource.GENERATED,
+            ocrStatus = OcrStatus.DONE,
+            analysisConfidence = 0.7f,
+            namingFinalPrivacyBand = PrivacySafetyBand.HIGH
+        )
+
+        assertEquals("Sealf...olio-export", title)
+    }
+
+    @Test
+    fun `USER all caps name keeps user casing`() {
+        val title = DocumentListTitlePolicy.resolveTitle(
+            displayName = "TWOJA REZERWACJA",
+            suggestedName = SUGGESTED_NAME,
+            nameSource = DocumentNameSource.USER,
+            ocrStatus = OcrStatus.DONE,
+            analysisConfidence = 0.7f,
+            namingFinalPrivacyBand = PrivacySafetyBand.HIGH
+        )
+
+        assertEquals("TWOJA REZERWACJA", title)
+    }
+
+    @Test
     fun `GENERATED name keeps display name when suggested name is missing blank or unchanged`() {
         listOf(null, "", "   ", DISPLAY_NAME).forEach { suggestedName ->
             val title = resolveTitle(
