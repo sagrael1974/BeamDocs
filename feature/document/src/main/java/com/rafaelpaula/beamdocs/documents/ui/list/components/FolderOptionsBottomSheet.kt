@@ -1,24 +1,29 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,82 +46,67 @@ fun FolderOptionsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.sheetHorizontalPadding)
-                .padding(bottom = BeamUi.bottomSheetBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                .padding(horizontal = BeamUi.space16)
+                .padding(bottom = BeamUi.space20)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    color = BeamColors.current.surfaceMuted,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    shape = RoundedCornerShape(BeamRadius.lg)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Folder,
-                        contentDescription = null,
-                        modifier = Modifier.padding(BeamUi.space12)
-                    )
-                }
-                Spacer(Modifier.width(BeamUi.space16))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = folderName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = pluralStringResource(
-                            R.plurals.folder_document_count,
-                            documentCount,
-                            documentCount
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            Text(
+                text = folderName,
+                style = MaterialTheme.typography.titleMedium,
+                color = BeamColors.current.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = pluralStringResource(
+                    R.plurals.folder_document_count,
+                    documentCount,
+                    documentCount
+                ),
+                modifier = Modifier.padding(top = BeamUi.space4, bottom = BeamUi.space8),
+                style = MaterialTheme.typography.bodyMedium,
+                color = BeamColors.current.textSub,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
 
-            Surface(
-                color = BeamSurface.surfaceFloating,
-                shape = RoundedCornerShape(BeamRadius.lg),
-                tonalElevation = BeamElevation.none
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    BeamMenuRow(
-                        icon = Icons.Default.PushPin,
-                        label = stringResource(
-                            if (isPinned) R.string.folder_unpin else R.string.folder_pin
-                        ),
-                        onClick = onTogglePinned
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = BeamUi.inputHeight),
-                        thickness = BeamUi.borderHairline,
-                        color = BeamSurface.borderSubtle.copy(alpha = 0.55f)
-                    )
-                    BeamMenuRow(
-                        icon = Icons.Default.Edit,
-                        label = stringResource(R.string.rename),
-                        onClick = onRename
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = BeamUi.inputHeight),
-                        thickness = BeamUi.borderHairline,
-                        color = BeamSurface.borderSubtle.copy(alpha = 0.55f)
-                    )
-                    BeamMenuRow(
-                        icon = Icons.Default.Delete,
-                        label = stringResource(R.string.delete),
-                        onClick = onDelete,
-                        isDestructive = true
-                    )
-                }
-            }
+            FolderOptionAction(
+                icon = Icons.Default.PushPin,
+                label = stringResource(
+                    if (isPinned) R.string.folder_unpin else R.string.folder_pin
+                ),
+                onClick = onTogglePinned
+            )
+            FolderOptionAction(
+                icon = Icons.Default.Edit,
+                label = stringResource(R.string.rename),
+                onClick = onRename
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = BeamUi.space8),
+                color = BeamColors.current.borderSoft
+            )
+            FolderOptionAction(
+                icon = Icons.Default.DeleteOutline,
+                label = stringResource(R.string.delete),
+                onClick = onDelete,
+                destructive = true
+            )
         }
     }
+}
+
+@Composable
+private fun FolderOptionAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    destructive: Boolean = false
+) {
+    BeamMenuRow(
+        icon = icon,
+        label = label,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        isDestructive = destructive
+    )
 }
