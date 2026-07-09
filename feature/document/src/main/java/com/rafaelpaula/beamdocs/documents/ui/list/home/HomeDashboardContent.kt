@@ -71,11 +71,11 @@ internal fun HomeDashboardContent(
     onCreateFolder: (String) -> Unit,
     onViewAllDocumentsClick: () -> Unit,
     onQuickFilterSelected: (QuickFilter?) -> Unit,
-    onRequestThumbnail: (Long, String?) -> Unit
+    onRequestThumbnail: (Long, String?) -> Unit,
+    onDocumentMenuExpandedChange: (Boolean) -> Unit = {}
 ) {
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var listVisible by remember { mutableStateOf(false) }
-    var openDocumentMenuId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(Unit) { listVisible = true }
     val hasDocuments = documents.isNotEmpty()
     val hasWorkspaceContext = hasDocuments || folders.isNotEmpty()
@@ -143,12 +143,8 @@ internal fun HomeDashboardContent(
                                 onDocumentClick = onDocumentClick,
                                 onDocumentLongClick = onDocumentLongClick,
                                 onAction = onDocumentMenuAction,
-                                onDocumentMenuExpandedChange = { documentId, expanded ->
-                                    openDocumentMenuId = if (expanded) {
-                                        documentId
-                                    } else {
-                                        openDocumentMenuId.takeUnless { it == documentId }
-                                    }
+                                onDocumentMenuExpandedChange = { _, expanded ->
+                                    onDocumentMenuExpandedChange(expanded)
                                 },
                                 onRequestThumbnail = onRequestThumbnail
                             )
@@ -185,18 +181,13 @@ internal fun HomeDashboardContent(
                             onDocumentClick = onDocumentClick,
                             onDocumentLongClick = onDocumentLongClick,
                             onAction = onDocumentMenuAction,
-                            onDocumentMenuExpandedChange = { documentId, expanded ->
-                                openDocumentMenuId = if (expanded) {
-                                    documentId
-                                } else {
-                                    openDocumentMenuId.takeUnless { it == documentId }
-                                }
+                            onDocumentMenuExpandedChange = { _, expanded ->
+                                onDocumentMenuExpandedChange(expanded)
                             },
                             onRequestThumbnail = onRequestThumbnail
                         )
                     }
                 }
-                DocumentMenuScrim(visible = openDocumentMenuId != null)
             }
         }
     }

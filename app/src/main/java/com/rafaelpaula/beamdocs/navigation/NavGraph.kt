@@ -121,6 +121,7 @@ fun NavGraph(
     }
     var scanCoachMarkPending by rememberSaveable { mutableStateOf(false) }
     var scanCoachMarkVisible by rememberSaveable { mutableStateOf(false) }
+    var documentMenuScrimVisible by remember { mutableStateOf(false) }
     SecureWindowForRoute(
         route = currentRoute,
         appLockEnabled = appLockState.appLockEnabled,
@@ -505,6 +506,10 @@ fun NavGraph(
         )
     }
 
+    LaunchedEffect(currentRoute) {
+        documentMenuScrimVisible = false
+    }
+
     LaunchedEffect(finalReviewReady) {
         if (!finalReviewReady) return@LaunchedEffect
         delay(REVIEW_HANDOFF_CLEAR_AFTER_MILLIS)
@@ -667,10 +672,20 @@ fun NavGraph(
                                     scanFlowStage = ScanFlowStage.Idle
                                     clearPreparingReview()
                                 }
+                            },
+                            onDocumentMenuExpandedChange = { expanded ->
+                                documentMenuScrimVisible = expanded
                             }
                         )
                     }
                 }
+            }
+            if (
+                documentMenuScrimVisible &&
+                !appLockState.isInitializing &&
+                !appLockState.isLocked
+            ) {
+                DocumentMenuScrimOverlay()
             }
         }
         if (scanFlowActive) {
@@ -692,6 +707,21 @@ fun NavGraph(
             PostScanExitCover()
         }
     }
+}
+
+@Composable
+private fun DocumentMenuScrimOverlay() {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.40f))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {}
+            )
+    )
 }
 
 internal fun shouldMoveTaskToBackOnTopLevelBack(

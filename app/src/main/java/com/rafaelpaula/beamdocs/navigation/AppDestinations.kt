@@ -54,7 +54,8 @@ internal fun BeamDocsAppNavHost(
     onPostScanReviewExitStarted: () -> Unit,
     onPostScanReviewExitCancelled: () -> Unit,
     onPostScanReviewFinished: () -> Unit,
-    onDocumentsFirstFrame: () -> Unit
+    onDocumentsFirstFrame: () -> Unit,
+    onDocumentMenuExpandedChange: (Boolean) -> Unit = {}
 ) {
     NavHost(
         navController = navController,
@@ -115,6 +116,7 @@ internal fun BeamDocsAppNavHost(
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = onHomeEmptyChanged,
                     onFirstFrame = onDocumentsFirstFrame,
+                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
                 )
             }
@@ -183,6 +185,7 @@ internal fun BeamDocsAppNavHost(
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
                     onNavigateBackFromDocumentList = { navController.popBackStack() },
+                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
                 )
             }
@@ -241,6 +244,7 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
                 )
             }
@@ -294,6 +298,7 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
                 )
             }

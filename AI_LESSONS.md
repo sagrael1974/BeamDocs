@@ -81,3 +81,6 @@ code.
 - On saved-document cards, do not prevent metadata wrapping by forcing folder
   names into aggressive truncation; first reduce passive status indicators such
   as the favorite star so they do not steal row width.
+- Document action menus should use one shell-level scrim across top-level
+  screens; do not implement one-off list-local scrims that exclude bottom nav
+  or only work on Start.

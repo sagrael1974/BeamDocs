@@ -62,6 +62,7 @@ fun DocumentsRoute(
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit = {},
     onFirstFrame: () -> Unit = {},
+    onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     onNavigateBackFromDocumentList: (() -> Unit)? = null,
     viewModel: DocumentsViewModel = hiltViewModel(),
 ) {
@@ -107,6 +108,7 @@ fun DocumentsRoute(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            onDocumentMenuExpandedChange(false)
         }
     }
 
@@ -278,6 +280,7 @@ fun DocumentsRoute(
         snackbarHostState = snackbarHostState,
         onHomeEmptyChanged = onHomeEmptyChanged,
         onRequestThumbnail = viewModel::requestThumbnail,
+        onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
         onNavigateBackFromDocumentList = onNavigateBackFromDocumentList,
         onAction = { action ->
             when (action) {

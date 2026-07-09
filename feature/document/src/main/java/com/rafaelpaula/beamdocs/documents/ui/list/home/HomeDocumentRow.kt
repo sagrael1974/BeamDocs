@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -78,8 +77,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 internal fun HomeDocumentCard(
     document: DocumentUiModel,
     thumbnailSize: Dp = BeamUi.documentCardThumbnailSize,
@@ -591,19 +590,5 @@ internal fun HomeDocumentMenu(
                 )
             )
         }
-    }
-}
-
-@Composable
-internal fun BoxScope.DocumentMenuScrim(
-    visible: Boolean,
-    modifier: Modifier = Modifier
-) {
-    if (visible) {
-        Box(
-            modifier = modifier
-                .matchParentSize()
-                .background(Color.Black.copy(alpha = 0.40f))
-        )
     }
 }

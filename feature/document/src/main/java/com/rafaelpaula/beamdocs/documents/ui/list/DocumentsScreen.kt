@@ -82,6 +82,7 @@ fun DocumentsScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onHomeEmptyChanged: (Boolean) -> Unit = {},
     onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> },
+    onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     onNavigateBackFromDocumentList: (() -> Unit)? = null,
     onAction: (DocumentsAction) -> Unit
 ) {
@@ -353,6 +354,7 @@ fun DocumentsScreen(
                                 showNextStepHint = false,
                                 listState = listState,
                                 bottomContentPadding = documentListBottomPadding,
+                                onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else if (forceDocumentList) {
@@ -369,6 +371,7 @@ fun DocumentsScreen(
                                 showNextStepHint = false,
                                 listState = listState,
                                 bottomContentPadding = documentListBottomPadding,
+                                onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
@@ -389,7 +392,8 @@ fun DocumentsScreen(
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
                                 onViewAllDocumentsClick = { onAction(DocumentsAction.ViewAllDocumentsClick) },
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
-                                onRequestThumbnail = onRequestThumbnail
+                                onRequestThumbnail = onRequestThumbnail,
+                                onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                             )
                         }
                     DocumentsContentState.Success -> {
@@ -415,7 +419,8 @@ fun DocumentsScreen(
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
                                 onViewAllDocumentsClick = { onAction(DocumentsAction.ViewAllDocumentsClick) },
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
-                                onRequestThumbnail = onRequestThumbnail
+                                onRequestThumbnail = onRequestThumbnail,
+                                onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                             )
                         } else if (showFoldersRoot) {
                             FolderHubContent(
@@ -488,6 +493,7 @@ fun DocumentsScreen(
                                         !isSelectionMode,
                                     listState = listState,
                                     bottomContentPadding = documentListBottomPadding,
+                                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                                     modifier = Modifier.weight(1f)
                                 )
                             }

@@ -33,9 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -56,7 +53,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
-import com.rafaelpaula.beamdocs.documents.ui.list.home.DocumentMenuScrim
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -75,6 +71,7 @@ internal fun DocumentsList(
     showNextStepHint: Boolean,
     listState: LazyListState,
     bottomContentPadding: Dp = BeamUi.listBottomActionPadding,
+    onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (documents.isEmpty()) {
@@ -101,7 +98,6 @@ internal fun DocumentsList(
         return
     }
 
-    var openDocumentMenuId by remember { mutableStateOf<Long?>(null) }
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
@@ -125,13 +121,7 @@ internal fun DocumentsList(
                     },
                     onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
                     onAction = onAction,
-                    onMenuExpandedChange = { expanded ->
-                        openDocumentMenuId = if (expanded) {
-                            doc.id
-                        } else {
-                            openDocumentMenuId.takeUnless { it == doc.id }
-                        }
-                    },
+                    onMenuExpandedChange = onDocumentMenuExpandedChange,
                     onRequestThumbnail = onRequestThumbnail,
                     modifier = Modifier.padding(horizontal = BeamUi.space16).animateItem()
                 )
@@ -162,7 +152,6 @@ internal fun DocumentsList(
                 }
             }
         }
-        DocumentMenuScrim(visible = openDocumentMenuId != null)
     }
 }
 
