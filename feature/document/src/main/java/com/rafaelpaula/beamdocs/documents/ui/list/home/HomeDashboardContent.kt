@@ -107,6 +107,10 @@ internal fun HomeDashboardContent(
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
                 val recentHomeDocuments = documents.take(HOME_RECENT_PREVIEW_LIMIT)
+                val showViewAllDocuments = shouldShowViewAllDocuments(
+                    totalDocumentCount = documents.size,
+                    visibleDocumentCount = recentHomeDocuments.size
+                )
                 val showLowContentState = recentHomeDocuments.isNotEmpty() &&
                     recentHomeDocuments.size < HOME_LOW_CONTENT_DOCUMENT_THRESHOLD
                 val recentListMaxHeight = homeRecentListMaxHeight(
@@ -135,7 +139,7 @@ internal fun HomeDashboardContent(
                                 documents = recentHomeDocuments,
                                 thumbnailSize = layout.thumbnailSize,
                                 listMaxHeight = recentListMaxHeight,
-                                showViewAll = recentHomeDocuments.size > 3,
+                                showViewAll = showViewAllDocuments,
                                 listBottomPadding = BeamUi.topLevelNestedFabClearance,
                                 reminderDocumentIds = reminderDocumentIds,
                                 onViewAllClick = onViewAllDocumentsClick,
@@ -173,7 +177,7 @@ internal fun HomeDashboardContent(
                             documents = recentHomeDocuments,
                             thumbnailSize = layout.thumbnailSize,
                             fillAvailableHeight = true,
-                            showViewAll = recentHomeDocuments.size > 3,
+                            showViewAll = showViewAllDocuments,
                             listBottomPadding = BeamUi.topLevelNestedFabClearance,
                             reminderDocumentIds = reminderDocumentIds,
                             onViewAllClick = onViewAllDocumentsClick,
@@ -290,3 +294,8 @@ private fun homeRecentListMaxHeight(
 private const val HOME_LOW_CONTENT_DOCUMENT_THRESHOLD = 2
 private const val HOME_RECENT_MIN_VISIBLE_DOCUMENTS = 4
 private val HOME_HEADER_TO_RECENT_SECTION_SPACING = BeamUi.space12
+
+internal fun shouldShowViewAllDocuments(
+    totalDocumentCount: Int,
+    visibleDocumentCount: Int
+): Boolean = totalDocumentCount > visibleDocumentCount
