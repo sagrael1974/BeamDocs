@@ -591,10 +591,10 @@ fun NavGraph(
                             showCoachMark = scanCoachMarkVisible,
                             onCoachMarkDismiss = { scanCoachMarkVisible = false },
                             scanEmphasis = currentRoute == Routes.DOCUMENTS,
-                            modifier = Modifier.padding(
-                                end = BeamUi.space8,
-                                bottom = BeamUi.space16
-                            )
+                            // Scaffold owns the vertical FAB-to-navigation spacing. Keeping only the
+                            // end inset gives the Scan FAB its 24 dp right anchor without lifting it
+                            // beyond the 16-24 dp gap above the visible navigation shell.
+                            modifier = Modifier.padding(end = BeamUi.space8)
                         )
                     }
                 },
