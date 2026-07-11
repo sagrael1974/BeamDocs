@@ -940,7 +940,7 @@ private fun FolderNavigationChipSurface(
         onClick = onClick,
         modifier = modifier,
         visualHeight = FolderHubRhythm.smartRailVisualHeight,
-        description = "$label ($count)",
+        description = "$label, ${pluralStringResource(R.plurals.folder_document_count, count, count)}",
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
     ) {
         Text(

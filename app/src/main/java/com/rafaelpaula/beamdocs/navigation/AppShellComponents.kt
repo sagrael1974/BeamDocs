@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -85,6 +86,11 @@ internal fun BeamDocsBottomNavigation(
         palette = palette,
         scanEmphasis = currentRoute == Routes.DOCUMENTS
     )
+    val shellHeight = if (LocalDensity.current.fontScale >= 1.7f) {
+        BeamUi.bottomNavLargeTextShellHeight
+    } else {
+        BeamUi.bottomNavShellHeight
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -101,7 +107,7 @@ internal fun BeamDocsBottomNavigation(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = BeamDocsBottomNavMaxWidth)
-                .height(BeamUi.bottomNavShellHeight)
+                .height(shellHeight)
                 .shadow(BeamElevation.raised, shellShape, clip = false)
                 .background(
                     if (palette.isDark) {
@@ -173,7 +179,7 @@ private fun BeamDocsBottomNavigationItem(
             } else {
                 Modifier.width(BeamUi.bottomNavSelectedItemWidth)
             })
-                .height(BeamUi.bottomNavSelectedItemHeight)
+                .heightIn(min = BeamUi.bottomNavSelectedItemHeight)
                 .clip(bottomNavItemPressShape(isFirst = isFirst, isLast = isLast))
                 .background(
                     color = if (selected) palette.bottomNavSelectedContainer else Color.Transparent,
@@ -191,7 +197,7 @@ private fun BeamDocsBottomNavigationItem(
             Box {
                 Icon(
                     imageVector = destination.icon,
-                    contentDescription = label,
+                    contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier.size(BeamUi.iconMd)
                 )
@@ -202,7 +208,7 @@ private fun BeamDocsBottomNavigationItem(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = contentColor,
                 maxLines = 1,
-                overflow = if (useWideLargeTextItems) TextOverflow.Clip else TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

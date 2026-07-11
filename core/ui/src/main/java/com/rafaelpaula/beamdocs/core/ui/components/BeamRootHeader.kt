@@ -186,7 +186,7 @@ fun BeamTopLevelHeader(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(headerHeight)
+            .heightIn(min = headerHeight)
             .drawBehind {
                 drawLine(
                     color = dividerColor,
@@ -202,7 +202,7 @@ fun BeamTopLevelHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(headerHeight),
+                .heightIn(min = headerHeight),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -240,7 +241,7 @@ fun CompactPillControl(
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            modifier = Modifier.height(visualHeight),
+            modifier = Modifier.heightIn(min = visualHeight),
             shape = RoundedCornerShape(BeamRadius.pill),
             color = containerColor,
             contentColor = if (enabled) palette.textSub else stateLayer.disabledContent,
