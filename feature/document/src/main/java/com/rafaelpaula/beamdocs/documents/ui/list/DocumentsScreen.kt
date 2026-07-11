@@ -815,7 +815,8 @@ private fun FoldersSummaryTopBarContent(
         action = {
             BeamTopLevelSearchButton(
                 onClick = onSearchClick,
-                contentDescription = stringResource(R.string.folder_search_placeholder)
+                contentDescription = stringResource(R.string.folder_search_placeholder),
+                alignWithTitle = false
             )
         }
     )

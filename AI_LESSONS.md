@@ -96,3 +96,6 @@ code.
 - Document action menus should use one shell-level scrim across top-level
   screens; do not implement one-off list-local scrims that exclude bottom nav
   or only work on Start.
+- `BeamTopLevelSearchButton` only uses its title-alignment offset on headers
+  with a subtitle; single-line headers such as Foldery must opt out with
+  `alignWithTitle = false` so the search target stays vertically centered.

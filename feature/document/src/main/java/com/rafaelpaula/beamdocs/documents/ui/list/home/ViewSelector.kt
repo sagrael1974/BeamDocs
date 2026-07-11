@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -91,7 +90,10 @@ internal fun ViewSelectorPill(
         border = null
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(
+                horizontal = BeamUi.space12,
+                vertical = BeamUi.space8
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -100,7 +102,7 @@ internal fun ViewSelectorPill(
                 modifier = Modifier.size(BeamUi.iconMd),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(BeamUi.space8))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
@@ -136,8 +138,11 @@ internal fun ViewSelectorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(
+                    horizontal = BeamUi.space16,
+                    vertical = BeamUi.space8
+                ),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             Text(
                 text = stringResource(R.string.home_views_title),
@@ -213,7 +218,7 @@ internal fun ViewSelectorSheet(
                 }
             )
             if (folders.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(BeamUi.space8))
                 Text(
                     text = stringResource(R.string.folders),
                     style = MaterialTheme.typography.titleSmall,
@@ -241,7 +246,7 @@ internal fun ViewSelectorSheet(
                     icon = Icons.Default.CreateNewFolder
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(BeamUi.space12))
         }
     }
 }
@@ -258,7 +263,7 @@ private fun ViewSelectorRow(
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val palette = BeamColors.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(BeamRadius.lg)
     val selectedContentColor = if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed
     Row(
         modifier = Modifier
@@ -282,7 +287,7 @@ private fun ViewSelectorRow(
                 color = Color.Transparent,
                 shape = shape
             )
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(BeamUi.space12),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -291,7 +296,7 @@ private fun ViewSelectorRow(
             modifier = Modifier.size(BeamUi.iconMd),
             tint = if (selected) selectedContentColor else MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(BeamUi.space8))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
@@ -306,7 +311,7 @@ private fun ViewSelectorRow(
                 style = MaterialTheme.typography.labelMedium,
                 color = if (selected) selectedContentColor else MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(BeamUi.space8))
         }
         if (selected) {
             Icon(
