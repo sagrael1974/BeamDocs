@@ -780,12 +780,24 @@ private fun CreateFolderListRow(
     onClick: () -> Unit
 ) {
     val palette = BeamColors.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val containerColor by animateColorAsState(
+        targetValue = if (isPressed) palette.pressedSurface else palette.surface,
+        animationSpec = BeamMotion.fast(),
+        label = "create_folder_row_container"
+    )
     Surface(
-        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = FolderHubRhythm.tight),
-        color = palette.surface,
+            .padding(bottom = FolderHubRhythm.tight)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            ),
+        color = containerColor,
         contentColor = palette.primary,
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(
@@ -864,7 +876,8 @@ private fun FolderHubSmartRail(
                         onClick = { onTargetSelected(collection.target) }
                     )
                 }
-                Spacer(modifier = Modifier.width(BeamUi.space24))
+                // Reserve the fade width so the last shortcut is never obscured at rest.
+                Spacer(modifier = Modifier.width(FolderHubRhythm.smartRailFadeWidth))
             }
             if (scrollState.maxValue > scrollState.value) {
                 Box(
@@ -1527,7 +1540,6 @@ private fun rememberFolderCardSurfaceState(
     isPressed: Boolean,
     isHovered: Boolean,
     isFocused: Boolean,
-    isFeatured: Boolean,
     isSelected: Boolean,
     containerLabel: String,
     borderLabel: String,
@@ -1541,7 +1553,6 @@ private fun rememberFolderCardSurfaceState(
             isSelected -> stateLayer.selectedContainer
             isFocused -> stateLayer.selectedContainer
             isHovered -> palette.surfaceMuted
-            isFeatured -> palette.surfaceRaised
             else -> palette.surface
         },
         animationSpec = BeamMotion.fast(),
@@ -1551,7 +1562,6 @@ private fun rememberFolderCardSurfaceState(
         targetValue = when {
             isFocused -> stateLayer.focusedBorder
             isSelected -> stateLayer.selectedBorder
-            isFeatured -> stateLayer.featuredBorder
             else -> palette.borderSoft
         },
         animationSpec = BeamMotion.fast(),
@@ -1658,7 +1668,6 @@ private fun FolderHubItemSurface(
         isPressed = isPressed,
         isHovered = isHovered,
         isFocused = isFocused,
-        isFeatured = isSystemFolder,
         isSelected = selected,
         containerLabel = "folder_hub_card_container",
         borderLabel = "folder_hub_card_border",
