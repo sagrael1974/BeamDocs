@@ -67,9 +67,8 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuDivider
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.components.BeamThumbnail
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
+import com.rafaelpaula.beamdocs.core.ui.components.PremiumContentCard
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -95,15 +94,9 @@ internal fun HomeDocumentCard(
     LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
         onRequestThumbnail(document.id, document.thumbnailRef)
     }
-    val palette = BeamColors.current
-    val containerColor = if (palette.isDark) palette.surfaceRaised else palette.surfaceVar
-    val shadowElevation = BeamUi.documentCardShadowElevation
-    Surface(
+    PremiumContentCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = containerColor,
-        tonalElevation = BeamElevation.none,
-        shadowElevation = shadowElevation
+        selected = isSelected
     ) {
         HomeDocumentRow(
             document = document,

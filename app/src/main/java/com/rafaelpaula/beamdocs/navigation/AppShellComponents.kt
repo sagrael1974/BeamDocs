@@ -28,6 +28,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -113,7 +114,7 @@ internal fun BeamDocsBottomNavigation(
                 .border(
                     BorderStroke(
                         BeamUi.borderHairline,
-                        palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.42f)
+                        palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.86f)
                     ),
                     shellShape
                 )
@@ -154,6 +155,7 @@ private fun BeamDocsBottomNavigationItem(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
+    val useWideLargeTextItems = LocalDensity.current.fontScale >= 1.3f
     val contentColor = if (selected) visuals.selectedContentColor else palette.bottomNavContent
     val label = stringResource(destination.labelRes)
     Column(
@@ -164,10 +166,19 @@ private fun BeamDocsBottomNavigationItem(
         verticalArrangement = Arrangement.Center
     ) {
         Column(
-            modifier = Modifier
-                .width(BeamUi.bottomNavSelectedItemWidth)
+            modifier = (if (useWideLargeTextItems) {
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BeamUi.space4)
+            } else {
+                Modifier.width(BeamUi.bottomNavSelectedItemWidth)
+            })
                 .height(BeamUi.bottomNavSelectedItemHeight)
                 .clip(bottomNavItemPressShape(isFirst = isFirst, isLast = isLast))
+                .background(
+                    color = if (selected) palette.bottomNavSelectedContainer else Color.Transparent,
+                    shape = bottomNavItemPressShape(isFirst = isFirst, isLast = isLast)
+                )
                 .selectable(
                     selected = selected,
                     onClick = onClick,
@@ -191,7 +202,7 @@ private fun BeamDocsBottomNavigationItem(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = contentColor,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = if (useWideLargeTextItems) TextOverflow.Clip else TextOverflow.Ellipsis
             )
         }
     }

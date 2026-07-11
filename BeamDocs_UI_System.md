@@ -174,14 +174,14 @@ theme.
 
 Rules:
 
-- Light mode uses an iOS-style inverted elevation model: the app canvas is pure
-  white (`#FFFFFF`), while cards and controls step down through neutral greys.
-  Primary cards use `#F7F8FA`, raised/secondary surfaces use `#F2F3F5`,
-  muted controls such as search and icon wells use `#EEF0F2`, pressed subtle
-  state uses `#E8EAED`, border is `#E1E4E8`, primary text is `#111827`,
-  secondary text is `#4B5563`, muted text is `#6B7480`, accent is `#20794F`,
-  pressed accent is `#175E3C` and subtle selected/accent background remains
-  `#E3F7EC`.
+- Light mode uses the Soft Premium Paper model: the app canvas is off-white
+  (`#FAFBFA`), while saved-document cards, folder rows and the navigation shell
+  are white (`#FFFFFF`). Structure comes from the standard `#E5E9E6` border,
+  a subtle `#EDF0EE` outline and restrained elevation only for document cards,
+  the navigation shell and the FAB. Muted utility surfaces use `#F2F6F3`,
+  pressed state uses `#EEF3F0`, selected state uses `#E7F4EC`, primary text is
+  `#111827`, secondary text is `#4B5563`, muted text is `#69736D`, accent is
+  `#176B48` and pressed accent is `#12593D`.
 - Dark mode uses the BeamDocs neutral/mint palette: background `#121212`,
   surface `#1C1C1C`, elevated surface `#242424`, border `#2E2E2E`, primary
   text `#F2F2F2`, secondary text `#A8A8A8`, muted text `#8F8F8F`, accent
@@ -217,9 +217,9 @@ Rules:
   line around every element; use spacing, grouping or surface contrast when that
   communicates structure more calmly.
 - Saved-document cards on Home, Ulubione, Foldery/search lists and equivalent
-  surfaces should separate from the app canvas through shared tonal surfaces,
-  not decorative frames. Borders are reserved for selected, focused,
-  destructive, warning or otherwise semantic states.
+  surfaces share a white surface, standard border and restrained `1dp` shadow
+  in light mode. Folder rows remain white with the same border but no shadow;
+  this makes document cards the richer content object without decorative frames.
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
   roles from the manual neutral/mint palette; do not swap surface roles
   locally in components to tune one screen in isolation.
@@ -391,8 +391,8 @@ Folders:
   chips, integrate count inline with the label, and keep labels fully readable:
   `Dokumenty`, `Ostatnie` and `Nieprzypisane` must not use ellipsis. Prefer one
   horizontal row with a clear scroll/fade/peek affordance over a visually heavy
-  two-row chip block. Keep the visible chip container slim and preserve the
-  48dp touch target outside the visible shape.
+  two-row chip block. Use a 40dp visible pill inside a 48dp touch target; place
+  the rail 16dp after the root content and leave 24dp before the utility row.
 - The activity panel is supporting context only. Cap it at three useful rows,
   keep row height and separators compact/subtle, and never show fake activity
   or technical copy.

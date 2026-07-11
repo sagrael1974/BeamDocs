@@ -152,7 +152,7 @@ internal fun HomeDashboardContent(
 
                         item {
                             HomeLowContentState(
-                                modifier = Modifier.padding(top = BeamUi.space16)
+                                modifier = Modifier.padding(top = BeamUi.space24)
                             )
                         }
                     }
@@ -212,10 +212,14 @@ private fun HomeLowContentState(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = BeamUi.space8),
-        color = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.42f else 0.52f),
+        color = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.42f else 1f),
         contentColor = palette.text,
         shape = RoundedCornerShape(BeamRadius.md),
-        tonalElevation = 0.dp
+        tonalElevation = 0.dp,
+        border = androidx.compose.foundation.BorderStroke(
+            BeamUi.borderHairline,
+            palette.outlineStrong.copy(alpha = if (palette.isDark) 0.72f else 0.72f)
+        )
     ) {
         Row(
             modifier = Modifier.padding(BeamUi.space16),
@@ -283,6 +287,6 @@ private fun homeRecentListMaxHeight(
     return (maxHeight - reservedHeight).coerceIn(minimumHeight, safeMaximumHeight)
 }
 
-private const val HOME_LOW_CONTENT_DOCUMENT_THRESHOLD = 3
+private const val HOME_LOW_CONTENT_DOCUMENT_THRESHOLD = 2
 private const val HOME_RECENT_MIN_VISIBLE_DOCUMENTS = 4
-private val HOME_HEADER_TO_RECENT_SECTION_SPACING = BeamUi.space8
+private val HOME_HEADER_TO_RECENT_SECTION_SPACING = BeamUi.space12

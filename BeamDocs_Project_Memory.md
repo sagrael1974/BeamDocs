@@ -721,13 +721,12 @@ When translating mockups into Compose:
 - Keep BeamDocs compact and tool-like, not like a marketing landing page.
 
 Current palette after theme reconciliation:
-- Light base uses an iOS-style inverted elevation model: app background
-  `#FFFFFF`, primary cards/surfaces `#F7F8FA`, raised/secondary surfaces
-  `#F2F3F5`, muted controls `#EEF0F2`, pressed subtle state `#E8EAED`,
-  border `#E1E4E8`, primary text `#111827`, secondary text `#4B5563`, muted
-  text `#6B7480`, primary interactive/FAB/link green `#20794F`, pressed
-  `#175E3C`, on-accent `#FFFFFF` and subtle selected/accent background
-  `#E3F7EC`.
+- Light base uses Soft Premium Paper: app background `#FAFBFA`, primary
+  cards/surfaces and bottom-navigation shell `#FFFFFF`, muted controls
+  `#F2F6F3`, pressed subtle state `#EEF3F0`, standard border `#E5E9E6`,
+  subtle outline `#EDF0EE`, primary text `#111827`, secondary text `#4B5563`,
+  muted text `#69736D`, primary interactive/FAB/link green `#176B48`, pressed
+  `#12593D`, on-accent `#FFFFFF` and selected/accent background `#E7F4EC`.
 - Dark neutral base: background `#121212`, surface `#1C1C1C`, elevated surface
   `#242424`, border `#2E2E2E`, secondary text `#A8A8A8`, muted text
   `#8F8F8F`, primary text `#F2F2F2`, primary interactive/FAB/fill mint

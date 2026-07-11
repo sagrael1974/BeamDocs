@@ -803,7 +803,6 @@ private fun FoldersSummaryTopBarContent(
 ) {
     BeamTopLevelHeader(
         title = stringResource(R.string.folders),
-        subtitle = stringResource(R.string.top_level_brand_eyebrow),
         modifier = Modifier
             .padding(
                 start = BeamUi.space16,

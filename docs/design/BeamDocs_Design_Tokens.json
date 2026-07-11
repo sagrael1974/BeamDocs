@@ -187,6 +187,17 @@
       "primaryInteractive": "#2E9E6B",
       "error": "#E05252"
     },
+    "acceptedLightPalette": {
+      "background": "#FAFBFA",
+      "surface": "#FFFFFF",
+      "surfaceMuted": "#F2F6F3",
+      "documentPillContainer": "#F1F7F3",
+      "documentPillBorder": "#DCEBE2",
+      "border": "#E5E9E6",
+      "outlineSubtle": "#EDF0EE",
+      "primaryInteractive": "#176B48",
+      "selectedSurface": "#E7F4EC"
+    },
     "documentRoles": {
       "documentPillContainer": "BeamColors.current.documentPillContainer",
       "documentPillBorder": "BeamColors.current.documentPillBorder",
@@ -258,7 +269,7 @@
     "BeamDocumentCard": {
       "shape": "xl",
       "padding": "space16",
-      "surfaceRole": "surface or surfaceRaised depending on screen",
+      "surfaceRole": "white surface with standard border; document cards add restrained elevation",
       "states": ["default", "pressed", "focused", "selected", "disabled"],
       "requiredContent": ["title", "thumbnail", "dateOrStatus", "pageCount", "folderOrState"]
     },

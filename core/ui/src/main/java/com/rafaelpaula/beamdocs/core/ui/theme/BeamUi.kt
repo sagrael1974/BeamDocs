@@ -517,6 +517,8 @@ object BeamUi {
     val documentMetadataItemMinHeight = 20.dp
     val compactBadgePaddingVertical = 1.dp
     val compactPillPaddingVertical = 2.dp
+    val compactPillVisualHeight = 40.dp
+    val searchIconButtonVisualSize = 40.dp
     val chipPaddingHorizontal = 10.dp
     val chipPaddingVertical = 6.dp
     val smartIconContainer = 32.dp

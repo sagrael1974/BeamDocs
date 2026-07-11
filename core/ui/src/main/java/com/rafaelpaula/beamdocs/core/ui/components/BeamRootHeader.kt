@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
@@ -183,7 +181,7 @@ fun BeamTopLevelHeader(
     )
     val dividerColor = palette.borderSoft.copy(alpha = if (scrolled) 1f else 0f)
     val hasSubtitle = subtitle != null || subtitleContent != null
-    val headerHeight = if (hasSubtitle) 92.dp else 72.dp
+    val headerHeight = if (hasSubtitle) 92.dp else 56.dp
 
     Surface(
         modifier = modifier
@@ -249,35 +247,14 @@ fun BeamTopLevelSearchButton(
     contentDescription: String = stringResource(R.string.search_documents_pro),
     alignWithTitle: Boolean = true
 ) {
-    val palette = BeamColors.current
-    IconButton(
+    SearchIconButton(
+        imageVector = Icons.Default.Search,
+        contentDescription = contentDescription,
         onClick = onClick,
-        modifier = modifier
-            .size(BeamUi.minTouchTarget)
-            .then(
-                if (alignWithTitle) {
-                    Modifier.offset(y = -topLevelSearchTitleAlignmentOffset)
-                } else {
-                    Modifier
-                }
-            )
-    ) {
-        Box(
-            modifier = Modifier
-                .size(topLevelSearchContainerSize)
-                .clip(CircleShape)
-                .background(palette.surfaceMuted),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Search,
-                contentDescription = contentDescription,
-                tint = palette.textSub,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
-        }
-    }
+        modifier = modifier.then(
+            if (alignWithTitle) Modifier.offset(y = -topLevelSearchTitleAlignmentOffset) else Modifier
+        )
+    )
 }
 
-private val topLevelSearchContainerSize = 40.dp
 private val topLevelSearchTitleAlignmentOffset = 12.dp
