@@ -82,10 +82,7 @@ internal fun BeamDocsBottomNavigation(
 ) {
     val palette = BeamColors.current
     val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
-    val visuals = bottomNavVisuals(
-        palette = palette,
-        scanEmphasis = currentRoute == Routes.DOCUMENTS
-    )
+    val visuals = bottomNavVisuals(palette = palette)
     val shellHeight = if (LocalDensity.current.fontScale >= 1.7f) {
         BeamUi.bottomNavLargeTextShellHeight
     } else {
@@ -231,11 +228,10 @@ internal fun BeamDocsScanFab(
     onImportPdfClick: () -> Unit,
     showCoachMark: Boolean,
     onCoachMarkDismiss: () -> Unit,
-    scanEmphasis: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val visuals = bottomNavVisuals(palette = palette, scanEmphasis = scanEmphasis)
+    val visuals = bottomNavVisuals(palette = palette)
     val haptic = LocalHapticFeedback.current
     val scanLabel = stringResource(R.string.scan_signature)
     val importLabel = stringResource(R.string.import_pdf)
@@ -467,25 +463,13 @@ internal fun BeamDocsScanFab(
 
 private val BeamDocsBottomNavMaxWidth = 520.dp
 
-private fun bottomNavVisuals(
-    palette: BeamPalette,
-    scanEmphasis: Boolean
-): BottomNavVisuals =
-    if (scanEmphasis) {
-        BottomNavVisuals(
-            selectedContentColor = palette.primary,
-            scanSize = BeamUi.bottomNavScanSize,
-            scanTopColor = palette.bottomNavScanTop,
-            scanBottomColor = palette.bottomNavScanBottom
-        )
-    } else {
-        BottomNavVisuals(
-            selectedContentColor = palette.primary,
-            scanSize = 52.dp,
-            scanTopColor = palette.bottomNavScanTop,
-            scanBottomColor = palette.bottomNavScanBottom
-        )
-    }
+private fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
+    BottomNavVisuals(
+        selectedContentColor = palette.primary,
+        scanSize = BeamUi.bottomNavScanSize,
+        scanTopColor = palette.bottomNavScanTop,
+        scanBottomColor = palette.bottomNavScanBottom
+    )
 
 private data class BottomNavVisuals(
     val selectedContentColor: Color,

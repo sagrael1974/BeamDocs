@@ -590,7 +590,6 @@ fun NavGraph(
                             onImportPdfClick = startImport,
                             showCoachMark = scanCoachMarkVisible,
                             onCoachMarkDismiss = { scanCoachMarkVisible = false },
-                            scanEmphasis = currentRoute == Routes.DOCUMENTS,
                             // Scaffold owns the vertical FAB-to-navigation spacing. Keeping only the
                             // end inset gives the Scan FAB its 24 dp right anchor without lifting it
                             // beyond the 16-24 dp gap above the visible navigation shell.
