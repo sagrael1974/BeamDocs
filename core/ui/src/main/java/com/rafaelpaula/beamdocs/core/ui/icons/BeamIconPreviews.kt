@@ -1,0 +1,80 @@
+package com.rafaelpaula.beamdocs.core.ui.icons
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+
+@Preview(name = "Beam icons / light", showBackground = true)
+@Composable
+private fun BeamIconLightPreview() = BeamIconPreview(ThemeMode.LIGHT)
+
+@Preview(name = "Beam icons / dark", showBackground = true)
+@Composable
+private fun BeamIconDarkPreview() = BeamIconPreview(ThemeMode.DARK)
+
+@Composable
+private fun BeamIconPreview(themeMode: ThemeMode) {
+    ScannerAppTheme(themeMode = themeMode) {
+        val colors = BeamColors.current
+        val samples = listOf(
+            IconPreviewSample("Primary", BeamIcons.Folder, colors.primary),
+            IconPreviewSample("Secondary", BeamIcons.FolderPlus, colors.textSub),
+            IconPreviewSample("Disabled", BeamIcons.Document, colors.textMuted.copy(alpha = 0.38f)),
+            IconPreviewSample("Active", BeamIcons.Home, colors.primary),
+            IconPreviewSample("Inactive", BeamIcons.MoreVertical, colors.textSub),
+            IconPreviewSample("Action", BeamIcons.Scan, colors.primary)
+        )
+        Surface(color = colors.bg) {
+            Column(
+                modifier = Modifier.padding(BeamUi.space16),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            ) {
+                samples.forEach { sample ->
+                    BeamIconPreviewRow(sample = sample, labelColor = colors.text)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BeamIconPreviewRow(sample: IconPreviewSample, labelColor: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
+    ) {
+        Text(sample.label, color = labelColor)
+        listOf(16.dp, 20.dp, 24.dp).forEach { size ->
+            Icon(
+                imageVector = sample.icon,
+                contentDescription = null,
+                tint = sample.tint,
+                modifier = Modifier
+                    .size(size)
+                    .align(Alignment.CenterVertically)
+            )
+        }
+    }
+}
+
+private data class IconPreviewSample(
+    val label: String,
+    val icon: ImageVector,
+    val tint: Color
+)

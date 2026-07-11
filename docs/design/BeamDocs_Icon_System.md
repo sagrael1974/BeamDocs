@@ -1,0 +1,44 @@
+# BeamDocs Icon System
+
+Status: Slice 1a foundation. This document defines only vector geometry and
+usage ownership; it does not migrate any production surface.
+
+## Public API and ownership
+
+- Public API is flat and semantic: `BeamIcons.Folder`, `BeamIcons.FolderPlus`
+  and `BeamIcons.MoreVertical`.
+- Files are organized internally by domain under `core/ui/icons/`; callers do
+  not consume those domain objects directly.
+- Geometry variants are named only when their path differs, for example
+  `BeamIcons.FolderSelected`. Tint, surface, size, touch target and animation
+  are component responsibilities, never icon responsibilities.
+- `MoreVertical` is for a list/card item's overflow action. `MoreHorizontal`
+  is reserved for toolbar overflow.
+- Processing has one icon geometry. Components communicate OCR with a
+  badge/status, and import or backup with a subtle overlay or motion.
+
+## Geometry contract
+
+- All icons use a 24 x 24 viewport and a 2dp keyline.
+- Outline paths use rounded caps and joins. The nominal inactive stroke is
+  1.8dp; bottom-navigation selected treatment uses a 2.0dp optical stroke in
+  its component-level selected geometry.
+- Preserve at least 1.5dp between independent paths at 24dp. Add a dedicated
+  compact path when that gap would be under 1.0dp at 16dp.
+- Bottom navigation owns a fixed 24dp slot. Inactive icons render at 20dp;
+  active icons render at 22dp. Labels must not be repositioned by icon size.
+
+## Contextual size contracts
+
+| Context | Icon / visual container |
+| --- | --- |
+| Folder row | `Folder` 20dp / 34dp container |
+| Empty state | `FolderPlus` 24dp / 48dp container / 14dp radius |
+| New-folder row | `FolderPlus` 20dp / 36dp container |
+| Bottom navigation | 20dp inactive or 22dp active inside a 24dp slot |
+
+## Preview catalogue
+
+`BeamIconPreviews.kt` renders the foundation set at 16, 20 and 24dp in light
+and dark themes. Its samples cover primary, secondary, disabled, active and
+inactive treatment without encoding these treatments into the vectors.
