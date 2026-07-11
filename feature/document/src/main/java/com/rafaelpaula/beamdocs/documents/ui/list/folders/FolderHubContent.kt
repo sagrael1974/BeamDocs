@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -54,6 +55,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MoveToInbox
+import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.outlined.CreateNewFolder
@@ -153,8 +155,11 @@ private object FolderHubRhythm {
     val folderRowMinHeight = 72.dp
     val createFolderRowMinHeight = 56.dp
     val createFolderIconContainer = 32.dp
-    val statusCardMinHeight = 52.dp
-    val statusCardActionHeight = BeamUi.space40
+    val statusCardMinHeight = 80.dp
+    val statusCardIconContainer = 40.dp
+    val statusCardIconSize = 18.dp
+    val statusCardStatusDot = 9.dp
+    val statusCardActionHeight = BeamUi.minTouchTarget
     val folderRevealWidth = 104.dp
     val folderTrailingWidth = 52.dp
     const val customFolderHintThreshold = 3
@@ -476,88 +481,98 @@ private fun FolderHubStatusCard(
     onReviewClick: () -> Unit
 ) {
     val palette = BeamColors.current
-    val hasOpenActions = reminderCount > 0
+    if (reminderCount == 0) return
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = palette.surfaceRaised,
+        color = palette.primaryCont.copy(alpha = if (palette.isDark) 0.44f else 0.46f),
         contentColor = palette.text,
         shape = RoundedCornerShape(BeamRadius.xl),
         border = BorderStroke(
             BeamUi.borderHairline,
-            palette.borderSoft.copy(alpha = if (palette.isDark) 0.28f else 0.42f)
+            palette.borderSoft.copy(alpha = if (palette.isDark) 0.72f else 0.9f)
         )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = FolderHubRhythm.statusCardMinHeight)
-                .clickable(
-                    enabled = hasOpenActions,
-                    role = Role.Button,
-                    onClick = onReviewClick
-                )
-                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space6),
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier.size(FolderHubRhythm.statusCardIconContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = palette.successCont,
+                    contentColor = palette.primary,
+                    shape = RoundedCornerShape(BeamRadius.md)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.NotificationsNone,
+                            contentDescription = null,
+                            modifier = Modifier.size(FolderHubRhythm.statusCardIconSize)
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(FolderHubRhythm.statusCardStatusDot)
+                        .background(palette.success, RoundedCornerShape(BeamRadius.pill))
+                        .border(1.dp, palette.primaryCont, RoundedCornerShape(BeamRadius.pill))
+                )
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.folders_action_center_reminders_count,
-                        reminderCount
-                    ),
-                    style = BeamType.cardMeta,
-                    fontWeight = if (hasOpenActions) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (hasOpenActions) palette.text else palette.textMuted,
+                    text = stringResource(R.string.folders_reminder_card_title),
+                    style = BeamType.cardTitle,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.folders_reminder_card_attention,
+                        reminderCount,
+                        reminderCount
+                    ),
+                    style = BeamType.cardMeta.copy(fontSize = 14.sp),
+                    color = palette.textSub,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            if (hasOpenActions) {
-                Surface(
+            Row(
+                modifier = Modifier
+                    .sizeIn(minWidth = BeamUi.minTouchTarget, minHeight = BeamUi.minTouchTarget)
+                    .clickable(role = Role.Button, onClick = onReviewClick)
+                    .padding(horizontal = BeamUi.space4),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.folders_action_center_review),
+                    style = BeamType.actionLabel.copy(fontSize = 14.sp),
+                    fontWeight = FontWeight.SemiBold,
                     color = palette.primary,
-                    contentColor = palette.onPrimary,
-                    shape = RoundedCornerShape(BeamRadius.md)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .height(FolderHubRhythm.statusCardActionHeight)
-                            .padding(horizontal = BeamUi.space12),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.folders_action_center_review),
-                            style = BeamType.caption.copy(letterSpacing = 0.04.em),
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            } else {
-                Surface(
-                    color = palette.surfaceMuted,
-                    contentColor = palette.textMuted,
-                    shape = RoundedCornerShape(BeamRadius.md)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .height(FolderHubRhythm.statusCardActionHeight)
-                            .padding(horizontal = BeamUi.space12),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.folders_action_center_done),
-                            style = BeamType.caption,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = palette.primary
+                )
             }
         }
     }

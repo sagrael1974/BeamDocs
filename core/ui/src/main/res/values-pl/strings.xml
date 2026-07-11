@@ -742,6 +742,13 @@
     <string name="folders_hub_summary">%1$d folderów · Lokalna organizacja</string>
     <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
     <string name="folders_action_center_reminders_count">Przypomnienia: %1$d</string>
+    <string name="folders_reminder_card_title">Przypomnienia</string>
+    <plurals name="folders_reminder_card_attention">
+        <item quantity="one">%1$d dokument wymaga uwagi</item>
+        <item quantity="few">%1$d dokumenty wymagają uwagi</item>
+        <item quantity="many">%1$d dokumentów wymaga uwagi</item>
+        <item quantity="other">%1$d dokumentu wymaga uwagi</item>
+    </plurals>
     <string name="folders_action_center_review">Przejrzyj</string>
     <string name="folders_action_center_done">Gotowe</string>
     <string name="folders_hub_at_a_glance">W skrócie</string>

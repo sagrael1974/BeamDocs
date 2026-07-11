@@ -766,6 +766,11 @@
     <string name="folders_hub_summary">%1$d folders · Private local organization</string>
     <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
     <string name="folders_action_center_reminders_count">Reminders: %1$d</string>
+    <string name="folders_reminder_card_title">Reminders</string>
+    <plurals name="folders_reminder_card_attention">
+        <item quantity="one">%1$d document needs attention</item>
+        <item quantity="other">%1$d documents need attention</item>
+    </plurals>
     <string name="folders_action_center_review">Review</string>
     <string name="folders_action_center_done">Done</string>
     <string name="folders_hub_at_a_glance">At a glance</string>
