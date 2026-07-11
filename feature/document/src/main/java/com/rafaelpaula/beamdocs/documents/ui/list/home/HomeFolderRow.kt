@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,8 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +34,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -76,16 +77,18 @@ internal fun HomeFolderRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            modifier = Modifier.size(BeamUi.folderIconContainer),
+            modifier = Modifier.size(34.dp),
             shape = RoundedCornerShape(BeamRadius.md),
             color = color.copy(alpha = 0.14f)
         ) {
-            Icon(
-                imageVector = Icons.Default.Folder,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.padding(BeamUi.space12)
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = BeamIcons.Folder,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+            }
         }
         Spacer(Modifier.width(BeamUi.space16))
         Column(modifier = Modifier.weight(1f)) {
@@ -108,7 +111,7 @@ internal fun HomeFolderRow(
                 modifier = Modifier.size(BeamUi.minTouchTarget)
             ) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = BeamIcons.MoreVertical,
                     contentDescription = stringResource(R.string.cd_folder_options),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(BeamUi.iconMd)

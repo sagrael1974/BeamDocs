@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
@@ -56,7 +57,7 @@ fun MoveToFolderDialog(
                 },
                 leadingContent = {
                     Icon(
-                        Icons.Default.CreateNewFolder,
+                        BeamIcons.FolderPlus,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -69,7 +70,7 @@ fun MoveToFolderDialog(
                     val selected = showSelectedFolderCheck && selectedFolderId == null
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.no_folder)) },
-                        leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
+                        leadingContent = { Icon(BeamIcons.FolderSelected, contentDescription = null) },
                         trailingContent = {
                             if (selected) {
                                 Icon(Icons.Default.Check, contentDescription = null)
@@ -84,7 +85,7 @@ fun MoveToFolderDialog(
                     val selected = showSelectedFolderCheck && selectedFolderId == folder.id
                     ListItem(
                         headlineContent = { Text(folder.name) },
-                        leadingContent = { Icon(Icons.Default.Folder, contentDescription = null) },
+                        leadingContent = { Icon(BeamIcons.Folder, contentDescription = null) },
                         trailingContent = {
                             if (selected) {
                                 Icon(Icons.Default.Check, contentDescription = null)

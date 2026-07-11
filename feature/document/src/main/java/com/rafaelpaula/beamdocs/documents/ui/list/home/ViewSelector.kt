@@ -20,9 +20,6 @@ import androidx.compose.material.icons.automirrored.filled.LabelOff
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -42,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -97,7 +95,7 @@ internal fun ViewSelectorPill(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.Folder,
+                imageVector = BeamIcons.Folder,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconMd),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -210,7 +208,7 @@ internal fun ViewSelectorSheet(
                 label = stringResource(R.string.quick_filter_invoices),
                 selected = activeQuickFilter == QuickFilter.Invoices,
                 count = counts.invoices,
-                icon = Icons.Default.Description,
+                icon = BeamIcons.Document,
                 onClick = {
                     onFilterSelected(FolderFilter.All)
                     onQuickFilterSelected(if (activeQuickFilter == QuickFilter.Invoices) null else QuickFilter.Invoices)
@@ -243,7 +241,7 @@ internal fun ViewSelectorSheet(
                     label = stringResource(R.string.new_folder_option),
                     selected = false,
                     onClick = onCreateFolder,
-                    icon = Icons.Default.CreateNewFolder
+                    icon = BeamIcons.FolderPlus
                 )
             }
             Spacer(Modifier.height(BeamUi.space12))
@@ -259,7 +257,7 @@ private fun ViewSelectorRow(
     count: Int? = null,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    icon: ImageVector = Icons.Default.Folder
+    icon: ImageVector = BeamIcons.Folder
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val palette = BeamColors.current

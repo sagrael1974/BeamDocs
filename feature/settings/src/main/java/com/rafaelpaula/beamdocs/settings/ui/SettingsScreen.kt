@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -64,6 +63,7 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
@@ -348,7 +348,7 @@ fun SettingsScreen(
                 item {
                     SettingsSectionCard(title = stringResource(R.string.settings_documents_section)) {
                         GroupedSettingsRow(
-                            icon = Icons.Default.Description,
+                            icon = BeamIcons.Document,
                             title = stringResource(R.string.settings_import_pdf_title),
                             subtitle = stringResource(R.string.settings_import_pdf_desc),
                             onClick = onImportPdfClick

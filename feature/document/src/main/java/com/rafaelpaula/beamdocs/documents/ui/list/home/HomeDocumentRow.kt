@@ -27,8 +27,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -62,6 +60,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuDivider
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
@@ -339,7 +338,7 @@ private fun DocumentFolderInfoPill(
     val palette = BeamColors.current
     DocumentMetadataPill(
         text = folderName,
-        leadingIcon = Icons.Default.Folder,
+        leadingIcon = BeamIcons.Folder,
         contentColor = palette.textMuted,
         modifier = modifier
     )
@@ -491,7 +490,7 @@ internal fun HomeDocumentMenu(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.MoreVert,
+                imageVector = BeamIcons.MoreVertical,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(BeamUi.documentTrailingActionIconSize)

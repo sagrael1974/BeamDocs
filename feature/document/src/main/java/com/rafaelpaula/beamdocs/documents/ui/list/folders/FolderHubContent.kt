@@ -46,19 +46,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MoveToInbox
-import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
@@ -115,6 +109,7 @@ import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
@@ -154,7 +149,7 @@ private object FolderHubRhythm {
     val utilitySortChevronSize = 14.dp
     val folderRowMinHeight = 72.dp
     val createFolderRowMinHeight = 56.dp
-    val createFolderIconContainer = 32.dp
+    val createFolderIconContainer = 36.dp
     val statusCardMinHeight = 80.dp
     val statusCardIconContainer = 40.dp
     val statusCardIconSize = 18.dp
@@ -513,7 +508,7 @@ private fun FolderHubStatusCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Filled.NotificationsNone,
+                            imageVector = BeamIcons.Reminder,
                             contentDescription = null,
                             modifier = Modifier.size(FolderHubRhythm.statusCardIconSize)
                         )
@@ -840,11 +835,11 @@ private fun CreateFolderListRow(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    imageVector = BeamIcons.FolderPlus,
                     contentDescription = null,
                     tint = palette.primary,
                     modifier = Modifier
-                        .size(BeamUi.iconSm)
+                        .size(BeamUi.iconMd)
                         .clearAndSetSemantics {}
                 )
             }
@@ -1139,7 +1134,7 @@ private fun FolderHubUtilityRow(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        imageVector = BeamIcons.FolderPlus,
                         contentDescription = stringResource(R.string.new_folder_title),
                         modifier = Modifier.size(BeamUi.iconMd)
                     )
@@ -1241,7 +1236,7 @@ private fun FolderHubSelectionBar(
                     modifier = Modifier.size(BeamUi.minTouchTarget)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.MoreVert,
+                        imageVector = BeamIcons.MoreVertical,
                         contentDescription = stringResource(R.string.folder_selection_more)
                     )
                 }
@@ -1250,7 +1245,7 @@ private fun FolderHubSelectionBar(
                     onDismissRequest = { overflowExpanded = false }
                 ) {
                     BeamMenuRow(
-                        icon = Icons.Default.MoreVert,
+                        icon = BeamIcons.MoreVertical,
                         label = stringResource(R.string.folder_selection_options),
                         enabled = selectedSingleFolder != null,
                         onClick = {
@@ -1490,7 +1485,7 @@ private fun FolderHubSwipeRevealRow(
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterVertically)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.MoreVert,
+                        imageVector = BeamIcons.MoreVertical,
                         contentDescription = null,
                         modifier = Modifier.size(BeamUi.iconMd)
                     )
@@ -1883,7 +1878,7 @@ private fun FolderHubRowContent(
                                 .then(optionsSemanticsModifier)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.MoreVert,
+                                imageVector = BeamIcons.MoreVertical,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                 modifier = Modifier.size(BeamUi.iconMd)
@@ -2319,8 +2314,7 @@ private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
     val palette = BeamColors.current
     val icon = when {
         item.kind == FolderHubItemKind.SYSTEM_UNFILED -> Icons.Default.MoveToInbox
-        item.documentCount > 0 -> Icons.Default.FolderOpen
-        else -> Icons.Default.Folder
+        else -> BeamIcons.Folder
     }
     val isSystemFolder = item.kind == FolderHubItemKind.SYSTEM_UNFILED
     return FolderVisual(
@@ -2336,8 +2330,8 @@ private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
             folderPrimaryContentColor(palette)
         },
         containerRadius = if (isSystemFolder) BeamRadius.lg else BeamRadius.md,
-        containerSize = if (isSystemFolder) BeamUi.folderIconContainer else 36.dp,
-        iconSize = if (isSystemFolder) BeamUi.iconLg else 18.dp
+        containerSize = if (isSystemFolder) BeamUi.folderIconContainer else 34.dp,
+        iconSize = if (isSystemFolder) BeamUi.iconLg else BeamUi.iconMd
     )
 }
 
@@ -2410,6 +2404,20 @@ private fun FolderHubNoCustomFoldersEmpty(
                 .padding(FolderHubRhythm.comfortable),
             verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.tight)
         ) {
+            Surface(
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = palette.primaryCont,
+                contentColor = palette.primary
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = BeamIcons.FolderPlus,
+                        contentDescription = null,
+                        modifier = Modifier.size(BeamUi.iconLg)
+                    )
+                }
+            }
             Text(
                 text = stringResource(R.string.folders_empty_title),
                 style = MaterialTheme.typography.titleMedium,
@@ -2432,7 +2440,7 @@ private fun FolderHubNoCustomFoldersEmpty(
                 )
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    imageVector = BeamIcons.FolderPlus,
                     contentDescription = null,
                     modifier = Modifier.size(BeamUi.iconSm)
                 )
@@ -2460,7 +2468,7 @@ private fun FolderHubCustomFolderHint(
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
         Icon(
-            imageVector = Icons.Outlined.CreateNewFolder,
+            imageVector = BeamIcons.FolderPlus,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
             modifier = Modifier

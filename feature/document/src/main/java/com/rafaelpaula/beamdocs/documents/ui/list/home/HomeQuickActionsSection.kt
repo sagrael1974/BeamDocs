@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Icon
@@ -29,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -65,7 +65,7 @@ internal fun HomeQuickActionsSection(
             label = stringResource(
                 if (compactLabels) R.string.quick_action_folder_compact else R.string.quick_action_new_folder
             ),
-            icon = Icons.Default.CreateNewFolder,
+            icon = BeamIcons.FolderPlus,
             onClick = onNewFolderClick,
             modifier = Modifier.weight(1f)
         )
