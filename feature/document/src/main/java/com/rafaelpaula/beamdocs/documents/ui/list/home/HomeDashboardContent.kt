@@ -69,6 +69,8 @@ internal fun HomeDashboardContent(
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
     onCreateFolder: (String) -> Unit,
+    onScanClick: () -> Unit,
+    onImportPdfClick: () -> Unit,
     onViewAllDocumentsClick: () -> Unit,
     onQuickFilterSelected: (QuickFilter?) -> Unit,
     onRequestThumbnail: (Long, String?) -> Unit,
@@ -77,13 +79,12 @@ internal fun HomeDashboardContent(
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var listVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { listVisible = true }
-    val hasDocuments = documents.isNotEmpty()
-    val hasWorkspaceContext = hasDocuments || folders.isNotEmpty()
+    val homeContentState = homeContentStateFor(documents.size)
 
     BeamAdaptiveContent { layout ->
         val rootHeaderTopPadding = 0.dp
         val homeBottomContentPadding = BeamUi.topLevelScrollableBottomPadding(layout.adaptivePolicy)
-        if (!hasWorkspaceContext) {
+        if (homeContentState == HomeContentState.Empty) {
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
@@ -101,7 +102,10 @@ internal fun HomeDashboardContent(
                     modifier = Modifier.weight(1f),
                     enter = fadeIn(BeamMotion.emphasized()) + slideInVertically(BeamMotion.emphasized()) { it / 3 }
                 ) {
-                    HomeEmptyState()
+                    HomeEmptyState(
+                        onScanClick = onScanClick,
+                        onImportPdfClick = onImportPdfClick
+                    )
                 }
             }
         } else {
@@ -111,8 +115,7 @@ internal fun HomeDashboardContent(
                     totalDocumentCount = documents.size,
                     visibleDocumentCount = recentHomeDocuments.size
                 )
-                val showLowContentState = recentHomeDocuments.isNotEmpty() &&
-                    recentHomeDocuments.size < HOME_LOW_CONTENT_DOCUMENT_THRESHOLD
+                val showLowContentState = homeContentState == HomeContentState.SingleDocument
                 val recentListMaxHeight = homeRecentListMaxHeight(
                     maxHeight = maxHeight,
                     adaptivePolicy = layout.adaptivePolicy
@@ -291,9 +294,20 @@ private fun homeRecentListMaxHeight(
     return (maxHeight - reservedHeight).coerceIn(minimumHeight, safeMaximumHeight)
 }
 
-private const val HOME_LOW_CONTENT_DOCUMENT_THRESHOLD = 2
 private const val HOME_RECENT_MIN_VISIBLE_DOCUMENTS = 4
 private val HOME_HEADER_TO_RECENT_SECTION_SPACING = BeamUi.space12
+
+internal enum class HomeContentState {
+    Empty,
+    SingleDocument,
+    Populated
+}
+
+internal fun homeContentStateFor(documentCount: Int): HomeContentState = when {
+    documentCount <= 0 -> HomeContentState.Empty
+    documentCount == 1 -> HomeContentState.SingleDocument
+    else -> HomeContentState.Populated
+}
 
 internal fun shouldShowViewAllDocuments(
     totalDocumentCount: Int,

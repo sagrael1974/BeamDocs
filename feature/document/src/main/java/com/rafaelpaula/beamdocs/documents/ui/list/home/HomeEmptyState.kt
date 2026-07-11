@@ -24,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,7 +65,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 
 @Composable
 internal fun HomeEmptyState(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onScanClick: () -> Unit,
+    onImportPdfClick: () -> Unit
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -125,6 +129,26 @@ internal fun HomeEmptyState(
                     .fillMaxWidth()
                     .padding(horizontal = BeamUi.space20)
             )
+            Spacer(Modifier.height(BeamUi.space24))
+            Button(
+                onClick = onScanClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BeamUi.space20)
+                    .height(BeamUi.minTouchTarget)
+            ) {
+                Text(stringResource(R.string.scan_paper_document))
+            }
+            Spacer(Modifier.height(BeamUi.space8))
+            OutlinedButton(
+                onClick = onImportPdfClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BeamUi.space20)
+                    .height(BeamUi.minTouchTarget)
+            ) {
+                Text(stringResource(R.string.import_pdf))
+            }
             Spacer(Modifier.height(BeamUi.space24))
         }
     }

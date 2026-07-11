@@ -206,6 +206,7 @@ fun CompactPillControl(
     val pressed by interactionSource.collectIsPressedAsState()
     val containerColor by animateColorAsState(
         targetValue = when {
+            !enabled -> palette.surfaceMuted
             selected -> stateLayer.selectedContainer
             pressedOverride || pressed -> stateLayer.pressedContainer
             else -> palette.surface
@@ -215,6 +216,7 @@ fun CompactPillControl(
     )
     val outlineColor by animateColorAsState(
         targetValue = when {
+            !enabled -> palette.borderSoft
             focused -> stateLayer.focusedBorder
             selected -> stateLayer.selectedBorder
             else -> palette.borderSoft
@@ -241,7 +243,7 @@ fun CompactPillControl(
             modifier = Modifier.height(visualHeight),
             shape = RoundedCornerShape(BeamRadius.pill),
             color = containerColor,
-            contentColor = palette.textSub,
+            contentColor = if (enabled) palette.textSub else stateLayer.disabledContent,
             border = BorderStroke(BeamUi.borderThin, outlineColor),
             content = {
                 Row(
