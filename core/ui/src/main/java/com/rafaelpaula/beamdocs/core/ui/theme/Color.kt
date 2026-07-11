@@ -2,29 +2,31 @@ package com.rafaelpaula.beamdocs.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// --- Premium Light Theme ---
-// iOS-style elevation model: the page background is pure white, while cards
-// and controls step down through neutral greys. Intentional as of 2026-07-07.
-val PrimaryLight = Color(0xFF20794F)
-val PrimaryPressedLight = Color(0xFF175E3C)
+// --- Soft Premium Paper Light Theme ---
+// A quiet off-white canvas lets white document surfaces carry hierarchy.
+// Green is reserved for actions and selected states, not large containers.
+val PrimaryLight = Color(0xFF176B48)
+val PrimaryPressedLight = Color(0xFF12593D)
 val OnPrimaryLight = Color(0xFFFFFFFF)
-val BackgroundLight = Color(0xFFFFFFFF)
-val SurfaceLight = Color(0xFFF7F8FA)
-val SurfaceRaisedLight = Color(0xFFF2F3F5)
-val SurfaceAltLight = SurfaceRaisedLight
-val SurfaceMutedLight = Color(0xFFEEF0F2)
+val BackgroundLight = Color(0xFFFAFBFA)
+val SurfaceLight = Color(0xFFFFFFFF)
+val SurfaceRaisedLight = Color(0xFFFFFFFF)
+val SurfaceAltLight = SurfaceLight
+val SurfaceMutedLight = Color(0xFFF2F6F3)
 val OnSurfaceLight = Color(0xFF111827)
 val OnSurfaceVariantLight = Color(0xFF4B5563)
-val BorderSoftLight = Color(0xFFE1E4E8)
+val BorderSoftLight = Color(0xFFE5E9E6)
 val DocumentThumbnailBorderLight = Color.Black.copy(alpha = 0.08f)
-val OutlineLight = BorderSoftLight
+val DocumentPillContainerLight = Color(0xFFF1F7F3)
+val DocumentPillBorderLight = Color(0xFFDCEBE2)
+val OutlineLight = Color(0xFFEDF0EE)
 val OutlineStrongLight = BorderSoftLight
-val SelectedContainerLight = Color(0xFFE3F7EC)
+val SelectedContainerLight = Color(0xFFE7F4EC)
 val OnSelectedContainerLight = PrimaryLight
 val ErrorLight = Color(0xFFB3261E)
 val WarningLight = Color(0xFFB7791F)
 val TextSubLight = OnSurfaceVariantLight
-val TextMutedLight = Color(0xFF6B7480)
+val TextMutedLight = Color(0xFF69736D)
 val TextTertiaryLight = TextMutedLight
 val PrimaryContainerTextLight = OnSelectedContainerLight
 val SuccessLight = Color(0xFF1F8A5B)
@@ -72,7 +74,7 @@ val FavoriteDark = Color(0xFF9DD279)
 val FavoriteContainerDark = Color(0xFF26331C)
 val PremiumDark = Color(0xFF4DB6AC)
 val SelectedSurfaceLight = SelectedContainerLight
-val PressedSurfaceLight = Color(0xFFE8EAED)
+val PressedSurfaceLight = Color(0xFFEEF3F0)
 val FocusedBorderLight = PrimaryLight
 val SelectedSurfaceDark = SelectedContainerDark
 val PressedSurfaceDark = SurfaceRaisedDark
@@ -83,7 +85,7 @@ val FabContainerDark = PrimaryDark
 val FabContentDark = OnPrimaryDark
 
 // --- Bottom navigation shell ---
-val BottomNavContainerLight = SurfaceRaisedLight
+val BottomNavContainerLight = SurfaceLight
 val BottomNavBorderLight = BorderSoftLight
 val BottomNavContentLight = OnSurfaceVariantLight
 val BottomNavSelectedContainerLight = SelectedContainerLight
