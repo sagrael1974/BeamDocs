@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,9 +64,9 @@ internal fun DetailOcrStatusSection(
             ) {
                 val (icon, color, labelRes) = when (status) {
                     OcrStatus.NONE -> Triple(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
-                    OcrStatus.PENDING -> Triple(Icons.Default.HourglassEmpty, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
-                    OcrStatus.PROCESSING -> Triple(Icons.Default.Sync, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
-                    OcrStatus.DONE -> Triple(Icons.AutoMirrored.Filled.TextSnippet, MaterialTheme.colorScheme.primary, R.string.ocr_status_done)
+                    OcrStatus.PENDING -> Triple(BeamIcons.Ocr, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
+                    OcrStatus.PROCESSING -> Triple(BeamIcons.Ocr, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
+                    OcrStatus.DONE -> Triple(BeamIcons.SearchableDocument, MaterialTheme.colorScheme.primary, R.string.ocr_status_done)
                     OcrStatus.NO_TEXT -> Triple(Icons.Default.ErrorOutline, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text)
                     OcrStatus.FAILED -> Triple(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
                 }

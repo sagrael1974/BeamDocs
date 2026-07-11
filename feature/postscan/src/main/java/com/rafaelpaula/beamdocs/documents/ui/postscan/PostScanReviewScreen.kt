@@ -77,6 +77,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1072,7 +1073,7 @@ internal fun PostScanToolRail(
         ) {
             PostScanToolButton(
                 label = stringResource(R.string.post_scan_action_share),
-                icon = Icons.Default.Share,
+                icon = BeamIcons.Share,
                 onClick = onShare,
                 modifier = Modifier.weight(1f)
             )
@@ -1084,7 +1085,7 @@ internal fun PostScanToolRail(
             )
             PostScanToolButton(
                 label = stringResource(R.string.sign_document_action_short),
-                icon = Icons.Default.Draw,
+                icon = BeamIcons.Signature,
                 onClick = onSign,
                 modifier = Modifier.weight(1f),
                 enabled = canSign
@@ -1590,7 +1591,7 @@ private fun PostScanActionsMenuItems(
         onClick = onAddReminder
     )
     BeamMenuRow(
-        icon = Icons.Default.Print,
+        icon = BeamIcons.Print,
         label = stringResource(R.string.post_scan_action_print),
         onClick = onPrint
     )
@@ -1602,7 +1603,7 @@ private fun PostScanActionsMenuItems(
     )
     BeamMenuDivider()
     BeamMenuRow(
-        icon = Icons.Default.DeleteOutline,
+        icon = BeamIcons.Delete,
         label = stringResource(R.string.post_scan_action_discard),
         onClick = onDiscard,
         isDestructive = true
@@ -1655,7 +1656,7 @@ private fun PostScanDetailsCard(
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Description,
+                        imageVector = BeamIcons.PdfDocument,
                         contentDescription = null,
                         tint = palette.textMuted,
                         modifier = Modifier.size(BeamUi.iconSm)
@@ -1699,7 +1700,7 @@ private fun PostScanDetailsCard(
                         )
                     }
                     Icon(
-                        imageVector = Icons.Default.Edit,
+                        imageVector = BeamIcons.Edit,
                         contentDescription = null,
                         tint = palette.primary,
                         modifier = Modifier.size(BeamUi.iconSm)

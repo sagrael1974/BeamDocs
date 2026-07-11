@@ -31,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.RotateRight
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -245,14 +245,14 @@ internal fun PdfViewerScreen(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.Share,
+                                imageVector = BeamIcons.Share,
                                 contentDescription = stringResource(R.string.cd_share_document)
                             )
                         }
                     }
                     IconButton(onClick = onPrintClick) {
                         Icon(
-                            imageVector = Icons.Default.Print,
+                            imageVector = BeamIcons.Print,
                             contentDescription = stringResource(R.string.post_scan_action_print)
                         )
                     }
@@ -535,7 +535,7 @@ private fun PdfViewerPlaceholder(
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Description,
+                    imageVector = BeamIcons.PdfDocument,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(BeamUi.thumbnailDetail)
@@ -562,7 +562,7 @@ private fun PdfViewerPageError(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Icon(
-                imageVector = Icons.Default.Description,
+                imageVector = BeamIcons.PdfDocument,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error
             )

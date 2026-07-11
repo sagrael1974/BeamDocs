@@ -7,8 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -86,7 +85,7 @@ fun BeamThumbnail(
 @Composable
 private fun PdfPlaceholder() {
     Icon(
-        imageVector = Icons.Default.Description,
+        imageVector = BeamIcons.PdfDocument,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(24.dp)

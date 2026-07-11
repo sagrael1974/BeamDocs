@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
@@ -20,12 +21,12 @@ internal fun DocumentActionsSection(
         actions = listOf(
             BeamQuickAction(
                 label = stringResource(R.string.share),
-                icon = Icons.Default.Share,
+                icon = BeamIcons.Share,
                 onClick = onShare
             ),
             BeamQuickAction(
                 label = stringResource(R.string.rename),
-                icon = Icons.Default.Edit,
+                icon = BeamIcons.Edit,
                 onClick = onRename
             ),
             BeamQuickAction(

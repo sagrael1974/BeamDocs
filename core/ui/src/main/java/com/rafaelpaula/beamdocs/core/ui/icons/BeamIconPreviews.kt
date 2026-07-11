@@ -38,7 +38,17 @@ private fun BeamIconPreview(themeMode: ThemeMode) {
             IconPreviewSample("Disabled", BeamIcons.Document, colors.textMuted.copy(alpha = 0.38f)),
             IconPreviewSample("Active", BeamIcons.Home, colors.primary),
             IconPreviewSample("Inactive", BeamIcons.MoreVertical, colors.textSub),
-            IconPreviewSample("Action", BeamIcons.Scan, colors.primary)
+            IconPreviewSample("Action", BeamIcons.Scan, colors.primary),
+            IconPreviewSample("PDF", BeamIcons.PdfDocument, colors.text),
+            IconPreviewSample("Searchable PDF", BeamIcons.SearchableDocument, colors.text),
+            IconPreviewSample("Import", BeamIcons.Import, colors.text),
+            IconPreviewSample("Export", BeamIcons.Export, colors.text),
+            IconPreviewSample("Share", BeamIcons.Share, colors.text),
+            IconPreviewSample("Print", BeamIcons.Print, colors.text),
+            IconPreviewSample("Edit", BeamIcons.Edit, colors.text),
+            IconPreviewSample("Delete", BeamIcons.Delete, colors.text),
+            IconPreviewSample("Signature", BeamIcons.Signature, colors.text),
+            IconPreviewSample("OCR", BeamIcons.Ocr, colors.text)
         )
         Surface(color = colors.bg) {
             Column(

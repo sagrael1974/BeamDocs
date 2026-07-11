@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.rafaelpaula.beamdocs.core.ui.icons.actions.BeamActionIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.documents.BeamDocumentIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.navigation.BeamNavigationIcons
+import com.rafaelpaula.beamdocs.core.ui.icons.operations.BeamDocumentOperationIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.organization.BeamOrganizationIcons
 
 /**
@@ -28,4 +29,15 @@ object BeamIcons {
 
     val MoreVertical: ImageVector get() = BeamActionIcons.MoreVertical
     val MoreHorizontal: ImageVector get() = BeamActionIcons.MoreHorizontal
+
+    val PdfDocument: ImageVector get() = BeamDocumentOperationIcons.PdfDocument
+    val SearchableDocument: ImageVector get() = BeamDocumentOperationIcons.SearchableDocument
+    val Import: ImageVector get() = BeamDocumentOperationIcons.Import
+    val Export: ImageVector get() = BeamDocumentOperationIcons.Export
+    val Share: ImageVector get() = BeamDocumentOperationIcons.Share
+    val Print: ImageVector get() = BeamDocumentOperationIcons.Print
+    val Edit: ImageVector get() = BeamDocumentOperationIcons.Edit
+    val Delete: ImageVector get() = BeamDocumentOperationIcons.Delete
+    val Signature: ImageVector get() = BeamDocumentOperationIcons.Signature
+    val Ocr: ImageVector get() = BeamDocumentOperationIcons.Ocr
 }

@@ -57,7 +57,7 @@ internal fun HomeQuickActionsSection(
             label = stringResource(
                 if (compactLabels) R.string.quick_action_import_compact else R.string.empty_import_action
             ),
-            icon = Icons.Default.UploadFile,
+            icon = BeamIcons.Import,
             onClick = onImportClick,
             modifier = Modifier.weight(1f)
         )
@@ -73,7 +73,7 @@ internal fun HomeQuickActionsSection(
             label = stringResource(
                 if (compactLabels) R.string.quick_action_sign_compact else R.string.quick_action_sign
             ),
-            icon = Icons.Default.Draw,
+            icon = BeamIcons.Signature,
             onClick = onSignClick,
             modifier = Modifier.weight(1f)
         )

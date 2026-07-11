@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -81,7 +82,7 @@ fun BulkActionBar(
                         onClick = onMoveClick
                     )
                     BulkActionButton(
-                        icon = Icons.Default.Share,
+                        icon = BeamIcons.Share,
                         label = stringResource(R.string.bulk_action_share),
                         contentDescription = stringResource(R.string.cd_bulk_share),
                         onClick = onShareClick
@@ -89,7 +90,7 @@ fun BulkActionBar(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
                     BulkActionButton(
-                        icon = Icons.Default.Delete,
+                        icon = BeamIcons.Delete,
                         label = stringResource(R.string.bulk_action_delete),
                         contentDescription = stringResource(R.string.cd_delete_selected),
                         onClick = onDeleteClick,
@@ -105,13 +106,13 @@ fun BulkActionBar(
                         onClick = onMoveClick
                     )
                     BulkActionButton(
-                        icon = Icons.Default.Share,
+                        icon = BeamIcons.Share,
                         label = stringResource(R.string.bulk_action_share),
                         contentDescription = stringResource(R.string.cd_bulk_share),
                         onClick = onShareClick
                     )
                     BulkActionButton(
-                        icon = Icons.Default.Delete,
+                        icon = BeamIcons.Delete,
                         label = stringResource(R.string.bulk_action_delete),
                         contentDescription = stringResource(R.string.cd_delete_selected),
                         onClick = onDeleteClick,

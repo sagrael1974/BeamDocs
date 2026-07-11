@@ -41,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -394,7 +395,7 @@ private fun SessionPreviewCard(
                 modifier = Modifier.size(BeamUi.iconLg)
             )
             is PostScanReviewSessionPreview.Error -> Icon(
-                imageVector = Icons.Default.Description,
+                imageVector = BeamIcons.PdfDocument,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.space48),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -409,7 +410,7 @@ private fun SessionPreviewCard(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Default.Description,
+                        imageVector = BeamIcons.PdfDocument,
                         contentDescription = null,
                         modifier = Modifier.size(BeamUi.space48),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -460,12 +461,12 @@ private fun DisabledSessionActions() {
         ) {
             DisabledActionButton(
                 label = stringResource(R.string.post_scan_action_share),
-                icon = { Icon(Icons.Default.Share, contentDescription = null) },
+                icon = { Icon(BeamIcons.Share, contentDescription = null) },
                 modifier = Modifier.weight(1f)
             )
             DisabledActionButton(
                 label = stringResource(R.string.post_scan_action_print),
-                icon = { Icon(Icons.Default.Print, contentDescription = null) },
+                icon = { Icon(BeamIcons.Print, contentDescription = null) },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -475,12 +476,12 @@ private fun DisabledSessionActions() {
         ) {
             DisabledActionButton(
                 label = stringResource(R.string.save_sign_later),
-                icon = { Icon(Icons.Default.Draw, contentDescription = null) },
+                icon = { Icon(BeamIcons.Signature, contentDescription = null) },
                 modifier = Modifier.weight(1f)
             )
             DisabledActionButton(
                 label = stringResource(R.string.post_scan_action_document_info),
-                icon = { Icon(Icons.Default.Description, contentDescription = null) },
+                icon = { Icon(BeamIcons.PdfDocument, contentDescription = null) },
                 modifier = Modifier.weight(1f)
             )
         }

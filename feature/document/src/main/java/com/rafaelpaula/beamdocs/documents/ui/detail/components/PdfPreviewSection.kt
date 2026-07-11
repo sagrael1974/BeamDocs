@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +59,7 @@ internal fun PdfPreviewSection(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Default.Description,
+                    imageVector = BeamIcons.PdfDocument,
                     contentDescription = null,
                     modifier = Modifier.size(BeamUi.thumbnailMedium),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)

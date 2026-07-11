@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,13 +82,13 @@ internal fun FullDocumentPreviewDialog(
                     actions = {
                         IconButton(onClick = onShare) {
                             Icon(
-                                imageVector = Icons.Default.Share,
+                                imageVector = BeamIcons.Share,
                                 contentDescription = stringResource(R.string.post_scan_action_share)
                             )
                         }
                         IconButton(onClick = onPrint) {
                             Icon(
-                                imageVector = Icons.Default.Print,
+                                imageVector = BeamIcons.Print,
                                 contentDescription = stringResource(R.string.post_scan_action_print)
                             )
                         }

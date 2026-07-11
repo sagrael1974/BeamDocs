@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -287,7 +288,7 @@ private fun OcrTextActionColumn(
                 enabled = hasText
             ) {
                 Icon(
-                    Icons.Default.Share,
+                    BeamIcons.Share,
                     contentDescription = null,
                     modifier = Modifier.size(BeamUi.iconSm)
                 )

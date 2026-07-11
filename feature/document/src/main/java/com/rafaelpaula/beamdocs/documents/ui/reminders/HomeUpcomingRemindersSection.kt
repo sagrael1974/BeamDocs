@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -133,7 +134,7 @@ internal fun ReminderListRow(
             if (showDelete) {
                 androidx.compose.material3.IconButton(onClick = onDeleteClick) {
                     Icon(
-                        imageVector = Icons.Default.DeleteOutline,
+                        imageVector = BeamIcons.Delete,
                         contentDescription = stringResource(R.string.reminder_delete)
                     )
                 }

@@ -31,7 +31,6 @@ import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
@@ -70,6 +69,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1328,7 +1328,7 @@ private fun DetailMainActionRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             DetailRailAction(
-                icon = Icons.Default.Share,
+                icon = BeamIcons.Share,
                 label = stringResource(R.string.share),
                 onClick = onShare,
                 onPress = onSharePress,
@@ -1336,7 +1336,7 @@ private fun DetailMainActionRow(
                 modifier = Modifier.weight(1f)
             )
             DetailRailAction(
-                icon = Icons.Default.Gesture,
+                icon = BeamIcons.Signature,
                 label = stringResource(R.string.sign_document_action_short),
                 onClick = onSign,
                 enabled = !document.isSignedCopy,
@@ -1499,7 +1499,7 @@ private fun DetailOverflowSheetContent(
             )
         }
         DetailOverflowAction(
-            icon = Icons.Default.Edit,
+            icon = BeamIcons.Edit,
             label = stringResource(R.string.rename),
             onClick = onRename
         )
@@ -1509,7 +1509,7 @@ private fun DetailOverflowSheetContent(
             onClick = onOpenExternally
         )
         DetailOverflowAction(
-            icon = Icons.Default.Print,
+            icon = BeamIcons.Print,
             label = stringResource(R.string.post_scan_action_print),
             onClick = onPrint
         )
@@ -1529,7 +1529,7 @@ private fun DetailOverflowSheetContent(
             color = BeamColors.current.borderSoft
         )
         DetailOverflowAction(
-            icon = Icons.Default.DeleteOutline,
+            icon = BeamIcons.Delete,
             label = stringResource(R.string.delete),
             onClick = onDelete,
             destructive = true

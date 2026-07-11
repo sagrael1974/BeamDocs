@@ -46,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -368,7 +369,7 @@ private fun DetailPreviewHero(
             )
         } else {
             Icon(
-                imageVector = Icons.Default.Description,
+                imageVector = BeamIcons.Ocr,
                 contentDescription = null,
                 tint = palette.textTertiary,
                 modifier = Modifier.size(BeamUi.thumbnailDetail)
@@ -742,7 +743,7 @@ private fun DetailDeleteButton(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.DeleteOutline,
+                imageVector = BeamIcons.Delete,
                 contentDescription = null,
                 tint = palette.danger,
                 modifier = Modifier.size(BeamUi.iconSm)
@@ -762,10 +763,10 @@ private fun DetailDeleteButton(
 }
 
 private fun ocrStatusIcon(status: OcrStatus): ImageVector = when (status) {
-    OcrStatus.NONE -> Icons.AutoMirrored.Filled.HelpOutline
-    OcrStatus.PENDING -> Icons.Default.HourglassEmpty
-    OcrStatus.PROCESSING -> Icons.Default.Sync
-    OcrStatus.DONE -> Icons.AutoMirrored.Filled.TextSnippet
+    OcrStatus.NONE -> BeamIcons.Ocr
+    OcrStatus.PENDING -> BeamIcons.Ocr
+    OcrStatus.PROCESSING -> BeamIcons.Ocr
+    OcrStatus.DONE -> BeamIcons.SearchableDocument
     OcrStatus.NO_TEXT -> Icons.Default.ErrorOutline
     OcrStatus.FAILED -> Icons.Default.Error
 }

@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,7 +74,7 @@ internal fun PreviewBox(
             )
         } else {
             Icon(
-                imageVector = Icons.Default.Description,
+                imageVector = BeamIcons.PdfDocument,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.space48),
                 tint = palette.textTertiary
@@ -122,7 +123,7 @@ internal fun PreviewBox(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Description,
+                        imageVector = BeamIcons.PdfDocument,
                         contentDescription = null,
                         modifier = Modifier.size(BeamUi.iconSm),
                         tint = palette.onPreviewOverlay

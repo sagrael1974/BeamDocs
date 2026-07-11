@@ -274,7 +274,7 @@ private fun BoxScope.DocumentThumbnailStatusIndicators(
         val (icon, containerColor, contentColor) = when (ocrStatus) {
             OcrStatus.PENDING,
             OcrStatus.PROCESSING -> Triple(
-                Icons.Default.Sync,
+                BeamIcons.Ocr,
                 palette.badgeProcessingContainer,
                 palette.badgeProcessingContent
             )
@@ -503,7 +503,7 @@ internal fun HomeDocumentMenu(
         ) {
             if (!document.isSignedCopy) {
                 BeamMenuRow(
-                    icon = Icons.Default.Draw,
+                    icon = BeamIcons.Signature,
                     label = stringResource(R.string.action_sign_now),
                     onClick = {
                         showMenu = false
@@ -542,7 +542,7 @@ internal fun HomeDocumentMenu(
                 }
             )
             BeamMenuRow(
-                icon = Icons.Default.Share,
+                icon = BeamIcons.Share,
                 label = stringResource(R.string.action_share),
                 onClick = {
                     showMenu = false
@@ -551,7 +551,7 @@ internal fun HomeDocumentMenu(
             )
             BeamMenuDivider()
             BeamMenuRow(
-                icon = Icons.Default.Delete,
+                icon = BeamIcons.Delete,
                 label = stringResource(R.string.action_delete),
                 onClick = {
                     showMenu = false

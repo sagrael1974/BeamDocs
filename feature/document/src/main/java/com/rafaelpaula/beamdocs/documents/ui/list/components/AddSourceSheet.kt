@@ -76,7 +76,7 @@ internal fun AddSourceSheet(
                 onClick = onImportPdf
             )
             ActionRow(
-                icon = Icons.Default.Draw,
+                icon = BeamIcons.Signature,
                 title = stringResource(R.string.scan_for_signature),
                 subtitle = stringResource(R.string.scan_for_signature_hint),
                 onClick = onScanToSign
