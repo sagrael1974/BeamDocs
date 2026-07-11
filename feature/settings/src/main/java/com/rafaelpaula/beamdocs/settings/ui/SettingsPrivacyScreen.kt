@@ -60,6 +60,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -133,14 +134,14 @@ internal fun SettingsPrivacyScreen(
             }
             item {
                 PrivacySection(
-                    icon = Icons.Default.Storage,
+                    icon = BeamIcons.Archive,
                     title = stringResource(R.string.privacy_local_storage),
                     body = stringResource(R.string.privacy_local_storage_desc)
                 )
             }
             item {
                 PrivacySection(
-                    icon = Icons.Default.Lock,
+                    icon = BeamIcons.Lock,
                     title = stringResource(R.string.privacy_no_cloud),
                     body = stringResource(R.string.privacy_no_cloud_desc)
                 )
@@ -205,7 +206,7 @@ private fun AppLockPrivacyRow(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
             Icon(
-                imageVector = Icons.Default.Security,
+                imageVector = if (enabled) BeamIcons.Lock else BeamIcons.Unlock,
                 contentDescription = null,
                 tint = palette.primary
             )

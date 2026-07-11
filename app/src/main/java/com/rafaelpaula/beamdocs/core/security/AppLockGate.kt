@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
 @Composable
 fun AppLockGate(
@@ -53,7 +52,7 @@ fun AppLockGate(
             verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
             Icon(
-                imageVector = Icons.Default.Lock,
+                imageVector = BeamIcons.Lock,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )

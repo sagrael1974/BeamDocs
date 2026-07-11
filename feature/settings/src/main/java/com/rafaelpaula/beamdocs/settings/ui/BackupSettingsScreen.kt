@@ -60,6 +60,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -291,7 +292,7 @@ fun BackupSettingsScreen(
                 item {
                     SettingsSectionCard(title = stringResource(R.string.restore_auto_title)) {
                         GroupedSettingsRow(
-                            icon = Icons.Default.Restore,
+                            icon = BeamIcons.Restore,
                             title = stringResource(R.string.restore_auto_title),
                             subtitle = stringResource(R.string.restore_auto_desc),
                             forceExpandedText = true,
@@ -360,13 +361,13 @@ private fun DataBackupSettingsRows(
     onRestoreAutoBackup: () -> Unit
 ) {
     GroupedSettingsRow(
-        icon = Icons.Default.Storage,
+        icon = BeamIcons.Archive,
         title = stringResource(R.string.backup_warning_title),
         subtitle = stringResource(R.string.backup_warning_desc),
         onClick = onRefreshAccess
     )
     GroupedSettingsRow(
-        icon = Icons.Default.Security,
+        icon = BeamIcons.Backup,
         title = stringResource(R.string.backup_auto_title),
         subtitle = autoBackupSubtitle(backupSettings),
         trailing = {
@@ -386,7 +387,7 @@ private fun DataBackupSettingsRows(
         }
     )
     GroupedSettingsRow(
-        icon = Icons.Default.Lock,
+        icon = BeamIcons.Backup,
         title = stringResource(R.string.backup_now),
         subtitle = manualBackupSubtitle(backupSettings),
         trailing = {
@@ -412,7 +413,7 @@ private fun DataBackupSettingsRows(
         }
     )
     GroupedSettingsRow(
-        icon = Icons.Default.Restore,
+        icon = BeamIcons.Restore,
         title = stringResource(R.string.restore_auto_title),
         subtitle = stringResource(R.string.restore_auto_desc),
         trailing = {
@@ -455,7 +456,7 @@ private fun BackupStatusCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.Security,
+                            imageVector = BeamIcons.Backup,
                             contentDescription = null,
                             tint = palette.onPrimary,
                             modifier = Modifier.size(BeamUi.iconLg)
@@ -507,7 +508,7 @@ private fun EncryptedBackupRow(
 ) {
     val isBusy = isCreating || isRestoring
     GroupedSettingsRow(
-        icon = Icons.Default.Lock,
+        icon = BeamIcons.Lock,
         title = stringResource(R.string.encrypted_backup_title),
         subtitle = if (isCreating) {
             stringResource(R.string.encrypted_backup_creating)

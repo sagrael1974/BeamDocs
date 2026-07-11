@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.documents.BeamDocumentIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.navigation.BeamNavigationIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.operations.BeamDocumentOperationIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.organization.BeamOrganizationIcons
+import com.rafaelpaula.beamdocs.core.ui.icons.storage.BeamStorageIcons
 
 /**
  * Public, semantic registry for BeamDocs vector icons.
@@ -40,4 +41,10 @@ object BeamIcons {
     val Delete: ImageVector get() = BeamDocumentOperationIcons.Delete
     val Signature: ImageVector get() = BeamDocumentOperationIcons.Signature
     val Ocr: ImageVector get() = BeamDocumentOperationIcons.Ocr
+
+    val Backup: ImageVector get() = BeamStorageIcons.Backup
+    val Restore: ImageVector get() = BeamStorageIcons.Restore
+    val Archive: ImageVector get() = BeamStorageIcons.Archive
+    val Lock: ImageVector get() = BeamStorageIcons.Lock
+    val Unlock: ImageVector get() = BeamStorageIcons.Unlock
 }

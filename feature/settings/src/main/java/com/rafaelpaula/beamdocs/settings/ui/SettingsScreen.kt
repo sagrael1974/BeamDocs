@@ -369,7 +369,7 @@ fun SettingsScreen(
                             onClick = onSignatureClick
                         )
                         GroupedSettingsRow(
-                            icon = Icons.Default.Storage,
+                            icon = BeamIcons.Backup,
                             title = stringResource(R.string.settings_data_backup),
                             subtitle = stringResource(R.string.settings_data_backup_desc),
                             last = true,
@@ -381,7 +381,7 @@ fun SettingsScreen(
                 item {
                     SettingsSectionCard(title = stringResource(R.string.settings_privacy_security_section)) {
                         GroupedSettingsRow(
-                            icon = Icons.Default.Security,
+                            icon = BeamIcons.Lock,
                             title = stringResource(R.string.settings_document_protection),
                             subtitle = stringResource(R.string.privacy_summary_desc),
                             last = !showAnyQaToggle,

@@ -36,9 +36,18 @@ usage ownership; it does not migrate any production surface.
 | Empty state | `FolderPlus` 24dp / 48dp container / 14dp radius |
 | New-folder row | `FolderPlus` 20dp / 36dp container |
 | Bottom navigation | 20dp inactive or 22dp active inside a 24dp slot |
+| Backup / restore / privacy rows | Storage icon 20dp in the component-owned row slot |
 
 ## Preview catalogue
 
 `BeamIconPreviews.kt` renders the foundation set at 16, 20 and 24dp in light
 and dark themes. Its samples cover primary, secondary, disabled, active and
 inactive treatment without encoding these treatments into the vectors.
+
+## Storage and privacy semantics
+
+- `Backup` and `Restore` share the archive silhouette; arrow direction is the
+  only geometric distinction. This keeps rare storage actions recognizable.
+- `Archive` identifies local storage without suggesting cloud sync.
+- `Lock` represents secured or enabled App Lock. `Unlock` is reserved for the
+  explicit authentication action; neither vector encodes state through tint.

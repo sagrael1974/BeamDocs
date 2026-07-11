@@ -48,7 +48,12 @@ private fun BeamIconPreview(themeMode: ThemeMode) {
             IconPreviewSample("Edit", BeamIcons.Edit, colors.text),
             IconPreviewSample("Delete", BeamIcons.Delete, colors.text),
             IconPreviewSample("Signature", BeamIcons.Signature, colors.text),
-            IconPreviewSample("OCR", BeamIcons.Ocr, colors.text)
+            IconPreviewSample("OCR", BeamIcons.Ocr, colors.text),
+            IconPreviewSample("Backup", BeamIcons.Backup, colors.text),
+            IconPreviewSample("Restore", BeamIcons.Restore, colors.text),
+            IconPreviewSample("Archive", BeamIcons.Archive, colors.text),
+            IconPreviewSample("Lock", BeamIcons.Lock, colors.text),
+            IconPreviewSample("Unlock", BeamIcons.Unlock, colors.text)
         )
         Surface(color = colors.bg) {
             Column(
