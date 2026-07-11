@@ -38,7 +38,7 @@ private fun BeamIconPreview(themeMode: ThemeMode) {
             IconPreviewSample("Primary", BeamIcons.Folder, colors.primary),
             IconPreviewSample("Secondary", BeamIcons.FolderPlus, colors.textSub),
             IconPreviewSample("Disabled", BeamIcons.Document, colors.textMuted.copy(alpha = 0.38f)),
-            IconPreviewSample("Active", BeamIcons.Home, colors.primary),
+            IconPreviewSample("Active", BeamIcons.HomeActive, colors.primary),
             IconPreviewSample("Inactive", BeamIcons.MoreVertical, colors.textSub),
             IconPreviewSample("Action", BeamIcons.Scan, colors.primary),
             IconPreviewSample("PDF", BeamIcons.PdfDocument, colors.text),

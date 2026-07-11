@@ -65,7 +65,7 @@ fun PostScanReviewHandoffSurface(
                 actions = {
                     IconButton(onClick = {}) {
                         Icon(
-                            imageVector = BeamIcons.MoreVertical,
+                            imageVector = BeamIcons.MoreHorizontal,
                             contentDescription = stringResource(R.string.post_scan_more_actions)
                         )
                     }

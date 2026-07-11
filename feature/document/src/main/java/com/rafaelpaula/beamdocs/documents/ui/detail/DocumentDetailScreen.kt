@@ -420,7 +420,7 @@ fun DocumentDetailScreen(
                     if (doc != null) {
                         IconButton(onClick = { showOverflowSheet = true }) {
                             Icon(
-                                BeamIcons.MoreVertical,
+                                BeamIcons.MoreHorizontal,
                                 contentDescription = stringResource(R.string.post_scan_more_actions)
                             )
                         }

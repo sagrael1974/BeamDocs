@@ -13,6 +13,9 @@ tint, sizing, state, touch targets and motion.
 - Geometry variants are named only when their path differs, for example
   `BeamIcons.FolderSelected`. Tint, surface, size, touch target and animation
   are component responsibilities, never icon responsibilities.
+- Bottom navigation also has active optical variants for its own selected
+  state. They keep the same semantic glyph and 24dp viewport, but use the
+  selected 2.0dp stroke required by the nav contract.
 - `MoreVertical` is for a list/card item's overflow action. `MoreHorizontal`
   is reserved for toolbar overflow.
 - Processing has one icon geometry. Components communicate OCR with a
@@ -31,8 +34,9 @@ tint, sizing, state, touch targets and motion.
   its component-level selected geometry.
 - Preserve at least 1.5dp between independent paths at 24dp. Add a dedicated
   compact path when that gap would be under 1.0dp at 16dp.
-- Bottom navigation owns a fixed 24dp slot. Inactive icons render at 20dp;
-  active icons render at 22dp. Labels must not be repositioned by icon size.
+- Bottom navigation owns a fixed 24dp slot. Inactive icons render at 20dp with
+  1.8dp stroke; active icons render at 22dp with 2.0dp stroke. Labels must not
+  be repositioned by icon size.
 
 ## Contextual size contracts
 

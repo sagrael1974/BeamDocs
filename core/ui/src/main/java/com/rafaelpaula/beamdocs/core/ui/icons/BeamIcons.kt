@@ -17,12 +17,16 @@ import com.rafaelpaula.beamdocs.core.ui.icons.storage.BeamStorageIcons
  */
 object BeamIcons {
     val Home: ImageVector get() = BeamNavigationIcons.Home
+    val HomeActive: ImageVector get() = BeamNavigationIcons.HomeActive
     val Favorite: ImageVector get() = BeamNavigationIcons.Favorite
+    val FavoriteActive: ImageVector get() = BeamNavigationIcons.FavoriteActive
     val Settings: ImageVector get() = BeamNavigationIcons.Settings
+    val SettingsActive: ImageVector get() = BeamNavigationIcons.SettingsActive
     val Scan: ImageVector get() = BeamNavigationIcons.Scan
 
     val Folder: ImageVector get() = BeamOrganizationIcons.Folder
     val FolderSelected: ImageVector get() = BeamOrganizationIcons.FolderSelected
+    val FolderSelectedActive: ImageVector get() = BeamOrganizationIcons.FolderSelectedActive
     val FolderPlus: ImageVector get() = BeamOrganizationIcons.FolderPlus
 
     val Document: ImageVector get() = BeamDocumentIcons.Document

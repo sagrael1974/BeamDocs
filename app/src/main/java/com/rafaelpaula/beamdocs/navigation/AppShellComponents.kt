@@ -190,7 +190,7 @@ private fun BeamDocsBottomNavigationItem(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = destination.icon,
+                    imageVector = if (selected) destination.activeIcon else destination.icon,
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier.size(if (selected) 22.dp else BeamUi.iconMd)
@@ -478,14 +478,15 @@ private data class BottomNavVisuals(
 private data class BottomDestination(
     val route: String,
     val labelRes: Int,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val activeIcon: ImageVector
 )
 
 private val bottomDestinations = listOf(
-    BottomDestination(Routes.DOCUMENTS, R.string.bottom_nav_home, BeamIcons.Home),
-    BottomDestination(Routes.FOLDERS, R.string.folders, BeamIcons.Folder),
-    BottomDestination(Routes.FAVORITES, R.string.favorites, BeamIcons.Favorite),
-    BottomDestination(Routes.SETTINGS, R.string.bottom_nav_settings, BeamIcons.Settings)
+    BottomDestination(Routes.DOCUMENTS, R.string.bottom_nav_home, BeamIcons.Home, BeamIcons.HomeActive),
+    BottomDestination(Routes.FOLDERS, R.string.folders, BeamIcons.Folder, BeamIcons.FolderSelectedActive),
+    BottomDestination(Routes.FAVORITES, R.string.favorites, BeamIcons.Favorite, BeamIcons.FavoriteActive),
+    BottomDestination(Routes.SETTINGS, R.string.bottom_nav_settings, BeamIcons.Settings, BeamIcons.SettingsActive)
 )
 
 internal val topLevelRoutes = bottomDestinations.map { it.route }.toSet()

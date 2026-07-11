@@ -103,6 +103,30 @@ class ModuleDependencyDirectionTest {
     }
 
     @Test
+    fun productionSourcesDoNotImportMaterialIcons() {
+        val violations = productionKotlinFiles()
+            .flatMap { file ->
+                importsIn(file)
+                    .filter { importedPackage ->
+                        importedPackage.startsWith("androidx.compose.material.icons")
+                    }
+                    .map { importedPackage ->
+                        "${file.sourceKey()} imports $importedPackage"
+                    }
+            }
+            .sorted()
+
+        assertTrue(
+            buildString {
+                appendLine("Production Compose UI must use BeamIcons instead of Material Icons.")
+                appendLine("If a temporary exception is ever approved, document it and add an explicit allowlist here.")
+                violations.forEach { appendLine(it) }
+            },
+            violations.isEmpty(),
+        )
+    }
+
+    @Test
     fun featureViewModelsDoNotOwnPlatformOrRawFileBoundaries() {
         val violations = includedModules()
             .filter { it.startsWith(":feature:") }

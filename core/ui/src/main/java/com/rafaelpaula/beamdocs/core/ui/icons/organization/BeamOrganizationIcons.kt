@@ -16,6 +16,10 @@ internal object BeamOrganizationIcons {
         moveTo(4f, 9f)
         horizontalLineTo(20f)
     }
+    val FolderSelectedActive = folderIcon("BeamFolderSelectedActive", strokeLineWidth = ActiveStroke) {
+        moveTo(4f, 9f)
+        horizontalLineTo(20f)
+    }
 
     val FolderPlus = folderIcon("BeamFolderPlus") {
         moveTo(16.5f, 15.5f)
@@ -27,9 +31,10 @@ internal object BeamOrganizationIcons {
 
 private fun folderIcon(
     name: String,
+    strokeLineWidth: Float = InactiveStroke,
     addition: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit
 ): ImageVector = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-    path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+    path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = strokeLineWidth, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
         moveTo(3.5f, 7.5f)
         horizontalLineTo(9.5f)
         lineTo(11.5f, 9.5f)
@@ -43,9 +48,12 @@ private fun folderIcon(
     path(
         fill = null,
         stroke = SolidColor(Color.Black),
-        strokeLineWidth = 1.8f,
+        strokeLineWidth = strokeLineWidth,
         strokeLineCap = StrokeCap.Round,
         strokeLineJoin = StrokeJoin.Round,
         pathBuilder = addition
     )
 }.build()
+
+private const val InactiveStroke = 1.8f
+private const val ActiveStroke = 2.0f
