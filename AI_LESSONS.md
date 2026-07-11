@@ -99,5 +99,7 @@ code.
 - `BeamTopLevelSearchButton` only uses its title-alignment offset on headers
   with a subtitle; single-line headers such as Foldery must opt out with
   `alignWithTitle = false` so the search target stays vertically centered.
-- The global Scan FAB must keep the same visual size on every top-level screen;
-  do not reduce it outside Start unless Rafael explicitly changes that rule.
+- When the global Scan FAB is visible on document top-level screens, keep the
+  same visual size; hide it on first-start empty Home and Settings.
+- Coachmark copy should explain the exact gesture or action in plain product
+  language; avoid vague or cute phrasing such as "also here".

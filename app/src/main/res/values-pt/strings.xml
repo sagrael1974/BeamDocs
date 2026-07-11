@@ -443,8 +443,8 @@
     <string name="error_free_page_limit_reached">Você usou as 20 páginas grátis de digitalização deste mês.</string>
     <string name="error_scanner_unavailable">A digitalização de documentos não está disponível neste dispositivo.</string>
     <string name="cd_add_document">Adicionar documento</string>
-    <string name="scan_fab_coach_title">Importar também está aqui</string>
-    <string name="scan_fab_coach_body">Toque em Digitalizar para papel. Mantenha pressionado para importar um PDF.</string>
+    <string name="scan_fab_coach_title">Importar com toque longo</string>
+    <string name="scan_fab_coach_body">Toque em Digitalizar para capturar papel. Mantenha Digitalizar pressionado para escolher Importar PDF.</string>
     <string name="add_document_title">Adicionar documento</string>
     <string name="settings_my_signature">Minha assinatura</string>
     <string name="settings_my_signature_desc">Assinatura local para PDFs.</string>

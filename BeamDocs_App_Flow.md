@@ -136,7 +136,9 @@ Start is the scanner hub and first screen:
   reminders are an organization concern owned by Foldery
 - use bottom navigation labels `Start`, `Foldery`, `Ulubione` and `Ustawienia`
 - keep normal scan as a one-tap global FAB action on Start, Foldery and
-  Ulubione; Scan is not a bottom-nav tab
+  Ulubione after the first-start empty state; hide the Scan FAB on Ustawienia
+  because Settings is configuration, not a document action workspace; Scan is
+  not a bottom-nav tab
 - keep full folder management in Foldery
 - keep signing contextual, not as a competing Home dock action
 - keep Start lighter than Foldery, but preserve saved-document basics: tap

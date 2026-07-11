@@ -443,8 +443,8 @@
     <string name="error_free_page_limit_reached">Has usado las 20 páginas de escaneo gratis de este mes.</string>
     <string name="error_scanner_unavailable">El escaneo de documentos no está disponible en este dispositivo.</string>
     <string name="cd_add_document">Añadir documento</string>
-    <string name="scan_fab_coach_title">Importar también está aquí</string>
-    <string name="scan_fab_coach_body">Toca Escanear para papel. Mantén pulsado Escanear para importar un PDF.</string>
+    <string name="scan_fab_coach_title">Importar con pulsación larga</string>
+    <string name="scan_fab_coach_body">Toca Escanear para capturar papel. Mantén pulsado Escanear para elegir Importar PDF.</string>
     <string name="add_document_title">Añadir documento</string>
     <string name="settings_my_signature">Mi firma</string>
     <string name="settings_my_signature_desc">Firma local para PDFs.</string>

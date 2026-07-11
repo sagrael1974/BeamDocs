@@ -467,8 +467,8 @@
     <string name="error_free_page_limit_reached">Du hast alle 20 kostenlosen Scan-Seiten für diesen Monat genutzt.</string>
     <string name="error_scanner_unavailable">Dokumentenscannen ist auf diesem Gerät nicht verfügbar.</string>
     <string name="cd_add_document">Dokument hinzufügen</string>
-    <string name="scan_fab_coach_title">Import ist auch hier</string>
-    <string name="scan_fab_coach_body">Tippe auf Scannen für Papier. Halte Scannen gedrückt, um eine PDF zu importieren.</string>
+    <string name="scan_fab_coach_title">Import per langem Druck</string>
+    <string name="scan_fab_coach_body">Tippe auf Scannen, um Papier zu erfassen. Halte Scannen gedrückt, um PDF importieren zu wählen.</string>
     <string name="add_document_title">Dokument hinzufügen</string>
     <string name="settings_my_signature">Meine Unterschrift</string>
     <string name="settings_my_signature_desc">Lokale Signatur für PDFs.</string>

@@ -443,8 +443,8 @@
     <string name="error_free_page_limit_reached">Je hebt alle 20 gratis scanpagina\'s van deze maand gebruikt.</string>
     <string name="error_scanner_unavailable">Documenten scannen is niet beschikbaar op dit apparaat.</string>
     <string name="cd_add_document">Document toevoegen</string>
-    <string name="scan_fab_coach_title">Importeren zit hier ook</string>
-    <string name="scan_fab_coach_body">Tik op Scannen voor papier. Houd Scannen vast om een PDF te importeren.</string>
+    <string name="scan_fab_coach_title">Importeren met lang drukken</string>
+    <string name="scan_fab_coach_body">Tik op Scannen om papier vast te leggen. Houd Scannen ingedrukt om PDF importeren te kiezen.</string>
     <string name="add_document_title">Document toevoegen</string>
     <string name="settings_my_signature">Mijn handtekening</string>
     <string name="settings_my_signature_desc">Lokale handtekening voor PDF\'s.</string>

@@ -75,6 +75,10 @@ Current product decisions:
   taught with a one-time post-successful-scan coach mark, a subtle persistent
   FAB corner indicator and a Settings/help fallback such as `How to add a file
   from this device?`, validated at PL/DE 150-200% font scale.
+- The global Scan FAB is hidden on the first-start empty Home state because the
+  empty screen already owns large Scan and Import actions. It is also hidden on
+  Ustawienia so Settings stays a calm configuration surface. Foldery and
+  Ulubione keep the document-action FAB.
 - Home/Start production baseline from 2026-07-05 uses a vertical recent
   documents list, not a horizontal carousel. The carousel experiment and its
   test were removed in commit `1f321d77`; reintroducing a carousel requires a

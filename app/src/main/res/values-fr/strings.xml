@@ -443,8 +443,8 @@
     <string name="error_free_page_limit_reached">Vous avez utilisé les 20 pages de scan gratuites ce mois-ci.</string>
     <string name="error_scanner_unavailable">La numérisation de documents n’est pas disponible sur cet appareil.</string>
     <string name="cd_add_document">Ajouter un document</string>
-    <string name="scan_fab_coach_title">Import PDF aussi ici</string>
-    <string name="scan_fab_coach_body">Touchez Scanner pour le papier. Appuyez longuement pour importer un PDF.</string>
+    <string name="scan_fab_coach_title">Importer par appui long</string>
+    <string name="scan_fab_coach_body">Touchez Scanner pour capturer un document. Appuyez longuement sur Scanner pour choisir Importer PDF.</string>
     <string name="add_document_title">Ajouter un document</string>
     <string name="settings_my_signature">Ma signature</string>
     <string name="settings_my_signature_desc">Signature locale pour PDF.</string>

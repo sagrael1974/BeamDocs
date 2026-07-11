@@ -275,13 +275,20 @@ internal fun BeamDocsScanFab(
         animationSpec = BeamMotion.standard(),
         label = "scanFabImportContentAlpha"
     )
+    val fabShellWidth = fabWidth + BeamUi.bottomNavScanHalo * 2
+    val coachMarkWidth = 280.dp
+    val shellWidth = if (showCoachMark) {
+        maxOf(fabShellWidth, coachMarkWidth)
+    } else {
+        fabShellWidth
+    }
 
     BackHandler(enabled = importExpanded) {
         collapseImport()
     }
 
     Box(
-        modifier = modifier.width(fabWidth + BeamUi.bottomNavScanHalo * 2),
+        modifier = modifier.width(shellWidth),
         contentAlignment = Alignment.CenterEnd
     ) {
         if (showCoachMark) {
@@ -289,7 +296,7 @@ internal fun BeamDocsScanFab(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = -BeamUi.space4, y = -(BeamUi.space48 + BeamUi.space24))
-                    .widthIn(min = 220.dp, max = 280.dp)
+                    .widthIn(min = 220.dp, max = coachMarkWidth)
                     .clickable(onClick = onCoachMarkDismiss),
                 color = palette.surfaceRaised,
                 contentColor = palette.text,
@@ -321,7 +328,7 @@ internal fun BeamDocsScanFab(
         }
         Box(
             modifier = Modifier
-                .width(fabWidth + BeamUi.bottomNavScanHalo * 2)
+                .width(fabShellWidth)
                 .height(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
                 .shadow(
                     BeamElevation.floating,
@@ -332,7 +339,7 @@ internal fun BeamDocsScanFab(
         ) {
             Box(
                 modifier = Modifier
-                    .width(fabWidth + BeamUi.bottomNavScanHalo * 2)
+                    .width(fabShellWidth)
                     .height(visuals.scanSize + BeamUi.bottomNavScanHalo * 2)
                     .clip(RoundedCornerShape(fabCorner + BeamUi.bottomNavScanHalo))
                     .background(palette.bottomNavScanHalo)

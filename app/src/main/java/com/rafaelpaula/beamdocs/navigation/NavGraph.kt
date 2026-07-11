@@ -121,6 +121,7 @@ fun NavGraph(
     }
     var scanCoachMarkPending by rememberSaveable { mutableStateOf(false) }
     var scanCoachMarkVisible by rememberSaveable { mutableStateOf(false) }
+    var homeEmptyWelcomeVisible by rememberSaveable { mutableStateOf(false) }
     var documentMenuScrimVisible by remember { mutableStateOf(false) }
     SecureWindowForRoute(
         route = currentRoute,
@@ -508,6 +509,9 @@ fun NavGraph(
 
     LaunchedEffect(currentRoute) {
         documentMenuScrimVisible = false
+        if (currentRoute != Routes.DOCUMENTS) {
+            homeEmptyWelcomeVisible = false
+        }
     }
 
     LaunchedEffect(finalReviewReady) {
@@ -584,7 +588,12 @@ fun NavGraph(
                     }
                 },
                 floatingActionButton = {
-                    if (showShell && !appLockState.isInitializing && !appLockState.isLocked) {
+                    val showScanFab = showShell &&
+                        !appLockState.isInitializing &&
+                        !appLockState.isLocked &&
+                        currentRoute != Routes.SETTINGS &&
+                        !(currentRoute == Routes.DOCUMENTS && homeEmptyWelcomeVisible)
+                    if (showScanFab) {
                         BeamDocsScanFab(
                             onClick = startScan,
                             onImportPdfClick = startImport,
@@ -622,7 +631,12 @@ fun NavGraph(
                             snackbarHostState = snackbarHostState,
                             onScanClick = startScan,
                             onImportPdfClick = startImport,
-                            onHomeEmptyChanged = {},
+                            onHomeEmptyChanged = { isEmptyWelcomeVisible ->
+                                homeEmptyWelcomeVisible = isEmptyWelcomeVisible
+                                if (isEmptyWelcomeVisible) {
+                                    scanCoachMarkVisible = false
+                                }
+                            },
                             onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
                             onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
                             screenshotsAllowedForQa = screenshotsAllowedForQa,

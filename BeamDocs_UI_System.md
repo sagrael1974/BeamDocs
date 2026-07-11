@@ -361,9 +361,10 @@ Start / Home:
   Scan FAB owns the primary action treatment so selected tabs do not compete
   with Scan.
 - Start may use the stronger Scan FAB treatment because it is the scanner hub.
-  Foldery, Ulubione and Ustawienia use calmer surrounding hierarchy so
-  content/search/list remains the first visual anchor on non-Start top-level
-  routes.
+  Foldery and Ulubione use calmer surrounding hierarchy so content/search/list
+  remains the first visual anchor on non-Start document top-level routes.
+  Ustawienia does not show the Scan FAB; Settings is configuration, not a
+  document action workspace.
 - Home Scan FAB supports a layered discovery model for secondary add-document
   actions: tap starts scan immediately, long-press may expand into a compact
   import capsule, a one-time coach mark after the first successful scan may
@@ -569,7 +570,8 @@ Settings:
 - Privacy/security and backup controls should use plain language and avoid
   implying BeamDocs cloud.
 - Keep the global bottom navigation treatment consistent on Settings:
-  Ustawienia is selected, while Scan remains a global action rather than a tab.
+  Ustawienia is selected, and the Scan FAB is hidden so configuration remains
+  the visual focus.
 
 ---
 

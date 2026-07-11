@@ -480,8 +480,8 @@
     <string name="error_free_page_limit_reached">Wykorzystano 20 darmowych stron skanowania w tym miesiącu.</string>
     <string name="error_scanner_unavailable">Skanowanie dokumentów nie jest dostępne na tym urządzeniu.</string>
     <string name="cd_add_document">Dodaj dokument</string>
-    <string name="scan_fab_coach_title">Import jest też tutaj</string>
-    <string name="scan_fab_coach_body">Dotknij Skanuj dla papieru. Przytrzymaj Skanuj, aby zaimportować PDF.</string>
+    <string name="scan_fab_coach_title">Import przez przytrzymanie</string>
+    <string name="scan_fab_coach_body">Dotknij Skanuj, aby zrobić skan. Przytrzymaj Skanuj, aby wybrać Importuj PDF.</string>
     <string name="add_document_title">Dodaj dokument</string>
     <string name="settings_my_signature">Mój podpis</string>
     <string name="settings_my_signature_desc">Lokalna sygnatura dla PDF.</string>

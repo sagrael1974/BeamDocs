@@ -443,8 +443,8 @@
     <string name="error_free_page_limit_reached">Hai usato tutte le 20 pagine di scansione gratuite di questo mese.</string>
     <string name="error_scanner_unavailable">La scansione documenti non è disponibile su questo dispositivo.</string>
     <string name="cd_add_document">Aggiungi documento</string>
-    <string name="scan_fab_coach_title">Importa anche da qui</string>
-    <string name="scan_fab_coach_body">Tocca Scansiona per la carta. Tieni premuto per importare un PDF.</string>
+    <string name="scan_fab_coach_title">Importa con pressione lunga</string>
+    <string name="scan_fab_coach_body">Tocca Scansiona per acquisire carta. Tieni premuto Scansiona per scegliere Importa PDF.</string>
     <string name="add_document_title">Aggiungi documento</string>
     <string name="settings_my_signature">La mia firma</string>
     <string name="settings_my_signature_desc">Firma locale per PDF.</string>
