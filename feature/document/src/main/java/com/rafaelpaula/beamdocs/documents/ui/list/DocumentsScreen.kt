@@ -40,6 +40,7 @@ import androidx.activity.compose.BackHandler
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
+import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelSearchButton
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
@@ -259,13 +260,10 @@ fun DocumentsScreen(
                         }
                     },
                     actions = {
-                        IconButton(onClick = { isSearchMode = true }) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = stringResource(R.string.search_documents_pro),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        BeamTopLevelSearchButton(
+                            onClick = { isSearchMode = true },
+                            alignWithTitle = false
+                        )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
@@ -675,20 +673,10 @@ private fun FavoritesRootTopBar(
                     scrolled = scrolled,
                     modifier = Modifier.padding(
                         start = BeamUi.space16,
-                        end = BeamUi.space8
+                        end = BeamUi.space16
                     ),
                     action = {
-                        IconButton(
-                            onClick = onSearchClick,
-                            modifier = Modifier.size(BeamUi.minTouchTarget)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = stringResource(R.string.search_documents_pro),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(BeamUi.iconMd)
-                            )
-                        }
+                        BeamTopLevelSearchButton(onClick = onSearchClick)
                     }
                 )
             }
@@ -819,20 +807,13 @@ private fun FoldersSummaryTopBarContent(
         modifier = Modifier
             .padding(
                 start = BeamUi.space16,
-                end = BeamUi.space8
+                end = BeamUi.space16
             ),
         action = {
-            IconButton(
+            BeamTopLevelSearchButton(
                 onClick = onSearchClick,
-                modifier = Modifier.size(BeamUi.minTouchTarget)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = stringResource(R.string.folder_search_placeholder),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-            }
+                contentDescription = stringResource(R.string.folder_search_placeholder)
+            )
         }
     )
 }
