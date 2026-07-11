@@ -25,12 +25,10 @@ import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -274,12 +272,12 @@ private fun BoxScope.DocumentThumbnailStatusIndicators(
         val (icon, containerColor, contentColor) = when (ocrStatus) {
             OcrStatus.PENDING,
             OcrStatus.PROCESSING -> Triple(
-                BeamIcons.Ocr,
+                BeamIcons.Processing,
                 palette.badgeProcessingContainer,
                 palette.badgeProcessingContent
             )
             OcrStatus.FAILED -> Triple(
-                Icons.Default.Error,
+                BeamIcons.Error,
                 palette.badgeErrorContainer,
                 palette.badgeErrorContent
             )

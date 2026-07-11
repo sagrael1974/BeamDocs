@@ -14,18 +14,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,18 +58,14 @@ internal fun DetailOcrStatusSection(
             ) {
                 val (icon, color, labelRes) = when (status) {
                     OcrStatus.NONE -> Triple(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
-                    OcrStatus.PENDING -> Triple(BeamIcons.Ocr, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
-                    OcrStatus.PROCESSING -> Triple(BeamIcons.Ocr, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
-                    OcrStatus.DONE -> Triple(BeamIcons.SearchableDocument, MaterialTheme.colorScheme.primary, R.string.ocr_status_done)
-                    OcrStatus.NO_TEXT -> Triple(Icons.Default.ErrorOutline, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text)
-                    OcrStatus.FAILED -> Triple(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
+                    OcrStatus.PENDING -> Triple(BeamIcons.Processing, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
+                    OcrStatus.PROCESSING -> Triple(BeamIcons.Processing, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
+                    OcrStatus.DONE -> Triple(BeamIcons.Success, MaterialTheme.colorScheme.primary, R.string.ocr_status_done)
+                    OcrStatus.NO_TEXT -> Triple(BeamIcons.Warning, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text)
+                    OcrStatus.FAILED -> Triple(BeamIcons.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
                 }
 
-                if (status == OcrStatus.PROCESSING) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-                }
+                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
 
                 Text(
                     text = stringResource(labelRes),

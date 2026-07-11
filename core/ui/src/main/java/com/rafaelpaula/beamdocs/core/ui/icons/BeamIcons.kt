@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.documents.BeamDocumentIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.navigation.BeamNavigationIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.operations.BeamDocumentOperationIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.organization.BeamOrganizationIcons
+import com.rafaelpaula.beamdocs.core.ui.icons.status.BeamStatusIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.storage.BeamStorageIcons
 
 /**
@@ -47,4 +48,9 @@ object BeamIcons {
     val Archive: ImageVector get() = BeamStorageIcons.Archive
     val Lock: ImageVector get() = BeamStorageIcons.Lock
     val Unlock: ImageVector get() = BeamStorageIcons.Unlock
+
+    val Warning: ImageVector get() = BeamStatusIcons.Warning
+    val Error: ImageVector get() = BeamStatusIcons.Error
+    val Success: ImageVector get() = BeamStatusIcons.Success
+    val Processing: ImageVector get() = BeamStatusIcons.Processing
 }

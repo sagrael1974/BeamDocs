@@ -28,17 +28,10 @@ import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -764,11 +757,11 @@ private fun DetailDeleteButton(
 
 private fun ocrStatusIcon(status: OcrStatus): ImageVector = when (status) {
     OcrStatus.NONE -> BeamIcons.Ocr
-    OcrStatus.PENDING -> BeamIcons.Ocr
-    OcrStatus.PROCESSING -> BeamIcons.Ocr
-    OcrStatus.DONE -> BeamIcons.SearchableDocument
-    OcrStatus.NO_TEXT -> Icons.Default.ErrorOutline
-    OcrStatus.FAILED -> Icons.Default.Error
+    OcrStatus.PENDING -> BeamIcons.Processing
+    OcrStatus.PROCESSING -> BeamIcons.Processing
+    OcrStatus.DONE -> BeamIcons.Success
+    OcrStatus.NO_TEXT -> BeamIcons.Warning
+    OcrStatus.FAILED -> BeamIcons.Error
 }
 
 private fun ocrStatusLabel(status: OcrStatus): Int = when (status) {

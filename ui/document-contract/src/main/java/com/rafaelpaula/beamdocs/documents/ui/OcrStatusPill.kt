@@ -8,11 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,11 +31,11 @@ fun OcrStatusPill(status: OcrStatus) {
     val palette = postScanPalette()
     val data = when (status) {
         OcrStatus.NONE -> OcrStatusPillData(BeamIcons.Ocr, palette.textMuted, R.string.ocr_status_none)
-        OcrStatus.PENDING -> OcrStatusPillData(BeamIcons.Ocr, palette.primary, R.string.ocr_status_pending)
-        OcrStatus.PROCESSING -> OcrStatusPillData(BeamIcons.Ocr, palette.primary, R.string.ocr_status_processing)
-        OcrStatus.DONE -> OcrStatusPillData(BeamIcons.SearchableDocument, palette.primary, R.string.ocr_status_done)
-        OcrStatus.NO_TEXT -> OcrStatusPillData(Icons.Default.Error, palette.textMuted, R.string.ocr_status_no_text)
-        OcrStatus.FAILED -> OcrStatusPillData(Icons.Default.Error, palette.danger, R.string.ocr_status_failed)
+        OcrStatus.PENDING -> OcrStatusPillData(BeamIcons.Processing, palette.primary, R.string.ocr_status_pending)
+        OcrStatus.PROCESSING -> OcrStatusPillData(BeamIcons.Processing, palette.primary, R.string.ocr_status_processing)
+        OcrStatus.DONE -> OcrStatusPillData(BeamIcons.Success, palette.primary, R.string.ocr_status_done)
+        OcrStatus.NO_TEXT -> OcrStatusPillData(BeamIcons.Warning, palette.textMuted, R.string.ocr_status_no_text)
+        OcrStatus.FAILED -> OcrStatusPillData(BeamIcons.Error, palette.danger, R.string.ocr_status_failed)
     }
 
     Surface(
@@ -60,11 +55,7 @@ fun OcrStatusPill(status: OcrStatus) {
             ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (status == OcrStatus.PROCESSING) {
-                CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconSm), strokeWidth = BeamUi.borderThin * 2)
-            } else {
-                Icon(data.icon, contentDescription = null, modifier = Modifier.size(BeamUi.iconSm), tint = data.color)
-            }
+            Icon(data.icon, contentDescription = null, modifier = Modifier.size(BeamUi.iconSm), tint = data.color)
             Spacer(Modifier.width(BeamUi.space4))
             Text(
                 text = stringResource(data.labelRes),

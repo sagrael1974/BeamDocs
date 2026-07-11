@@ -53,7 +53,11 @@ private fun BeamIconPreview(themeMode: ThemeMode) {
             IconPreviewSample("Restore", BeamIcons.Restore, colors.text),
             IconPreviewSample("Archive", BeamIcons.Archive, colors.text),
             IconPreviewSample("Lock", BeamIcons.Lock, colors.text),
-            IconPreviewSample("Unlock", BeamIcons.Unlock, colors.text)
+            IconPreviewSample("Unlock", BeamIcons.Unlock, colors.text),
+            IconPreviewSample("Warning", BeamIcons.Warning, colors.badgePendingContent),
+            IconPreviewSample("Error", BeamIcons.Error, colors.danger),
+            IconPreviewSample("Success", BeamIcons.Success, colors.success),
+            IconPreviewSample("Processing", BeamIcons.Processing, colors.badgeProcessingContent)
         )
         Surface(color = colors.bg) {
             Column(
