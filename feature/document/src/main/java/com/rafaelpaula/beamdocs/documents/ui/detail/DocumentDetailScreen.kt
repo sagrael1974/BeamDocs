@@ -25,24 +25,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.automirrored.filled.TextSnippet
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -429,7 +411,7 @@ fun DocumentDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = { onAction(DocumentDetailAction.BackClick) }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            BeamIcons.Back,
                             contentDescription = stringResource(R.string.cd_back_button)
                         )
                     }
@@ -438,7 +420,7 @@ fun DocumentDetailScreen(
                     if (doc != null) {
                         IconButton(onClick = { showOverflowSheet = true }) {
                             Icon(
-                                Icons.Default.MoreVert,
+                                BeamIcons.MoreVertical,
                                 contentDescription = stringResource(R.string.post_scan_more_actions)
                             )
                         }
@@ -952,7 +934,7 @@ private fun AddOrEditReminderSheet(
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Event,
+                        imageVector = BeamIcons.Reminder,
                         contentDescription = null,
                         tint = BeamColors.current.primary
                     )
@@ -1176,7 +1158,7 @@ private fun DetailFloatingTextButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.TextSnippet,
+                imageVector = BeamIcons.Ocr,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconMd)
             )
@@ -1282,7 +1264,7 @@ private fun DetailFolderInfoRow(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Icon(
-                imageVector = Icons.Default.Folder,
+                imageVector = BeamIcons.Folder,
                 contentDescription = null,
                 tint = palette.textSub,
                 modifier = Modifier.size(BeamUi.iconMd)
@@ -1343,7 +1325,7 @@ private fun DetailMainActionRow(
                 modifier = Modifier.weight(1f)
             )
             DetailRailAction(
-                icon = if (document.reminder == null) Icons.Default.NotificationsNone else Icons.Default.Event,
+                icon = if (document.reminder == null) BeamIcons.Reminder else BeamIcons.Reminder,
                 label = document.reminder?.formattedDueDate ?: stringResource(R.string.detail_action_remind),
                 onClick = onReminder,
                 active = document.reminder != null,
@@ -1477,23 +1459,23 @@ private fun DetailOverflowSheetContent(
             .padding(bottom = BeamUi.space20)
     ) {
         DetailOverflowAction(
-            icon = Icons.AutoMirrored.Filled.DriveFileMove,
+            icon = BeamIcons.Folder,
             label = stringResource(R.string.move_to_folder),
             onClick = onMoveToFolder
         )
         DetailOverflowAction(
-            icon = Icons.Default.Info,
+            icon = BeamIcons.Info,
             label = stringResource(R.string.post_scan_action_document_info),
             onClick = onDocumentInfo
         )
         DetailOverflowAction(
-            icon = Icons.AutoMirrored.Filled.Label,
+            icon = BeamIcons.Document,
             label = stringResource(R.string.document_type_picker_action),
             onClick = onChangeDocumentType
         )
         if (document.hasCorrectionMemoryForIssuer) {
             DetailOverflowAction(
-                icon = Icons.Default.Restore,
+                icon = BeamIcons.Restore,
                 label = stringResource(R.string.correction_memory_forget_issuer_action),
                 onClick = onForgetCorrectionMemory
             )
@@ -1504,7 +1486,7 @@ private fun DetailOverflowSheetContent(
             onClick = onRename
         )
         DetailOverflowAction(
-            icon = Icons.AutoMirrored.Filled.OpenInNew,
+            icon = BeamIcons.External,
             label = stringResource(R.string.detail_action_open_externally),
             onClick = onOpenExternally
         )
@@ -1514,7 +1496,7 @@ private fun DetailOverflowSheetContent(
             onClick = onPrint
         )
         DetailOverflowAction(
-            icon = if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+            icon = if (document.isFavorite) BeamIcons.Favorite else BeamIcons.Favorite,
             label = stringResource(
                 if (document.isFavorite) {
                     R.string.action_remove_from_favorites

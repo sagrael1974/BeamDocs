@@ -3,8 +3,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -73,7 +71,7 @@ fun MoveToFolderDialog(
                         leadingContent = { Icon(BeamIcons.FolderSelected, contentDescription = null) },
                         trailingContent = {
                             if (selected) {
-                                Icon(Icons.Default.Check, contentDescription = null)
+                                Icon(BeamIcons.Check, contentDescription = null)
                             }
                         },
                         modifier = Modifier
@@ -88,7 +86,7 @@ fun MoveToFolderDialog(
                         leadingContent = { Icon(BeamIcons.Folder, contentDescription = null) },
                         trailingContent = {
                             if (selected) {
-                                Icon(Icons.Default.Check, contentDescription = null)
+                                Icon(BeamIcons.Check, contentDescription = null)
                             }
                         },
                         modifier = Modifier

@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,11 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -69,7 +66,7 @@ internal fun FolderPickerSheet(
                 modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space8)
             )
             FolderPickerRow(
-                icon = Icons.Default.FolderOpen,
+                icon = BeamIcons.FolderSelected,
                 label = stringResource(R.string.no_folder),
                 selected = selectedFolderId == null,
                 onClick = {
@@ -79,7 +76,7 @@ internal fun FolderPickerSheet(
             )
             folders.forEach { folder ->
                 FolderPickerRow(
-                    icon = Icons.Default.Folder,
+                    icon = BeamIcons.Folder,
                     label = folder.name,
                     selected = selectedFolderId == folder.id,
                     onClick = {
@@ -94,7 +91,7 @@ internal fun FolderPickerSheet(
                     modifier = Modifier.padding(vertical = BeamUi.space4, horizontal = BeamUi.space16)
                 )
                 FolderPickerRow(
-                    icon = Icons.Default.CreateNewFolder,
+                    icon = BeamIcons.FolderPlus,
                     label = stringResource(R.string.new_folder_option),
                     selected = false,
                     onClick = {
@@ -150,7 +147,7 @@ internal fun FolderPickerRow(
             )
             if (selected) {
                 Icon(
-                    imageVector = Icons.Default.CheckCircle,
+                    imageVector = BeamIcons.Success,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(BeamUi.iconMd)

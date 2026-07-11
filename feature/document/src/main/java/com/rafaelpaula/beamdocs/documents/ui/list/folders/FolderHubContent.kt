@@ -43,16 +43,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoveToInbox
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
@@ -563,7 +553,7 @@ private fun FolderHubStatusCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = BeamIcons.ChevronRight,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = palette.primary
@@ -968,7 +958,7 @@ private fun FolderNavigationChipSurface(
             overflow = TextOverflow.Clip
         )
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            imageVector = BeamIcons.ChevronRight,
             contentDescription = null,
             tint = palette.textSub,
             modifier = Modifier
@@ -1195,7 +1185,7 @@ private fun FolderHubSelectionBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = BeamIcons.Check,
                         contentDescription = null,
                         modifier = Modifier.size(BeamUi.iconSm)
                     )
@@ -1225,7 +1215,7 @@ private fun FolderHubSelectionBar(
                     modifier = Modifier.size(BeamUi.minTouchTarget)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.SelectAll,
+                        imageVector = BeamIcons.Selection,
                         contentDescription = stringResource(R.string.folder_selection_select_all)
                     )
                 }
@@ -1254,7 +1244,7 @@ private fun FolderHubSelectionBar(
                         }
                     )
                     BeamMenuRow(
-                        icon = Icons.Default.SelectAll,
+                        icon = BeamIcons.Selection,
                         label = stringResource(R.string.folder_selection_select_all),
                         enabled = selectedCount < totalCount,
                         onClick = {
@@ -1263,7 +1253,7 @@ private fun FolderHubSelectionBar(
                         }
                     )
                     BeamMenuRow(
-                        icon = Icons.Default.Close,
+                        icon = BeamIcons.Close,
                         label = stringResource(R.string.folder_selection_clear),
                         onClick = {
                             overflowExpanded = false
@@ -1294,7 +1284,7 @@ private fun FolderHubSortMenu(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space6)
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.Sort,
+                imageVector = BeamIcons.Sort,
                 contentDescription = null,
                 modifier = Modifier
                     .size(FolderHubRhythm.utilitySortIconSize)
@@ -1309,7 +1299,7 @@ private fun FolderHubSortMenu(
                 modifier = Modifier.weight(1f)
             )
             Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = BeamIcons.ChevronDown,
                 contentDescription = null,
                 modifier = Modifier
                     .size(FolderHubRhythm.utilitySortChevronSize)
@@ -1322,7 +1312,7 @@ private fun FolderHubSortMenu(
         ) {
             FolderUiSort.entries.forEach { option ->
                 BeamMenuRow(
-                    icon = if (option == sort) Icons.Default.Check else Icons.AutoMirrored.Filled.Sort,
+                    icon = if (option == sort) BeamIcons.Check else BeamIcons.Sort,
                     label = stringResource(option.labelRes()),
                     onClick = {
                         onSortChange(option)
@@ -1535,7 +1525,7 @@ private fun FolderSelectionIndicator(
     ) {
         if (selected) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = BeamIcons.Check,
                 contentDescription = null,
                 modifier = Modifier
                     .padding(BeamUi.space4)
@@ -1824,7 +1814,7 @@ private fun FolderHubRowContent(
                     if (isPinned) {
                         Spacer(Modifier.width(BeamUi.space8))
                         Icon(
-                            imageVector = Icons.Default.PushPin,
+                            imageVector = BeamIcons.Favorite,
                             contentDescription = null,
                             tint = folderAccentContent,
                             modifier = Modifier
@@ -2313,7 +2303,7 @@ private fun FolderHubIconBox(
 private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
     val palette = BeamColors.current
     val icon = when {
-        item.kind == FolderHubItemKind.SYSTEM_UNFILED -> Icons.Default.MoveToInbox
+        item.kind == FolderHubItemKind.SYSTEM_UNFILED -> BeamIcons.Archive
         else -> BeamIcons.Folder
     }
     val isSystemFolder = item.kind == FolderHubItemKind.SYSTEM_UNFILED
@@ -2367,7 +2357,7 @@ private fun FolderHubTrustHint(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.Lock,
+                imageVector = BeamIcons.Lock,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                 modifier = Modifier

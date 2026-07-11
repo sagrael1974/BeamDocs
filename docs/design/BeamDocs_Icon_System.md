@@ -1,7 +1,8 @@
 # BeamDocs Icon System
 
-Status: Slice 1a foundation. This document defines only vector geometry and
-usage ownership; it does not migrate any production surface.
+Status: Slices 1a-4 foundation and migrations through technical/directional
+icons. This document defines vector geometry and usage ownership; screens own
+tint, sizing, state, touch targets and motion.
 
 ## Public API and ownership
 
@@ -16,6 +17,11 @@ usage ownership; it does not migrate any production surface.
   is reserved for toolbar overflow.
 - Processing has one icon geometry. Components communicate OCR with a
   badge/status, and import or backup with a subtle overlay or motion.
+- Directional horizontal icons (`Back`, `Forward`, `ChevronLeft`,
+  `ChevronRight`) use vector auto-mirroring so RTL behavior stays at the icon
+  boundary instead of being reimplemented by every caller. Vertical chevrons,
+  `Close`, `Check`, `Filter`, `Sort`, `Reorder` and `Selection` are direction
+  neutral.
 
 ## Geometry contract
 
@@ -37,6 +43,25 @@ usage ownership; it does not migrate any production surface.
 | New-folder row | `FolderPlus` 20dp / 36dp container |
 | Bottom navigation | 20dp inactive or 22dp active inside a 24dp slot |
 | Backup / restore / privacy rows | Storage icon 20dp in the component-owned row slot |
+
+## Slice 4 technical semantics
+
+- `Back` and `Forward` represent history/page movement and mirror in RTL.
+- `ChevronLeft` and `ChevronRight` are compact directional affordances for rows,
+  sheets and disclosure controls; they mirror in RTL.
+- `ChevronUp` and `ChevronDown` are expansion/collapse affordances and do not
+  mirror.
+- `Add` starts a generic add/create action. `External` represents opening an
+  external surface and mirrors in RTL.
+- `Close` dismisses a temporary surface or mode. `Copy` represents copying
+  visible text/content into the clipboard. `Check` confirms selection or a
+  completed choice; callers still provide labels/content descriptions.
+- `Sparkle`, `Theme`, `Language`, `Bug`, `Info` and `Policy` are utility
+  settings/status affordances. They exist to keep production source free of
+  Material Icons without giving settings screens private icon APIs.
+- `Filter`, `Sort`, `Reorder` and `Selection` are utility controls. They do
+  not encode selected/active state in the vector; components provide state
+  structure and accessibility labels.
 
 ## Preview catalogue
 

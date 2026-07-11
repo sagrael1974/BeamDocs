@@ -15,14 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.LabelOff
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -109,7 +101,7 @@ internal fun ViewSelectorPill(
                 modifier = Modifier.weight(1f)
             )
             Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = BeamIcons.ChevronDown,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconMd),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -151,7 +143,7 @@ internal fun ViewSelectorSheet(
                 label = stringResource(R.string.all_documents),
                 selected = currentFilter is FolderFilter.All && activeQuickFilter == null,
                 count = counts.all,
-                icon = Icons.Default.GridView,
+                icon = BeamIcons.Selection,
                 onClick = {
                     onFilterSelected(FolderFilter.All)
                     onQuickFilterSelected(null)
@@ -163,7 +155,7 @@ internal fun ViewSelectorSheet(
                 selected = (currentFilter is FolderFilter.Unfiled && activeQuickFilter == null) ||
                     activeQuickFilter == QuickFilter.Unfiled,
                 count = counts.unfiled,
-                icon = Icons.AutoMirrored.Filled.LabelOff,
+                icon = BeamIcons.Warning,
                 onClick = {
                     onFilterSelected(FolderFilter.Unfiled)
                     onQuickFilterSelected(null)
@@ -175,7 +167,7 @@ internal fun ViewSelectorSheet(
                 label = stringResource(R.string.quick_filter_recent),
                 selected = activeQuickFilter == QuickFilter.Recent,
                 count = counts.recent,
-                icon = Icons.Default.History,
+                icon = BeamIcons.Reminder,
                 onClick = {
                     onFilterSelected(FolderFilter.All)
                     onQuickFilterSelected(if (activeQuickFilter == QuickFilter.Recent) null else QuickFilter.Recent)
@@ -186,7 +178,7 @@ internal fun ViewSelectorSheet(
                 label = stringResource(R.string.quick_filter_this_month),
                 selected = activeQuickFilter == QuickFilter.ThisMonth,
                 count = counts.thisMonth,
-                icon = Icons.Default.CalendarMonth,
+                icon = BeamIcons.Reminder,
                 onClick = {
                     onFilterSelected(FolderFilter.All)
                     onQuickFilterSelected(if (activeQuickFilter == QuickFilter.ThisMonth) null else QuickFilter.ThisMonth)
@@ -197,7 +189,7 @@ internal fun ViewSelectorSheet(
                 label = stringResource(R.string.category_folder_receipt),
                 selected = activeQuickFilter == QuickFilter.Receipts,
                 count = counts.receipts,
-                icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                icon = BeamIcons.PdfDocument,
                 onClick = {
                     onFilterSelected(FolderFilter.All)
                     onQuickFilterSelected(if (activeQuickFilter == QuickFilter.Receipts) null else QuickFilter.Receipts)
@@ -313,7 +305,7 @@ private fun ViewSelectorRow(
         }
         if (selected) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = BeamIcons.Check,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconMd),
                 tint = selectedContentColor

@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,9 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +57,7 @@ fun PostScanReviewHandoffSurface(
                 navigationIcon = {
                     IconButton(onClick = {}) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = BeamIcons.Back,
                             contentDescription = stringResource(R.string.cd_back_button)
                         )
                     }
@@ -66,7 +65,7 @@ fun PostScanReviewHandoffSurface(
                 actions = {
                     IconButton(onClick = {}) {
                         Icon(
-                            imageVector = Icons.Default.MoreVert,
+                            imageVector = BeamIcons.MoreVertical,
                             contentDescription = stringResource(R.string.post_scan_more_actions)
                         )
                     }

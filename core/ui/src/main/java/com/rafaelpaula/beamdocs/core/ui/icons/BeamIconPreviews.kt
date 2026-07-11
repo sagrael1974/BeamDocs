@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.core.ui.icons
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,7 +59,28 @@ private fun BeamIconPreview(themeMode: ThemeMode) {
             IconPreviewSample("Warning", BeamIcons.Warning, colors.badgePendingContent),
             IconPreviewSample("Error", BeamIcons.Error, colors.danger),
             IconPreviewSample("Success", BeamIcons.Success, colors.success),
-            IconPreviewSample("Processing", BeamIcons.Processing, colors.badgeProcessingContent)
+            IconPreviewSample("Processing", BeamIcons.Processing, colors.badgeProcessingContent),
+            IconPreviewSample("Add", BeamIcons.Add, colors.text),
+            IconPreviewSample("External", BeamIcons.External, colors.text),
+            IconPreviewSample("Back", BeamIcons.Back, colors.text),
+            IconPreviewSample("Forward", BeamIcons.Forward, colors.text),
+            IconPreviewSample("Chevron left", BeamIcons.ChevronLeft, colors.text),
+            IconPreviewSample("Chevron right", BeamIcons.ChevronRight, colors.text),
+            IconPreviewSample("Chevron up", BeamIcons.ChevronUp, colors.text),
+            IconPreviewSample("Chevron down", BeamIcons.ChevronDown, colors.text),
+            IconPreviewSample("Close", BeamIcons.Close, colors.text),
+            IconPreviewSample("Copy", BeamIcons.Copy, colors.text),
+            IconPreviewSample("Check", BeamIcons.Check, colors.text),
+            IconPreviewSample("Sparkle", BeamIcons.Sparkle, colors.text),
+            IconPreviewSample("Theme", BeamIcons.Theme, colors.text),
+            IconPreviewSample("Language", BeamIcons.Language, colors.text),
+            IconPreviewSample("Bug", BeamIcons.Bug, colors.text),
+            IconPreviewSample("Info", BeamIcons.Info, colors.text),
+            IconPreviewSample("Policy", BeamIcons.Policy, colors.text),
+            IconPreviewSample("Filter", BeamIcons.Filter, colors.text),
+            IconPreviewSample("Sort", BeamIcons.Sort, colors.text),
+            IconPreviewSample("Reorder", BeamIcons.Reorder, colors.text),
+            IconPreviewSample("Selection", BeamIcons.Selection, colors.text)
         )
         Surface(color = colors.bg) {
             Column(

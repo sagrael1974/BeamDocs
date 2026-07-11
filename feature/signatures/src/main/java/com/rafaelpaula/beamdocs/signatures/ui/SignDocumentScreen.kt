@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import android.app.Activity
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,15 +31,6 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -214,7 +207,7 @@ private fun SignDocumentScreen(
                 title = { Text(stringResource(R.string.sign_document_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back_button))
+                        Icon(BeamIcons.Back, contentDescription = stringResource(R.string.cd_back_button))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -325,7 +318,7 @@ private fun SignContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Default.Info,
+                        BeamIcons.Info,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(BeamUi.iconSm)
@@ -425,7 +418,7 @@ private fun SignatureSaveButton(
                 color = MaterialTheme.colorScheme.onPrimary
             )
         } else {
-            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(BeamUi.signatureActionIconSize))
+            Icon(BeamIcons.Check, contentDescription = null, modifier = Modifier.size(BeamUi.signatureActionIconSize))
         }
         Spacer(Modifier.width(BeamUi.space8))
         Text(stringResource(R.string.save_signed_copy))
@@ -452,7 +445,7 @@ private fun SignatureSourcePanel(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Default.WorkspacePremium,
+                    BeamIcons.Sparkle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -487,7 +480,7 @@ private fun SignatureSourcePanel(
                         add(
                             BeamQuickAction(
                                 label = stringResource(R.string.use_saved_signature),
-                                icon = Icons.Default.Check,
+                                icon = BeamIcons.Check,
                                 onClick = onUseSavedSignature,
                                 style = BeamQuickActionStyle.Emphasized
                             )
@@ -500,7 +493,7 @@ private fun SignatureSourcePanel(
                             } else {
                                 stringResource(R.string.scan_signature)
                             },
-                            icon = Icons.Default.CameraAlt,
+                            icon = BeamIcons.Scan,
                             onClick = onScanSignature,
                             style = if (hasSavedSignature) {
                                 BeamQuickActionStyle.Default
@@ -516,7 +509,7 @@ private fun SignatureSourcePanel(
                             } else {
                                 stringResource(R.string.pick_signature)
                             },
-                            icon = Icons.Default.PhotoLibrary,
+                            icon = BeamIcons.Import,
                             onClick = onPickSignature
                         )
                     )
@@ -537,7 +530,7 @@ private fun SignedCopyReadyDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = BeamIcons.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -556,7 +549,7 @@ private fun SignedCopyReadyDialog(
         confirmButton = {
             Button(onClick = onOpen) {
                 Icon(
-                    Icons.AutoMirrored.Filled.OpenInNew,
+                    BeamIcons.External,
                     contentDescription = null,
                     modifier = Modifier.size(BeamUi.signatureActionIconSize)
                 )
@@ -568,7 +561,7 @@ private fun SignedCopyReadyDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
                 TextButton(onClick = onShare) {
                     Icon(
-                        Icons.Default.Share,
+                        BeamIcons.Share,
                         contentDescription = null,
                         modifier = Modifier.size(BeamUi.signatureActionIconSize)
                     )

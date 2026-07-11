@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,8 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -68,7 +68,7 @@ internal fun SaveActions(
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             } else {
-                Icon(Icons.Default.Save, contentDescription = null)
+                Icon(BeamIcons.Check, contentDescription = null)
             }
             Spacer(Modifier.width(BeamUi.space8))
             Text(

@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
@@ -19,24 +21,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BrightnessMedium
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Policy
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.StarRate
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -124,7 +108,7 @@ fun SignatureSettingsScreen(
                 title = { Text(stringResource(R.string.settings_my_signature)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                        Icon(BeamIcons.Back, contentDescription = stringResource(R.string.cd_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -203,7 +187,7 @@ private fun SignatureTrustCard() {
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Icon(
-                imageVector = Icons.Default.Security,
+                imageVector = BeamIcons.Lock,
                 contentDescription = null,
                 tint = palette.primary,
                 modifier = Modifier.size(BeamUi.iconMd)

@@ -1,15 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -41,7 +39,7 @@ internal fun DetailMoveToFolderDialog(
                     DetailFolderChoiceRow(
                         label = stringResource(R.string.no_folder),
                         selected = selectedFolderId == null,
-                        icon = Icons.Default.FolderOpen,
+                        icon = BeamIcons.FolderSelected,
                         onClick = { onMove(null) }
                     )
                 }
@@ -49,7 +47,7 @@ internal fun DetailMoveToFolderDialog(
                     DetailFolderChoiceRow(
                         label = folder.name,
                         selected = selectedFolderId == folder.id,
-                        icon = Icons.Default.Folder,
+                        icon = BeamIcons.Folder,
                         onClick = { onMove(folder.id) }
                     )
                 }
@@ -85,7 +83,7 @@ private fun DetailFolderChoiceRow(
         trailingContent = {
             if (selected) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = BeamIcons.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )

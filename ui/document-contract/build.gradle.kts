@@ -15,7 +15,6 @@ dependencies {
     implementation(project(":domain:ocr"))
 
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.material.icons.extended)
     implementation(libs.coroutines.core)
 
     testImplementation(libs.junit)

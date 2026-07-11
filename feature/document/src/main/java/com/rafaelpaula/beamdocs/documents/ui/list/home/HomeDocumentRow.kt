@@ -20,15 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -174,7 +165,7 @@ internal fun HomeDocumentRow(
                             border = BorderStroke(BeamUi.borderThin * 2, MaterialTheme.colorScheme.surface)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Check,
+                                imageVector = BeamIcons.Check,
                                 contentDescription = null,
                                 modifier = Modifier.padding(BeamUi.space4 / 2),
                                 tint = MaterialTheme.colorScheme.onPrimary
@@ -296,7 +287,7 @@ private fun BoxScope.DocumentThumbnailStatusIndicators(
     if (hasReminder) {
         val palette = BeamColors.current
         DocumentThumbnailCornerIcon(
-            icon = Icons.Default.Event,
+            icon = BeamIcons.Reminder,
             contentDescription = stringResource(R.string.reminders_screen_title),
             containerColor = palette.badgeDeadlineContainer,
             contentColor = palette.badgeDeadlineContent,
@@ -320,7 +311,7 @@ private fun FavoriteIndicator(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Default.Star,
+            imageVector = BeamIcons.Favorite,
             contentDescription = null,
             tint = palette.favorite,
             modifier = Modifier.size(BeamUi.iconSm)
@@ -510,7 +501,7 @@ internal fun HomeDocumentMenu(
                 )
             }
             BeamMenuRow(
-                icon = Icons.Default.Event,
+                icon = BeamIcons.Reminder,
                 label = stringResource(R.string.post_scan_action_add_reminder),
                 onClick = {
                     showMenu = false
@@ -518,7 +509,7 @@ internal fun HomeDocumentMenu(
                 }
             )
             BeamMenuRow(
-                icon = Icons.AutoMirrored.Filled.DriveFileMove,
+                icon = BeamIcons.Folder,
                 label = stringResource(R.string.detail_action_move_short),
                 onClick = {
                     showMenu = false
@@ -526,7 +517,7 @@ internal fun HomeDocumentMenu(
                 }
             )
             BeamMenuRow(
-                icon = if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                icon = if (document.isFavorite) BeamIcons.Favorite else BeamIcons.Favorite,
                 label = stringResource(
                     if (document.isFavorite) {
                         R.string.action_remove_from_favorites

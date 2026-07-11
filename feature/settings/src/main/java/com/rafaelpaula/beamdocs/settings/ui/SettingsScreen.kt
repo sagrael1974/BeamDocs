@@ -17,25 +17,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BrightnessMedium
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Policy
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.StarRate
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material3.*
 import androidx.core.os.LocaleListCompat
@@ -316,7 +297,7 @@ fun SettingsScreen(
                 item {
                     SettingsSectionCard(title = stringResource(R.string.appearance)) {
                         GroupedSettingsRow(
-                            icon = Icons.Default.BrightnessMedium,
+                            icon = BeamIcons.Theme,
                             title = stringResource(R.string.theme),
                             subtitle = when (themeMode) {
                                 ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
@@ -326,7 +307,7 @@ fun SettingsScreen(
                             onClick = { showThemeSheet = true }
                         )
                         GroupedSettingsRow(
-                            icon = Icons.Default.Translate,
+                            icon = BeamIcons.Language,
                             title = stringResource(R.string.language),
                             subtitle = when (currentLanguage) {
                                 "en" -> stringResource(R.string.language_en)
@@ -354,7 +335,7 @@ fun SettingsScreen(
                             onClick = onImportPdfClick
                         )
                         GroupedSettingsRow(
-                            icon = Icons.Default.AutoAwesome,
+                            icon = BeamIcons.Sparkle,
                             title = stringResource(R.string.smart_naming_mode_title),
                             subtitle = when (documentNamingMode) {
                                 DocumentNamingMode.PRIVATE -> stringResource(R.string.smart_naming_mode_private)
@@ -363,7 +344,7 @@ fun SettingsScreen(
                             onClick = { showDocumentNamingSheet = true }
                         )
                         GroupedSettingsRow(
-                            icon = Icons.Default.Draw,
+                            icon = BeamIcons.Signature,
                             title = stringResource(R.string.settings_my_signature),
                             subtitle = stringResource(R.string.settings_my_signature_desc),
                             onClick = onSignatureClick
@@ -389,7 +370,7 @@ fun SettingsScreen(
                         )
                         if (showScreenshotQaToggle) {
                             GroupedSettingsRow(
-                                icon = Icons.Default.BugReport,
+                                icon = BeamIcons.Bug,
                                 title = stringResource(R.string.qa_screenshots_title),
                                 subtitle = stringResource(R.string.qa_screenshots_desc),
                                 last = !showProQaToggle,
@@ -404,7 +385,7 @@ fun SettingsScreen(
                         }
                         if (showProQaToggle) {
                             GroupedSettingsRow(
-                                icon = Icons.Default.StarRate,
+                                icon = BeamIcons.Favorite,
                                 title = stringResource(R.string.qa_pro_access_title),
                                 subtitle = stringResource(R.string.qa_pro_access_desc),
                                 last = true,
@@ -423,7 +404,7 @@ fun SettingsScreen(
                 item {
                     SettingsSectionCard(title = stringResource(R.string.about)) {
                         GroupedSettingsRow(
-                            icon = Icons.Default.Info,
+                            icon = BeamIcons.Info,
                             title = stringResource(R.string.version),
                             subtitle = "1.0.0",
                             trailing = {
@@ -435,10 +416,10 @@ fun SettingsScreen(
                             },
                         )
                         GroupedSettingsRow(
-                            icon = Icons.Default.Policy,
+                            icon = BeamIcons.Policy,
                             title = stringResource(R.string.privacy_policy),
                             subtitle = stringResource(R.string.privacy_policy_desc),
-                            trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                            trailingIcon = BeamIcons.External,
                             onClick = {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sagrael1974.github.io/beamdocs-privacy/"))
                                 onTrustedExternalActivityStarted()
@@ -446,10 +427,10 @@ fun SettingsScreen(
                             }
                         )
                         GroupedSettingsRow(
-                            icon = Icons.Default.StarRate,
+                            icon = BeamIcons.Favorite,
                             title = stringResource(R.string.rate_app),
                             subtitle = stringResource(R.string.rate_app_desc),
-                            trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                            trailingIcon = BeamIcons.External,
                             last = true,
                             onClick = {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))

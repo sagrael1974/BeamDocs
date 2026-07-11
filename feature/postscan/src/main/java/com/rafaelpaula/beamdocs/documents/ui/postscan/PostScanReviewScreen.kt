@@ -33,21 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TipsAndUpdates
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -417,7 +402,7 @@ private fun PostScanReviewScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = BeamIcons.Back,
                             contentDescription = stringResource(R.string.cd_back_button)
                         )
                     }
@@ -1079,7 +1064,7 @@ internal fun PostScanToolRail(
             )
             PostScanToolButton(
                 label = stringResource(R.string.post_scan_due_date_add),
-                icon = Icons.Default.Add,
+                icon = BeamIcons.Add,
                 onClick = onAdd,
                 modifier = Modifier.weight(1f)
             )
@@ -1158,7 +1143,7 @@ private fun PostScanDueDateRow(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Icon(
-                imageVector = Icons.Default.Event,
+                imageVector = BeamIcons.Reminder,
                 contentDescription = null,
                 tint = palette.primary,
                 modifier = Modifier.size(BeamUi.iconMd)
@@ -1223,7 +1208,7 @@ private fun SmartAutoPrefillStrip(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             Icon(
-                imageVector = Icons.Default.TipsAndUpdates,
+                imageVector = BeamIcons.Sparkle,
                 contentDescription = null,
                 tint = palette.primary,
                 modifier = Modifier.size(BeamUi.iconSm)
@@ -1371,7 +1356,7 @@ private fun AddReminderSheet(
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Event,
+                        imageVector = BeamIcons.Reminder,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -1389,7 +1374,7 @@ private fun AddReminderSheet(
                     }
                     Spacer(Modifier.weight(1f))
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        imageVector = BeamIcons.ChevronRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1544,7 +1529,7 @@ private fun PostScanOverflowMenu(
 
     IconButton(onClick = { expanded = true }) {
         Icon(
-            imageVector = Icons.Default.MoreVert,
+            imageVector = BeamIcons.MoreVertical,
             contentDescription = stringResource(R.string.post_scan_more_actions)
         )
     }
@@ -1586,7 +1571,7 @@ private fun PostScanActionsMenuItems(
     onDiscard: () -> Unit
 ) {
     BeamMenuRow(
-        icon = Icons.Default.Event,
+        icon = BeamIcons.Reminder,
         label = stringResource(R.string.post_scan_action_add_reminder),
         onClick = onAddReminder
     )
@@ -1596,7 +1581,7 @@ private fun PostScanActionsMenuItems(
         onClick = onPrint
     )
     BeamMenuRow(
-        icon = Icons.Default.TipsAndUpdates,
+        icon = BeamIcons.Sparkle,
         label = stringResource(R.string.post_scan_action_smart_suggestions_pro),
         enabled = false,
         onClick = onSmartSuggestions
@@ -1610,7 +1595,7 @@ private fun PostScanActionsMenuItems(
     )
     BeamMenuDivider()
     BeamMenuRow(
-        icon = Icons.Default.Info,
+        icon = BeamIcons.Info,
         label = stringResource(R.string.post_scan_action_document_info),
         enabled = false,
         onClick = onDocumentInfo
@@ -1722,7 +1707,7 @@ private fun PostScanDetailsCard(
                         horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Folder,
+                            imageVector = BeamIcons.Folder,
                             contentDescription = null,
                             tint = palette.textMuted,
                             modifier = Modifier.size(BeamUi.iconSm)
@@ -1762,7 +1747,7 @@ private fun PostScanDetailsCard(
                             }
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            imageVector = BeamIcons.ChevronRight,
                             contentDescription = null,
                             tint = palette.textTertiary,
                             modifier = Modifier.size(BeamUi.iconSm)
@@ -1785,7 +1770,7 @@ private fun PostScanDetailsCard(
                         horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Event,
+                            imageVector = BeamIcons.Reminder,
                             contentDescription = null,
                             tint = palette.textMuted,
                             modifier = Modifier.size(BeamUi.iconSm)
@@ -1821,7 +1806,7 @@ private fun PostScanDetailsCard(
                             }
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            imageVector = BeamIcons.ChevronRight,
                             contentDescription = null,
                             tint = palette.textTertiary,
                             modifier = Modifier.size(BeamUi.iconSm)

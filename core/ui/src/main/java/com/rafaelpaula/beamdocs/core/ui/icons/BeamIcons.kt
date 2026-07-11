@@ -31,6 +31,27 @@ object BeamIcons {
 
     val MoreVertical: ImageVector get() = BeamActionIcons.MoreVertical
     val MoreHorizontal: ImageVector get() = BeamActionIcons.MoreHorizontal
+    val Add: ImageVector get() = BeamActionIcons.Add
+    val External: ImageVector get() = BeamActionIcons.External
+    val Back: ImageVector get() = BeamActionIcons.Back
+    val Forward: ImageVector get() = BeamActionIcons.Forward
+    val ChevronLeft: ImageVector get() = BeamActionIcons.ChevronLeft
+    val ChevronRight: ImageVector get() = BeamActionIcons.ChevronRight
+    val ChevronUp: ImageVector get() = BeamActionIcons.ChevronUp
+    val ChevronDown: ImageVector get() = BeamActionIcons.ChevronDown
+    val Close: ImageVector get() = BeamActionIcons.Close
+    val Copy: ImageVector get() = BeamActionIcons.Copy
+    val Check: ImageVector get() = BeamActionIcons.Check
+    val Sparkle: ImageVector get() = BeamActionIcons.Sparkle
+    val Theme: ImageVector get() = BeamActionIcons.Theme
+    val Language: ImageVector get() = BeamActionIcons.Language
+    val Bug: ImageVector get() = BeamActionIcons.Bug
+    val Info: ImageVector get() = BeamActionIcons.Info
+    val Policy: ImageVector get() = BeamActionIcons.Policy
+    val Filter: ImageVector get() = BeamActionIcons.Filter
+    val Sort: ImageVector get() = BeamActionIcons.Sort
+    val Reorder: ImageVector get() = BeamActionIcons.Reorder
+    val Selection: ImageVector get() = BeamActionIcons.Selection
 
     val PdfDocument: ImageVector get() = BeamDocumentOperationIcons.PdfDocument
     val SearchableDocument: ImageVector get() = BeamDocumentOperationIcons.SearchableDocument

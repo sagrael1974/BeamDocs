@@ -1,13 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -70,14 +68,14 @@ fun FolderOptionsBottomSheet(
             )
 
             FolderOptionAction(
-                icon = Icons.Default.PushPin,
+                icon = BeamIcons.Favorite,
                 label = stringResource(
                     if (isPinned) R.string.folder_unpin else R.string.folder_pin
                 ),
                 onClick = onTogglePinned
             )
             FolderOptionAction(
-                icon = Icons.Default.Edit,
+                icon = BeamIcons.Edit,
                 label = stringResource(R.string.rename),
                 onClick = onRename
             )
@@ -86,7 +84,7 @@ fun FolderOptionsBottomSheet(
                 color = BeamColors.current.borderSoft
             )
             FolderOptionAction(
-                icon = Icons.Default.DeleteOutline,
+                icon = BeamIcons.Delete,
                 label = stringResource(R.string.delete),
                 onClick = onDelete,
                 destructive = true

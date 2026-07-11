@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,7 +34,7 @@ fun SelectionTopAppBar(
         navigationIcon = {
             IconButton(onClick = onClearSelection) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = BeamIcons.Close,
                     contentDescription = stringResource(R.string.cd_clear_selection)
                 )
             }

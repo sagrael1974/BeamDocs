@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,8 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -125,7 +125,7 @@ private fun SortPill(
                     contentColor = if (palette.isDark) palette.onPrimaryCont else palette.primaryPressed
                 ) {
                     Icon(
-                        imageVector = Icons.Default.FilterList,
+                        imageVector = BeamIcons.Filter,
                         contentDescription = null,
                         modifier = Modifier
                             .padding(BeamUi.space4)

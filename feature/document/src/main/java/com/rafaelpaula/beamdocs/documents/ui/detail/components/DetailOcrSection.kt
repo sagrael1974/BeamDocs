@@ -11,13 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TextSnippet
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -57,7 +50,7 @@ internal fun DetailOcrStatusSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val (icon, color, labelRes) = when (status) {
-                    OcrStatus.NONE -> Triple(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
+                    OcrStatus.NONE -> Triple(BeamIcons.Info, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
                     OcrStatus.PENDING -> Triple(BeamIcons.Processing, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
                     OcrStatus.PROCESSING -> Triple(BeamIcons.Processing, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
                     OcrStatus.DONE -> Triple(BeamIcons.Success, MaterialTheme.colorScheme.primary, R.string.ocr_status_done)
@@ -81,7 +74,7 @@ internal fun DetailOcrStatusSection(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Icon(BeamIcons.Processing, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(R.string.ocr_retry), style = MaterialTheme.typography.labelSmall)
                     }
@@ -133,7 +126,7 @@ internal fun DetailOcrTextSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.TextSnippet,
+                    imageVector = BeamIcons.Ocr,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -152,7 +145,7 @@ internal fun DetailOcrTextSection(
                             modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.ContentCopy,
+                                imageVector = BeamIcons.Copy,
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -175,7 +168,7 @@ internal fun DetailOcrTextSection(
                             )
                             Spacer(Modifier.width(2.dp))
                             Icon(
-                                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                imageVector = if (expanded) BeamIcons.ChevronUp else BeamIcons.ChevronDown,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )

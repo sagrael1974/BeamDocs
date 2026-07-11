@@ -1,6 +1,6 @@
 # BeamDocs Development Rules
 
-Last updated: 2026-07-09
+Last updated: 2026-07-11
 
 This file contains daily engineering rules for implementing BeamDocs. It is a
 practical companion to `AGENTS.md`, `BeamDocs_Project_Memory.md`,
@@ -70,6 +70,10 @@ code.
   search by passing ad hoc color, radius, border or emphasis flags from call
   sites. If a true variant is needed, name it explicitly and document it in the
   UI system.
+- Production Compose UI should use the semantic `BeamIcons` registry instead
+  of `androidx.compose.material.icons*`. New Material Icons imports in
+  `src/main` are treated as regressions unless the task explicitly documents an
+  exception and updates the allowlist/gate.
 - After changing a shared or repeated component, search all usages before
   finishing and verify the change still fits every screen that renders it.
 

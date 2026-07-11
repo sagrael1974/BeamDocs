@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.paywall.ui
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
@@ -19,14 +21,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -190,7 +184,7 @@ private fun PaywallTopBar(onCloseClick: () -> Unit) {
             modifier = Modifier.weight(1f)
         )
         BeamIconButton(
-            imageVector = Icons.Default.Close,
+            imageVector = BeamIcons.Close,
             contentDescription = stringResource(R.string.cd_paywall_close),
             onClick = onCloseClick
         )
@@ -241,7 +235,7 @@ private fun PaywallContextChip(@StringRes labelRes: Int) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.AutoAwesome,
+                imageVector = BeamIcons.Sparkle,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconSm)
             )
@@ -263,7 +257,7 @@ private fun PaywallPurchaseNote() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Default.CheckCircle,
+            imageVector = BeamIcons.Success,
             contentDescription = null,
             tint = BeamSemanticColors.success,
             modifier = Modifier.size(BeamUi.iconMd)
@@ -486,7 +480,7 @@ private fun PaywallFeatureLine(
         verticalAlignment = Alignment.Top
     ) {
         Icon(
-            imageVector = Icons.Default.CheckCircle,
+            imageVector = BeamIcons.Success,
             contentDescription = null,
             tint = contentColor,
             modifier = Modifier.size(BeamUi.iconSm)
@@ -563,12 +557,12 @@ private data class PaywallBenefit(
 )
 
 private enum class PaywallBenefitKind(val icon: ImageVector) {
-    Scan(Icons.Default.Description),
-    Smart(Icons.Default.AutoAwesome),
-    Signature(Icons.Default.Draw),
-    Search(Icons.Default.Search),
-    Folders(Icons.Default.Folder),
-    Privacy(Icons.Default.CheckCircle)
+    Scan(BeamIcons.PdfDocument),
+    Smart(BeamIcons.Sparkle),
+    Signature(BeamIcons.Signature),
+    Search(BeamIcons.Search),
+    Folders(BeamIcons.Folder),
+    Privacy(BeamIcons.Success)
 }
 
 private fun paywallContentFor(source: String): PaywallContent {

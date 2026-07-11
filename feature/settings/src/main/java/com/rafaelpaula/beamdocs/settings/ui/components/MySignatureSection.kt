@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui.components
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -78,7 +77,7 @@ internal fun MySignatureSection(
                     shape = RoundedCornerShape(BeamRadius.md)
                 ) {
                     Icon(
-                        Icons.Default.Gesture,
+                        BeamIcons.Signature,
                         contentDescription = null,
                         modifier = Modifier.size(BeamUi.signatureActionIconSize)
                     )
@@ -172,7 +171,7 @@ private fun SignatureActions(
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
         ) {
             Icon(
-                Icons.Default.Delete,
+                BeamIcons.Delete,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.signatureActionIconSize)
             )

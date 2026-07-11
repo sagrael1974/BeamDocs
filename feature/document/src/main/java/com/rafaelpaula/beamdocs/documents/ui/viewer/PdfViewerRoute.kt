@@ -27,12 +27,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.filled.RotateRight
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -220,7 +214,7 @@ internal fun PdfViewerScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = BeamIcons.Back,
                             contentDescription = stringResource(R.string.cd_back_button)
                         )
                     }
@@ -258,7 +252,7 @@ internal fun PdfViewerScreen(
                     }
                     IconButton(onClick = onOpenExternallyClick) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            imageVector = BeamIcons.External,
                             contentDescription = stringResource(R.string.open_pdf)
                         )
                     }
@@ -268,7 +262,7 @@ internal fun PdfViewerScreen(
                         }
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.RotateRight,
+                            imageVector = BeamIcons.Processing,
                             contentDescription = stringResource(R.string.pdf_viewer_rotate_view)
                         )
                     }

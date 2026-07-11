@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-09
+Last updated: 2026-07-11
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -100,6 +100,14 @@ Current product decisions:
   family with mint primary actions (`#76E4B1`) and no warm/brown card tint. Do
   not make the same semantic card look different from separate call sites by
   adding ad hoc style flags.
+- BeamDocs owns its production icon system through `BeamIcons` in `:core:ui`.
+  Slices 1a-4 established the semantic registry, migrated global chrome, main
+  screens, document operations, storage/privacy, status and technical/
+  directional icons, and removed `androidx.compose.material.icons*` imports
+  from production `src/main` sources. Directional icons mirror at the vector
+  boundary where appropriate. New production UI should use `BeamIcons` first;
+  adding a new Material Icons dependency or import requires an explicit,
+  documented exception and a matching allowlist/gate update.
 - ML Kit Document Scanner is the default scanner engine. BeamDocs requests
   `SCANNER_MODE_FULL` for on-device crop/rotate/cleanup, but quality still
   requires real-device QA and is not a pixel-perfect guarantee for every

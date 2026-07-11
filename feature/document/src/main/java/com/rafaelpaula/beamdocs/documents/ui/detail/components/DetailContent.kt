@@ -22,16 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.automirrored.filled.TextSnippet
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.OpenInFull
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -272,7 +262,7 @@ private fun DetailInlinePrivacyHint(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Icon(
-                imageVector = Icons.Default.AutoAwesome,
+                imageVector = BeamIcons.Sparkle,
                 contentDescription = null,
                 tint = palette.primary,
                 modifier = Modifier.size(BeamUi.iconMd)
@@ -379,7 +369,7 @@ private fun DetailPreviewHero(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.Default.OpenInFull,
+                    imageVector = BeamIcons.External,
                     contentDescription = null,
                     tint = palette.onPreviewOverlay,
                     modifier = Modifier.size(BeamUi.iconSm)
@@ -403,13 +393,13 @@ private fun DetailMetaChips(
         DetailMetaChip(
             label = stringResource(R.string.smart_category),
             value = document.categoryLabel?.let { stringResource(it) } ?: stringResource(R.string.category_other),
-            icon = Icons.AutoMirrored.Filled.Label,
+            icon = BeamIcons.Document,
             palette = palette
         )
         DetailMetaChip(
             label = stringResource(R.string.smart_folder),
             value = document.folderName ?: stringResource(R.string.no_folder),
-            icon = Icons.Default.Folder,
+            icon = BeamIcons.Folder,
             palette = palette,
             mutedValue = document.folderName == null
         )
@@ -417,7 +407,7 @@ private fun DetailMetaChips(
             DetailMetaChip(
                 label = stringResource(R.string.smart_recognized),
                 value = stringResource(R.string.signed_status),
-                icon = Icons.Default.Verified,
+                icon = BeamIcons.Success,
                 palette = palette
             )
         }
@@ -530,7 +520,7 @@ private fun DetailTextCard(
             if (document.ocrStatus.needsRecovery) {
                 TextButton(onClick = onRetryOcr) {
                     Icon(
-                        imageVector = Icons.Default.Refresh,
+                        imageVector = BeamIcons.Processing,
                         contentDescription = null,
                         modifier = Modifier.size(BeamUi.iconSm)
                     )
@@ -551,7 +541,7 @@ private fun DetailTextCard(
                 }
                 IconButton(onClick = { onCopyText(document.extractedText.orEmpty()) }) {
                     Icon(
-                        imageVector = Icons.Default.ContentCopy,
+                        imageVector = BeamIcons.Copy,
                         contentDescription = stringResource(R.string.ocr_text_copy),
                         tint = palette.primary
                     )
@@ -642,7 +632,7 @@ private fun DetailInlineSmartSuggestion(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.AutoAwesome,
+                            imageVector = BeamIcons.Sparkle,
                             contentDescription = null,
                             tint = palette.onPrimary,
                             modifier = Modifier.size(BeamUi.iconSm)
@@ -674,7 +664,7 @@ private fun DetailInlineSmartSuggestion(
             }
             DetailPrimaryPillAction(
                 label = actionLabel,
-                icon = Icons.Default.Check,
+                icon = BeamIcons.Check,
                 palette = palette,
                 onClick = onApply
             )
@@ -699,7 +689,7 @@ private fun DetailFreeSmartHint(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Icon(
-                imageVector = Icons.Default.AutoAwesome,
+                imageVector = BeamIcons.Sparkle,
                 contentDescription = null,
                 tint = palette.primary,
                 modifier = Modifier.size(BeamUi.iconMd)

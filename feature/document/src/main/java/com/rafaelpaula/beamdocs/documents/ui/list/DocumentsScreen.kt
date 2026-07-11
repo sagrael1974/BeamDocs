@@ -15,9 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -255,7 +252,7 @@ fun DocumentsScreen(
                             }
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                imageVector = BeamIcons.Back,
                                 contentDescription = stringResource(R.string.back)
                             )
                         }
@@ -708,7 +705,7 @@ private fun FavoritesEmptyState(
             )
         ) {
             Icon(
-                imageVector = Icons.Default.StarBorder,
+                imageVector = BeamIcons.Favorite,
                 contentDescription = null,
                 modifier = Modifier
                     .padding(BeamUi.space16)
@@ -848,7 +845,7 @@ private fun FoldersSearchTopBarContent(
     ) {
         IconButton(onClick = onClose, modifier = Modifier.size(BeamUi.minTouchTarget)) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                imageVector = BeamIcons.Back,
                 contentDescription = stringResource(R.string.back),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(BeamUi.iconMd)
@@ -905,7 +902,7 @@ private fun FoldersSearchTopBarContent(
                     modifier = Modifier.size(BeamUi.minTouchTarget)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = BeamIcons.Close,
                         contentDescription = stringResource(R.string.cd_search_clear),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(BeamUi.iconMd)
@@ -948,7 +945,7 @@ private fun SearchTopAppBar(
         ) {
             IconButton(onClick = onClose, modifier = Modifier.size(BeamUi.minTouchTarget)) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = BeamIcons.Back,
                     contentDescription = stringResource(R.string.back),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(BeamUi.iconMd)
@@ -1005,7 +1002,7 @@ private fun SearchTopAppBar(
                         modifier = Modifier.size(BeamUi.minTouchTarget)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = BeamIcons.Close,
                             contentDescription = stringResource(R.string.cd_search_clear),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(BeamUi.iconMd)

@@ -60,6 +60,32 @@ clarity.
 
 ---
 
+## Icon System
+
+Production UI uses the semantic `BeamIcons` registry from `:core:ui`.
+Individual screens and components own tint, size, state, touch target,
+animation, surfaces and content descriptions. Icon vectors only provide the
+glyph geometry.
+
+Rules:
+
+- Prefer existing `BeamIcons` entries before adding new vectors.
+- Keep call sites semantic: use names such as `Folder`, `FolderPlus`,
+  `MoreVertical`, `Back` or `Filter`, not implementation/path names.
+- Do not import `androidx.compose.material.icons*` in production `src/main`
+  code. A temporary exception needs an explicit documented allowlist and a
+  follow-up to replace it with a BeamDocs-owned vector.
+- Directional horizontal icons mirror at the vector boundary when appropriate;
+  callers should not hand-roll RTL flips for `Back`, `Forward`,
+  `ChevronLeft` or `ChevronRight`.
+- Icons do not encode selected/disabled/error state through their path. Use the
+  component's color, surface, badge, label and state semantics.
+
+Detailed geometry and slice ownership live in
+`docs/design/BeamDocs_Icon_System.md`.
+
+---
+
 ## Spacing And Layout Scale
 
 Use the existing `BeamUi` tokens first. When adding or refining tokens, keep the

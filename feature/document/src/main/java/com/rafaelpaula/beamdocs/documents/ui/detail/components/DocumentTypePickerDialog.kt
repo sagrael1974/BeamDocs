@@ -1,14 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -39,7 +38,7 @@ internal fun DocumentTypePickerDialog(
                     DocumentTypeChoiceRow(
                         label = stringResource(type.labelRes()),
                         selected = selectedType == type,
-                        icon = Icons.AutoMirrored.Filled.Label,
+                        icon = BeamIcons.Document,
                         onClick = { onTypeSelected(type) }
                     )
                 }
@@ -75,7 +74,7 @@ private fun DocumentTypeChoiceRow(
         trailingContent = {
             if (selected) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = BeamIcons.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )

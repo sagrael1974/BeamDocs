@@ -1,9 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.res.stringResource
@@ -31,7 +27,7 @@ internal fun DocumentActionsSection(
             ),
             BeamQuickAction(
                 label = stringResource(R.string.move_to_folder),
-                icon = Icons.AutoMirrored.Filled.DriveFileMove,
+                icon = BeamIcons.Folder,
                 onClick = onMove
             )
         )

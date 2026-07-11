@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,9 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -174,7 +173,7 @@ internal fun SmartHintRow(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.AutoAwesome,
+                                imageVector = BeamIcons.Sparkle,
                                 contentDescription = null,
                                 tint = palette.onPrimary,
                                 modifier = Modifier.size(BeamUi.iconSm)
@@ -246,7 +245,7 @@ private fun SmartHintAction(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = BeamIcons.Check,
                 contentDescription = null,
                 tint = palette.onPrimary,
                 modifier = Modifier.size(BeamUi.iconSm)

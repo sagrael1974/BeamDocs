@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui.components
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,9 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,12 +55,12 @@ internal fun SignatureSourceSelectionSheet(
                 fontWeight = FontWeight.Bold
             )
             SignatureSourceItem(
-                icon = Icons.Default.CameraAlt,
+                icon = BeamIcons.Scan,
                 title = stringResource(R.string.scan_signature),
                 onClick = onScan
             )
             SignatureSourceItem(
-                icon = Icons.Default.PhotoLibrary,
+                icon = BeamIcons.Import,
                 title = stringResource(R.string.pick_signature),
                 onClick = onPick
             )

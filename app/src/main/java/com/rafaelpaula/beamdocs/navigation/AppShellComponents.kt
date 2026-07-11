@@ -31,9 +31,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -410,7 +407,7 @@ internal fun BeamDocsScanFab(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.PictureAsPdf,
+                                imageVector = BeamIcons.PdfDocument,
                                 contentDescription = null,
                                 tint = palette.bottomNavScanContent.copy(alpha = importContentAlpha),
                                 modifier = Modifier.size(BeamUi.iconMd)
@@ -447,7 +444,7 @@ internal fun BeamDocsScanFab(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
+                                    imageVector = BeamIcons.Close,
                                     contentDescription = null,
                                     tint = palette.bottomNavScanContent.copy(alpha = importContentAlpha),
                                     modifier = Modifier.size(BeamUi.iconSm)

@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +86,7 @@ internal fun InlineOcrRecovery(
                     contentPadding = PaddingValues(horizontal = BeamUi.space12, vertical = BeamUi.space8)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Sync,
+                        imageVector = BeamIcons.Processing,
                         contentDescription = null,
                         modifier = Modifier.size(BeamUi.iconSm)
                     )

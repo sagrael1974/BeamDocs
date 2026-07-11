@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
@@ -19,24 +21,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BrightnessMedium
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Policy
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.StarRate
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -110,7 +94,7 @@ internal fun SettingsProCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.AutoAwesome,
+                            imageVector = BeamIcons.Sparkle,
                             contentDescription = null,
                             tint = palette.onPro,
                             modifier = Modifier.size(BeamUi.iconLg)
@@ -184,7 +168,7 @@ private fun SettingsProCta(
                 overflow = TextOverflow.Clip
             )
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = BeamIcons.ChevronRight,
                 contentDescription = null,
                 tint = palette.onPro,
                 modifier = Modifier.size(BeamUi.iconSm)
@@ -279,7 +263,7 @@ internal fun GroupedSettingsRow(
                 },
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                val isProIcon = icon == Icons.Default.AutoAwesome
+                val isProIcon = icon == BeamIcons.Sparkle
                 if (showLeadingIcon) {
                     Surface(
                         modifier = Modifier.size(BeamUi.settingsRowIconContainer),
@@ -338,7 +322,7 @@ internal fun GroupedSettingsRow(
                 }
                 when {
                     showChevron && !stackTrailing -> Icon(
-                        imageVector = trailingIcon ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        imageVector = trailingIcon ?: BeamIcons.ChevronRight,
                         contentDescription = null,
                         tint = palette.textTertiary,
                         modifier = Modifier.size(BeamUi.iconMd)
@@ -375,7 +359,7 @@ private fun SignatureSettingsRow(
 ) {
     if (savedSignature == null) {
         GroupedSettingsRow(
-            icon = Icons.Default.Draw,
+            icon = BeamIcons.Signature,
             title = stringResource(R.string.paywall_pro_feature_signatures),
             subtitle = stringResource(R.string.settings_my_signature_desc),
             last = true,
@@ -384,14 +368,14 @@ private fun SignatureSettingsRow(
         )
     } else {
         GroupedSettingsRow(
-            icon = Icons.Default.Draw,
+            icon = BeamIcons.Signature,
             title = stringResource(R.string.settings_signature_saved_local),
             subtitle = stringResource(R.string.premium_status_saved_locally),
             trailing = { SettingsSmallAction(label = stringResource(R.string.settings_replace_signature), onClick = onReplaceClick) },
             onClick = onReplaceClick
         )
         GroupedSettingsRow(
-            icon = Icons.Default.Lock,
+            icon = BeamIcons.Lock,
             title = stringResource(R.string.settings_delete_signature),
             subtitle = stringResource(R.string.settings_delete_signature_confirm_body),
             danger = true,
@@ -426,7 +410,7 @@ internal fun SettingsSmallAction(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space8, Alignment.CenterHorizontally)
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
+                imageVector = BeamIcons.Add,
                 contentDescription = null,
                 tint = if (enabled) palette.onPrimary else disabledContentColor,
                 modifier = Modifier.size(BeamUi.iconMd)
@@ -455,7 +439,7 @@ private fun SettingsTrustFooter() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Default.Security,
+            imageVector = BeamIcons.Lock,
             contentDescription = null,
             tint = palette.textTertiary,
             modifier = Modifier.size(BeamUi.iconSm)
@@ -489,7 +473,7 @@ internal fun SettingsTrustFooterLargeText() {
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Security,
+                    imageVector = BeamIcons.Lock,
                     contentDescription = null,
                     tint = palette.textTertiary,
                     modifier = Modifier.size(BeamUi.iconSm)
@@ -512,7 +496,7 @@ internal fun SettingsTrustFooterLargeText() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.Security,
+                    imageVector = BeamIcons.Lock,
                     contentDescription = null,
                     tint = palette.textTertiary,
                     modifier = Modifier.size(BeamUi.iconSm)
@@ -780,7 +764,7 @@ private fun ThemeSelectionIndicator(
             border = BorderStroke(BeamUi.borderThin, palette.primary.copy(alpha = 0.32f))
         ) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = BeamIcons.Check,
                 contentDescription = null,
                 tint = palette.onPrimaryCont,
                 modifier = Modifier.padding(BeamUi.space4)

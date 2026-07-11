@@ -21,7 +21,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.material.icons.extended)
     implementation(libs.coil.compose)
     implementation(libs.coroutines.android)
     implementation(libs.hilt.navigation.compose)
