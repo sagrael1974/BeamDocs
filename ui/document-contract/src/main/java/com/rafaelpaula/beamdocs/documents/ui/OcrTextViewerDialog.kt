@@ -302,12 +302,8 @@ private fun DocumentTextActionToolbar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = BeamUi.space20,
-                        top = BeamUi.space8,
-                        end = BeamUi.space20,
-                        bottom = BeamUi.space16
-                    ),
+                    .height(BeamUi.bottomNavShellHeight)
+                    .padding(horizontal = BeamUi.space20),
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -350,7 +346,7 @@ private fun DocumentTextActionButton(
     enabled: Boolean
 ) {
     TextButton(
-        modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
+        modifier = modifier.height(BeamUi.bottomNavItemHeight),
         onClick = onClick,
         enabled = enabled,
         contentPadding = PaddingValues(horizontal = BeamUi.space4, vertical = BeamUi.space4)
