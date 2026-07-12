@@ -531,11 +531,10 @@ Document Detail:
   line with ellipsis; when no recognized/stored name is available, fall back to
   `Scan yyyy-MM-dd`.
 - The implemented Detail target is preview first: app-bar title ellipsis,
-  floating page indicator, one explicit OCR action row under the preview, three
-  equal primary tiles for `Udostępnij`, `Podpisz` and `Przypomnij`, static
-  metadata, overflow-owned move/info actions and a visible
-  confirmation-protected delete action. Future Detail polish should preserve
-  that structure unless Rafael explicitly changes the spec.
+  floating page indicator, one explicit OCR action row under the preview and
+  three equal primary tiles for `Udostępnij`, `Podpisz` and `Przypomnij`.
+  Static folder/type/OCR metadata no longer belongs on the main Detail surface;
+  find a secondary information surface before reintroducing it.
 - The current Detail direction uses a low-chrome workspace: app bar title,
   centered rendered PDF page, compact page indicator at the preview top-right
   and a clear OCR action directly below the preview. Avoid extra chrome that
@@ -559,13 +558,12 @@ Document Detail:
 - The legacy `do podpisu` state is not surfaced as a badge, quick filter,
   Foldery widget item or Detail status. Users should use the explicit `Podpisz`
   action when they want to sign a PDF.
-- OCR and metadata should be compact, honest and resilient. OCR in Detail is a
-  document layer opened from an explicit action row under the preview, not a
-  passive status chip and not a fourth large rail action. Use action copy such
-  as `Pokaż rozpoznany tekst · 481 słów` with a chevron/expand affordance,
-  while the separate metadata strip may keep status wording such as
-  `Tekst wykryty`. The preview remains visible while the OCR panel is open, and
-  raw OCR text should not be permanent main-screen content.
+- OCR should be compact, honest and resilient. OCR in Detail is a document
+  layer opened from an explicit action row under the preview, not a passive
+  status chip and not a fourth large rail action. Use action copy such as
+  `Pokaż rozpoznany tekst · 481 słów` with a chevron/expand affordance. The
+  preview remains visible while the OCR panel is open, and raw OCR text should
+  not be permanent main-screen content.
 - When the OCR panel is open, hide the preview OCR action and reduce preview
   inner chrome so the PDF context aligns visually with the recognized-text
   panel. Do not distort the PDF aspect ratio to fill width.
@@ -581,11 +579,10 @@ Document Detail:
   recognized text. It may keep a very thin top-edge drag affordance because the
   section supports swipe-down dismiss; use a white section surface and a thin
   border/subtle fill only for the text container.
-- Static metadata uses the standardized labels `Nazwa dokumentu` and `Folder`
-  in Polish UI, plus creation/file information. Rename is exposed by the pencil
-  on the name row. The folder row is informational only: no chevron, no click
-  handler and no button semantics. Delete stays visible at the bottom of the
-  metadata block, red, separated and still protected by confirmation.
+- Document metadata such as folder, detected type, OCR status and file details
+  should move to a secondary information surface such as overflow-owned
+  document information. Do not add a static metadata card/strip back to the
+  main Detail screen without a new layout decision.
 - Overflow owns the remaining sheet actions: Move to folder, Document
   information, Open externally, Print and add/remove favorite. Do not expose A4
   copy from Detail unless a later product/surface decision reintroduces it

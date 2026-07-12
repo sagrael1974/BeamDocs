@@ -941,10 +941,11 @@ Document Detail:
   unused dark margins that do not add UX value.
 - The final preview-first Detail target is one screen with one bottom sheet:
   header with back, one-line document title and overflow; a dominant document
-  preview; compact actions for Share, Sign and Reminder; static metadata using
-  `Nazwa dokumentu`, `Folder`, creation/file information and separated Delete;
-  an OCR row such as `Pokaż rozpoznany tekst · 481 słów`; and one overflow sheet
-  opened from the three-dot menu.
+  preview; compact actions for Share, Sign and Reminder; an OCR row such as
+  `Pokaż rozpoznany tekst · 481 słów`; and one overflow sheet opened from the
+  three-dot menu. Static folder/type/OCR metadata does not belong on the main
+  Detail surface for now; route it later to a calmer secondary information
+  surface.
 - The 2026-06-27 mockup pack explores Detail as a low-chrome PDF workspace:
   top bar title, centered page, compact `1 / N` page indicator and a floating
   bottom rail. Its compact `do podpisu` badge and mark/remove signature
@@ -958,11 +959,10 @@ Document Detail:
   emphasized action through color, stronger label weight and subtle filled
   background rather than oversized width.
 - Overflow owns Move to folder, Document information, Open externally, Print
-  and add/remove favorite. Rename is exposed
-  on the name row. Delete is visible in the static metadata block, red,
-  separated and still confirmation-protected. The A4-copy operation remains a
-  storage/document capability but is not exposed from Detail without a new
-  approved surface decision.
+  and add/remove favorite. Detail metadata should be revisited through a
+  secondary information surface instead of the main preview workspace. The
+  A4-copy operation remains a storage/document capability but is not exposed
+  from Detail without a new approved surface decision.
 - User-facing document names must hide storage extensions such as `.pdf` and
   `.bdpdf`, including Detail title and Rename dialog initial value.
 - The PDF workspace uses the viewer session/cache model: typed privacy-safe
