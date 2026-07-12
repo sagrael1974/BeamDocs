@@ -457,7 +457,7 @@ fun DocumentDetailScreen(
                             .fillMaxSize()
                             .navigationBarsPadding()
                             .padding(horizontal = BeamUi.space20)
-                            .padding(bottom = BeamUi.space20)
+                            .padding(bottom = if (showOcrPanel) 0.dp else BeamUi.space20)
                     ) {
                         val targetPanelHeight = if (showOcrPanel) {
                             maxHeight * DetailOcrPanelHeightFraction

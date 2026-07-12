@@ -122,3 +122,6 @@ code.
   use the same height rhythm as BeamDocs bottom navigation: about 20-24dp above
   actions, a bottom-nav shell-height action area, and centered 50dp action
   targets.
+- If an OCR action rail looks too high, check the Detail panel's parent bottom
+  padding/anchor before changing only the button height; a padded parent keeps
+  the rail visually stuck in the same place.
