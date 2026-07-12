@@ -267,7 +267,7 @@ private fun DocumentTextPanelHeader(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (ocrStatus != null) {
+        if (ocrStatus != null && ocrStatus != OcrStatus.DONE) {
             OcrStatusPill(status = ocrStatus)
         }
     }

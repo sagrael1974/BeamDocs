@@ -103,3 +103,5 @@ code.
   same visual size; hide it on first-start empty Home and Settings.
 - Coachmark copy should explain the exact gesture or action in plain product
   language; avoid vague or cute phrasing such as "also here".
+- In OCR text panels, do not duplicate a successful `Tekst wykryty` status as a
+  separate header pill when the full detected-text substatus is already visible.
