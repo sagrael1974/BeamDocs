@@ -1,7 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,9 +32,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -150,6 +156,7 @@ fun DocumentTextPanel(
     val safeText = text.orEmpty()
     val layoutData = rememberOcrLayoutData(safeText, layoutJson)
     val substatus = ocrViewerSubstatus(ocrStatus, layoutData.wordCountText)
+    val isRefreshing = ocrStatus == OcrStatus.PENDING || ocrStatus == OcrStatus.PROCESSING
 
     Column(
         modifier = modifier
@@ -179,7 +186,8 @@ fun DocumentTextPanel(
                     .weight(1f, fill = true),
                 textColor = palette.textSub,
                 highlightColor = palette.primary.copy(alpha = 0.18f),
-                palette = palette
+                palette = palette,
+                isRefreshing = isRefreshing
             )
         }
 
@@ -190,6 +198,7 @@ fun DocumentTextPanel(
             plainText = layoutData.plainText,
             canShare = canShareText,
             canRetryOcr = canRetryOcr,
+            isRetrying = isRefreshing,
             palette = palette,
             onCopyAll = onCopyAll,
             onShareText = onShareText,
@@ -279,6 +288,7 @@ private fun DocumentTextActionToolbar(
     plainText: String,
     canShare: Boolean,
     canRetryOcr: Boolean,
+    isRetrying: Boolean,
     palette: PostScanPalette,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
@@ -323,13 +333,14 @@ private fun DocumentTextActionToolbar(
                     onClick = { onCopyAll(plainText) },
                     enabled = hasText
                 )
-                if (canRetryOcr) {
+                if (canRetryOcr || isRetrying) {
                     DocumentTextActionButton(
                         modifier = Modifier.weight(1f),
                         icon = BeamIcons.Restore,
                         label = stringResource(R.string.ocr_retry),
                         onClick = onRetryOcr,
-                        enabled = true
+                        enabled = !isRetrying,
+                        loading = isRetrying
                     )
                 }
             }
@@ -343,7 +354,8 @@ private fun DocumentTextActionButton(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
-    enabled: Boolean
+    enabled: Boolean,
+    loading: Boolean = false
 ) {
     TextButton(
         modifier = modifier.height(BeamUi.bottomNavItemHeight),
@@ -355,11 +367,15 @@ private fun DocumentTextActionButton(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
+            if (loading) {
+                CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconSm))
+            } else {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(BeamUi.iconSm)
+                )
+            }
             Text(
                 text = label,
                 maxLines = 1,
@@ -376,41 +392,80 @@ private fun OcrRecognizedTextSurface(
     modifier: Modifier,
     textColor: Color,
     highlightColor: Color,
-    palette: PostScanPalette
+    palette: PostScanPalette,
+    isRefreshing: Boolean
 ) {
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (isRefreshing && layoutData.readableBlocks.isNotEmpty()) 0.58f else 1f,
+        label = "ocrTextRefreshAlpha"
+    )
     Surface(
         modifier = modifier,
         color = palette.surface,
         shape = RoundedCornerShape(BeamRadius.sm),
         border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            if (layoutData.readableBlocks.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.ocr_text_empty_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = textColor
-                )
-            } else {
-                SelectionContainer {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-                    ) {
-                        layoutData.readableBlocks.forEach { block ->
-                            OcrTextBlockView(
-                                block = block,
-                                entitySpans = layoutData.entitySpans,
-                                textColor = textColor,
-                                highlightColor = highlightColor
-                            )
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(contentAlpha)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            ) {
+                if (layoutData.readableBlocks.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.ocr_text_empty_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = textColor
+                    )
+                } else {
+                    SelectionContainer {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                        ) {
+                            layoutData.readableBlocks.forEach { block ->
+                                OcrTextBlockView(
+                                    block = block,
+                                    entitySpans = layoutData.entitySpans,
+                                    textColor = textColor,
+                                    highlightColor = highlightColor
+                                )
+                            }
                         }
+                    }
+                }
+            }
+            AnimatedVisibility(
+                visible = isRefreshing,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = BeamUi.space12)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(BeamRadius.pill),
+                    color = palette.surface.copy(alpha = 0.94f),
+                    contentColor = palette.primary,
+                    border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(
+                            horizontal = BeamUi.space12,
+                            vertical = BeamUi.space8
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconSm))
+                        Text(
+                            text = stringResource(R.string.ocr_status_processing),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

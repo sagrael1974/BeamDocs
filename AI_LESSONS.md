@@ -125,3 +125,6 @@ code.
 - If an OCR action rail looks too high, check the Detail panel's parent bottom
   padding/anchor before changing only the button height; a padded parent keeps
   the rail visually stuck in the same place.
+- Retrying OCR from the Detail OCR panel must keep the user in the OCR panel;
+  preserve the previous text visually during `PENDING`/`PROCESSING` and show a
+  subtle in-panel loading state instead of navigating back to Detail.

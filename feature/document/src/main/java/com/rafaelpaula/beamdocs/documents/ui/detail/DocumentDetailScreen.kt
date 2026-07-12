@@ -376,7 +376,14 @@ fun DocumentDetailScreen(
     var showSmartEditDialog by remember { mutableStateOf(false) }
     val successState = uiState as? DocumentDetailUiState.Success
     val doc = successState?.document
-    val ocrText = doc?.extractedText?.takeIf { it.isNotBlank() }
+    val currentOcrText = doc?.extractedText?.takeIf { it.isNotBlank() }
+    var retainedOcrText by remember(doc?.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(doc?.id, currentOcrText) {
+        if (currentOcrText != null) {
+            retainedOcrText = currentOcrText
+        }
+    }
+    val ocrText = currentOcrText ?: retainedOcrText
     val overflowSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
@@ -527,7 +534,6 @@ fun DocumentDetailScreen(
                                 },
                                 onShareText = { text -> sharePlainText(context, text) },
                                 onRetryOcr = {
-                                    showOcrPanel = false
                                     onAction(DocumentDetailAction.RetryOcr)
                                 },
                                 modifier = Modifier.align(Alignment.BottomCenter)
