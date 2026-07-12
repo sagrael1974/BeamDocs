@@ -1453,7 +1453,6 @@ private fun DetailMainActionRow(
     onSign: () -> Unit,
     onReminder: () -> Unit
 ) {
-    val palette = BeamColors.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1529,8 +1528,7 @@ private fun DetailRailAction(
     val textColor = when {
         !actionEnabled -> stateLayer.disabledContent
         overdue -> palette.overdueContent
-        active -> palette.text
-        else -> palette.textMuted
+        else -> palette.text
     }
     val border = when {
         overdue -> BorderStroke(BeamUi.borderHairline, palette.overdueBorder)
