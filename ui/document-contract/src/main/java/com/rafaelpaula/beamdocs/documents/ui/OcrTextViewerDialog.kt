@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -180,6 +183,8 @@ fun DocumentTextPanel(
             )
         }
 
+        Spacer(modifier = Modifier.height(BeamUi.space20))
+
         DocumentTextActionToolbar(
             modifier = Modifier.fillMaxWidth(),
             plainText = layoutData.plainText,
@@ -285,37 +290,52 @@ private fun DocumentTextActionToolbar(
         color = Color.Transparent,
         contentColor = palette.text,
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.space20, vertical = BeamUi.space4),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxWidth(),
         ) {
-            if (canShare) {
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = BeamUi.space20),
+                thickness = BeamUi.borderHairline,
+                color = palette.borderSoft.copy(alpha = 0.7f)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = BeamUi.space20,
+                        top = BeamUi.space8,
+                        end = BeamUi.space20,
+                        bottom = BeamUi.space16
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (canShare) {
+                    DocumentTextActionButton(
+                        modifier = Modifier.weight(1f),
+                        icon = BeamIcons.Share,
+                        label = stringResource(R.string.share),
+                        onClick = { onShareText(plainText) },
+                        enabled = hasText
+                    )
+                }
                 DocumentTextActionButton(
                     modifier = Modifier.weight(1f),
-                    icon = BeamIcons.Share,
-                    label = stringResource(R.string.share),
-                    onClick = { onShareText(plainText) },
+                    icon = BeamIcons.Copy,
+                    label = stringResource(R.string.document_text_panel_copy),
+                    onClick = { onCopyAll(plainText) },
                     enabled = hasText
                 )
-            }
-            DocumentTextActionButton(
-                modifier = Modifier.weight(1f),
-                icon = BeamIcons.Copy,
-                label = stringResource(R.string.document_text_panel_copy),
-                onClick = { onCopyAll(plainText) },
-                enabled = hasText
-            )
-            if (canRetryOcr) {
-                DocumentTextActionButton(
-                    modifier = Modifier.weight(1f),
-                    icon = BeamIcons.Restore,
-                    label = stringResource(R.string.ocr_retry),
-                    onClick = onRetryOcr,
-                    enabled = true
-                )
+                if (canRetryOcr) {
+                    DocumentTextActionButton(
+                        modifier = Modifier.weight(1f),
+                        icon = BeamIcons.Restore,
+                        label = stringResource(R.string.ocr_retry),
+                        onClick = onRetryOcr,
+                        enabled = true
+                    )
+                }
             }
         }
     }

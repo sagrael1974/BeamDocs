@@ -118,3 +118,6 @@ code.
   heavy modal bottom sheet; avoid nested panel/card/chrome layers.
 - When tuning Detail OCR proportions, adjust both the OCR section fraction and
   the preview's minimum height; otherwise the preview can stay too tall.
+- OCR panel action rails need clear separation from the text surface: keep about
+  20-24dp above actions and at least 16dp below them so they do not read as part
+  of the OCR card.
