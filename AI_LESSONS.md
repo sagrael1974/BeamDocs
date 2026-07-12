@@ -109,3 +109,6 @@ code.
   share/copy/retry into a compact bottom toolbar.
 - Hide the OCR preview chip while the OCR panel is open; once the panel is
   visible, the chip is redundant and competes with the document preview.
+- OCR panel share/copy/retry actions should sit as a low, compact bottom rail
+  aligned with BeamDocs navigation ergonomics, not as a tall card floating high
+  above the bottom edge.

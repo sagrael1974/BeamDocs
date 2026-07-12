@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -158,36 +159,45 @@ fun DocumentTextPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = BeamUi.space20)
-            .padding(bottom = BeamUi.space24),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            .padding(bottom = BeamUi.space4)
     ) {
-        DocumentTextPanelHeader(
-            title = title,
-            substatus = substatus,
-            ocrStatus = ocrStatus,
-            palette = palette
-        )
-
-        OcrRecognizedTextSurface(
-            layoutData = layoutData,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = true),
-            textColor = palette.textSub,
-            highlightColor = palette.primary.copy(alpha = 0.18f),
-            palette = palette
-        )
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            DocumentTextPanelHeader(
+                modifier = Modifier.padding(horizontal = BeamUi.space20),
+                title = title,
+                substatus = substatus,
+                ocrStatus = ocrStatus,
+                palette = palette
+            )
 
-        OcrSmartSummaryCard(
-            smartSummary = smartSummary,
-            suggestedName = suggestedName,
-            folderName = folderName,
-            privacyNote = privacyNote,
-            palette = palette
-        )
+            OcrRecognizedTextSurface(
+                layoutData = layoutData,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BeamUi.space20)
+                    .weight(1f, fill = true),
+                textColor = palette.textSub,
+                highlightColor = palette.primary.copy(alpha = 0.18f),
+                palette = palette
+            )
+
+            OcrSmartSummaryCard(
+                modifier = Modifier.padding(horizontal = BeamUi.space20),
+                smartSummary = smartSummary,
+                suggestedName = suggestedName,
+                folderName = folderName,
+                privacyNote = privacyNote,
+                palette = palette
+            )
+        }
 
         DocumentTextActionToolbar(
+            modifier = Modifier.fillMaxWidth(),
             plainText = layoutData.plainText,
             canShare = canShareText,
             canRetryOcr = canRetryOcr,
@@ -235,6 +245,7 @@ fun OcrTextViewerSheetContent(
 
 @Composable
 private fun DocumentTextPanelHeader(
+    modifier: Modifier = Modifier,
     title: String,
     substatus: String,
     ocrStatus: OcrStatus?,
@@ -242,7 +253,7 @@ private fun DocumentTextPanelHeader(
 ) {
     val isRecognized = ocrStatus == OcrStatus.DONE
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -279,6 +290,7 @@ private fun DocumentTextPanelHeader(
 
 @Composable
 private fun DocumentTextActionToolbar(
+    modifier: Modifier = Modifier,
     plainText: String,
     canShare: Boolean,
     canRetryOcr: Boolean,
@@ -289,16 +301,14 @@ private fun DocumentTextActionToolbar(
 ) {
     val hasText = plainText.isNotBlank()
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = palette.surface,
+        modifier = modifier.fillMaxWidth(),
+        color = Color.Transparent,
         contentColor = palette.text,
-        shape = RoundedCornerShape(BeamRadius.md),
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space4, vertical = BeamUi.space4),
+                .padding(horizontal = BeamUi.space20, vertical = BeamUi.space4),
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -342,7 +352,8 @@ private fun DocumentTextActionButton(
     TextButton(
         modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
         onClick = onClick,
-        enabled = enabled
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = BeamUi.space4, vertical = BeamUi.space4)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -351,12 +362,13 @@ private fun DocumentTextActionButton(
             Icon(
                 icon,
                 contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconMd)
+                modifier = Modifier.size(BeamUi.iconSm)
             )
             Text(
                 text = label,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelMedium
             )
         }
     }
@@ -412,6 +424,7 @@ private fun OcrRecognizedTextSurface(
 
 @Composable
 private fun OcrSmartSummaryCard(
+    modifier: Modifier = Modifier,
     smartSummary: String?,
     suggestedName: String?,
     folderName: String?,
@@ -427,7 +440,7 @@ private fun OcrSmartSummaryCard(
         return
     }
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.md),
         color = palette.surfaceVar,
         border = BorderStroke(BeamUi.borderHairline, palette.smartSuggestionBorder)
