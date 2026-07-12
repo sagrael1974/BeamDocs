@@ -121,7 +121,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEd
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderStatus
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
-import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -893,7 +892,8 @@ private fun DetailOcrBottomPanel(
                 suggestedName = document.suggestedName,
                 folderName = document.preferredFolderName ?: document.folderName,
                 privacyNote = privacyNote,
-                canRetryOcr = document.ocrStatus.needsRecovery,
+                canRetryOcr = document.ocrStatus != OcrStatus.PENDING &&
+                    document.ocrStatus != OcrStatus.PROCESSING,
                 onCopyAll = onCopyAll,
                 onShareText = onShareText,
                 onRetryOcr = onRetryOcr

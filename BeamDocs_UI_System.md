@@ -568,6 +568,10 @@ Document Detail:
   tekst` already communicates success, so the DONE substatus should show only
   the word count; reserve status wording there for processing, failed or no-text
   states.
+- The OCR panel content should prioritize the recognized text surface. Keep
+  copy/share/retry as a compact bottom toolbar, with `Udostępnij`, `Kopiuj` and
+  `Ponów OCR` using stable 48dp+ targets, instead of a top action row that
+  competes with the text.
 - Static metadata uses the standardized labels `Nazwa dokumentu` and `Folder`
   in Polish UI, plus creation/file information. Rename is exposed by the pencil
   on the name row. The folder row is informational only: no chevron, no click

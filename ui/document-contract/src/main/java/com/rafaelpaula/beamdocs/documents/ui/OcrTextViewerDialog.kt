@@ -3,16 +3,12 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -173,15 +169,6 @@ fun DocumentTextPanel(
             palette = palette
         )
 
-        DocumentTextActionRow(
-            plainText = layoutData.plainText,
-            canShare = canShareText,
-            canRetryOcr = canRetryOcr,
-            onCopyAll = onCopyAll,
-            onShareText = onShareText,
-            onRetryOcr = onRetryOcr
-        )
-
         OcrRecognizedTextSurface(
             layoutData = layoutData,
             modifier = Modifier
@@ -198,6 +185,16 @@ fun DocumentTextPanel(
             folderName = folderName,
             privacyNote = privacyNote,
             palette = palette
+        )
+
+        DocumentTextActionToolbar(
+            plainText = layoutData.plainText,
+            canShare = canShareText,
+            canRetryOcr = canRetryOcr,
+            palette = palette,
+            onCopyAll = onCopyAll,
+            onShareText = onShareText,
+            onRetryOcr = onRetryOcr
         )
     }
 }
@@ -243,102 +240,125 @@ private fun DocumentTextPanelHeader(
     ocrStatus: OcrStatus?,
     palette: PostScanPalette
 ) {
+    val isRecognized = ocrStatus == OcrStatus.DONE
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
+        Text(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = palette.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = palette.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (isRecognized) {
             Text(
                 text = substatus,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelLarge,
                 color = palette.textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-        }
-        if (ocrStatus != null && ocrStatus != OcrStatus.DONE) {
+        } else if (ocrStatus != null) {
             OcrStatusPill(status = ocrStatus)
         }
     }
+    if (!isRecognized) {
+        Text(
+            text = substatus,
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DocumentTextActionRow(
+private fun DocumentTextActionToolbar(
     plainText: String,
     canShare: Boolean,
     canRetryOcr: Boolean,
+    palette: PostScanPalette,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit
 ) {
     val hasText = plainText.isNotBlank()
-    FlowRow(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        color = palette.surface,
+        contentColor = palette.text,
+        shape = RoundedCornerShape(BeamRadius.md),
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
-        DocumentTextActionButton(
-            icon = BeamIcons.Copy,
-            label = stringResource(R.string.document_text_panel_copy),
-            onClick = { onCopyAll(plainText) },
-            enabled = hasText
-        )
-        if (canShare) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space4, vertical = BeamUi.space4),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (canShare) {
+                DocumentTextActionButton(
+                    modifier = Modifier.weight(1f),
+                    icon = BeamIcons.Share,
+                    label = stringResource(R.string.share),
+                    onClick = { onShareText(plainText) },
+                    enabled = hasText
+                )
+            }
             DocumentTextActionButton(
-                icon = BeamIcons.Share,
-                label = stringResource(R.string.share),
-                onClick = { onShareText(plainText) },
+                modifier = Modifier.weight(1f),
+                icon = BeamIcons.Copy,
+                label = stringResource(R.string.document_text_panel_copy),
+                onClick = { onCopyAll(plainText) },
                 enabled = hasText
             )
-        }
-        if (canRetryOcr) {
-            DocumentTextActionButton(
-                icon = null,
-                label = stringResource(R.string.ocr_retry),
-                onClick = onRetryOcr,
-                enabled = true
-            )
+            if (canRetryOcr) {
+                DocumentTextActionButton(
+                    modifier = Modifier.weight(1f),
+                    icon = BeamIcons.Restore,
+                    label = stringResource(R.string.ocr_retry),
+                    onClick = onRetryOcr,
+                    enabled = true
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun DocumentTextActionButton(
-    icon: ImageVector?,
+    modifier: Modifier = Modifier,
+    icon: ImageVector,
     label: String,
     onClick: () -> Unit,
     enabled: Boolean
 ) {
     TextButton(
-        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
+        modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
         onClick = onClick,
         enabled = enabled
     ) {
-        if (icon != null) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        ) {
             Icon(
                 icon,
                 contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconSm)
+                modifier = Modifier.size(BeamUi.iconMd)
             )
-            Spacer(Modifier.width(BeamUi.space8))
+            Text(
+                text = label,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        Text(
-            text = label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 

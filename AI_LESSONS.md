@@ -105,3 +105,5 @@ code.
   language; avoid vague or cute phrasing such as "also here".
 - In OCR text panels, do not repeat a successful `Tekst wykryty` status in the
   header; `Rozpoznany tekst` plus the word count is enough for OCR DONE.
+- OCR text panels should keep recognized text as the main object and move
+  share/copy/retry into a compact bottom toolbar.
