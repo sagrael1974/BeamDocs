@@ -558,9 +558,14 @@ Document Detail:
 - The legacy `do podpisu` state is not surfaced as a badge, quick filter,
   Foldery widget item or Detail status. Users should use the explicit `Podpisz`
   action when they want to sign a PDF.
-- OCR and metadata should be compact, honest and resilient. Text opens a
-  non-bottom-sheet viewer/dialog so Detail keeps a single bottom-sheet gesture.
-  Raw OCR text should not be permanent main-screen content.
+- OCR and metadata should be compact, honest and resilient. OCR in Detail is a
+  document layer opened from the preview chip into the in-layout bottom panel,
+  not a fourth large rail action. The preview remains visible while the OCR
+  panel is open, and raw OCR text should not be permanent main-screen content.
+- OCR preview chips may show the full status when space allows, such as
+  `Tekst wykryty · 481 słów`, but must fall back to the shorter status label on
+  narrow screens or large font scale. The OCR panel header/substatus remains
+  the durable place for the full status and word count.
 - Static metadata uses the standardized labels `Nazwa dokumentu` and `Folder`
   in Polish UI, plus creation/file information. Rename is exposed by the pencil
   on the name row. The folder row is informational only: no chevron, no click

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -314,7 +316,7 @@ private fun DocumentTextActionRow(
 
 @Composable
 private fun DocumentTextActionButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector?,
+    icon: ImageVector?,
     label: String,
     onClick: () -> Unit,
     enabled: Boolean
@@ -351,7 +353,7 @@ private fun OcrRecognizedTextSurface(
     Surface(
         modifier = modifier,
         color = palette.bg,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.md),
+        shape = RoundedCornerShape(BeamRadius.md),
         border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Column(
@@ -406,7 +408,7 @@ private fun OcrSmartSummaryCard(
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.md),
+        shape = RoundedCornerShape(BeamRadius.md),
         color = palette.surfaceVar,
         border = BorderStroke(BeamUi.borderHairline, palette.smartSuggestionBorder)
     ) {

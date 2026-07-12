@@ -864,8 +864,8 @@ private fun DetailOcrBottomPanel(
             .fillMaxWidth()
             .height(height),
         shape = RoundedCornerShape(
-            topStart = BeamRadius.xl,
-            topEnd = BeamRadius.xl
+            topStart = BeamRadius.sheet,
+            topEnd = BeamRadius.sheet
         ),
         color = if (palette.isDark) palette.surfaceRaised else palette.surface,
         contentColor = palette.text,
@@ -1879,9 +1879,10 @@ private fun DetailPageIndicator(
                 traversalIndex = DetailPageIndicatorTraversalIndex
             },
         shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.pill),
-        color = if (palette.isDark) palette.surfaceVar else MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
         contentColor = palette.text,
-        tonalElevation = BeamUi.space4
+        tonalElevation = BeamElevation.floating,
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Text(
             text = "$displayPage / $safePageCount",
