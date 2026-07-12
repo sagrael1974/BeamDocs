@@ -116,3 +116,5 @@ code.
   use that vertical space for the recognized text container.
 - In Detail, the OCR result should read as a light document section, not a
   heavy modal bottom sheet; avoid nested panel/card/chrome layers.
+- When tuning Detail OCR proportions, adjust both the OCR section fraction and
+  the preview's minimum height; otherwise the preview can stay too tall.

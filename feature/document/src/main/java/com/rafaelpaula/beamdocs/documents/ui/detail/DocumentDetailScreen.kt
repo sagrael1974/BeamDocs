@@ -770,12 +770,17 @@ private fun DetailPreviewPanel(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val horizontalContentPadding = if (isOcrPanelOpen) BeamUi.space4 else BeamUi.space16
-    val pageOuterPadding = if (isOcrPanelOpen) BeamUi.space4 else BeamUi.space8
-    val pageInnerPadding = if (isOcrPanelOpen) BeamUi.space8 else BeamUi.space16
+    val minPreviewHeight = if (isOcrPanelOpen) {
+        DetailPreviewPanelOcrOpenMinHeight
+    } else {
+        DetailPreviewPanelMinHeight
+    }
+    val horizontalContentPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space16
+    val pageOuterPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space8
+    val pageInnerPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space16
 
     Surface(
-        modifier = modifier.heightIn(min = DetailPreviewPanelMinHeight),
+        modifier = modifier.heightIn(min = minPreviewHeight),
         shape = RoundedCornerShape(BeamRadius.xl),
         color = if (palette.isDark) palette.surfaceRaised else palette.surface,
         contentColor = palette.text
@@ -1806,7 +1811,8 @@ private fun sharePlainText(context: Context, text: String) {
 }
 
 private val DetailPreviewPanelMinHeight = 324.dp
-private const val DetailOcrPanelHeightFraction = 0.45f
+private val DetailPreviewPanelOcrOpenMinHeight = 260.dp
+private const val DetailOcrPanelHeightFraction = 0.54f
 private val DetailOcrPanelMinHeight = 248.dp
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp

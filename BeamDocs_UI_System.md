@@ -572,6 +572,9 @@ Document Detail:
 - When the OCR panel is open, hide the preview OCR chip and reduce preview
   inner chrome so the PDF context aligns visually with the recognized-text
   panel. Do not distort the PDF aspect ratio to fill width.
+- With OCR open, the document preview should stay contextual rather than
+  dominant; keep it under roughly half of the first viewport and let the PDF
+  image use the available width inside that shorter frame.
 - The OCR panel content should prioritize the recognized text surface. Keep
   copy/share/retry as a compact bottom toolbar, with `Udostępnij`, `Kopiuj` and
   `Ponów OCR` using stable 48dp+ targets, instead of a top action row that
