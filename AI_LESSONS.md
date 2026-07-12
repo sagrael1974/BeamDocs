@@ -138,3 +138,5 @@ code.
   use clear copy such as "Show recognized text" with word count and an affordance.
 - Static folder/type/OCR metadata does not fit the main Detail screen for now;
   do not re-add a metadata card or strip there without a new approved layout.
+- For iterative UI work, create small local commits as rollback checkpoints,
+  but do not push them unless Rafael explicitly asks to push or "wrzuc na git".

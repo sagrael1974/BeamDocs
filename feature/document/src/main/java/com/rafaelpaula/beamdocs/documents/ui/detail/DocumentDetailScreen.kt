@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -1453,6 +1454,7 @@ private fun DetailMainActionRow(
     onSign: () -> Unit,
     onReminder: () -> Unit
 ) {
+    val palette = BeamColors.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1462,40 +1464,64 @@ private fun DetailMainActionRow(
             },
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = DetailBottomRailMaxWidth)
                 .height(DetailBottomRailHeight),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
-            verticalAlignment = Alignment.CenterVertically
+            shape = RoundedCornerShape(BeamRadius.lg),
+            color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+            contentColor = palette.text,
+            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft),
+            shadowElevation = if (palette.isDark) BeamElevation.none else BeamElevation.raised
         ) {
-            DetailRailAction(
-                icon = BeamIcons.Share,
-                label = stringResource(R.string.share),
-                onClick = onShare,
-                onPress = onSharePress,
-                isLoading = isPreparingShare,
-                modifier = Modifier.weight(1f)
-            )
-            DetailRailAction(
-                icon = BeamIcons.Signature,
-                label = stringResource(R.string.sign_document_action_short),
-                onClick = onSign,
-                enabled = !document.isSignedCopy,
-                modifier = Modifier.weight(1f)
-            )
-            DetailRailAction(
-                icon = if (document.reminder == null) BeamIcons.Reminder else BeamIcons.Reminder,
-                label = document.reminder?.formattedDueDate ?: stringResource(R.string.detail_action_remind),
-                onClick = onReminder,
-                active = document.reminder != null,
-                emphasized = document.reminder != null,
-                overdue = document.reminder?.status == DocumentDetailReminderStatus.Overdue,
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .padding(BeamUi.space4),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DetailRailAction(
+                    icon = BeamIcons.Share,
+                    label = stringResource(R.string.share),
+                    onClick = onShare,
+                    onPress = onSharePress,
+                    isLoading = isPreparingShare,
+                    modifier = Modifier.weight(1f)
+                )
+                DetailRailDivider(palette = palette)
+                DetailRailAction(
+                    icon = BeamIcons.Signature,
+                    label = stringResource(R.string.sign_document_action_short),
+                    onClick = onSign,
+                    enabled = !document.isSignedCopy,
+                    modifier = Modifier.weight(1f)
+                )
+                DetailRailDivider(palette = palette)
+                DetailRailAction(
+                    icon = BeamIcons.Reminder,
+                    label = document.reminder?.formattedDueDate ?: stringResource(R.string.detail_action_remind),
+                    onClick = onReminder,
+                    active = document.reminder != null,
+                    emphasized = document.reminder != null,
+                    overdue = document.reminder?.status == DocumentDetailReminderStatus.Overdue,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun DetailRailDivider(palette: BeamPalette) {
+    Surface(
+        modifier = Modifier
+            .fillMaxHeight(0.62f)
+            .width(BeamUi.borderHairline),
+        color = palette.borderSoft.copy(alpha = if (palette.isDark) 0.7f else 1f)
+    ) {}
 }
 
 @Composable
@@ -1517,7 +1543,7 @@ private fun DetailRailAction(
     val containerColor = when {
         overdue -> palette.overdueContainer
         emphasized -> stateLayer.selectedContainer
-        else -> if (palette.isDark) palette.surfaceRaised else palette.surface
+        else -> Color.Transparent
     }
     val iconColor = when {
         !actionEnabled -> stateLayer.disabledContent
@@ -1559,7 +1585,7 @@ private fun DetailRailAction(
                 }
         },
         enabled = actionEnabled,
-        shape = RoundedCornerShape(BeamRadius.lg),
+        shape = RoundedCornerShape(BeamRadius.md),
         color = containerColor,
         contentColor = textColor,
         border = border
