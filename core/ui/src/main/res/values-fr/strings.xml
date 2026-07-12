@@ -359,7 +359,7 @@
     <string name="detail_section_info">Infos</string>
     <string name="detail_section_text">Texte</string>
     <string name="detail_action_rename_short">Nom</string>
-    <string name="detail_action_move_short">Déplacer</string>
+    <string name="detail_action_move_short">Déplacer vers le dossier</string>
     <string name="move_to_folder">Déplacer vers le dossier</string>
     <string name="free_folder_limit_reached">Free inclut jusqu’à %d dossiers. Passez à PRO pour des dossiers illimités.</string>
     <string name="privacy">Confidentialité</string>
@@ -561,7 +561,7 @@
     <string name="import_original_unchanged">Le fichier original reste inchangé. BeamDocs enregistre une copie locale.</string>
     <string name="requires_signature">Ce document nécessite une signature</string>
     <string name="requires_signature_hint">Marquez-le comme tâche et signez-le maintenant ou plus tard.</string>
-    <string name="sign_now">Signer maintenant</string>
+    <string name="sign_now">Signer</string>
     <string name="save_sign_later">Enregistrer et signer plus tard</string>
     <string name="pending_signature_filter">À signer</string>
     <string name="quick_filter_recent">Récents</string>
@@ -577,14 +577,14 @@
         <item quantity="one">Marqué pour signature</item>
         <item quantity="other">%d documents marqués pour signature</item>
     </plurals>
-    <string name="bulk_action_move">Déplacer</string>
+    <string name="bulk_action_move">Déplacer vers le dossier</string>
     <string name="bulk_action_share">Partager</string>
     <string name="bulk_action_mark_to_sign">À signer</string>
     <string name="bulk_action_delete">Supprimer</string>
     <string name="cd_bulk_share">Partager les documents sélectionnés</string>
     <string name="cd_bulk_mark_to_sign">Marquer les éléments sélectionnés pour signature</string>
     <string name="undo">Annuler</string>
-    <string name="action_sign_now">Signer maintenant</string>
+    <string name="action_sign_now">Signer</string>
     <string name="action_mark_to_sign">Marquer à signer</string>
     <string name="action_mark_to_sign_short">Marquer</string>
     <string name="action_remove_to_sign">Retirer l’état « à signer »</string>
@@ -638,14 +638,14 @@
     <string name="correction_memory_forget_issuer_done">Modèle appris oublié.</string>
     <string name="smart_postscan_title">Sugg&#233;r&#233; par BeamDocs</string>
     <string name="post_scan_more_actions">Plus d\'actions</string>
-    <string name="post_scan_action_add_reminder">Ajouter une &#233;ch&#233;ance</string>
+    <string name="post_scan_action_add_reminder">Rappeler</string>
     <string name="post_scan_action_view_text">Voir le texte</string>
     <string name="post_scan_action_more">Plus</string>
     <string name="post_scan_action_smart_suggestions_pro">Suggestions Smart (Pro)</string>
     <string name="post_scan_action_document_info">Infos du document</string>
     <string name="post_scan_action_discard">Ignorer</string>
     <string name="post_scan_discard_draft">Ignorer le brouillon</string>
-    <string name="post_scan_due_date_add">Ajouter</string>
+    <string name="post_scan_due_date_add">Ajouter une &#233;ch&#233;ance</string>
     <string name="reminder_sheet_title">Ajouter une &#233;ch&#233;ance</string>
     <string name="reminder_sheet_body">Enregistrez une &#233;ch&#233;ance locale pour ce document. BeamDocs peut vous rappeler environ un jour avant.</string>
     <string name="reminder_title_label">Titre</string>

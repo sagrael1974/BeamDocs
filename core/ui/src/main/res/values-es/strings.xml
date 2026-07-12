@@ -359,7 +359,7 @@
     <string name="detail_section_info">Información</string>
     <string name="detail_section_text">Texto</string>
     <string name="detail_action_rename_short">Nombre</string>
-    <string name="detail_action_move_short">Mover</string>
+    <string name="detail_action_move_short">Mover a carpeta</string>
     <string name="move_to_folder">Mover a carpeta</string>
     <string name="free_folder_limit_reached">Free incluye hasta %d carpetas. Actualiza a PRO para carpetas ilimitadas.</string>
     <string name="privacy">Privacidad</string>
@@ -561,7 +561,7 @@
     <string name="import_original_unchanged">El archivo original no cambia. BeamDocs guarda una copia local.</string>
     <string name="requires_signature">Este documento requiere firma</string>
     <string name="requires_signature_hint">Márcalo como tarea y fírmalo ahora o más tarde.</string>
-    <string name="sign_now">Firmar ahora</string>
+    <string name="sign_now">Firmar</string>
     <string name="save_sign_later">Guardar y firmar más tarde</string>
     <string name="pending_signature_filter">Por firmar</string>
     <string name="quick_filter_recent">Recientes</string>
@@ -577,14 +577,14 @@
         <item quantity="one">Marcado para firmar</item>
         <item quantity="other">%d documentos marcados para firmar</item>
     </plurals>
-    <string name="bulk_action_move">Mover</string>
+    <string name="bulk_action_move">Mover a carpeta</string>
     <string name="bulk_action_share">Compartir</string>
     <string name="bulk_action_mark_to_sign">Firmar</string>
     <string name="bulk_action_delete">Eliminar</string>
     <string name="cd_bulk_share">Compartir documentos seleccionados</string>
     <string name="cd_bulk_mark_to_sign">Marcar seleccionados para firmar</string>
     <string name="undo">Deshacer</string>
-    <string name="action_sign_now">Firmar ahora</string>
+    <string name="action_sign_now">Firmar</string>
     <string name="action_mark_to_sign">Marcar para firmar</string>
     <string name="action_mark_to_sign_short">Marcar</string>
     <string name="action_remove_to_sign">Quitar estado “por firmar”</string>
@@ -638,14 +638,14 @@
     <string name="correction_memory_forget_issuer_done">Patrón aprendido olvidado.</string>
     <string name="smart_postscan_title">Sugerido por BeamDocs</string>
     <string name="post_scan_more_actions">M&#225;s acciones</string>
-    <string name="post_scan_action_add_reminder">A&#241;adir fecha</string>
+    <string name="post_scan_action_add_reminder">Recordar</string>
     <string name="post_scan_action_view_text">Ver texto</string>
     <string name="post_scan_action_more">Más</string>
     <string name="post_scan_action_smart_suggestions_pro">Sugerencias Smart (Pro)</string>
     <string name="post_scan_action_document_info">Información del documento</string>
     <string name="post_scan_action_discard">Descartar</string>
     <string name="post_scan_discard_draft">Descartar borrador</string>
-    <string name="post_scan_due_date_add">A&#241;adir</string>
+    <string name="post_scan_due_date_add">A&#241;adir fecha</string>
     <string name="reminder_sheet_title">A&#241;adir fecha</string>
     <string name="reminder_sheet_body">Guarda una fecha local para este documento. BeamDocs puede avisarte aproximadamente un d&#237;a antes.</string>
     <string name="reminder_title_label">T&#237;tulo</string>

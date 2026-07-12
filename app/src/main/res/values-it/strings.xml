@@ -349,7 +349,7 @@
     <string name="detail_section_info">Info</string>
     <string name="detail_section_text">Testo</string>
     <string name="detail_action_rename_short">Nome</string>
-    <string name="detail_action_move_short">Sposta</string>
+    <string name="detail_action_move_short">Sposta nella cartella</string>
     <string name="move_to_folder">Sposta nella cartella</string>
     <string name="free_folder_limit_reached">Free include fino a %d cartelle. Passa a PRO per cartelle illimitate.</string>
     <string name="privacy">Privacy</string>
@@ -534,7 +534,7 @@
     <string name="import_original_unchanged">Il file originale resta invariato. BeamDocs salva una copia locale.</string>
     <string name="requires_signature">Questo documento richiede una firma</string>
     <string name="requires_signature_hint">Segnalo come attività e firmalo ora o più tardi.</string>
-    <string name="sign_now">Firma ora</string>
+    <string name="sign_now">Firma</string>
     <string name="save_sign_later">Salva e firma più tardi</string>
     <string name="pending_signature_filter">Da firmare</string>
     <string name="quick_filter_recent">Recenti</string>
@@ -550,14 +550,14 @@
         <item quantity="one">Contrassegnato per la firma</item>
         <item quantity="other">%d documenti contrassegnati per la firma</item>
     </plurals>
-    <string name="bulk_action_move">Sposta</string>
+    <string name="bulk_action_move">Sposta nella cartella</string>
     <string name="bulk_action_share">Condividi</string>
     <string name="bulk_action_mark_to_sign">Da firmare</string>
     <string name="bulk_action_delete">Elimina</string>
     <string name="cd_bulk_share">Condividi i documenti selezionati</string>
     <string name="cd_bulk_mark_to_sign">Contrassegna i selezionati per la firma</string>
     <string name="undo">Annulla</string>
-    <string name="action_sign_now">Firma ora</string>
+    <string name="action_sign_now">Firma</string>
     <string name="action_mark_to_sign">Segna da firmare</string>
     <string name="action_mark_to_sign_short">Segna</string>
     <string name="action_remove_to_sign">Rimuovi stato "da firmare"</string>
@@ -602,7 +602,7 @@
     <string name="post_scan_action_document_info">Info documento</string>
     <string name="post_scan_action_discard">Scarta</string>
     <string name="post_scan_discard_draft">Scarta bozza</string>
-    <string name="post_scan_due_date_add">Aggiungi</string>
+    <string name="post_scan_due_date_add">Aggiungi scadenza</string>
     <string name="reminder_sheet_title">Promemoria</string>
     <string name="reminder_sheet_body">Salva un promemoria locale per questo documento. BeamDocs pu&#242; ricordartelo circa un giorno prima.</string>
     <string name="reminder_title_label">Titolo</string>

@@ -235,7 +235,7 @@
     <string name="quick_action_sign">Ondertekenen</string>
     <string name="quick_action_import_compact">Import</string>
     <string name="quick_action_folder_compact">Map</string>
-    <string name="quick_action_sign_compact">Tekenen</string>
+    <string name="quick_action_sign_compact">Ondertekenen</string>
     <string name="create_and_move">Maken en verplaatsen</string>
     <string name="folder_name_label">Mapnaam</string>
     <string name="error_folder_name_too_long">Naam te lang (max. 32 tekens)</string>
@@ -349,7 +349,7 @@
     <string name="detail_section_info">Info</string>
     <string name="detail_section_text">Tekst</string>
     <string name="detail_action_rename_short">Naam</string>
-    <string name="detail_action_move_short">Verplaats</string>
+    <string name="detail_action_move_short">Naar map verplaatsen</string>
     <string name="move_to_folder">Naar map verplaatsen</string>
     <string name="free_folder_limit_reached">Free bevat maximaal %d mappen. Upgrade naar PRO voor onbeperkte mappen.</string>
     <string name="privacy">Privacy</string>
@@ -534,7 +534,7 @@
     <string name="import_original_unchanged">Het originele bestand blijft ongewijzigd. BeamDocs bewaart een lokale kopie.</string>
     <string name="requires_signature">Dit document vereist een handtekening</string>
     <string name="requires_signature_hint">Markeer het als taak en onderteken nu of later.</string>
-    <string name="sign_now">Nu ondertekenen</string>
+    <string name="sign_now">Ondertekenen</string>
     <string name="save_sign_later">Opslaan en later ondertekenen</string>
     <string name="pending_signature_filter">Te ondertekenen</string>
     <string name="quick_filter_recent">Recent</string>
@@ -550,14 +550,14 @@
         <item quantity="one">Gemarkeerd voor ondertekening</item>
         <item quantity="other">%d documenten gemarkeerd voor ondertekening</item>
     </plurals>
-    <string name="bulk_action_move">Verplaatsen</string>
+    <string name="bulk_action_move">Naar map verplaatsen</string>
     <string name="bulk_action_share">Delen</string>
     <string name="bulk_action_mark_to_sign">Te ondertekenen</string>
     <string name="bulk_action_delete">Verwijderen</string>
     <string name="cd_bulk_share">Geselecteerde documenten delen</string>
     <string name="cd_bulk_mark_to_sign">Geselecteerde markeren voor ondertekening</string>
     <string name="undo">Ongedaan maken</string>
-    <string name="action_sign_now">Nu ondertekenen</string>
+    <string name="action_sign_now">Ondertekenen</string>
     <string name="action_mark_to_sign">Markeren voor ondertekening</string>
     <string name="action_mark_to_sign_short">Markeren</string>
     <string name="action_remove_to_sign">Status "te ondertekenen" verwijderen</string>
@@ -602,7 +602,7 @@
     <string name="post_scan_action_document_info">Documentinfo</string>
     <string name="post_scan_action_discard">Verwerpen</string>
     <string name="post_scan_discard_draft">Concept weggooien</string>
-    <string name="post_scan_due_date_add">Toevoegen</string>
+    <string name="post_scan_due_date_add">Datum toevoegen</string>
     <string name="reminder_sheet_title">Herinnering</string>
     <string name="reminder_sheet_body">Bewaar een lokale herinnering voor dit document. BeamDocs kan je ongeveer een dag eerder herinneren.</string>
     <string name="reminder_title_label">Titel</string>

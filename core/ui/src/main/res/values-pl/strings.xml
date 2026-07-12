@@ -362,7 +362,7 @@
     <string name="detail_section_info">Informacje</string>
     <string name="detail_section_text">Tekst</string>
     <string name="detail_action_rename_short">Zmień</string>
-    <string name="detail_action_move_short">Przenieś</string>
+    <string name="detail_action_move_short">Przenieś do folderu</string>
     <string name="move_to_folder">Przenieś do folderu</string>
     <string name="documents_moved_to">dokumenty przeniesione do</string>
     <plurals name="folder_document_count">
@@ -396,7 +396,7 @@
     <string name="quick_action_sign">Podpisz</string>
     <string name="quick_action_import_compact">Importuj</string>
     <string name="quick_action_folder_compact">Folder</string>
-    <string name="quick_action_sign_compact">Podpis</string>
+    <string name="quick_action_sign_compact">Podpisz</string>
     <string name="create_and_move">Utwórz i przenieś</string>
     <string name="folder_name_label">Nazwa folderu</string>
     <string name="error_folder_name_too_long">Nazwa zbyt długa (maks. 32 znaki)</string>
@@ -615,7 +615,7 @@
     <string name="import_original_unchanged">Oryginalny plik pozostaje bez zmian. BeamDocs zapisze lokalną kopię.</string>
     <string name="requires_signature">Ten dokument wymaga podpisu</string>
     <string name="requires_signature_hint">Oznacz go jako zadanie i podpisz teraz albo później.</string>
-    <string name="sign_now">Podpisz teraz</string>
+    <string name="sign_now">Podpisz</string>
     <string name="save_sign_later">Zapisz i podpisz później</string>
     <string name="pending_signature_filter">Do podpisu</string>
     <string name="quick_filter_recent">Ostatnie</string>
@@ -630,7 +630,7 @@
         <item quantity="many">Oznaczono %d dokumentów do podpisu</item>
         <item quantity="other">Oznaczono %d dokumentów do podpisu</item>
     </plurals>
-    <string name="bulk_action_move">Przenieś</string>
+    <string name="bulk_action_move">Przenieś do folderu</string>
     <string name="bulk_action_share">Udostępnij</string>
     <string name="bulk_action_mark_to_sign">Do podpisu</string>
     <string name="bulk_action_delete">Usuń</string>
@@ -643,7 +643,7 @@
         <item quantity="other">Usunięto %d dokumentów</item>
     </plurals>
     <string name="undo">Cofnij</string>
-    <string name="action_sign_now">Podpisz teraz</string>
+    <string name="action_sign_now">Podpisz</string>
     <string name="action_mark_to_sign">Oznacz do podpisu</string>
     <string name="action_mark_to_sign_short">Oznacz</string>
     <string name="action_remove_to_sign">Usuń status „do podpisu”</string>
@@ -653,12 +653,12 @@
     <string name="post_scan_action_print">Drukuj</string>
     <string name="post_scan_action_view_text">Pokaż tekst</string>
     <string name="post_scan_action_more">Więcej</string>
-    <string name="post_scan_action_add_reminder">Dodaj termin</string>
+    <string name="post_scan_action_add_reminder">Przypomnij</string>
     <string name="post_scan_action_smart_suggestions_pro">Sugestie Smart (Pro)</string>
     <string name="post_scan_action_document_info">Informacje o dokumencie</string>
     <string name="post_scan_action_discard">Odrzuć</string>
     <string name="post_scan_discard_draft">Odrzuć szkic</string>
-    <string name="post_scan_due_date_add">Dodaj</string>
+    <string name="post_scan_due_date_add">Dodaj termin</string>
     <string name="post_scan_more_actions">Więcej akcji</string>
     <string name="post_scan_preview_hint">Dotknij, aby otworzyć podgląd</string>
     <string name="post_scan_discard_title">Odrzucić skan?</string>

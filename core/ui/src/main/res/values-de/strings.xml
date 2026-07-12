@@ -343,7 +343,7 @@
     <string name="detail_section_info">Informationen</string>
     <string name="detail_section_text">Text</string>
     <string name="detail_action_rename_short">Name</string>
-    <string name="detail_action_move_short">Verschieben</string>
+    <string name="detail_action_move_short">In Ordner verschieben</string>
     <string name="move_to_folder">In Ordner verschieben</string>
     <string name="documents_moved_to">Dokumente verschoben nach</string>
     <plurals name="folder_document_count">
@@ -599,7 +599,7 @@
     <string name="import_original_unchanged">Die Originaldatei bleibt unverändert. BeamDocs speichert eine lokale Kopie.</string>
     <string name="requires_signature">Dieses Dokument erfordert eine Unterschrift</string>
     <string name="requires_signature_hint">Als Aufgabe markieren und jetzt oder später unterschreiben.</string>
-    <string name="sign_now">Jetzt unterschreiben</string>
+    <string name="sign_now">Signieren</string>
     <string name="save_sign_later">Speichern und später unterschreiben</string>
     <string name="pending_signature_filter">Zu unterschreiben</string>
     <string name="quick_filter_recent">Letzte</string>
@@ -616,14 +616,14 @@
         <item quantity="one">Zur Signatur markiert</item>
         <item quantity="other">%d Dokumente zur Signatur markiert</item>
     </plurals>
-    <string name="bulk_action_move">Verschieben</string>
+    <string name="bulk_action_move">In Ordner verschieben</string>
     <string name="bulk_action_share">Teilen</string>
     <string name="bulk_action_mark_to_sign">Zu signieren</string>
     <string name="bulk_action_delete">Löschen</string>
     <string name="cd_bulk_share">Ausgewählte Dokumente teilen</string>
     <string name="cd_bulk_mark_to_sign">Ausgewählte zur Signatur markieren</string>
     <string name="undo">Rückgängig</string>
-    <string name="action_sign_now">Jetzt unterschreiben</string>
+    <string name="action_sign_now">Signieren</string>
     <string name="action_mark_to_sign">Zum Unterschreiben markieren</string>
     <string name="action_mark_to_sign_short">Markieren</string>
     <string name="action_remove_to_sign">Status „zu unterschreiben“ entfernen</string>
@@ -633,12 +633,12 @@
     <string name="post_scan_action_print">Drucken</string>
     <string name="post_scan_action_view_text">Text anzeigen</string>
     <string name="post_scan_action_more">Mehr</string>
-    <string name="post_scan_action_add_reminder">Termin hinzufügen</string>
+    <string name="post_scan_action_add_reminder">Erinnern</string>
     <string name="post_scan_action_smart_suggestions_pro">Smart-Vorschläge (Pro)</string>
     <string name="post_scan_action_document_info">Dokumentinfo</string>
     <string name="post_scan_action_discard">Verwerfen</string>
     <string name="post_scan_discard_draft">Entwurf verwerfen</string>
-    <string name="post_scan_due_date_add">Hinzufügen</string>
+    <string name="post_scan_due_date_add">Termin hinzufügen</string>
     <string name="post_scan_more_actions">Weitere Aktionen</string>
     <string name="post_scan_preview_hint">Tippen, um die Vorschau zu öffnen</string>
     <string name="post_scan_discard_title">Scan verwerfen?</string>

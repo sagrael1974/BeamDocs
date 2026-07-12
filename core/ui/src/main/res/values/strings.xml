@@ -362,7 +362,7 @@
     <string name="detail_section_info">Info</string>
     <string name="detail_section_text">Text</string>
     <string name="detail_action_rename_short">Rename</string>
-    <string name="detail_action_move_short">Move</string>
+    <string name="detail_action_move_short">Move to folder</string>
     <string name="move_to_folder">Move to folder</string>
     <string name="documents_moved_to">documents moved to</string>
     <plurals name="folder_document_count">
@@ -640,7 +640,7 @@
     <string name="import_original_unchanged">The original file stays unchanged. BeamDocs saves a local copy.</string>
     <string name="requires_signature">This document requires a signature</string>
     <string name="requires_signature_hint">Mark it as a task and sign it now or later.</string>
-    <string name="sign_now">Sign now</string>
+    <string name="sign_now">Sign</string>
     <string name="save_sign_later">Save and sign later</string>
     <string name="pending_signature_status">To sign</string>
     <string name="signed_status">Signed</string>
@@ -656,7 +656,7 @@
     <string name="undo">Undo</string>
 
     <!-- Bulk action bar -->
-    <string name="bulk_action_move">Move</string>
+    <string name="bulk_action_move">Move to folder</string>
     <string name="bulk_action_share">Share</string>
     <string name="bulk_action_mark_to_sign">To sign</string>
     <string name="bulk_action_delete">Delete</string>
@@ -664,7 +664,7 @@
     <string name="cd_bulk_mark_to_sign">Mark selected for signature</string>
 
     <!-- Signature Actions -->
-    <string name="action_sign_now">Sign now</string>
+    <string name="action_sign_now">Sign</string>
     <string name="action_mark_to_sign">Mark as to sign</string>
     <string name="action_mark_to_sign_short">Mark</string>
     <string name="action_remove_to_sign">Remove “to sign” status</string>
@@ -677,12 +677,12 @@
     <string name="post_scan_action_print">Print</string>
     <string name="post_scan_action_view_text">View text</string>
     <string name="post_scan_action_more">More</string>
-    <string name="post_scan_action_add_reminder">Add due date</string>
+    <string name="post_scan_action_add_reminder">Remind</string>
     <string name="post_scan_action_smart_suggestions_pro">Smart suggestions (Pro)</string>
     <string name="post_scan_action_document_info">Document info</string>
     <string name="post_scan_action_discard">Discard</string>
     <string name="post_scan_discard_draft">Discard draft</string>
-    <string name="post_scan_due_date_add">Add</string>
+    <string name="post_scan_due_date_add">Add due date</string>
     <string name="post_scan_more_actions">More actions</string>
     <string name="post_scan_preview_hint">Tap to open preview</string>
     <string name="post_scan_discard_title">Discard scan?</string>

@@ -1063,7 +1063,7 @@ internal fun PostScanToolRail(
                 modifier = Modifier.weight(1f)
             )
             PostScanToolButton(
-                label = stringResource(R.string.post_scan_due_date_add),
+                label = stringResource(R.string.post_scan_action_add_reminder),
                 icon = BeamIcons.Add,
                 onClick = onAdd,
                 modifier = Modifier.weight(1f)

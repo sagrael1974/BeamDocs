@@ -283,6 +283,19 @@ Rules:
 Do not create a large component framework upfront. Extract shared components
 only when the pattern repeats, has stable meaning and improves consistency.
 
+### Canonical Document Action Labels
+
+Use one visible label for the same document action across Home, Foldery,
+Ulubione, Detail and PostScanReview. Content descriptions may add context for
+accessibility, but visible copy should stay consistent:
+
+| Action | English | Polish | Notes |
+| --- | --- | --- | --- |
+| Sign a document | `Sign` | `Podpisz` | Use `Sign document` only for full screen titles or explanatory copy. Do not use `Sign now` for ordinary document actions. |
+| Move a document into a folder | `Move to folder` | `Przenieś do folderu` | Use this for single-document menus and bulk move actions; avoid a bare `Move` when the destination is specifically a folder. |
+| Add or edit a reminder/due date | `Remind` | `Przypomnij` | Use this for document action rows/menus. Field placeholders may say `Add due date` / `Dodaj termin` when the user is editing the date value itself. |
+| Favorite state | `Add to favorites` / `Remove from favorites` | `Dodaj do ulubionych` / `Usuń z ulubionych` | Stateful toggle labels may differ because they describe the next action. |
+
 Preferred BeamDocs component vocabulary:
 
 | Component | Purpose |
