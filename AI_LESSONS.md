@@ -134,3 +134,5 @@ code.
 - Detail OCR needs a subtle top-edge drag affordance and must remain composed
   during close animation; otherwise the panel disappears abruptly instead of
   sliding down and restoring the preview smoothly.
+- Detail OCR entry must read as an explicit action, not a passive status chip;
+  use clear copy such as "Show recognized text" with word count and an affordance.

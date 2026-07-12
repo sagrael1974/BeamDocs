@@ -789,47 +789,53 @@ private fun DetailPreviewPanel(
     val pageOuterPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space8
     val pageInnerPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space16
 
-    Surface(
-        modifier = modifier.heightIn(min = minPreviewHeight),
-        shape = RoundedCornerShape(BeamRadius.xl),
-        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-        contentColor = palette.text
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            PdfWorkspaceContent(
-                uiState = previewPdfState,
-                onVisiblePageChanged = onVisiblePageChanged,
-                pageLayout = PdfWorkspacePageLayout.Horizontal,
-                pageSizing = PdfWorkspacePageSizing.FillFrame,
-                backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
-                horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
-                pageContentPadding = PaddingValues(
-                    horizontal = pageOuterPadding,
-                    vertical = pageOuterPadding
-                ),
-                pageContentAlignment = Alignment.Center,
-                pageSpacing = BeamUi.space4,
-                pageInnerPadding = pageInnerPadding,
-                onRetryPage = onRetryPage,
-                showLoadingIndicator = false,
-                modifier = Modifier.fillMaxSize()
-            )
-            DetailPageIndicator(
-                visiblePage = previewPdfState.visiblePage,
-                pageCount = previewPdfState.pageCount,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = BeamUi.space16, end = BeamUi.space16)
-            )
-            if (!isOcrPanelOpen) {
-                DetailOcrStatusChip(
-                    document = document,
-                    onClick = onOpenText,
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .heightIn(min = minPreviewHeight),
+            shape = RoundedCornerShape(BeamRadius.xl),
+            color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+            contentColor = palette.text
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                PdfWorkspaceContent(
+                    uiState = previewPdfState,
+                    onVisiblePageChanged = onVisiblePageChanged,
+                    pageLayout = PdfWorkspacePageLayout.Horizontal,
+                    pageSizing = PdfWorkspacePageSizing.FillFrame,
+                    backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
+                    horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
+                    pageContentPadding = PaddingValues(
+                        horizontal = pageOuterPadding,
+                        vertical = pageOuterPadding
+                    ),
+                    pageContentAlignment = Alignment.Center,
+                    pageSpacing = BeamUi.space4,
+                    pageInnerPadding = pageInnerPadding,
+                    onRetryPage = onRetryPage,
+                    showLoadingIndicator = false,
+                    modifier = Modifier.fillMaxSize()
+                )
+                DetailPageIndicator(
+                    visiblePage = previewPdfState.visiblePage,
+                    pageCount = previewPdfState.pageCount,
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = BeamUi.space16, bottom = BeamUi.space16)
+                        .align(Alignment.TopEnd)
+                        .padding(top = BeamUi.space16, end = BeamUi.space16)
                 )
             }
+        }
+        if (!isOcrPanelOpen) {
+            DetailOcrActionRow(
+                document = document,
+                onClick = onOpenText,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -1269,60 +1275,71 @@ private fun DocumentDetailUiModel.currentDocumentType(): DocumentType? =
             DocumentType.entries.firstOrNull { it.categoryKey == categoryKey }
         }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DetailOcrStatusChip(
+private fun DetailOcrActionRow(
     document: DocumentDetailUiModel,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     val wordCount = document.extractedText.wordCountOrNull()
-    val compactLabel = stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
-    val fullLabel = if (document.ocrStatus == OcrStatus.DONE && wordCount != null) {
-        compactLabel + " \u00B7 " + pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
+    val baseLabel = if (document.ocrStatus == OcrStatus.DONE) {
+        stringResource(R.string.detail_ocr_show_recognized_text)
     } else {
-        compactLabel
+        stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
+    }
+    val fullLabel = if (document.ocrStatus == OcrStatus.DONE && wordCount != null) {
+        baseLabel + " \u00B7 " + pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
+    } else {
+        baseLabel
     }
     val iconColor = detailOcrPreviewColor(document.ocrStatus, palette)
-    val fontScale = LocalDensity.current.fontScale
-    BoxWithConstraints(modifier = modifier) {
-        val useCompactLabel = fontScale >= DetailOcrChipCompactFontScale || maxWidth < DetailOcrChipCompactWidth
-        Surface(
-            onClick = onClick,
-            modifier = Modifier
-                .widthIn(max = DetailOcrChipMaxWidth)
-                .heightIn(min = BeamUi.minTouchTarget)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = fullLabel
-                    role = Role.Button
-                },
-            shape = RoundedCornerShape(BeamRadius.pill),
-            color = if (palette.isDark) palette.surfaceRaised else palette.surface.copy(alpha = 0.94f),
-            contentColor = palette.text,
-            tonalElevation = BeamElevation.floating,
-            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                Icon(
-                    imageVector = detailOcrMetaIcon(document.ocrStatus),
-                    contentDescription = null,
-                    tint = iconColor,
-                    modifier = Modifier.size(BeamUi.iconSm)
-                )
-                Text(
-                    text = if (useCompactLabel) compactLabel else fullLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.text,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .heightIn(min = BeamUi.minTouchTarget)
+            .semantics(mergeDescendants = true) {
+                contentDescription = fullLabel
+                role = Role.Button
+            },
+        shape = RoundedCornerShape(BeamRadius.lg),
+        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+        contentColor = palette.text,
+        border = BorderStroke(
+            BeamUi.borderThin,
+            if (document.ocrStatus == OcrStatus.DONE) {
+                palette.primary.copy(alpha = if (palette.isDark) 0.42f else 0.28f)
+            } else {
+                palette.borderSoft
             }
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Icon(
+                imageVector = BeamIcons.Ocr,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
+            Text(
+                text = fullLabel,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.text,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Icon(
+                imageVector = BeamIcons.ChevronRight,
+                contentDescription = null,
+                tint = palette.textSub,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
         }
     }
 }
@@ -1856,7 +1873,7 @@ private fun sharePlainText(context: Context, text: String) {
     }
 }
 
-private val DetailPreviewPanelMinHeight = 324.dp
+private val DetailPreviewPanelMinHeight = 284.dp
 private val DetailPreviewPanelOcrOpenMinHeight = 260.dp
 private const val DetailOcrPanelHeightFraction = 0.54f
 private val DetailOcrPanelMinHeight = 248.dp
@@ -1867,11 +1884,8 @@ private val DetailOcrDragHandleHeight = 3.dp
 private const val DetailOcrDragHandleWidthFraction = 0.18f
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
-private val DetailOcrChipMaxWidth = 236.dp
-private val DetailOcrChipCompactWidth = 300.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailRailIconSize = BeamUi.iconMd
-private const val DetailOcrChipCompactFontScale = 1.3f
 
 private const val DetailTopBarTraversalIndex = 0f
 private const val DetailPageIndicatorTraversalIndex = 1.5f

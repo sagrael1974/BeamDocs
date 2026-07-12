@@ -530,16 +530,16 @@ Document Detail:
   The top app bar title is the recognized document name, constrained to one
   line with ellipsis; when no recognized/stored name is available, fall back to
   `Scan yyyy-MM-dd`.
-- The implemented 2026-07-05 Detail slice conforms to the Slice 4 spec: preview
-  first, app-bar title ellipsis, floating page indicator, floating OCR/Text
-  button, three equal primary tiles for `Udostępnij`, `Podpisz` and
-  `Przypomnij`, a static folder row, overflow-owned move/info actions and a
-  visible confirmation-protected delete action. Future Detail polish should
-  preserve that structure unless Rafael explicitly changes the spec.
+- The implemented Detail target is preview first: app-bar title ellipsis,
+  floating page indicator, one explicit OCR action row under the preview, three
+  equal primary tiles for `Udostępnij`, `Podpisz` and `Przypomnij`, static
+  metadata, overflow-owned move/info actions and a visible
+  confirmation-protected delete action. Future Detail polish should preserve
+  that structure unless Rafael explicitly changes the spec.
 - The current Detail direction uses a low-chrome workspace: app bar title,
   centered rendered PDF page, compact page indicator at the preview top-right
-  and a floating OCR/Text button at the preview bottom-right. Avoid extra chrome
-  that competes with the preview.
+  and a clear OCR action directly below the preview. Avoid extra chrome that
+  competes with the preview.
 - The saved-document workspace should minimize empty chrome around the rendered
   page; center the page in a large usable frame and keep pinch/double-tap zoom
   available through the shared transform helper.
@@ -560,16 +560,13 @@ Document Detail:
   Foldery widget item or Detail status. Users should use the explicit `Podpisz`
   action when they want to sign a PDF.
 - OCR and metadata should be compact, honest and resilient. OCR in Detail is a
-  document layer opened from the preview chip into the in-layout OCR section,
-  not a fourth large rail action. The preview remains visible while the OCR
-  panel is open, and raw OCR text should not be permanent main-screen content.
-- OCR preview chips may show the full status when space allows, such as
-  `Tekst wykryty · 481 słów`, but must fall back to the shorter status label on
-  narrow screens or large font scale. In the OCR panel header, `Rozpoznany
-  tekst` already communicates success, so the DONE substatus should show only
-  the word count; reserve status wording there for processing, failed or no-text
-  states.
-- When the OCR panel is open, hide the preview OCR chip and reduce preview
+  document layer opened from an explicit action row under the preview, not a
+  passive status chip and not a fourth large rail action. Use action copy such
+  as `Pokaż rozpoznany tekst · 481 słów` with a chevron/expand affordance,
+  while the separate metadata strip may keep status wording such as
+  `Tekst wykryty`. The preview remains visible while the OCR panel is open, and
+  raw OCR text should not be permanent main-screen content.
+- When the OCR panel is open, hide the preview OCR action and reduce preview
   inner chrome so the PDF context aligns visually with the recognized-text
   panel. Do not distort the PDF aspect ratio to fill width.
 - With OCR open, the document preview should stay contextual rather than

@@ -336,6 +336,7 @@
     <string name="detail_meta_ocr_running">OCR läuft</string>
     <string name="detail_meta_ocr_failed">OCR fehlgeschlagen</string>
     <string name="detail_meta_no_text">Kein Text</string>
+    <string name="detail_ocr_show_recognized_text">Erkannten Text anzeigen</string>
     <string name="ocr_entity_amount">Betrag</string>
     <string name="ocr_entity_iban">IBAN</string>
     <string name="ocr_entity_bank_account">Kontonummer</string>

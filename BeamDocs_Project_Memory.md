@@ -935,25 +935,25 @@ PostScanReview:
 Document Detail:
 - Detail V2 is the default and only in-app PDF workspace after opening a saved
   document. The main surface is a local PDF workspace with a floating page
-  indicator, a floating OCR/Text button and a compact Share/Sign/Reminder action
-  row. The document preview should occupy the working area as the dominant
-  object, stay centered in its frame, and avoid unused dark margins that do not
-  add UX value.
+  indicator, an explicit OCR action row under the preview and a compact
+  Share/Sign/Reminder action row. The document preview should occupy the
+  working area as the dominant object, stay centered in its frame, and avoid
+  unused dark margins that do not add UX value.
 - The final preview-first Detail target is one screen with one bottom sheet:
   header with back, one-line document title and overflow; a dominant document
   preview; compact actions for Share, Sign and Reminder; static metadata using
   `Nazwa dokumentu`, `Folder`, creation/file information and separated Delete;
-  a floating OCR/Text action; and one overflow sheet opened from the three-dot
-  menu.
+  an OCR row such as `Pokaż rozpoznany tekst · 481 słów`; and one overflow sheet
+  opened from the three-dot menu.
 - The 2026-06-27 mockup pack explores Detail as a low-chrome PDF workspace:
   top bar title, centered page, compact `1 / N` page indicator and a floating
   bottom rail. Its compact `do podpisu` badge and mark/remove signature
   requirement ideas are superseded by the current explicit `Podpisz` action.
 - External PDF preview is explicit-only through overflow `Open externally`;
   document taps and primary preview paths must stay inside BeamDocs.
-- The Text action opens OCR in a non-bottom-sheet viewer/dialog with
-  copy/share/retry actions and canonical OCR block rhythm when available; OCR
-  text is not part of the main Detail content.
+- The OCR action opens the in-layout OCR text panel with copy/share/retry
+  actions and canonical OCR block rhythm when available; OCR text is not part of
+  the main Detail content.
 - The Detail action row uses equal action footprints. Share is the default
   emphasized action through color, stronger label weight and subtle filled
   background rather than oversized width.
@@ -976,10 +976,6 @@ Document Detail:
   semantic section labels, affect OCR extraction, Smart Organization, suggested
   names/folders or copy-all behavior.
 - Stale Smart metadata must be hidden when OCR is not `DONE`.
-- Detail action hierarchy must stay resilient at large font scale. At high font
-  scale, secondary actions should stack vertically instead of forcing narrow
-  equal-width tiles.
-
 Settings:
 - Grouped-card direction from v3.
 - Free users see a Pro upgrade card; Pro users do not.

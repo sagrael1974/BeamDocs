@@ -524,7 +524,7 @@ Detail is the saved-document workspace, not the main post-scan decision screen:
 
 - preview and read the document in the local PDF workspace
 - show name, metadata, folder, category and OCR status
-- expose OCR text through the floating Text action in a full-screen viewer
+- expose OCR text through an explicit action row under the preview
 - offer fast actions for Share, Sign and Reminder
 - keep metadata static on screen: name with rename pencil, folder, date and
   file information
@@ -549,7 +549,7 @@ Primary action rules:
 - Sign -> sign document when eligible
 - Reminder -> add/edit/delete one local due date; v1 stores date/reminder option
   only, without a note field
-- Text floating button -> OCR viewer/dialog with copy/share/retry
+- OCR action row -> in-layout OCR text panel with copy/share/retry
 - overflow Open externally -> external PDF viewer via explicit user choice only
 - overflow Move to folder -> existing folder picker/create-move behavior
 - overflow Document information -> creation date, PDF type and page count; file

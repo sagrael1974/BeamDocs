@@ -57,6 +57,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -159,6 +160,7 @@ private fun SmartSnapHero(
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val beamColors = BeamColors.current
     val animationProgress = remember { Animatable(0f) }
     val reducedMotionEnabled = rememberBeamReducedMotionEnabled()
     LaunchedEffect(reducedMotionEnabled) {
@@ -181,6 +183,8 @@ private fun SmartSnapHero(
     val documentRotation = -1.4f + documentEnter * 1.4f
     val scanAlpha = scanAlphaIn.coerceIn(0f, 1f)
     val accent = colorScheme.primary
+    val illustrationAccent = beamColors.accent
+    val illustrationAccentContainer = beamColors.accentCont
 
     Box(
         modifier = modifier.aspectRatio(0.95f),
@@ -251,7 +255,7 @@ private fun SmartSnapHero(
                         colors = listOf(
                             Color.White.copy(alpha = 0.97f),
                             colorScheme.primary.copy(alpha = 0.1f),
-                            Color(0xFFDAEEF6).copy(alpha = 0.95f)
+                            illustrationAccentContainer.copy(alpha = 0.95f)
                         ),
                         start = paperRect.topLeft,
                         end = paperRect.bottomRight
@@ -268,8 +272,9 @@ private fun SmartSnapHero(
                 drawPaperContent(
                     rect = paperRect,
                     alpha = documentAlpha,
-                    lineColor = Color(0xFF6C9EB8).copy(alpha = 0.26f),
-                    imageColor = Color(0xFF6FB6D2).copy(alpha = 0.28f)
+                    lineColor = illustrationAccent.copy(alpha = 0.26f),
+                    imageColor = illustrationAccent.copy(alpha = 0.28f),
+                    imageDetailColor = illustrationAccent
                 )
             }
 
@@ -454,7 +459,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPaperContent(
     rect: Rect,
     alpha: Float,
     lineColor: Color,
-    imageColor: Color
+    imageColor: Color,
+    imageDetailColor: Color
 ) {
     val lineHeight = 9.dp.toPx()
     val radius = CornerRadius(999f)
@@ -488,9 +494,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPaperContent(
         lineTo(imageRect.right - imageRect.width * 0.1f, imageRect.bottom - imageRect.height * 0.18f)
         close()
     }
-    drawPath(path = mountain, color = Color(0xFF4F9DCA).copy(alpha = 0.46f * alpha))
+    drawPath(path = mountain, color = imageDetailColor.copy(alpha = 0.46f * alpha))
     drawCircle(
-        color = Color(0xFF4F9DCA).copy(alpha = 0.34f * alpha),
+        color = imageDetailColor.copy(alpha = 0.34f * alpha),
         radius = imageRect.width * 0.09f,
         center = Offset(imageRect.left + imageRect.width * 0.28f, imageRect.top + imageRect.height * 0.24f)
     )
