@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-11
+Last updated: 2026-07-12
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -257,6 +257,13 @@ Current product decisions:
   Clean and hidden A4 rasterization unless `ScanProcessingMode.HIGH_QUALITY` is
   explicitly requested internally, and records whether the saved ML Kit PDF is
   already portrait A4 through privacy-safe timing metadata.
+- Startup maintenance polish from 2026-07-12 keeps Home/List first render ahead
+  of non-critical maintenance. `DocumentsViewModel` still performs stale
+  pending draft/session cleanup and enqueues thumbnail repair, but schedules
+  that maintenance after a short post-start delay so an empty or populated
+  Start screen is not competing with cleanup work during first composition.
+  Cleanup semantics, OCR cancellation for deleted pending rows, privacy-safe
+  timing logs and WorkManager thumbnail repair behavior are unchanged.
 - Performance diagnostics from 2026-06-18 add privacy-safe timing logs across
   app startup, document list mapping, readable thumbnail reuse, PDF readable
   materialization, viewer session/renderer/page rendering, share preparation,

@@ -46,6 +46,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -70,8 +71,7 @@ class DocumentsViewModel @Inject constructor(
 ) : ViewModel() {
 
     init {
-        cleanupStalePendingDrafts()
-        enqueueThumbnailRepair()
+        scheduleStartupMaintenance()
     }
 
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
@@ -824,31 +824,37 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
-    private fun cleanupStalePendingDrafts() {
+    private fun scheduleStartupMaintenance() {
         viewModelScope.launch {
-            val startedAt = System.currentTimeMillis()
-            try {
-                val cutoffMillis = System.currentTimeMillis() - PENDING_DRAFT_CLEANUP_AGE_MS
-                val deletedIds = repository.cleanupPendingDocumentsOlderThan(cutoffMillis)
-                val sessionCleanupResult = pendingScanSessionRepository.cleanupExpiredSessions()
-                deletedIds.forEach(ocrScheduler::cancel)
-                if (deletedIds.isNotEmpty()) {
-                    privacyLogger.debug(
-                        SafeErrorCode.of("stale_pending_drafts_cleaned"),
-                        PrivacyMetadata.of("count" to PrivacySafeString.count(deletedIds.size))
-                    )
-                }
-                if (sessionCleanupResult.deletedSessionCount > 0) {
-                    privacyLogger.debug(
-                        SafeErrorCode.of("stale_pending_sessions_cleaned"),
-                        PrivacyMetadata.of("count" to PrivacySafeString.count(sessionCleanupResult.deletedSessionCount))
-                    )
-                }
-                logCleanupPendingDraftsTiming(startedAt, status = "ready", deletedCount = deletedIds.size)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "cleanup_pending_drafts_failed")
-                logCleanupPendingDraftsTiming(startedAt, status = "failed", deletedCount = 0)
+            delay(STARTUP_MAINTENANCE_DELAY_MS)
+            cleanupStalePendingDrafts()
+            enqueueThumbnailRepair()
+        }
+    }
+
+    private suspend fun cleanupStalePendingDrafts() {
+        val startedAt = System.currentTimeMillis()
+        try {
+            val cutoffMillis = System.currentTimeMillis() - PENDING_DRAFT_CLEANUP_AGE_MS
+            val deletedIds = repository.cleanupPendingDocumentsOlderThan(cutoffMillis)
+            val sessionCleanupResult = pendingScanSessionRepository.cleanupExpiredSessions()
+            deletedIds.forEach(ocrScheduler::cancel)
+            if (deletedIds.isNotEmpty()) {
+                privacyLogger.debug(
+                    SafeErrorCode.of("stale_pending_drafts_cleaned"),
+                    PrivacyMetadata.of("count" to PrivacySafeString.count(deletedIds.size))
+                )
             }
+            if (sessionCleanupResult.deletedSessionCount > 0) {
+                privacyLogger.debug(
+                    SafeErrorCode.of("stale_pending_sessions_cleaned"),
+                    PrivacyMetadata.of("count" to PrivacySafeString.count(sessionCleanupResult.deletedSessionCount))
+                )
+            }
+            logCleanupPendingDraftsTiming(startedAt, status = "ready", deletedCount = deletedIds.size)
+        } catch (e: Exception) {
+            errorTracker.logNonFatal(e, "cleanup_pending_drafts_failed")
+            logCleanupPendingDraftsTiming(startedAt, status = "failed", deletedCount = 0)
         }
     }
 
@@ -934,6 +940,7 @@ data class ThumbnailRequestKey(
 )
 
 private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
+private const val STARTUP_MAINTENANCE_DELAY_MS = 2_500L
 private const val THUMBNAIL_RESOLVE_CONCURRENCY = 3
 private const val MOVE_TARGET_FOLDER = "folder"
 private const val MOVE_TARGET_UNFILED = "unfiled"

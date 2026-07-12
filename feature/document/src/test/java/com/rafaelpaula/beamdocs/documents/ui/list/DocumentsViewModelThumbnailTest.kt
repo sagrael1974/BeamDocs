@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -97,10 +98,13 @@ class DocumentsViewModelThumbnailTest {
             initialDocuments = documents,
             cleanupPendingDocumentsResult = blockedCleanup
         )
-        val viewModel = createViewModel(repository)
+        val thumbnailRepairScheduler = FakeThumbnailRepairScheduler()
+        val viewModel = createViewModel(repository, thumbnailRepairScheduler = thumbnailRepairScheduler)
 
         val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
 
+        assertEquals(0, repository.cleanupPendingDocumentsCallCount)
+        assertEquals(0, thumbnailRepairScheduler.enqueueCallCount)
         assertFalse(blockedCleanup.isCompleted)
         assertEquals(0, repository.resolveCallCount)
         assertEquals(documents.size, state.documents.size)
@@ -108,6 +112,17 @@ class DocumentsViewModelThumbnailTest {
             assertNull(document.thumbnailUri)
             assertEquals("secure/document-${document.id}.bdthumb", document.thumbnailRef)
         }
+
+        advanceTimeBy(2_500L)
+        runCurrent()
+
+        assertEquals(1, repository.cleanupPendingDocumentsCallCount)
+        assertEquals(0, thumbnailRepairScheduler.enqueueCallCount)
+
+        blockedCleanup.complete(emptyList())
+        runCurrent()
+
+        assertEquals(1, thumbnailRepairScheduler.enqueueCallCount)
     }
 
     @Test
@@ -495,7 +510,8 @@ class DocumentsViewModelThumbnailTest {
 
     private fun createViewModel(
         repository: FakeDocumentsRepository,
-        remindersRepository: FakeDocumentRemindersRepository = FakeDocumentRemindersRepository()
+        remindersRepository: FakeDocumentRemindersRepository = FakeDocumentRemindersRepository(),
+        thumbnailRepairScheduler: FakeThumbnailRepairScheduler = FakeThumbnailRepairScheduler()
     ): DocumentsViewModel {
         return DocumentsViewModel(
             repository = repository,
@@ -513,7 +529,7 @@ class DocumentsViewModelThumbnailTest {
                 remindersRepository = remindersRepository,
                 reminderScheduler = FakeReminderScheduler()
             ),
-            thumbnailRepairScheduler = FakeThumbnailRepairScheduler(),
+            thumbnailRepairScheduler = thumbnailRepairScheduler,
             privacyLogger = PrivacyLogger()
         )
     }
@@ -547,6 +563,8 @@ private class FakeDocumentsRepository(
     var getDocumentsCallCount = 0
         private set
     var resolveCallCount = 0
+        private set
+    var cleanupPendingDocumentsCallCount = 0
         private set
 
     override fun getDocuments(): Flow<List<DocumentItem>> {
@@ -612,8 +630,10 @@ private class FakeDocumentsRepository(
     ) = Unit
     override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) = Unit
     override suspend fun deleteDocument(id: Long) = Unit
-    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> =
-        cleanupPendingDocumentsResult?.await() ?: emptyList()
+    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> {
+        cleanupPendingDocumentsCallCount += 1
+        return cleanupPendingDocumentsResult?.await() ?: emptyList()
+    }
     override suspend fun commitPendingDocument(id: Long) = Unit
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
     @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
@@ -784,5 +804,10 @@ private class FakeReminderScheduler : ReminderScheduler {
 }
 
 private class FakeThumbnailRepairScheduler : DocumentThumbnailRepairScheduler {
-    override fun enqueue() = Unit
+    var enqueueCallCount = 0
+        private set
+
+    override fun enqueue() {
+        enqueueCallCount += 1
+    }
 }
