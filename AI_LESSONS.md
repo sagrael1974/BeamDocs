@@ -131,3 +131,6 @@ code.
 - Even when Detail OCR is rendered as a lightweight section instead of a modal
   sheet, it still needs a drag-down dismiss gesture so users can close it like a
   bottom panel without hunting for a close button.
+- Detail OCR needs a subtle top-edge drag affordance and must remain composed
+  during close animation; otherwise the panel disappears abruptly instead of
+  sliding down and restoring the preview smoothly.

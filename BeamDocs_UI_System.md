@@ -579,9 +579,10 @@ Document Detail:
   copy/share/retry as a compact bottom toolbar, with `Udostępnij`, `Kopiuj` and
   `Ponów OCR` using stable 48dp+ targets, instead of a top action row that
   competes with the text.
-- The OCR result section should avoid bottom-sheet chrome: no drag handle,
-  expand chevron or close X, no modal elevation, and no nested card hierarchy
-  around the recognized text. Use a white section surface and a thin
+- The OCR result section should avoid bottom-sheet chrome: no expand chevron,
+  no close X, no modal elevation, and no nested card hierarchy around the
+  recognized text. It may keep a very thin top-edge drag affordance because the
+  section supports swipe-down dismiss; use a white section surface and a thin
   border/subtle fill only for the text container.
 - Static metadata uses the standardized labels `Nazwa dokumentu` and `Folder`
   in Polish UI, plus creation/file information. Rename is exposed by the pencil

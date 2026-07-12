@@ -7,7 +7,9 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -468,38 +470,35 @@ fun DocumentDetailScreen(
                             .fillMaxSize()
                             .navigationBarsPadding()
                             .padding(horizontal = BeamUi.space20)
-                            .padding(bottom = if (showOcrPanel) 0.dp else BeamUi.space20)
                     ) {
-                        val targetPanelHeight = if (showOcrPanel) {
-                            maxHeight * DetailOcrPanelHeightFraction
-                        } else {
-                            0.dp
-                        }
+                        val openPanelHeight = (maxHeight * DetailOcrPanelHeightFraction)
+                            .coerceAtLeast(DetailOcrPanelMinHeight)
+                        val targetPanelHeight = if (showOcrPanel) openPanelHeight else 0.dp
                         val animatedPanelHeight by animateDpAsState(
                             targetValue = targetPanelHeight,
+                            animationSpec = tween(
+                                durationMillis = DetailOcrPanelMotionDurationMillis,
+                                easing = FastOutSlowInEasing
+                            ),
                             label = "detailOcrPanelHeight"
                         )
-                        val panelHeight = if (showOcrPanel) {
-                            animatedPanelHeight.coerceAtLeast(DetailOcrPanelMinHeight)
+                        val isOcrPanelComposed = showOcrPanel || animatedPanelHeight > 1.dp
+                        val detailContentBottomPadding = if (isOcrPanelComposed) {
+                            animatedPanelHeight + BeamUi.space12
                         } else {
-                            0.dp
-                        }
-                        val bottomContentPadding = if (showOcrPanel) {
-                            panelHeight + BeamUi.space12
-                        } else {
-                            0.dp
+                            BeamUi.space20
                         }
 
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(bottom = bottomContentPadding),
+                                .padding(bottom = detailContentBottomPadding),
                             verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
                         ) {
                             DetailPreviewPanel(
                                 document = state.document,
                                 previewPdfState = previewPdfState,
-                                isOcrPanelOpen = showOcrPanel,
+                                isOcrPanelOpen = isOcrPanelComposed,
                                 onVisiblePageChanged = onVisiblePageChanged,
                                 onRetryPage = onRetryPage,
                                 onOpenText = {
@@ -509,7 +508,7 @@ fun DocumentDetailScreen(
                                     .fillMaxWidth()
                                     .weight(1f)
                             )
-                            if (!showOcrPanel) {
+                            if (!isOcrPanelComposed) {
                                 DetailDocumentControlPanel(
                                     document = state.document,
                                     isPreparingShare = isPreparingShare,
@@ -527,11 +526,11 @@ fun DocumentDetailScreen(
                             }
                         }
 
-                        if (showOcrPanel) {
+                        if (isOcrPanelComposed) {
                             DetailOcrBottomPanel(
                                 document = state.document,
                                 text = ocrText,
-                                height = panelHeight,
+                                height = animatedPanelHeight.coerceAtLeast(1.dp),
                                 onCopyAll = { text ->
                                     clipboardManager.setText(AnnotatedString(text))
                                     Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
@@ -891,6 +890,21 @@ private fun DetailOcrBottomPanel(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(DetailOcrDragAffordanceHeight),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth(DetailOcrDragHandleWidthFraction)
+                        .height(DetailOcrDragHandleHeight),
+                    shape = RoundedCornerShape(BeamRadius.pill),
+                    color = palette.borderSoft,
+                    contentColor = palette.borderSoft
+                ) {}
+            }
             HorizontalDivider(color = palette.borderSoft)
             OcrTextViewerSheetContent(
                 modifier = Modifier
@@ -1846,7 +1860,11 @@ private val DetailPreviewPanelMinHeight = 324.dp
 private val DetailPreviewPanelOcrOpenMinHeight = 260.dp
 private const val DetailOcrPanelHeightFraction = 0.54f
 private val DetailOcrPanelMinHeight = 248.dp
+private const val DetailOcrPanelMotionDurationMillis = 260
 private val DetailOcrDismissDragThreshold = 72.dp
+private val DetailOcrDragAffordanceHeight = 18.dp
+private val DetailOcrDragHandleHeight = 3.dp
+private const val DetailOcrDragHandleWidthFraction = 0.18f
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
 private val DetailOcrChipMaxWidth = 236.dp
