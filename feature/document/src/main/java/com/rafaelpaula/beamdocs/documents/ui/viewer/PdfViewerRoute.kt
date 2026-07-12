@@ -364,6 +364,8 @@ internal fun PdfWorkspaceContent(
                                 { retry(pageIndex, targetWidthPx) }
                             },
                             modifier = when (pageSizing) {
+                                PdfWorkspacePageSizing.FitInside -> Modifier
+                                    .aspectRatio(DefaultPdfPageAspectRatio)
                                 PdfWorkspacePageSizing.FitHeight -> Modifier
                                     .fillMaxHeight()
                                     .aspectRatio(DefaultPdfPageAspectRatio)
@@ -421,6 +423,7 @@ internal enum class PdfWorkspacePageLayout {
 }
 
 internal enum class PdfWorkspacePageSizing {
+    FitInside,
     FitHeight,
     FitWidth,
     FillFrame

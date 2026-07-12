@@ -421,7 +421,7 @@ fun DocumentDetailScreen(
                         text = doc?.displayName ?: stringResource(R.string.detail_title),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleSmall
                     )
                 },
                 navigationIcon = {
@@ -436,7 +436,7 @@ fun DocumentDetailScreen(
                     if (doc != null) {
                         IconButton(onClick = { showOverflowSheet = true }) {
                             Icon(
-                                BeamIcons.MoreHorizontal,
+                                BeamIcons.MoreVertical,
                                 contentDescription = stringResource(R.string.post_scan_more_actions)
                             )
                         }
@@ -784,7 +784,7 @@ private fun DetailPreviewPanel(
     } else {
         DetailPreviewPanelMinHeight
     }
-    val horizontalContentPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space8
+    val horizontalContentPadding = 0.dp
     val pageOuterPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space4
     val pageTopPadding = if (isOcrPanelOpen) {
         pageOuterPadding
@@ -796,7 +796,7 @@ private fun DetailPreviewPanel(
     } else {
         pageOuterPadding + DetailPreviewStatusRowHeight + BeamUi.space8
     }
-    val pageInnerPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space8
+    val pageInnerPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space4
 
     Column(
         modifier = modifier,
@@ -816,7 +816,7 @@ private fun DetailPreviewPanel(
                     uiState = previewPdfState,
                     onVisiblePageChanged = onVisiblePageChanged,
                     pageLayout = PdfWorkspacePageLayout.Horizontal,
-                    pageSizing = PdfWorkspacePageSizing.FillFrame,
+                    pageSizing = PdfWorkspacePageSizing.FitInside,
                     backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
                     horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
                     pageContentPadding = PaddingValues(

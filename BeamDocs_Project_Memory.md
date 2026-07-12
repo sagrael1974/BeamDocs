@@ -1840,6 +1840,11 @@ Near-term:
   preserve user trust, reuse the shared privacy/quality guards, and include
   tests proving low-confidence, `USER` and `SMART_APPLIED` names cannot be
   silently replaced.
+- Backlog: revisit the Detail Smart/Pro prompt so it reads as part of document
+  organization instead of a loose hint. Preferred direction: a compact Smart
+  Organization row such as `Smart: Praca` + `PRO`, with clear copy that
+  automatic organization requires Pro, without reintroducing the removed static
+  metadata card on the main Detail surface.
 - Backlog: global Correction Memory management in Settings, such as a list of
   all issuers with learned patterns, remains outside the current Detail-scoped
   forget action until real usage shows it is needed.
