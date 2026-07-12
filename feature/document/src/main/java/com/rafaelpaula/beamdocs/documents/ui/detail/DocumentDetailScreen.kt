@@ -6,6 +6,8 @@ import android.content.Intent
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -83,6 +86,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -111,7 +115,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolde
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartHintCard
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSuggestionCard
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerDialog
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderStatus
@@ -370,7 +374,8 @@ fun DocumentDetailScreen(
     var showDocumentTypeDialog by remember { mutableStateOf(false) }
     var showForgetCorrectionMemoryDialog by remember { mutableStateOf(false) }
     var showDocumentInfoSheet by remember { mutableStateOf(false) }
-    var showOcrTextViewer by remember { mutableStateOf(false) }
+    var showOcrPanel by remember { mutableStateOf(false) }
+    var ocrPanelMode by remember { mutableStateOf(DetailOcrPanelMode.Half) }
     var showSmartEditDialog by remember { mutableStateOf(false) }
     val successState = uiState as? DocumentDetailUiState.Success
     val doc = successState?.document
@@ -395,6 +400,11 @@ fun DocumentDetailScreen(
         if (openReminderSheet && doc != null) {
             showReminderSheet = true
         }
+    }
+
+    BackHandler(enabled = showOcrPanel) {
+        showOcrPanel = false
+        ocrPanelMode = DetailOcrPanelMode.Half
     }
 
     Scaffold(
@@ -453,38 +463,96 @@ fun DocumentDetailScreen(
                 )
                 is DocumentDetailUiState.Error -> DetailErrorContent(message = state.message)
                 is DocumentDetailUiState.Success -> {
-                    Column(
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxSize()
                             .navigationBarsPadding()
                             .padding(horizontal = BeamUi.space20)
-                            .padding(bottom = BeamUi.space20),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                            .padding(bottom = BeamUi.space20)
                     ) {
-                        DetailPreviewPanel(
-                            document = state.document,
-                            previewPdfState = previewPdfState,
-                            onVisiblePageChanged = onVisiblePageChanged,
-                            onRetryPage = onRetryPage,
-                            onOpenText = { showOcrTextViewer = true },
+                        val targetPanelHeight = if (showOcrPanel) {
+                            maxHeight * ocrPanelMode.heightFraction
+                        } else {
+                            0.dp
+                        }
+                        val animatedPanelHeight by animateDpAsState(
+                            targetValue = targetPanelHeight,
+                            label = "detailOcrPanelHeight"
+                        )
+                        val panelHeight = if (showOcrPanel) {
+                            animatedPanelHeight.coerceAtLeast(DetailOcrPanelMinHeight)
+                        } else {
+                            0.dp
+                        }
+                        val bottomContentPadding = if (showOcrPanel) {
+                            panelHeight + BeamUi.space12
+                        } else {
+                            0.dp
+                        }
+
+                        Column(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                        )
-                        DetailDocumentControlPanel(
-                            document = state.document,
-                            isPreparingShare = isPreparingShare,
-                            isPro = isPro,
-                            onSharePress = onSharePress,
-                            onShare = { onAction(DocumentDetailAction.ShareClick) },
-                            onSign = { onAction(DocumentDetailAction.SignClick) },
-                            onReminder = { showReminderSheet = true },
-                            onApplySmartSuggestion = { name, category, folderName ->
-                                onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
-                            },
-                            onEditSmartSuggestion = { showSmartEditDialog = true },
-                            onIgnoreSmartSuggestion = { onAction(DocumentDetailAction.IgnoreSmartSuggestion) }
-                        )
+                                .fillMaxSize()
+                                .padding(bottom = bottomContentPadding),
+                            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                        ) {
+                            DetailPreviewPanel(
+                                document = state.document,
+                                previewPdfState = previewPdfState,
+                                onVisiblePageChanged = onVisiblePageChanged,
+                                onRetryPage = onRetryPage,
+                                onOpenText = {
+                                    showOcrPanel = true
+                                    ocrPanelMode = DetailOcrPanelMode.Half
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                            )
+                            if (!showOcrPanel) {
+                                DetailDocumentControlPanel(
+                                    document = state.document,
+                                    isPreparingShare = isPreparingShare,
+                                    isPro = isPro,
+                                    onSharePress = onSharePress,
+                                    onShare = { onAction(DocumentDetailAction.ShareClick) },
+                                    onSign = { onAction(DocumentDetailAction.SignClick) },
+                                    onReminder = { showReminderSheet = true },
+                                    onApplySmartSuggestion = { name, category, folderName ->
+                                        onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
+                                    },
+                                    onEditSmartSuggestion = { showSmartEditDialog = true },
+                                    onIgnoreSmartSuggestion = { onAction(DocumentDetailAction.IgnoreSmartSuggestion) }
+                                )
+                            }
+                        }
+
+                        if (showOcrPanel) {
+                            DetailOcrBottomPanel(
+                                document = state.document,
+                                text = ocrText,
+                                panelMode = ocrPanelMode,
+                                height = panelHeight,
+                                smartSummary = analysisSummaryText,
+                                privacyNote = privacyNote,
+                                onDismiss = {
+                                    showOcrPanel = false
+                                    ocrPanelMode = DetailOcrPanelMode.Half
+                                },
+                                onPanelModeChange = { ocrPanelMode = it },
+                                onCopyAll = { text ->
+                                    clipboardManager.setText(AnnotatedString(text))
+                                    Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
+                                },
+                                onShareText = { text -> sharePlainText(context, text) },
+                                onRetryOcr = {
+                                    showOcrPanel = false
+                                    ocrPanelMode = DetailOcrPanelMode.Half
+                                    onAction(DocumentDetailAction.RetryOcr)
+                                },
+                                modifier = Modifier.align(Alignment.BottomCenter)
+                            )
+                        }
                     }
                 }
             }
@@ -671,30 +739,6 @@ fun DocumentDetailScreen(
         )
     }
 
-    if (showOcrTextViewer && doc != null) {
-        OcrTextViewerDialog(
-            title = stringResource(R.string.ocr_text_title),
-            text = ocrText.orEmpty(),
-            layoutJson = doc.ocrLayoutJson,
-            ocrStatus = doc.ocrStatus,
-            smartSummary = analysisSummaryText,
-            suggestedName = doc.suggestedName,
-            folderName = doc.preferredFolderName ?: doc.folderName,
-            privacyNote = privacyNote,
-            canRetryOcr = doc.ocrStatus.needsRecovery,
-            onDismiss = { showOcrTextViewer = false },
-            onCopyAll = { text ->
-                clipboardManager.setText(AnnotatedString(text))
-                Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
-            },
-            onShareText = { text -> sharePlainText(context, text) },
-            onRetryOcr = {
-                showOcrTextViewer = false
-                onAction(DocumentDetailAction.RetryOcr)
-            }
-        )
-    }
-
     if (showRenameDialog) {
         val currentName = (uiState as? DocumentDetailUiState.Success)?.document
             ?.let { document ->
@@ -797,6 +841,142 @@ private fun PdfViewerUiState.withDetailMetadataFallback(
         pageCount = pageCount.takeIf { it > 0 } ?: document.pageCount.coerceAtLeast(1),
         visiblePage = visiblePage.coerceAtLeast(0)
     )
+
+@Composable
+private fun DetailOcrBottomPanel(
+    document: DocumentDetailUiModel,
+    text: String?,
+    panelMode: DetailOcrPanelMode,
+    height: Dp,
+    smartSummary: String?,
+    privacyNote: String?,
+    onDismiss: () -> Unit,
+    onPanelModeChange: (DetailOcrPanelMode) -> Unit,
+    onCopyAll: (String) -> Unit,
+    onShareText: (String) -> Unit,
+    onRetryOcr: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height),
+        shape = RoundedCornerShape(
+            topStart = BeamRadius.xl,
+            topEnd = BeamRadius.xl
+        ),
+        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+        contentColor = palette.text,
+        tonalElevation = BeamElevation.modal,
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        ) {
+            DetailOcrPanelHandle(
+                panelMode = panelMode,
+                onDismiss = onDismiss,
+                onPanelModeChange = onPanelModeChange
+            )
+            OcrTextViewerSheetContent(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                title = stringResource(R.string.ocr_text_title),
+                text = text,
+                ocrStatus = document.ocrStatus,
+                layoutJson = document.ocrLayoutJson,
+                smartSummary = smartSummary,
+                suggestedName = document.suggestedName,
+                folderName = document.preferredFolderName ?: document.folderName,
+                privacyNote = privacyNote,
+                canRetryOcr = document.ocrStatus.needsRecovery,
+                onCopyAll = onCopyAll,
+                onShareText = onShareText,
+                onRetryOcr = onRetryOcr
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailOcrPanelHandle(
+    panelMode: DetailOcrPanelMode,
+    onDismiss: () -> Unit,
+    onPanelModeChange: (DetailOcrPanelMode) -> Unit
+) {
+    val palette = BeamColors.current
+    var dragDistance by remember(panelMode) { mutableStateOf(0f) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
+            .pointerInput(panelMode) {
+                detectVerticalDragGestures(
+                    onVerticalDrag = { _, dragAmount ->
+                        dragDistance += dragAmount
+                    },
+                    onDragEnd = {
+                        when {
+                            dragDistance < -DetailOcrPanelDragThresholdPx ->
+                                onPanelModeChange(DetailOcrPanelMode.Expanded)
+
+                            dragDistance > DetailOcrPanelDragThresholdPx &&
+                                panelMode == DetailOcrPanelMode.Expanded ->
+                                onPanelModeChange(DetailOcrPanelMode.Half)
+
+                            dragDistance > DetailOcrPanelDragThresholdPx ->
+                                onDismiss()
+                        }
+                        dragDistance = 0f
+                    },
+                    onDragCancel = { dragDistance = 0f }
+                )
+            }
+            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(
+            onClick = {
+                onPanelModeChange(
+                    if (panelMode == DetailOcrPanelMode.Half) {
+                        DetailOcrPanelMode.Expanded
+                    } else {
+                        DetailOcrPanelMode.Half
+                    }
+                )
+            }
+        ) {
+            Icon(
+                imageVector = if (panelMode == DetailOcrPanelMode.Half) {
+                    BeamIcons.ChevronUp
+                } else {
+                    BeamIcons.ChevronDown
+                },
+                contentDescription = null,
+                tint = palette.textSub
+            )
+        }
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .height(DetailOcrPanelHandleHeight)
+                .widthIn(max = DetailOcrPanelHandleWidth),
+            shape = RoundedCornerShape(BeamRadius.pill),
+            color = palette.borderSoft
+        ) {}
+        IconButton(onClick = onDismiss) {
+            Icon(
+                imageVector = BeamIcons.Close,
+                contentDescription = stringResource(R.string.close),
+                tint = palette.textSub
+            )
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1729,7 +1909,17 @@ private fun sharePlainText(context: Context, text: String) {
     }
 }
 
+private enum class DetailOcrPanelMode(
+    val heightFraction: Float
+) {
+    Half(0.45f),
+    Expanded(0.72f)
+}
+
 private val DetailPreviewPanelMinHeight = 324.dp
+private val DetailOcrPanelMinHeight = 248.dp
+private val DetailOcrPanelHandleHeight = 4.dp
+private val DetailOcrPanelHandleWidth = 52.dp
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
 private val DetailOcrChipMaxWidth = 236.dp
@@ -1737,6 +1927,7 @@ private val DetailOcrChipCompactWidth = 300.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailRailIconSize = BeamUi.iconMd
 private const val DetailOcrChipCompactFontScale = 1.3f
+private const val DetailOcrPanelDragThresholdPx = 72f
 
 private const val DetailTopBarTraversalIndex = 0f
 private const val DetailPageIndicatorTraversalIndex = 1.5f
