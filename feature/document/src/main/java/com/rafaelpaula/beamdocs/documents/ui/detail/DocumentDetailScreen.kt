@@ -498,6 +498,7 @@ fun DocumentDetailScreen(
                             DetailPreviewPanel(
                                 document = state.document,
                                 previewPdfState = previewPdfState,
+                                isOcrPanelOpen = showOcrPanel,
                                 onVisiblePageChanged = onVisiblePageChanged,
                                 onRetryPage = onRetryPage,
                                 onOpenText = {
@@ -782,12 +783,17 @@ fun DocumentDetailScreen(
 private fun DetailPreviewPanel(
     document: DocumentDetailUiModel,
     previewPdfState: PdfViewerUiState,
+    isOcrPanelOpen: Boolean,
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onOpenText: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
+    val horizontalContentPadding = if (isOcrPanelOpen) BeamUi.space4 else BeamUi.space16
+    val pageOuterPadding = if (isOcrPanelOpen) BeamUi.space4 else BeamUi.space8
+    val pageInnerPadding = if (isOcrPanelOpen) BeamUi.space8 else BeamUi.space16
+
     Surface(
         modifier = modifier.heightIn(min = DetailPreviewPanelMinHeight),
         shape = RoundedCornerShape(BeamRadius.xl),
@@ -801,14 +807,14 @@ private fun DetailPreviewPanel(
                 pageLayout = PdfWorkspacePageLayout.Horizontal,
                 pageSizing = PdfWorkspacePageSizing.FillFrame,
                 backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
-                horizontalContentPadding = PaddingValues(horizontal = BeamUi.space16),
+                horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
                 pageContentPadding = PaddingValues(
-                    horizontal = BeamUi.space8,
-                    vertical = BeamUi.space8
+                    horizontal = pageOuterPadding,
+                    vertical = pageOuterPadding
                 ),
                 pageContentAlignment = Alignment.Center,
                 pageSpacing = BeamUi.space4,
-                pageInnerPadding = BeamUi.space16,
+                pageInnerPadding = pageInnerPadding,
                 onRetryPage = onRetryPage,
                 showLoadingIndicator = false,
                 modifier = Modifier.fillMaxSize()
@@ -820,13 +826,15 @@ private fun DetailPreviewPanel(
                     .align(Alignment.TopEnd)
                     .padding(top = BeamUi.space16, end = BeamUi.space16)
             )
-            DetailOcrStatusChip(
-                document = document,
-                onClick = onOpenText,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = BeamUi.space16, bottom = BeamUi.space16)
-            )
+            if (!isOcrPanelOpen) {
+                DetailOcrStatusChip(
+                    document = document,
+                    onClick = onOpenText,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = BeamUi.space16, bottom = BeamUi.space16)
+                )
+            }
         }
     }
 }

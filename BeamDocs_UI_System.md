@@ -568,6 +568,9 @@ Document Detail:
   tekst` already communicates success, so the DONE substatus should show only
   the word count; reserve status wording there for processing, failed or no-text
   states.
+- When the OCR panel is open, hide the preview OCR chip and reduce preview
+  inner chrome so the PDF context aligns visually with the recognized-text
+  panel. Do not distort the PDF aspect ratio to fill width.
 - The OCR panel content should prioritize the recognized text surface. Keep
   copy/share/retry as a compact bottom toolbar, with `Udostępnij`, `Kopiuj` and
   `Ponów OCR` using stable 48dp+ targets, instead of a top action row that

@@ -107,3 +107,5 @@ code.
   header; `Rozpoznany tekst` plus the word count is enough for OCR DONE.
 - OCR text panels should keep recognized text as the main object and move
   share/copy/retry into a compact bottom toolbar.
+- Hide the OCR preview chip while the OCR panel is open; once the panel is
+  visible, the chip is redundant and competes with the document preview.
