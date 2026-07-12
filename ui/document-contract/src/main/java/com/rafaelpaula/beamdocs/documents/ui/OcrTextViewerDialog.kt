@@ -1,8 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +46,7 @@ import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPalette
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextBlock
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -70,8 +73,6 @@ fun OcrTextViewerDialog(
     onRetryOcr: (() -> Unit)? = null
 ) {
     val palette = postScanPalette()
-    val layoutData = rememberOcrLayoutData(text, layoutJson)
-    val substatus = ocrViewerSubstatus(ocrStatus, layoutData.wordCountText)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -86,20 +87,12 @@ fun OcrTextViewerDialog(
                 topBar = {
                     TopAppBar(
                         title = {
-                            Column {
-                                Text(
-                                    text = title,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    text = substatus,
-                                    maxLines = 1,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = palette.textMuted
-                                )
-                            }
+                            Text(
+                                text = title,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleMedium
+                            )
                         },
                         navigationIcon = {
                             IconButton(onClick = onDismiss) {
@@ -118,45 +111,92 @@ fun OcrTextViewerDialog(
                     )
                 }
             ) { padding ->
-                Column(
+                DocumentTextPanel(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
-                        .background(palette.bg)
                         .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-                ) {
-                    if (ocrStatus != null) {
-                        OcrStatusPill(status = ocrStatus)
-                    }
-                    OcrTextActionColumn(
-                        plainText = layoutData.plainText,
-                        canShare = onShareText != null,
-                        canRetryOcr = canRetryOcr && onRetryOcr != null,
-                        onCopyAll = onCopyAll,
-                        onShareText = { value -> onShareText?.invoke(value) },
-                        onRetryOcr = { onRetryOcr?.invoke() }
-                    )
-                    OcrRecognizedTextSurface(
-                        layoutData = layoutData,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        textColor = palette.textSub,
-                        highlightColor = palette.primary.copy(alpha = 0.24f)
-                    )
-                    OcrSmartSummary(
-                        smartSummary = smartSummary,
-                        suggestedName = suggestedName,
-                        folderName = folderName,
-                        privacyNote = privacyNote,
-                        textColor = palette.text,
-                        subTextColor = palette.textSub,
-                        mutedTextColor = palette.textMuted
-                    )
-                }
+                    title = title,
+                    text = text,
+                    ocrStatus = ocrStatus,
+                    layoutJson = layoutJson,
+                    smartSummary = smartSummary,
+                    suggestedName = suggestedName,
+                    folderName = folderName,
+                    privacyNote = privacyNote,
+                    canRetryOcr = canRetryOcr && onRetryOcr != null,
+                    canShareText = onShareText != null,
+                    onCopyAll = onCopyAll,
+                    onShareText = { value -> onShareText?.invoke(value) },
+                    onRetryOcr = { onRetryOcr?.invoke() }
+                )
             }
         }
+    }
+}
+
+@Composable
+fun DocumentTextPanel(
+    modifier: Modifier = Modifier,
+    title: String,
+    text: String?,
+    ocrStatus: OcrStatus?,
+    layoutJson: String? = null,
+    smartSummary: String? = null,
+    suggestedName: String? = null,
+    folderName: String? = null,
+    privacyNote: String? = null,
+    canRetryOcr: Boolean,
+    canShareText: Boolean,
+    onCopyAll: (String) -> Unit,
+    onShareText: (String) -> Unit,
+    onRetryOcr: () -> Unit
+) {
+    val palette = postScanPalette()
+    val safeText = text.orEmpty()
+    val layoutData = rememberOcrLayoutData(safeText, layoutJson)
+    val substatus = ocrViewerSubstatus(ocrStatus, layoutData.wordCountText)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = BeamUi.space20)
+            .padding(bottom = BeamUi.space24),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    ) {
+        DocumentTextPanelHeader(
+            title = title,
+            substatus = substatus,
+            ocrStatus = ocrStatus,
+            palette = palette
+        )
+
+        DocumentTextActionRow(
+            plainText = layoutData.plainText,
+            canShare = canShareText,
+            canRetryOcr = canRetryOcr,
+            onCopyAll = onCopyAll,
+            onShareText = onShareText,
+            onRetryOcr = onRetryOcr
+        )
+
+        OcrRecognizedTextSurface(
+            layoutData = layoutData,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = true),
+            textColor = palette.textSub,
+            highlightColor = palette.primary.copy(alpha = 0.18f),
+            palette = palette
+        )
+
+        OcrSmartSummaryCard(
+            smartSummary = smartSummary,
+            suggestedName = suggestedName,
+            folderName = folderName,
+            privacyNote = privacyNote,
+            palette = palette
+        )
     }
 }
 
@@ -176,76 +216,64 @@ fun OcrTextViewerSheetContent(
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit
 ) {
-    val palette = postScanPalette()
-    val safeText = text.orEmpty()
-    val layoutData = rememberOcrLayoutData(safeText, layoutJson)
-    val substatus = ocrViewerSubstatus(ocrStatus, layoutData.wordCountText)
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = BeamUi.space20)
-            .padding(bottom = BeamUi.space24),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = palette.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = substatus,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textMuted,
-                    maxLines = 1
-                )
-            }
-            OcrStatusPill(status = ocrStatus)
-        }
-
-        OcrTextActionColumn(
-            plainText = layoutData.plainText,
-            canShare = true,
-            canRetryOcr = canRetryOcr,
-            onCopyAll = onCopyAll,
-            onShareText = onShareText,
-            onRetryOcr = onRetryOcr
-        )
-
-        OcrRecognizedTextSurface(
-            layoutData = layoutData,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = true),
-            textColor = palette.textSub,
-            highlightColor = palette.primary.copy(alpha = 0.24f)
-        )
-
-        OcrSmartSummary(
-            smartSummary = smartSummary,
-            suggestedName = suggestedName,
-            folderName = folderName,
-            privacyNote = privacyNote,
-            textColor = palette.text,
-            subTextColor = palette.textSub,
-            mutedTextColor = palette.textMuted
-        )
-    }
+    DocumentTextPanel(
+        modifier = modifier,
+        title = title,
+        text = text,
+        ocrStatus = ocrStatus,
+        layoutJson = layoutJson,
+        smartSummary = smartSummary,
+        suggestedName = suggestedName,
+        folderName = folderName,
+        privacyNote = privacyNote,
+        canRetryOcr = canRetryOcr,
+        canShareText = true,
+        onCopyAll = onCopyAll,
+        onShareText = onShareText,
+        onRetryOcr = onRetryOcr
+    )
 }
 
 @Composable
-private fun OcrTextActionColumn(
+private fun DocumentTextPanelHeader(
+    title: String,
+    substatus: String,
+    ocrStatus: OcrStatus?,
+    palette: PostScanPalette
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = substatus,
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (ocrStatus != null) {
+            OcrStatusPill(status = ocrStatus)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DocumentTextActionRow(
     plainText: String,
     canShare: Boolean,
     canRetryOcr: Boolean,
@@ -254,64 +282,61 @@ private fun OcrTextActionColumn(
     onRetryOcr: () -> Unit
 ) {
     val hasText = plainText.isNotBlank()
-    Column(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
     ) {
-        TextButton(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = BeamUi.minTouchTarget),
+        DocumentTextActionButton(
+            icon = BeamIcons.Copy,
+            label = stringResource(R.string.document_text_panel_copy),
             onClick = { onCopyAll(plainText) },
             enabled = hasText
-        ) {
+        )
+        if (canShare) {
+            DocumentTextActionButton(
+                icon = BeamIcons.Share,
+                label = stringResource(R.string.share),
+                onClick = { onShareText(plainText) },
+                enabled = hasText
+            )
+        }
+        if (canRetryOcr) {
+            DocumentTextActionButton(
+                icon = null,
+                label = stringResource(R.string.ocr_retry),
+                onClick = onRetryOcr,
+                enabled = true
+            )
+        }
+    }
+}
+
+@Composable
+private fun DocumentTextActionButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector?,
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean
+) {
+    TextButton(
+        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
+        onClick = onClick,
+        enabled = enabled
+    ) {
+        if (icon != null) {
             Icon(
-                BeamIcons.Copy,
+                icon,
                 contentDescription = null,
                 modifier = Modifier.size(BeamUi.iconSm)
             )
             Spacer(Modifier.width(BeamUi.space8))
-            Text(
-                text = stringResource(R.string.ocr_text_copy_all),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
         }
-        if (canShare) {
-            TextButton(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.minTouchTarget),
-                onClick = { onShareText(plainText) },
-                enabled = hasText
-            ) {
-                Icon(
-                    BeamIcons.Share,
-                    contentDescription = null,
-                    modifier = Modifier.size(BeamUi.iconSm)
-                )
-                Spacer(Modifier.width(BeamUi.space8))
-                Text(
-                    text = stringResource(R.string.share),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        if (canRetryOcr) {
-            TextButton(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.minTouchTarget),
-                onClick = onRetryOcr
-            ) {
-                Text(
-                    text = stringResource(R.string.ocr_retry),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        Text(
+            text = label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -320,20 +345,21 @@ private fun OcrRecognizedTextSurface(
     layoutData: OcrLayoutData,
     modifier: Modifier,
     textColor: Color,
-    highlightColor: Color
+    highlightColor: Color,
+    palette: PostScanPalette
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.lg),
-        tonalElevation = BeamUi.space4
+        color = palette.bg,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.md),
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(BeamUi.space16),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             if (layoutData.readableBlocks.isEmpty()) {
                 Text(
@@ -345,7 +371,7 @@ private fun OcrRecognizedTextSurface(
                 SelectionContainer {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
                     ) {
                         layoutData.readableBlocks.forEach { block ->
                             OcrTextBlockView(
@@ -363,14 +389,12 @@ private fun OcrRecognizedTextSurface(
 }
 
 @Composable
-private fun OcrSmartSummary(
+private fun OcrSmartSummaryCard(
     smartSummary: String?,
     suggestedName: String?,
     folderName: String?,
     privacyNote: String?,
-    textColor: Color,
-    subTextColor: Color,
-    mutedTextColor: Color
+    palette: PostScanPalette
 ) {
     if (
         smartSummary.isNullOrBlank() &&
@@ -380,38 +404,45 @@ private fun OcrSmartSummary(
     ) {
         return
     }
-    Column(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(BeamRadius.md),
+        color = palette.surfaceVar,
+        border = BorderStroke(BeamUi.borderHairline, palette.smartSuggestionBorder)
     ) {
-        Text(
-            text = stringResource(R.string.smart_suggestion_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = textColor
-        )
-        smartSummary?.takeIf { it.isNotBlank() }?.let {
-            Text(text = it, style = MaterialTheme.typography.bodyMedium, color = subTextColor)
-        }
-        suggestedName?.takeIf { it.isNotBlank() }?.let {
+        Column(
+            modifier = Modifier.padding(BeamUi.space12),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
             Text(
-                text = "${stringResource(R.string.smart_suggested_name)}: $it",
-                style = MaterialTheme.typography.bodyMedium,
-                color = subTextColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                text = stringResource(R.string.smart_suggestion_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = palette.text
             )
-        }
-        folderName?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                text = "${stringResource(R.string.smart_folder)}: $it",
-                style = MaterialTheme.typography.bodyMedium,
-                color = subTextColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        privacyNote?.takeIf { it.isNotBlank() }?.let {
-            Text(text = it, style = MaterialTheme.typography.bodySmall, color = mutedTextColor)
+            smartSummary?.takeIf { it.isNotBlank() }?.let {
+                Text(text = it, style = MaterialTheme.typography.bodyMedium, color = palette.textSub)
+            }
+            suggestedName?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    text = "${stringResource(R.string.smart_suggested_name)}: $it",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textSub,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            folderName?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    text = "${stringResource(R.string.smart_folder)}: $it",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textSub,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            privacyNote?.takeIf { it.isNotBlank() }?.let {
+                Text(text = it, style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
+            }
         }
     }
 }

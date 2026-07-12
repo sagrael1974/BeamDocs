@@ -344,6 +344,7 @@
     <string name="ocr_text_hide">Hide OCR text</string>
     <string name="ocr_text_copy">Copy text</string>
     <string name="ocr_text_copy_all">Copy all text</string>
+    <string name="document_text_panel_copy">Copy</string>
     <string name="ocr_text_copied">OCR text copied</string>
     <string name="ocr_text_title">Recognized text</string>
     <string name="detail_rail_text">Text</string>
