@@ -128,3 +128,6 @@ code.
 - Retrying OCR from the Detail OCR panel must keep the user in the OCR panel;
   preserve the previous text visually during `PENDING`/`PROCESSING` and show a
   subtle in-panel loading state instead of navigating back to Detail.
+- Even when Detail OCR is rendered as a lightweight section instead of a modal
+  sheet, it still needs a drag-down dismiss gesture so users can close it like a
+  bottom panel without hunting for a close button.

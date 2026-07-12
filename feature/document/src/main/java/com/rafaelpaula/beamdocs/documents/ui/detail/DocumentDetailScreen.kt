@@ -24,12 +24,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -86,6 +88,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -137,6 +140,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 @Composable
 fun DocumentDetailRoute(
@@ -536,6 +540,7 @@ fun DocumentDetailScreen(
                                 onRetryOcr = {
                                     onAction(DocumentDetailAction.RetryOcr)
                                 },
+                                onDismiss = { showOcrPanel = false },
                                 modifier = Modifier.align(Alignment.BottomCenter)
                             )
                         }
@@ -848,14 +853,35 @@ private fun DetailOcrBottomPanel(
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
+    val dismissThresholdPx = with(LocalDensity.current) { DetailOcrDismissDragThreshold.toPx() }
+    var dragOffsetPx by remember { mutableStateOf(0f) }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(height),
+            .height(height)
+            .offset { IntOffset(x = 0, y = dragOffsetPx.roundToInt()) }
+            .pointerInput(height) {
+                detectVerticalDragGestures(
+                    onVerticalDrag = { _, dragAmount ->
+                        dragOffsetPx = (dragOffsetPx + dragAmount).coerceAtLeast(0f)
+                    },
+                    onDragEnd = {
+                        if (dragOffsetPx >= dismissThresholdPx) {
+                            onDismiss()
+                        } else {
+                            dragOffsetPx = 0f
+                        }
+                    },
+                    onDragCancel = {
+                        dragOffsetPx = 0f
+                    }
+                )
+            },
         shape = RoundedCornerShape(0.dp),
         color = palette.surface,
         contentColor = palette.text,
@@ -1820,6 +1846,7 @@ private val DetailPreviewPanelMinHeight = 324.dp
 private val DetailPreviewPanelOcrOpenMinHeight = 260.dp
 private const val DetailOcrPanelHeightFraction = 0.54f
 private val DetailOcrPanelMinHeight = 248.dp
+private val DetailOcrDismissDragThreshold = 72.dp
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
 private val DetailOcrChipMaxWidth = 236.dp
