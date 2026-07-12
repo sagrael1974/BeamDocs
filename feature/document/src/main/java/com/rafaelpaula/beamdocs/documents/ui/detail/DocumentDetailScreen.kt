@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -67,6 +68,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -460,6 +462,7 @@ fun DocumentDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
                     ) {
                         DetailPreviewPanel(
+                            document = state.document,
                             previewPdfState = previewPdfState,
                             onVisiblePageChanged = onVisiblePageChanged,
                             onRetryPage = onRetryPage,
@@ -734,6 +737,7 @@ fun DocumentDetailScreen(
 
 @Composable
 private fun DetailPreviewPanel(
+    document: DocumentDetailUiModel,
     previewPdfState: PdfViewerUiState,
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
@@ -773,7 +777,8 @@ private fun DetailPreviewPanel(
                     .align(Alignment.TopEnd)
                     .padding(top = BeamUi.space16, end = BeamUi.space16)
             )
-            DetailFloatingTextButton(
+            DetailOcrStatusChip(
+                document = document,
                 onClick = onOpenText,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -1138,35 +1143,87 @@ private fun DocumentDetailUiModel.currentDocumentType(): DocumentType? =
             DocumentType.entries.firstOrNull { it.categoryKey == categoryKey }
         }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DetailFloatingTextButton(
+private fun DetailOcrStatusChip(
+    document: DocumentDetailUiModel,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val textLabel = stringResource(R.string.detail_rail_text)
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .size(DetailFloatingTextButtonSize)
-            .semantics(mergeDescendants = true) {
-                contentDescription = textLabel
-                role = Role.Button
-            },
-        shape = RoundedCornerShape(BeamRadius.pill),
-        color = if (palette.isDark) palette.surfaceRaised else palette.surface.copy(alpha = 0.94f),
-        contentColor = palette.primary,
-        tonalElevation = BeamElevation.floating,
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = BeamIcons.Ocr,
-                contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
+    val wordCount = document.extractedText.wordCountOrNull()
+    val compactLabel = stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
+    val fullLabel = if (document.ocrStatus == OcrStatus.DONE && wordCount != null) {
+        compactLabel + " \u00B7 " + pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
+    } else {
+        compactLabel
+    }
+    val iconColor = detailOcrPreviewColor(document.ocrStatus, palette)
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(modifier = modifier) {
+        val useCompactLabel = fontScale >= DetailOcrChipCompactFontScale || maxWidth < DetailOcrChipCompactWidth
+        Surface(
+            onClick = onClick,
+            modifier = Modifier
+                .widthIn(max = DetailOcrChipMaxWidth)
+                .heightIn(min = BeamUi.minTouchTarget)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = fullLabel
+                    role = Role.Button
+                },
+            shape = RoundedCornerShape(BeamRadius.pill),
+            color = if (palette.isDark) palette.surfaceRaised else palette.surface.copy(alpha = 0.94f),
+            contentColor = palette.text,
+            tonalElevation = BeamElevation.floating,
+            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            ) {
+                Icon(
+                    imageVector = detailOcrMetaIcon(document.ocrStatus),
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(BeamUi.iconSm)
+                )
+                Text(
+                    text = if (useCompactLabel) compactLabel else fullLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.text,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
+}
+
+private fun String?.wordCountOrNull(): Int? =
+    this
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
+        ?.split(Regex("\\s+"))
+        ?.size
+
+private fun detailOcrPreviewCompactLabel(status: OcrStatus): Int = when (status) {
+    OcrStatus.DONE -> R.string.detail_meta_text_detected
+    OcrStatus.PENDING,
+    OcrStatus.PROCESSING -> R.string.detail_meta_ocr_running
+    OcrStatus.FAILED -> R.string.detail_meta_ocr_failed
+    OcrStatus.NO_TEXT,
+    OcrStatus.NONE -> R.string.detail_meta_no_text
+}
+
+private fun detailOcrPreviewColor(status: OcrStatus, palette: BeamPalette): Color = when (status) {
+    OcrStatus.DONE -> palette.primary
+    OcrStatus.PENDING,
+    OcrStatus.PROCESSING -> palette.primary
+    OcrStatus.FAILED -> palette.danger
+    OcrStatus.NO_TEXT,
+    OcrStatus.NONE -> palette.textSub
 }
 
 @Composable
@@ -1675,9 +1732,11 @@ private fun sharePlainText(context: Context, text: String) {
 private val DetailPreviewPanelMinHeight = 324.dp
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
-private val DetailFloatingTextButtonSize = BeamUi.minTouchTarget
+private val DetailOcrChipMaxWidth = 236.dp
+private val DetailOcrChipCompactWidth = 300.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailRailIconSize = BeamUi.iconMd
+private const val DetailOcrChipCompactFontScale = 1.3f
 
 private const val DetailTopBarTraversalIndex = 0f
 private const val DetailPageIndicatorTraversalIndex = 1.5f

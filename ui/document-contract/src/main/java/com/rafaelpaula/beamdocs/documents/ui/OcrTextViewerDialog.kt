@@ -71,6 +71,7 @@ fun OcrTextViewerDialog(
 ) {
     val palette = postScanPalette()
     val layoutData = rememberOcrLayoutData(text, layoutJson)
+    val substatus = ocrViewerSubstatus(ocrStatus, layoutData.wordCountText)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -93,7 +94,7 @@ fun OcrTextViewerDialog(
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    text = layoutData.wordCountText,
+                                    text = substatus,
                                     maxLines = 1,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textMuted
@@ -178,6 +179,7 @@ fun OcrTextViewerSheetContent(
     val palette = postScanPalette()
     val safeText = text.orEmpty()
     val layoutData = rememberOcrLayoutData(safeText, layoutJson)
+    val substatus = ocrViewerSubstatus(ocrStatus, layoutData.wordCountText)
 
     Column(
         modifier = modifier
@@ -203,7 +205,7 @@ fun OcrTextViewerSheetContent(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = layoutData.wordCountText,
+                    text = substatus,
                     style = MaterialTheme.typography.labelSmall,
                     color = palette.textMuted,
                     maxLines = 1
@@ -476,6 +478,27 @@ private fun rememberOcrLayoutData(
         entitySpans = entitySpans,
         wordCountText = wordCountText
     )
+}
+
+@Composable
+private fun ocrViewerSubstatus(
+    ocrStatus: OcrStatus?,
+    wordCountText: String
+): String {
+    val statusText = when (ocrStatus) {
+        OcrStatus.DONE -> stringResource(R.string.detail_meta_text_detected)
+        OcrStatus.PENDING,
+        OcrStatus.PROCESSING -> stringResource(R.string.detail_meta_ocr_running)
+        OcrStatus.FAILED -> stringResource(R.string.detail_meta_ocr_failed)
+        OcrStatus.NO_TEXT,
+        OcrStatus.NONE -> stringResource(R.string.detail_meta_no_text)
+        null -> null
+    }
+    return if (ocrStatus == OcrStatus.DONE && statusText != null) {
+        statusText + " \u00B7 " + wordCountText
+    } else {
+        statusText ?: wordCountText
+    }
 }
 
 private data class OcrLayoutData(

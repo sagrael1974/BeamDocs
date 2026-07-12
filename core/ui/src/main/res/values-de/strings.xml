@@ -329,6 +329,12 @@
     <string name="ocr_text_title">Erkannter Text</string>
     <string name="detail_rail_text">Text</string>
     <string name="detail_action_remind">Erinnern</string>
+    <string name="detail_meta_type">Typ</string>
+    <string name="detail_meta_text">Text</string>
+    <string name="detail_meta_text_detected">Text gefunden</string>
+    <string name="detail_meta_ocr_running">OCR läuft</string>
+    <string name="detail_meta_ocr_failed">OCR fehlgeschlagen</string>
+    <string name="detail_meta_no_text">Kein Text</string>
     <string name="ocr_entity_amount">Betrag</string>
     <string name="ocr_entity_iban">IBAN</string>
     <string name="ocr_entity_bank_account">Kontonummer</string>
