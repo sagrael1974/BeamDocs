@@ -348,6 +348,12 @@
     <string name="ocr_text_title">Rozpoznany tekst</string>
     <string name="detail_rail_text">Tekst</string>
     <string name="detail_action_remind">Przypomnij</string>
+    <string name="detail_meta_type">Typ</string>
+    <string name="detail_meta_text">Tekst</string>
+    <string name="detail_meta_text_detected">Tekst wykryty</string>
+    <string name="detail_meta_ocr_running">OCR trwa</string>
+    <string name="detail_meta_ocr_failed">OCR nieudany</string>
+    <string name="detail_meta_no_text">Brak tekstu</string>
     <string name="ocr_entity_amount">Kwota</string>
     <string name="ocr_entity_iban">IBAN</string>
     <string name="ocr_entity_bank_account">Numer konta</string>

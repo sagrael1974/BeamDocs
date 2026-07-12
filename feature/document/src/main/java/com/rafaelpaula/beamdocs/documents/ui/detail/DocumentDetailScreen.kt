@@ -10,6 +10,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -94,6 +96,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
@@ -1240,46 +1243,124 @@ private fun DetailDocumentControlPanel(
             DetailSmartHintCard(categoryLabel = stringResource(categoryLabel))
         }
 
-        DetailFolderInfoRow(document = document, palette = palette)
+        DetailMetadataStrip(document = document, palette = palette)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DetailFolderInfoRow(
+private fun DetailMetadataStrip(
     document: DocumentDetailUiModel,
     palette: BeamPalette
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BeamRadius.lg),
-        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-        contentColor = palette.text
+        shape = RoundedCornerShape(BeamRadius.md),
+        color = if (palette.isDark) palette.surfaceRaised else palette.surfaceMuted,
+        contentColor = palette.text,
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+    ) {
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            DetailMetadataPill(
+                icon = BeamIcons.Folder,
+                label = stringResource(R.string.smart_folder),
+                value = document.folderName ?: stringResource(R.string.no_folder),
+                mutedValue = document.folderName == null,
+                palette = palette
+            )
+            DetailMetadataPill(
+                icon = BeamIcons.Document,
+                label = stringResource(R.string.detail_meta_type),
+                value = document.categoryLabel?.let { stringResource(it) }
+                    ?: stringResource(R.string.category_other),
+                palette = palette
+            )
+            DetailMetadataPill(
+                icon = detailOcrMetaIcon(document.ocrStatus),
+                label = stringResource(R.string.detail_meta_text),
+                value = stringResource(detailOcrMetaValue(document.ocrStatus)),
+                mutedValue = document.ocrStatus == OcrStatus.NONE || document.ocrStatus == OcrStatus.NO_TEXT,
+                errorValue = document.ocrStatus == OcrStatus.FAILED,
+                palette = palette
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailMetadataPill(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    palette: BeamPalette,
+    mutedValue: Boolean = false,
+    errorValue: Boolean = false
+) {
+    val valueColor = when {
+        errorValue -> palette.danger
+        mutedValue -> palette.textMuted
+        else -> palette.text
+    }
+    Surface(
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = if (palette.isDark) palette.surface else palette.surface,
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = DetailFolderRowMinHeight)
-                .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+                .heightIn(min = BeamUi.minTouchTarget)
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space6),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space6)
         ) {
             Icon(
-                imageVector = BeamIcons.Folder,
+                imageVector = icon,
                 contentDescription = null,
-                tint = palette.textSub,
-                modifier = Modifier.size(BeamUi.iconMd)
+                tint = if (errorValue) palette.danger else palette.textSub,
+                modifier = Modifier.size(BeamUi.iconSm)
             )
             Text(
-                text = document.folderName ?: stringResource(R.string.no_folder),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (document.folderName == null) palette.textSub else palette.text,
+                text = "$label:",
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.textSub,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelMedium,
+                color = valueColor,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
     }
+}
+
+private fun detailOcrMetaValue(status: OcrStatus): Int = when (status) {
+    OcrStatus.DONE -> R.string.detail_meta_text_detected
+    OcrStatus.PENDING,
+    OcrStatus.PROCESSING -> R.string.detail_meta_ocr_running
+    OcrStatus.FAILED -> R.string.detail_meta_ocr_failed
+    OcrStatus.NO_TEXT -> R.string.detail_meta_no_text
+    OcrStatus.NONE -> R.string.detail_meta_no_text
+}
+
+private fun detailOcrMetaIcon(status: OcrStatus): ImageVector = when (status) {
+    OcrStatus.DONE -> BeamIcons.Success
+    OcrStatus.PENDING,
+    OcrStatus.PROCESSING -> BeamIcons.Processing
+    OcrStatus.FAILED -> BeamIcons.Error
+    OcrStatus.NO_TEXT,
+    OcrStatus.NONE -> BeamIcons.Ocr
 }
 
 @Composable
@@ -1594,7 +1675,6 @@ private fun sharePlainText(context: Context, text: String) {
 private val DetailPreviewPanelMinHeight = 324.dp
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
-private val DetailFolderRowMinHeight = 56.dp
 private val DetailFloatingTextButtonSize = BeamUi.minTouchTarget
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailRailIconSize = BeamUi.iconMd
