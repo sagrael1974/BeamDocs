@@ -112,3 +112,5 @@ code.
 - OCR panel share/copy/retry actions should sit as a low, compact bottom rail
   aligned with BeamDocs navigation ergonomics, not as a tall card floating high
   above the bottom edge.
+- Do not show the Smart Organization summary card inside the OCR text panel;
+  use that vertical space for the recognized text container.

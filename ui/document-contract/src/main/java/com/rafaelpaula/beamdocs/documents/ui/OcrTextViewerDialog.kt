@@ -119,10 +119,6 @@ fun OcrTextViewerDialog(
                     text = text,
                     ocrStatus = ocrStatus,
                     layoutJson = layoutJson,
-                    smartSummary = smartSummary,
-                    suggestedName = suggestedName,
-                    folderName = folderName,
-                    privacyNote = privacyNote,
                     canRetryOcr = canRetryOcr && onRetryOcr != null,
                     canShareText = onShareText != null,
                     onCopyAll = onCopyAll,
@@ -141,10 +137,6 @@ fun DocumentTextPanel(
     text: String?,
     ocrStatus: OcrStatus?,
     layoutJson: String? = null,
-    smartSummary: String? = null,
-    suggestedName: String? = null,
-    folderName: String? = null,
-    privacyNote: String? = null,
     canRetryOcr: Boolean,
     canShareText: Boolean,
     onCopyAll: (String) -> Unit,
@@ -185,15 +177,6 @@ fun DocumentTextPanel(
                 highlightColor = palette.primary.copy(alpha = 0.18f),
                 palette = palette
             )
-
-            OcrSmartSummaryCard(
-                modifier = Modifier.padding(horizontal = BeamUi.space20),
-                smartSummary = smartSummary,
-                suggestedName = suggestedName,
-                folderName = folderName,
-                privacyNote = privacyNote,
-                palette = palette
-            )
         }
 
         DocumentTextActionToolbar(
@@ -231,10 +214,6 @@ fun OcrTextViewerSheetContent(
         text = text,
         ocrStatus = ocrStatus,
         layoutJson = layoutJson,
-        smartSummary = smartSummary,
-        suggestedName = suggestedName,
-        folderName = folderName,
-        privacyNote = privacyNote,
         canRetryOcr = canRetryOcr,
         canShareText = true,
         onCopyAll = onCopyAll,
@@ -417,66 +396,6 @@ private fun OcrRecognizedTextSurface(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OcrSmartSummaryCard(
-    modifier: Modifier = Modifier,
-    smartSummary: String?,
-    suggestedName: String?,
-    folderName: String?,
-    privacyNote: String?,
-    palette: PostScanPalette
-) {
-    if (
-        smartSummary.isNullOrBlank() &&
-        suggestedName.isNullOrBlank() &&
-        folderName.isNullOrBlank() &&
-        privacyNote.isNullOrBlank()
-    ) {
-        return
-    }
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BeamRadius.md),
-        color = palette.surfaceVar,
-        border = BorderStroke(BeamUi.borderHairline, palette.smartSuggestionBorder)
-    ) {
-        Column(
-            modifier = Modifier.padding(BeamUi.space12),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            Text(
-                text = stringResource(R.string.smart_suggestion_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = palette.text
-            )
-            smartSummary?.takeIf { it.isNotBlank() }?.let {
-                Text(text = it, style = MaterialTheme.typography.bodyMedium, color = palette.textSub)
-            }
-            suggestedName?.takeIf { it.isNotBlank() }?.let {
-                Text(
-                    text = "${stringResource(R.string.smart_suggested_name)}: $it",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textSub,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            folderName?.takeIf { it.isNotBlank() }?.let {
-                Text(
-                    text = "${stringResource(R.string.smart_folder)}: $it",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textSub,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            privacyNote?.takeIf { it.isNotBlank() }?.let {
-                Text(text = it, style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
             }
         }
     }
