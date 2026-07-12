@@ -114,3 +114,5 @@ code.
   above the bottom edge.
 - Do not show the Smart Organization summary card inside the OCR text panel;
   use that vertical space for the recognized text container.
+- In Detail, the OCR result should read as a light document section, not a
+  heavy modal bottom sheet; avoid nested panel/card/chrome layers.

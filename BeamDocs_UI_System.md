@@ -525,7 +525,8 @@ PostScanReview:
 Document Detail:
 
 - PDF preview is the dominant object.
-- The final preview-first Detail target uses one screen and one bottom sheet.
+- The final preview-first Detail target uses one screen and one lightweight OCR
+  document section, not a modal-looking bottom sheet.
   The top app bar title is the recognized document name, constrained to one
   line with ellipsis; when no recognized/stored name is available, fall back to
   `Scan yyyy-MM-dd`.
@@ -559,7 +560,7 @@ Document Detail:
   Foldery widget item or Detail status. Users should use the explicit `Podpisz`
   action when they want to sign a PDF.
 - OCR and metadata should be compact, honest and resilient. OCR in Detail is a
-  document layer opened from the preview chip into the in-layout bottom panel,
+  document layer opened from the preview chip into the in-layout OCR section,
   not a fourth large rail action. The preview remains visible while the OCR
   panel is open, and raw OCR text should not be permanent main-screen content.
 - OCR preview chips may show the full status when space allows, such as
@@ -575,6 +576,10 @@ Document Detail:
   copy/share/retry as a compact bottom toolbar, with `Udostępnij`, `Kopiuj` and
   `Ponów OCR` using stable 48dp+ targets, instead of a top action row that
   competes with the text.
+- The OCR result section should avoid bottom-sheet chrome: no drag handle,
+  expand chevron or close X, no modal elevation, and no nested card hierarchy
+  around the recognized text. Use a white section surface and a thin
+  border/subtle fill only for the text container.
 - Static metadata uses the standardized labels `Nazwa dokumentu` and `Folder`
   in Polish UI, plus creation/file information. Rename is exposed by the pencil
   on the name row. The folder row is informational only: no chevron, no click

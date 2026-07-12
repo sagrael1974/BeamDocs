@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -374,7 +373,6 @@ fun DocumentDetailScreen(
     var showForgetCorrectionMemoryDialog by remember { mutableStateOf(false) }
     var showDocumentInfoSheet by remember { mutableStateOf(false) }
     var showOcrPanel by remember { mutableStateOf(false) }
-    var ocrPanelMode by remember { mutableStateOf(DetailOcrPanelMode.Half) }
     var showSmartEditDialog by remember { mutableStateOf(false) }
     val successState = uiState as? DocumentDetailUiState.Success
     val doc = successState?.document
@@ -384,13 +382,6 @@ fun DocumentDetailScreen(
     val context = LocalContext.current
     val textCopiedMessage = stringResource(R.string.ocr_text_copied)
     val palette = postScanPalette()
-    val analysisSummary = doc?.let { AnalysisSummaryUi.rememberSummary(it) }
-    val analysisSummaryText = analysisSummary?.let { summary ->
-        "${stringResource(summary.prefixRes)}: ${summary.parts.joinToString(", ")}"
-    }
-    val privacyNote = doc
-        ?.takeIf { it.namingSuppressedFieldCount > 0 }
-        ?.let { stringResource(R.string.smart_name_privacy_note) }
     val previewPdfState = doc?.let { document ->
         pdfViewerState.withDetailMetadataFallback(document)
     } ?: pdfViewerState
@@ -403,7 +394,6 @@ fun DocumentDetailScreen(
 
     BackHandler(enabled = showOcrPanel) {
         showOcrPanel = false
-        ocrPanelMode = DetailOcrPanelMode.Half
     }
 
     Scaffold(
@@ -470,7 +460,7 @@ fun DocumentDetailScreen(
                             .padding(bottom = BeamUi.space20)
                     ) {
                         val targetPanelHeight = if (showOcrPanel) {
-                            maxHeight * ocrPanelMode.heightFraction
+                            maxHeight * DetailOcrPanelHeightFraction
                         } else {
                             0.dp
                         }
@@ -503,7 +493,6 @@ fun DocumentDetailScreen(
                                 onRetryPage = onRetryPage,
                                 onOpenText = {
                                     showOcrPanel = true
-                                    ocrPanelMode = DetailOcrPanelMode.Half
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -531,15 +520,7 @@ fun DocumentDetailScreen(
                             DetailOcrBottomPanel(
                                 document = state.document,
                                 text = ocrText,
-                                panelMode = ocrPanelMode,
                                 height = panelHeight,
-                                smartSummary = analysisSummaryText,
-                                privacyNote = privacyNote,
-                                onDismiss = {
-                                    showOcrPanel = false
-                                    ocrPanelMode = DetailOcrPanelMode.Half
-                                },
-                                onPanelModeChange = { ocrPanelMode = it },
                                 onCopyAll = { text ->
                                     clipboardManager.setText(AnnotatedString(text))
                                     Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
@@ -547,7 +528,6 @@ fun DocumentDetailScreen(
                                 onShareText = { text -> sharePlainText(context, text) },
                                 onRetryOcr = {
                                     showOcrPanel = false
-                                    ocrPanelMode = DetailOcrPanelMode.Half
                                     onAction(DocumentDetailAction.RetryOcr)
                                 },
                                 modifier = Modifier.align(Alignment.BottomCenter)
@@ -853,12 +833,7 @@ private fun PdfViewerUiState.withDetailMetadataFallback(
 private fun DetailOcrBottomPanel(
     document: DocumentDetailUiModel,
     text: String?,
-    panelMode: DetailOcrPanelMode,
     height: Dp,
-    smartSummary: String?,
-    privacyNote: String?,
-    onDismiss: () -> Unit,
-    onPanelModeChange: (DetailOcrPanelMode) -> Unit,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit,
@@ -870,24 +845,16 @@ private fun DetailOcrBottomPanel(
         modifier = modifier
             .fillMaxWidth()
             .height(height),
-        shape = RoundedCornerShape(
-            topStart = BeamRadius.sheet,
-            topEnd = BeamRadius.sheet
-        ),
-        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+        shape = RoundedCornerShape(0.dp),
+        color = palette.surface,
         contentColor = palette.text,
-        tonalElevation = BeamElevation.modal,
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        tonalElevation = 0.dp
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
-            DetailOcrPanelHandle(
-                panelMode = panelMode,
-                onDismiss = onDismiss,
-                onPanelModeChange = onPanelModeChange
-            )
+            HorizontalDivider(color = palette.borderSoft)
             OcrTextViewerSheetContent(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -896,91 +863,11 @@ private fun DetailOcrBottomPanel(
                 text = text,
                 ocrStatus = document.ocrStatus,
                 layoutJson = document.ocrLayoutJson,
-                smartSummary = smartSummary,
-                suggestedName = document.suggestedName,
-                folderName = document.preferredFolderName ?: document.folderName,
-                privacyNote = privacyNote,
                 canRetryOcr = document.ocrStatus != OcrStatus.PENDING &&
                     document.ocrStatus != OcrStatus.PROCESSING,
                 onCopyAll = onCopyAll,
                 onShareText = onShareText,
                 onRetryOcr = onRetryOcr
-            )
-        }
-    }
-}
-
-@Composable
-private fun DetailOcrPanelHandle(
-    panelMode: DetailOcrPanelMode,
-    onDismiss: () -> Unit,
-    onPanelModeChange: (DetailOcrPanelMode) -> Unit
-) {
-    val palette = BeamColors.current
-    var dragDistance by remember(panelMode) { mutableStateOf(0f) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = BeamUi.minTouchTarget)
-            .pointerInput(panelMode) {
-                detectVerticalDragGestures(
-                    onVerticalDrag = { _, dragAmount ->
-                        dragDistance += dragAmount
-                    },
-                    onDragEnd = {
-                        when {
-                            dragDistance < -DetailOcrPanelDragThresholdPx ->
-                                onPanelModeChange(DetailOcrPanelMode.Expanded)
-
-                            dragDistance > DetailOcrPanelDragThresholdPx &&
-                                panelMode == DetailOcrPanelMode.Expanded ->
-                                onPanelModeChange(DetailOcrPanelMode.Half)
-
-                            dragDistance > DetailOcrPanelDragThresholdPx ->
-                                onDismiss()
-                        }
-                        dragDistance = 0f
-                    },
-                    onDragCancel = { dragDistance = 0f }
-                )
-            }
-            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(
-            onClick = {
-                onPanelModeChange(
-                    if (panelMode == DetailOcrPanelMode.Half) {
-                        DetailOcrPanelMode.Expanded
-                    } else {
-                        DetailOcrPanelMode.Half
-                    }
-                )
-            }
-        ) {
-            Icon(
-                imageVector = if (panelMode == DetailOcrPanelMode.Half) {
-                    BeamIcons.ChevronUp
-                } else {
-                    BeamIcons.ChevronDown
-                },
-                contentDescription = null,
-                tint = palette.textSub
-            )
-        }
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .height(DetailOcrPanelHandleHeight)
-                .widthIn(max = DetailOcrPanelHandleWidth),
-            shape = RoundedCornerShape(BeamRadius.pill),
-            color = palette.borderSoft
-        ) {}
-        IconButton(onClick = onDismiss) {
-            Icon(
-                imageVector = BeamIcons.Close,
-                contentDescription = stringResource(R.string.close),
-                tint = palette.textSub
             )
         }
     }
@@ -1918,17 +1805,9 @@ private fun sharePlainText(context: Context, text: String) {
     }
 }
 
-private enum class DetailOcrPanelMode(
-    val heightFraction: Float
-) {
-    Half(0.45f),
-    Expanded(0.72f)
-}
-
 private val DetailPreviewPanelMinHeight = 324.dp
+private const val DetailOcrPanelHeightFraction = 0.45f
 private val DetailOcrPanelMinHeight = 248.dp
-private val DetailOcrPanelHandleHeight = 4.dp
-private val DetailOcrPanelHandleWidth = 52.dp
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
 private val DetailOcrChipMaxWidth = 236.dp
@@ -1936,7 +1815,6 @@ private val DetailOcrChipCompactWidth = 300.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailRailIconSize = BeamUi.iconMd
 private const val DetailOcrChipCompactFontScale = 1.3f
-private const val DetailOcrPanelDragThresholdPx = 72f
 
 private const val DetailTopBarTraversalIndex = 0f
 private const val DetailPageIndicatorTraversalIndex = 1.5f

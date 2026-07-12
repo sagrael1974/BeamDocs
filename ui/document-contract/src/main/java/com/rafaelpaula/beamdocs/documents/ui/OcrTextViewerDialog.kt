@@ -151,6 +151,7 @@ fun DocumentTextPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .padding(top = BeamUi.space16)
             .padding(bottom = BeamUi.space4)
     ) {
         Column(
@@ -363,8 +364,8 @@ private fun OcrRecognizedTextSurface(
 ) {
     Surface(
         modifier = modifier,
-        color = palette.bg,
-        shape = RoundedCornerShape(BeamRadius.md),
+        color = palette.surface,
+        shape = RoundedCornerShape(BeamRadius.sm),
         border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Column(
