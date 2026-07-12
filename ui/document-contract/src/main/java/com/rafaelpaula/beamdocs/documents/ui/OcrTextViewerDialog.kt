@@ -519,7 +519,7 @@ private fun ocrViewerSubstatus(
     wordCountText: String
 ): String {
     val statusText = when (ocrStatus) {
-        OcrStatus.DONE -> stringResource(R.string.detail_meta_text_detected)
+        OcrStatus.DONE -> null
         OcrStatus.PENDING,
         OcrStatus.PROCESSING -> stringResource(R.string.detail_meta_ocr_running)
         OcrStatus.FAILED -> stringResource(R.string.detail_meta_ocr_failed)
@@ -527,11 +527,7 @@ private fun ocrViewerSubstatus(
         OcrStatus.NONE -> stringResource(R.string.detail_meta_no_text)
         null -> null
     }
-    return if (ocrStatus == OcrStatus.DONE && statusText != null) {
-        statusText + " \u00B7 " + wordCountText
-    } else {
-        statusText ?: wordCountText
-    }
+    return statusText ?: wordCountText
 }
 
 private data class OcrLayoutData(

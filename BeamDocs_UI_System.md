@@ -564,8 +564,10 @@ Document Detail:
   panel is open, and raw OCR text should not be permanent main-screen content.
 - OCR preview chips may show the full status when space allows, such as
   `Tekst wykryty · 481 słów`, but must fall back to the shorter status label on
-  narrow screens or large font scale. The OCR panel header/substatus remains
-  the durable place for the full status and word count.
+  narrow screens or large font scale. In the OCR panel header, `Rozpoznany
+  tekst` already communicates success, so the DONE substatus should show only
+  the word count; reserve status wording there for processing, failed or no-text
+  states.
 - Static metadata uses the standardized labels `Nazwa dokumentu` and `Folder`
   in Polish UI, plus creation/file information. Rename is exposed by the pencil
   on the name row. The folder row is informational only: no chevron, no click
