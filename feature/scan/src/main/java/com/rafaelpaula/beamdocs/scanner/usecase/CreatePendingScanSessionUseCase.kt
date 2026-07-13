@@ -11,7 +11,6 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -23,6 +22,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanError
@@ -43,7 +45,7 @@ class CreatePendingScanSessionUseCase @Inject constructor(
     private val pdfScanEnhancer: PdfScanEnhancer,
     private val pdfA4Normalizer: PdfA4Normalizer,
     private val pdfPageFormatInspector: PdfPageFormatInspector,
-    private val settingsRepository: DocumentSettingsRepository,
+    private val documentsRepository: DocumentsRepository,
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val privacyLogger: PrivacyLogger,
     private val dispatchers: CoroutineDispatchers,
@@ -57,8 +59,8 @@ class CreatePendingScanSessionUseCase @Inject constructor(
     private suspend fun createOnIo(request: CommitScannedDocumentRequest): CreatePendingScanSessionResult {
         val artifacts = PendingSessionArtifacts(documentStore)
         try {
-            val quotaFailure = validateQuota(request)
-            if (quotaFailure != null) return quotaFailure
+            val capacityFailure = validateCreationCapacity(request)
+            if (capacityFailure != null) return capacityFailure
             coroutineContext.ensureActive()
 
             if (request.sourceType == SOURCE_TYPE_IMPORT && !isImportablePdf(request.uri)) {
@@ -149,25 +151,14 @@ class CreatePendingScanSessionUseCase @Inject constructor(
         }
     }
 
-    private suspend fun validateQuota(
+    private suspend fun validateCreationCapacity(
         request: CommitScannedDocumentRequest
     ): CreatePendingScanSessionResult.Failure? {
-        if (request.sourceType != SOURCE_TYPE_SCAN || request.isProUnlocked) return null
-
-        val remainingPages = settingsRepository.scanPageQuotaFlow.first().remainingPages
-        val requestedPages = request.reportedPageCount ?: return if (remainingPages <= 0) {
+        val limit = if (request.isProUnlocked) DocumentCreationLimit.Unlimited else DocumentCreationLimit.Free()
+        return if (!DocumentCreationPolicy.allowsCreation(documentsRepository.getDocumentCount().first(), limit)) {
             CreatePendingScanSessionResult.Failure(
                 error = ScanError.FreePageLimitReached,
-                analyticsKey = "free_monthly_page_limit_exceeded"
-            )
-        } else {
-            null
-        }
-
-        return if (requestedPages > remainingPages) {
-            CreatePendingScanSessionResult.Failure(
-                error = ScanError.FreePageLimitReached,
-                analyticsKey = "free_monthly_page_limit_exceeded"
+                analyticsKey = "document_capacity_reached_preflight"
             )
         } else {
             null

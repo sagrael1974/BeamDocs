@@ -14,8 +14,6 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -50,12 +48,11 @@ class CommitScannedDocumentUseCaseTest {
     private lateinit var pdfA4Normalizer: PdfA4Normalizer
     private lateinit var pdfPageFormatInspector: PdfPageFormatInspector
     private lateinit var repository: DocumentsRepository
-    private lateinit var settingsRepository: DocumentSettingsRepository
     private lateinit var ocrScheduler: OcrScheduler
     private lateinit var errorTracker: ErrorTracker
     private lateinit var context: Context
     private lateinit var contentResolver: ContentResolver
-    private lateinit var quotaFlow: MutableStateFlow<ScanPageQuota>
+    private lateinit var documentCountFlow: MutableStateFlow<Int>
     private lateinit var useCase: CommitScannedDocumentUseCase
 
     @Before
@@ -65,10 +62,8 @@ class CommitScannedDocumentUseCaseTest {
         pdfA4Normalizer = mock()
         pdfPageFormatInspector = mock()
         repository = mock()
-        quotaFlow = MutableStateFlow(ScanPageQuota(usedPages = 0))
-        settingsRepository = mock {
-            on { scanPageQuotaFlow }.thenReturn(quotaFlow)
-        }
+        documentCountFlow = MutableStateFlow(0)
+        whenever(repository.getDocumentCount()).thenReturn(documentCountFlow)
         ocrScheduler = mock()
         errorTracker = mock()
         context = mock()
@@ -89,7 +84,6 @@ class CommitScannedDocumentUseCaseTest {
             pdfA4Normalizer = pdfA4Normalizer,
             pdfPageFormatInspector = pdfPageFormatInspector,
             repository = repository,
-            settingsRepository = settingsRepository,
             ocrScheduler = ocrScheduler,
             errorTracker = errorTracker,
             privacyLogger = PrivacyLogger(),
@@ -103,15 +97,15 @@ class CommitScannedDocumentUseCaseTest {
     }
 
     @Test
-    fun `scan quota is enforced inside use case before storage work`() = runTest {
-        quotaFlow.value = ScanPageQuota(usedPages = 20)
+    fun `capacity is enforced inside use case before storage work`() = runTest {
+        documentCountFlow.value = 60
 
         val result = useCase(scanRequest(reportedPageCount = 1))
 
         assertEquals(
             CommitScannedDocumentResult.Failure(
                 error = ScanError.FreePageLimitReached,
-                analyticsKey = "free_monthly_page_limit_exceeded"
+                analyticsKey = "document_capacity_reached_preflight"
             ),
             result
         )

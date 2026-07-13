@@ -2,12 +2,10 @@ package com.rafaelpaula.beamdocs.scanner.ui
 
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
-import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
-import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentRequest
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionResult
@@ -42,12 +40,10 @@ class ScanViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var pdfFileManager: PdfFileManager
     private lateinit var createSessionUseCase: CreatePendingScanSessionUseCase
-    private lateinit var settingsRepository: DocumentSettingsRepository
     private lateinit var proAccessManager: ProAccessManager
-    private lateinit var featureManager: FeatureManager
+    private lateinit var documentsRepository: DocumentsRepository
     private lateinit var analytics: AnalyticsTracker
     private lateinit var proFlow: MutableStateFlow<Boolean>
-    private lateinit var quotaFlow: MutableStateFlow<ScanPageQuota>
 
     @Before
     fun setUp() {
@@ -55,16 +51,12 @@ class ScanViewModelTest {
         pdfFileManager = mock()
         createSessionUseCase = mock()
         proFlow = MutableStateFlow(false)
-        quotaFlow = MutableStateFlow(ScanPageQuota(usedPages = 0))
-        settingsRepository = mock {
-            on { scanPageQuotaFlow }.thenReturn(quotaFlow)
-        }
         proAccessManager = mock {
             on { isProUnlockedFlow }.thenReturn(proFlow)
         }
-        featureManager = mock()
+        documentsRepository = mock()
         analytics = mock()
-        whenever(featureManager.getScanPageLimitPerSession(any(), any())).thenReturn(1)
+        whenever(documentsRepository.getDocumentCount()).thenReturn(MutableStateFlow(0))
         whenever(pdfFileManager.generateFileName(false)).thenReturn("Scan.pdf")
     }
 
@@ -81,7 +73,7 @@ class ScanViewModelTest {
         viewModel.startScan()
         advanceUntilIdle()
 
-        assertEquals(listOf(ScanUiEffect.LaunchScanner(pageLimit = 1)), effects)
+        assertEquals(listOf(ScanUiEffect.LaunchScanner(pageLimit = 30)), effects)
         assertEquals(ScanUiState.Scanning, viewModel.uiState.value)
         verify(analytics).trackScanStarted(any())
     }
@@ -97,6 +89,20 @@ class ScanViewModelTest {
 
         assertEquals(1, effects.size)
         verify(analytics, times(1)).trackScanStarted(any())
+    }
+
+    @Test
+    fun `scan does not launch when free capacity is full`() = runViewModelTest {
+        whenever(documentsRepository.getDocumentCount()).thenReturn(MutableStateFlow(60))
+        val viewModel = createViewModel()
+        val effects = collectEffects(viewModel)
+
+        viewModel.startScan()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<ScanUiEffect>(), effects)
+        assertEquals(ScanUiState.Error(ScanError.FreePageLimitReached), viewModel.uiState.value)
+        verify(analytics, never()).trackScanStarted(any())
     }
 
     @Test
@@ -308,9 +314,8 @@ class ScanViewModelTest {
         ScanViewModel(
             pdfFileManager = pdfFileManager,
             createPendingScanSessionUseCase = createSessionUseCase,
-            settingsRepository = settingsRepository,
             proAccessManager = proAccessManager,
-            featureManager = featureManager,
+            documentsRepository = documentsRepository,
             analytics = analytics
         )
 }

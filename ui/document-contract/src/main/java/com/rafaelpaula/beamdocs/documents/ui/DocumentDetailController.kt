@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
-import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
@@ -13,8 +12,6 @@ interface DocumentDetailController {
     val events: Flow<DocumentDetailEvent>
     val isPro: StateFlow<Boolean>
     val folders: StateFlow<List<FolderItem>>
-    val scanPageQuota: StateFlow<ScanPageQuota>
-
     fun loadDocument(id: Long)
     fun onAction(action: DocumentDetailAction)
     fun onShareCompleted()

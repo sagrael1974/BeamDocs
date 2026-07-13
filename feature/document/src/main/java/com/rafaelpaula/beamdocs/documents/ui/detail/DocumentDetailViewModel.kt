@@ -21,6 +21,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
@@ -101,9 +103,6 @@ class DocumentDetailViewModel @Inject constructor(
 
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-
-    override val scanPageQuota = settingsRepository.scanPageQuotaFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota(0))
 
     private var flowId: String = ""
     private var observedDocumentId: Long? = null
@@ -466,7 +465,15 @@ class DocumentDetailViewModel @Inject constructor(
                 repository.moveDocumentsToFolder(listOf(doc.id), effectiveFolderId)
                 repository.updateRequiresSignature(doc.id, requiresSignature)
                 if (doc.isPending) {
-                    repository.commitPendingDocument(doc.id)
+                    when (repository.commitPendingDocumentWithinLimit(doc.id, documentCreationLimit())) {
+                        is DocumentCreationResult.Committed -> Unit
+                        DocumentCreationResult.LimitReached -> {
+                            _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.SCAN_PAGE_LIMIT))
+                            return@launch
+                        }
+                        DocumentCreationResult.NotFound -> error("Pending document disappeared before commit")
+                        is DocumentCreationResult.Created -> error("Pending document commit returned creation result")
+                    }
                     enqueuePostScanOcrBestEffort(doc.id)
                     remindersRepository.commitPendingReminders(doc.id)
                     remindersRepository.getDocumentReminders(doc.id)
@@ -476,9 +483,6 @@ class DocumentDetailViewModel @Inject constructor(
                         }
                     if (doc.sourceType == SOURCE_TYPE_SCAN) {
                         settingsRepository.incrementScanCount()
-                        if (!isPro.value) {
-                            settingsRepository.addScannedPages(doc.pageCount)
-                        }
                     }
                 }
 
@@ -983,6 +987,9 @@ class DocumentDetailViewModel @Inject constructor(
     private fun canUsePdfSignatures(): Boolean {
         return featureManager.isFeatureEnabled(FeatureManager.Feature.PDF_SIGNATURES, isPro.value)
     }
+
+    private fun documentCreationLimit(): DocumentCreationLimit =
+        if (isPro.value) DocumentCreationLimit.Unlimited else DocumentCreationLimit.Free()
 
     private companion object {
         const val SOURCE_STAGED = "staged"

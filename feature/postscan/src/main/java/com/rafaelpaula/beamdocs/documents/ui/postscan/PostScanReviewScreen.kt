@@ -163,7 +163,6 @@ fun PostScanReviewRoute(
     val preSaveHeaderRecognition by controller.preSaveHeaderRecognition.collectAsStateWithLifecycle()
     val isPro by controller.isPro.collectAsStateWithLifecycle()
     val folders by controller.folders.collectAsStateWithLifecycle()
-    val scanPageQuota by controller.scanPageQuota.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val shareManager = rememberShareManager(context)
     val reviewDocument = (uiState as? DocumentDetailUiState.Success)?.document
@@ -294,8 +293,6 @@ fun PostScanReviewRoute(
         uiState = uiState,
         isPro = isPro,
         isSaving = isSavingReview || isLeavingReview,
-        remainingScanPages = scanPageQuota.remainingPages,
-        scanPageLimit = scanPageQuota.limitPages,
         folders = folders,
         preSaveHeaderRecognition = preSaveHeaderRecognition,
         snackbarHostState = snackbarHostState,
@@ -356,8 +353,6 @@ private fun PostScanReviewScreen(
     uiState: DocumentDetailUiState,
     isPro: Boolean,
     isSaving: Boolean,
-    remainingScanPages: Int,
-    scanPageLimit: Int,
     folders: List<FolderItem>,
     preSaveHeaderRecognition: PreSaveHeaderRecognitionUiState,
     snackbarHostState: SnackbarHostState,
@@ -452,8 +447,6 @@ private fun PostScanReviewScreen(
                     document = state.document,
                     isPro = isPro,
                     isSaving = isSaving,
-                    remainingScanPages = remainingScanPages,
-                    scanPageLimit = scanPageLimit,
                     folders = folders,
                     preSaveHeaderRecognition = preSaveHeaderRecognition,
                     onRetryOcr = onRetryOcr,
@@ -486,8 +479,6 @@ private fun PostScanReviewContent(
     document: DocumentDetailUiModel,
     isPro: Boolean,
     isSaving: Boolean,
-    remainingScanPages: Int,
-    scanPageLimit: Int,
     folders: List<FolderItem>,
     preSaveHeaderRecognition: PreSaveHeaderRecognitionUiState,
     onRetryOcr: () -> Unit,
@@ -865,13 +856,6 @@ private fun PostScanReviewContent(
             )
         }
 
-        if (document.sourceType == SOURCE_TYPE_SCAN && !isPro) {
-            Text(
-                text = stringResource(R.string.scan_pages_remaining, remainingScanPages, scanPageLimit),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
         if (document.sourceType == SOURCE_TYPE_IMPORT) {
             Text(
                 text = stringResource(R.string.import_original_unchanged),

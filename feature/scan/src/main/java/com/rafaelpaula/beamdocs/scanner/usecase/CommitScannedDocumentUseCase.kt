@@ -12,7 +12,6 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -24,6 +23,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanError
@@ -45,7 +46,6 @@ class CommitScannedDocumentUseCase @Inject constructor(
     private val pdfA4Normalizer: PdfA4Normalizer,
     private val pdfPageFormatInspector: PdfPageFormatInspector,
     private val repository: DocumentsRepository,
-    private val settingsRepository: DocumentSettingsRepository,
     private val ocrScheduler: OcrScheduler,
     private val errorTracker: ErrorTracker,
     private val privacyLogger: PrivacyLogger,
@@ -61,10 +61,10 @@ class CommitScannedDocumentUseCase @Inject constructor(
         val commitStartedAt = System.currentTimeMillis()
         val draftArtifacts = DraftCommitArtifacts(documentStore)
         try {
-            val quotaStartedAt = System.currentTimeMillis()
-            val quotaFailure = validateQuota(request)
-            logCommitStepTiming(quotaStartedAt, request.sourceType, "quota", status = if (quotaFailure == null) "ready" else "blocked")
-            if (quotaFailure != null) return quotaFailure
+            val capacityStartedAt = System.currentTimeMillis()
+            val capacityFailure = validateCreationCapacity(request)
+            logCommitStepTiming(capacityStartedAt, request.sourceType, "capacity_preflight", status = if (capacityFailure == null) "ready" else "blocked")
+            if (capacityFailure != null) return capacityFailure
             coroutineContext.ensureActive()
 
             val importValidationStartedAt = System.currentTimeMillis()
@@ -215,25 +215,14 @@ class CommitScannedDocumentUseCase @Inject constructor(
         }
     }
 
-    private suspend fun validateQuota(
+    private suspend fun validateCreationCapacity(
         request: CommitScannedDocumentRequest
     ): CommitScannedDocumentResult.Failure? {
-        if (request.sourceType != SOURCE_TYPE_SCAN || request.isProUnlocked) return null
-
-        val remainingPages = settingsRepository.scanPageQuotaFlow.first().remainingPages
-        val requestedPages = request.reportedPageCount ?: return if (remainingPages <= 0) {
+        val limit = if (request.isProUnlocked) DocumentCreationLimit.Unlimited else DocumentCreationLimit.Free()
+        return if (!DocumentCreationPolicy.allowsCreation(repository.getDocumentCount().first(), limit)) {
             CommitScannedDocumentResult.Failure(
                 error = ScanError.FreePageLimitReached,
-                analyticsKey = "free_monthly_page_limit_exceeded"
-            )
-        } else {
-            null
-        }
-
-        return if (requestedPages > remainingPages) {
-            CommitScannedDocumentResult.Failure(
-                error = ScanError.FreePageLimitReached,
-                analyticsKey = "free_monthly_page_limit_exceeded"
+                analyticsKey = "document_capacity_reached_preflight"
             )
         } else {
             null

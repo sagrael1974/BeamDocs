@@ -13,8 +13,6 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
@@ -22,6 +20,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceT
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupReason
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
@@ -49,11 +48,11 @@ class CreatePendingScanSessionUseCaseTest {
     private lateinit var pdfScanEnhancer: PdfScanEnhancer
     private lateinit var pdfA4Normalizer: PdfA4Normalizer
     private lateinit var pdfPageFormatInspector: PdfPageFormatInspector
-    private lateinit var settingsRepository: DocumentSettingsRepository
+    private lateinit var documentsRepository: DocumentsRepository
     private lateinit var pendingScanSessionRepository: RecordingPendingScanSessionRepository
     private lateinit var context: Context
     private lateinit var contentResolver: ContentResolver
-    private lateinit var quotaFlow: MutableStateFlow<ScanPageQuota>
+    private lateinit var documentCountFlow: MutableStateFlow<Int>
     private lateinit var useCase: CreatePendingScanSessionUseCase
 
     @Before
@@ -62,9 +61,9 @@ class CreatePendingScanSessionUseCaseTest {
         pdfScanEnhancer = mock()
         pdfA4Normalizer = mock()
         pdfPageFormatInspector = mock()
-        quotaFlow = MutableStateFlow(ScanPageQuota(usedPages = 0))
-        settingsRepository = mock {
-            on { scanPageQuotaFlow }.thenReturn(quotaFlow)
+        documentCountFlow = MutableStateFlow(0)
+        documentsRepository = mock {
+            on { getDocumentCount() }.thenReturn(documentCountFlow)
         }
         pendingScanSessionRepository = RecordingPendingScanSessionRepository()
         context = mock()
@@ -81,7 +80,7 @@ class CreatePendingScanSessionUseCaseTest {
             pdfScanEnhancer = pdfScanEnhancer,
             pdfA4Normalizer = pdfA4Normalizer,
             pdfPageFormatInspector = pdfPageFormatInspector,
-            settingsRepository = settingsRepository,
+            documentsRepository = documentsRepository,
             pendingScanSessionRepository = pendingScanSessionRepository,
             privacyLogger = PrivacyLogger(),
             dispatchers = CoroutineDispatchers(
@@ -141,15 +140,15 @@ class CreatePendingScanSessionUseCaseTest {
     }
 
     @Test
-    fun `quota block happens before storage work`() = runTest {
-        quotaFlow.value = ScanPageQuota(usedPages = 20)
+    fun `capacity block happens before storage work`() = runTest {
+        documentCountFlow.value = 60
 
         val result = useCase(scanRequest(reportedPageCount = 1))
 
         assertEquals(
             CreatePendingScanSessionResult.Failure(
                 error = ScanError.FreePageLimitReached,
-                analyticsKey = "free_monthly_page_limit_exceeded"
+                analyticsKey = "document_capacity_reached_preflight"
             ),
             result
         )

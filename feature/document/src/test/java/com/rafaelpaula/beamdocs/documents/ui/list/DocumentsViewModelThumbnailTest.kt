@@ -10,7 +10,6 @@ import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
-import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
@@ -774,11 +773,9 @@ private class FakeFoldersRepository : FoldersRepository {
 
 private class FakeDocumentSettingsRepository : DocumentSettingsRepository {
     override val scanCountFlow = MutableStateFlow(0)
-    override val scanPageQuotaFlow = MutableStateFlow(ScanPageQuota(usedPages = 0))
     override val folderViewModeFlow = MutableStateFlow(FolderViewMode.LIST)
     override val folderViewModeUserChangedFlow = MutableStateFlow(false)
     override suspend fun incrementScanCount() = Unit
-    override suspend fun addScannedPages(pageCount: Int) = Unit
     override suspend fun setFolderViewMode(mode: FolderViewMode) = Unit
 }
 

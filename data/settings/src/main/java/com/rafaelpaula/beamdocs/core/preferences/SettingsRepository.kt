@@ -14,9 +14,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,8 +28,6 @@ class DataStoreSettingsRepository @Inject constructor(
     private val LANGUAGE_KEY = stringPreferencesKey("app_language")
     private val IS_PRO_KEY = androidx.datastore.preferences.core.booleanPreferencesKey("is_pro_unlocked")
     private val SCAN_COUNT_KEY = intPreferencesKey("scan_count")
-    private val SCANNED_PAGES_MONTH_KEY = intPreferencesKey("scanned_pages_month")
-    private val SCANNED_PAGES_MONTH_ID_KEY = stringPreferencesKey("scanned_pages_month_key")
     private val BACKUP_TREE_URI_KEY = stringPreferencesKey("backup_tree_uri")
     private val BACKUP_FOLDER_DISPLAY_NAME_KEY = stringPreferencesKey("backup_folder_display_name")
     private val BACKUP_PERMISSION_FLAGS_KEY = intPreferencesKey("backup_persisted_permission_flags")
@@ -67,35 +62,10 @@ class DataStoreSettingsRepository @Inject constructor(
         preferences[SCAN_COUNT_KEY] ?: 0
     }
 
-    override val scanPageQuotaFlow: Flow<ScanPageQuota> = context.dataStore.data.map { preferences ->
-        val currentMonth = currentMonthKey()
-        val storedMonth = preferences[SCANNED_PAGES_MONTH_ID_KEY]
-        val used = if (storedMonth == currentMonth) {
-            preferences[SCANNED_PAGES_MONTH_KEY] ?: 0
-        } else {
-            0
-        }
-        ScanPageQuota(usedPages = used)
-    }
-
     override suspend fun incrementScanCount() {
         context.dataStore.edit { preferences ->
             val current = preferences[SCAN_COUNT_KEY] ?: 0
             preferences[SCAN_COUNT_KEY] = current + 1
-        }
-    }
-
-    override suspend fun addScannedPages(pageCount: Int) {
-        context.dataStore.edit { preferences ->
-            val currentMonth = currentMonthKey()
-            val storedMonth = preferences[SCANNED_PAGES_MONTH_ID_KEY]
-            val current = if (storedMonth == currentMonth) {
-                preferences[SCANNED_PAGES_MONTH_KEY] ?: 0
-            } else {
-                0
-            }
-            preferences[SCANNED_PAGES_MONTH_ID_KEY] = currentMonth
-            preferences[SCANNED_PAGES_MONTH_KEY] = current + pageCount.coerceAtLeast(0)
         }
     }
 
@@ -251,9 +221,6 @@ class DataStoreSettingsRepository @Inject constructor(
             preferences[ANALYTICS_ENABLED_KEY] = enabled
         }
     }
-
-    private fun currentMonthKey(): String =
-        SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
 
     private fun releasePersistedPermission(token: PersistedSafPermissionToken) {
         val uri = token.asOperationalUri().unwrapForOperation()

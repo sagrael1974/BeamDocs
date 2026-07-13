@@ -5,9 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
-import com.rafaelpaula.beamdocs.core.billing.FeatureManager
-import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.ScanPageQuota
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,11 +16,13 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentRequest
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionResult
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionUseCase
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -32,30 +31,19 @@ import javax.inject.Inject
 class ScanViewModel @Inject constructor(
     private val pdfFileManager: PdfFileManager,
     private val createPendingScanSessionUseCase: CreatePendingScanSessionUseCase,
-    private val settingsRepository: DocumentSettingsRepository,
     private val proAccessManager: ProAccessManager,
-    private val featureManager: FeatureManager,
+    private val documentsRepository: DocumentsRepository,
     private val analytics: AnalyticsTracker
 ) : ViewModel() {
 
     private var isProUnlocked = false
-    private var scanQuota = ScanPageQuota(usedPages = 0)
-
     init {
         viewModelScope.launch {
             proAccessManager.isProUnlockedFlow.collect {
                 isProUnlocked = it
             }
         }
-        viewModelScope.launch {
-            settingsRepository.scanPageQuotaFlow.collect {
-                scanQuota = it
-            }
-        }
     }
-
-    val scanPageQuota: StateFlow<ScanPageQuota> = settingsRepository.scanPageQuotaFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScanPageQuota(usedPages = 0))
 
     private val _uiState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
     val uiState: StateFlow<ScanUiState> = _uiState.asStateFlow()
@@ -72,21 +60,20 @@ class ScanViewModel @Inject constructor(
         requiresSignature: Boolean = false
     ) {
         if (isScanStartBlocked()) return
-        if (!isProUnlocked && scanQuota.remainingPages <= 0) {
-            analytics.trackPdfSaveFailed(currentFlowId, "free_monthly_page_limit_exceeded")
-            _uiState.value = ScanUiState.Error(ScanError.FreePageLimitReached)
-            return
-        }
         currentFlowId = UUID.randomUUID().toString()
         scanRequiresSignature = requiresSignature
         scanInFlight = true
-        analytics.trackScanStarted(currentFlowId)
-        _uiState.value = ScanUiState.Scanning
-        val pageLimit = featureManager.getScanPageLimitPerSession(
-            remainingPages = scanQuota.remainingPages,
-            isPro = isProUnlocked
-        )
-        _uiEffects.tryEmit(ScanUiEffect.LaunchScanner(pageLimit = pageLimit))
+        viewModelScope.launch {
+            if (!hasCreationCapacity()) {
+                analytics.trackPdfSaveFailed(currentFlowId, "document_capacity_reached_preflight")
+                resetScanInFlight()
+                _uiState.value = ScanUiState.Error(ScanError.FreePageLimitReached)
+                return@launch
+            }
+            analytics.trackScanStarted(currentFlowId)
+            _uiState.value = ScanUiState.Scanning
+            _uiEffects.emit(ScanUiEffect.LaunchScanner(pageLimit = MAX_SCANNER_PAGES))
+        }
     }
 
     /** Handle the result returned from the ML Kit scanner Activity. */
@@ -116,13 +103,6 @@ class ScanViewModel @Inject constructor(
 
             analytics.trackScanCompleted(currentFlowId)
 
-            if (!isProUnlocked && result.pageCount > scanQuota.remainingPages) {
-                analytics.trackPdfSaveFailed(currentFlowId, "free_monthly_page_limit_exceeded")
-                resetScanInFlight()
-                _uiState.value = ScanUiState.Error(ScanError.FreePageLimitReached)
-                return@launch
-            }
-
             val defaultFileName = pdfFileManager.generateFileName(isProUnlocked)
             createReviewSession(
                 requestedName = defaultFileName.removeSuffix(".pdf"),
@@ -139,6 +119,11 @@ class ScanViewModel @Inject constructor(
         currentFlowId = UUID.randomUUID().toString()
         scanRequiresSignature = false
         viewModelScope.launch {
+            if (!hasCreationCapacity()) {
+                analytics.trackPdfSaveFailed(currentFlowId, "document_capacity_reached_preflight")
+                _uiState.value = ScanUiState.Error(ScanError.FreePageLimitReached)
+                return@launch
+            }
             createReviewSession(
                 requestedName = null,
                 fallbackFileName = pdfFileManager.generateFileName(isProUnlocked),
@@ -195,8 +180,16 @@ class ScanViewModel @Inject constructor(
         scanInFlight = false
     }
 
+    private suspend fun hasCreationCapacity(): Boolean =
+        DocumentCreationPolicy.allowsCreation(
+            committedDocumentCount = documentsRepository.getDocumentCount().first(),
+            limit = if (isProUnlocked) DocumentCreationLimit.Unlimited else DocumentCreationLimit.Free()
+        )
+
     /** Reset state back to Idle (e.g. after error dialog dismiss). */
     fun resetState() {
         _uiState.value = ScanUiState.Idle
     }
 }
+
+private const val MAX_SCANNER_PAGES = 30
