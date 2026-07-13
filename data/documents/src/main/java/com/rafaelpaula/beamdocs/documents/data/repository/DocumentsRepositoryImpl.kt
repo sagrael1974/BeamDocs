@@ -259,6 +259,39 @@ class DocumentsRepositoryImpl @Inject constructor(
         return id
     }
 
+    override suspend fun saveSignedCopyWithinLimit(
+        sourceDocumentId: Long,
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int,
+        limit: DocumentCreationLimit
+    ): DocumentCreationResult {
+        val source = dao.getById(sourceDocumentId)
+        val result = dao.createCommittedDocumentWithinLimit(
+            entity = DocumentEntity(
+                fileName = fileName,
+                nameSource = DocumentNameSource.USER,
+                fileUri = fileUri,
+                thumbnailUri = thumbnailUri,
+                createdAt = System.currentTimeMillis(),
+                pageCount = pageCount,
+                extractedText = source?.extractedText,
+                ocrStatus = source?.ocrStatus ?: OcrStatus.NONE,
+                folderId = source?.folderId,
+                category = source?.category,
+                requiresSignature = false,
+                signatureSourceDocumentId = sourceDocumentId,
+                sourceType = source?.sourceType ?: SOURCE_TYPE_SCAN
+            ),
+            limit = limit
+        )
+        if (result is DocumentCreationResult.Created) {
+            autoBackupScheduler.enqueueNewPdf(result.documentId)
+        }
+        return result
+    }
+
     override suspend fun renameDocumentWithNameSource(
         id: Long,
         newName: String,

@@ -387,6 +387,11 @@ internal fun BeamDocsAppNavHost(
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
+                },
+                onNavigateToCapacityPaywall = {
+                    navController.navigate(Routes.paywall(PaywallSource.SCAN_PAGE_LIMIT)) {
+                        launchSingleTop = true
+                    }
                 }
             )
         }

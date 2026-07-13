@@ -1,19 +1,25 @@
 package com.rafaelpaula.beamdocs.signatures.usecase
 
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
 class SaveSignedCopyUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val signatureRepository: SavedSignatureRepository,
     private val pdfSigningRepository: PdfSigningRepository,
-    private val documentStore: SecureDocumentStore
+    private val documentStore: SecureDocumentStore,
+    private val proAccessManager: ProAccessManager
 ) {
     suspend operator fun invoke(
         documentId: Long,
@@ -21,6 +27,10 @@ class SaveSignedCopyUseCase @Inject constructor(
     ): SaveSignedCopyResult {
         val document = documentsRepository.getDocument(documentId)
             ?: return SaveSignedCopyResult.Failure(SaveSignedCopyError.DocumentMissing)
+        val creationLimit = documentCreationLimit()
+        if (!hasCreationCapacity(creationLimit)) {
+            return SaveSignedCopyResult.Failure(SaveSignedCopyError.LimitReached)
+        }
         val signature = signatureRepository.getDefaultSignature()
             ?: return SaveSignedCopyResult.Failure(SaveSignedCopyError.SignatureMissing)
 
@@ -50,17 +60,31 @@ class SaveSignedCopyUseCase @Inject constructor(
             return SaveSignedCopyResult.Failure(SaveSignedCopyError.SaveFailed)
         }
 
-        val newId = try {
-            documentsRepository.saveSignedCopy(
+        val creation = try {
+            documentsRepository.saveSignedCopyWithinLimit(
                 sourceDocumentId = document.id,
                 fileName = signedPdf.fileName,
                 fileUri = securePath,
                 thumbnailUri = thumbnail,
-                pageCount = signedPdf.pageCount
+                pageCount = signedPdf.pageCount,
+                limit = creationLimit
             )
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             deleteSignedArtifacts(securePath, thumbnail)
             return SaveSignedCopyResult.Failure(SaveSignedCopyError.SaveFailed)
+        }
+
+        val newId = when (creation) {
+            is DocumentCreationResult.Created -> creation.documentId
+            DocumentCreationResult.LimitReached -> {
+                deleteSignedArtifacts(securePath, thumbnail)
+                return SaveSignedCopyResult.Failure(SaveSignedCopyError.LimitReached)
+            }
+            is DocumentCreationResult.Committed,
+            DocumentCreationResult.NotFound -> {
+                deleteSignedArtifacts(securePath, thumbnail)
+                return SaveSignedCopyResult.Failure(SaveSignedCopyError.SaveFailed)
+            }
         }
 
         documentsRepository.updateRequiresSignature(document.id, false)
@@ -77,6 +101,19 @@ class SaveSignedCopyUseCase @Inject constructor(
         documentStore.deleteArtifact(pdfPath)
         thumbnailPath?.let(documentStore::deleteArtifact)
     }
+
+    private suspend fun documentCreationLimit(): DocumentCreationLimit =
+        if (proAccessManager.isProUnlockedFlow.first()) {
+            DocumentCreationLimit.Unlimited
+        } else {
+            DocumentCreationLimit.Free()
+        }
+
+    private suspend fun hasCreationCapacity(limit: DocumentCreationLimit): Boolean =
+        DocumentCreationPolicy.allowsCreation(
+            committedDocumentCount = documentsRepository.getDocumentCount().first(),
+            limit = limit
+        )
 }
 
 sealed interface SaveSignedCopyResult {
@@ -91,5 +128,6 @@ enum class SaveSignedCopyError {
     TooLarge,
     TooManyPages,
     UnreadablePdf,
+    LimitReached,
     SaveFailed
 }

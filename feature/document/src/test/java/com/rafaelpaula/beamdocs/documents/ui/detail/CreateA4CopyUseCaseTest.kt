@@ -6,15 +6,18 @@ import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
@@ -35,6 +38,7 @@ class CreateA4CopyUseCaseTest {
     private lateinit var normalizer: PdfA4Normalizer
     private lateinit var eligibilityResolver: DocumentA4CopyEligibilityResolver
     private lateinit var ocrScheduler: OcrScheduler
+    private lateinit var proAccessManager: ProAccessManager
     private lateinit var useCase: CreateA4CopyUseCase
     private lateinit var sourceDocument: DocumentItem
 
@@ -45,12 +49,16 @@ class CreateA4CopyUseCaseTest {
         normalizer = mock()
         eligibilityResolver = mock()
         ocrScheduler = mock()
+        proAccessManager = mock()
+        whenever(proAccessManager.isProUnlockedFlow).thenReturn(flowOf(false))
+        whenever(repository.getDocumentCount()).thenReturn(flowOf(0))
         useCase = CreateA4CopyUseCase(
             documentsRepository = repository,
             documentStore = documentStore,
             pdfA4Normalizer = normalizer,
             eligibilityResolver = eligibilityResolver,
-            ocrScheduler = ocrScheduler
+            ocrScheduler = ocrScheduler,
+            proAccessManager = proAccessManager
         )
         sourceDocument = DocumentItem(
             id = 7L,
@@ -74,21 +82,23 @@ class CreateA4CopyUseCaseTest {
                 any()
             )
         ).thenReturn(PdfA4NormalizationResult.SuccessRasterizedA4(pageCount = 1))
-        whenever(
-            repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())
-        ).thenReturn(42L)
+        whenever(repository.createDocumentWithinLimit(any(), any())).thenReturn(
+            DocumentCreationResult.Created(42L)
+        )
 
         val result = useCase(7L)
 
         assertEquals(CreateA4CopyResult.Success(documentId = 42L), result)
-        verify(repository).saveDocument(
-            fileName = "Invoice - A4.pdf",
-            fileUri = "secure-a4.pdf",
-            thumbnailUri = "thumb-a4.jpg",
-            pageCount = 1,
-            requiresSignature = false,
-            sourceType = SOURCE_TYPE_IMPORT,
-            isPending = false
+        verify(repository).createDocumentWithinLimit(
+            argThat {
+                fileName == "Invoice - A4.pdf" &&
+                    fileUri == "secure-a4.pdf" &&
+                    thumbnailUri == "thumb-a4.jpg" &&
+                    pageCount == 1 &&
+                    !requiresSignature &&
+                    sourceType == SOURCE_TYPE_IMPORT
+            },
+            any()
         )
         verify(repository).updateOcrStatus(42L, null, OcrStatus.PENDING)
         verify(ocrScheduler).enqueue(42L)
@@ -109,7 +119,7 @@ class CreateA4CopyUseCaseTest {
             CreateA4CopyResult.Failure(CreateA4CopyError.NormalizationFailed),
             result
         )
-        verify(repository, never()).saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())
+        verify(repository, never()).createDocumentWithinLimit(any(), any())
         assertEquals(listOf(documentStore.createdOutput.absolutePath), documentStore.deletedArtifacts)
         assertFalse(documentStore.deletedArtifacts.contains(sourceDocument.fileUri))
     }
@@ -129,7 +139,7 @@ class CreateA4CopyUseCaseTest {
             CreateA4CopyResult.Failure(CreateA4CopyError.SecureStoreFailed),
             result
         )
-        verify(repository, never()).saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any())
+        verify(repository, never()).createDocumentWithinLimit(any(), any())
         assertEquals(
             listOf(documentStore.createdOutput.absolutePath, "thumb-a4.jpg"),
             documentStore.deletedArtifacts
@@ -144,7 +154,7 @@ class CreateA4CopyUseCaseTest {
         whenever(normalizer.normalize(any(), any(), any())).thenReturn(
             PdfA4NormalizationResult.SuccessRasterizedA4(pageCount = 1)
         )
-        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any()))
+        whenever(repository.createDocumentWithinLimit(any(), any()))
             .thenThrow(IllegalStateException("database unavailable"))
 
         val result = useCase(7L)
@@ -161,8 +171,8 @@ class CreateA4CopyUseCaseTest {
         whenever(normalizer.normalize(any(), any(), any())).thenReturn(
             PdfA4NormalizationResult.SuccessRasterizedA4(pageCount = 1)
         )
-        whenever(repository.saveDocument(any(), any(), anyOrNull(), any(), any(), any(), any()))
-            .thenReturn(42L)
+        whenever(repository.createDocumentWithinLimit(any(), any()))
+            .thenReturn(DocumentCreationResult.Created(42L))
         doThrow(IllegalStateException("worker unavailable")).whenever(ocrScheduler).enqueue(42L)
 
         val result = useCase(7L)
@@ -171,6 +181,36 @@ class CreateA4CopyUseCaseTest {
         verify(repository).updateOcrStatus(42L, null, OcrStatus.PENDING)
         verify(repository).updateOcrStatus(42L, null, OcrStatus.FAILED)
         assertEquals(emptyList<String>(), documentStore.deletedArtifacts)
+    }
+
+    @Test
+    fun `full capacity returns limit reached before normalization`() = runTest {
+        whenever(repository.getDocument(7L)).thenReturn(sourceDocument)
+        whenever(repository.getDocumentCount()).thenReturn(flowOf(60))
+
+        val result = useCase(7L)
+
+        assertEquals(CreateA4CopyResult.Failure(CreateA4CopyError.LimitReached), result)
+        verify(eligibilityResolver, never()).canCreateA4Copy(any())
+        verify(normalizer, never()).normalize(any(), any(), any())
+    }
+
+    @Test
+    fun `late capacity rejection cleans copy artifacts and keeps source`() = runTest {
+        whenever(repository.getDocument(7L)).thenReturn(sourceDocument)
+        whenever(eligibilityResolver.canCreateA4Copy(sourceDocument)).thenReturn(true)
+        whenever(normalizer.normalize(any(), any(), any())).thenReturn(
+            PdfA4NormalizationResult.SuccessRasterizedA4(pageCount = 1)
+        )
+        whenever(repository.createDocumentWithinLimit(any(), any())).thenReturn(
+            DocumentCreationResult.LimitReached
+        )
+
+        val result = useCase(7L)
+
+        assertEquals(CreateA4CopyResult.Failure(CreateA4CopyError.LimitReached), result)
+        assertEquals(listOf("secure-a4.pdf", "thumb-a4.jpg"), documentStore.deletedArtifacts)
+        assertFalse(documentStore.deletedArtifacts.contains(sourceDocument.fileUri))
     }
 
     private class FakeSecureDocumentStore : SecureDocumentStore {

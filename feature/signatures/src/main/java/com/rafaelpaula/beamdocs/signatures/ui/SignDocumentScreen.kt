@@ -99,6 +99,7 @@ fun SignDocumentRoute(
     documentId: Long,
     onNavigateBack: () -> Unit,
     onNavigateToSignedDocument: (Long) -> Unit,
+    onNavigateToCapacityPaywall: () -> Unit,
     viewModel: SignDocumentViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -130,6 +131,7 @@ fun SignDocumentRoute(
         viewModel.events.collect { event ->
             when (event) {
                 SignDocumentEvent.NavigateBack -> onNavigateBack()
+                SignDocumentEvent.NavigateToCapacityPaywall -> onNavigateToCapacityPaywall()
                 is SignDocumentEvent.SignedCopyReady -> signedCopy = event.document
                 is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
                 is SignDocumentEvent.ShowSuccess -> snackbarHostState.showSnackbar(event.message)

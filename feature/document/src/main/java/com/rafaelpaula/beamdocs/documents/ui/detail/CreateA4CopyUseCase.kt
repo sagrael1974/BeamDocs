@@ -8,21 +8,32 @@ import com.rafaelpaula.beamdocs.core.file.PdfLayoutPolicy
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
 class CreateA4CopyUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val documentStore: SecureDocumentStore,
     private val pdfA4Normalizer: PdfA4Normalizer,
     private val eligibilityResolver: DocumentA4CopyEligibilityResolver,
-    private val ocrScheduler: OcrScheduler
+    private val ocrScheduler: OcrScheduler,
+    private val proAccessManager: ProAccessManager
 ) {
     suspend operator fun invoke(documentId: Long): CreateA4CopyResult {
         val source = documentsRepository.getDocument(documentId)
             ?: return CreateA4CopyResult.Failure(CreateA4CopyError.DocumentMissing)
+        val creationLimit = documentCreationLimit()
+        if (!hasCreationCapacity(creationLimit)) {
+            return CreateA4CopyResult.Failure(CreateA4CopyError.LimitReached)
+        }
         if (!eligibilityResolver.canCreateA4Copy(source)) {
             return CreateA4CopyResult.Failure(CreateA4CopyError.NotEligible)
         }
@@ -64,15 +75,17 @@ class CreateA4CopyUseCase @Inject constructor(
             return CreateA4CopyResult.Failure(CreateA4CopyError.SecureStoreFailed)
         }
 
-        val newDocumentId = try {
-            documentsRepository.saveDocument(
-                fileName = copyFileName,
-                fileUri = securePdfPath,
-                thumbnailUri = thumbnailPath,
-                pageCount = validation.pageCount,
-                requiresSignature = false,
-                sourceType = source.sourceType,
-                isPending = false
+        val creation = try {
+            documentsRepository.createDocumentWithinLimit(
+                request = DocumentCreationRequest(
+                    fileName = copyFileName,
+                    fileUri = securePdfPath,
+                    thumbnailUri = thumbnailPath,
+                    pageCount = validation.pageCount,
+                    requiresSignature = false,
+                    sourceType = source.sourceType
+                ),
+                limit = creationLimit
             )
         } catch (_: Exception) {
             documentStore.deleteArtifact(securePdfPath)
@@ -80,9 +93,37 @@ class CreateA4CopyUseCase @Inject constructor(
             return CreateA4CopyResult.Failure(CreateA4CopyError.SaveFailed)
         }
 
+        val newDocumentId = when (creation) {
+            is DocumentCreationResult.Created -> creation.documentId
+            DocumentCreationResult.LimitReached -> {
+                documentStore.deleteArtifact(securePdfPath)
+                thumbnailPath?.let(documentStore::deleteArtifact)
+                return CreateA4CopyResult.Failure(CreateA4CopyError.LimitReached)
+            }
+            is DocumentCreationResult.Committed,
+            DocumentCreationResult.NotFound -> {
+                documentStore.deleteArtifact(securePdfPath)
+                thumbnailPath?.let(documentStore::deleteArtifact)
+                return CreateA4CopyResult.Failure(CreateA4CopyError.SaveFailed)
+            }
+        }
+
         enqueueOcrBestEffort(newDocumentId)
         return CreateA4CopyResult.Success(newDocumentId)
     }
+
+    private suspend fun documentCreationLimit(): DocumentCreationLimit =
+        if (proAccessManager.isProUnlockedFlow.first()) {
+            DocumentCreationLimit.Unlimited
+        } else {
+            DocumentCreationLimit.Free()
+        }
+
+    private suspend fun hasCreationCapacity(limit: DocumentCreationLimit): Boolean =
+        DocumentCreationPolicy.allowsCreation(
+            committedDocumentCount = documentsRepository.getDocumentCount().first(),
+            limit = limit
+        )
 
     private suspend fun enqueueOcrBestEffort(documentId: Long) {
         runCatching {
@@ -114,5 +155,6 @@ enum class CreateA4CopyError {
     OutputMissing,
     ValidationFailed,
     SecureStoreFailed,
+    LimitReached,
     SaveFailed
 }

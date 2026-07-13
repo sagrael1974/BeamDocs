@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:common"))
     implementation(project(":core:platform"))
     implementation(project(":core:privacy"))
     implementation(project(":core:scanner"))

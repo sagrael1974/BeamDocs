@@ -95,7 +95,11 @@ class SignDocumentViewModel @Inject constructor(
             when (val result = saveSignedCopyUseCase(document.id, state.placement)) {
                 is SaveSignedCopyResult.Failure -> {
                     _uiState.value = _uiState.value.copy(isSaving = false)
-                    _events.send(SignDocumentEvent.ShowError(result.error.message()))
+                    if (result.error == SaveSignedCopyError.LimitReached) {
+                        _events.send(SignDocumentEvent.NavigateToCapacityPaywall)
+                    } else {
+                        _events.send(SignDocumentEvent.ShowError(result.error.message()))
+                    }
                 }
                 is SaveSignedCopyResult.Success -> {
                     _uiState.value = _uiState.value.copy(isSaving = false)
@@ -139,6 +143,7 @@ class SignDocumentViewModel @Inject constructor(
             SaveSignedCopyError.InvalidPlacement,
             SaveSignedCopyError.DocumentMissing,
             SaveSignedCopyError.SignatureMissing,
+            SaveSignedCopyError.LimitReached,
             SaveSignedCopyError.SaveFailed -> R.string.signature_error_save
         }
         return stringResourceProvider.getString(resId)

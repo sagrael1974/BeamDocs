@@ -868,8 +868,13 @@ class DocumentDetailViewModel @Inject constructor(
             when (result) {
                 is CreateA4CopyResult.Success ->
                     _events.send(DocumentDetailEvent.ShowMessage(R.string.detail_a4_copy_success))
-                is CreateA4CopyResult.Failure ->
-                    _events.send(DocumentDetailEvent.ShowError(R.string.detail_a4_copy_error))
+                is CreateA4CopyResult.Failure -> {
+                    if (result.error == CreateA4CopyError.LimitReached) {
+                        _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.SCAN_PAGE_LIMIT))
+                    } else {
+                        _events.send(DocumentDetailEvent.ShowError(R.string.detail_a4_copy_error))
+                    }
+                }
             }
         }
     }

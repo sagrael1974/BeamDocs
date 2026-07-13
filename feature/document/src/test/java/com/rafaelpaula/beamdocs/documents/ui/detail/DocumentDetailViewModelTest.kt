@@ -761,7 +761,8 @@ class DocumentDetailViewModelTest {
                     documentStore = documentStore,
                     pdfPageFormatInspector = PdfPageFormatInspector()
                 ),
-                ocrScheduler = mock()
+                ocrScheduler = mock(),
+                proAccessManager = FakeProAccessManager()
             ),
             correctionMemoryRepository = correctionMemoryRepository,
             smartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),

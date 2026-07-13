@@ -59,6 +59,14 @@ interface DocumentsRepository {
         thumbnailUri: String?,
         pageCount: Int
     ): Long
+    suspend fun saveSignedCopyWithinLimit(
+        sourceDocumentId: Long,
+        fileName: String,
+        fileUri: String,
+        thumbnailUri: String?,
+        pageCount: Int,
+        limit: DocumentCreationLimit
+    ): DocumentCreationResult = DocumentCreationResult.LimitReached
     suspend fun renameDocument(id: Long, newName: String) =
         renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
     suspend fun renameDocumentWithNameSource(id: Long, newName: String, nameSource: DocumentNameSource)
