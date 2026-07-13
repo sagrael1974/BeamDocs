@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 
 @Immutable
 internal data class SettingsPalette(
+    val isDark: Boolean,
     val bg: Color,
     val surface: Color,
     val surfaceVar: Color,
@@ -33,6 +34,7 @@ internal data class SettingsPalette(
 internal fun settingsPalette(): SettingsPalette {
     val beam = BeamColors.current
     return SettingsPalette(
+        isDark = beam.isDark,
         bg = beam.bg,
         surface = beam.surface,
         surfaceVar = beam.surfaceVar,

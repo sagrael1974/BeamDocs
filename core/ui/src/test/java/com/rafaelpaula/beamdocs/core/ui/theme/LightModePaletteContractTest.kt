@@ -8,7 +8,7 @@ class LightModePaletteContractTest {
 
     @Test
     fun lightModeUsesSoftPremiumPaperSemanticValues() {
-        assertEquals(Color(0xFFFAFBFA), BackgroundLight)
+        assertEquals(Color(0xFFF3F3F3), BackgroundLight)
         assertEquals(Color.White, SurfaceLight)
         assertEquals(Color(0xFFF2F6F3), SurfaceMutedLight)
         assertEquals(Color(0xFFE5E9E6), BorderSoftLight)

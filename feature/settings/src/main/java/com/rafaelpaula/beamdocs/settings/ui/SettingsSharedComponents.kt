@@ -193,8 +193,9 @@ internal fun SettingsSectionCard(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(BeamRadius.lg),
-            color = palette.surfaceMuted,
-            border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
+            color = palette.surface,
+            border = BorderStroke(BeamUi.borderThin, palette.borderSoft),
+            shadowElevation = if (palette.isDark) 0.dp else BeamUi.documentCardShadowElevation
         ) {
             Column(content = content)
         }
@@ -271,7 +272,7 @@ internal fun GroupedSettingsRow(
                         color = when {
                             danger -> palette.dangerCont
                             isProIcon -> palette.proCont
-                            else -> palette.surface
+                            else -> palette.bg
                         }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -279,9 +280,9 @@ internal fun GroupedSettingsRow(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = when {
-                                    danger -> palette.danger
-                                    isProIcon -> palette.pro
-                                    else -> palette.textMuted
+                            danger -> palette.danger
+                            isProIcon -> palette.pro
+                            else -> palette.textSub
                                 },
                                 modifier = Modifier.size(BeamUi.iconMd)
                             )

@@ -328,7 +328,9 @@ private fun DocumentFolderInfoPill(
     DocumentMetadataPill(
         text = folderName,
         leadingIcon = BeamIcons.Folder,
-        contentColor = palette.textMuted,
+        containerColor = palette.folderChipContainer,
+        contentColor = palette.folderChipContent,
+        borderColor = null,
         modifier = modifier
     )
 }

@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 val PrimaryLight = Color(0xFF176B48)
 val PrimaryPressedLight = Color(0xFF12593D)
 val OnPrimaryLight = Color(0xFFFFFFFF)
-val BackgroundLight = Color(0xFFFAFBFA)
+val BackgroundLight = Color(0xFFF3F3F3)
 val SurfaceLight = Color(0xFFFFFFFF)
 val SurfaceRaisedLight = Color(0xFFFFFFFF)
 val SurfaceAltLight = SurfaceLight
@@ -19,6 +19,8 @@ val BorderSoftLight = Color(0xFFE5E9E6)
 val DocumentThumbnailBorderLight = Color.Black.copy(alpha = 0.08f)
 val DocumentPillContainerLight = Color(0xFFF1F7F3)
 val DocumentPillBorderLight = Color(0xFFDCEBE2)
+val FolderChipContainerLight = Color(0xFFE3F7EC)
+val FolderChipContentLight = Color(0xFF175E3C)
 val OutlineLight = Color(0xFFEDF0EE)
 val OutlineStrongLight = BorderSoftLight
 val SelectedContainerLight = Color(0xFFE7F4EC)
@@ -59,6 +61,8 @@ val OnSurfaceVariantDark = Color(0xFFA8A8A8)
 val TextMutedDark = Color(0xFF8F8F8F)
 val BorderSoftDark = Color(0xFF2E2E2E)
 val DocumentThumbnailBorderDark = Color.White.copy(alpha = 0.14f)
+val FolderChipContainerDark = Color(0xFF173B2B)
+val FolderChipContentDark = PrimaryDark
 val OutlineDark = BorderSoftDark
 val OutlineStrongDark = BorderSoftDark
 val SelectedContainerDark = Color(0xFF16332A)

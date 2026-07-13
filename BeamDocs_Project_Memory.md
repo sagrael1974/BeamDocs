@@ -740,7 +740,7 @@ When translating mockups into Compose:
 - Keep BeamDocs compact and tool-like, not like a marketing landing page.
 
 Current palette after theme reconciliation:
-- Light base uses Soft Premium Paper: app background `#FAFBFA`, primary
+- Light base uses Soft Premium Paper: app background `#F3F3F3`, primary
   cards/surfaces and bottom-navigation shell `#FFFFFF`, muted controls
   `#F2F6F3`, pressed subtle state `#EEF3F0`, standard border `#E5E9E6`,
   subtle outline `#EDF0EE`, primary text `#111827`, secondary text `#4B5563`,
@@ -769,6 +769,11 @@ UI consistency rules:
   Home, Ulubione, Foldery/search lists and any other saved-document surface.
   Prefer one shared component contract over per-screen color/radius/border
   tweaks.
+- Light-mode cards and folder surfaces use white `#FFFFFF` on the shared
+  `#F3F3F3` canvas with their restrained border/shadow treatment. Dark-mode
+  default PDF cards, folder cards and PDF thumbnails rely on tonal contrast and
+  are frameless; selected and accessibility-focused states retain their
+  semantic borders.
 - Test Polish and German labels, especially chips, settings rows, sheets,
   action bars and bottom bars.
 - Every design cleanup should map to an audit-matrix row or a clear local

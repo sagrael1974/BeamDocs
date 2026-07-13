@@ -175,9 +175,9 @@ structure without making every object look identical.
 Rules:
 
 - Document previews may keep a more rectangular geometry than soft controls.
-- Saved-document thumbnails use a visible `10dp` radius and a dedicated subtle
-  thumbnail border token in both themes, so bitmap previews do not look pasted
-  onto the card surface.
+- Saved-document thumbnails use a visible `10dp` radius. Light mode uses the
+  dedicated subtle thumbnail border token; dark mode relies on its tonal
+  contrast and keeps the default thumbnail frameless.
 - Saved-document cards with title, added-date and metadata rows use a thumbnail
   around `76dp` so the preview visually balances the three-line text block
   without increasing the card height; pair it with compact `8dp` vertical card
@@ -200,11 +200,14 @@ theme.
 
 Rules:
 
-- Light mode uses the Soft Premium Paper model: the app canvas is off-white
-  (`#FAFBFA`), while saved-document cards, folder rows and the navigation shell
-  are white (`#FFFFFF`). Structure comes from the standard `#E5E9E6` border,
-  a subtle `#EDF0EE` outline and restrained elevation only for document cards,
-  the navigation shell and the FAB. Muted utility surfaces use `#F2F6F3`,
+- Light mode uses the Soft Premium Paper model: the app canvas is neutral light
+  gray (`#F3F3F3`), while saved-document cards, folder cards and the navigation
+  shell are white (`#FFFFFF`). Structure comes from the standard `#E5E9E6`
+  border, a subtle `#EDF0EE` outline and restrained `1dp` elevation for saved
+  document and folder cards, the navigation shell and the FAB. Screens must
+  consume this canvas through `MaterialTheme.colorScheme.background` or
+  `BeamColors.current.bg`; do not introduce a screen-local light background.
+  Muted utility surfaces use `#F2F6F3`,
   pressed state uses `#EEF3F0`, selected state uses `#E7F4EC`, primary text is
   `#111827`, secondary text is `#4B5563`, muted text is `#69736D`, accent is
   `#176B48` and pressed accent is `#12593D`.
@@ -244,11 +247,17 @@ Rules:
   communicates structure more calmly.
 - Saved-document cards on Home, Ulubione, Foldery/search lists and equivalent
   surfaces share a white surface, standard border and restrained `1dp` shadow
-  in light mode. Folder rows remain white with the same border but no shadow;
-  this makes document cards the richer content object without decorative frames.
+  in light mode. Folder cards use the same surface-separation contract.
+- Settings uses the same canvas/card contract: grouped settings sections are
+  white cards on the global canvas, while ordinary leading icons sit in compact
+  neutral canvas-colored containers with `textSub` tint. Keep Pro and danger
+  icon pairs semantic rather than forcing them into the neutral treatment.
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
   roles from the manual neutral/mint palette; do not swap surface roles
   locally in components to tune one screen in isolation.
+- In dark mode, default saved-document and folder cards are frameless: their
+  surface contrast is the separator. Selected and accessibility-focused states
+  retain their semantic borders.
 - Light surfaces should stay close to white with neutral muted surfaces and
   green action states. Do not locally reintroduce blue/purple primary tints.
 - Dark mode uses a four-level depth model:
@@ -443,10 +452,12 @@ Folders:
 - `Bez folderu` remains the existing unfiled filter/state. It should be exposed
   through the smart/quick organization layer, not as a heavy standalone root
   section unless a separate product decision changes the Foldery hierarchy.
-- Folder Hub surfaces share one recipe: same radius family, subtle border
-  discipline, tonal fill, `pressedSurface` feedback, `focusedBorder` focus
-  structure and minimal pressed scale. Avoid glow, heavy shadows, aggressive
-  color fills and separate one-off card state treatments inside Foldery.
+- Folder Hub surfaces share one recipe: same radius family, tonal fill,
+  `pressedSurface` feedback, `focusedBorder` focus structure and minimal
+  pressed scale. Light mode uses subtle borders; dark mode relies on tonal
+  contrast except for selected/focused states. Avoid glow, heavy shadows,
+  aggressive color fills and separate one-off card state treatments inside
+  Foldery.
 - Custom folder row cards are the production Foldery library layout. Keep them
   full-width, stable-height and scannable. Do not reintroduce the two-column
   custom-folder grid without a separate product decision and responsive QA.

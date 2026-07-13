@@ -895,6 +895,22 @@ private fun FolderHubSmartRail(
                         )
                 )
             }
+            if (scrollState.value > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .width(FolderHubRhythm.smartRailFadeWidth)
+                        .height(BeamUi.minTouchTarget)
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    palette.bg,
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+            }
         }
     }
 }
@@ -1727,7 +1743,8 @@ private fun FolderHubItemSurface(
         selected = selected,
         shape = rowShape,
         containerColor = surfaceState.containerColor,
-        borderColor = surfaceState.borderColor
+        borderColor = surfaceState.borderColor,
+        shadowElevation = BeamUi.documentCardShadowElevation
     ) {
         FolderHubRowContent(
             item = item,
@@ -2312,12 +2329,12 @@ private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
         containerColor = if (isSystemFolder) {
             palette.primaryCont.copy(alpha = if (palette.isDark) 0.72f else 1f)
         } else {
-            palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.48f else 0.58f)
+            palette.folderChipContainer
         },
         contentColor = if (isSystemFolder) {
             folderPrimaryContentColor(palette)
         } else {
-            folderPrimaryContentColor(palette)
+            palette.folderChipContent
         },
         containerRadius = if (isSystemFolder) BeamRadius.lg else BeamRadius.md,
         containerSize = if (isSystemFolder) BeamUi.folderIconContainer else 34.dp,

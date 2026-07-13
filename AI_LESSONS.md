@@ -26,9 +26,12 @@ code.
 - Overlay icons on thumbnails or document previews need a contrast-safe
   backdrop and must use semantic BeamDocs tokens, not ad hoc or nearby colors.
 - Saved-document cards need explicit visual separation from the app canvas in
-  both themes; dark mode cannot rely on tiny tonal differences alone.
+  both themes. In dark mode, use the established tonal surface contrast rather
+  than a default decorative frame; retain semantic borders for selected and
+  accessibility-focused states.
 - Document thumbnails inside saved-document cards need their own visible
-  radius and border token; do not rely on the card surface to separate previews.
+  radius. Use the dedicated subtle border in light mode; in dark mode, rely on
+  the established tonal contrast and keep the default thumbnail frameless.
 - Trailing actions on document cards must share one alignment grid; favorite,
   menu and similar 48dp targets should not mix top and center anchoring.
 - When two trailing document-card actions sit side by side, render them in one

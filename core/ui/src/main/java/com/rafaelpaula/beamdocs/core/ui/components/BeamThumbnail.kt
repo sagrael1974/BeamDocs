@@ -65,7 +65,13 @@ fun BeamThumbnail(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .border(BeamUi.borderThin, palette.documentThumbnailBorder, thumbnailShape)
+                .then(
+                    if (palette.isDark) Modifier else Modifier.border(
+                        BeamUi.borderThin,
+                        palette.documentThumbnailBorder,
+                        thumbnailShape
+                    )
+                )
         )
 
         if (hasSignature) {

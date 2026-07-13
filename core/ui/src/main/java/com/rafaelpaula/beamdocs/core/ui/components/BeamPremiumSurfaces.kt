@@ -72,15 +72,19 @@ fun PremiumContentCard(
         },
         contentColor = if (enabled) palette.text else stateLayer.disabledContent,
         tonalElevation = BeamElevation.none,
-        shadowElevation = BeamUi.documentCardShadowElevation,
-        border = BorderStroke(
-            if (selected) BeamUi.documentCardSelectedBorderWidth else BeamUi.borderThin,
-            borderColor ?: when {
-                focused -> stateLayer.focusedBorder
-                selected -> stateLayer.selectedBorder
-                else -> palette.borderSoft
-            }
-        ),
+        shadowElevation = if (selected) BeamElevation.none else BeamUi.documentCardShadowElevation,
+        border = if (palette.isDark && !focused && !selected) {
+            null
+        } else {
+            BorderStroke(
+                if (selected) BeamUi.documentCardSelectedBorderWidth else BeamUi.borderThin,
+                borderColor ?: when {
+                    focused -> stateLayer.focusedBorder
+                    selected -> stateLayer.selectedBorder
+                    else -> palette.borderSoft
+                }
+            )
+        },
         content = content
     )
 }
@@ -96,6 +100,7 @@ fun PremiumRow(
     shape: RoundedCornerShape = RoundedCornerShape(BeamRadius.lg),
     containerColor: Color? = null,
     borderColor: Color? = null,
+    shadowElevation: Dp = BeamElevation.none,
     content: @Composable () -> Unit
 ) {
     val palette = BeamColors.current
@@ -111,15 +116,19 @@ fun PremiumRow(
         },
         contentColor = if (enabled) palette.text else stateLayer.disabledContent,
         tonalElevation = BeamElevation.none,
-        shadowElevation = BeamElevation.none,
-        border = BorderStroke(
-            BeamUi.borderThin,
-            borderColor ?: when {
-                focused -> stateLayer.focusedBorder
-                selected -> stateLayer.selectedBorder
-                else -> palette.borderSoft
-            }
-        ),
+        shadowElevation = if (selected) BeamElevation.none else shadowElevation,
+        border = if (palette.isDark && !focused && !selected) {
+            null
+        } else {
+            BorderStroke(
+                BeamUi.borderThin,
+                borderColor ?: when {
+                    focused -> stateLayer.focusedBorder
+                    selected -> stateLayer.selectedBorder
+                    else -> palette.borderSoft
+                }
+            )
+        },
         content = content
     )
 }
