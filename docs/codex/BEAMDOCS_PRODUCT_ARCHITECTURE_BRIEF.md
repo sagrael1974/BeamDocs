@@ -344,7 +344,7 @@ signature/billing/DataStore leakage in manifests, and no data loss on failure.
 - `app/src/main/java/com/rafaelpaula/beamdocs/core/security/AppLockViewModel.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/core/security/SecureWindowEffect.kt`
 - `core/common/src/main/java/com/rafaelpaula/beamdocs/core/billing/ProAccessManager.kt`
-- `core/common/src/main/java/com/rafaelpaula/beamdocs/core/billing/FeatureManager.kt`
+- `core/common/src/main/java/com/rafaelpaula/beamdocs/core/billing/ProEntitlementDebugController.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/core/billing/LocalProAccessManager.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/core/billing/LocalProEntitlementDebugController.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui/PaywallScreen.kt`

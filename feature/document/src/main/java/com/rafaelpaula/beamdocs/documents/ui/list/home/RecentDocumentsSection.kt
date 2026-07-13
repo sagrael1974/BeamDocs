@@ -42,6 +42,7 @@ internal fun RecentDocumentsSection(
     modifier: Modifier = Modifier,
     documents: List<DocumentUiModel>,
     thumbnailSize: Dp = BeamUi.documentCardThumbnailSize,
+    cardVerticalPadding: Dp = BeamUi.documentCardVerticalPadding,
     cardSpacing: Dp = BeamUi.space12,
     listMaxHeight: Dp? = null,
     fillAvailableHeight: Boolean = false,
@@ -62,7 +63,7 @@ internal fun RecentDocumentsSection(
             showViewAll = showViewAll,
             onActionClick = if (showViewAll) onViewAllClick else null,
         )
-        Spacer(Modifier.height(BeamUi.space12))
+        Spacer(Modifier.height(BeamUi.space20))
         if (fillAvailableHeight || listMaxHeight != null) {
             LazyColumn(
                 modifier = if (fillAvailableHeight) {
@@ -80,6 +81,7 @@ internal fun RecentDocumentsSection(
                     RecentDocumentCard(
                         document = document,
                         thumbnailSize = thumbnailSize,
+                        verticalPadding = cardVerticalPadding,
                         hasReminder = document.id in reminderDocumentIds,
                         selectedIds = selectedIds,
                         onDocumentClick = onDocumentClick,
@@ -97,6 +99,7 @@ internal fun RecentDocumentsSection(
                         RecentDocumentCard(
                             document = document,
                             thumbnailSize = thumbnailSize,
+                            verticalPadding = cardVerticalPadding,
                             hasReminder = document.id in reminderDocumentIds,
                             selectedIds = selectedIds,
                             onDocumentClick = onDocumentClick,
@@ -179,6 +182,7 @@ private fun RecentDocumentsHeader(
 private fun RecentDocumentCard(
     document: DocumentUiModel,
     thumbnailSize: Dp,
+    verticalPadding: Dp,
     hasReminder: Boolean,
     selectedIds: Set<Long>,
     onDocumentClick: (DocumentUiModel) -> Unit,
@@ -190,7 +194,7 @@ private fun RecentDocumentCard(
     HomeDocumentCard(
         document = document,
         thumbnailSize = thumbnailSize,
-        verticalPadding = BeamUi.documentCardVerticalPadding,
+        verticalPadding = verticalPadding,
         isSelected = document.id in selectedIds,
         isSelectionMode = selectedIds.isNotEmpty(),
         hasReminder = hasReminder,

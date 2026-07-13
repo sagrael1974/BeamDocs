@@ -81,6 +81,27 @@ class CommitBdbakRestoreUseCaseTest {
     }
 
     @Test
+    fun invoke_restoresMoreThanFreeCapacityWithoutApplyingDocumentLimit() = runTest {
+        val repository = FakeDocumentsRepository()
+        val store = FakeSecureDocumentStore(tempDir)
+        val scheduler = FakeOcrScheduler()
+        val staged = stagedRestore(
+            *(1..61).map { index ->
+                stagedEntry("restored_$index", byteArrayOf(index.toByte()))
+            }.toTypedArray()
+        )
+
+        val result = restoreUseCase(repository, store, scheduler)(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 61, failed = 0), result)
+        assertEquals(61, repository.savedDocuments.size)
+        assertEquals(61, scheduler.enqueuedIds.size)
+        assertTrue(repository.savedDocuments.all { document ->
+            document.sourceType == SOURCE_TYPE_RESTORE && !document.isPending
+        })
+    }
+
+    @Test
     fun invoke_abortsAllEntriesWhenAnyPreparedPdfIsInvalid() = runTest {
         val repository = FakeDocumentsRepository()
         val store = FakeSecureDocumentStore(tempDir).apply {

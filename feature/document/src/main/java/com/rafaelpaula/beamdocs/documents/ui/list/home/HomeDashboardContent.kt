@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSearchBar
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -95,7 +96,8 @@ internal fun HomeDashboardContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                HomeTopBar(onSearchClick = onSearchClick)
+                HomeTopBar()
+                HomeSearchBarRow(onSearchClick = onSearchClick)
                 AnimatedVisibility(
                     visible = listVisible,
                     modifier = Modifier.weight(1f),
@@ -132,14 +134,22 @@ internal fun HomeDashboardContent(
                         verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         item {
-                            HomeTopBar(onSearchClick = onSearchClick)
+                            HomeTopBar()
+                        }
+
+                        item {
+                            HomeSearchBarRow(
+                                modifier = Modifier.padding(top = HOME_HEADER_TO_RECENT_SECTION_SPACING),
+                                onSearchClick = onSearchClick
+                            )
                         }
 
                         item {
                             RecentDocumentsSection(
                                 modifier = Modifier.padding(top = HOME_HEADER_TO_RECENT_SECTION_SPACING),
                                 documents = recentHomeDocuments,
-                                thumbnailSize = layout.thumbnailSize,
+                                thumbnailSize = BeamUi.homeCardThumbnailSize,
+                                cardVerticalPadding = BeamUi.homeCardVerticalPadding,
                                 listMaxHeight = recentListMaxHeight,
                                 showViewAll = showViewAllDocuments,
                                 listBottomPadding = BeamUi.topLevelNestedFabClearance,
@@ -173,11 +183,13 @@ internal fun HomeDashboardContent(
                             ),
                         verticalArrangement = Arrangement.spacedBy(HOME_HEADER_TO_RECENT_SECTION_SPACING)
                     ) {
-                        HomeTopBar(onSearchClick = onSearchClick)
+                        HomeTopBar()
+                        HomeSearchBarRow(onSearchClick = onSearchClick)
                         RecentDocumentsSection(
                             modifier = Modifier.weight(1f),
                             documents = recentHomeDocuments,
-                            thumbnailSize = layout.thumbnailSize,
+                            thumbnailSize = BeamUi.homeCardThumbnailSize,
+                            cardVerticalPadding = BeamUi.homeCardVerticalPadding,
                             fillAvailableHeight = true,
                             showViewAll = showViewAllDocuments,
                             listBottomPadding = BeamUi.topLevelNestedFabClearance,
@@ -275,15 +287,35 @@ private fun HomeLowContentState(
     }
 }
 
+@Composable
+private fun HomeSearchBarRow(
+    onSearchClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    BeamSearchBar(
+        query = "",
+        onQueryChange = {},
+        placeholder = stringResource(R.string.search_documents_text_hint),
+        onClick = onSearchClick,
+        modifier = modifier,
+        height = BeamUi.buttonHeight,
+        cornerRadius = BeamRadius.sheet,
+        iconSize = BeamUi.iconMd,
+        textStyle = MaterialTheme.typography.bodyMedium,
+        borderColor = palette.borderSoft.copy(alpha = if (palette.isDark) 0.54f else 0.42f)
+    )
+}
+
 private fun homeRecentListMaxHeight(
     maxHeight: Dp,
     adaptivePolicy: BeamUi.AdaptivePolicy
 ): Dp {
-    val reservedHeight = if (adaptivePolicy.useLargeTextRows) 456.dp else 332.dp
+    val reservedHeight = if (adaptivePolicy.useLargeTextRows) 520.dp else 396.dp
     val minimumHeight = if (adaptivePolicy.useLargeTextRows) {
         BeamUi.largeTextRowMinHeight * 3f + BeamUi.space8 * 2
     } else {
-        val cardHeight = BeamUi.documentCardThumbnailSize + BeamUi.documentCardVerticalPadding * 2
+        val cardHeight = BeamUi.homeCardThumbnailSize + BeamUi.homeCardVerticalPadding * 2
         cardHeight * HOME_RECENT_MIN_VISIBLE_DOCUMENTS.toFloat() +
             BeamUi.space12 * (HOME_RECENT_MIN_VISIBLE_DOCUMENTS - 1).toFloat() +
             10.dp

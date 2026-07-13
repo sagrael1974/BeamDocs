@@ -160,17 +160,20 @@ fun SearchIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    touchTargetSize: Dp = BeamUi.minTouchTarget,
+    visualSize: Dp = BeamUi.searchIconButtonVisualSize,
+    iconSize: Dp = BeamUi.iconMd
 ) {
     val palette = BeamColors.current
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.size(BeamUi.minTouchTarget)
+        modifier = modifier.size(touchTargetSize)
     ) {
         Box(
             modifier = Modifier
-                .size(BeamUi.searchIconButtonVisualSize)
+                .size(visualSize)
                 .background(
                     color = if (palette.isDark) palette.surfaceMuted else palette.surface,
                     shape = CircleShape
@@ -188,7 +191,7 @@ fun SearchIconButton(
                 imageVector = imageVector,
                 contentDescription = contentDescription,
                 tint = palette.textSub,
-                modifier = Modifier.size(BeamUi.iconMd)
+                modifier = Modifier.size(iconSize)
             )
         }
     }
