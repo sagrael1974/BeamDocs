@@ -462,7 +462,7 @@ class DocumentDetailViewModel @Inject constructor(
                     when (repository.commitPendingDocumentWithinLimit(doc.id, documentCreationLimit())) {
                         is DocumentCreationResult.Committed -> Unit
                         DocumentCreationResult.LimitReached -> {
-                            _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.SCAN_PAGE_LIMIT))
+                            _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.DOCUMENT_LIMIT))
                             return@launch
                         }
                         DocumentCreationResult.NotFound -> error("Pending document disappeared before commit")
@@ -853,7 +853,7 @@ class DocumentDetailViewModel @Inject constructor(
                     _events.send(DocumentDetailEvent.ShowMessage(R.string.detail_a4_copy_success))
                 is CreateA4CopyResult.Failure -> {
                     if (result.error == CreateA4CopyError.LimitReached) {
-                        _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.SCAN_PAGE_LIMIT))
+                        _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.DOCUMENT_LIMIT))
                     } else {
                         _events.send(DocumentDetailEvent.ShowError(R.string.detail_a4_copy_error))
                     }

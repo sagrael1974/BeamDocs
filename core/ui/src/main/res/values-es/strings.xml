@@ -154,14 +154,6 @@
     <string name="upgrade_to_pro">Pasar a PRO</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Escanea varias páginas\nen un solo PDF</string>
-    <string name="paywall_benefit_multi">Combina tus recibos en un solo PDF</string>
-    <string name="paywall_benefit_fast">Envía documentos limpios en segundos</string>
-    <string name="paywall_benefit_private">Mantén tu privacidad — todo se queda en tu dispositivo</string>
-    <string name="paywall_cta">Desbloquear PRO – Escanea sin límites</string>
-    <string name="paywall_footer">Compra única • Sin suscripción</string>
-    <string name="paywall_free_limit">GRATIS: 20 páginas escaneadas al mes</string>
-    <string name="paywall_pro_unlimited">PRO: Páginas ilimitadas</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_message">¿Varias páginas? Escanéalas en un solo PDF.</string>
@@ -278,58 +270,14 @@
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
     <string name="account">Cuenta</string>
     <string name="upgrade_to_pro_desc">Desbloquea escaneos multipágina y Smart Organization</string>
-    <string name="paywall_subtitle">Organiza escaneos más rápido, de forma privada, en este dispositivo.</string>
-    <string name="paywall_benefit_smart">Nombres inteligentes, categorías y sugerencias de carpetas</string>
-    <string name="paywall_free_feature_single_page">20 páginas escaneadas al mes</string>
-    <string name="paywall_free_feature_basic_folders">Hasta 3 carpetas</string>
-    <string name="paywall_free_feature_manual_review">Nombre y carpeta manuales</string>
-    <string name="paywall_free_feature_local_private">Almacenamiento PDF local</string>
-    <string name="paywall_pro_feature_multi_page">PDF multipágina</string>
-    <string name="paywall_pro_feature_smart">Smart Organization</string>
-    <string name="paywall_pro_feature_unlimited_folders">Carpetas ilimitadas</string>
-    <string name="paywall_pro_feature_search_sort">Orden avanzado y flujos más rápidos</string>
-    <string name="paywall_context_for_feature">Has llegado desde: %1$s</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Recomendado</string>
     <string name="paywall_compare_title">Free sigue siendo útil. Pro elimina límites.</string>
     <string name="paywall_purchase_note">Compra única. Acceso de por vida.</string>
     <string name="paywall_footer_v6">Compra única - sin suscripción</string>
-    <string name="paywall_context_pro">Paquete Pro</string>
-    <string name="paywall_context_scan_limit">Límite de escaneo</string>
-    <string name="paywall_context_signature">Firmas PDF</string>
-    <string name="paywall_context_folder_limit">Carpetas</string>
-    <string name="paywall_context_search">Orden avanzado</string>
-    <string name="paywall_title_general">Haz más con tus documentos</string>
-    <string name="paywall_body_general">Más escaneos, firmas PDF locales, Smart Organization y búsqueda más rápida. Privado en este dispositivo.</string>
-    <string name="paywall_title_scan_limit">Escanea sin límite mensual</string>
-    <string name="paywall_body_scan_limit">Free incluye 20 páginas escaneadas al mes. Pro desbloquea escaneo ilimitado y PDFs multipágina.</string>
-    <string name="paywall_title_signature">Firma PDFs localmente</string>
-    <string name="paywall_body_signature">Guarda tu firma en este dispositivo y crea copias firmadas. El PDF original no cambia.</string>
-    <string name="paywall_title_folder_limit">Organiza sin límite de carpetas</string>
-    <string name="paywall_body_folder_limit">Free incluye hasta 3 carpetas. Pro desbloquea carpetas ilimitadas y organización más rápida.</string>
-    <string name="paywall_title_search">Gestiona bibliotecas grandes más rápido</string>
-    <string name="paywall_body_search">Free incluye búsqueda OCR local básica. Pro añade orden avanzado, Smart Organization y flujos más rápidos para bibliotecas más grandes.</string>
-    <string name="paywall_cta_unlock_pro">Desbloquear Pro</string>
-    <string name="paywall_cta_unlock_scans">Desbloquear escaneos ilimitados</string>
-    <string name="paywall_cta_unlock_signatures">Desbloquear firmas PDF</string>
-    <string name="paywall_cta_unlock_folders">Desbloquear carpetas Pro</string>
-    <string name="paywall_cta_unlock_search">Desbloquear orden avanzado</string>
-    <string name="paywall_free_feature_pdf_import">Importación PDF</string>
-    <string name="paywall_free_feature_basic_ocr">Búsqueda OCR local básica</string>
-    <string name="paywall_pro_feature_unlimited_scans">Escaneo ilimitado</string>
-    <string name="paywall_value_unlimited_scans">Escanea sin límites</string>
-    <string name="paywall_value_unlimited_scans_body">Sigue escaneando cuando alcances el límite mensual de Free.</string>
-    <string name="paywall_value_pdf_signatures">Firma PDFs localmente</string>
-    <string name="paywall_value_pdf_signatures_body">Crea copias firmadas sin cambiar el documento original.</string>
-    <string name="paywall_value_smart_organization">Organiza más rápido</string>
-    <string name="paywall_value_smart_organization_body">Nombres, categorías y carpetas inteligentes reducen el orden manual.</string>
-    <string name="paywall_value_text_search">Trabaja más rápido a escala</string>
-    <string name="paywall_value_text_search_body">Usa Smart Organization y orden avanzado cuando tu biblioteca local crezca.</string>
     <string name="paywall_value_local_private">Privado en el dispositivo</string>
     <string name="paywall_value_local_private_body">Documentos, texto OCR y firmas se quedan localmente salvo que compartas un PDF.</string>
-    <string name="paywall_value_multi_page_body">Combina varias páginas escaneadas en un PDF limpio.</string>
-    <string name="paywall_value_unlimited_folders_body">Crea tantas carpetas como necesite tu escritorio de documentos.</string>
     <string name="paywall_trust_title">Creado para documentos locales</string>
     <string name="paywall_trust_body">BeamDocs no necesita una nube de documentos para escanear, OCR, organizar o firmar. Tus archivos se quedan en este dispositivo salvo que los compartas.</string>
     <string name="empty_value_local">Guardado localmente</string>
@@ -361,7 +309,6 @@
     <string name="detail_action_rename_short">Nombre</string>
     <string name="detail_action_move_short">Mover a carpeta</string>
     <string name="move_to_folder">Mover a carpeta</string>
-    <string name="free_folder_limit_reached">Free incluye hasta %d carpetas. Actualiza a PRO para carpetas ilimitadas.</string>
     <string name="privacy">Privacidad</string>
     <string name="privacy_summary_desc">Cómo BeamDocs almacena y procesa tus documentos</string>
     <string name="privacy_beamdocs_title">Tus documentos se quedan contigo</string>
@@ -412,7 +359,6 @@
     <string name="smart_edit_title">Editar sugerencia</string>
     <string name="smart_category">Categoría</string>
     <string name="smart_folder">Carpeta</string>
-    <string name="smart_free_hint">Parece: %s. La organización inteligente está disponible en PRO.</string>
     <string name="smart_preferred_folder_value">%s (usada a menudo)</string>
     <string name="smart_analyzing_title">BeamDocs está analizando este documento</string>
     <string name="smart_analyzing_body">OCR está en curso. Las sugerencias aparecerán aquí cuando el texto esté listo.</string>
@@ -440,7 +386,6 @@
     <string name="signature_error_save">No se pudo guardar la firma.</string>
     <string name="signature_error_pdf">No se pudo crear el PDF firmado.</string>
     <string name="signature_error_document">Documento no disponible.</string>
-    <string name="paywall_pro_feature_signatures">Firmas PDF locales</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d documento</item>
         <item quantity="other">%d documentos</item>
@@ -458,7 +403,7 @@
     <string name="post_scan_discard_import_title">¿Descartar importación PDF?</string>
     <string name="post_scan_discard_import_body">Esta copia PDF no se guardará en BeamDocs. El archivo original no cambia.</string>
     <string name="post_scan_discard_import_confirm">Descartar importación</string>
-    <string name="error_free_page_limit_reached">Has usado las 20 páginas de escaneo gratis de este mes.</string>
+    <string name="error_document_limit_reached">Free incluye hasta 60 documentos. Actualiza a Pro para tener documentos ilimitados.</string>
     <string name="error_scanner_unavailable">El escaneo de documentos no está disponible en este dispositivo.</string>
     <string name="cd_add_document">Añadir documento</string>
     <string name="add_document_title">Añadir documento</string>
@@ -556,7 +501,6 @@
     <string name="scan_paper_document_hint">Captura un documento y guárdalo como PDF local.</string>
     <string name="import_pdf">Importar PDF</string>
     <string name="import_pdf_hint">Elige un PDF existente y guarda una copia local.</string>
-    <string name="scan_pages_remaining">Quedan %1$d de %2$d páginas gratis este mes</string>
     <string name="scanner_loading">Preparando escáner…</string>
     <string name="import_original_unchanged">El archivo original no cambia. BeamDocs guarda una copia local.</string>
     <string name="requires_signature">Este documento requiere firma</string>

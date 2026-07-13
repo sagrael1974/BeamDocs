@@ -101,7 +101,7 @@ class ScanViewModelTest {
         advanceUntilIdle()
 
         assertEquals(emptyList<ScanUiEffect>(), effects)
-        assertEquals(ScanUiState.Error(ScanError.FreePageLimitReached), viewModel.uiState.value)
+        assertEquals(ScanUiState.Error(ScanError.DocumentLimitReached), viewModel.uiState.value)
         verify(analytics, never()).trackScanStarted(any())
     }
 

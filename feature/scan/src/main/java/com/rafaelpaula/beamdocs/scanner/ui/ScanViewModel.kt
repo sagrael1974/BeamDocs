@@ -67,7 +67,7 @@ class ScanViewModel @Inject constructor(
             if (!hasCreationCapacity()) {
                 analytics.trackPdfSaveFailed(currentFlowId, "document_capacity_reached_preflight")
                 resetScanInFlight()
-                _uiState.value = ScanUiState.Error(ScanError.FreePageLimitReached)
+                _uiState.value = ScanUiState.Error(ScanError.DocumentLimitReached)
                 return@launch
             }
             analytics.trackScanStarted(currentFlowId)
@@ -121,7 +121,7 @@ class ScanViewModel @Inject constructor(
         viewModelScope.launch {
             if (!hasCreationCapacity()) {
                 analytics.trackPdfSaveFailed(currentFlowId, "document_capacity_reached_preflight")
-                _uiState.value = ScanUiState.Error(ScanError.FreePageLimitReached)
+                _uiState.value = ScanUiState.Error(ScanError.DocumentLimitReached)
                 return@launch
             }
             createReviewSession(

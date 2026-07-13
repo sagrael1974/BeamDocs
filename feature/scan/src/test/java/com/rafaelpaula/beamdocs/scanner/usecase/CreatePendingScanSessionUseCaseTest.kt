@@ -147,7 +147,7 @@ class CreatePendingScanSessionUseCaseTest {
 
         assertEquals(
             CreatePendingScanSessionResult.Failure(
-                error = ScanError.FreePageLimitReached,
+                error = ScanError.DocumentLimitReached,
                 analyticsKey = "document_capacity_reached_preflight"
             ),
             result

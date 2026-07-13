@@ -154,14 +154,6 @@
     <string name="upgrade_to_pro">Mudar para PRO</string>
 
     <!-- Paywall -->
-    <string name="paywall_title">Escaneie várias páginas\nem um único PDF</string>
-    <string name="paywall_benefit_multi">Combine seus recibos em um único PDF</string>
-    <string name="paywall_benefit_fast">Envie documentos limpos em segundos</string>
-    <string name="paywall_benefit_private">Mantenha a privacidade — tudo fica no seu dispositivo</string>
-    <string name="paywall_cta">Desbloquear PRO – Escaneie sem limites</string>
-    <string name="paywall_footer">Compra única • Sem assinatura</string>
-    <string name="paywall_free_limit">GRÁTIS: 20 páginas digitalizadas por mês</string>
-    <string name="paywall_pro_unlimited">PRO: Páginas ilimitadas</string>
 
     <!-- Upsell -->
     <string name="upsell_snackbar_message">Várias páginas? Escaneie-as em um único PDF.</string>
@@ -278,58 +270,14 @@
     <string name="file_provider_authority" translatable="false">com.rafaelpaula.beamdocs.provider</string>
     <string name="account">Conta</string>
     <string name="upgrade_to_pro_desc">Desbloqueie digitalizações de várias páginas e Smart Organization</string>
-    <string name="paywall_subtitle">Organize digitalizações mais rápido, com privacidade, neste dispositivo.</string>
-    <string name="paywall_benefit_smart">Nomes inteligentes, categorias e sugestões de pastas</string>
-    <string name="paywall_free_feature_single_page">20 páginas digitalizadas por mês</string>
-    <string name="paywall_free_feature_basic_folders">Até 3 pastas</string>
-    <string name="paywall_free_feature_manual_review">Nome e pasta manuais</string>
-    <string name="paywall_free_feature_local_private">Armazenamento PDF local</string>
-    <string name="paywall_pro_feature_multi_page">PDFs de várias páginas</string>
-    <string name="paywall_pro_feature_smart">Smart Organization</string>
-    <string name="paywall_pro_feature_unlimited_folders">Pastas ilimitadas</string>
-    <string name="paywall_pro_feature_search_sort">Ordenação avançada e fluxos mais rápidos</string>
-    <string name="paywall_context_for_feature">Voce veio de: %1$s</string>
     <string name="paywall_free_title">Free</string>
     <string name="paywall_pro_title">BeamDocs Pro</string>
     <string name="paywall_recommended">Recomendado</string>
     <string name="paywall_compare_title">Free continua útil. Pro remove limites.</string>
     <string name="paywall_purchase_note">Compra única. Acesso vitalício.</string>
     <string name="paywall_footer_v6">Compra única - sem assinatura</string>
-    <string name="paywall_context_pro">Pacote Pro</string>
-    <string name="paywall_context_scan_limit">Limite de digitalização</string>
-    <string name="paywall_context_signature">Assinaturas PDF</string>
-    <string name="paywall_context_folder_limit">Pastas</string>
-    <string name="paywall_context_search">Ordenação avançada</string>
-    <string name="paywall_title_general">Faça mais com seus documentos</string>
-    <string name="paywall_body_general">Mais digitalizações, assinaturas PDF locais, Smart Organization e pesquisa mais rápida. Privado neste dispositivo.</string>
-    <string name="paywall_title_scan_limit">Digitalize sem limite mensal</string>
-    <string name="paywall_body_scan_limit">Free inclui 20 páginas digitalizadas por mês. Pro desbloqueia digitalização ilimitada e PDFs de várias páginas.</string>
-    <string name="paywall_title_signature">Assine PDFs localmente</string>
-    <string name="paywall_body_signature">Salve sua assinatura neste dispositivo e crie cópias assinadas. O PDF original permanece inalterado.</string>
-    <string name="paywall_title_folder_limit">Organize sem limite de pastas</string>
-    <string name="paywall_body_folder_limit">Free inclui até 3 pastas. Pro desbloqueia pastas ilimitadas e organização mais rápida.</string>
-    <string name="paywall_title_search">Gerencie bibliotecas grandes mais rápido</string>
-    <string name="paywall_body_search">Free inclui pesquisa OCR local básica. Pro adiciona ordenação avançada, Smart Organization e fluxos mais rápidos para bibliotecas maiores.</string>
-    <string name="paywall_cta_unlock_pro">Desbloquear Pro</string>
-    <string name="paywall_cta_unlock_scans">Desbloquear digitalizações ilimitadas</string>
-    <string name="paywall_cta_unlock_signatures">Desbloquear assinaturas PDF</string>
-    <string name="paywall_cta_unlock_folders">Desbloquear pastas Pro</string>
-    <string name="paywall_cta_unlock_search">Desbloquear ordenação avançada</string>
-    <string name="paywall_free_feature_pdf_import">Importação de PDF</string>
-    <string name="paywall_free_feature_basic_ocr">Pesquisa OCR local básica</string>
-    <string name="paywall_pro_feature_unlimited_scans">Digitalização ilimitada</string>
-    <string name="paywall_value_unlimited_scans">Digitalize sem limites</string>
-    <string name="paywall_value_unlimited_scans_body">Continue digitalizando quando atingir o limite mensal do Free.</string>
-    <string name="paywall_value_pdf_signatures">Assine PDFs localmente</string>
-    <string name="paywall_value_pdf_signatures_body">Crie cópias assinadas sem alterar o documento original.</string>
-    <string name="paywall_value_smart_organization">Organize mais rápido</string>
-    <string name="paywall_value_smart_organization_body">Nomes, categorias e pastas inteligentes reduzem a ordenação manual.</string>
-    <string name="paywall_value_text_search">Trabalhe mais rápido em escala</string>
-    <string name="paywall_value_text_search_body">Use Smart Organization e ordenação avançada quando sua biblioteca local crescer.</string>
     <string name="paywall_value_local_private">Privado no dispositivo</string>
     <string name="paywall_value_local_private_body">Documentos, texto OCR e assinaturas ficam locais, a menos que você compartilhe um PDF.</string>
-    <string name="paywall_value_multi_page_body">Combine várias páginas digitalizadas em um PDF limpo.</string>
-    <string name="paywall_value_unlimited_folders_body">Crie tantas pastas quanto sua organização de documentos precisar.</string>
     <string name="paywall_trust_title">Criado para documentos locais</string>
     <string name="paywall_trust_body">BeamDocs não precisa de uma nuvem de documentos para digitalizar, OCR, organizar ou assinar. Os arquivos ficam neste dispositivo, a menos que você os compartilhe.</string>
     <string name="empty_value_local">Armazenado localmente</string>
@@ -361,7 +309,6 @@
     <string name="detail_action_rename_short">Nome</string>
     <string name="detail_action_move_short">Mover para pasta</string>
     <string name="move_to_folder">Mover para pasta</string>
-    <string name="free_folder_limit_reached">Free inclui até %d pastas. Atualize para PRO para pastas ilimitadas.</string>
     <string name="privacy">Privacidade</string>
     <string name="privacy_summary_desc">Como o BeamDocs armazena e processa seus documentos</string>
     <string name="privacy_beamdocs_title">Seus documentos ficam com você</string>
@@ -412,7 +359,6 @@
     <string name="smart_edit_title">Editar sugestão</string>
     <string name="smart_category">Categoria</string>
     <string name="smart_folder">Pasta</string>
-    <string name="smart_free_hint">Parece: %s. A organização inteligente está disponível no PRO.</string>
     <string name="smart_preferred_folder_value">%s (usada com frequência)</string>
     <string name="smart_analyzing_title">BeamDocs está analisando este documento</string>
     <string name="smart_analyzing_body">OCR em andamento. As sugestões aparecerão aqui quando o texto estiver pronto.</string>
@@ -440,7 +386,6 @@
     <string name="signature_error_save">Não foi possível salvar a assinatura.</string>
     <string name="signature_error_pdf">Não foi possível criar o PDF assinado.</string>
     <string name="signature_error_document">Documento indisponível.</string>
-    <string name="paywall_pro_feature_signatures">Assinaturas PDF locais</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d documento</item>
         <item quantity="other">%d documentos</item>
@@ -458,7 +403,7 @@
     <string name="post_scan_discard_import_title">Descartar importação de PDF?</string>
     <string name="post_scan_discard_import_body">Esta cópia PDF não será salva no BeamDocs. O arquivo original permanece inalterado.</string>
     <string name="post_scan_discard_import_confirm">Descartar importação</string>
-    <string name="error_free_page_limit_reached">Você usou as 20 páginas grátis de digitalização deste mês.</string>
+    <string name="error_document_limit_reached">Free inclui até 60 documentos. Atualize para Pro e tenha documentos ilimitados.</string>
     <string name="error_scanner_unavailable">A digitalização de documentos não está disponível neste dispositivo.</string>
     <string name="cd_add_document">Adicionar documento</string>
     <string name="add_document_title">Adicionar documento</string>
@@ -556,7 +501,6 @@
     <string name="scan_paper_document_hint">Capture um documento e salve como PDF local.</string>
     <string name="import_pdf">Importar PDF</string>
     <string name="import_pdf_hint">Escolha um PDF existente e mantenha uma cópia local.</string>
-    <string name="scan_pages_remaining">Restam %1$d de %2$d páginas grátis este mês</string>
     <string name="scanner_loading">Preparando scanner…</string>
     <string name="import_original_unchanged">O arquivo original permanece inalterado. BeamDocs salva uma cópia local.</string>
     <string name="requires_signature">Este documento requer assinatura</string>

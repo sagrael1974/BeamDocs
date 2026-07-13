@@ -221,7 +221,7 @@ class CommitScannedDocumentUseCase @Inject constructor(
         val limit = if (request.isProUnlocked) DocumentCreationLimit.Unlimited else DocumentCreationLimit.Free()
         return if (!DocumentCreationPolicy.allowsCreation(repository.getDocumentCount().first(), limit)) {
             CommitScannedDocumentResult.Failure(
-                error = ScanError.FreePageLimitReached,
+                error = ScanError.DocumentLimitReached,
                 analyticsKey = "document_capacity_reached_preflight"
             )
         } else {

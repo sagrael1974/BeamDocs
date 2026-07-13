@@ -375,26 +375,22 @@ private fun PaywallPlanComparison() {
         )
         PaywallPlanCard(
             titleRes = R.string.paywall_free_title,
-            subtitleRes = R.string.paywall_free_limit,
+            subtitleRes = R.string.paywall_free_capacity,
             features = listOf(
-                R.string.paywall_free_feature_single_page,
-                R.string.paywall_free_feature_basic_folders,
-                R.string.paywall_free_feature_manual_review,
-                R.string.paywall_free_feature_pdf_import,
-                R.string.paywall_free_feature_basic_ocr
+                R.string.paywall_free_feature_all_tools,
+                R.string.paywall_free_feature_organize,
+                R.string.paywall_free_feature_smart,
+                R.string.paywall_free_feature_sign,
+                R.string.paywall_free_feature_private
             ),
             highlighted = false
         )
         PaywallPlanCard(
             titleRes = R.string.paywall_pro_title,
-            subtitleRes = R.string.paywall_pro_unlimited,
+            subtitleRes = R.string.paywall_pro_capacity,
             features = listOf(
-                R.string.paywall_pro_feature_unlimited_scans,
-                R.string.paywall_pro_feature_multi_page,
-                R.string.paywall_pro_feature_unlimited_folders,
-                R.string.paywall_pro_feature_signatures,
-                R.string.paywall_pro_feature_smart,
-                R.string.paywall_pro_feature_search_sort
+                R.string.paywall_pro_feature_everything_in_free,
+                R.string.paywall_pro_feature_unlimited_documents
             ),
             highlighted = true
         )
@@ -557,109 +553,43 @@ private data class PaywallBenefit(
 )
 
 private enum class PaywallBenefitKind(val icon: ImageVector) {
-    Scan(BeamIcons.PdfDocument),
-    Smart(BeamIcons.Sparkle),
-    Signature(BeamIcons.Signature),
-    Search(BeamIcons.Search),
-    Folders(BeamIcons.Folder),
+    Capacity(BeamIcons.PdfDocument),
     Privacy(BeamIcons.Success)
 }
 
 private fun paywallContentFor(source: String): PaywallContent {
-    val defaultBenefits = listOf(
+    val capacityBenefits = listOf(
         PaywallBenefit(
-            PaywallBenefitKind.Scan,
-            R.string.paywall_value_unlimited_scans,
-            R.string.paywall_value_unlimited_scans_body
+            PaywallBenefitKind.Capacity,
+            R.string.paywall_value_unlimited_documents,
+            R.string.paywall_value_unlimited_documents_body
         ),
         PaywallBenefit(
-            PaywallBenefitKind.Smart,
-            R.string.paywall_value_smart_organization,
-            R.string.paywall_value_smart_organization_body
+            PaywallBenefitKind.Privacy,
+            R.string.paywall_value_existing_documents,
+            R.string.paywall_value_existing_documents_body
         ),
         PaywallBenefit(
-            PaywallBenefitKind.Signature,
-            R.string.paywall_value_pdf_signatures,
-            R.string.paywall_value_pdf_signatures_body
-        ),
-        PaywallBenefit(
-            PaywallBenefitKind.Search,
-            R.string.paywall_value_text_search,
-            R.string.paywall_value_text_search_body
+            PaywallBenefitKind.Privacy,
+            R.string.paywall_value_local_private,
+            R.string.paywall_value_local_private_body
         )
     )
 
     return when (source) {
-        PaywallSource.SCAN_PAGE_LIMIT -> PaywallContent(
-            contextLabelRes = R.string.paywall_context_scan_limit,
-            titleRes = R.string.paywall_title_scan_limit,
-            bodyRes = R.string.paywall_body_scan_limit,
-            ctaRes = R.string.paywall_cta_unlock_scans,
-            benefits = listOf(
-                defaultBenefits[0],
-                PaywallBenefit(
-                    PaywallBenefitKind.Scan,
-                    R.string.paywall_pro_feature_multi_page,
-                    R.string.paywall_value_multi_page_body
-                ),
-                defaultBenefits[3],
-                defaultBenefits[1]
-            )
-        )
-        PaywallSource.PDF_SIGNATURE -> PaywallContent(
-            contextLabelRes = R.string.paywall_context_signature,
-            titleRes = R.string.paywall_title_signature,
-            bodyRes = R.string.paywall_body_signature,
-            ctaRes = R.string.paywall_cta_unlock_signatures,
-            benefits = listOf(
-                defaultBenefits[2],
-                PaywallBenefit(
-                    PaywallBenefitKind.Privacy,
-                    R.string.paywall_value_local_private,
-                    R.string.paywall_value_local_private_body
-                ),
-                defaultBenefits[0],
-                defaultBenefits[3]
-            )
-        )
-        PaywallSource.FOLDER_LIMIT -> PaywallContent(
-            contextLabelRes = R.string.paywall_context_folder_limit,
-            titleRes = R.string.paywall_title_folder_limit,
-            bodyRes = R.string.paywall_body_folder_limit,
-            ctaRes = R.string.paywall_cta_unlock_folders,
-            benefits = listOf(
-                PaywallBenefit(
-                    PaywallBenefitKind.Folders,
-                    R.string.paywall_pro_feature_unlimited_folders,
-                    R.string.paywall_value_unlimited_folders_body
-                ),
-                defaultBenefits[1],
-                defaultBenefits[3],
-                defaultBenefits[0]
-            )
-        )
-        PaywallSource.ADVANCED_SORTING -> PaywallContent(
-            contextLabelRes = R.string.paywall_context_search,
-            titleRes = R.string.paywall_title_search,
-            bodyRes = R.string.paywall_body_search,
-            ctaRes = R.string.paywall_cta_unlock_search,
-            benefits = listOf(
-                defaultBenefits[3],
-                defaultBenefits[1],
-                PaywallBenefit(
-                    PaywallBenefitKind.Folders,
-                    R.string.paywall_pro_feature_unlimited_folders,
-                    R.string.paywall_value_unlimited_folders_body
-                ),
-                defaultBenefits[0]
-            )
+        PaywallSource.DOCUMENT_LIMIT -> PaywallContent(
+            contextLabelRes = R.string.paywall_context_document_limit,
+            titleRes = R.string.paywall_title_document_limit,
+            bodyRes = R.string.paywall_body_document_limit,
+            ctaRes = R.string.paywall_cta_unlock_unlimited_documents,
+            benefits = capacityBenefits
         )
         else -> PaywallContent(
-            contextLabelRes = R.string.paywall_context_pro,
-            titleRes = R.string.paywall_title_general,
-            bodyRes = R.string.paywall_body_general,
-            ctaRes = R.string.paywall_cta_unlock_pro,
-            benefits = defaultBenefits
+            contextLabelRes = R.string.paywall_context_document_limit,
+            titleRes = R.string.paywall_title_document_limit,
+            bodyRes = R.string.paywall_body_document_limit,
+            ctaRes = R.string.paywall_cta_unlock_unlimited_documents,
+            benefits = capacityBenefits
         )
     }
 }

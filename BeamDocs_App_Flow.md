@@ -78,7 +78,7 @@ graph TD
     Review -->|"Discard pending scan"| Home
     Review -->|"Save document"| Home
     Review -->|"Save and sign"| Sign
-    Review -->|"Premium automation blocked"| Paywall
+    Review -->|"60-document capacity reached"| Paywall
 
     Reminders -->|"Open reminded document"| Detail
     Reminders -->|"Delete reminder"| Reminders
@@ -267,8 +267,11 @@ is at most 50 MB and has at most 30 pages before creating thumbnails, DB rows or
 OCR work. Invalid files are deleted and surfaced as localized import/save
 errors. Signing uses the same 30-page safety cap and bounded render width.
 
-Free users are limited by monthly scanned pages. Pro users get higher per-session
-limits and no monthly page limit.
+Free users have every app feature and may create up to 60 committed documents.
+Pro users may create unlimited committed documents. A scan, import, signed copy
+and A4 copy each count as one; pending review rows do not. The technical PDF
+limits remain 30 pages and 50 MB for every tier. Restore is never capacity
+limited.
 
 PDF import uses Android Storage Access Framework with
 `ActivityResultContracts.OpenDocument()` / `ACTION_OPEN_DOCUMENT` and the
@@ -568,7 +571,8 @@ Reminder state rules:
 
 ### Sign Document
 
-Signing is Pro-only.
+Signing is available in Free and Pro. A signed copy is a committed document and
+therefore uses capacity for Free users.
 
 Flow:
 
@@ -601,16 +605,11 @@ Use bottom sheets for long selectors, especially language.
 
 ### Paywall
 
-Show Paywall before blocked Pro actions whenever possible:
-
-- scan limit
-- PDF signatures
-- unlimited folders
-- Smart/OCR premium automation
-- advanced sort/search value
-
-Paywall should explain outcomes: less typing, faster finding, local signing,
-unlimited scanning, Smart Organization, and local-first trust.
+Open Paywall only when a Free creation reaches the 60-document capacity. Its
+source is `DOCUMENT_LIMIT`; `UNKNOWN` and `SETTINGS` remain non-gating entry
+contexts. At capacity, existing documents remain readable, editable, shareable
+and deletable. The paywall explains that Free has all features and up to 60
+documents, while Pro has unlimited documents. Restore never opens Paywall.
 
 ## Background Processes
 

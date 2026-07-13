@@ -9,20 +9,20 @@ import org.junit.Test
 class ScanErrorTest {
     @Test
     fun `toMessageRes should map free page limit error`() {
-        val actualResult = ScanError.FreePageLimitReached.toMessageRes()
-        assertEquals(R.string.error_free_page_limit_reached, actualResult)
+        val actualResult = ScanError.DocumentLimitReached.toMessageRes()
+        assertEquals(R.string.error_document_limit_reached, actualResult)
     }
 
     @Test
     fun `toActionRes should map free page limit upsell action`() {
-        val actualResult = ScanError.FreePageLimitReached.toActionRes()
+        val actualResult = ScanError.DocumentLimitReached.toActionRes()
         assertEquals(R.string.upsell_snackbar_action, actualResult)
     }
 
     @Test
     fun `toPaywallSource should map free page limit source`() {
-        val actualResult = ScanError.FreePageLimitReached.toPaywallSource()
-        assertEquals(PaywallSource.SCAN_PAGE_LIMIT, actualResult)
+        val actualResult = ScanError.DocumentLimitReached.toPaywallSource()
+        assertEquals(PaywallSource.DOCUMENT_LIMIT, actualResult)
     }
 
     @Test

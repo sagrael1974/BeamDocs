@@ -361,7 +361,7 @@ private fun SignatureSettingsRow(
     if (savedSignature == null) {
         GroupedSettingsRow(
             icon = BeamIcons.Signature,
-            title = stringResource(R.string.paywall_pro_feature_signatures),
+            title = stringResource(R.string.settings_my_signature),
             subtitle = stringResource(R.string.settings_my_signature_desc),
             last = true,
             trailing = { SettingsSmallAction(label = stringResource(R.string.settings_add_signature), onClick = onAddClick) },

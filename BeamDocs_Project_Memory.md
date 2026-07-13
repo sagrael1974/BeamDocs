@@ -43,9 +43,8 @@ Core promise:
 - Private by default; document files, OCR and Smart Organization stay on device.
 - OCR and organization are useful, honest and local.
 - Free stays useful.
-- Pro adds speed, scale and automation: unlimited pages/folders, signatures,
-  Smart Organization, preferred folder memory, advanced sorting and faster
-  organization workflows.
+- Free includes every existing app feature and up to 60 committed documents.
+  Pro changes only capacity: unlimited committed documents.
 
 Main loop:
 
@@ -1080,30 +1079,20 @@ Signatures:
 
 ## Free vs Pro
 
-Free includes:
-- 20 scanned pages per month.
-- Up to 3 custom folders.
-- PDF import.
-- Local PDF storage.
-- Manual naming and foldering.
-- Basic OCR/status visibility.
-- Basic saved OCR text search after recognition finishes.
+Free includes every existing feature: scan and PDF import, folders, OCR, Smart
+Organization, search and sorting, A4 copies, signature setup and PDF signing.
+It may hold up to 60 committed documents. Pending review rows do not count.
 
-Pro includes:
-- Unlimited scanned pages.
-- Multi-page PDFs.
-- Unlimited folders.
-- Smart Organization.
-- Smart names/categories/folders.
-- Preferred folder memory.
-- Advanced sorting and faster organization workflows.
-- Local PDF signatures.
+Pro includes the same feature set with unlimited committed documents. A scan,
+import, signed copy and A4 copy each count as one committed document. Existing
+documents remain readable, editable, shareable and deletable at or above the
+limit; deleting a document re-enables Free creation. Restore is never limited,
+and reinstalling without restore may reset the local count.
 
-Important decision from 2026-05-28:
-- Basic local OCR text search is Free after recognition finishes.
-- Do not restore Pro-only OCR search hints.
-- Pro value should be framed around automation, scale, signatures, folders,
-  sorting and faster workflows.
+Paywall source is `DOCUMENT_LIMIT` only for blocked creation. `UNKNOWN` and
+`SETTINGS` remain presentation entry contexts, not feature gates. Billing is a
+separate release prerequisite: do not ship this model while upgrade/restore via
+`ProAccessManager` returns `BillingUnavailable`.
 
 ## OCR And Smart Organization
 
