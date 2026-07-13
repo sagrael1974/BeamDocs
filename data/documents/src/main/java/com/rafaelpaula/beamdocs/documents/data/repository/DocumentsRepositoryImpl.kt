@@ -23,6 +23,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
@@ -159,6 +162,24 @@ class DocumentsRepositoryImpl @Inject constructor(
         return dao.insert(entity)
     }
 
+    override suspend fun createDocumentWithinLimit(
+        request: DocumentCreationRequest,
+        limit: DocumentCreationLimit
+    ): DocumentCreationResult = dao.createCommittedDocumentWithinLimit(
+        entity = DocumentEntity(
+            fileName = request.fileName,
+            nameSource = request.sourceType.toInitialNameSource(),
+            fileUri = request.fileUri,
+            thumbnailUri = request.thumbnailUri,
+            createdAt = System.currentTimeMillis(),
+            pageCount = request.pageCount,
+            requiresSignature = request.requiresSignature,
+            sourceType = request.sourceType,
+            isPending = false
+        ),
+        limit = limit
+    )
+
     override suspend fun savePendingDocumentForSession(
         pendingSessionId: String,
         fileName: String,
@@ -279,6 +300,17 @@ class DocumentsRepositoryImpl @Inject constructor(
     override suspend fun commitPendingDocument(id: Long) {
         dao.markCommitted(id)
         autoBackupScheduler.enqueueNewPdf(id)
+    }
+
+    override suspend fun commitPendingDocumentWithinLimit(
+        id: Long,
+        limit: DocumentCreationLimit
+    ): DocumentCreationResult {
+        val result = dao.commitPendingDocumentWithinLimit(id, limit)
+        if (result is DocumentCreationResult.Committed) {
+            autoBackupScheduler.enqueueNewPdf(result.documentId)
+        }
+        return result
     }
 
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {

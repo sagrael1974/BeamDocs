@@ -28,6 +28,10 @@ interface DocumentsRepository {
         sourceType: String = "scan",
         isPending: Boolean = false
     ): Long
+    suspend fun createDocumentWithinLimit(
+        request: DocumentCreationRequest,
+        limit: DocumentCreationLimit
+    ): DocumentCreationResult = DocumentCreationResult.LimitReached
     suspend fun savePendingDocumentForSession(
         pendingSessionId: String,
         fileName: String,
@@ -62,6 +66,10 @@ interface DocumentsRepository {
     suspend fun deleteDocument(id: Long)
     suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long>
     suspend fun commitPendingDocument(id: Long)
+    suspend fun commitPendingDocumentWithinLimit(
+        id: Long,
+        limit: DocumentCreationLimit
+    ): DocumentCreationResult = DocumentCreationResult.NotFound
     suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus)
     @Deprecated("Superseded by in-memory filtering in ViewModel using DocumentSearchMatcher")
     fun searchDocuments(query: String, includeContent: Boolean): Flow<List<DocumentItem>>

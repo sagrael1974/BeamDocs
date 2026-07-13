@@ -8,6 +8,9 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -21,6 +24,9 @@ interface DocumentsDao {
 
     @Query("SELECT COUNT(*) FROM documents WHERE isPending = 0")
     fun observeCommittedCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM documents WHERE isPending = 0")
+    suspend fun getCommittedCount(): Int
 
     @Query("SELECT * FROM documents WHERE isPending = 0 ORDER BY createdAt DESC")
     suspend fun getAllSnapshot(): List<DocumentEntity>
@@ -39,6 +45,18 @@ interface DocumentsDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: DocumentEntity): Long
+
+    @Transaction
+    suspend fun createCommittedDocumentWithinLimit(
+        entity: DocumentEntity,
+        limit: DocumentCreationLimit
+    ): DocumentCreationResult {
+        require(!entity.isPending) { "Limited creation must create a committed document." }
+        if (!DocumentCreationPolicy.allowsCreation(getCommittedCount(), limit)) {
+            return DocumentCreationResult.LimitReached
+        }
+        return DocumentCreationResult.Created(insert(entity))
+    }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPendingSessionDocument(entity: DocumentEntity): Long
@@ -100,6 +118,21 @@ interface DocumentsDao {
 
     @Query("UPDATE documents SET isPending = 0 WHERE id = :id")
     suspend fun markCommitted(id: Long)
+
+    @Transaction
+    suspend fun commitPendingDocumentWithinLimit(
+        id: Long,
+        limit: DocumentCreationLimit
+    ): DocumentCreationResult {
+        val pendingDocument = getById(id)
+            ?.takeIf { it.isPending }
+            ?: return DocumentCreationResult.NotFound
+        if (!DocumentCreationPolicy.allowsCreation(getCommittedCount(), limit)) {
+            return DocumentCreationResult.LimitReached
+        }
+        markCommitted(pendingDocument.id)
+        return DocumentCreationResult.Committed(pendingDocument.id)
+    }
 
     @Query("UPDATE documents SET category = :category, suggestedName = :suggestedName WHERE id = :id")
     suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)

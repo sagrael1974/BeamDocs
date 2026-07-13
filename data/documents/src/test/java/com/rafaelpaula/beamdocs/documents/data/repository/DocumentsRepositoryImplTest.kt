@@ -16,6 +16,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import kotlinx.coroutines.CoroutineDispatcher
@@ -121,6 +124,34 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `createDocumentWithinLimit delegates committed creation to atomic dao operation`() = runTest {
+        whenever(dao.createCommittedDocumentWithinLimit(any(), any())).thenReturn(
+            DocumentCreationResult.Created(42L)
+        )
+
+        val result = repository.createDocumentWithinLimit(
+            request = DocumentCreationRequest(
+                fileName = "new.pdf",
+                fileUri = "secure/new.pdf",
+                thumbnailUri = "secure/new.jpg",
+                pageCount = 1
+            ),
+            limit = DocumentCreationLimit.Free(60)
+        )
+
+        org.junit.Assert.assertEquals(DocumentCreationResult.Created(42L), result)
+        verify(dao).createCommittedDocumentWithinLimit(
+            entity = argThat {
+                fileName == "new.pdf" &&
+                    fileUri == "secure/new.pdf" &&
+                    thumbnailUri == "secure/new.jpg" &&
+                    !isPending
+            },
+            limit = eq(DocumentCreationLimit.Free(60))
+        )
+    }
+
+    @Test
     fun `saveRestoredDocumentsAtomically keeps restored names user owned`() = runTest {
         val restored = RestoredDocumentWrite(
             fileName = "Restored.pdf",
@@ -143,6 +174,36 @@ class DocumentsRepositoryImplTest {
 
         verify(dao).markCommitted(42L)
         verify(autoBackupScheduler).enqueueNewPdf(42L)
+    }
+
+    @Test
+    fun `commitPendingDocumentWithinLimit schedules backup only after an atomic commit`() = runTest {
+        whenever(dao.commitPendingDocumentWithinLimit(42L, DocumentCreationLimit.Free(60))).thenReturn(
+            DocumentCreationResult.Committed(42L)
+        )
+
+        val result = repository.commitPendingDocumentWithinLimit(
+            id = 42L,
+            limit = DocumentCreationLimit.Free(60)
+        )
+
+        org.junit.Assert.assertEquals(DocumentCreationResult.Committed(42L), result)
+        verify(autoBackupScheduler).enqueueNewPdf(42L)
+    }
+
+    @Test
+    fun `commitPendingDocumentWithinLimit does not schedule backup when capacity is reached`() = runTest {
+        whenever(dao.commitPendingDocumentWithinLimit(42L, DocumentCreationLimit.Free(60))).thenReturn(
+            DocumentCreationResult.LimitReached
+        )
+
+        val result = repository.commitPendingDocumentWithinLimit(
+            id = 42L,
+            limit = DocumentCreationLimit.Free(60)
+        )
+
+        org.junit.Assert.assertEquals(DocumentCreationResult.LimitReached, result)
+        verify(autoBackupScheduler, never()).enqueueNewPdf(any())
     }
 
     @Test
