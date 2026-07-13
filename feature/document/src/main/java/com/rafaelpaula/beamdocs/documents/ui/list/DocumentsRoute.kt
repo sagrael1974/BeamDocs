@@ -34,7 +34,6 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteFolderConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderOptionsBottomSheet
 import com.rafaelpaula.beamdocs.documents.ui.list.components.RenameFolderDialog
-import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import kotlinx.coroutines.launch
 
 enum class DocumentsTopLevelMode {
@@ -55,7 +54,6 @@ fun DocumentsRoute(
     onNavigateToReminders: () -> Unit,
     onNavigateToPostScanReview: (Long) -> Unit,
     onNavigateToSettings: () -> Unit,
-    onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
     onNavigateToDocumentList: (DocumentListFilter) -> Unit = {},
     onScanClick: () -> Unit,
@@ -68,7 +66,6 @@ fun DocumentsRoute(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
@@ -208,17 +205,6 @@ fun DocumentsRoute(
                         )
                     )
                 }
-                is DocumentsEvent.FolderLimitReached -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    val result = snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.free_folder_limit_reached, event.limit),
-                        actionLabel = context.getString(R.string.upsell_snackbar_action),
-                        duration = SnackbarDuration.Short
-                    )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        onNavigateToPaywall(PaywallSource.FOLDER_LIMIT)
-                    }
-                }
                 is DocumentsEvent.FolderCreated -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.Folder(event.folder.id, event.folder.name)))
@@ -237,7 +223,6 @@ fun DocumentsRoute(
                     )
                 }
                 is DocumentsEvent.NavigateToSignDocument -> onNavigateToSignDocument(event.documentId)
-                is DocumentsEvent.NavigateToPaywall -> onNavigateToPaywall(event.source)
                 is DocumentsEvent.ShareSelectedDocuments -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     val intent = shareManager.buildBulkShareIntentAsync(
@@ -267,7 +252,6 @@ fun DocumentsRoute(
         uiState = uiState,
         isScanning = isScanning,
         isSaving = isSaving,
-        isPro = isPro,
         sortOrder = sortOrder,
         searchQuery = searchQuery,
         selectedIds = selectedIds,
@@ -284,9 +268,7 @@ fun DocumentsRoute(
         onNavigateBackFromDocumentList = onNavigateBackFromDocumentList,
         onAction = { action ->
             when (action) {
-                is DocumentsAction.SortClick -> {
-                    if (!viewModel.canUseAdvancedSort()) onNavigateToPaywall(PaywallSource.ADVANCED_SORTING)
-                }
+                is DocumentsAction.SortClick -> Unit
                 is DocumentsAction.ToggleSelection -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     viewModel.onAction(action)

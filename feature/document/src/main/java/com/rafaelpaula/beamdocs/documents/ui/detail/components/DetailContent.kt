@@ -71,7 +71,6 @@ import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 @Composable
 internal fun DetailContent(
     document: DocumentDetailUiModel,
-    isPro: Boolean,
     folders: List<FolderItem>,
     onPreviewClick: () -> Unit,
     onDelete: () -> Unit,
@@ -115,10 +114,9 @@ internal fun DetailContent(
         finalPrivacyBand = document.namingFinalPrivacyBand,
         suppressedFieldCount = document.namingSuppressedFieldCount,
         hasAnalysisSummary = analysisSummary != null,
-        hasVisibleSmartSuggestion = isPro &&
-            suggestionGate.showSmartSuggestion &&
+        hasVisibleSmartSuggestion = suggestionGate.showSmartSuggestion &&
             smartSuggestionDecision.shouldShow,
-        hasLearnedTitleProposal = isPro && !learnedTitleProposal.isNullOrBlank()
+        hasLearnedTitleProposal = !learnedTitleProposal.isNullOrBlank()
     )
 
     Box(
@@ -153,7 +151,7 @@ internal fun DetailContent(
                     onRetryOcr = onRetryOcr
                 )
 
-                if (isPro && learnedTitleProposal != null) {
+                if (learnedTitleProposal != null) {
                     DetailInlineSmartSuggestion(
                         title = stringResource(R.string.learned_title_title),
                         detailText = listOf(
@@ -165,8 +163,7 @@ internal fun DetailContent(
                         onEdit = null,
                         actionLabel = stringResource(R.string.learned_title_use_name)
                     )
-                } else if (isPro &&
-                    suggestionGate.showSmartSuggestion &&
+                } else if (suggestionGate.showSmartSuggestion &&
                     smartSuggestionDecision.shouldShow
                 ) {
                     val detailText = listOfNotNull(
@@ -198,11 +195,6 @@ internal fun DetailContent(
                             detailText,
                             stringResource(R.string.smart_apply)
                         ).joinToString(". ")
-                    )
-                } else if (!isPro && categoryLabel != null && suggestionGate.showFreeHint) {
-                    DetailFreeSmartHint(
-                        categoryLabel = stringResource(categoryLabel),
-                        palette = palette
                     )
                 } else if (namePrivacyState != null) {
                     DetailInlinePrivacyHint(palette = palette)
@@ -667,40 +659,6 @@ private fun DetailInlineSmartSuggestion(
                 icon = BeamIcons.Check,
                 palette = palette,
                 onClick = onApply
-            )
-        }
-    }
-}
-
-@Composable
-private fun DetailFreeSmartHint(
-    categoryLabel: String,
-    palette: PostScanPalette
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = palette.primaryCont,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(BeamUi.borderThin, palette.smartSuggestionBorder)
-    ) {
-        Row(
-            modifier = Modifier.padding(BeamUi.space12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Icon(
-                imageVector = BeamIcons.Sparkle,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
-            Text(
-                text = stringResource(R.string.smart_free_hint, categoryLabel),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textSub,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
             )
         }
     }

@@ -68,7 +68,6 @@ fun DocumentsScreen(
     uiState: DocumentsUiState,
     isScanning: Boolean,
     isSaving: Boolean,
-    isPro: Boolean,
     sortOrder: SortOrder,
     searchQuery: String,
     selectedIds: Set<Long>,
@@ -465,13 +464,7 @@ fun DocumentsScreen(
                                         selectedDocumentCount = state.documents.size,
                                         counts = state.homeViewCounts,
                                         folders = folders,
-                                        onSortClick = {
-                                            if (isPro) {
-                                                showSortDialog = true
-                                            } else {
-                                                onAction(DocumentsAction.SortClick)
-                                            }
-                                        }
+                                        onSortClick = { showSortDialog = true }
                                     )
                                 }
 

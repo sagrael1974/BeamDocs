@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
-import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeResult
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeSource
@@ -518,8 +517,6 @@ class DocumentsViewModelThumbnailTest {
             remindersRepository = remindersRepository,
             foldersRepository = FakeFoldersRepository(),
             settingsRepository = FakeDocumentSettingsRepository(),
-            proAccessManager = FakeProAccessManager(),
-            featureManager = FeatureManager(),
             analytics = AnalyticsTracker(),
             errorTracker = ErrorTracker(PrivacyLogger()),
             stringResourceProvider = FakeStringResourceProvider(),

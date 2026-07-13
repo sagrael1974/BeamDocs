@@ -11,8 +11,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRep
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
-import com.rafaelpaula.beamdocs.core.billing.FeatureManager
-import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
@@ -25,7 +23,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -59,8 +56,6 @@ class DocumentsViewModel @Inject constructor(
     private val remindersRepository: DocumentRemindersRepository,
     private val foldersRepository: FoldersRepository,
     private val settingsRepository: DocumentSettingsRepository,
-    private val proAccessManager: ProAccessManager,
-    private val featureManager: FeatureManager,
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
     private val stringResourceProvider: StringResourceProvider,
@@ -77,9 +72,6 @@ class DocumentsViewModel @Inject constructor(
     val scanCount: StateFlow<Int> = settingsRepository.scanCountFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val isPro: StateFlow<Boolean> = proAccessManager.isProUnlockedFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
     fun trackUpsellShown(source: String) {
         analytics.trackUpsellShown(source)
     }
@@ -92,17 +84,7 @@ class DocumentsViewModel @Inject constructor(
     val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
 
     fun setSortOrder(order: SortOrder) {
-        if (canUseAdvancedSort()) {
-            _sortOrder.value = order
-        }
-    }
-
-    fun canUseAdvancedSort(): Boolean {
-        return featureManager.isFeatureEnabled(FeatureManager.Feature.ADVANCED_SORT, isPro.value)
-    }
-
-    fun canUsePdfSignatures(): Boolean {
-        return featureManager.isFeatureEnabled(FeatureManager.Feature.PDF_SIGNATURES, isPro.value)
+        _sortOrder.value = order
     }
 
     private val _searchQuery = MutableStateFlow("")
@@ -190,12 +172,11 @@ class DocumentsViewModel @Inject constructor(
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
     val uiState: StateFlow<DocumentsUiState> = combine(
         searchQuery.debounce(300),
-        isPro,
         sortOrder,
         filterInputs
-    ) { query: String, pro: Boolean, order: SortOrder, filters: FilterInputs ->
-        UiInputs(query, pro, order, filters)
-    }.flatMapLatest { (query, pro, order, filters) ->
+    ) { query: String, order: SortOrder, filters: FilterInputs ->
+        UiInputs(query, order, filters)
+    }.flatMapLatest { (query, order, filters) ->
         val catFilter = filters.categoryFilter
         val folderList = filters.folders
         val activeQuickFilter = filters.quickFilter
@@ -250,9 +231,8 @@ class DocumentsViewModel @Inject constructor(
                 }
             }
 
-            val effectiveCategoryFilter = if (pro) catFilter else null
-            val filteredByCat = if (effectiveCategoryFilter != null) {
-                filteredByView.filter { it.category == effectiveCategoryFilter }
+            val filteredByCat = if (catFilter != null) {
+                filteredByView.filter { it.category == catFilter }
             } else {
                 filteredByView
             }
@@ -266,7 +246,7 @@ class DocumentsViewModel @Inject constructor(
             val finalDocs = if (query.isNotBlank()) {
                 quickFilteredDocs.filter { uiModel ->
                     val translatedCategory = uiModel.categoryLabel?.let { stringResourceProvider.getString(it) }
-                    DocumentSearchMatcher.matchesSearchQuery(uiModel, query, pro, translatedCategory)
+                    DocumentSearchMatcher.matchesSearchQuery(uiModel, query, translatedCategory)
                 }
             } else {
                 quickFilteredDocs
@@ -469,10 +449,6 @@ class DocumentsViewModel @Inject constructor(
     private fun signDocument(id: Long) {
         viewModelScope.launch {
             try {
-                if (!canUsePdfSignatures()) {
-                    _events.emit(DocumentsEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
-                    return@launch
-                }
                 _events.emit(DocumentsEvent.NavigateToSignDocument(id))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "sign_document_action_failed")
@@ -550,15 +526,6 @@ class DocumentsViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
-                    _events.emit(
-                        DocumentsEvent.FolderLimitReached(
-                            featureManager.getCustomFolderLimit(isPro.value)
-                        )
-                    )
-                    return@launch
-                }
-
                 val newId = foldersRepository.createFolder(name)
                 moveDocuments(
                     ids = ids,
@@ -656,15 +623,6 @@ class DocumentsViewModel @Inject constructor(
     private fun createAndMoveDocumentToFolder(documentId: Long, name: String) {
         viewModelScope.launch {
             try {
-                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
-                    _events.emit(
-                        DocumentsEvent.FolderLimitReached(
-                            featureManager.getCustomFolderLimit(isPro.value)
-                        )
-                    )
-                    return@launch
-                }
-
                 val newId = foldersRepository.createFolder(name)
                 moveDocuments(
                     ids = listOf(documentId),
@@ -802,14 +760,6 @@ class DocumentsViewModel @Inject constructor(
     private fun createFolder(name: String) {
         viewModelScope.launch {
             try {
-                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
-                    _events.emit(
-                        DocumentsEvent.FolderLimitReached(
-                            featureManager.getCustomFolderLimit(isPro.value)
-                        )
-                    )
-                    return@launch
-                }
                 val folderId = foldersRepository.createFolder(name)
                 val folder = foldersRepository.getFolderById(folderId) ?: return@launch
                 _events.emit(DocumentsEvent.FolderCreated(folder))
@@ -960,7 +910,6 @@ private data class FilterInputs(
 )
 private data class UiInputs(
     val query: String,
-    val isPro: Boolean,
     val sortOrder: SortOrder,
     val filters: FilterInputs
 )
@@ -984,13 +933,11 @@ sealed class DocumentsEvent {
     data class ShowFolderOptions(val folder: FolderItem, val count: Int) : DocumentsEvent()
     object FolderRenamed : DocumentsEvent()
     data class FolderPinnedChanged(val pinned: Boolean) : DocumentsEvent()
-    data class FolderLimitReached(val limit: Int) : DocumentsEvent()
     data class FolderCreated(val folder: FolderItem) : DocumentsEvent()
     /** [messageRes] is a string resource ID – no hardcoded strings in ViewModel. */
     data class Error(@StringRes val messageRes: Int) : DocumentsEvent()
 
     data class NavigateToSignDocument(val documentId: Long) : DocumentsEvent()
-    data class NavigateToPaywall(val source: String) : DocumentsEvent()
 
     /** Route handles building the actual share intent via ShareManager. */
     data class ShareSelectedDocuments(val documents: List<DocumentItem>) : DocumentsEvent()

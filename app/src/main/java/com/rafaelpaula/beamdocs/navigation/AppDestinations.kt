@@ -96,12 +96,6 @@ internal fun BeamDocsAppNavHost(
                             launchSingleTop = true
                         }
                     },
-                    onNavigateToPaywall = { source ->
-                        navController.navigate(Routes.paywall(source)) {
-                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                            launchSingleTop = true
-                        }
-                    },
                     onNavigateToSignDocument = { id ->
                         navController.navigate(Routes.signDocument(id)) {
                             launchSingleTop = true
@@ -170,12 +164,6 @@ internal fun BeamDocsAppNavHost(
                             launchSingleTop = true
                         }
                     },
-                    onNavigateToPaywall = { source ->
-                        navController.navigate(Routes.paywall(source)) {
-                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                            launchSingleTop = true
-                        }
-                    },
                     onNavigateToSignDocument = { id ->
                         navController.navigate(Routes.signDocument(id)) {
                             launchSingleTop = true
@@ -222,12 +210,6 @@ internal fun BeamDocsAppNavHost(
                     },
                     onNavigateToSettings = {
                         navController.navigate(Routes.SETTINGS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToPaywall = { source ->
-                        navController.navigate(Routes.paywall(source)) {
-                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
                             launchSingleTop = true
                         }
                     },
@@ -281,12 +263,6 @@ internal fun BeamDocsAppNavHost(
                     },
                     onNavigateToSettings = {
                         navController.navigate(Routes.SETTINGS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToPaywall = { source ->
-                        navController.navigate(Routes.paywall(source)) {
-                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
                             launchSingleTop = true
                         }
                     },
@@ -523,12 +499,7 @@ internal fun BeamDocsAppNavHost(
 
         composable(Routes.SETTINGS_SIGNATURE) {
             SignatureSettingsRoute(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source)) {
-                        launchSingleTop = true
-                    }
-                }
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

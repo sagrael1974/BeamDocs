@@ -154,7 +154,6 @@ fun BackupSettingsRoute(
 @Composable
 fun SignatureSettingsRoute(
     onNavigateBack: () -> Unit,
-    onNavigateToPaywall: (String) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val signatureState by viewModel.signatureSettingsState.collectAsStateWithLifecycle()
@@ -172,13 +171,11 @@ fun SignatureSettingsRoute(
     }
 
     SignatureSettingsScreen(
-        isPro = signatureState.isPro,
         savedSignature = signatureState.savedSignature,
         snackbarHostState = snackbarHostState,
         onDeleteSignature = viewModel::deleteSignature,
         onSignatureFromImage = viewModel::saveSignatureFromImage,
         onSignatureFromPdf = viewModel::saveSignatureFromPdf,
-        onSignaturePaywallClick = { onNavigateToPaywall(PaywallSource.PDF_SIGNATURE) },
         onNavigateBack = onNavigateBack
     )
 }

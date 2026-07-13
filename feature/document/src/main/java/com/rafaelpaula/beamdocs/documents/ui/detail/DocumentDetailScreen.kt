@@ -116,7 +116,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorConten
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingContent
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartHintCard
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSuggestionCard
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
@@ -158,7 +157,6 @@ fun DocumentDetailRoute(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -257,7 +255,6 @@ fun DocumentDetailRoute(
         uiState = uiState,
         pdfViewerState = pdfViewerState,
         folders = folders,
-        isPro = isPro,
         isPreparingShare = isPreparingShare,
         snackbarHostState = snackbarHostState,
         openReminderSheet = openReminderSheet,
@@ -359,7 +356,6 @@ fun DocumentDetailScreen(
     uiState: DocumentDetailUiState,
     pdfViewerState: PdfViewerUiState,
     folders: List<FolderItem>,
-    isPro: Boolean,
     isPreparingShare: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     openReminderSheet: Boolean = false,
@@ -511,7 +507,6 @@ fun DocumentDetailScreen(
                                 DetailDocumentControlPanel(
                                     document = state.document,
                                     isPreparingShare = isPreparingShare,
-                                    isPro = isPro,
                                     onSharePress = onSharePress,
                                     onShare = { onAction(DocumentDetailAction.ShareClick) },
                                     onSign = { onAction(DocumentDetailAction.SignClick) },
@@ -1303,10 +1298,9 @@ private fun DetailPreviewStatusRow(
         modifier = modifier.height(DetailPreviewStatusRowHeight),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(modifier = Modifier.weight(1f))
         Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterEnd
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
         ) {
             DetailOcrActionChip(
                 document = document,
@@ -1422,7 +1416,6 @@ private fun detailOcrPreviewColor(status: OcrStatus, palette: BeamPalette): Colo
 private fun DetailDocumentControlPanel(
     document: DocumentDetailUiModel,
     isPreparingShare: Boolean,
-    isPro: Boolean,
     onSharePress: () -> Unit,
     onShare: () -> Unit,
     onSign: () -> Unit,
@@ -1468,7 +1461,7 @@ private fun DetailDocumentControlPanel(
             onReminder = onReminder
         )
 
-        if (isPro && suggestionGate.showSmartSuggestion && smartSuggestionDecision.shouldShow) {
+        if (suggestionGate.showSmartSuggestion && smartSuggestionDecision.shouldShow) {
             DetailSmartSuggestionCard(
                 document = document,
                 proposedFolderName = proposedFolderName,
@@ -1488,8 +1481,6 @@ private fun DetailDocumentControlPanel(
                 },
                 onIgnore = onIgnoreSmartSuggestion
             )
-        } else if (!isPro && categoryLabel != null && suggestionGate.showFreeHint) {
-            DetailSmartHintCard(categoryLabel = stringResource(categoryLabel))
         }
 
     }
@@ -1505,6 +1496,11 @@ private fun DetailMainActionRow(
     onReminder: () -> Unit
 ) {
     val palette = BeamColors.current
+    val railBorderColor = if (palette.isDark) {
+        palette.borderSoft
+    } else {
+        palette.borderSoft.copy(alpha = 0.86f)
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1522,8 +1518,8 @@ private fun DetailMainActionRow(
             shape = RoundedCornerShape(BeamRadius.lg),
             color = if (palette.isDark) palette.surfaceRaised else palette.surface,
             contentColor = palette.text,
-            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft),
-            shadowElevation = if (palette.isDark) BeamElevation.none else BeamElevation.raised
+            border = BorderStroke(BeamUi.borderThin, railBorderColor),
+            shadowElevation = BeamElevation.none
         ) {
             Row(
                 modifier = Modifier
@@ -1844,6 +1840,7 @@ private val DetailPreviewStatusRowHeight = 36.dp
 private val DetailPreviewStatusChipHeight = 32.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailOcrChipMaxWidth = 176.dp
+private val DetailSmartChipMaxWidth = 176.dp
 private val DetailRailIconSize = BeamUi.iconMd
 
 private const val DetailTopBarTraversalIndex = 0f

@@ -183,15 +183,9 @@ class SettingsViewModel @Inject constructor(
             initialValue = null
         )
 
-    val signatureSettingsState: StateFlow<SignatureSettingsUiState> = combine(
-        isPro,
-        savedSignature
-    ) { isPro, savedSignature ->
-        SignatureSettingsUiState(
-            isPro = isPro,
-            savedSignature = savedSignature
-        )
-    }.stateIn(
+    val signatureSettingsState: StateFlow<SignatureSettingsUiState> = savedSignature
+        .map(::SignatureSettingsUiState)
+        .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = SignatureSettingsUiState()
@@ -550,7 +544,6 @@ data class BackupSettingsUiState(
 )
 
 data class SignatureSettingsUiState(
-    val isPro: Boolean = false,
     val savedSignature: SignatureItem? = null
 )
 

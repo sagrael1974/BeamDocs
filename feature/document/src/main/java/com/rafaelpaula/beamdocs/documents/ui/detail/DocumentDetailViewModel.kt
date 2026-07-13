@@ -26,7 +26,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResu
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
-import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.classifier.CategoryFolderAliases
@@ -71,7 +70,6 @@ class DocumentDetailViewModel @Inject constructor(
     private val ocrScheduler: OcrScheduler,
     private val reminderScheduler: ReminderScheduler,
     private val dueDateCandidateDetector: DocumentDueDateCandidateDetector,
-    private val featureManager: FeatureManager,
     private val settingsRepository: DocumentSettingsRepository,
     proAccessManager: ProAccessManager,
     private val analytics: AnalyticsTracker,
@@ -220,11 +218,7 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.SignClick -> {
                 val doc = currentDoc() ?: return
-                if (canUsePdfSignatures()) {
-                    _events.trySend(DocumentDetailEvent.NavigateToSignDocument(doc.id))
-                } else {
-                    _events.trySend(DocumentDetailEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
-                }
+                _events.trySend(DocumentDetailEvent.NavigateToSignDocument(doc.id))
             }
 
             is DocumentDetailAction.ToggleFavorite ->
@@ -487,11 +481,7 @@ class DocumentDetailViewModel @Inject constructor(
                 }
 
                 if (signNow) {
-                    if (canUsePdfSignatures()) {
-                        _events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
-                    } else {
-                        _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.PDF_SIGNATURE))
-                    }
+                    _events.send(DocumentDetailEvent.NavigateToSignDocument(doc.id))
                 } else {
                     _events.send(DocumentDetailEvent.PostScanReviewSaved)
                 }
@@ -643,10 +633,8 @@ class DocumentDetailViewModel @Inject constructor(
 
     /**
      * Resolves a Smart-proposed folder name to an existing or newly created folder id.
-     * Silently no-ops (returns null) when:
-     * - no proposal is available,
-     * - the Free folder limit is reached and the user is not Pro,
-     * - or folder creation fails (e.g. duplicate / too long).
+     * Silently no-ops (returns null) when no proposal is available or folder
+     * creation fails (e.g. duplicate / too long).
      *
      * Existing aliases across languages are reused via [CategoryFolderAliases]
      * so a language switch never creates a duplicate category folder.
@@ -662,7 +650,6 @@ class DocumentDetailViewModel @Inject constructor(
         val existing = existingFolders.firstOrNull { it.name.equals(proposed, ignoreCase = true) }
             ?: existingFolders.firstOrNull { CategoryFolderAliases.matches(folderableCategory, it.name) }
         if (existing != null) return existing.id
-        if (featureManager.hasReachedCustomFolderLimit(existingFolders.size, isPro.value)) return null
         return try {
             foldersRepository.createFolder(proposed)
         } catch (e: FolderException) {
@@ -696,10 +683,6 @@ class DocumentDetailViewModel @Inject constructor(
     private fun createFolder(name: String) {
         viewModelScope.launch {
             try {
-                if (featureManager.hasReachedCustomFolderLimit(folders.value.size, isPro.value)) {
-                    _events.send(DocumentDetailEvent.NavigateToPaywall(PaywallSource.FOLDER_LIMIT))
-                    return@launch
-                }
                 val folderId = foldersRepository.createFolder(name)
                 _events.send(DocumentDetailEvent.FolderCreated(folderId))
             } catch (e: FolderException.FolderAlreadyExists) {
@@ -988,10 +971,6 @@ class DocumentDetailViewModel @Inject constructor(
 
     private fun currentDoc(): DocumentDetailUiModel? =
         (_uiState.value as? DocumentDetailUiState.Success)?.document
-
-    private fun canUsePdfSignatures(): Boolean {
-        return featureManager.isFeatureEnabled(FeatureManager.Feature.PDF_SIGNATURES, isPro.value)
-    }
 
     private fun documentCreationLimit(): DocumentCreationLimit =
         if (isPro.value) DocumentCreationLimit.Unlimited else DocumentCreationLimit.Free()

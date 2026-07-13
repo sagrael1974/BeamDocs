@@ -24,7 +24,6 @@ object DocumentSearchMatcher {
     fun matchesSearchQuery(
         document: DocumentUiModel,
         query: String,
-        isPro: Boolean,
         translatedCategory: String?
     ): Boolean {
         if (query.isBlank()) return true

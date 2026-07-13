@@ -34,7 +34,6 @@ import com.rafaelpaula.beamdocs.documents.ui.intelligence.SmartRecognitionUiStre
 
 @Composable
 internal fun SmartHintRow(
-    isPro: Boolean,
     ocrStatus: OcrStatus,
     suggestedName: String?,
     learnedTitleProposal: String?,
@@ -78,33 +77,32 @@ internal fun SmartHintRow(
     }
 
     val folderText = proposedFolderName
-        ?: categoryLabelRes?.takeIf { isPro && ocrReady }?.let { stringResource(it) }
+        ?: categoryLabelRes?.takeIf { ocrReady }?.let { stringResource(it) }
     val shouldShowCard = ocrInProgress ||
         keptPrivateText != null ||
         recognitionText != null ||
         recognizedText != null ||
         suggestedName != null ||
         learnedTitleProposal != null ||
-        folderText != null ||
-        (!isPro && ocrReady && categoryLabelRes != null)
+        folderText != null
 
     if (!shouldShowCard) return
 
     val palette = postScanPalette()
     val primaryActionLabel = when {
         canUndoAutoPrefill -> stringResource(R.string.undo)
-        isPro && ocrReady && learnedTitleProposal != null -> stringResource(R.string.learned_title_use_name)
-        isPro && ocrReady && suggestedName != null -> stringResource(R.string.smart_apply)
-        isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> {
+        ocrReady && learnedTitleProposal != null -> stringResource(R.string.learned_title_use_name)
+        ocrReady && suggestedName != null -> stringResource(R.string.smart_apply)
+        ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> {
             stringResource(R.string.smart_create_folder)
         }
         else -> null
     }
     val primaryAction = when {
         canUndoAutoPrefill -> onUndoAutoPrefill
-        isPro && ocrReady && learnedTitleProposal != null -> onApplyLearnedTitle
-        isPro && ocrReady && suggestedName != null -> onApplyManual
-        isPro && ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> onCreateSuggestedFolder
+        ocrReady && learnedTitleProposal != null -> onApplyLearnedTitle
+        ocrReady && suggestedName != null -> onApplyManual
+        ocrReady && canCreateSuggestedFolder && proposedFolderName != null -> onCreateSuggestedFolder
         else -> null
     }
     val headerText = if (ocrInProgress) {

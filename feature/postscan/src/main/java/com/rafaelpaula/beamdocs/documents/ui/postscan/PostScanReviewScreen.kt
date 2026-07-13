@@ -84,7 +84,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
 import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
 import com.rafaelpaula.beamdocs.core.file.PdfPageRepositoryEntryPoints
@@ -161,7 +160,6 @@ fun PostScanReviewRoute(
     val context = LocalContext.current
     val uiState by controller.uiState.collectAsStateWithLifecycle()
     val preSaveHeaderRecognition by controller.preSaveHeaderRecognition.collectAsStateWithLifecycle()
-    val isPro by controller.isPro.collectAsStateWithLifecycle()
     val folders by controller.folders.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val shareManager = rememberShareManager(context)
@@ -291,7 +289,6 @@ fun PostScanReviewRoute(
 
     PostScanReviewScreen(
         uiState = uiState,
-        isPro = isPro,
         isSaving = isSavingReview || isLeavingReview,
         folders = folders,
         preSaveHeaderRecognition = preSaveHeaderRecognition,
@@ -351,7 +348,6 @@ fun PostScanReviewRoute(
 @Composable
 private fun PostScanReviewScreen(
     uiState: DocumentDetailUiState,
-    isPro: Boolean,
     isSaving: Boolean,
     folders: List<FolderItem>,
     preSaveHeaderRecognition: PreSaveHeaderRecognitionUiState,
@@ -407,7 +403,6 @@ private fun PostScanReviewScreen(
                         PostScanOverflowMenu(
                             onAddReminder = { openReminderSheet(null, DocumentReminderSource.MANUAL) },
                             onPrint = onPrint,
-                            onSmartSuggestions = {},
                             onDocumentInfo = {},
                             onDiscard = onRequestDiscardConfirmation
                         )
@@ -445,7 +440,6 @@ private fun PostScanReviewScreen(
                 }
                 is DocumentDetailUiState.Success -> PostScanReviewContent(
                     document = state.document,
-                    isPro = isPro,
                     isSaving = isSaving,
                     folders = folders,
                     preSaveHeaderRecognition = preSaveHeaderRecognition,
@@ -477,7 +471,6 @@ private fun PostScanReviewScreen(
 @Composable
 private fun PostScanReviewContent(
     document: DocumentDetailUiModel,
-    isPro: Boolean,
     isSaving: Boolean,
     folders: List<FolderItem>,
     preSaveHeaderRecognition: PreSaveHeaderRecognitionUiState,
@@ -636,7 +629,7 @@ private fun PostScanReviewContent(
     }
 
     val selectedFolder = folders.firstOrNull { it.id == selectedFolderId }
-    val canCreateFolder = isPro || folders.size < FeatureManager.FREE_CUSTOM_FOLDER_LIMIT
+    val canCreateFolder = true
     val suggestedFolderName = (proposedFolderName ?: preSaveHeaderFolderName)
         ?.takeIf { showProposedFolder }
         ?.takeIf { it.isNotBlank() && it.length <= MAX_FOLDER_NAME_LENGTH }
@@ -653,7 +646,7 @@ private fun PostScanReviewContent(
     ) {
         var applied = false
         val fullOcrName = learnedTitleProposal
-            ?.takeIf { isPro && document.canAutoPrefillLearnedTitle }
+            ?.takeIf { document.canAutoPrefillLearnedTitle }
             ?: suggestedName
         val headerName = preSaveHeaderName?.takeIf { preSaveHeaderCanAutoFill }
         val autoName = fullOcrName ?: headerName
@@ -692,7 +685,7 @@ private fun PostScanReviewContent(
     val namePrivacyState = AnalysisSummaryUi.buildNamePrivacyState(
         document = document,
         suggestionGate = suggestionGate,
-        learnedTitleProposal = learnedTitleProposal.takeIf { isPro }
+        learnedTitleProposal = learnedTitleProposal
     )
     val dueDateSuggestion = document.dueDateCandidate
     val visibleDueDateSuggestion = dueDateSuggestion?.takeIf {
@@ -789,10 +782,9 @@ private fun PostScanReviewContent(
                 )
         ) {
             SmartHintRow(
-                isPro = true,
                 ocrStatus = smartCardStatus,
                 suggestedName = smartCardSuggestedName,
-                learnedTitleProposal = learnedTitleProposal.takeIf { isPro },
+                learnedTitleProposal = learnedTitleProposal,
                 proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
                 categoryLabelRes = document.categoryLabel,
                 analysisSummary = analysisSummary,
@@ -1505,7 +1497,6 @@ private fun ReminderDatePickerDialog(
 private fun PostScanOverflowMenu(
     onAddReminder: () -> Unit,
     onPrint: () -> Unit,
-    onSmartSuggestions: () -> Unit,
     onDocumentInfo: () -> Unit,
     onDiscard: () -> Unit
 ) {
@@ -1530,10 +1521,6 @@ private fun PostScanOverflowMenu(
                 expanded = false
                 onPrint()
             },
-            onSmartSuggestions = {
-                expanded = false
-                onSmartSuggestions()
-            },
             onDocumentInfo = {
                 expanded = false
                 onDocumentInfo()
@@ -1550,7 +1537,6 @@ private fun PostScanOverflowMenu(
 private fun PostScanActionsMenuItems(
     onAddReminder: () -> Unit,
     onPrint: () -> Unit,
-    onSmartSuggestions: () -> Unit,
     onDocumentInfo: () -> Unit,
     onDiscard: () -> Unit
 ) {
@@ -1563,12 +1549,6 @@ private fun PostScanActionsMenuItems(
         icon = BeamIcons.Print,
         label = stringResource(R.string.post_scan_action_print),
         onClick = onPrint
-    )
-    BeamMenuRow(
-        icon = BeamIcons.Sparkle,
-        label = stringResource(R.string.post_scan_action_smart_suggestions_pro),
-        enabled = false,
-        onClick = onSmartSuggestions
     )
     BeamMenuDivider()
     BeamMenuRow(

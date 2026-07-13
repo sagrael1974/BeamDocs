@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.billing.FeatureManager
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -117,7 +116,6 @@ internal fun ViewSelectorSheet(
     currentFilter: FolderFilter,
     activeQuickFilter: QuickFilter?,
     counts: HomeViewCounts,
-    isPro: Boolean,
     onFilterSelected: (FolderFilter) -> Unit,
     onQuickFilterSelected: (QuickFilter?) -> Unit,
     onCreateFolder: () -> Unit,
@@ -228,14 +226,12 @@ internal fun ViewSelectorSheet(
                     onLongClick = { onFolderLongClick(folder) }
                 )
             }
-            if (isPro || folders.size < FeatureManager.FREE_CUSTOM_FOLDER_LIMIT) {
-                ViewSelectorRow(
-                    label = stringResource(R.string.new_folder_option),
-                    selected = false,
-                    onClick = onCreateFolder,
-                    icon = BeamIcons.FolderPlus
-                )
-            }
+            ViewSelectorRow(
+                label = stringResource(R.string.new_folder_option),
+                selected = false,
+                onClick = onCreateFolder,
+                icon = BeamIcons.FolderPlus
+            )
             Spacer(Modifier.height(BeamUi.space12))
         }
     }

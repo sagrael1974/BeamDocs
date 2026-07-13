@@ -65,13 +65,11 @@ import java.util.Date
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignatureSettingsScreen(
-    isPro: Boolean,
     savedSignature: SignatureItem?,
     snackbarHostState: SnackbarHostState,
     onDeleteSignature: () -> Unit,
     onSignatureFromImage: (OperationalUri) -> Unit,
     onSignatureFromPdf: (OperationalUri) -> Unit,
-    onSignaturePaywallClick: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -92,13 +90,7 @@ fun SignatureSettingsScreen(
         if (uri != null) onSignatureFromImage(OperationalUri.from(uri))
         showSignatureSourceSheet = false
     }
-    val requestSignatureSource = {
-        if (isPro) {
-            showSignatureSourceSheet = true
-        } else {
-            onSignaturePaywallClick()
-        }
-    }
+    val requestSignatureSource = { showSignatureSourceSheet = true }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },

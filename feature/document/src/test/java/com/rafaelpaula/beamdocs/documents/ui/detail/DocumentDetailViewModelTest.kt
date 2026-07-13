@@ -743,7 +743,6 @@ class DocumentDetailViewModelTest {
             ocrScheduler = ocrScheduler,
             reminderScheduler = reminderScheduler,
             dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
-            featureManager = com.rafaelpaula.beamdocs.core.billing.FeatureManager(),
             settingsRepository = settingsRepository,
             proAccessManager = FakeProAccessManager(),
             analytics = AnalyticsTracker(),
