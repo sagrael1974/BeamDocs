@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -154,6 +155,11 @@ private fun BeamDocsBottomNavigationItem(
     val palette = BeamColors.current
     val useWideLargeTextItems = LocalDensity.current.fontScale >= 1.3f
     val contentColor = if (selected) visuals.selectedContentColor else palette.bottomNavContent
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) BeamUi.bottomNavSelectedIconScale else 1f,
+        animationSpec = BeamMotion.fast(),
+        label = "bottomNavIconScale"
+    )
     val label = stringResource(destination.labelRes)
     Column(
         modifier = modifier
@@ -172,10 +178,6 @@ private fun BeamDocsBottomNavigationItem(
             })
                 .heightIn(min = BeamUi.bottomNavSelectedItemHeight)
                 .clip(bottomNavItemPressShape(isFirst = isFirst, isLast = isLast))
-                .background(
-                    color = if (selected) palette.bottomNavSelectedContainer else Color.Transparent,
-                    shape = bottomNavItemPressShape(isFirst = isFirst, isLast = isLast)
-                )
                 .selectable(
                     selected = selected,
                     onClick = onClick,
@@ -193,7 +195,12 @@ private fun BeamDocsBottomNavigationItem(
                     imageVector = if (selected) destination.activeIcon else destination.icon,
                     contentDescription = null,
                     tint = contentColor,
-                    modifier = Modifier.size(if (selected) 22.dp else BeamUi.iconMd)
+                    modifier = Modifier
+                        .size(BeamUi.iconMd)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
                 )
             }
             Text(

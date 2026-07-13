@@ -741,6 +741,7 @@ private fun FoldersRootTopBar(
     Surface(
         modifier = Modifier
             .statusBarsPadding()
+            .padding(top = BeamUi.space8)
             .animateContentSize(
                 animationSpec = tween(
                     durationMillis = BeamMotion.durationSheet,
