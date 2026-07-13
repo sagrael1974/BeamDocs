@@ -244,7 +244,8 @@ fun BeamTopLevelSearchButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentDescription: String = stringResource(R.string.search_documents_pro),
-    alignWithTitle: Boolean = true
+    alignWithTitle: Boolean = true,
+    large: Boolean = false
 ) {
     SearchIconButton(
         imageVector = BeamIcons.Search,
@@ -252,8 +253,12 @@ fun BeamTopLevelSearchButton(
         onClick = onClick,
         modifier = modifier.then(
             if (alignWithTitle) Modifier.offset(y = -topLevelSearchTitleAlignmentOffset) else Modifier
-        )
+        ),
+        touchTargetSize = if (large) largeSearchTouchTargetSize else BeamUi.minTouchTarget,
+        visualSize = if (large) BeamUi.minTouchTarget else BeamUi.searchIconButtonVisualSize,
+        iconSize = if (large) BeamUi.iconLg else BeamUi.iconMd
     )
 }
 
 private val topLevelSearchTitleAlignmentOffset = 12.dp
+private val largeSearchTouchTargetSize = 56.dp
