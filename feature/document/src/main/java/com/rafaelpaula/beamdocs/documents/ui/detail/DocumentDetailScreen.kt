@@ -99,6 +99,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
@@ -615,28 +616,15 @@ fun DocumentDetailScreen(
     }
 
     if (showForgetCorrectionMemoryDialog && doc != null) {
-        AlertDialog(
-            onDismissRequest = { showForgetCorrectionMemoryDialog = false },
-            title = { Text(stringResource(R.string.correction_memory_forget_issuer_title)) },
-            text = { Text(stringResource(R.string.correction_memory_forget_issuer_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onAction(DocumentDetailAction.ForgetCorrectionMemoryForIssuer)
-                        showForgetCorrectionMemoryDialog = false
-                    }
-                ) {
-                    Text(
-                        text = stringResource(R.string.correction_memory_forget_issuer_confirm),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+        BeamDestructiveConfirmDialog(
+            title = stringResource(R.string.correction_memory_forget_issuer_title),
+            message = stringResource(R.string.correction_memory_forget_issuer_body),
+            confirmLabel = stringResource(R.string.correction_memory_forget_issuer_confirm),
+            onConfirm = {
+                onAction(DocumentDetailAction.ForgetCorrectionMemoryForIssuer)
+                showForgetCorrectionMemoryDialog = false
             },
-            dismissButton = {
-                TextButton(onClick = { showForgetCorrectionMemoryDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
+            onDismiss = { showForgetCorrectionMemoryDialog = false }
         )
     }
 
@@ -648,23 +636,15 @@ fun DocumentDetailScreen(
     }
 
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text(stringResource(R.string.delete_confirm_title)) },
-            text = { Text(stringResource(R.string.delete_confirm_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onAction(DocumentDetailAction.DeleteClick)
-                    showDeleteDialog = false
-                }) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
-                }
+        BeamDestructiveConfirmDialog(
+            title = stringResource(R.string.delete_confirm_title),
+            message = stringResource(R.string.delete_confirm_message),
+            confirmLabel = stringResource(R.string.delete),
+            onConfirm = {
+                onAction(DocumentDetailAction.DeleteClick)
+                showDeleteDialog = false
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
+            onDismiss = { showDeleteDialog = false }
         )
     }
 
@@ -698,28 +678,18 @@ fun DocumentDetailScreen(
     }
 
     reminderToDelete?.let { reminder ->
-        AlertDialog(
-            onDismissRequest = { reminderToDelete = null },
-            title = { Text(stringResource(R.string.reminder_delete_title)) },
-            text = { Text(stringResource(R.string.reminder_delete_body, doc?.displayName ?: reminder.formattedDueDate)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onAction(DocumentDetailAction.DeleteDocumentReminder(reminder.reminderId))
-                        reminderToDelete = null
-                    }
-                ) {
-                    Text(
-                        text = stringResource(R.string.reminder_delete),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+        BeamDestructiveConfirmDialog(
+            title = stringResource(R.string.reminder_delete_title),
+            message = stringResource(
+                R.string.reminder_delete_body,
+                doc?.displayName ?: reminder.formattedDueDate
+            ),
+            confirmLabel = stringResource(R.string.reminder_delete),
+            onConfirm = {
+                onAction(DocumentDetailAction.DeleteDocumentReminder(reminder.reminderId))
+                reminderToDelete = null
             },
-            dismissButton = {
-                TextButton(onClick = { reminderToDelete = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
+            onDismiss = { reminderToDelete = null }
         )
     }
 

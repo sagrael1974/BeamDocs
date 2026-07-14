@@ -59,6 +59,7 @@ fun DocumentsRoute(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit = {},
+    onSelectionModeChanged: (Boolean) -> Unit = {},
     onFirstFrame: () -> Unit = {},
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     onNavigateBackFromDocumentList: (() -> Unit)? = null,
@@ -72,11 +73,11 @@ fun DocumentsRoute(
     val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
     val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
+    val isSelectionMode = selectedIds.isNotEmpty()
     val useHomeRecentState = shouldUseHomeRecentState(
         topLevelMode = topLevelMode,
         documentListFilter = documentListFilter,
         searchQuery = searchQuery,
-        selectedIds = selectedIds,
         currentFilter = currentFilter,
         categoryFilter = categoryFilter,
         quickFilter = quickFilter
@@ -106,7 +107,12 @@ fun DocumentsRoute(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             onDocumentMenuExpandedChange(false)
+            onSelectionModeChanged(false)
         }
+    }
+
+    LaunchedEffect(isSelectionMode) {
+        onSelectionModeChanged(isSelectionMode)
     }
 
     LaunchedEffect(topLevelMode, documentListFilter) {
@@ -380,14 +386,12 @@ internal fun shouldUseHomeRecentState(
     topLevelMode: DocumentsTopLevelMode,
     documentListFilter: DocumentListFilter?,
     searchQuery: String,
-    selectedIds: Set<Long>,
     currentFilter: FolderFilter,
     categoryFilter: String?,
     quickFilter: QuickFilter?,
 ): Boolean = documentListFilter == null &&
     topLevelMode == DocumentsTopLevelMode.Home &&
     searchQuery.isEmpty() &&
-    selectedIds.isEmpty() &&
     currentFilter is FolderFilter.All &&
     categoryFilter == null &&
     quickFilter == null

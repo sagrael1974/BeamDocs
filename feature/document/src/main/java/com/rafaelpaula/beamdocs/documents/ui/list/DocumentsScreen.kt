@@ -277,17 +277,22 @@ fun DocumentsScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            val topLevelScrollableBottomPadding = BeamUi.topLevelScrollableBottomPadding(
-                BeamUi.adaptivePolicyFor(
-                    width = maxWidth,
-                    height = maxHeight,
-                    fontScale = LocalDensity.current.fontScale
-                )
+            val fontScale = LocalDensity.current.fontScale
+            val adaptivePolicy = BeamUi.adaptivePolicyFor(
+                width = maxWidth,
+                height = maxHeight,
+                fontScale = fontScale
             )
-            val documentListBottomPadding = if (topLevelMode == DocumentsTopLevelMode.Folders) {
-                BeamUi.topLevelNestedFabClearance
+            val topLevelScrollableBottomPadding = BeamUi.topLevelScrollableBottomPadding(adaptivePolicy)
+            val selectionBarBottomPadding = if (fontScale >= 1.5f) {
+                BeamUi.buttonHeight + BeamUi.buttonHeight + BeamUi.space48 + BeamUi.space16
             } else {
-                topLevelScrollableBottomPadding
+                BeamUi.bottomNavShellHeight + BeamUi.space48
+            }
+            val documentListBottomPadding = when {
+                isSelectionMode -> selectionBarBottomPadding
+                topLevelMode == DocumentsTopLevelMode.Folders -> BeamUi.topLevelNestedFabClearance
+                else -> topLevelScrollableBottomPadding
             }
             AnimatedContent(
                 targetState = contentState,
@@ -456,7 +461,17 @@ fun DocumentsScreen(
                             )
                         } else {
                             Column(modifier = Modifier.fillMaxSize()) {
-                                if (!isSearchMode && topLevelMode != DocumentsTopLevelMode.Favorites && !forceDocumentList) {
+                                if (isSelectionMode && topLevelMode == DocumentsTopLevelMode.Home && !forceDocumentList) {
+                                    BeamSectionHeader(
+                                        title = stringResource(R.string.recent_documents),
+                                        titleStyle = BeamType.cardTitle,
+                                        titleFontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(
+                                            horizontal = BeamUi.space16,
+                                            vertical = BeamUi.space8
+                                        )
+                                    )
+                                } else if (!isSearchMode && topLevelMode != DocumentsTopLevelMode.Favorites && !forceDocumentList && !isSelectionMode) {
                                     DocumentsHeaderToolbar(
                                         sortOrder = sortOrder,
                                         currentFilter = currentFilter,
@@ -540,7 +555,6 @@ fun DocumentsScreen(
 
             if (isSelectionMode) {
                 BulkActionBar(
-                    selectedCount = selectedIds.size,
                     onMoveClick = {
                         onAction(DocumentsAction.BulkMoveOpened)
                         moveRequest = MoveRequest.Bulk

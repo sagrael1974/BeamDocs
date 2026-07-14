@@ -44,6 +44,7 @@ internal fun BeamDocsAppNavHost(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit,
+    onDocumentSelectionModeChanged: (Boolean) -> Unit,
     onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
@@ -109,6 +110,7 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = onHomeEmptyChanged,
+                    onSelectionModeChanged = onDocumentSelectionModeChanged,
                     onFirstFrame = onDocumentsFirstFrame,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
@@ -172,6 +174,7 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onSelectionModeChanged = onDocumentSelectionModeChanged,
                     onNavigateBackFromDocumentList = { navController.popBackStack() },
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
@@ -226,6 +229,7 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onSelectionModeChanged = onDocumentSelectionModeChanged,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
                 )
@@ -274,6 +278,7 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onSelectionModeChanged = onDocumentSelectionModeChanged,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
                 )

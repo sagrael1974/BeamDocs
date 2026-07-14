@@ -122,6 +122,7 @@ fun NavGraph(
     var scanCoachMarkPending by rememberSaveable { mutableStateOf(false) }
     var scanCoachMarkVisible by rememberSaveable { mutableStateOf(false) }
     var homeEmptyWelcomeVisible by rememberSaveable { mutableStateOf(false) }
+    var documentSelectionModeActive by remember { mutableStateOf(false) }
     var documentMenuScrimVisible by remember { mutableStateOf(false) }
     SecureWindowForRoute(
         route = currentRoute,
@@ -509,6 +510,7 @@ fun NavGraph(
 
     LaunchedEffect(currentRoute) {
         documentMenuScrimVisible = false
+        documentSelectionModeActive = false
         if (currentRoute != Routes.DOCUMENTS) {
             homeEmptyWelcomeVisible = false
         }
@@ -575,7 +577,7 @@ fun NavGraph(
             Scaffold(
                 modifier = Modifier.alpha(if (hideAppScaffoldForScanFlow) 0f else 1f),
                 bottomBar = {
-                    if (showShell && !appLockState.isInitializing && !appLockState.isLocked) {
+                    if (showShell && !documentSelectionModeActive && !appLockState.isInitializing && !appLockState.isLocked) {
                         BeamDocsBottomNavigation(
                             currentRoute = currentRoute,
                             onDestinationClick = { route ->
@@ -589,6 +591,7 @@ fun NavGraph(
                 },
                 floatingActionButton = {
                     val showScanFab = showShell &&
+                        !documentSelectionModeActive &&
                         !appLockState.isInitializing &&
                         !appLockState.isLocked &&
                         currentRoute != Routes.SETTINGS &&
@@ -636,6 +639,9 @@ fun NavGraph(
                                 if (isEmptyWelcomeVisible) {
                                     scanCoachMarkVisible = false
                                 }
+                            },
+                            onDocumentSelectionModeChanged = { isActive ->
+                                documentSelectionModeActive = isActive
                             },
                             onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
                             onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,

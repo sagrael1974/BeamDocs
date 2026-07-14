@@ -83,9 +83,10 @@ fun BeamMenuRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = BeamUi.listRowMinHeight)
+            // Keep contextual menus compact while preserving the 48dp accessibility target.
+            .heightIn(min = BeamUi.minTouchTarget)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+            .padding(horizontal = BeamUi.space16),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -97,7 +98,7 @@ fun BeamMenuRow(
         Spacer(Modifier.width(BeamUi.space16))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = contentColor,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f)

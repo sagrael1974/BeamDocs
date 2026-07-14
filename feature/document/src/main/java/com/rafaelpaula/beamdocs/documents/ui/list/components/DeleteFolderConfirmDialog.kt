@@ -1,14 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 
 @Composable
 fun DeleteFolderConfirmDialog(
@@ -17,41 +15,19 @@ fun DeleteFolderConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.delete_folder_title)) },
-        text = {
-            Column {
+    BeamDestructiveConfirmDialog(
+        title = stringResource(R.string.delete_folder_title),
+        message = "${stringResource(R.string.delete_folder_confirm_prefix)} '$folderName' ${stringResource(R.string.delete_folder_confirm_suffix)}",
+        confirmLabel = stringResource(R.string.delete_folder_action),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        supportingContent = {
+            if (documentCount > 0) {
                 Text(
-                    text = "${stringResource(R.string.delete_folder_confirm_prefix)} '$folderName' ${stringResource(R.string.delete_folder_confirm_suffix)}",
-                    fontWeight = FontWeight.Medium
+                    text = "$documentCount ${stringResource(R.string.documents_kept_explanation)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BeamColors.current.textSub
                 )
-                if (documentCount > 0) {
-                    Spacer(Modifier.height(BeamUi.space12))
-                    Text(
-                        text = "$documentCount ${stringResource(R.string.documents_kept_explanation)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
-            ) {
-                Text(stringResource(R.string.delete_folder_action), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
-            ) {
-                Text(stringResource(R.string.cancel))
             }
         }
     )

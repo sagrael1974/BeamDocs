@@ -1,17 +1,21 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +25,7 @@ import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -28,50 +33,70 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
 fun BulkActionBar(
-    selectedCount: Int,
     onMoveClick: () -> Unit,
     onShareClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val useStackedActions = LocalDensity.current.fontScale >= 1.5f
+    val fontScale = LocalDensity.current.fontScale
+    val useStackedActions = fontScale >= 1.5f
+    val shellHeight = if (fontScale >= 1.7f) {
+        BeamUi.bottomNavLargeTextShellHeight
+    } else {
+        BeamUi.bottomNavShellHeight
+    }
+    val palette = BeamColors.current
+    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
 
-    Surface(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
-        color = BeamSurface.surfaceFloating,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = BeamElevation.floating,
-        shadowElevation = BeamElevation.floating,
-        shape = RoundedCornerShape(BeamRadius.lg)
+            .padding(
+                start = BeamUi.space16,
+                top = BeamUi.space8,
+                end = BeamUi.space16,
+                bottom = BeamUi.space12
+            ),
+        contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(BeamUi.space12),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                .widthIn(max = 520.dp)
+                .heightIn(min = shellHeight)
+                .shadow(BeamElevation.raised, shellShape, clip = false)
+                .background(
+                    if (palette.isDark) {
+                        BeamSurface.bottomNavigationContainer.copy(alpha = 0.86f)
+                    } else {
+                        BeamSurface.bottomNavigationContainer
+                    },
+                    shellShape
+                )
+                .border(
+                    width = BeamUi.borderHairline,
+                    color = palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.86f),
+                    shape = shellShape
+                )
+                .padding(horizontal = BeamUi.space6, vertical = BeamUi.space8),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
-            Text(
-                text = stringResource(R.string.selection_count, selectedCount),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
             if (useStackedActions) {
-                Row(horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                ) {
                     BulkActionButton(
                         icon = BeamIcons.Folder,
                         label = stringResource(R.string.bulk_action_move),
@@ -85,7 +110,10 @@ fun BulkActionBar(
                         onClick = onShareClick
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                ) {
                     BulkActionButton(
                         icon = BeamIcons.Delete,
                         label = stringResource(R.string.bulk_action_delete),
@@ -95,7 +123,10 @@ fun BulkActionBar(
                     )
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                ) {
                     BulkActionButton(
                         icon = BeamIcons.Folder,
                         label = stringResource(R.string.bulk_action_move),
@@ -132,16 +163,15 @@ private fun RowScope.BulkActionButton(
     Surface(
         modifier = Modifier
             .weight(1f)
-            .heightIn(min = BeamUi.minTouchTarget)
+            .heightIn(min = BeamUi.buttonHeight)
             .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(BeamRadius.md),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        color = Color.Transparent,
         contentColor = tint
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space8),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+        Column(
+            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space4),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = icon,
@@ -149,13 +179,12 @@ private fun RowScope.BulkActionButton(
                 modifier = Modifier.size(BeamUi.iconMd),
                 tint = tint
             )
-            Spacer(Modifier.width(BeamUi.space4))
+            Spacer(Modifier.height(BeamUi.space4))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = tint,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
         }

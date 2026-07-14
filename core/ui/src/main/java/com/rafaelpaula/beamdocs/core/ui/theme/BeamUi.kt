@@ -520,6 +520,7 @@ object BeamUi {
     // Max Width
     val maxContentWidthMedium = 720.dp
     val maxContentWidthExpanded = 840.dp
+    val dialogMaxWidth = 420.dp
 
     // Thumbnail Sizes
     val thumbnailCompact = 64.dp

@@ -529,7 +529,7 @@
         <item quantity="many">Oznaczono %d dokumentów do podpisu</item>
         <item quantity="other">Oznaczono %d dokumentów do podpisu</item>
     </plurals>
-    <string name="bulk_action_move">Przenieś do folderu</string>
+    <string name="bulk_action_move">Przenieś</string>
     <string name="bulk_action_share">Udostępnij</string>
     <string name="bulk_action_mark_to_sign">Do podpisu</string>
     <string name="bulk_action_delete">Usuń</string>

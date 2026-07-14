@@ -13,7 +13,6 @@ class DocumentsRouteStateTest {
             topLevelMode = DocumentsTopLevelMode.Home,
             documentListFilter = DocumentListFilter.ALL,
             searchQuery = "",
-            selectedIds = emptySet(),
             currentFilter = FolderFilter.All,
             categoryFilter = null,
             quickFilter = null
@@ -28,7 +27,6 @@ class DocumentsRouteStateTest {
             topLevelMode = DocumentsTopLevelMode.Home,
             documentListFilter = null,
             searchQuery = "",
-            selectedIds = emptySet(),
             currentFilter = FolderFilter.All,
             categoryFilter = null,
             quickFilter = null
@@ -43,7 +41,6 @@ class DocumentsRouteStateTest {
             topLevelMode = DocumentsTopLevelMode.Home,
             documentListFilter = null,
             searchQuery = "invoice",
-            selectedIds = emptySet(),
             currentFilter = FolderFilter.All,
             categoryFilter = null,
             quickFilter = null

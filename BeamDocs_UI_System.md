@@ -319,6 +319,7 @@ Preferred BeamDocs component vocabulary:
 | `BeamEmptyState` | Calm empty/result/error state with one clear next action. |
 | `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. |
 | `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. |
+| `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature and comparable deletion/forget flows. |
 | `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |
 | Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets, use equal footprints unless a workflow explicitly needs a dominant sticky CTA, and allow labels to wrap before truncating. |
 | Shared document transform helper | Reusable PDF/image preview gestures for document workspaces and full previews: double-tap zoom, pinch zoom, bounded drag and reset-to-fit behavior. |

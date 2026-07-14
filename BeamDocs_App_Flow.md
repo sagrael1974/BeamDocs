@@ -177,7 +177,8 @@ Foldery is the top-level organization surface:
 Selection mode:
 
 - top bar shows selected count and clear action
-- bottom bulk action bar offers Move, Share and Delete
+- selection is modal: hide the global bottom navigation and Scan FAB while it is active
+- replace the normal bottom shell with a bulk-action bar in the same floating shell geometry and position as bottom navigation; do not repeat the selected count there
 - Delete stays protected by confirmation or undo behavior
 
 ### Ulubione
