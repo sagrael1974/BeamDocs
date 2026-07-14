@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeResult
 import com.rafaelpaula.beamdocs.core.billing.ProUpgradeSource
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
 import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
@@ -250,6 +251,43 @@ class DocumentDetailViewModelTest {
         runCurrent()
 
         assertEquals(PreSaveHeaderRecognitionStatus.IDLE, viewModel.preSaveHeaderRecognition.value.status)
+    }
+
+    @Test
+    fun `detail success is emitted before ocr layout enrichment finishes`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Slow scan.pdf",
+            fileUri = "secure/slow-scan.bdpdf",
+            thumbnailUri = "secure/slow-scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 8,
+            sourceType = SOURCE_TYPE_SCAN,
+            ocrStatus = OcrStatus.DONE,
+            extractedText = "Due date 2099-01-10"
+        )
+        val layoutJson = CompletableDeferred<String?>()
+        val documentsRepository = FakeDocumentsRepository(
+            document = document,
+            readyOcrLayoutJson = layoutJson
+        )
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+
+        val initialState = viewModel.uiState.value as DocumentDetailUiState.Success
+        assertNull(initialState.document.ocrLayoutJson)
+        assertEquals(1, documentsRepository.readyOcrLayoutJsonRequests)
+
+        layoutJson.complete("""{"pages":[]}""")
+        runCurrent()
+
+        val enrichedState = viewModel.uiState.value as DocumentDetailUiState.Success
+        assertEquals("""{"pages":[]}""", enrichedState.document.ocrLayoutJson)
     }
 
     @Test
@@ -748,6 +786,11 @@ class DocumentDetailViewModelTest {
             analytics = AnalyticsTracker(),
             errorTracker = ErrorTracker(PrivacyLogger()),
             documentStore = documentStore,
+            dispatchers = CoroutineDispatchers(
+                main = dispatcher,
+                io = dispatcher,
+                default = dispatcher
+            ),
             a4CopyEligibilityResolver = DocumentA4CopyEligibilityResolver(
                 documentStore = documentStore,
                 pdfPageFormatInspector = PdfPageFormatInspector()
@@ -822,7 +865,8 @@ private data class DocumentTypeCorrectionCall(
 )
 
 private class FakeDocumentsRepository(
-    private val document: DocumentItem
+    private val document: DocumentItem,
+    private val readyOcrLayoutJson: CompletableDeferred<String?>? = null
 ) : DocumentsRepository {
     val allowCommit = CompletableDeferred<Unit>()
     var commitPendingDocumentCalls = 0
@@ -833,11 +877,16 @@ private class FakeDocumentsRepository(
     val renameCalls = mutableListOf<RenameCall>()
     val nameSourceUpdates = mutableListOf<Pair<Long, DocumentNameSource>>()
     val analysisUpdates = mutableListOf<AnalysisUpdateCall>()
+    var readyOcrLayoutJsonRequests = 0
+        private set
 
     override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(listOf(document))
     override suspend fun getDocument(id: Long): DocumentItem? = document.takeIf { it.id == id }
     override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(document.takeIf { it.id == id })
-    override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
+    override suspend fun getReadyOcrLayoutJson(id: Long): String? {
+        readyOcrLayoutJsonRequests += 1
+        return readyOcrLayoutJson?.await()
+    }
     override suspend fun repairThumbnails(): Int = 0
     override suspend fun saveDocument(
         fileName: String,

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
@@ -49,7 +50,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -75,6 +75,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val analytics: AnalyticsTracker,
     private val errorTracker: ErrorTracker,
     private val documentStore: SecureDocumentStore,
+    private val dispatchers: CoroutineDispatchers,
     private val a4CopyEligibilityResolver: DocumentA4CopyEligibilityResolver,
     private val createA4CopyUseCase: CreateA4CopyUseCase,
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository,
@@ -105,6 +106,7 @@ class DocumentDetailViewModel @Inject constructor(
     private var flowId: String = ""
     private var observedDocumentId: Long? = null
     private var documentObserverJob: Job? = null
+    private var documentEnrichmentJob: Job? = null
     private var preSaveHeaderRecognitionJob: Job? = null
     private var preSaveHeaderRecognitionDocumentId: Long? = null
     private var pendingPreSaveHeaderSeed: com.rafaelpaula.beamdocs.documents.ui.detail.PreSaveHeaderRecognitionSeed? = null
@@ -125,72 +127,120 @@ class DocumentDetailViewModel @Inject constructor(
                 remindersRepository.observeDocumentReminders(id)
             ) { doc, reminders -> doc to reminders }
                 .collect { (doc, reminders) ->
-                if (doc == null) {
-                    _uiState.value = DocumentDetailUiState.FileNotFound
-                    return@collect
-                }
+                    if (doc == null) {
+                        documentEnrichmentJob?.cancel()
+                        _uiState.value = DocumentDetailUiState.FileNotFound
+                        return@collect
+                    }
 
-                val categoryFolderSuggestion = computeFolderSuggestion(doc.category, doc.analysisConfidence)
-                val folderableCategory = categoryFolderSuggestion.allowedCategoryKey()
-                val memoryFolderSuggestion = if (folderableCategory != null) {
-                    correctionMemoryRepository.getPreferredFolderForAnalysis(
-                        analysisType = doc.analysisType,
-                        issuer = doc.analysisIssuer,
-                        confidence = doc.analysisConfidence
-                    )
-                } else {
-                    null
-                }
-                val preferredFolder = memoryFolderSuggestion?.folder
-                    ?: folderableCategory?.let { foldersRepository.getPreferredFolderForCategory(it) }
+                    if (!documentStore.exists(doc.fileUri)) {
+                        documentEnrichmentJob?.cancel()
+                        _uiState.value = DocumentDetailUiState.FileNotFound
+                        return@collect
+                    }
 
-                val preferredFolderName = preferredFolder?.name
-                    ?: folderableCategory?.let { findExistingCategoryFolderName(it) }
-                val folderName = doc.folderId
-                    ?.let { foldersRepository.getFolderById(it) }
-                    ?.name
-                val learnedTitleProposal = resolveLearnedTitleProposal(doc)
-                val hasCorrectionMemoryForIssuer = correctionMemoryRepository
-                    .hasCorrectionsForIssuer(doc.analysisIssuer)
-                val ocrLayoutJson = if (doc.ocrStatus == OcrStatus.DONE) {
-                    repository.getReadyOcrLayoutJson(doc.id)
-                } else {
-                    null
-                }
-                val dueDateCandidate = if (doc.ocrStatus == OcrStatus.DONE) {
-                    dueDateCandidateDetector.detect(doc.extractedText)
-                        ?.takeIf { it.isTodayOrFuture() }
-                } else {
-                    null
-                }
-                _uiState.value = if (documentStore.exists(doc.fileUri)) {
-                    val canCreateA4Copy = a4CopyEligibilityResolver.canCreateA4Copy(doc)
                     val activeReminder = reminders
                         .filterNot { it.isPending }
                         .minByOrNull { it.dueDate }
-                    DocumentDetailUiState.Success(
-                        doc.toDetailUiModel(
-                            preferredFolderName = preferredFolderName,
-                            preferredFolderId = preferredFolder?.id,
-                            preferredFolderMemoryRuleId = memoryFolderSuggestion?.sourceRuleId,
-                            learnedTitleProposal = learnedTitleProposal?.name,
-                            canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
-                            hasCorrectionMemoryForIssuer = hasCorrectionMemoryForIssuer,
-                            folderName = folderName,
-                            ocrLayoutJson = ocrLayoutJson,
-                            dueDateCandidate = dueDateCandidate,
-                            reminder = activeReminder,
-                            canCreateA4Copy = canCreateA4Copy
-                        ),
+                    _uiState.value = DocumentDetailUiState.Success(
+                        doc.toDetailUiModel(reminder = activeReminder),
                         isCreatingA4Copy = isCreatingA4Copy
                     )
-                } else {
-                    DocumentDetailUiState.FileNotFound
+                    applyPendingPreSaveHeaderSeedIfReady(doc.id)
+                    scheduleDocumentEnrichment(doc, activeReminder)
                 }
-                applyPendingPreSaveHeaderSeedIfReady(doc.id)
-            }
         }
     }
+
+    private fun scheduleDocumentEnrichment(
+        doc: DocumentItem,
+        activeReminder: DocumentReminder?
+    ) {
+        documentEnrichmentJob?.cancel()
+        documentEnrichmentJob = viewModelScope.launch(dispatchers.io) {
+            val enrichment = loadDocumentEnrichment(doc)
+            val current = _uiState.value as? DocumentDetailUiState.Success ?: return@launch
+            if (current.document.id != doc.id) return@launch
+            _uiState.value = current.copy(
+                document = doc.toDetailUiModel(
+                    preferredFolderName = enrichment.preferredFolderName,
+                    preferredFolderId = enrichment.preferredFolderId,
+                    preferredFolderMemoryRuleId = enrichment.preferredFolderMemoryRuleId,
+                    learnedTitleProposal = enrichment.learnedTitleProposal,
+                    canAutoPrefillLearnedTitle = enrichment.canAutoPrefillLearnedTitle,
+                    hasCorrectionMemoryForIssuer = enrichment.hasCorrectionMemoryForIssuer,
+                    folderName = enrichment.folderName,
+                    ocrLayoutJson = enrichment.ocrLayoutJson,
+                    dueDateCandidate = enrichment.dueDateCandidate,
+                    reminder = activeReminder,
+                    canCreateA4Copy = enrichment.canCreateA4Copy
+                ),
+                isCreatingA4Copy = isCreatingA4Copy
+            )
+        }
+    }
+
+    private suspend fun loadDocumentEnrichment(doc: DocumentItem): DocumentDetailEnrichment {
+        val categoryFolderSuggestion = computeFolderSuggestion(doc.category, doc.analysisConfidence)
+        val folderableCategory = categoryFolderSuggestion.allowedCategoryKey()
+        val memoryFolderSuggestion = if (folderableCategory != null) {
+            correctionMemoryRepository.getPreferredFolderForAnalysis(
+                analysisType = doc.analysisType,
+                issuer = doc.analysisIssuer,
+                confidence = doc.analysisConfidence
+            )
+        } else {
+            null
+        }
+        val preferredFolder = memoryFolderSuggestion?.folder
+            ?: folderableCategory?.let { foldersRepository.getPreferredFolderForCategory(it) }
+
+        val preferredFolderName = preferredFolder?.name
+            ?: folderableCategory?.let { findExistingCategoryFolderName(it) }
+        val folderName = doc.folderId
+            ?.let { foldersRepository.getFolderById(it) }
+            ?.name
+        val learnedTitleProposal = resolveLearnedTitleProposal(doc)
+        val hasCorrectionMemoryForIssuer = correctionMemoryRepository
+            .hasCorrectionsForIssuer(doc.analysisIssuer)
+        val ocrLayoutJson = if (doc.ocrStatus == OcrStatus.DONE) {
+            repository.getReadyOcrLayoutJson(doc.id)
+        } else {
+            null
+        }
+        val dueDateCandidate = if (doc.ocrStatus == OcrStatus.DONE) {
+            dueDateCandidateDetector.detect(doc.extractedText)
+                ?.takeIf { it.isTodayOrFuture() }
+        } else {
+            null
+        }
+        val canCreateA4Copy = a4CopyEligibilityResolver.canCreateA4Copy(doc)
+        return DocumentDetailEnrichment(
+            preferredFolderName = preferredFolderName,
+            preferredFolderId = preferredFolder?.id,
+            preferredFolderMemoryRuleId = memoryFolderSuggestion?.sourceRuleId,
+            learnedTitleProposal = learnedTitleProposal?.name,
+            canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
+            hasCorrectionMemoryForIssuer = hasCorrectionMemoryForIssuer,
+            folderName = folderName,
+            ocrLayoutJson = ocrLayoutJson,
+            dueDateCandidate = dueDateCandidate,
+            canCreateA4Copy = canCreateA4Copy
+        )
+    }
+
+    private data class DocumentDetailEnrichment(
+        val preferredFolderName: String?,
+        val preferredFolderId: Long?,
+        val preferredFolderMemoryRuleId: String?,
+        val learnedTitleProposal: String?,
+        val canAutoPrefillLearnedTitle: Boolean,
+        val hasCorrectionMemoryForIssuer: Boolean,
+        val folderName: String?,
+        val ocrLayoutJson: String?,
+        val dueDateCandidate: DocumentDueDateCandidate?,
+        val canCreateA4Copy: Boolean
+    )
 
     override fun onAction(action: DocumentDetailAction) {
         when (action) {
@@ -945,7 +995,7 @@ class DocumentDetailViewModel @Inject constructor(
             return
         }
         _events.trySend(DocumentDetailEvent.PostScanReviewDiscarded)
-        viewModelScope.launch(Dispatchers.IO + NonCancellable) {
+        viewModelScope.launch(dispatchers.io + NonCancellable) {
             try {
                 ocrScheduler.cancel(doc.id)
                 repository.deleteDocument(doc.id)
