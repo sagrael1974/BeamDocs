@@ -66,7 +66,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -137,7 +136,6 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.OcrPanelPosition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
-import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedContainer
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -556,10 +554,6 @@ fun DocumentDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
-                                    .documentSharedContainer(
-                                        documentId = state.document.id,
-                                        contentScale = ContentScale.Fit
-                                    )
                             )
                             DetailDocumentControlPanel(
                                 document = state.document,

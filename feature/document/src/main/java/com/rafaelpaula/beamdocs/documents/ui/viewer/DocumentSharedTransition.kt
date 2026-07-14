@@ -8,12 +8,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 
-/** A stable structural identity shared by the tapped Start card and Detail preview. */
-data class DocumentSharedContainerKey(
-    val documentId: Long,
-    val sourceItemKey: String
-)
-
 data class DocumentSharedTransitionContext(
     val transitionScope: SharedTransitionScope,
     val visibilityScope: AnimatedVisibilityScope,
@@ -23,29 +17,6 @@ data class DocumentSharedTransitionContext(
 )
 
 val LocalDocumentSharedTransition = staticCompositionLocalOf<DocumentSharedTransitionContext?> { null }
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun Modifier.documentSharedContainer(
-    documentId: Long,
-    contentScale: ContentScale = ContentScale.Crop
-): Modifier {
-    val context = LocalDocumentSharedTransition.current ?: return this
-    if (!context.isTransitionEnabled(documentId)) return this
-    val sourceItemKey = context.sourceItemKeyFor(documentId) ?: return this
-    return with(context.transitionScope) {
-        val sharedContentState = rememberSharedContentState(
-            key = DocumentSharedContainerKey(documentId, sourceItemKey)
-        )
-        sharedBounds(
-            sharedContentState = sharedContentState,
-            animatedVisibilityScope = context.visibilityScope,
-            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(
-                contentScale = context.contentScaleFor(documentId) ?: contentScale
-            )
-        )
-    }
-}
 
 /**
  * Kept as a named host so document shared motion remains isolated from shell,

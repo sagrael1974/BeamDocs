@@ -3,6 +3,9 @@ package com.rafaelpaula.beamdocs.navigation
 import android.graphics.Bitmap
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -442,7 +445,9 @@ internal fun BeamDocsAppNavHost(
                     type = NavType.BoolType
                     defaultValue = false
                 }
-            )
+            ),
+            enterTransition = { fadeIn(animationSpec = tween(DocumentDetailEnterFadeMillis)) },
+            popExitTransition = { fadeOut(animationSpec = tween(DocumentDetailExitFadeMillis)) }
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
             val isReviewMode = backStackEntry.arguments?.getBoolean("review") ?: false
@@ -677,6 +682,9 @@ internal fun BeamDocsAppNavHost(
     }
     }
 }
+
+private const val DocumentDetailEnterFadeMillis = 160
+private const val DocumentDetailExitFadeMillis = 140
 
 @Composable
 private fun rememberSelectionChromeOwnerId(backStackEntry: NavBackStackEntry): ChromeOwnerId =

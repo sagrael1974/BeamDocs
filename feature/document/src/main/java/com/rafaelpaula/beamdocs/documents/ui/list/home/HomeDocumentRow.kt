@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -64,7 +63,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
-import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedContainer
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -86,12 +84,7 @@ internal fun HomeDocumentCard(
         onRequestThumbnail(document.id, document.thumbnailRef)
     }
     PremiumContentCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .documentSharedContainer(
-                documentId = document.id,
-                contentScale = ContentScale.Crop
-            ),
+        modifier = modifier.fillMaxWidth(),
         selected = isSelected
     ) {
         HomeDocumentRow(
