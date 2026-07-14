@@ -63,6 +63,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransition
+import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -116,6 +118,18 @@ internal fun HomeDocumentRow(
     onAction: (DocumentsAction) -> Unit,
     onMenuExpandedChange: (Boolean) -> Unit = {}
 ) {
+    val sharedTransition = LocalDocumentSharedTransition.current
+    val thumbnailModifier = sharedTransition?.let { context ->
+        val key = context.sourceKeyFor(document.id)
+        with(context.transitionScope) {
+            documentSharedThumbnail(
+                modifier = Modifier,
+                key = key,
+                animatedVisibilityScope = context.visibilityScope,
+                enabled = context.activeKey() == key
+            )
+        }
+    } ?: Modifier
     val policy = BeamUi.adaptivePolicyFor(
         width = androidx.compose.ui.unit.Dp.Unspecified,
         fontScale = LocalDensity.current.fontScale
@@ -145,6 +159,7 @@ internal fun HomeDocumentRow(
                     BeamThumbnail(
                         thumbnailUri = document.thumbnailUri,
                         size = stableThumbnailSize,
+                        modifier = thumbnailModifier,
                         hasSignature = document.isSignedCopy
                     )
                     DocumentThumbnailStatusIndicators(

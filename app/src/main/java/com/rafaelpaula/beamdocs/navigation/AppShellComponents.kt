@@ -269,14 +269,16 @@ internal fun BottomShellSlot(
     currentRoute: String?,
     selectionChrome: DocumentSelectionChrome?,
     enabled: Boolean,
-    onDestinationClick: (String) -> Unit
+    onDestinationClick: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val selectionActive = selectionChrome != null && enabled
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("bottom_shell")
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .then(modifier),
         contentAlignment = Alignment.Center
     ) {
         BeamDocsBottomNavigation(

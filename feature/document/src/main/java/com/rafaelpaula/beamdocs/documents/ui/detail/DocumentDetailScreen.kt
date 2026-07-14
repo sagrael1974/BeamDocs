@@ -8,6 +8,8 @@ import android.print.PrintManager
 import android.widget.Toast
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +65,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -134,6 +137,8 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewer
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerUiState
+import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransition
+import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 import com.rafaelpaula.beamdocs.documents.ui.viewer.OcrPanelPosition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
 import kotlinx.coroutines.flow.collect
@@ -149,6 +154,7 @@ fun DocumentDetailRoute(
     documentId: Long,
     isReviewMode: Boolean,
     openReminderSheet: Boolean,
+    detailChromeVisible: Boolean,
     onNavigateBack: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
@@ -261,6 +267,7 @@ fun DocumentDetailRoute(
         isPreparingShare = isPreparingShare,
         snackbarHostState = snackbarHostState,
         openReminderSheet = openReminderSheet,
+        detailChromeVisible = detailChromeVisible,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
         onRetryPage = pdfViewerViewModel::retryPage,
         onPdfFirstPageRendered = { onPdfFirstPageRendered(documentId) },
@@ -398,6 +405,7 @@ fun DocumentDetailScreen(
     isPreparingShare: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     openReminderSheet: Boolean = false,
+    detailChromeVisible: Boolean = true,
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onPdfFirstPageRendered: () -> Unit = {},
@@ -433,6 +441,11 @@ fun DocumentDetailScreen(
     val previewPdfState = doc?.let { document ->
         pdfViewerState.withDetailMetadataFallback(document)
     } ?: pdfViewerState
+    val detailChromeAlpha by animateFloatAsState(
+        targetValue = if (detailChromeVisible) 1f else 0f,
+        animationSpec = tween(DetailChromeFadeMillis),
+        label = "detailChromeVisibility"
+    )
 
     LaunchedEffect(previewPdfState.slots[0]) {
         if (previewPdfState.slots[0] is com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot.Ready) {
@@ -460,10 +473,18 @@ fun DocumentDetailScreen(
         containerColor = palette.bg,
         topBar = {
             CenterAlignedTopAppBar(
-                modifier = Modifier.semantics {
-                    isTraversalGroup = true
-                    traversalIndex = DetailTopBarTraversalIndex
-                },
+                modifier = Modifier
+                    .alpha(detailChromeAlpha)
+                    .then(
+                        if (detailChromeVisible) {
+                            Modifier.semantics {
+                                isTraversalGroup = true
+                                traversalIndex = DetailTopBarTraversalIndex
+                            }
+                        } else {
+                            Modifier.clearAndSetSemantics { }
+                        }
+                    ),
                 title = {
                     Text(
                         text = doc?.displayName ?: stringResource(R.string.detail_title),
@@ -473,7 +494,10 @@ fun DocumentDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { onAction(DocumentDetailAction.BackClick) }) {
+                    IconButton(
+                        enabled = detailChromeVisible,
+                        onClick = { onAction(DocumentDetailAction.BackClick) }
+                    ) {
                         Icon(
                             BeamIcons.Back,
                             contentDescription = stringResource(R.string.cd_back_button)
@@ -482,7 +506,10 @@ fun DocumentDetailScreen(
                 },
                 actions = {
                     if (doc != null) {
-                        IconButton(onClick = { showOverflowSheet = true }) {
+                        IconButton(
+                            enabled = detailChromeVisible,
+                            onClick = { showOverflowSheet = true }
+                        ) {
                             Icon(
                                 BeamIcons.MoreVertical,
                                 contentDescription = stringResource(R.string.post_scan_more_actions)
@@ -551,6 +578,8 @@ fun DocumentDetailScreen(
                                 onRetryPage = onRetryPage,
                                 onOpenText = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) },
                                 ocrActionFocusRequester = ocrActionFocusRequester,
+                                chromeAlpha = detailChromeAlpha,
+                                chromeVisible = detailChromeVisible,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
@@ -558,6 +587,7 @@ fun DocumentDetailScreen(
                             DetailDocumentControlPanel(
                                 document = state.document,
                                 isPreparingShare = isPreparingShare,
+                                enabled = detailChromeVisible,
                                 onSharePress = onSharePress,
                                 onShare = { onAction(DocumentDetailAction.ShareClick) },
                                 onSign = { onAction(DocumentDetailAction.SignClick) },
@@ -567,7 +597,15 @@ fun DocumentDetailScreen(
                                 },
                                 onEditSmartSuggestion = { showSmartEditDialog = true },
                                 onIgnoreSmartSuggestion = { onAction(DocumentDetailAction.IgnoreSmartSuggestion) },
-                                modifier = if (isOcrPanelOpen) Modifier.clearAndSetSemantics { } else Modifier
+                                modifier = Modifier
+                                    .alpha(detailChromeAlpha)
+                                    .then(
+                                        if (!detailChromeVisible || isOcrPanelOpen) {
+                                            Modifier.clearAndSetSemantics { }
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
                             )
                         }
                     }
@@ -775,6 +813,8 @@ private fun DetailPreviewPanel(
     onRetryPage: (Int, Int) -> Unit,
     onOpenText: () -> Unit,
     ocrActionFocusRequester: FocusRequester,
+    chromeAlpha: Float,
+    chromeVisible: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -796,6 +836,25 @@ private fun DetailPreviewPanel(
         pageOuterPadding + DetailPreviewStatusRowHeight + BeamUi.space8
     }
     val pageInnerPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space4
+    val sharedTransition = LocalDocumentSharedTransition.current
+    val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(document.id)
+    val sharedPageModifier: @Composable (Int) -> Modifier = { pageIndex ->
+        if (pageIndex == 0 && sharedThumbnailKey != null &&
+            sharedTransition.activeKey() == sharedThumbnailKey &&
+            previewPdfState.thumbnailUri != null
+        ) {
+            with(sharedTransition.transitionScope) {
+                documentSharedThumbnail(
+                    modifier = Modifier,
+                    key = sharedThumbnailKey,
+                    animatedVisibilityScope = sharedTransition.visibilityScope,
+                    enabled = true
+                )
+            }
+        } else {
+            Modifier
+        }
+    }
 
     Column(
         modifier = modifier,
@@ -829,6 +888,7 @@ private fun DetailPreviewPanel(
                     pageInnerPadding = pageInnerPadding,
                     onRetryPage = onRetryPage,
                     showLoadingIndicator = false,
+                    sharedPageModifier = sharedPageModifier,
                     modifier = Modifier
                         .fillMaxSize()
                         .then(if (isOcrPanelOpen) Modifier.clearAndSetSemantics { } else Modifier)
@@ -839,14 +899,18 @@ private fun DetailPreviewPanel(
                         pageCount = previewPdfState.pageCount,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
+                            .alpha(chromeAlpha)
                             .padding(top = BeamUi.space8)
                     )
                     DetailPreviewStatusRow(
                         document = document,
                         onClick = onOpenText,
+                        enabled = chromeVisible,
                         focusRequester = ocrActionFocusRequester,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
+                            .alpha(chromeAlpha)
+                            .then(if (chromeVisible) Modifier else Modifier.clearAndSetSemantics { })
                             .fillMaxWidth()
                             .padding(
                                 start = BeamUi.space16,
@@ -1277,6 +1341,7 @@ private fun DocumentDetailUiModel.currentDocumentType(): DocumentType? =
 private fun DetailPreviewStatusRow(
     document: DocumentDetailUiModel,
     onClick: () -> Unit,
+    enabled: Boolean,
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier
 ) {
@@ -1291,6 +1356,7 @@ private fun DetailPreviewStatusRow(
             DetailOcrActionChip(
                 document = document,
                 onClick = onClick,
+                enabled = enabled,
                 focusRequester = focusRequester,
                 modifier = Modifier.widthIn(max = DetailOcrChipMaxWidth)
             )
@@ -1302,6 +1368,7 @@ private fun DetailPreviewStatusRow(
 private fun DetailOcrActionChip(
     document: DocumentDetailUiModel,
     onClick: () -> Unit,
+    enabled: Boolean,
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier
 ) {
@@ -1327,6 +1394,7 @@ private fun DetailOcrActionChip(
     val iconColor = detailOcrPreviewColor(document.ocrStatus, palette)
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier
             .height(DetailPreviewStatusChipHeight)
             .focusRequester(focusRequester)
@@ -1405,6 +1473,7 @@ private fun detailOcrPreviewColor(status: OcrStatus, palette: BeamPalette): Colo
 private fun DetailDocumentControlPanel(
     document: DocumentDetailUiModel,
     isPreparingShare: Boolean,
+    enabled: Boolean,
     onSharePress: () -> Unit,
     onShare: () -> Unit,
     onSign: () -> Unit,
@@ -1445,6 +1514,7 @@ private fun DetailDocumentControlPanel(
         DetailMainActionRow(
             document = document,
             isPreparingShare = isPreparingShare,
+            enabled = enabled,
             onSharePress = onSharePress,
             onShare = onShare,
             onSign = onSign,
@@ -1480,6 +1550,7 @@ private fun DetailDocumentControlPanel(
 private fun DetailMainActionRow(
     document: DocumentDetailUiModel,
     isPreparingShare: Boolean,
+    enabled: Boolean,
     onSharePress: () -> Unit,
     onShare: () -> Unit,
     onSign: () -> Unit,
@@ -1525,6 +1596,7 @@ private fun DetailMainActionRow(
                     onClick = onShare,
                     onPress = onSharePress,
                     isLoading = isPreparingShare,
+                    enabled = enabled,
                     modifier = Modifier.weight(1f)
                 )
                 DetailRailDivider(palette = palette)
@@ -1532,7 +1604,7 @@ private fun DetailMainActionRow(
                     icon = BeamIcons.Signature,
                     label = stringResource(R.string.sign_document_action_short),
                     onClick = onSign,
-                    enabled = !document.isSignedCopy,
+                    enabled = enabled && !document.isSignedCopy,
                     modifier = Modifier.weight(1f)
                 )
                 DetailRailDivider(palette = palette)
@@ -1540,6 +1612,7 @@ private fun DetailMainActionRow(
                     icon = BeamIcons.Reminder,
                     label = document.reminder?.formattedDueDate ?: stringResource(R.string.detail_action_remind),
                     onClick = onReminder,
+                    enabled = enabled,
                     active = document.reminder != null,
                     emphasized = document.reminder != null,
                     overdue = document.reminder?.status == DocumentDetailReminderStatus.Overdue,
@@ -1819,6 +1892,7 @@ private val DetailPreviewPanelOcrOpenMinHeight = 260.dp
 private val DetailOcrDragAffordanceHeight = 18.dp
 private val DetailOcrDragHandleHeight = 3.dp
 private const val DetailOcrDragHandleWidthFraction = 0.18f
+private const val DetailChromeFadeMillis = 120
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
 private val DetailPageIndicatorOverlayHeight = 28.dp

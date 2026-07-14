@@ -27,6 +27,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -305,7 +307,8 @@ internal fun PdfWorkspaceContent(
     pageInnerPadding: Dp = BeamUi.space8,
     rotationRequests: Map<Int, Int> = emptyMap(),
     onRetryPage: ((Int, Int) -> Unit)? = null,
-    showLoadingIndicator: Boolean = true
+    showLoadingIndicator: Boolean = true,
+    sharedPageModifier: @Composable (Int) -> Modifier = { Modifier }
 ) {
     val listState = rememberLazyListState()
     val pagerState = rememberPagerState(pageCount = { uiState.pageCount.coerceAtLeast(1) })
@@ -375,7 +378,8 @@ internal fun PdfWorkspaceContent(
                                 PdfWorkspacePageSizing.FillFrame -> Modifier
                                     .fillMaxSize()
                             },
-                            pageInnerPadding = pageInnerPadding
+                            pageInnerPadding = pageInnerPadding,
+                            sharedModifier = sharedPageModifier(pageIndex)
                         )
                     }
                 }
@@ -408,7 +412,8 @@ internal fun PdfWorkspaceContent(
                             onRetryPage = onRetryPage?.let { retry ->
                                 { retry(pageIndex, targetWidthPx) }
                             },
-                            pageInnerPadding = pageInnerPadding
+                            pageInnerPadding = pageInnerPadding,
+                            sharedModifier = sharedPageModifier(pageIndex)
                         )
                     }
                 }
@@ -448,7 +453,8 @@ private fun PdfViewerPageItem(
         .fillMaxWidth()
         .aspectRatio(DefaultPdfPageAspectRatio),
     onRetryPage: (() -> Unit)? = null,
-    pageInnerPadding: Dp = BeamUi.space8
+    pageInnerPadding: Dp = BeamUi.space8,
+    sharedModifier: Modifier = Modifier
 ) {
     val transformState = rememberDocumentPageTransformState(pageIndex)
     LaunchedEffect(rotationRequest) {
@@ -463,7 +469,7 @@ private fun PdfViewerPageItem(
     }
 
     Surface(
-        modifier = modifier,
+        modifier = sharedModifier.then(modifier),
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(BeamRadius.md),
         tonalElevation = 1.dp
@@ -474,17 +480,23 @@ private fun PdfViewerPageItem(
                 .fillMaxSize()
                 .padding(pageInnerPadding)
         ) {
-            when (slot) {
-                PdfViewerPageSlot.Empty,
-                PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(
-                    thumbnailUri = thumbnailUri,
-                    showLoadingIndicator = showLoadingIndicator
-                )
+            Crossfade(
+                targetState = slot,
+                animationSpec = tween(PdfPageContentCrossfadeMillis),
+                label = "pdfPageContent"
+            ) { renderedSlot ->
+                when (renderedSlot) {
+                    PdfViewerPageSlot.Empty,
+                    PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(
+                        thumbnailUri = thumbnailUri,
+                        showLoadingIndicator = showLoadingIndicator
+                    )
 
-                is PdfViewerPageSlot.Error -> PdfViewerPageError(onRetryPage = onRetryPage)
-                is PdfViewerPageSlot.Ready -> PdfPageBitmap(
-                    bitmap = slot.bitmap
-                )
+                    is PdfViewerPageSlot.Error -> PdfViewerPageError(onRetryPage = onRetryPage)
+                    is PdfViewerPageSlot.Ready -> PdfPageBitmap(
+                        bitmap = renderedSlot.bitmap
+                    )
+                }
             }
         }
     }
@@ -661,6 +673,7 @@ private suspend fun handlePrint(
 }
 
 private const val MinRenderWidthPx = 600
+private const val PdfPageContentCrossfadeMillis = 120
 private const val DefaultPdfPageAspectRatio = 0.707f
 private const val PdfViewerTopBarTraversalIndex = 0f
 private const val PdfWorkspaceTraversalIndex = 1f

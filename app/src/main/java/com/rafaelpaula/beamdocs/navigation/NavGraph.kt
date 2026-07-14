@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,6 +54,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
@@ -146,6 +148,15 @@ fun NavGraph(
     )
     val showShell = currentRoute in topLevelRoutes
     val showBottomShell = showShell || currentRoute == Routes.DOCUMENT_LIST
+    val documentChromeState = documentTransitionCoordinator.chromeState
+    val listChromeVisible = documentChromeState == DocumentFlowChromeState.List
+    val retainBottomShellForDocumentTransition = documentChromeState == DocumentFlowChromeState.EnteringDetail ||
+        documentChromeState == DocumentFlowChromeState.ExitingDetail
+    val bottomShellAlpha by animateFloatAsState(
+        targetValue = if (listChromeVisible) 1f else 0f,
+        animationSpec = tween(DocumentShellChromeFadeMillis),
+        label = "documentShellChromeVisibility"
+    )
     var externalCaptureCoverVisible by rememberSaveable { mutableStateOf(false) }
     var scanFlowStage by rememberSaveable { mutableStateOf(ScanFlowStage.Idle) }
     var pendingScanLaunch by remember { mutableStateOf(false) }
@@ -592,28 +603,35 @@ fun NavGraph(
             Scaffold(
                 modifier = Modifier.alpha(if (hideAppScaffoldForScanFlow) 0f else 1f),
                 bottomBar = {
-                    if (showBottomShell) {
+                    if (showBottomShell || retainBottomShellForDocumentTransition) {
                         BottomShellSlot(
                             currentRoute = currentRoute,
                             selectionChrome = documentSelectionChromeHost.chrome,
-                            enabled = !appLockState.isInitializing && !appLockState.isLocked,
+                            enabled = listChromeVisible && !appLockState.isInitializing && !appLockState.isLocked,
                             onDestinationClick = { route ->
                                 navController.navigate(route) {
                                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
                                     launchSingleTop = true
                                 }
-                            }
+                            },
+                            modifier = Modifier
+                                .alpha(bottomShellAlpha)
+                                .then(
+                                    if (listChromeVisible) Modifier else Modifier.clearAndSetSemantics { }
+                                )
                         )
                     }
                 },
                 floatingActionButton = {
-                    val showScanFab = showShell &&
+                    val retainScanFabForDocumentTransition = retainBottomShellForDocumentTransition
+                    val showScanFab = (showShell || retainScanFabForDocumentTransition) &&
                         !appLockState.isInitializing &&
                         !appLockState.isLocked &&
                         documentSelectionChromeHost.chrome == null &&
                         currentRoute != Routes.SETTINGS &&
-                        !(currentRoute == Routes.DOCUMENTS && homeEmptyWelcomeVisible)
-                    if (showShell) {
+                        !(currentRoute == Routes.DOCUMENTS && homeEmptyWelcomeVisible) &&
+                        listChromeVisible
+                    if (showShell || retainScanFabForDocumentTransition) {
                         BeamDocsScanFab(
                             onClick = startScan,
                             onImportPdfClick = startImport,
@@ -782,6 +800,7 @@ private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L
 private const val REVIEW_HANDOFF_FADE_OUT_MILLIS = 220
 private const val REVIEW_HANDOFF_CLEAR_AFTER_MILLIS = REVIEW_HANDOFF_FADE_OUT_MILLIS + 80L
 private const val REVIEW_HANDOFF_TARGET_WIDTH_PX = POST_SCAN_PREVIEW_RENDER_WIDTH
+private const val DocumentShellChromeFadeMillis = 120
 private const val PDF_RENDERER_WARMUP_FILE_NAME = "beamdocs_pdf_renderer_warmup.pdf"
 
 @Volatile

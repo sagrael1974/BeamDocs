@@ -38,8 +38,13 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSessionRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerRoute
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedTransitionContext
+import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
+import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedKey
+import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
+import com.rafaelpaula.beamdocs.documents.ui.viewer.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentsSharedTransitionHost
 import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransition
+import com.rafaelpaula.beamdocs.documents.ui.viewer.documentThumbnailCacheKey
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsRoute
@@ -47,6 +52,7 @@ import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyRoute
 import com.rafaelpaula.beamdocs.settings.ui.SettingsRoute
 import com.rafaelpaula.beamdocs.settings.ui.SignatureSettingsRoute
 import com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun BeamDocsAppNavHost(
@@ -83,14 +89,10 @@ internal fun BeamDocsAppNavHost(
             val transitionContext = DocumentSharedTransitionContext(
                 transitionScope = this@DocumentsSharedTransitionHost,
                 visibilityScope = this@composable,
-                isTransitionEnabled = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId)
-                        ?.sourceBackStackEntry == backStackEntry
+                sourceKeyFor = { documentId ->
+                    DocumentSharedKey(documentId, backStackEntry.id, "home-document-$documentId", DocumentSharedElement.Thumbnail)
                 },
-                contentScaleFor = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId)?.contentScale
-                },
-                sourceItemKeyFor = { documentId -> "home-document-$documentId" }
+                activeKey = { documentTransitionCoordinator.origin?.sharedThumbnailKey }
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
@@ -108,9 +110,8 @@ internal fun BeamDocsAppNavHost(
                                 contentScale = ContentScale.Crop
                             ),
                             thumbnailHandoff = DocumentThumbnailHandoff(
-                                documentId = id,
-                                cacheKey = "document-thumbnail-$id",
-                                crop = DocumentThumbnailCrop.Full
+                                cacheKey = documentThumbnailCacheKey(id),
+                                crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
                             )
                         )
                         navController.navigate(Routes.documentDetail(id)) {
@@ -180,16 +181,15 @@ internal fun BeamDocsAppNavHost(
             val transitionContext = DocumentSharedTransitionContext(
                 transitionScope = this@DocumentsSharedTransitionHost,
                 visibilityScope = this@composable,
-                isTransitionEnabled = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId)
-                        ?.sourceBackStackEntry == backStackEntry
+                sourceKeyFor = { documentId ->
+                    DocumentSharedKey(
+                        documentId,
+                        backStackEntry.id,
+                        "document-list-${filter.routeKey}-document-$documentId",
+                        DocumentSharedElement.Thumbnail
+                    )
                 },
-                contentScaleFor = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId)?.contentScale
-                },
-                sourceItemKeyFor = { documentId ->
-                    "document-list-${filter.routeKey}-document-$documentId"
-                }
+                activeKey = { documentTransitionCoordinator.origin?.sharedThumbnailKey }
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
@@ -208,9 +208,8 @@ internal fun BeamDocsAppNavHost(
                                 contentScale = ContentScale.Crop
                             ),
                             thumbnailHandoff = DocumentThumbnailHandoff(
-                                documentId = id,
-                                cacheKey = "document-thumbnail-$id",
-                                crop = DocumentThumbnailCrop.Full
+                                cacheKey = documentThumbnailCacheKey(id),
+                                crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
                             )
                         )
                         navController.navigate(Routes.documentDetail(id)) {
@@ -262,14 +261,10 @@ internal fun BeamDocsAppNavHost(
             val transitionContext = DocumentSharedTransitionContext(
                 transitionScope = this@DocumentsSharedTransitionHost,
                 visibilityScope = this@composable,
-                isTransitionEnabled = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId)
-                        ?.sourceBackStackEntry == backStackEntry
+                sourceKeyFor = { documentId ->
+                    DocumentSharedKey(documentId, backStackEntry.id, "folders-document-$documentId", DocumentSharedElement.Thumbnail)
                 },
-                contentScaleFor = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId)?.contentScale
-                },
-                sourceItemKeyFor = { documentId -> "folders-document-$documentId" }
+                activeKey = { documentTransitionCoordinator.origin?.sharedThumbnailKey }
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
@@ -287,9 +282,8 @@ internal fun BeamDocsAppNavHost(
                                 contentScale = ContentScale.Crop
                             ),
                             thumbnailHandoff = DocumentThumbnailHandoff(
-                                documentId = id,
-                                cacheKey = "document-thumbnail-$id",
-                                crop = DocumentThumbnailCrop.Full
+                                cacheKey = documentThumbnailCacheKey(id),
+                                crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
                             )
                         )
                         navController.navigate(Routes.documentDetail(id)) {
@@ -345,14 +339,10 @@ internal fun BeamDocsAppNavHost(
             val transitionContext = DocumentSharedTransitionContext(
                 transitionScope = this@DocumentsSharedTransitionHost,
                 visibilityScope = this@composable,
-                isTransitionEnabled = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId)
-                        ?.sourceBackStackEntry == backStackEntry
+                sourceKeyFor = { documentId ->
+                    DocumentSharedKey(documentId, backStackEntry.id, "favorites-document-$documentId", DocumentSharedElement.Thumbnail)
                 },
-                contentScaleFor = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId)?.contentScale
-                },
-                sourceItemKeyFor = { documentId -> "favorites-document-$documentId" }
+                activeKey = { documentTransitionCoordinator.origin?.sharedThumbnailKey }
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
@@ -370,9 +360,8 @@ internal fun BeamDocsAppNavHost(
                                 contentScale = ContentScale.Crop
                             ),
                             thumbnailHandoff = DocumentThumbnailHandoff(
-                                documentId = id,
-                                cacheKey = "document-thumbnail-$id",
-                                crop = DocumentThumbnailCrop.Full
+                                cacheKey = documentThumbnailCacheKey(id),
+                                crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
                             )
                         )
                         navController.navigate(Routes.documentDetail(id)) {
@@ -446,33 +435,38 @@ internal fun BeamDocsAppNavHost(
                     defaultValue = false
                 }
             ),
-            enterTransition = { fadeIn(animationSpec = tween(DocumentDetailEnterFadeMillis)) },
+            enterTransition = { EnterTransition.None },
             popExitTransition = { fadeOut(animationSpec = tween(DocumentDetailExitFadeMillis)) }
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
             val isReviewMode = backStackEntry.arguments?.getBoolean("review") ?: false
             val openReminderSheet = backStackEntry.arguments?.getBoolean("openReminder") ?: false
+            LaunchedEffect(backStackEntry.id) {
+                documentTransitionCoordinator.beginDetailEntry()
+                delay(DocumentDetailChromeTransitionMillis)
+                documentTransitionCoordinator.completeDetailEntry()
+            }
             val transitionContext = DocumentSharedTransitionContext(
                 transitionScope = this@DocumentsSharedTransitionHost,
                 visibilityScope = this@composable,
-                isTransitionEnabled = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId) != null
+                sourceKeyFor = { documentId ->
+                    documentTransitionCoordinator.originFor(documentId)?.sharedThumbnailKey
+                        ?: DocumentSharedKey(documentId, backStackEntry.id, "detail-document-$documentId", DocumentSharedElement.Thumbnail)
                 },
-                contentScaleFor = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId)?.contentScale
-                },
-                sourceItemKeyFor = { documentId ->
-                    documentTransitionCoordinator.originFor(documentId)?.sourceItemKey
-                }
+                activeKey = { documentTransitionCoordinator.originFor(id)?.sharedThumbnailKey }
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             DocumentDetailRoute(
                 documentId = id,
                 isReviewMode = isReviewMode,
                 openReminderSheet = openReminderSheet,
+                detailChromeVisible = documentTransitionCoordinator.chromeState == DocumentFlowChromeState.Detail,
                 onNavigateBack = {
+                    documentTransitionCoordinator.beginReturnTransition()
                     if (navController.popBackStack()) {
                         documentTransitionCoordinator.completeReturnTransition(id)
+                    } else {
+                        documentTransitionCoordinator.cancelReturnTransition()
                     }
                 },
                 onPdfFirstPageRendered = documentTransitionCoordinator::releaseThumbnailHandoff,
@@ -685,6 +679,7 @@ internal fun BeamDocsAppNavHost(
 
 private const val DocumentDetailEnterFadeMillis = 160
 private const val DocumentDetailExitFadeMillis = 140
+private const val DocumentDetailChromeTransitionMillis = 170L
 
 @Composable
 private fun rememberSelectionChromeOwnerId(backStackEntry: NavBackStackEntry): ChromeOwnerId =

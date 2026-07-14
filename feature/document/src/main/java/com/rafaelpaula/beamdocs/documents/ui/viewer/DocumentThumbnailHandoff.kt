@@ -1,0 +1,13 @@
+package com.rafaelpaula.beamdocs.documents.ui.viewer
+
+/**
+ * In-memory thumbnail handoff used while the detail renderer prepares page
+ * zero. It intentionally contains neither a URI nor a document identifier.
+ */
+data class DocumentThumbnailHandoff(
+    val cacheKey: String,
+    val crop: NormalizedBoundsUi
+)
+
+fun documentThumbnailCacheKey(documentId: Long): String =
+    "document-thumbnail-$documentId"
