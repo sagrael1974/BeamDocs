@@ -467,8 +467,10 @@ fun DocumentsScreen(
                                         titleStyle = BeamType.cardTitle,
                                         titleFontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.padding(
-                                            horizontal = BeamUi.space16,
-                                            vertical = BeamUi.space8
+                                            start = BeamUi.space16,
+                                            top = BeamUi.space8,
+                                            end = BeamUi.space16,
+                                            bottom = BeamUi.space12
                                         )
                                     )
                                 } else if (!isSearchMode && topLevelMode != DocumentsTopLevelMode.Favorites && !forceDocumentList && !isSelectionMode) {

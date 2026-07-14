@@ -94,8 +94,8 @@ class DocumentsViewModel @Inject constructor(
         _searchQuery.value = query
     }
 
-    private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
-    val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
+    private val _selectedDocumentIds = MutableStateFlow<Set<Long>>(emptySet())
+    val selectedDocumentIds: StateFlow<Set<Long>> = _selectedDocumentIds.asStateFlow()
 
     private val _currentFilter = MutableStateFlow<FolderFilter>(FolderFilter.All)
     val currentFilter: StateFlow<FolderFilter> = _currentFilter.asStateFlow()
@@ -419,7 +419,7 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.DeleteClick -> deleteDocument(action.id)
             is DocumentsAction.ToggleSelection -> toggleSelection(action.id)
             is DocumentsAction.ClearSelection -> clearSelection()
-            is DocumentsAction.BulkMoveOpened -> analytics.trackBulkMoveOpened(_selectedIds.value.size)
+            is DocumentsAction.BulkMoveOpened -> analytics.trackBulkMoveOpened(_selectedDocumentIds.value.size)
             is DocumentsAction.SingleMoveOpened -> analytics.trackSingleMoveOpened()
             is DocumentsAction.MoveToFolder -> moveSelectedToFolder(action.folderId)
             is DocumentsAction.CreateAndMoveToFolder -> createAndMoveToFolder(action.name)
@@ -473,13 +473,13 @@ class DocumentsViewModel @Inject constructor(
     val events = _events.asSharedFlow()
 
     private fun toggleSelection(id: Long) {
-        val current = _selectedIds.value
+        val current = _selectedDocumentIds.value
         val updated = if (current.contains(id)) {
             current - id
         } else {
             current + id
         }
-        _selectedIds.value = updated
+        _selectedDocumentIds.value = updated
         when {
             current.isEmpty() && updated.isNotEmpty() -> analytics.trackSelectionStarted(updated.size)
             current.isNotEmpty() && updated.isEmpty() -> analytics.trackSelectionCleared(current.size)
@@ -487,8 +487,8 @@ class DocumentsViewModel @Inject constructor(
     }
 
     private fun clearSelection() {
-        val currentCount = _selectedIds.value.size
-        _selectedIds.value = emptySet()
+        val currentCount = _selectedDocumentIds.value.size
+        _selectedDocumentIds.value = emptySet()
         if (currentCount > 0) {
             analytics.trackSelectionCleared(currentCount)
         }
@@ -507,7 +507,7 @@ class DocumentsViewModel @Inject constructor(
     }
 
     private fun moveSelectedToFolder(folderId: Long?) {
-        val ids = _selectedIds.value.toList()
+        val ids = _selectedDocumentIds.value.toList()
         if (ids.isEmpty()) return
 
         viewModelScope.launch {
@@ -521,7 +521,7 @@ class DocumentsViewModel @Inject constructor(
     }
 
     private fun createAndMoveToFolder(name: String) {
-        val ids = _selectedIds.value.toList()
+        val ids = _selectedDocumentIds.value.toList()
         if (ids.isEmpty()) return
 
         viewModelScope.launch {
@@ -546,7 +546,7 @@ class DocumentsViewModel @Inject constructor(
     }
 
     private fun shareSelected() {
-        val ids = _selectedIds.value.toList()
+        val ids = _selectedDocumentIds.value.toList()
         if (ids.isEmpty()) return
 
         viewModelScope.launch {
@@ -565,7 +565,7 @@ class DocumentsViewModel @Inject constructor(
     }
 
     private fun deleteSelected() {
-        val ids = _selectedIds.value.toList()
+        val ids = _selectedDocumentIds.value.toList()
         if (ids.isEmpty()) return
 
         viewModelScope.launch {
@@ -588,7 +588,7 @@ class DocumentsViewModel @Inject constructor(
                     ocrScheduler.cancel(id)
                     repository.deleteDocument(id)
                 }
-                _selectedIds.value -= ids.toSet()
+                _selectedDocumentIds.value -= ids.toSet()
                 _events.emit(DocumentsEvent.DocumentsDeleted(ids.size))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "confirm_delete_document_failed")

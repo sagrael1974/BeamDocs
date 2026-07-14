@@ -78,6 +78,8 @@ import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.postscan.POST_SCAN_PREVIEW_RENDER_WIDTH
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewHandoffSurface
+import com.rafaelpaula.beamdocs.documents.ui.list.ChromeOwnerId
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
@@ -122,7 +124,13 @@ fun NavGraph(
     var scanCoachMarkPending by rememberSaveable { mutableStateOf(false) }
     var scanCoachMarkVisible by rememberSaveable { mutableStateOf(false) }
     var homeEmptyWelcomeVisible by rememberSaveable { mutableStateOf(false) }
-    var documentSelectionModeActive by remember { mutableStateOf(false) }
+    val documentSelectionChromeHost = remember { DocumentSelectionChromeHost() }
+    val onDocumentSelectionChromeChanged = remember(documentSelectionChromeHost) {
+        { ownerId: ChromeOwnerId, chrome: DocumentSelectionChrome? ->
+            documentSelectionChromeHost.publish(ownerId, chrome)
+        }
+    }
+    val documentSelectionModeActive = documentSelectionChromeHost.chrome != null
     var documentMenuScrimVisible by remember { mutableStateOf(false) }
     SecureWindowForRoute(
         route = currentRoute,
@@ -510,7 +518,6 @@ fun NavGraph(
 
     LaunchedEffect(currentRoute) {
         documentMenuScrimVisible = false
-        documentSelectionModeActive = false
         if (currentRoute != Routes.DOCUMENTS) {
             homeEmptyWelcomeVisible = false
         }
@@ -640,9 +647,7 @@ fun NavGraph(
                                     scanCoachMarkVisible = false
                                 }
                             },
-                            onDocumentSelectionModeChanged = { isActive ->
-                                documentSelectionModeActive = isActive
-                            },
+                            onDocumentSelectionChromeChanged = onDocumentSelectionChromeChanged,
                             onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
                             onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
                             screenshotsAllowedForQa = screenshotsAllowedForQa,

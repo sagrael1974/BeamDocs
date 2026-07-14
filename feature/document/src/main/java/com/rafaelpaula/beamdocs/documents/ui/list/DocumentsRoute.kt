@@ -8,6 +8,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +60,8 @@ fun DocumentsRoute(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit = {},
-    onSelectionModeChanged: (Boolean) -> Unit = {},
+    selectionChromeOwnerId: ChromeOwnerId,
+    onSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     onFirstFrame: () -> Unit = {},
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     onNavigateBackFromDocumentList: (() -> Unit)? = null,
@@ -72,7 +74,7 @@ fun DocumentsRoute(
     val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
     val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
     val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
-    val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
+    val selectedIds by viewModel.selectedDocumentIds.collectAsStateWithLifecycle()
     val isSelectionMode = selectedIds.isNotEmpty()
     val useHomeRecentState = shouldUseHomeRecentState(
         topLevelMode = topLevelMode,
@@ -96,6 +98,31 @@ fun DocumentsRoute(
     var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
     var documentsToDelete by remember { mutableStateOf<List<Long>?>(null) }
+    val clearSelection = remember(viewModel) {
+        { viewModel.onAction(DocumentsAction.ClearSelection) }
+    }
+    val moveSelectedDocuments = remember(viewModel) {
+        { viewModel.onAction(DocumentsAction.BulkMoveOpened) }
+    }
+    val shareSelectedDocuments = remember(viewModel) {
+        { viewModel.onAction(DocumentsAction.ShareSelected) }
+    }
+    val deleteSelectedDocuments = remember(viewModel) {
+        { viewModel.onAction(DocumentsAction.DeleteSelected) }
+    }
+    val selectionChrome = if (selectedIds.isEmpty()) {
+        null
+    } else {
+        remember(selectedIds.size) {
+            DocumentSelectionChrome(
+                selectedCount = selectedIds.size,
+                onClear = clearSelection,
+                onMove = moveSelectedDocuments,
+                onShare = shareSelectedDocuments,
+                onDelete = deleteSelectedDocuments
+            )
+        }
+    }
 
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -107,12 +134,17 @@ fun DocumentsRoute(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             onDocumentMenuExpandedChange(false)
-            onSelectionModeChanged(false)
         }
     }
 
-    LaunchedEffect(isSelectionMode) {
-        onSelectionModeChanged(isSelectionMode)
+    SideEffect {
+        onSelectionChromeChanged(selectionChromeOwnerId, selectionChrome)
+    }
+
+    DisposableEffect(selectionChromeOwnerId) {
+        onDispose {
+            onSelectionChromeChanged(selectionChromeOwnerId, null)
+        }
     }
 
     LaunchedEffect(topLevelMode, documentListFilter) {

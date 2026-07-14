@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -24,6 +26,8 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
+import com.rafaelpaula.beamdocs.documents.ui.list.ChromeOwnerId
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSessionRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
@@ -44,7 +48,7 @@ internal fun BeamDocsAppNavHost(
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onHomeEmptyChanged: (Boolean) -> Unit,
-    onDocumentSelectionModeChanged: (Boolean) -> Unit,
+    onDocumentSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     onAppLockConfirmed: () -> Unit,
     onTrustedExternalActivityStarted: () -> Unit,
     screenshotsAllowedForQa: Boolean,
@@ -63,8 +67,9 @@ internal fun BeamDocsAppNavHost(
         startDestination = Routes.DOCUMENTS,
         modifier = Modifier.fillMaxSize()
     ) {
-        composable(Routes.DOCUMENTS) {
+        composable(Routes.DOCUMENTS) { backStackEntry ->
             val documentsViewModel: DocumentsViewModel = hiltViewModel()
+            val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
                     topLevelMode = DocumentsTopLevelMode.Home,
@@ -110,7 +115,8 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = onHomeEmptyChanged,
-                    onSelectionModeChanged = onDocumentSelectionModeChanged,
+                    selectionChromeOwnerId = selectionChromeOwnerId,
+                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onFirstFrame = onDocumentsFirstFrame,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
@@ -133,6 +139,7 @@ internal fun BeamDocsAppNavHost(
                 return@composable
             }
             val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
+            val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
                     topLevelMode = DocumentsTopLevelMode.Home,
@@ -174,7 +181,8 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onSelectionModeChanged = onDocumentSelectionModeChanged,
+                    selectionChromeOwnerId = selectionChromeOwnerId,
+                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onNavigateBackFromDocumentList = { navController.popBackStack() },
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
@@ -182,8 +190,9 @@ internal fun BeamDocsAppNavHost(
             }
         }
 
-        composable(Routes.FOLDERS) {
+        composable(Routes.FOLDERS) { backStackEntry ->
             val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
+            val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
                     topLevelMode = DocumentsTopLevelMode.Folders,
@@ -229,15 +238,17 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onSelectionModeChanged = onDocumentSelectionModeChanged,
+                    selectionChromeOwnerId = selectionChromeOwnerId,
+                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
                 )
             }
         }
 
-        composable(Routes.FAVORITES) {
+        composable(Routes.FAVORITES) { backStackEntry ->
             val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
+            val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
                     topLevelMode = DocumentsTopLevelMode.Favorites,
@@ -278,7 +289,8 @@ internal fun BeamDocsAppNavHost(
                     onScanClick = onScanClick,
                     onImportPdfClick = onImportPdfClick,
                     onHomeEmptyChanged = { onHomeEmptyChanged(false) },
-                    onSelectionModeChanged = onDocumentSelectionModeChanged,
+                    selectionChromeOwnerId = selectionChromeOwnerId,
+                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
                 )
@@ -527,6 +539,10 @@ internal fun BeamDocsAppNavHost(
         }
     }
 }
+
+@Composable
+private fun rememberSelectionChromeOwnerId(backStackEntry: NavBackStackEntry): ChromeOwnerId =
+    remember(backStackEntry) { ChromeOwnerId(backStackEntry.id) }
 
 @Composable
 private fun sharedDocumentsViewModelOrLocal(

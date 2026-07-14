@@ -313,7 +313,7 @@ class DocumentsViewModelThumbnailTest {
 
         val moved = repository.documents.value.associateBy { it.id }
 
-        assertEquals(emptySet<Long>(), viewModel.selectedIds.value)
+        assertEquals(emptySet<Long>(), viewModel.selectedDocumentIds.value)
         assertEquals(10L, moved.getValue(1L).folderId)
         assertEquals(true, moved.getValue(1L).isFavorite)
         assertEquals(10L, moved.getValue(2L).folderId)
@@ -343,7 +343,7 @@ class DocumentsViewModelThumbnailTest {
         assertEquals(FolderFilter.Unfiled, viewModel.currentFilter.value)
         assertNull(viewModel.categoryFilter.value)
         assertNull(viewModel.quickFilter.value)
-        assertTrue(viewModel.selectedIds.value.isEmpty())
+        assertTrue(viewModel.selectedDocumentIds.value.isEmpty())
 
         viewModel.setTopLevelMode(DocumentsTopLevelMode.Favorites)
         viewModel.setSearchQuery("receipt")
@@ -358,7 +358,7 @@ class DocumentsViewModelThumbnailTest {
         assertEquals(FolderFilter.All, viewModel.currentFilter.value)
         assertNull(viewModel.categoryFilter.value)
         assertNull(viewModel.quickFilter.value)
-        assertTrue(viewModel.selectedIds.value.isEmpty())
+        assertTrue(viewModel.selectedDocumentIds.value.isEmpty())
     }
 
     @Test
@@ -383,7 +383,7 @@ class DocumentsViewModelThumbnailTest {
         assertEquals(FolderFilter.All, viewModel.currentFilter.value)
         assertNull(viewModel.categoryFilter.value)
         assertNull(viewModel.quickFilter.value)
-        assertTrue(viewModel.selectedIds.value.isEmpty())
+        assertTrue(viewModel.selectedDocumentIds.value.isEmpty())
     }
 
     @Test

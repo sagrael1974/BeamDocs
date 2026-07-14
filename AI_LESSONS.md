@@ -54,6 +54,9 @@ code.
   such as `Przypomnij` over long literal labels like `Dodaj przypomnienie`.
 - Navigation code must not assume the Home/Documents back stack entry exists
   after process restore or direct top-level entry; guard `getBackStackEntry`.
+- Selection chrome belongs to the route owner, not to a shell-wide Boolean:
+  publish the owner-scoped contract through `SideEffect` and let cleanup clear
+  only matching owners, so a disposed route cannot hide a newer route's chrome.
 - Saved-document cards must not use `primary`/teal for passive status or folder
   metadata icons; use neutral metadata tokens for folders and semantic
   time/status tokens for reminders.
