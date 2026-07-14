@@ -61,6 +61,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.EntryPoint
@@ -102,6 +103,7 @@ fun NavGraph(
     appLockViewModel: AppLockViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
+    val documentTransitionCoordinator: DocumentTransitionCoordinator = viewModel()
     val context = LocalContext.current
     val activity = context as? Activity
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
@@ -115,6 +117,11 @@ fun NavGraph(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     var screenshotsAllowedForQa by remember { mutableStateOf(false) }
+    LaunchedEffect(appLockState.isLocked) {
+        if (appLockState.isLocked) {
+            documentTransitionCoordinator.clearForAppLock()
+        }
+    }
     val discoveryPrefs = remember(context.applicationContext) {
         context.applicationContext.getSharedPreferences(
             DISCOVERY_PREFS_NAME,
@@ -643,6 +650,7 @@ fun NavGraph(
                     } else {
                         BeamDocsAppNavHost(
                             navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
                             shellPadding = shellPadding,
                             snackbarHostState = snackbarHostState,
                             onScanClick = startScan,

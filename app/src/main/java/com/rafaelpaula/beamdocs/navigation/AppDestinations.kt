@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -32,6 +34,9 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewRoute
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewSessionRoute
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerRoute
+import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedTransitionContext
+import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentsSharedTransitionHost
+import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsRoute
@@ -43,6 +48,7 @@ import com.rafaelpaula.beamdocs.signatures.ui.SignDocumentRoute
 @Composable
 internal fun BeamDocsAppNavHost(
     navController: NavHostController,
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
     shellPadding: PaddingValues,
     snackbarHostState: SnackbarHostState,
     onScanClick: () -> Unit,
@@ -62,6 +68,7 @@ internal fun BeamDocsAppNavHost(
     onDocumentsFirstFrame: () -> Unit,
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {}
 ) {
+    DocumentsSharedTransitionHost {
     NavHost(
         navController = navController,
         startDestination = Routes.DOCUMENTS,
@@ -70,6 +77,21 @@ internal fun BeamDocsAppNavHost(
         composable(Routes.DOCUMENTS) { backStackEntry ->
             val documentsViewModel: DocumentsViewModel = hiltViewModel()
             val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
+            val transitionContext = DocumentSharedTransitionContext(
+                transitionScope = this@DocumentsSharedTransitionHost,
+                visibilityScope = this@composable,
+                isTransitionEnabled = { documentId ->
+                    documentTransitionCoordinator.originFor(documentId)
+                        ?.sourceBackStackEntry == backStackEntry
+                },
+                contentScaleFor = { documentId ->
+                    documentTransitionCoordinator.originFor(documentId)?.contentScale
+                },
+                sourceItemKeyFor = { documentId ->
+                    documentTransitionCoordinator.originFor(documentId)?.sourceItemKey
+                }
+            )
+            CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
                 DocumentsRoute(
                     topLevelMode = DocumentsTopLevelMode.Home,
@@ -77,6 +99,19 @@ internal fun BeamDocsAppNavHost(
                     isSaving = false,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id ->
+                        documentTransitionCoordinator.begin(
+                            origin = DocumentTransitionOrigin(
+                                documentId = id,
+                                sourceBackStackEntry = backStackEntry,
+                                sourceItemKey = "home-document-$id",
+                                contentScale = ContentScale.Crop
+                            ),
+                            thumbnailHandoff = DocumentThumbnailHandoff(
+                                documentId = id,
+                                cacheKey = "document-thumbnail-$id",
+                                crop = DocumentThumbnailCrop.Full
+                            )
+                        )
                         navController.navigate(Routes.documentDetail(id)) {
                             launchSingleTop = true
                         }
@@ -121,6 +156,7 @@ internal fun BeamDocsAppNavHost(
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                     viewModel = documentsViewModel
                 )
+            }
             }
         }
 
@@ -330,11 +366,30 @@ internal fun BeamDocsAppNavHost(
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
             val isReviewMode = backStackEntry.arguments?.getBoolean("review") ?: false
             val openReminderSheet = backStackEntry.arguments?.getBoolean("openReminder") ?: false
+            val transitionContext = DocumentSharedTransitionContext(
+                transitionScope = this@DocumentsSharedTransitionHost,
+                visibilityScope = this@composable,
+                isTransitionEnabled = { documentId ->
+                    documentTransitionCoordinator.originFor(documentId) != null
+                },
+                contentScaleFor = { documentId ->
+                    documentTransitionCoordinator.originFor(documentId)?.contentScale
+                },
+                sourceItemKeyFor = { documentId ->
+                    documentTransitionCoordinator.originFor(documentId)?.sourceItemKey
+                }
+            )
+            CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             DocumentDetailRoute(
                 documentId = id,
                 isReviewMode = isReviewMode,
                 openReminderSheet = openReminderSheet,
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = {
+                    if (navController.popBackStack()) {
+                        documentTransitionCoordinator.clearAfterPop()
+                    }
+                },
+                onPdfFirstPageRendered = documentTransitionCoordinator::releaseThumbnailHandoff,
                 onNavigateToPaywall = { source ->
                     navController.navigate(Routes.paywall(source)) {
                         launchSingleTop = true
@@ -352,6 +407,7 @@ internal fun BeamDocsAppNavHost(
                     }
                 }
             )
+            }
         }
 
         composable(
@@ -537,6 +593,7 @@ internal fun BeamDocsAppNavHost(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
+    }
     }
 }
 

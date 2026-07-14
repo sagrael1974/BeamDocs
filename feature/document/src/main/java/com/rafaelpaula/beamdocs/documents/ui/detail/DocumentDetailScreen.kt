@@ -66,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -136,6 +137,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.OcrPanelPosition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
+import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedContainer
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -153,6 +155,7 @@ fun DocumentDetailRoute(
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
     onNavigateToDocuments: () -> Unit,
+    onPdfFirstPageRendered: (Long) -> Unit = {},
     viewModel: DocumentDetailViewModel = hiltViewModel(),
     pdfViewerViewModel: PdfViewerViewModel = hiltViewModel()
 ) {
@@ -262,6 +265,7 @@ fun DocumentDetailRoute(
         openReminderSheet = openReminderSheet,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
         onRetryPage = pdfViewerViewModel::retryPage,
+        onPdfFirstPageRendered = { onPdfFirstPageRendered(documentId) },
         onNavigateBack = onNavigateBack,
         onSharePress = {
             val document = (uiState as? DocumentDetailUiState.Success)?.document ?: return@DocumentDetailScreen
@@ -398,6 +402,7 @@ fun DocumentDetailScreen(
     openReminderSheet: Boolean = false,
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
+    onPdfFirstPageRendered: () -> Unit = {},
     onSharePress: () -> Unit,
     onNavigateBack: () -> Unit,
     onAction: (DocumentDetailAction) -> Unit
@@ -430,6 +435,12 @@ fun DocumentDetailScreen(
     val previewPdfState = doc?.let { document ->
         pdfViewerState.withDetailMetadataFallback(document)
     } ?: pdfViewerState
+
+    LaunchedEffect(previewPdfState.slots[0]) {
+        if (previewPdfState.slots[0] is com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot.Ready) {
+            onPdfFirstPageRendered()
+        }
+    }
 
     LaunchedEffect(openReminderSheet, doc?.id) {
         if (openReminderSheet && doc != null) {
@@ -545,6 +556,10 @@ fun DocumentDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
+                                    .documentSharedContainer(
+                                        documentId = state.document.id,
+                                        contentScale = ContentScale.Fit
+                                    )
                             )
                             DetailDocumentControlPanel(
                                 document = state.document,
