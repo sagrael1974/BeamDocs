@@ -6,8 +6,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import kotlin.math.roundToInt
 
 /**
  * Entry point for the future document workspace. It deliberately accepts PDF
@@ -18,10 +45,88 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 fun DocumentViewer(
     state: DocumentViewerUiState,
     viewerState: DocumentViewerState,
+    ocrPanel: @Composable () -> Unit,
     content: @Composable () -> Unit
 ) {
-    content()
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().clipToBounds()
+    ) {
+        content()
+        DocumentOcrPanel(
+            position = state.panelPosition,
+            onPositionChange = { viewerState.onEvent(DocumentViewerEvent.SetOcrPanelPosition(it)) },
+            modifier = Modifier.fillMaxSize(),
+            content = ocrPanel
+        )
+    }
 }
+
+/** Fixed-size OCR overlay; moving its offset never changes the PDF constraints below. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DocumentOcrPanel(
+    position: OcrPanelPosition,
+    onPositionChange: (OcrPanelPosition) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val density = LocalDensity.current
+    val palette = BeamColors.current
+    val state = remember(density) {
+        AnchoredDraggableState(
+            initialValue = position,
+            positionalThreshold = { distance -> distance * OcrPanelSettleThreshold },
+            velocityThreshold = { with(density) { OcrPanelVelocityThreshold.toPx() } },
+            snapAnimationSpec = spring(),
+            decayAnimationSpec = exponentialDecay()
+        )
+    }
+
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
+        val expandedHeight = maxHeight
+        val halfHeight = (maxHeight * OcrPanelHalfHeightFraction).coerceAtLeast(OcrPanelMinHalfHeight)
+        val collapsedOffset = with(density) { (expandedHeight - OcrPanelCollapsedHeight).toPx() }
+        val halfOffset = with(density) { (expandedHeight - halfHeight).toPx() }
+
+        LaunchedEffect(collapsedOffset, halfOffset) {
+            state.updateAnchors(
+                DraggableAnchors {
+                    OcrPanelPosition.Expanded at 0f
+                    OcrPanelPosition.Half at halfOffset
+                    OcrPanelPosition.Collapsed at collapsedOffset
+                }
+            )
+        }
+        LaunchedEffect(position) {
+            if (state.targetValue != position) state.animateTo(position)
+        }
+        LaunchedEffect(state) {
+            snapshotFlow { state.settledValue }
+                .collect { settled -> if (settled != position) onPositionChange(settled) }
+        }
+
+        // Anchors are installed above; never call requireOffset before then.
+        val offset = if (state.offset.isNaN()) collapsedOffset else state.requireOffset()
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(expandedHeight)
+                .anchoredDraggable(state, Orientation.Vertical)
+                .offset { IntOffset(0, offset.roundToInt()) },
+            shape = RoundedCornerShape(topStart = BeamRadius.lg, topEnd = BeamRadius.lg),
+            color = palette.surface,
+            contentColor = palette.text
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) { content() }
+        }
+    }
+}
+
+private val OcrPanelCollapsedHeight = 0.dp
+private val OcrPanelMinHalfHeight = 248.dp
+private val OcrPanelVelocityThreshold = 125.dp
+private const val OcrPanelHalfHeightFraction = 0.56f
+private const val OcrPanelSettleThreshold = 0.5f
 
 /**
  * Keeps only the OCR panel position for the lifetime of the Detail back-stack

@@ -21,4 +21,15 @@ class DocumentViewerStateTest {
 
         assertEquals(OcrPanelPosition.Collapsed, restoredProcessState.panelPosition)
     }
+
+    @Test
+    fun `show and collapse events move between the stable OCR detents`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+
+        state.onEvent(DocumentViewerEvent.ShowOcr)
+        assertEquals(OcrPanelPosition.Half, state.panelPosition)
+
+        state.onEvent(DocumentViewerEvent.CollapseOcr)
+        assertEquals(OcrPanelPosition.Collapsed, state.panelPosition)
+    }
 }
