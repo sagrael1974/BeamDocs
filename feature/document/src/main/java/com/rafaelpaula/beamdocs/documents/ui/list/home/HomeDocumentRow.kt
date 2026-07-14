@@ -33,14 +33,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -124,16 +125,12 @@ internal fun HomeDocumentRow(
         minimumValue = BeamUi.documentThumbnailMinSize,
         maximumValue = BeamUi.documentThumbnailMaxSize
     )
-    val selectionState = stringResource(
-        if (isSelected) R.string.cd_document_selected else R.string.cd_document_not_selected
-    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = if (policy.useLargeTextRows) BeamUi.largeTextRowMinHeight else BeamUi.documentRowMinHeight)
             .semantics {
                 selected = isSelected
-                stateDescription = selectionState
             }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = BeamUi.space16, vertical = verticalPadding)
@@ -204,23 +201,54 @@ internal fun HomeDocumentRow(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                if (!isSelectionMode) {
-                    Row(
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (document.isFavorite) {
-                            FavoriteIndicator()
-                        }
-                        HomeDocumentMenu(
-                            document = document,
-                            onAction = onAction,
-                            onExpandedChange = onMenuExpandedChange
-                        )
-                    }
-                }
+                DocumentTrailingSlot(
+                    document = document,
+                    selectionActive = isSelectionMode,
+                    onAction = onAction,
+                    onMenuExpandedChange = onMenuExpandedChange
+                )
             }
         }
+    }
+}
+
+/**
+ * A card always owns one 48 dp trailing slot. Selection only changes its
+ * visibility and accessibility, never the title's available width.
+ */
+@Composable
+private fun DocumentTrailingSlot(
+    document: DocumentUiModel,
+    selectionActive: Boolean,
+    onAction: (DocumentsAction) -> Unit,
+    onMenuExpandedChange: (Boolean) -> Unit
+) {
+    val actionVisible = !selectionActive
+    Box(
+        modifier = Modifier.size(BeamUi.minTouchTarget),
+        contentAlignment = Alignment.Center
+    ) {
+        if (document.isFavorite) {
+            FavoriteIndicator(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .alpha(if (actionVisible) 1f else 0f)
+                    .semantics {
+                        if (!actionVisible) hideFromAccessibility()
+                    }
+            )
+        }
+        HomeDocumentMenu(
+            document = document,
+            onAction = onAction,
+            onExpandedChange = onMenuExpandedChange,
+            enabled = actionVisible,
+            modifier = Modifier
+                .alpha(if (actionVisible) 1f else 0f)
+                .semantics {
+                    if (!actionVisible) hideFromAccessibility()
+                }
+        )
     }
 }
 
@@ -455,9 +483,13 @@ internal fun HomeDocumentMenu(
     document: DocumentUiModel,
     onAction: (DocumentsAction) -> Unit,
     onExpandedChange: (Boolean) -> Unit = {},
+    enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled) {
+        if (!enabled) showMenu = false
+    }
     LaunchedEffect(showMenu) {
         onExpandedChange(showMenu)
     }
@@ -475,6 +507,7 @@ internal fun HomeDocumentMenu(
                     contentDescription = menuDescription
                 }
                 .clickable(
+                    enabled = enabled,
                     role = Role.Button,
                     onClick = { showMenu = true }
                 ),
