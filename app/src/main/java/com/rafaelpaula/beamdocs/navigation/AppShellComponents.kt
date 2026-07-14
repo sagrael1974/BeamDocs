@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,12 +55,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -69,11 +73,15 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSelectionChrome
+import com.rafaelpaula.beamdocs.documents.ui.list.components.BulkActionBar
 
 @Composable
 internal fun BeamDocsBottomNavigation(
     currentRoute: String?,
-    onDestinationClick: (String) -> Unit
+    onDestinationClick: (String) -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
@@ -84,9 +92,8 @@ internal fun BeamDocsBottomNavigation(
         BeamUi.bottomNavShellHeight
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
             .padding(
                 start = BeamUi.space16,
                 top = BeamUi.space8,
@@ -134,12 +141,46 @@ internal fun BeamDocsBottomNavigation(
                         isLast = index == bottomDestinations.lastIndex,
                         visuals = visuals,
                         onClick = { onDestinationClick(destination.route) },
+                        enabled = enabled,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
     }
+}
+
+private fun Modifier.selectionLayer(active: Boolean): Modifier =
+    graphicsLayer {
+        alpha = if (active) 1f else 0f
+    }
+        .zIndex(if (active) 1f else 0f)
+        .focusProperties { canFocus = active }
+        .semantics {
+            if (!active) hideFromAccessibility()
+        }
+
+@Composable
+internal fun Modifier.scanFabLayer(active: Boolean): Modifier {
+    val alpha by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = BeamMotion.fast(),
+        label = "scanFabVisibilityAlpha"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (active) 1f else 0.92f,
+        animationSpec = BeamMotion.fast(),
+        label = "scanFabVisibilityScale"
+    )
+    return graphicsLayer {
+        this.alpha = alpha
+        scaleX = scale
+        scaleY = scale
+    }
+        .focusProperties { canFocus = active }
+        .semantics {
+            if (!active) hideFromAccessibility()
+        }
 }
 
 @Composable
@@ -150,6 +191,7 @@ private fun BeamDocsBottomNavigationItem(
     isLast: Boolean,
     visuals: BottomNavVisuals,
     onClick: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -181,6 +223,7 @@ private fun BeamDocsBottomNavigationItem(
                 .selectable(
                     selected = selected,
                     onClick = onClick,
+                    enabled = enabled,
                     role = Role.Tab
                 )
                 .padding(horizontal = BeamUi.space6, vertical = BeamUi.space4),
@@ -215,6 +258,41 @@ private fun BeamDocsBottomNavigationItem(
     }
 }
 
+/**
+ * The top-level shell owns the one stable bottom footprint shared by navigation
+ * and document-selection actions. Both layers stay measured so entering
+ * selection never changes the content bounds above this slot.
+ */
+@Composable
+internal fun BottomShellSlot(
+    currentRoute: String?,
+    selectionChrome: DocumentSelectionChrome?,
+    enabled: Boolean,
+    onDestinationClick: (String) -> Unit
+) {
+    val selectionActive = selectionChrome != null && enabled
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding(),
+        contentAlignment = Alignment.Center
+    ) {
+        BeamDocsBottomNavigation(
+            currentRoute = currentRoute,
+            onDestinationClick = onDestinationClick,
+            enabled = enabled && !selectionActive,
+            modifier = Modifier.selectionLayer(active = enabled && !selectionActive)
+        )
+        BulkActionBar(
+            onMoveClick = selectionChrome?.onMove ?: {},
+            onShareClick = selectionChrome?.onShare ?: {},
+            onDeleteClick = selectionChrome?.onDelete ?: {},
+            enabled = selectionActive,
+            modifier = Modifier.selectionLayer(active = selectionActive)
+        )
+    }
+}
+
 private fun bottomNavItemPressShape(
     isFirst: Boolean,
     isLast: Boolean
@@ -232,6 +310,7 @@ internal fun BeamDocsScanFab(
     onImportPdfClick: () -> Unit,
     showCoachMark: Boolean,
     onCoachMarkDismiss: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -243,6 +322,9 @@ internal fun BeamDocsScanFab(
     val coachTitle = stringResource(R.string.scan_fab_coach_title)
     val coachBody = stringResource(R.string.scan_fab_coach_body)
     var importExpanded by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled) {
+        if (!enabled) importExpanded = false
+    }
     val openImportMenu = {
         onCoachMarkDismiss()
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -290,7 +372,7 @@ internal fun BeamDocsScanFab(
         fabShellWidth
     }
 
-    BackHandler(enabled = importExpanded) {
+    BackHandler(enabled = importExpanded && enabled) {
         collapseImport()
     }
 
@@ -304,7 +386,7 @@ internal fun BeamDocsScanFab(
                     .align(Alignment.TopEnd)
                     .offset(x = -BeamUi.space4, y = -(BeamUi.space48 + BeamUi.space24))
                     .widthIn(min = 220.dp, max = coachMarkWidth)
-                    .clickable(onClick = onCoachMarkDismiss),
+                    .clickable(enabled = enabled, onClick = onCoachMarkDismiss),
                 color = palette.surfaceRaised,
                 contentColor = palette.text,
                 shape = RoundedCornerShape(BeamRadius.lg),
@@ -365,6 +447,7 @@ internal fun BeamDocsScanFab(
                         )
                     )
                     .combinedClickable(
+                        enabled = enabled,
                         role = Role.Button,
                         onClick = {
                             if (importExpanded) {

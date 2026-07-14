@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -46,6 +45,7 @@ fun BulkActionBar(
     onMoveClick: () -> Unit,
     onShareClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val fontScale = LocalDensity.current.fontScale
@@ -61,7 +61,6 @@ fun BulkActionBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
             .padding(
                 start = BeamUi.space16,
                 top = BeamUi.space8,
@@ -101,13 +100,15 @@ fun BulkActionBar(
                         icon = BeamIcons.Folder,
                         label = stringResource(R.string.bulk_action_move),
                         contentDescription = stringResource(R.string.cd_move_to_folder),
-                        onClick = onMoveClick
+                        onClick = onMoveClick,
+                        enabled = enabled
                     )
                     BulkActionButton(
                         icon = BeamIcons.Share,
                         label = stringResource(R.string.bulk_action_share),
                         contentDescription = stringResource(R.string.cd_bulk_share),
-                        onClick = onShareClick
+                        onClick = onShareClick,
+                        enabled = enabled
                     )
                 }
                 Row(
@@ -119,6 +120,7 @@ fun BulkActionBar(
                         label = stringResource(R.string.bulk_action_delete),
                         contentDescription = stringResource(R.string.cd_delete_selected),
                         onClick = onDeleteClick,
+                        enabled = enabled,
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
@@ -131,19 +133,22 @@ fun BulkActionBar(
                         icon = BeamIcons.Folder,
                         label = stringResource(R.string.bulk_action_move),
                         contentDescription = stringResource(R.string.cd_move_to_folder),
-                        onClick = onMoveClick
+                        onClick = onMoveClick,
+                        enabled = enabled
                     )
                     BulkActionButton(
                         icon = BeamIcons.Share,
                         label = stringResource(R.string.bulk_action_share),
                         contentDescription = stringResource(R.string.cd_bulk_share),
-                        onClick = onShareClick
+                        onClick = onShareClick,
+                        enabled = enabled
                     )
                     BulkActionButton(
                         icon = BeamIcons.Delete,
                         label = stringResource(R.string.bulk_action_delete),
                         contentDescription = stringResource(R.string.cd_delete_selected),
                         onClick = onDeleteClick,
+                        enabled = enabled,
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
@@ -158,13 +163,14 @@ private fun RowScope.BulkActionButton(
     label: String,
     contentDescription: String,
     onClick: () -> Unit,
+    enabled: Boolean,
     tint: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Surface(
         modifier = Modifier
             .weight(1f)
             .heightIn(min = BeamUi.buttonHeight)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         color = Color.Transparent,
         contentColor = tint
     ) {

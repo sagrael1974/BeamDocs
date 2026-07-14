@@ -98,11 +98,15 @@ fun DocumentsRoute(
     var optionsFolder by remember { mutableStateOf<Pair<FolderItem, Int>?>(null) }
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
     var documentsToDelete by remember { mutableStateOf<List<Long>?>(null) }
+    var bulkMoveRequestVersion by remember { mutableStateOf(0) }
     val clearSelection = remember(viewModel) {
         { viewModel.onAction(DocumentsAction.ClearSelection) }
     }
     val moveSelectedDocuments = remember(viewModel) {
-        { viewModel.onAction(DocumentsAction.BulkMoveOpened) }
+        {
+            viewModel.onAction(DocumentsAction.BulkMoveOpened)
+            bulkMoveRequestVersion += 1
+        }
     }
     val shareSelectedDocuments = remember(viewModel) {
         { viewModel.onAction(DocumentsAction.ShareSelected) }
@@ -293,6 +297,7 @@ fun DocumentsRoute(
         sortOrder = sortOrder,
         searchQuery = searchQuery,
         selectedIds = selectedIds,
+        bulkMoveRequestVersion = bulkMoveRequestVersion,
         currentFilter = currentFilter,
         categoryFilter = categoryFilter,
         quickFilter = quickFilter,

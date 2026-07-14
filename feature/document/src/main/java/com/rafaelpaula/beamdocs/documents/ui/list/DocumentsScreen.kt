@@ -71,6 +71,7 @@ fun DocumentsScreen(
     sortOrder: SortOrder,
     searchQuery: String,
     selectedIds: Set<Long>,
+    bulkMoveRequestVersion: Int = 0,
     currentFilter: FolderFilter,
     categoryFilter: String?,
     quickFilter: QuickFilter?,
@@ -90,6 +91,12 @@ fun DocumentsScreen(
     var moveRequest by remember { mutableStateOf<MoveRequest?>(null) }
     var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
     var folderSearchQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(bulkMoveRequestVersion) {
+        if (bulkMoveRequestVersion > 0) {
+            moveRequest = MoveRequest.Bulk
+        }
+    }
 
     LaunchedEffect(documentListFilter) {
         if (documentListFilter != null) {
@@ -210,11 +217,6 @@ fun DocumentsScreen(
                 )
             } else if (showHomeDashboard || showHomeEmptyWelcome) {
                 // Dashboard and first-start states render their own brand/header.
-            } else if (isSelectionMode) {
-                SelectionTopAppBar(
-                    selectedCount = selectedIds.size,
-                    onClearSelection = { onAction(DocumentsAction.ClearSelection) }
-                )
             } else if (isSearchMode) {
                 SearchTopAppBar(
                     query = searchQuery,
@@ -226,47 +228,26 @@ fun DocumentsScreen(
                     }
                 )
             } else {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = documentListFilter?.let { stringResource(it.titleRes()) }
-                                ?: if (topLevelMode == DocumentsTopLevelMode.Folders) {
-                                    selectedViewLabel(currentFilter, quickFilter, folders)
-                                } else {
-                                    stringResource(R.string.documents_header)
-                                }
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                if (onNavigateBackFromDocumentList != null) {
-                                    onNavigateBackFromDocumentList()
-                                } else {
-                                    onAction(DocumentsAction.SearchQueryChanged(""))
-                                    onAction(DocumentsAction.SetFilter(FolderFilter.All))
-                                    onAction(DocumentsAction.SetCategoryFilter(null))
-                                    onAction(DocumentsAction.SetQuickFilter(null))
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = BeamIcons.Back,
-                                contentDescription = stringResource(R.string.back)
-                            )
+                DocumentsTopBar(
+                    title = documentListFilter?.let { stringResource(it.titleRes()) }
+                        ?: if (topLevelMode == DocumentsTopLevelMode.Folders) {
+                            selectedViewLabel(currentFilter, quickFilter, folders)
+                        } else {
+                            stringResource(R.string.documents_header)
+                        },
+                    selectionCount = selectedIds.size,
+                    onNavigateBack = {
+                        if (onNavigateBackFromDocumentList != null) {
+                            onNavigateBackFromDocumentList()
+                        } else {
+                            onAction(DocumentsAction.SearchQueryChanged(""))
+                            onAction(DocumentsAction.SetFilter(FolderFilter.All))
+                            onAction(DocumentsAction.SetCategoryFilter(null))
+                            onAction(DocumentsAction.SetQuickFilter(null))
                         }
                     },
-                    actions = {
-                        BeamTopLevelSearchButton(
-                            onClick = { isSearchMode = true },
-                            alignWithTitle = false
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurface
-                    )
+                    onSearchClick = { isSearchMode = true },
+                    onClearSelection = { onAction(DocumentsAction.ClearSelection) }
                 )
             }
         },
@@ -284,13 +265,7 @@ fun DocumentsScreen(
                 fontScale = fontScale
             )
             val topLevelScrollableBottomPadding = BeamUi.topLevelScrollableBottomPadding(adaptivePolicy)
-            val selectionBarBottomPadding = if (fontScale >= 1.5f) {
-                BeamUi.buttonHeight + BeamUi.buttonHeight + BeamUi.space48 + BeamUi.space16
-            } else {
-                BeamUi.bottomNavShellHeight + BeamUi.space48
-            }
             val documentListBottomPadding = when {
-                isSelectionMode -> selectionBarBottomPadding
                 topLevelMode == DocumentsTopLevelMode.Folders -> BeamUi.topLevelNestedFabClearance
                 else -> topLevelScrollableBottomPadding
             }
@@ -461,19 +436,7 @@ fun DocumentsScreen(
                             )
                         } else {
                             Column(modifier = Modifier.fillMaxSize()) {
-                                if (isSelectionMode && topLevelMode == DocumentsTopLevelMode.Home && !forceDocumentList) {
-                                    BeamSectionHeader(
-                                        title = stringResource(R.string.recent_documents),
-                                        titleStyle = BeamType.cardTitle,
-                                        titleFontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(
-                                            start = BeamUi.space16,
-                                            top = BeamUi.space8,
-                                            end = BeamUi.space16,
-                                            bottom = BeamUi.space12
-                                        )
-                                    )
-                                } else if (!isSearchMode && topLevelMode != DocumentsTopLevelMode.Favorites && !forceDocumentList && !isSelectionMode) {
+                                if (!isSearchMode && topLevelMode != DocumentsTopLevelMode.Favorites && !forceDocumentList) {
                                     DocumentsHeaderToolbar(
                                         sortOrder = sortOrder,
                                         currentFilter = currentFilter,
@@ -481,7 +444,8 @@ fun DocumentsScreen(
                                         selectedDocumentCount = state.documents.size,
                                         counts = state.homeViewCounts,
                                         folders = folders,
-                                        onSortClick = { showSortDialog = true }
+                                        onSortClick = { showSortDialog = true },
+                                        enabled = !isSelectionMode
                                     )
                                 }
 
@@ -555,21 +519,6 @@ fun DocumentsScreen(
                 )
             }
 
-            if (isSelectionMode) {
-                BulkActionBar(
-                    onMoveClick = {
-                        onAction(DocumentsAction.BulkMoveOpened)
-                        moveRequest = MoveRequest.Bulk
-                    },
-                    onShareClick = {
-                        onAction(DocumentsAction.ShareSelected)
-                    },
-                    onDeleteClick = {
-                        onAction(DocumentsAction.DeleteSelected)
-                    },
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
         }
     }
 

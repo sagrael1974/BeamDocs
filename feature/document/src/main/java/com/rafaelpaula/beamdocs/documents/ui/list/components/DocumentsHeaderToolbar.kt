@@ -21,6 +21,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +49,7 @@ internal fun DocumentsHeaderToolbar(
     counts: HomeViewCounts,
     folders: List<FolderItem>,
     onSortClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
     val visibleDocumentCountLabel = pluralStringResource(
         R.plurals.folder_document_count,
@@ -66,7 +70,9 @@ internal fun DocumentsHeaderToolbar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
+            .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8)
+            .alpha(if (enabled) 1f else 0.48f)
+            .semantics { if (!enabled) hideFromAccessibility() },
         verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {
         Text(
@@ -91,6 +97,7 @@ internal fun DocumentsHeaderToolbar(
             SortPill(
                 label = stringResource(sortOrder.labelRes()),
                 onClick = onSortClick,
+                enabled = enabled,
                 modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
             )
         }
@@ -101,11 +108,12 @@ internal fun DocumentsHeaderToolbar(
 private fun SortPill(
     label: String,
     onClick: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(BeamRadius.pill),
         color = palette.surfaceMuted,
         contentColor = MaterialTheme.colorScheme.onSurface,

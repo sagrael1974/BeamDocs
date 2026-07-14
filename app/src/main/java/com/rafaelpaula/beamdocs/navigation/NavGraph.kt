@@ -138,6 +138,7 @@ fun NavGraph(
         screenshotsAllowedForQa = screenshotsAllowedForQa
     )
     val showShell = currentRoute in topLevelRoutes
+    val showBottomShell = showShell || currentRoute == Routes.DOCUMENT_LIST
     var externalCaptureCoverVisible by rememberSaveable { mutableStateOf(false) }
     var scanFlowStage by rememberSaveable { mutableStateOf(ScanFlowStage.Idle) }
     var pendingScanLaunch by remember { mutableStateOf(false) }
@@ -584,9 +585,11 @@ fun NavGraph(
             Scaffold(
                 modifier = Modifier.alpha(if (hideAppScaffoldForScanFlow) 0f else 1f),
                 bottomBar = {
-                    if (showShell && !documentSelectionModeActive && !appLockState.isInitializing && !appLockState.isLocked) {
-                        BeamDocsBottomNavigation(
+                    if (showBottomShell) {
+                        BottomShellSlot(
                             currentRoute = currentRoute,
+                            selectionChrome = documentSelectionChromeHost.chrome,
+                            enabled = !appLockState.isInitializing && !appLockState.isLocked,
                             onDestinationClick = { route ->
                                 navController.navigate(route) {
                                     popUpTo(Routes.DOCUMENTS) { inclusive = false }
@@ -598,21 +601,23 @@ fun NavGraph(
                 },
                 floatingActionButton = {
                     val showScanFab = showShell &&
-                        !documentSelectionModeActive &&
                         !appLockState.isInitializing &&
                         !appLockState.isLocked &&
                         currentRoute != Routes.SETTINGS &&
                         !(currentRoute == Routes.DOCUMENTS && homeEmptyWelcomeVisible)
-                    if (showScanFab) {
+                    if (showShell) {
                         BeamDocsScanFab(
                             onClick = startScan,
                             onImportPdfClick = startImport,
                             showCoachMark = scanCoachMarkVisible,
                             onCoachMarkDismiss = { scanCoachMarkVisible = false },
+                            enabled = showScanFab,
                             // Scaffold owns the vertical FAB-to-navigation spacing. Keeping only the
                             // end inset gives the Scan FAB its 24 dp right anchor without lifting it
                             // beyond the 16-24 dp gap above the visible navigation shell.
-                            modifier = Modifier.padding(end = BeamUi.space8)
+                            modifier = Modifier
+                                .padding(end = BeamUi.space8)
+                                .scanFabLayer(active = showScanFab)
                         )
                     }
                 },
