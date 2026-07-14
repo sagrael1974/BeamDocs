@@ -2,13 +2,16 @@ package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.ui.layout.ContentScale
 import androidx.navigation.NavBackStackEntry
+import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.viewer.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentThumbnailCacheKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
 class DocumentTransitionCoordinatorTest {
@@ -75,10 +78,67 @@ class DocumentTransitionCoordinatorTest {
         )
     }
 
-    private fun origin(documentId: Long) = DocumentTransitionOrigin(
+    @Test
+    fun `portrait and landscape documents keep the same normalized thumbnail contract`() {
+        val coordinator = DocumentTransitionCoordinator()
+
+        coordinator.begin(origin(documentId = 10L), handoff(documentId = 10L))
+        assertEquals(FullCrop, coordinator.thumbnailHandoffFor(10L)?.crop)
+
+        coordinator.begin(origin(documentId = 11L), handoff(documentId = 11L))
+        assertEquals(FullCrop, coordinator.thumbnailHandoffFor(11L)?.crop)
+    }
+
+    @Test
+    fun `a long source card identity remains intact in the shared thumbnail key`() {
+        val longItemKey = "documents-search-unassigned-document-42-with-a-deliberately-long-card-title"
+        val origin = origin(documentId = 42L, sourceItemKey = longItemKey)
+
+        assertEquals(longItemKey, origin.sharedThumbnailKey.sourceItemKey)
+        assertEquals(DocumentSharedElement.Thumbnail, origin.sharedThumbnailKey.element)
+    }
+
+    @Test
+    fun `cache hit exposes the prepared handoff before the PDF renderer is ready`() {
+        val coordinator = DocumentTransitionCoordinator()
+        val handoff = handoff(documentId = 42L)
+
+        coordinator.begin(origin(documentId = 42L), handoff)
+
+        assertSame(handoff, coordinator.thumbnailHandoffFor(42L))
+    }
+
+    @Test
+    fun `slow PDF render retains the thumbnail handoff until the first page finishes`() {
+        val coordinator = DocumentTransitionCoordinator()
+        val handoff = handoff(documentId = 42L)
+        coordinator.begin(origin(documentId = 42L), handoff)
+        coordinator.completeDetailEntry()
+
+        assertSame(handoff, coordinator.thumbnailHandoffFor(42L))
+    }
+
+    @Test
+    fun `a fast return cannot reveal Detail chrome after exit has started`() {
+        val coordinator = DocumentTransitionCoordinator()
+        coordinator.begin(origin(documentId = 42L), handoff(documentId = 42L))
+
+        coordinator.beginReturnTransition()
+        coordinator.completeDetailEntry()
+
+        assertEquals(DocumentFlowChromeState.ExitingDetail, coordinator.chromeState)
+        assertTrue(coordinator.originFor(42L) != null)
+    }
+
+    private fun origin(
+        documentId: Long,
+        sourceItemKey: String = "start-document-$documentId"
+    ) = DocumentTransitionOrigin(
         documentId = documentId,
-        sourceBackStackEntry = mock<NavBackStackEntry>(),
-        sourceItemKey = "start-document-$documentId",
+        sourceBackStackEntry = mock {
+            on { id } doReturn "document-source-$documentId"
+        },
+        sourceItemKey = sourceItemKey,
         contentScale = ContentScale.Crop
     )
 
