@@ -597,8 +597,8 @@ object BeamUi {
     val documentCardShadowElevation = 1.dp
     val documentCardThumbnailSize = 76.dp
     val documentCardVerticalPadding = space8
-    val homeCardThumbnailSize = 70.dp
-    val homeCardVerticalPadding = 7.dp
+    val homeCardThumbnailSize = documentCardThumbnailSize
+    val homeCardVerticalPadding = documentCardVerticalPadding
     val compactActionVisualHeight = space32
     val actionTileMinHeight = 64.dp
     val actionIconContainer = 44.dp
