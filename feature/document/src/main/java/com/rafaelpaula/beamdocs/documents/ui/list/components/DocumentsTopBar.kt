@@ -18,10 +18,12 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 
 /**
  * Stable document-list chrome. Navigation and action slots are always measured,
@@ -39,7 +41,9 @@ internal fun DocumentsTopBar(
 ) {
     val selectionActive = selectionCount > 0
     TopAppBar(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(DocumentListTestTags.TopBar),
         title = {
             Text(
                 text = if (selectionActive) {

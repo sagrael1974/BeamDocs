@@ -1,0 +1,11 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+/** Stable semantics tags for selection-mode geometry and accessibility QA. */
+object DocumentListTestTags {
+    const val TopBar = "documents_top_bar"
+    const val Section = "documents_section"
+    const val Sort = "documents_sort"
+    const val List = "documents_list"
+
+    fun card(documentId: Long): String = "document_card_$documentId"
+}

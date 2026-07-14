@@ -30,6 +30,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -274,6 +275,7 @@ internal fun BottomShellSlot(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag("bottom_shell")
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {

@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +52,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -99,7 +101,9 @@ internal fun DocumentsList(
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag(DocumentListTestTags.List),
             contentPadding = PaddingValues(bottom = bottomContentPadding, top = BeamUi.space8),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
@@ -121,7 +125,10 @@ internal fun DocumentsList(
                     onAction = onAction,
                     onMenuExpandedChange = onDocumentMenuExpandedChange,
                     onRequestThumbnail = onRequestThumbnail,
-                    modifier = Modifier.padding(horizontal = BeamUi.space16).animateItem()
+                    modifier = Modifier
+                        .testTag(DocumentListTestTags.card(doc.id))
+                        .padding(horizontal = BeamUi.space16)
+                        .animateItem()
                 )
             }
 

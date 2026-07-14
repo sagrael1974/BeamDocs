@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +40,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.SortOrder
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 import com.rafaelpaula.beamdocs.documents.ui.list.labelRes
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 
 @Composable
 internal fun DocumentsHeaderToolbar(
@@ -70,6 +72,7 @@ internal fun DocumentsHeaderToolbar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag(DocumentListTestTags.Section)
             .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8)
             .alpha(if (enabled) 1f else 0.48f)
             .semantics { if (!enabled) hideFromAccessibility() },
@@ -113,7 +116,9 @@ private fun SortPill(
 ) {
     val palette = BeamColors.current
     Surface(
-        modifier = modifier.clickable(enabled = enabled, onClick = onClick),
+        modifier = modifier
+            .testTag(DocumentListTestTags.Sort)
+            .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(BeamRadius.pill),
         color = palette.surfaceMuted,
         contentColor = MaterialTheme.colorScheme.onSurface,
