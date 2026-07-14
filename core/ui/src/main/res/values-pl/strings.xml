@@ -295,6 +295,8 @@
     <string name="document_text_panel_copy">Kopiuj</string>
     <string name="ocr_text_copied">Tekst OCR skopiowany</string>
     <string name="ocr_text_title">Rozpoznany tekst</string>
+    <string name="ocr_panel_expand">Rozwiń</string>
+    <string name="ocr_panel_collapse">Zwiń</string>
     <string name="detail_rail_text">Tekst</string>
     <string name="detail_action_remind">Przypomnij</string>
     <string name="detail_meta_type">Typ</string>

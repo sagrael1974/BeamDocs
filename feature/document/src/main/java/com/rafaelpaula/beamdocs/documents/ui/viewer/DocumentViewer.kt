@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.viewer
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,11 +28,18 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import kotlin.math.roundToInt
@@ -45,9 +53,19 @@ import kotlin.math.roundToInt
 fun DocumentViewer(
     state: DocumentViewerUiState,
     viewerState: DocumentViewerState,
+    ocrActionFocusRequester: FocusRequester,
     ocrPanel: @Composable () -> Unit,
     content: @Composable () -> Unit
 ) {
+    var panelWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(state.panelPosition) {
+        if (state.panelPosition != OcrPanelPosition.Collapsed) {
+            panelWasOpen = true
+        } else if (panelWasOpen) {
+            ocrActionFocusRequester.requestFocus()
+            panelWasOpen = false
+        }
+    }
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().clipToBounds()
     ) {
@@ -55,6 +73,9 @@ fun DocumentViewer(
         DocumentOcrPanel(
             position = state.panelPosition,
             onPositionChange = { viewerState.onEvent(DocumentViewerEvent.SetOcrPanelPosition(it)) },
+            predictiveBackProgress = viewerState.predictiveBackProgress,
+            predictiveBackStartPosition = viewerState.predictiveBackStartPosition,
+            isPredictiveBackInProgress = viewerState.isPredictiveBackInProgress,
             modifier = Modifier.fillMaxSize(),
             content = ocrPanel
         )
@@ -67,6 +88,9 @@ fun DocumentViewer(
 private fun DocumentOcrPanel(
     position: OcrPanelPosition,
     onPositionChange: (OcrPanelPosition) -> Unit,
+    predictiveBackProgress: Float,
+    predictiveBackStartPosition: OcrPanelPosition,
+    isPredictiveBackInProgress: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
@@ -107,12 +131,49 @@ private fun DocumentOcrPanel(
 
         // Anchors are installed above; never call requireOffset before then.
         val offset = if (state.offset.isNaN()) collapsedOffset else state.requireOffset()
+        val renderedProgress by animateFloatAsState(
+            targetValue = if (isPredictiveBackInProgress) predictiveBackProgress else 0f,
+            animationSpec = if (isPredictiveBackInProgress) androidx.compose.animation.core.snap() else spring(),
+            label = "ocrPanelPredictiveBack"
+        )
+        val predictiveStartOffset = when (predictiveBackStartPosition) {
+            OcrPanelPosition.Expanded -> 0f
+            OcrPanelPosition.Half -> halfOffset
+            OcrPanelPosition.Collapsed -> collapsedOffset
+        }
+        val predictiveRenderOffset =
+            (collapsedOffset - predictiveStartOffset) * renderedProgress
+        val expandPanelLabel = stringResource(R.string.ocr_panel_expand)
+        val collapsePanelLabel = stringResource(R.string.ocr_panel_collapse)
+        val ocrPaneTitle = stringResource(R.string.ocr_text_title)
+        val panelAccessibilityActions = buildList {
+            if (position != OcrPanelPosition.Expanded) {
+                add(CustomAccessibilityAction(expandPanelLabel) {
+                    onPositionChange(OcrPanelPosition.Expanded)
+                    true
+                })
+            }
+            if (position != OcrPanelPosition.Collapsed) {
+                add(CustomAccessibilityAction(collapsePanelLabel) {
+                    onPositionChange(OcrPanelPosition.Collapsed)
+                    true
+                })
+            }
+        }
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(expandedHeight)
-                .anchoredDraggable(state, Orientation.Vertical)
-                .offset { IntOffset(0, offset.roundToInt()) },
+                .anchoredDraggable(
+                    state = state,
+                    orientation = Orientation.Vertical,
+                    enabled = !isPredictiveBackInProgress
+                )
+                .offset { IntOffset(0, (offset + predictiveRenderOffset).roundToInt()) }
+                .semantics {
+                    paneTitle = ocrPaneTitle
+                    customActions = panelAccessibilityActions
+                },
             shape = RoundedCornerShape(topStart = BeamRadius.lg, topEnd = BeamRadius.lg),
             color = palette.surface,
             contentColor = palette.text
@@ -139,6 +200,12 @@ class DocumentViewerState internal constructor(
 ) {
     var panelPosition by mutableStateOf(panelPositionRetainer.panelPosition)
         private set
+    var predictiveBackProgress by mutableStateOf(0f)
+        private set
+    var predictiveBackStartPosition by mutableStateOf(OcrPanelPosition.Collapsed)
+        private set
+    var isPredictiveBackInProgress by mutableStateOf(false)
+        private set
 
     fun onEvent(event: DocumentViewerEvent) {
         when (event) {
@@ -147,6 +214,27 @@ class DocumentViewerState internal constructor(
             is DocumentViewerEvent.SetOcrPanelPosition -> updatePanelPosition(event.position)
             DocumentViewerEvent.RetryOcr -> Unit
         }
+    }
+
+    fun beginPredictiveBack() {
+        predictiveBackStartPosition = panelPosition
+        predictiveBackProgress = 0f
+        isPredictiveBackInProgress = true
+    }
+
+    fun updatePredictiveBack(progress: Float) {
+        predictiveBackProgress = progress.coerceIn(0f, 1f)
+    }
+
+    fun cancelPredictiveBack() {
+        isPredictiveBackInProgress = false
+        predictiveBackProgress = 0f
+    }
+
+    fun commitPredictiveBackPanelDismissal() {
+        updatePanelPosition(OcrPanelPosition.Collapsed)
+        isPredictiveBackInProgress = false
+        predictiveBackProgress = 0f
     }
 
     private fun updatePanelPosition(position: OcrPanelPosition) {

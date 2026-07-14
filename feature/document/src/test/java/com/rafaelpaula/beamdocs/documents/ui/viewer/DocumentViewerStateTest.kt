@@ -32,4 +32,30 @@ class DocumentViewerStateTest {
         state.onEvent(DocumentViewerEvent.CollapseOcr)
         assertEquals(OcrPanelPosition.Collapsed, state.panelPosition)
     }
+
+    @Test
+    fun `cancelled predictive back keeps the panel at its starting detent`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+        state.onEvent(DocumentViewerEvent.ShowOcr)
+
+        state.beginPredictiveBack()
+        state.updatePredictiveBack(0.7f)
+        state.cancelPredictiveBack()
+
+        assertEquals(OcrPanelPosition.Half, state.panelPosition)
+        assertEquals(0f, state.predictiveBackProgress)
+    }
+
+    @Test
+    fun `committed predictive back collapses an open OCR panel`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+        state.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Expanded))
+
+        state.beginPredictiveBack()
+        state.updatePredictiveBack(1f)
+        state.commitPredictiveBackPanelDismissal()
+
+        assertEquals(OcrPanelPosition.Collapsed, state.panelPosition)
+        assertEquals(0f, state.predictiveBackProgress)
+    }
 }

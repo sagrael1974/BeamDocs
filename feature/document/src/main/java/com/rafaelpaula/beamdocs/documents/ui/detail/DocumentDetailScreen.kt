@@ -6,6 +6,7 @@ import android.content.Intent
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.widget.Toast
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +63,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -129,9 +132,11 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageSizing
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewer
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerEvent
+import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.OcrPanelPosition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -257,6 +262,7 @@ fun DocumentDetailRoute(
         openReminderSheet = openReminderSheet,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
         onRetryPage = pdfViewerViewModel::retryPage,
+        onNavigateBack = onNavigateBack,
         onSharePress = {
             val document = (uiState as? DocumentDetailUiState.Success)?.document ?: return@DocumentDetailScreen
             routeScope.launch {
@@ -347,6 +353,40 @@ private fun DocumentDetailUiModel.toDomainForShare() = DocumentItem(
     pageCount = pageCount
 )
 
+/**
+ * One always-composed Back owner for Detail. It deliberately keeps the
+ * draggable offset untouched: predictive progress is only a render-layer
+ * translation owned by [DocumentViewerState].
+ */
+@Composable
+private fun DocumentDetailPredictiveBackHandler(
+    enabled: Boolean,
+    viewerState: DocumentViewerState,
+    onNavigateBack: () -> Unit
+) {
+    PredictiveBackHandler(enabled = enabled) { progressEvents ->
+        val startedPosition = viewerState.panelPosition
+        var completed = false
+        viewerState.beginPredictiveBack()
+        try {
+            progressEvents.collect { event ->
+                viewerState.updatePredictiveBack(event.progress)
+            }
+            completed = true
+            if (startedPosition == OcrPanelPosition.Collapsed) {
+                viewerState.cancelPredictiveBack()
+                onNavigateBack()
+            } else {
+                viewerState.commitPredictiveBackPanelDismissal()
+            }
+        } finally {
+            if (!completed) {
+                viewerState.cancelPredictiveBack()
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocumentDetailScreen(
@@ -359,6 +399,7 @@ fun DocumentDetailScreen(
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onSharePress: () -> Unit,
+    onNavigateBack: () -> Unit,
     onAction: (DocumentDetailAction) -> Unit
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -398,6 +439,13 @@ fun DocumentDetailScreen(
 
     val viewerState = rememberDocumentViewerState()
     val isOcrPanelOpen = viewerState.panelPosition != OcrPanelPosition.Collapsed
+    val ocrActionFocusRequester = remember { FocusRequester() }
+
+    DocumentDetailPredictiveBackHandler(
+        enabled = successState != null,
+        viewerState = viewerState,
+        onNavigateBack = onNavigateBack
+    )
 
     Scaffold(
         containerColor = palette.bg,
@@ -458,6 +506,7 @@ fun DocumentDetailScreen(
                     DocumentViewer(
                         state = DocumentViewerUiState(panelPosition = viewerState.panelPosition),
                         viewerState = viewerState,
+                        ocrActionFocusRequester = ocrActionFocusRequester,
                         ocrPanel = {
                             if (isOcrPanelOpen) {
                                 DetailOcrBottomPanel(
@@ -492,6 +541,7 @@ fun DocumentDetailScreen(
                                 onVisiblePageChanged = onVisiblePageChanged,
                                 onRetryPage = onRetryPage,
                                 onOpenText = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) },
+                                ocrActionFocusRequester = ocrActionFocusRequester,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
@@ -715,6 +765,7 @@ private fun DetailPreviewPanel(
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onOpenText: () -> Unit,
+    ocrActionFocusRequester: FocusRequester,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -769,7 +820,9 @@ private fun DetailPreviewPanel(
                     pageInnerPadding = pageInnerPadding,
                     onRetryPage = onRetryPage,
                     showLoadingIndicator = false,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (isOcrPanelOpen) Modifier.clearAndSetSemantics { } else Modifier)
                 )
                 if (!isOcrPanelOpen) {
                     DetailPageIndicator(
@@ -782,6 +835,7 @@ private fun DetailPreviewPanel(
                     DetailPreviewStatusRow(
                         document = document,
                         onClick = onOpenText,
+                        focusRequester = ocrActionFocusRequester,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
@@ -1214,6 +1268,7 @@ private fun DocumentDetailUiModel.currentDocumentType(): DocumentType? =
 private fun DetailPreviewStatusRow(
     document: DocumentDetailUiModel,
     onClick: () -> Unit,
+    focusRequester: FocusRequester,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -1227,6 +1282,7 @@ private fun DetailPreviewStatusRow(
             DetailOcrActionChip(
                 document = document,
                 onClick = onClick,
+                focusRequester = focusRequester,
                 modifier = Modifier.widthIn(max = DetailOcrChipMaxWidth)
             )
         }
@@ -1237,6 +1293,7 @@ private fun DetailPreviewStatusRow(
 private fun DetailOcrActionChip(
     document: DocumentDetailUiModel,
     onClick: () -> Unit,
+    focusRequester: FocusRequester,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -1263,6 +1320,7 @@ private fun DetailOcrActionChip(
         onClick = onClick,
         modifier = modifier
             .height(DetailPreviewStatusChipHeight)
+            .focusRequester(focusRequester)
             .semantics(mergeDescendants = true) {
                 contentDescription = fullLabel
                 role = Role.Button

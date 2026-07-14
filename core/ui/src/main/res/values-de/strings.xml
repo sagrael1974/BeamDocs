@@ -290,6 +290,8 @@
     <string name="document_text_panel_copy">Kopieren</string>
     <string name="ocr_text_copied">OCR-Text kopiert</string>
     <string name="ocr_text_title">Erkannter Text</string>
+    <string name="ocr_panel_expand">Erweitern</string>
+    <string name="ocr_panel_collapse">Reduzieren</string>
     <string name="detail_rail_text">Text</string>
     <string name="detail_action_remind">Erinnern</string>
     <string name="detail_meta_type">Typ</string>
