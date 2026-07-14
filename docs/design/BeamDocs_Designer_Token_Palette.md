@@ -332,9 +332,7 @@ Rules:
 | `folderRowMinHeight` | 72dp | Folder row. |
 | `settingsRowMinHeight` | 68dp | Settings row. |
 | `largeTextRowMinHeight` | 88dp | Large-font row fallback. |
-| `documentCardThumbnailSize` | 76dp | Saved-document card thumbnail (Documents list). |
-| `homeCardThumbnailSize` | 70dp | Recent-document card thumbnail on Start (slightly denser than the full list). |
-| `homeCardVerticalPadding` | 7dp | Vertical padding for Start recent-document cards. |
+| `documentCardThumbnailSize` | 76dp | Saved-document card thumbnail (Documents list and Start recent-document cards). |
 | `thumbnailCompact` | 64dp | Compact thumbnail. |
 | `thumbnailMedium` | 72dp | Medium thumbnail. |
 | `thumbnailDetail` | 120dp | Detail context thumbnail. |
