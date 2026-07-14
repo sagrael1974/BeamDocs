@@ -5,7 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavBackStackEntry
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * In-memory handoff for a document transition. It deliberately has no saved
@@ -35,12 +38,29 @@ internal class DocumentTransitionCoordinator : ViewModel() {
         }
     }
 
-    fun clearAfterPop() {
+    /**
+     * Keeps the source identity alive long enough for the revealed destination
+     * to participate in the reverse shared transition after popBackStack().
+     */
+    fun completeReturnTransition(documentId: Long) {
+        viewModelScope.launch {
+            delay(ReturnTransitionSettleMillis)
+            if (origin?.documentId == documentId) {
+                clearAfterPop()
+            }
+        }
+    }
+
+    private fun clearAfterPop() {
         origin = null
         thumbnailHandoff = null
     }
 
     fun clearForAppLock() = clearAfterPop()
+
+    private companion object {
+        const val ReturnTransitionSettleMillis = 240L
+    }
 }
 
 internal data class DocumentTransitionOrigin(
