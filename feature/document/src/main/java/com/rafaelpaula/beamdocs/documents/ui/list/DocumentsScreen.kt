@@ -119,7 +119,6 @@ fun DocumentsScreen(
     val showHomeDashboard = topLevelMode == DocumentsTopLevelMode.Home &&
         uiState is DocumentsUiState.Success &&
         !isSearchMode &&
-        !isSelectionMode &&
         isAtTopLevelRoot &&
         !forceDocumentList
     val isFoldersRoot = topLevelMode == DocumentsTopLevelMode.Folders &&
@@ -360,6 +359,7 @@ fun DocumentsScreen(
                                 onDocumentClick = { },
                                 onDocumentLongClick = { },
                                 onDocumentMenuAction = handleAction,
+                                onClearSelection = { onAction(DocumentsAction.ClearSelection) },
                                 selectedIds = selectedIds,
                                 onUnfiledClick = { },
                                 onFolderClick = { },
@@ -390,6 +390,7 @@ fun DocumentsScreen(
                                 onDocumentClick = { onAction(DocumentsAction.DocumentClick(it.id)) },
                                 onDocumentLongClick = { onAction(DocumentsAction.ToggleSelection(it.id)) },
                                 onDocumentMenuAction = handleAction,
+                                onClearSelection = { onAction(DocumentsAction.ClearSelection) },
                                 onUnfiledClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled)) },
                                 onFolderClick = { onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name))) },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },

@@ -64,6 +64,7 @@ internal fun HomeDashboardContent(
     onDocumentClick: (DocumentUiModel) -> Unit,
     onDocumentLongClick: (DocumentUiModel) -> Unit,
     onDocumentMenuAction: (DocumentsAction) -> Unit,
+    onClearSelection: () -> Unit,
     onUnfiledClick: () -> Unit,
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
@@ -95,7 +96,11 @@ internal fun HomeDashboardContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                HomeTopBar(onSearchClick = onSearchClick)
+                HomeTopBar(
+                    onSearchClick = onSearchClick,
+                    selectionCount = selectedIds.size,
+                    onClearSelection = onClearSelection
+                )
                 AnimatedVisibility(
                     visible = listVisible,
                     modifier = Modifier.weight(1f),
@@ -132,7 +137,11 @@ internal fun HomeDashboardContent(
                         verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         item {
-                            HomeTopBar(onSearchClick = onSearchClick)
+                            HomeTopBar(
+                                onSearchClick = onSearchClick,
+                                selectionCount = selectedIds.size,
+                                onClearSelection = onClearSelection
+                            )
                         }
 
                         item {
@@ -174,7 +183,11 @@ internal fun HomeDashboardContent(
                             ),
                         verticalArrangement = Arrangement.spacedBy(HOME_HEADER_TO_RECENT_SECTION_SPACING)
                     ) {
-                        HomeTopBar(onSearchClick = onSearchClick)
+                        HomeTopBar(
+                            onSearchClick = onSearchClick,
+                            selectionCount = selectedIds.size,
+                            onClearSelection = onClearSelection
+                        )
                         RecentDocumentsSection(
                             modifier = Modifier.weight(1f),
                             documents = recentHomeDocuments,

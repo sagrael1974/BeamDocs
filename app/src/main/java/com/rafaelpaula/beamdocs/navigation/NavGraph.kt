@@ -603,6 +603,7 @@ fun NavGraph(
                     val showScanFab = showShell &&
                         !appLockState.isInitializing &&
                         !appLockState.isLocked &&
+                        documentSelectionChromeHost.chrome == null &&
                         currentRoute != Routes.SETTINGS &&
                         !(currentRoute == Routes.DOCUMENTS && homeEmptyWelcomeVisible)
                     if (showShell) {
