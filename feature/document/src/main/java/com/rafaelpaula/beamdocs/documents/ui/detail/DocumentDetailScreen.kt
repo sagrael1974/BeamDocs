@@ -941,14 +941,17 @@ private fun DetailOcrBottomPanel(
             ) {
                 Surface(
                     modifier = Modifier
-                        .fillMaxWidth(DetailOcrDragHandleWidthFraction)
+                        .width(DetailOcrDragHandleWidth)
                         .height(DetailOcrDragHandleHeight),
                     shape = RoundedCornerShape(BeamRadius.pill),
-                    color = palette.borderSoft,
-                    contentColor = palette.borderSoft
+                    color = palette.textMuted.copy(alpha = if (palette.isDark) 0.68f else 0.48f),
+                    contentColor = palette.textMuted
                 ) {}
             }
-            HorizontalDivider(color = palette.borderSoft)
+            HorizontalDivider(
+                thickness = BeamUi.borderHairline,
+                color = palette.borderSoft.copy(alpha = if (palette.isDark) 0.74f else 0.84f)
+            )
             OcrTextViewerSheetContent(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -959,6 +962,10 @@ private fun DetailOcrBottomPanel(
                 layoutJson = document.ocrLayoutJson,
                 canRetryOcr = document.ocrStatus != OcrStatus.PENDING &&
                     document.ocrStatus != OcrStatus.PROCESSING,
+                copyLabel = stringResource(R.string.ocr_text_copy_all),
+                shareLabel = stringResource(R.string.ocr_text_share_text),
+                moreLabel = stringResource(R.string.ocr_text_more_actions),
+                useMoreMenu = true,
                 onCopyAll = onCopyAll,
                 onShareText = onShareText,
                 onRetryOcr = onRetryOcr
@@ -1335,7 +1342,7 @@ private fun DetailOcrActionChip(
     val palette = BeamColors.current
     val wordCount = document.extractedText.wordCountOrNull()
     val baseLabel = if (document.ocrStatus == OcrStatus.DONE) {
-        stringResource(R.string.detail_ocr_show_recognized_text)
+        stringResource(R.string.ocr_text_show)
     } else {
         stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
     }
@@ -1345,7 +1352,7 @@ private fun DetailOcrActionChip(
         baseLabel
     }
     val compactLabel = if (document.ocrStatus == OcrStatus.DONE && wordCount != null) {
-        stringResource(R.string.detail_rail_text) +
+        stringResource(R.string.ocr_text_show) +
             " \u00B7 " +
             pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
     } else {
@@ -1395,7 +1402,7 @@ private fun DetailOcrActionChip(
                 overflow = TextOverflow.Ellipsis
             )
             Icon(
-                imageVector = BeamIcons.ChevronRight,
+                imageVector = BeamIcons.ChevronUp,
                 contentDescription = null,
                 tint = palette.textSub,
                 modifier = Modifier.size(BeamUi.iconSm)
@@ -1849,8 +1856,8 @@ private fun sharePlainText(context: Context, text: String) {
 
 private val DetailPreviewPanelMinHeight = 284.dp
 private val DetailOcrDragAffordanceHeight = 18.dp
-private val DetailOcrDragHandleHeight = 3.dp
-private const val DetailOcrDragHandleWidthFraction = 0.18f
+private val DetailOcrDragHandleHeight = 4.dp
+private val DetailOcrDragHandleWidth = 40.dp
 private const val DetailChromeFadeMillis = 120
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp

@@ -293,6 +293,9 @@
     <string name="ocr_text_copy">Kopiuj tekst</string>
     <string name="ocr_text_copy_all">Kopiuj cały tekst</string>
     <string name="document_text_panel_copy">Kopiuj</string>
+    <string name="ocr_text_share_text">Udostępnij tekst</string>
+    <string name="ocr_text_more_actions">Więcej</string>
+    <string name="ocr_text_info">Informacje o OCR</string>
     <string name="ocr_text_copied">Tekst OCR skopiowany</string>
     <string name="ocr_text_title">Rozpoznany tekst</string>
     <string name="ocr_panel_expand">Rozwiń</string>

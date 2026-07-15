@@ -295,6 +295,9 @@
     <string name="ocr_text_copy">Copy text</string>
     <string name="ocr_text_copy_all">Copy all text</string>
     <string name="document_text_panel_copy">Copy</string>
+    <string name="ocr_text_share_text">Share text</string>
+    <string name="ocr_text_more_actions">More</string>
+    <string name="ocr_text_info">OCR information</string>
     <string name="ocr_text_copied">OCR text copied</string>
     <string name="ocr_text_title">Recognized text</string>
     <string name="ocr_panel_expand">Expand</string>

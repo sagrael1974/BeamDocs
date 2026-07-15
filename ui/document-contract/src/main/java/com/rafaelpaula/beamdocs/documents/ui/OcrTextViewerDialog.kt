@@ -33,7 +33,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,6 +53,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuDivider
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -150,6 +155,10 @@ fun DocumentTextPanel(
     canShareText: Boolean,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
+    copyLabel: String = stringResource(R.string.document_text_panel_copy),
+    shareLabel: String = stringResource(R.string.share),
+    moreLabel: String = stringResource(R.string.post_scan_action_more),
+    useMoreMenu: Boolean = false,
     onRetryOcr: () -> Unit
 ) {
     val palette = postScanPalette()
@@ -200,6 +209,10 @@ fun DocumentTextPanel(
             canRetryOcr = canRetryOcr,
             isRetrying = isRefreshing,
             palette = palette,
+            copyLabel = copyLabel,
+            shareLabel = shareLabel,
+            moreLabel = moreLabel,
+            useMoreMenu = useMoreMenu,
             onCopyAll = onCopyAll,
             onShareText = onShareText,
             onRetryOcr = onRetryOcr
@@ -219,6 +232,10 @@ fun OcrTextViewerSheetContent(
     folderName: String? = null,
     privacyNote: String? = null,
     canRetryOcr: Boolean,
+    copyLabel: String = stringResource(R.string.document_text_panel_copy),
+    shareLabel: String = stringResource(R.string.share),
+    moreLabel: String = stringResource(R.string.post_scan_action_more),
+    useMoreMenu: Boolean = false,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit
@@ -231,6 +248,10 @@ fun OcrTextViewerSheetContent(
         layoutJson = layoutJson,
         canRetryOcr = canRetryOcr,
         canShareText = true,
+        copyLabel = copyLabel,
+        shareLabel = shareLabel,
+        moreLabel = moreLabel,
+        useMoreMenu = useMoreMenu,
         onCopyAll = onCopyAll,
         onShareText = onShareText,
         onRetryOcr = onRetryOcr
@@ -290,11 +311,16 @@ private fun DocumentTextActionToolbar(
     canRetryOcr: Boolean,
     isRetrying: Boolean,
     palette: PostScanPalette,
+    copyLabel: String,
+    shareLabel: String,
+    moreLabel: String,
+    useMoreMenu: Boolean,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit
 ) {
     val hasText = plainText.isNotBlank()
+    var moreExpanded by remember { mutableStateOf(false) }
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = Color.Transparent,
@@ -317,23 +343,54 @@ private fun DocumentTextActionToolbar(
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                DocumentTextActionButton(
+                    modifier = Modifier.weight(1f),
+                    icon = BeamIcons.Copy,
+                    label = copyLabel,
+                    onClick = { onCopyAll(plainText) },
+                    enabled = hasText
+                )
                 if (canShare) {
                     DocumentTextActionButton(
                         modifier = Modifier.weight(1f),
                         icon = BeamIcons.Share,
-                        label = stringResource(R.string.share),
+                        label = shareLabel,
                         onClick = { onShareText(plainText) },
                         enabled = hasText
                     )
                 }
-                DocumentTextActionButton(
-                    modifier = Modifier.weight(1f),
-                    icon = BeamIcons.Copy,
-                    label = stringResource(R.string.document_text_panel_copy),
-                    onClick = { onCopyAll(plainText) },
-                    enabled = hasText
-                )
-                if (canRetryOcr || isRetrying) {
+                if (useMoreMenu) {
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        DocumentTextActionButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            icon = BeamIcons.MoreHorizontal,
+                            label = moreLabel,
+                            onClick = { moreExpanded = true },
+                            enabled = true
+                        )
+                        BeamDropdownMenu(
+                            expanded = moreExpanded,
+                            onDismissRequest = { moreExpanded = false }
+                        ) {
+                            BeamMenuRow(
+                                icon = BeamIcons.Restore,
+                                label = stringResource(R.string.ocr_retry),
+                                onClick = {
+                                    moreExpanded = false
+                                    onRetryOcr()
+                                },
+                                enabled = canRetryOcr && !isRetrying
+                            )
+                            BeamMenuDivider()
+                            BeamMenuRow(
+                                icon = BeamIcons.Info,
+                                label = stringResource(R.string.ocr_text_info),
+                                onClick = { moreExpanded = false },
+                                enabled = false
+                            )
+                        }
+                    }
+                } else if (canRetryOcr || isRetrying) {
                     DocumentTextActionButton(
                         modifier = Modifier.weight(1f),
                         icon = BeamIcons.Restore,
@@ -358,7 +415,7 @@ private fun DocumentTextActionButton(
     loading: Boolean = false
 ) {
     TextButton(
-        modifier = modifier.height(BeamUi.bottomNavItemHeight),
+        modifier = modifier.heightIn(min = BeamUi.bottomNavItemHeight),
         onClick = onClick,
         enabled = enabled,
         contentPadding = PaddingValues(horizontal = BeamUi.space4, vertical = BeamUi.space4)
@@ -378,7 +435,7 @@ private fun DocumentTextActionButton(
             }
             Text(
                 text = label,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium
             )

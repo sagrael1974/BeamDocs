@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
@@ -45,7 +46,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import kotlin.math.roundToInt
 
 /**
@@ -212,9 +215,12 @@ private fun DocumentOcrPanel(
                     paneTitle = ocrPaneTitle
                     customActions = panelAccessibilityActions
                 },
-            shape = RoundedCornerShape(topStart = BeamRadius.lg, topEnd = BeamRadius.lg),
-            color = palette.surface,
-            contentColor = palette.text
+            shape = RoundedCornerShape(topStart = BeamRadius.sheet, topEnd = BeamRadius.sheet),
+            color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+            contentColor = palette.text,
+            tonalElevation = BeamElevation.raised,
+            shadowElevation = BeamElevation.none,
+            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 content(position, expansionProgress, dragHandleModifier)
