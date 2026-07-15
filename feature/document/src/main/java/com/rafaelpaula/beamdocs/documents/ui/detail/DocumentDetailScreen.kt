@@ -845,7 +845,7 @@ private fun DetailPreviewPanel(
     val horizontalContentPadding = 0.dp
     val pageOuterPadding = BeamUi.space4
     val pageVerticalPadding = BeamUi.space8
-    val pageInnerPadding = BeamUi.space4
+    val pageInnerPadding = 2.dp
     val sharedTransition = LocalDocumentSharedTransition.current
     val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(document.id)
     val sharedPageModifier: @Composable (Int) -> Modifier = { pageIndex ->
