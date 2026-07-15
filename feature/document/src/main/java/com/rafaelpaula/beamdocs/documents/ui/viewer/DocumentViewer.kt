@@ -136,7 +136,7 @@ private fun DocumentOcrPanel(
         )
     }
 
-    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.TopCenter) {
         val expandedHeight = maxHeight
         val navigationInsetPx = WindowInsets.navigationBars.getBottom(density).toFloat()
         val anchors = with(density) {

@@ -154,3 +154,5 @@ code.
 - A collapsed OCR dock in Detail must be physically bounded to the dock slot;
   do not reserve an empty spacer while a full-height OCR panel remains visible
   as a bottom overlay.
+- OCR panel anchors describe the panel's top edge; a bounded collapsed dock
+  must be laid out from the top before applying that offset, not bottom-aligned.
