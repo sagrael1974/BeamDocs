@@ -41,9 +41,12 @@ import androidx.compose.foundation.focusable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Density
@@ -210,11 +213,6 @@ private fun DocumentOcrPanel(
         } else {
             1f
         }
-        val dragHandleModifier = Modifier.anchoredDraggable(
-            state = state,
-            orientation = Orientation.Vertical,
-            enabled = !isPredictiveBackInProgress
-        )
         val isPanelOpen = position != OcrPanelPosition.Collapsed
         val renderExpandedSheet = isPredictiveBackInProgress ||
             position != OcrPanelPosition.Collapsed ||
@@ -224,14 +222,19 @@ private fun DocumentOcrPanel(
         val collapsePanelLabel = stringResource(R.string.ocr_panel_collapse)
         val closePanelLabel = stringResource(R.string.ocr_panel_close)
         val ocrPaneTitle = stringResource(R.string.ocr_text_title)
+        val collapsedDockLabel = stringResource(R.string.detail_ocr_show_recognized_text)
         val panelAccessibilityActions = buildList {
-            if (isPanelOpen && position != OcrPanelPosition.Expanded) {
+            if (position != OcrPanelPosition.Expanded) {
                 add(CustomAccessibilityAction(expandPanelLabel) {
-                    viewerState.expandOcr()
+                    if (isPanelOpen) {
+                        viewerState.expandOcr()
+                    } else {
+                        viewerState.openOcr()
+                    }
                     true
                 })
             }
-            if (position == OcrPanelPosition.Expanded) {
+            if (isPanelOpen && position == OcrPanelPosition.Expanded) {
                 add(CustomAccessibilityAction(collapsePanelLabel) {
                     viewerState.openOcr()
                     true
@@ -244,6 +247,17 @@ private fun DocumentOcrPanel(
                 })
             }
         }
+        val dragHandleModifier = Modifier
+            .anchoredDraggable(
+                state = state,
+                orientation = Orientation.Vertical,
+                enabled = !isPredictiveBackInProgress
+            )
+            .semantics {
+                contentDescription = if (isPanelOpen) ocrPaneTitle else collapsedDockLabel
+                role = Role.Button
+                customActions = panelAccessibilityActions
+            }
         val panelModifier = Modifier
             .fillMaxWidth()
             .height(if (renderExpandedSheet) expandedHeight else OcrPanelCollapsedHeight)
@@ -253,6 +267,10 @@ private fun DocumentOcrPanel(
             .semantics {
                 if (isPanelOpen) {
                     paneTitle = ocrPaneTitle
+                    customActions = panelAccessibilityActions
+                } else {
+                    contentDescription = collapsedDockLabel
+                    role = Role.Button
                     customActions = panelAccessibilityActions
                 }
             }

@@ -598,22 +598,6 @@ fun DocumentDetailScreen(
                                 .fillMaxSize()
                                 .navigationBarsPadding()
                                 .padding(horizontal = BeamUi.space20)
-                                .then(
-                                    if (isOcrPanelOpen) {
-                                        Modifier
-                                            .pointerInput(Unit) {
-                                                awaitPointerEventScope {
-                                                    while (true) {
-                                                        val event = awaitPointerEvent()
-                                                        event.changes.forEach { it.consume() }
-                                                    }
-                                                }
-                                            }
-                                            .clearAndSetSemantics { }
-                                    } else {
-                                        Modifier
-                                    }
-                                )
                         ) {
                         Column(
                             modifier = Modifier
@@ -630,12 +614,28 @@ fun DocumentDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
+                                    .then(
+                                        if (isOcrPanelOpen) {
+                                            Modifier
+                                                .pointerInput(Unit) {
+                                                    awaitPointerEventScope {
+                                                        while (true) {
+                                                            val event = awaitPointerEvent()
+                                                            event.changes.forEach { it.consume() }
+                                                        }
+                                                }
+                                            }
+                                                .clearAndSetSemantics { }
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
                             )
                             Spacer(Modifier.height(DetailCollapsedOcrDockSlotHeight))
                             DetailDocumentControlPanel(
                                 document = state.document,
                                 isPreparingShare = isPreparingShare,
-                                enabled = detailChromeVisible,
+                                enabled = detailChromeVisible && !isOcrPanelOpen,
                                 onSharePress = onSharePress,
                                 onShare = { onAction(DocumentDetailAction.ShareClick) },
                                 onSign = { onAction(DocumentDetailAction.SignClick) },
@@ -648,7 +648,7 @@ fun DocumentDetailScreen(
                                 modifier = Modifier
                                     .alpha(detailChromeAlpha)
                                     .then(
-                                        if (!detailChromeVisible) {
+                                        if (!detailChromeVisible || isOcrPanelOpen) {
                                             Modifier.clearAndSetSemantics { }
                                         } else {
                                             Modifier
