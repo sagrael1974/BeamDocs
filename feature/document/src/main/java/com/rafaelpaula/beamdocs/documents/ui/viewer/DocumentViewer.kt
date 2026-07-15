@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -74,9 +76,10 @@ fun DocumentViewer(
     content: @Composable (isOcrPanelOpen: Boolean) -> Unit
 ) {
     var panelWasOpen by remember { mutableStateOf(false) }
-    val isOcrPanelOpen = state.panelPosition != OcrPanelPosition.Collapsed
+    val panelPosition = viewerState.panelPosition
+    val isOcrPanelOpen = panelPosition != OcrPanelPosition.Collapsed
     val ocrPanelFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(state.panelPosition) {
+    LaunchedEffect(panelPosition) {
         if (isOcrPanelOpen) {
             panelWasOpen = true
             ocrPanelFocusRequester.requestFocus()
@@ -90,12 +93,7 @@ fun DocumentViewer(
     ) {
         content(isOcrPanelOpen)
         DocumentOcrPanel(
-            position = state.panelPosition,
-            onPositionChange = { viewerState.onEvent(DocumentViewerEvent.SetOcrPanelPosition(it)) },
-            predictiveBackProgress = viewerState.predictiveBackProgress,
-            predictiveBackStartPosition = viewerState.predictiveBackStartPosition,
-            predictiveBackCollapseGeneration = viewerState.predictiveBackCollapseGeneration,
-            isPredictiveBackInProgress = viewerState.isPredictiveBackInProgress,
+            viewerState = viewerState,
             collapsedBottomInset = collapsedPanelBottomInset,
             panelFocusRequester = ocrPanelFocusRequester,
             modifier = Modifier.fillMaxSize(),
@@ -108,12 +106,7 @@ fun DocumentViewer(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DocumentOcrPanel(
-    position: OcrPanelPosition,
-    onPositionChange: (OcrPanelPosition) -> Unit,
-    predictiveBackProgress: Float,
-    predictiveBackStartPosition: OcrPanelPosition,
-    predictiveBackCollapseGeneration: Int,
-    isPredictiveBackInProgress: Boolean,
+    viewerState: DocumentViewerState,
     collapsedBottomInset: Dp,
     panelFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
@@ -124,19 +117,13 @@ private fun DocumentOcrPanel(
     ) -> Unit
 ) {
     val density = LocalDensity.current
-    val latestDensity by rememberUpdatedState(density)
-    val latestPosition by rememberUpdatedState(position)
-    val latestOnPositionChange by rememberUpdatedState(onPositionChange)
+    val position = viewerState.panelPosition
+    val predictiveBackProgress = viewerState.predictiveBackProgress
+    val predictiveBackStartPosition = viewerState.predictiveBackStartPosition
+    val predictiveBackCollapseGeneration = viewerState.predictiveBackCollapseGeneration
+    val isPredictiveBackInProgress = viewerState.isPredictiveBackInProgress
     val palette = BeamColors.current
-    val state = remember {
-        AnchoredDraggableState(
-            initialValue = position,
-            positionalThreshold = { distance -> distance * OcrPanelSettleThreshold },
-            velocityThreshold = { with(latestDensity) { OcrPanelVelocityThreshold.toPx() } },
-            snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 500f),
-            decayAnimationSpec = exponentialDecay()
-        )
-    }
+    val state = viewerState.rememberAnchoredDraggableState(density)
 
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.TopCenter) {
         val expandedHeight = maxHeight
@@ -159,7 +146,7 @@ private fun DocumentOcrPanel(
             OcrPanelPosition.Collapsed at anchors.collapsedOffsetPx
         }
         LaunchedEffect(anchors, position) {
-            state.updateAnchors(
+            viewerState.updateAnchors(
                 newAnchors = draggableAnchors,
                 newTarget = position
             )
@@ -168,13 +155,13 @@ private fun DocumentOcrPanel(
         LaunchedEffect(position, predictiveBackCollapseGeneration) {
             if (predictiveBackCollapseGeneration > consumedPredictiveBackCollapseGeneration) {
                 consumedPredictiveBackCollapseGeneration = predictiveBackCollapseGeneration
-                state.snapTo(OcrPanelPosition.Collapsed)
+                viewerState.snapPanelToCollapsed()
             } else if (state.targetValue != position) {
                 if (position == OcrPanelPosition.Collapsed) {
-                    state.animateTo(position)
+                    viewerState.animatePanelTo(position)
                 } else {
                     traceViewerSection("OcrPanel.Open") {
-                        state.animateTo(position)
+                        viewerState.animatePanelTo(position)
                     }
                 }
             }
@@ -182,9 +169,9 @@ private fun DocumentOcrPanel(
         LaunchedEffect(state) {
             snapshotFlow { state.settledValue }
                 .collect { settled ->
-                    if (settled != latestPosition) {
+                    if (settled != viewerState.panelPosition) {
                         traceViewerSection("OcrPanel.Drag") {
-                            latestOnPositionChange(settled)
+                            viewerState.settlePanelAt(settled)
                         }
                     }
                 }
@@ -195,9 +182,9 @@ private fun DocumentOcrPanel(
                     if (
                         target == OcrPanelPosition.Collapsed &&
                         state.currentValue != OcrPanelPosition.Collapsed &&
-                        latestPosition != OcrPanelPosition.Collapsed
+                        viewerState.panelPosition != OcrPanelPosition.Collapsed
                     ) {
-                        latestOnPositionChange(OcrPanelPosition.Collapsed)
+                        viewerState.collapseOcr()
                     }
                 }
         }
@@ -240,19 +227,19 @@ private fun DocumentOcrPanel(
         val panelAccessibilityActions = buildList {
             if (isPanelOpen && position != OcrPanelPosition.Expanded) {
                 add(CustomAccessibilityAction(expandPanelLabel) {
-                    onPositionChange(OcrPanelPosition.Expanded)
+                    viewerState.expandOcr()
                     true
                 })
             }
             if (position == OcrPanelPosition.Expanded) {
                 add(CustomAccessibilityAction(collapsePanelLabel) {
-                    onPositionChange(OcrPanelPosition.Half)
+                    viewerState.openOcr()
                     true
                 })
             }
             if (isPanelOpen) {
                 add(CustomAccessibilityAction(closePanelLabel) {
-                    onPositionChange(OcrPanelPosition.Collapsed)
+                    viewerState.collapseOcr()
                     true
                 })
             }
@@ -359,22 +346,40 @@ class DocumentViewerState internal constructor(
         private set
     var predictiveBackCollapseGeneration by mutableStateOf(0)
         private set
+    var anchorsReady by mutableStateOf(false)
+        private set
+    var isPanelAnimationRunning by mutableStateOf(false)
+        private set
+
+    private var anchoredDraggableState: AnchoredDraggableState<OcrPanelPosition>? = null
 
     val handlesOcrBack: Boolean
         get() = panelPosition != OcrPanelPosition.Collapsed || isPredictiveBackInProgress
 
     fun onEvent(event: DocumentViewerEvent) {
         when (event) {
-            DocumentViewerEvent.ShowOcr -> updatePanelPosition(OcrPanelPosition.Half)
-            DocumentViewerEvent.CollapseOcr -> updatePanelPosition(OcrPanelPosition.Collapsed)
+            DocumentViewerEvent.ShowOcr -> openOcr()
+            DocumentViewerEvent.CollapseOcr -> collapseOcr()
             is DocumentViewerEvent.SetOcrPanelPosition -> updatePanelPosition(event.position)
             DocumentViewerEvent.RetryOcr -> Unit
         }
     }
 
+    fun openOcr() {
+        updatePanelPosition(OcrPanelPosition.Half)
+    }
+
+    fun expandOcr() {
+        updatePanelPosition(OcrPanelPosition.Expanded)
+    }
+
+    fun collapseOcr() {
+        updatePanelPosition(OcrPanelPosition.Collapsed)
+    }
+
     fun handleBack(): DocumentViewerBackResult =
         if (panelPosition != OcrPanelPosition.Collapsed || isPredictiveBackInProgress) {
-            updatePanelPosition(OcrPanelPosition.Collapsed)
+            collapseOcr()
             cancelPredictiveBack()
             DocumentViewerBackResult.OcrCollapsed
         } else {
@@ -397,10 +402,71 @@ class DocumentViewerState internal constructor(
     }
 
     fun commitPredictiveBackPanelDismissal() {
-        updatePanelPosition(OcrPanelPosition.Collapsed)
+        collapseOcr()
         predictiveBackCollapseGeneration += 1
         isPredictiveBackInProgress = false
         predictiveBackProgress = 0f
+    }
+
+    @OptIn(ExperimentalFoundationApi::class)
+    @Composable
+    internal fun rememberAnchoredDraggableState(
+        density: Density
+    ): AnchoredDraggableState<OcrPanelPosition> {
+        val latestDensity by rememberUpdatedState(density)
+        val state = remember {
+            AnchoredDraggableState(
+                initialValue = panelPosition,
+                positionalThreshold = { distance -> distance * OcrPanelSettleThreshold },
+                velocityThreshold = { with(latestDensity) { OcrPanelVelocityThreshold.toPx() } },
+                snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 500f),
+                decayAnimationSpec = exponentialDecay()
+            )
+        }
+        DisposableEffect(state) {
+            anchoredDraggableState = state
+            onDispose {
+                if (anchoredDraggableState === state) {
+                    anchoredDraggableState = null
+                    anchorsReady = false
+                    isPanelAnimationRunning = false
+                }
+            }
+        }
+        return state
+    }
+
+    @OptIn(ExperimentalFoundationApi::class)
+    internal fun updateAnchors(
+        newAnchors: DraggableAnchors<OcrPanelPosition>,
+        newTarget: OcrPanelPosition
+    ) {
+        anchoredDraggableState?.updateAnchors(
+            newAnchors = newAnchors,
+            newTarget = newTarget
+        )
+        anchorsReady = true
+    }
+
+    @OptIn(ExperimentalFoundationApi::class)
+    internal suspend fun animatePanelTo(position: OcrPanelPosition) {
+        val state = anchoredDraggableState ?: return
+        isPanelAnimationRunning = true
+        try {
+            state.animateTo(position)
+        } finally {
+            isPanelAnimationRunning = false
+        }
+    }
+
+    @OptIn(ExperimentalFoundationApi::class)
+    internal suspend fun snapPanelToCollapsed() {
+        anchoredDraggableState?.snapTo(OcrPanelPosition.Collapsed)
+        collapseOcr()
+    }
+
+    internal fun settlePanelAt(position: OcrPanelPosition) {
+        updatePanelPosition(position)
     }
 
     private fun updatePanelPosition(position: OcrPanelPosition) {
