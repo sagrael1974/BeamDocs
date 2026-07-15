@@ -14,6 +14,7 @@ internal object BeamNavigationIcons {
 
     val Favorite = outlineIcon("BeamFavorite", strokeLineWidth = InactiveStroke, block = favoritePath)
     val FavoriteActive = outlineIcon("BeamFavoriteActive", strokeLineWidth = ActiveStroke, block = favoritePath)
+    val FavoriteFilled = filledIcon("BeamFavoriteFilled", block = favoritePath)
 
     val Settings = settingsIcon("BeamSettings", outerStroke = 1.5f, innerStroke = InactiveStroke)
     val SettingsActive = settingsIcon("BeamSettingsActive", outerStroke = ActiveStroke, innerStroke = ActiveStroke)
@@ -140,6 +141,18 @@ private fun outlineIcon(
             strokeLineWidth = strokeLineWidth,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
+            pathBuilder = block
+        )
+    }.build()
+
+private fun filledIcon(
+    name: String,
+    block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit
+): ImageVector =
+    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+        path(
+            fill = SolidColor(Color.Black),
+            stroke = null,
             pathBuilder = block
         )
     }.build()

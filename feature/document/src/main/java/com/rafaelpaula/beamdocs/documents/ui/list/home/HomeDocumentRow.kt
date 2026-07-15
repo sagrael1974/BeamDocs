@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -169,6 +168,11 @@ internal fun HomeDocumentRow(
                     DocumentThumbnailStatusIndicators(
                         ocrStatus = document.ocrStatus
                     )
+                    if (document.isFavorite) {
+                        FavoriteThumbnailIndicator(
+                            modifier = Modifier.align(Alignment.TopEnd)
+                        )
+                    }
                     if (isSelected) {
                         Surface(
                             modifier = Modifier
@@ -229,7 +233,7 @@ internal fun HomeDocumentRow(
 }
 
 /**
- * A card always owns stable favorite and menu slots. Selection only changes
+ * A card always owns one 48 dp menu slot. Selection only changes its
  * visibility and accessibility, never the title's available width.
  */
 @Composable
@@ -240,14 +244,10 @@ private fun DocumentTrailingSlot(
     onMenuExpandedChange: (Boolean) -> Unit
 ) {
     val actionVisible = !selectionActive
-    Row(
-        modifier = Modifier.width(DocumentFavoriteSlotWidth + BeamUi.minTouchTarget),
-        verticalAlignment = Alignment.CenterVertically
+    Box(
+        modifier = Modifier.size(BeamUi.minTouchTarget),
+        contentAlignment = Alignment.Center
     ) {
-        FavoriteIndicatorSlot(
-            isFavorite = document.isFavorite,
-            visible = actionVisible
-        )
         HomeDocumentMenu(
             document = document,
             onAction = onAction,
@@ -326,39 +326,21 @@ private fun BoxScope.DocumentThumbnailStatusIndicators(
 }
 
 @Composable
-private fun FavoriteIndicatorSlot(
-    isFavorite: Boolean,
-    visible: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .width(DocumentFavoriteSlotWidth)
-            .height(BeamUi.minTouchTarget)
-            .semantics {
-                if (!visible || !isFavorite) hideFromAccessibility()
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        FavoriteIndicator(
-            modifier = Modifier
-                .alpha(if (visible && isFavorite) 1f else 0f)
-                .scale(if (isFavorite) 1f else 0.82f)
-        )
-    }
-}
-
-@Composable
-private fun FavoriteIndicator(
+private fun FavoriteThumbnailIndicator(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     val favoriteDescription = stringResource(R.string.favorites)
     Icon(
-        imageVector = BeamIcons.Favorite,
-        contentDescription = favoriteDescription,
+        imageVector = BeamIcons.FavoriteFilled,
+        contentDescription = null,
         tint = palette.favorite,
-        modifier = modifier.size(BeamUi.iconSm)
+        modifier = modifier
+            .padding(5.dp)
+            .size(16.dp)
+            .semantics {
+                contentDescription = favoriteDescription
+            }
     )
 }
 
@@ -455,8 +437,6 @@ private fun DocumentReminderInlineIndicator(
         )
     }
 }
-
-private val DocumentFavoriteSlotWidth = 24.dp
 
 @Composable
 private fun DocumentThumbnailCornerIcon(

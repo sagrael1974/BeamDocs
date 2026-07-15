@@ -148,3 +148,6 @@ code.
   use clear copy such as "Show recognized text" with word count and an affordance.
 - Static folder/type/OCR metadata does not fit the main Detail screen for now;
   do not re-add a metadata card or strip there without a new approved layout.
+- If Rafael explicitly asks for favorite status on saved-document thumbnails,
+  render it as a tiny filled gold star directly on the PDF thumbnail, without
+  a circle, background surface or separate badge.

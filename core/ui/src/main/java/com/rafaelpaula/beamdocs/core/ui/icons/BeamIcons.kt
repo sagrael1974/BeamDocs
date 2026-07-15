@@ -20,6 +20,7 @@ object BeamIcons {
     val HomeActive: ImageVector get() = BeamNavigationIcons.HomeActive
     val Favorite: ImageVector get() = BeamNavigationIcons.Favorite
     val FavoriteActive: ImageVector get() = BeamNavigationIcons.FavoriteActive
+    val FavoriteFilled: ImageVector get() = BeamNavigationIcons.FavoriteFilled
     val Settings: ImageVector get() = BeamNavigationIcons.Settings
     val SettingsActive: ImageVector get() = BeamNavigationIcons.SettingsActive
     val Scan: ImageVector get() = BeamNavigationIcons.Scan
