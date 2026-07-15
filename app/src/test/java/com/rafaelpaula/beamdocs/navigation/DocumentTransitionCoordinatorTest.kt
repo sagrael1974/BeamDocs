@@ -143,6 +143,35 @@ class DocumentTransitionCoordinatorTest {
     }
 
     @Test
+    fun `duplicate document thumbnail in another source never activates reverse shared transition`() {
+        val coordinator = DocumentTransitionCoordinator()
+        val origin = origin(documentId = 42L, sourceItemKey = "home-document-42")
+        val duplicateKey = origin.copy(
+            sourceItemKey = "search-result-document-42"
+        ).sharedThumbnailKey
+        coordinator.begin(origin, handoff(documentId = 42L))
+        coordinator.onSourceThumbnailBoundsChanged(duplicateKey, hasValidBounds = true)
+
+        assertTrue(!coordinator.beginReturnTransition(documentId = 42L))
+        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
+    }
+
+    @Test
+    fun `destroyed source entry forces reverse fallback even with remembered bounds`() {
+        val coordinator = DocumentTransitionCoordinator()
+        val origin = origin(
+            documentId = 42L,
+            sourceState = Lifecycle.State.DESTROYED
+        )
+        coordinator.begin(origin, handoff(documentId = 42L))
+        coordinator.onSourceThumbnailBoundsChanged(origin.sharedThumbnailKey, hasValidBounds = true)
+
+        assertTrue(!coordinator.beginReturnTransition(documentId = 42L))
+        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
+        assertEquals(DocumentFlowChromeState.ExitingDetail, coordinator.chromeState)
+    }
+
+    @Test
     fun `return falls back to fade when the source thumbnail has left composition`() {
         val coordinator = DocumentTransitionCoordinator()
         val origin = origin(documentId = 42L)
@@ -154,12 +183,38 @@ class DocumentTransitionCoordinatorTest {
         assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
     }
 
+    @Test
+    fun `process recreation starts without origin handoff or hidden chrome state`() {
+        val coordinator = DocumentTransitionCoordinator()
+
+        assertEquals(DocumentFlowChromeState.List, coordinator.chromeState)
+        assertNull(coordinator.originFor(42L))
+        assertNull(coordinator.thumbnailHandoffFor(42L))
+        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
+    }
+
+    @Test
+    fun `app lock clears origin handoff and returns list chrome`() {
+        val coordinator = DocumentTransitionCoordinator()
+        val origin = origin(documentId = 42L)
+        coordinator.begin(origin, handoff(documentId = 42L))
+        coordinator.completeDetailEntry()
+
+        coordinator.clearForAppLock()
+
+        assertEquals(DocumentFlowChromeState.List, coordinator.chromeState)
+        assertNull(coordinator.originFor(42L))
+        assertNull(coordinator.thumbnailHandoffFor(42L))
+        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
+    }
+
     private fun origin(
         documentId: Long,
-        sourceItemKey: String = "start-document-$documentId"
+        sourceItemKey: String = "start-document-$documentId",
+        sourceState: Lifecycle.State = Lifecycle.State.CREATED
     ) = DocumentTransitionOrigin(
         documentId = documentId,
-        sourceBackStackEntry = sourceEntry(documentId),
+        sourceBackStackEntry = sourceEntry(documentId, sourceState),
         sourceItemKey = sourceItemKey,
         contentScale = ContentScale.Crop
     )
@@ -169,9 +224,9 @@ class DocumentTransitionCoordinatorTest {
         crop = FullCrop
     )
 
-    private fun sourceEntry(documentId: Long): NavBackStackEntry {
+    private fun sourceEntry(documentId: Long, sourceState: Lifecycle.State): NavBackStackEntry {
         val lifecycle = mock<Lifecycle> {
-            on { currentState } doReturn Lifecycle.State.CREATED
+            on { currentState } doReturn sourceState
         }
         return mock {
             on { id } doReturn "document-source-$documentId"

@@ -39,6 +39,31 @@ class DocumentViewerStateTest {
     }
 
     @Test
+    fun `rapid OCR direction changes keep the latest logical detent`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+
+        state.onEvent(DocumentViewerEvent.ShowOcr)
+        state.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Expanded))
+        state.onEvent(DocumentViewerEvent.CollapseOcr)
+        state.onEvent(DocumentViewerEvent.ShowOcr)
+
+        assertEquals(OcrPanelPosition.Half, state.panelPosition)
+        assertTrue(state.handlesOcrBack)
+    }
+
+    @Test
+    fun `handleBack collapses open OCR before allowing route navigation`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+
+        state.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Expanded))
+
+        assertEquals(DocumentViewerBackResult.OcrCollapsed, state.handleBack())
+        assertEquals(OcrPanelPosition.Collapsed, state.panelPosition)
+        assertTrue(!state.handlesOcrBack)
+        assertEquals(DocumentViewerBackResult.NavigateUp, state.handleBack())
+    }
+
+    @Test
     fun `normal collapse does not request predictive back snap`() {
         val state = DocumentViewerState(OcrPanelPositionRetainer())
 
@@ -61,6 +86,19 @@ class DocumentViewerStateTest {
         assertEquals(OcrPanelPosition.Half, state.panelPosition)
         assertEquals(0f, state.predictiveBackProgress)
         assertTrue(state.handlesOcrBack)
+    }
+
+    @Test
+    fun `predictive back progress is clamped for overscroll and stale frame input`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+        state.onEvent(DocumentViewerEvent.ShowOcr)
+
+        state.beginPredictiveBack()
+        state.updatePredictiveBack(-0.4f)
+        assertEquals(0f, state.predictiveBackProgress)
+
+        state.updatePredictiveBack(1.7f)
+        assertEquals(1f, state.predictiveBackProgress)
     }
 
     @Test
@@ -90,6 +128,20 @@ class DocumentViewerStateTest {
         state.cancelPredictiveBack()
 
         assertTrue(!state.handlesOcrBack)
+    }
+
+    @Test
+    fun `stale second back in the same frame does not leave predictive state active`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+
+        state.beginPredictiveBack()
+        state.updatePredictiveBack(1f)
+        state.cancelPredictiveBack()
+
+        assertEquals(OcrPanelPosition.Collapsed, state.panelPosition)
+        assertEquals(0f, state.predictiveBackProgress)
+        assertTrue(!state.handlesOcrBack)
+        assertEquals(DocumentViewerBackResult.NavigateUp, state.handleBack())
     }
 
     @Test
@@ -125,5 +177,34 @@ class DocumentViewerStateTest {
         assertTrue(anchors.halfOffsetPx >= anchors.expandedOffsetPx)
         assertTrue(anchors.collapsedOffsetPx >= anchors.halfOffsetPx)
         assertEquals(108f, anchors.collapsedOffsetPx)
+    }
+
+    @Test
+    fun `anchor recalculation after rotation preserves the selected logical position`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+        state.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Half))
+
+        val portraitAnchors = calculateOcrPanelAnchors(
+            workspaceHeightPx = 1_200f,
+            navigationInsetPx = 48f,
+            collapsedHeightPx = 56f,
+            headerHeightPx = 48f,
+            minVisiblePdfHeightPx = 120f,
+            minHalfHeightPx = 248f
+        )
+        val landscapeAnchors = calculateOcrPanelAnchors(
+            workspaceHeightPx = 620f,
+            navigationInsetPx = 32f,
+            collapsedHeightPx = 56f,
+            headerHeightPx = 48f,
+            minVisiblePdfHeightPx = 120f,
+            minHalfHeightPx = 248f
+        )
+
+        assertEquals(OcrPanelPosition.Half, state.panelPosition)
+        assertTrue(portraitAnchors.expandedOffsetPx < portraitAnchors.halfOffsetPx)
+        assertTrue(portraitAnchors.halfOffsetPx < portraitAnchors.collapsedOffsetPx)
+        assertTrue(landscapeAnchors.expandedOffsetPx < landscapeAnchors.halfOffsetPx)
+        assertTrue(landscapeAnchors.halfOffsetPx < landscapeAnchors.collapsedOffsetPx)
     }
 }
