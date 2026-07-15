@@ -9,6 +9,7 @@ import android.print.PrintManager
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -62,6 +64,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -78,6 +82,7 @@ import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.components.ZoomableDocumentTransformBox
@@ -191,27 +196,12 @@ internal fun PdfViewerScreen(
                     traversalIndex = PdfViewerTopBarTraversalIndex
                 },
                 title = {
-                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.compactPillPaddingVertical)) {
-                        Text(
-                            text = uiState.documentTitle.orEmpty(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        if (uiState.pageCount > 0) {
-                            Text(
-                                text = stringResource(
-                                    R.string.pdf_viewer_page_indicator,
-                                    uiState.visiblePage + 1,
-                                    uiState.pageCount
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    Text(
+                        text = uiState.documentTitle.orEmpty(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleMedium
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -275,16 +265,29 @@ internal fun PdfViewerScreen(
             )
         }
     ) { padding ->
-        PdfWorkspaceContent(
-            uiState = uiState,
-            onVisiblePageChanged = onVisiblePageChanged,
-            onPageNeedsRender = onPageNeedsRender,
-            rotationRequests = rotationRequests,
-            onRetryPage = onVisiblePageChanged,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-        )
+        ) {
+            PdfWorkspaceContent(
+                uiState = uiState,
+                onVisiblePageChanged = onVisiblePageChanged,
+                onPageNeedsRender = onPageNeedsRender,
+                rotationRequests = rotationRequests,
+                onRetryPage = onVisiblePageChanged,
+                modifier = Modifier.fillMaxSize()
+            )
+            if (uiState.pageCount > 0) {
+                PdfViewerPageIndicator(
+                    visiblePage = uiState.visiblePage,
+                    pageCount = uiState.pageCount,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = BeamUi.space12, end = BeamUi.space12)
+                )
+            }
+        }
     }
 }
 
@@ -590,6 +593,46 @@ private fun PdfViewerPageError(
 }
 
 @Composable
+private fun PdfViewerPageIndicator(
+    visiblePage: Int,
+    pageCount: Int,
+    modifier: Modifier = Modifier
+) {
+    val safePageCount = pageCount.coerceAtLeast(1)
+    val displayPage = visiblePage.coerceIn(0, safePageCount - 1) + 1
+    val label = stringResource(
+        R.string.pdf_viewer_page_indicator,
+        displayPage,
+        safePageCount
+    )
+
+    Surface(
+        modifier = modifier
+            .widthIn(max = PdfViewerPageIndicatorMaxWidth)
+            .clearAndSetSemantics {
+                contentDescription = label
+                traversalIndex = PdfViewerPageIndicatorTraversalIndex
+            },
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = BeamElevation.floating,
+        border = BorderStroke(BeamUi.borderHairline, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(
+                horizontal = BeamUi.space10,
+                vertical = BeamUi.space4
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
 private fun PdfViewerErrorContent() {
     Box(
         modifier = Modifier
@@ -675,5 +718,7 @@ private suspend fun handlePrint(
 private const val MinRenderWidthPx = 600
 private const val PdfPageContentCrossfadeMillis = 120
 private const val DefaultPdfPageAspectRatio = 0.707f
+private val PdfViewerPageIndicatorMaxWidth = 132.dp
 private const val PdfViewerTopBarTraversalIndex = 0f
+private const val PdfViewerPageIndicatorTraversalIndex = 1.5f
 private const val PdfWorkspaceTraversalIndex = 1f

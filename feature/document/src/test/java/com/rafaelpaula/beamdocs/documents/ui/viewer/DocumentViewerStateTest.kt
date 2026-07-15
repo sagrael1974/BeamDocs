@@ -180,6 +180,23 @@ class DocumentViewerStateTest {
     }
 
     @Test
+    fun `collapsed bottom inset reserves fixed controls below the OCR dock`() {
+        val anchors = calculateOcrPanelAnchors(
+            workspaceHeightPx = 1_000f,
+            navigationInsetPx = 48f,
+            collapsedHeightPx = 56f,
+            collapsedBottomInsetPx = 106f,
+            headerHeightPx = 48f,
+            minVisiblePdfHeightPx = 120f,
+            minHalfHeightPx = 248f
+        )
+
+        assertEquals(790f, anchors.collapsedOffsetPx)
+        assertTrue(anchors.expandedOffsetPx < anchors.halfOffsetPx)
+        assertTrue(anchors.halfOffsetPx < anchors.collapsedOffsetPx)
+    }
+
+    @Test
     fun `anchor recalculation after rotation preserves the selected logical position`() {
         val state = DocumentViewerState(OcrPanelPositionRetainer())
         state.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Half))

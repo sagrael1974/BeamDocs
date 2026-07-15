@@ -553,6 +553,7 @@ fun DocumentDetailScreen(
                         state = DocumentViewerUiState(panelPosition = viewerState.panelPosition),
                         viewerState = viewerState,
                         ocrActionFocusRequester = ocrActionFocusRequester,
+                        collapsedPanelBottomInset = DetailCollapsedOcrBottomInset,
                         ocrPanel = { position, expansionProgress, dragHandleModifier ->
                             DetailOcrBottomPanel(
                                 document = state.document,
@@ -597,7 +598,7 @@ fun DocumentDetailScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(bottom = BeamUi.space20),
-                            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+                            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
                         ) {
                             DetailPreviewPanel(
                                 document = state.document,
@@ -609,6 +610,7 @@ fun DocumentDetailScreen(
                                     .fillMaxWidth()
                                     .weight(1f)
                             )
+                            Spacer(Modifier.height(DetailCollapsedOcrDockSlotHeight))
                             DetailDocumentControlPanel(
                                 document = state.document,
                                 isPreparingShare = isPreparingShare,
@@ -842,8 +844,7 @@ private fun DetailPreviewPanel(
     val minPreviewHeight = DetailPreviewPanelMinHeight
     val horizontalContentPadding = 0.dp
     val pageOuterPadding = BeamUi.space4
-    val pageTopPadding = pageOuterPadding + DetailPageIndicatorOverlayHeight + BeamUi.space8
-    val pageBottomPadding = pageOuterPadding + BeamUi.space8
+    val pageVerticalPadding = pageOuterPadding
     val pageInnerPadding = BeamUi.space4
     val sharedTransition = LocalDocumentSharedTransition.current
     val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(document.id)
@@ -883,14 +884,14 @@ private fun DetailPreviewPanel(
                     uiState = previewPdfState,
                     onVisiblePageChanged = onVisiblePageChanged,
                     pageLayout = PdfWorkspacePageLayout.Horizontal,
-                    pageSizing = PdfWorkspacePageSizing.FitInside,
+                    pageSizing = PdfWorkspacePageSizing.FitHeight,
                     backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
                     horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
                     pageContentPadding = PaddingValues(
                         start = pageOuterPadding,
-                        top = pageTopPadding,
+                        top = pageVerticalPadding,
                         end = pageOuterPadding,
-                        bottom = pageBottomPadding
+                        bottom = pageVerticalPadding
                     ),
                     pageContentAlignment = Alignment.Center,
                     pageSpacing = BeamUi.space4,
@@ -906,9 +907,9 @@ private fun DetailPreviewPanel(
                     visiblePage = previewPdfState.visiblePage,
                     pageCount = previewPdfState.pageCount,
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
+                        .align(Alignment.TopEnd)
                         .alpha(chromeAlpha)
-                        .padding(top = BeamUi.space8)
+                        .padding(top = BeamUi.space12, end = BeamUi.space12)
                 )
             }
         }
@@ -1850,7 +1851,7 @@ private fun DetailPageIndicator(
         border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Text(
-            text = "$displayPage / $safePageCount",
+            text = accessibilityLabel,
             modifier = Modifier.padding(
                 horizontal = BeamUi.space10,
                 vertical = BeamUi.space4
@@ -1882,7 +1883,9 @@ private val DetailOcrDragHandleWidth = 40.dp
 private const val DetailChromeFadeMillis = 120
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
-private val DetailPageIndicatorOverlayHeight = 28.dp
+private val DetailCollapsedOcrDockSlotHeight = 56.dp
+private val DetailCollapsedOcrBottomInset =
+    DetailBottomRailHeight + BeamUi.space20 + BeamUi.space12
 private val DetailPreviewStatusChipHeight = 32.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailOcrChipMaxWidth = 176.dp

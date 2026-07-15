@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,6 +64,7 @@ fun DocumentViewer(
     state: DocumentViewerUiState,
     viewerState: DocumentViewerState,
     ocrActionFocusRequester: FocusRequester,
+    collapsedPanelBottomInset: Dp = 0.dp,
     ocrPanel: @Composable (
         position: OcrPanelPosition,
         expansionProgress: Float,
@@ -93,6 +95,7 @@ fun DocumentViewer(
             predictiveBackStartPosition = viewerState.predictiveBackStartPosition,
             predictiveBackCollapseGeneration = viewerState.predictiveBackCollapseGeneration,
             isPredictiveBackInProgress = viewerState.isPredictiveBackInProgress,
+            collapsedBottomInset = collapsedPanelBottomInset,
             panelFocusRequester = ocrPanelFocusRequester,
             modifier = Modifier.fillMaxSize(),
             content = ocrPanel
@@ -110,6 +113,7 @@ private fun DocumentOcrPanel(
     predictiveBackStartPosition: OcrPanelPosition,
     predictiveBackCollapseGeneration: Int,
     isPredictiveBackInProgress: Boolean,
+    collapsedBottomInset: Dp,
     panelFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
     content: @Composable (
@@ -139,6 +143,7 @@ private fun DocumentOcrPanel(
                 workspaceHeightPx = constraints.maxHeight.toFloat(),
                 navigationInsetPx = navigationInsetPx,
                 collapsedHeightPx = OcrPanelCollapsedHeight.toPx(),
+                collapsedBottomInsetPx = collapsedBottomInset.toPx(),
                 headerHeightPx = OcrPanelHeaderHeight.toPx(),
                 minVisiblePdfHeightPx = OcrPanelMinVisiblePdfHeight.toPx(),
                 minHalfHeightPx = OcrPanelMinHalfHeight.toPx()
@@ -278,6 +283,7 @@ internal fun calculateOcrPanelAnchors(
     workspaceHeightPx: Float,
     navigationInsetPx: Float,
     collapsedHeightPx: Float,
+    collapsedBottomInsetPx: Float = 0f,
     headerHeightPx: Float,
     minVisiblePdfHeightPx: Float,
     minHalfHeightPx: Float
@@ -287,9 +293,11 @@ internal fun calculateOcrPanelAnchors(
     val safeCollapsedHeight = collapsedHeightPx
         .coerceAtLeast(headerHeightPx)
         .coerceAtLeast(1f)
+    val safeCollapsedBottomInset = collapsedBottomInsetPx.coerceAtLeast(0f)
     val collapsedVisibleHeight = (safeCollapsedHeight + safeNavigationInset)
         .coerceAtMost(safeWorkspaceHeight)
-    val collapsedOffset = (safeWorkspaceHeight - collapsedVisibleHeight).coerceAtLeast(0f)
+    val collapsedOffset = (safeWorkspaceHeight - collapsedVisibleHeight - safeCollapsedBottomInset)
+        .coerceAtLeast(0f)
     val maxHalfVisibleHeight = (safeWorkspaceHeight - minVisiblePdfHeightPx.coerceAtLeast(0f))
         .coerceAtLeast(collapsedVisibleHeight + 1f)
     val preferredHalfVisibleHeight = (safeWorkspaceHeight * OcrPanelHalfHeightFraction)
