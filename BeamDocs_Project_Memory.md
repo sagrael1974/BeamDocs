@@ -210,6 +210,37 @@ Current product decisions:
   well as route disposal/back and ViewModel clearing, covering background and
   App Lock transitions. Debug-only render/cache metrics remain a follow-up
   rather than production state.
+- Document Viewer Flow final contract from 2026-07-15 makes saved-document
+  entry a coordinated local viewer flow: list cards pass only `documentId` to
+  Detail, `PdfViewerUiState` owns page, zoom, pan and renderer state, and
+  `DocumentViewerUiState` owns only OCR presentation plus the panel position.
+  `DocumentTransitionOrigin` and `DocumentThumbnailHandoff` are in-memory
+  route-lifetime handoffs only; process recreation falls back to normal PDF
+  loading. Shared transition is allowed only for the concrete thumbnail
+  instance identified by document ID, source back-stack entry ID and source item
+  key. Card title, dates, folder/page metadata, favorite/menu controls, app
+  chrome, Detail action rail and OCR content never participate in shared
+  element motion. Reverse transition uses the originating thumbnail only while
+  that exact source remains composed with valid bounds; otherwise Detail uses
+  the short fade fallback and releases the origin after the pop settles.
+- Detail OCR now uses one always-composed `DocumentViewer` overlay with
+  `Collapsed`, `Half` and `Expanded` positions. Normal open/close uses
+  `animateTo`; `snapTo(Collapsed)` is reserved for committed predictive Back
+  synchronization and initialization. The OCR panel moves by render-layer
+  offset, so PDF workspace constraints, page state, zoom and renderer lifetime
+  remain stable. The first Back or committed predictive Back closes OCR when it
+  is open; the next Back navigates to the list and lets the viewer reverse
+  transition run. While OCR is open, PDF and Detail actions are hidden from
+  accessibility, the OCR panel exposes a pane title and expand/collapse/close
+  actions, and focus returns to the OCR opener after dismissal.
+- Document viewer chrome is coordinated by `DocumentFlowChromeState`: list
+  bottom navigation/FAB are active in `List`, fade and stop taking input during
+  `EnteringDetail`, stay hidden in `Detail`, and return only after
+  `ExitingDetail` settles. The final QA gate for this flow is visual as well as
+  automated: no scaled card text, no dual bottom bars/FAB, no empty first PDF
+  frame, stable PDF page/zoom across OCR, OCR motion through intermediate
+  positions, fallback fade when the source thumbnail is missing, and PL/DE
+  light/dark checks at 100%, 150% and 200% font scale where practical.
 - Document Detail viewer entry performance from 2026-07-15 keeps the first
   committed-document `Success` path minimal so viewer startup is not blocked by
   Smart/OCR enrichment. Detail may show the document and start
@@ -622,11 +653,11 @@ Current product decisions:
   decisions that pass the same quality and privacy guards as Free. Low
   confidence must never perform a silent rename, and `USER` or `SMART_APPLIED`
   names remain user-owned across tiers.
-- OCR text viewing from 2026-07-05 uses a full-screen Detail dialog and a tall
-  PostScan bottom sheet, not the older narrow alert dialog. Copy/share/retry
-  actions stay full-width and the recognized text area keeps readable width,
-  scroll and selection. This is a UI layout contract only; OCR extraction,
-  date parsing and Smart Naming are unchanged by the viewer surface.
+- OCR text viewing from 2026-07-15 uses the persistent in-layout
+  `DocumentViewer` panel in Detail and the existing tall PostScan bottom sheet.
+  Copy/share/retry actions stay reachable in the recognized-text surface, text
+  remains selectable, and the viewer surface does not change OCR extraction,
+  date parsing or Smart Naming behavior.
 - Receipt Smart Recognition guards from 2026-07-05 block receipt-like sales
   context from resolving as an official letter and prevent receipt table labels
   such as `RABAT`, `NIP`, `PARAGON`, `SUMA`, `RAZEM`, `PTU`, `VAT`, payment

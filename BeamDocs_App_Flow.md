@@ -527,18 +527,13 @@ the local device calendar date, not reminder permission or WorkManager state.
 Detail is the saved-document workspace, not the main post-scan decision screen:
 
 - preview and read the document in the local PDF workspace
-- show name, metadata, folder, category and OCR status
-- expose OCR text through an explicit action row under the preview
+- show the document name in the app bar and keep static metadata out of the
+  main workspace unless a later secondary information surface owns it
+- expose OCR text through an explicit action row that opens the persistent
+  `DocumentViewer` OCR panel
 - offer fast actions for Share, Sign and Reminder
-- keep metadata static on screen: name with rename pencil, folder, date and
-  file information
-- keep Delete visible at the bottom of the static metadata block, red,
-  separated and confirmation-protected
-- keep the folder row informational only; moving a document to a folder is an
-  overflow/menu action, not the row tap target
 - keep Detail's overflow sheet for secondary actions: move to folder, document
-  information, open externally, print, mark/remove signature requirement and
-  add/remove favorite
+  information, open externally, print, rename, delete and add/remove favorite
 
 Detail V2 makes the local PDF workspace the default document-open flow.
 External preview is explicit-only through overflow `Open externally`; tapping a
@@ -547,17 +542,42 @@ not launch an external PDF viewer. Print also stays in overflow. The bottom page
 indicator visually uses `1 / N` while accessibility labels use localized
 `Page 1 of N` copy.
 
+Document Viewer flow:
+
+- routes pass only `documentId`; OCR text, paths, URIs, bitmap payloads and raw
+  PDF state never enter route arguments or `SavedStateHandle`
+- `PdfViewerUiState` owns page, zoom, pan and renderer state; OCR panel motion
+  must not reset or recreate it
+- `DocumentTransitionOrigin` and `DocumentThumbnailHandoff` are in-memory
+  transition handoffs only and are cleared after pop/app-lock cleanup
+- the only shared element is the exact source thumbnail matched by document ID,
+  source back-stack entry ID and source item key
+- if the source thumbnail is not composed with valid bounds, reverse transition
+  falls back to a short Detail fade and restores list chrome after the fade
+- `DocumentFlowChromeState` coordinates list bottom navigation/FAB and Detail
+  action rail so both chrome systems are never active at the same time
+
 Primary action rules:
 
 - Share -> BeamDocs share path
 - Sign -> sign document when eligible
 - Reminder -> add/edit/delete one local due date; v1 stores date/reminder option
   only, without a note field
-- OCR action row -> in-layout OCR text panel with copy/share/retry
+- OCR action row -> persistent in-layout OCR panel with collapsed, half and
+  expanded states, selectable text, copy/share/retry and accessibility actions
 - overflow Open externally -> external PDF viewer via explicit user choice only
 - overflow Move to folder -> existing folder picker/create-move behavior
 - overflow Document information -> creation date, PDF type and page count; file
   size remains absent until a safe repository/model source exists
+
+Back rules:
+
+- when OCR is half or expanded, Back/predictive Back collapses OCR and leaves
+  Detail open
+- when OCR is collapsed, Back returns to the originating list through the
+  thumbnail reverse transition or the fade fallback
+- cancelling predictive Back must restore the previous OCR panel position and
+  must not navigate away
 
 Reminder state rules:
 

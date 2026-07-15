@@ -77,9 +77,9 @@ internal fun SharedTransitionScope.documentSharedThumbnail(
 
     return if (enabled) {
         trackedModifier.sharedElement(
-        sharedContentState = rememberSharedContentState(key = key),
-        animatedVisibilityScope = animatedVisibilityScope
-    )
+            sharedContentState = rememberSharedContentState(key = key),
+            animatedVisibilityScope = animatedVisibilityScope
+        )
     } else {
         trackedModifier
     }

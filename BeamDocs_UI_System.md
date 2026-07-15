@@ -538,8 +538,9 @@ PostScanReview:
 Document Detail:
 
 - PDF preview is the dominant object.
-- The final preview-first Detail target uses one screen and one lightweight OCR
-  document section, not a modal-looking bottom sheet.
+- The final preview-first Detail target uses one screen and a persistent
+  in-layout OCR panel owned by `DocumentViewer`, not a full-screen OCR dialog
+  or a separate conditionally-created sheet.
   The top app bar title is the recognized document name, constrained to one
   line with ellipsis; when no recognized/stored name is available, fall back to
   `Scan yyyy-MM-dd`.
@@ -555,6 +556,11 @@ Document Detail:
 - The saved-document workspace should minimize empty chrome around the rendered
   page; center the page in a large usable frame and keep pinch/double-tap zoom
   available through the shared transform helper.
+- List-to-Detail motion uses shared element motion only for the tapped
+  thumbnail. Card text, dates, folder/page metadata, badges, favorite/menu
+  actions, app chrome and Detail action rail must never sit inside the shared
+  subtree. If the exact source thumbnail is unavailable on return, use the
+  short fade fallback instead of forcing scroll or scaling a larger container.
 - Main actions should read as an equal compact row for common Detail work:
   `Udostępnij`, `Podpisz` and `Przypomnij`. Use three equal tiles with the icon
   above the label, stable 48dp+ touch targets and large-font wrapping before
@@ -580,6 +586,12 @@ Document Detail:
 - When the OCR panel is open, hide the preview OCR action and reduce preview
   inner chrome so the PDF context aligns visually with the recognized-text
   panel. Do not distort the PDF aspect ratio to fill width.
+- The OCR panel has one physical container with `Collapsed`, `Half` and
+  `Expanded` positions. It keeps a visible drag handle/top edge, top corners in
+  the sheet-radius family, a stable header with title and word/status summary,
+  a scrollable/selectable recognized-text surface and a compact bottom action
+  toolbar. It moves by offset over the PDF workspace; it must not animate PDF
+  height, workspace padding or `Scaffold` insets.
 - With OCR open, the document preview should stay contextual rather than
   dominant; keep it under roughly half of the first viewport and let the PDF
   image use the available width inside that shorter frame.
@@ -587,11 +599,14 @@ Document Detail:
   copy/share/retry as a compact bottom toolbar, with `Udostępnij`, `Kopiuj` and
   `Ponów OCR` using stable 48dp+ targets, instead of a top action row that
   competes with the text.
-- The OCR result section should avoid bottom-sheet chrome: no expand chevron,
-  no close X, no modal elevation, and no nested card hierarchy around the
-  recognized text. It may keep a very thin top-edge drag affordance because the
-  section supports swipe-down dismiss; use a white section surface and a thin
-  border/subtle fill only for the text container.
+- OCR states share the same panel container: pending/processing show clear
+  local-processing copy/progress, ready prioritizes selectable text and word
+  count, no-text explains the empty result, and failed offers one retry path.
+  The panel should avoid nested card chrome around the recognized text.
+- Back behavior is part of the Detail design contract: first Back collapses an
+  open OCR panel, second Back returns to the originating list. Predictive Back
+  may drive the panel visually, but a cancelled gesture must not leave Detail
+  or park the panel between anchors.
 - Document metadata such as folder, detected type, OCR status and file details
   should move to a secondary information surface such as overflow-owned
   document information. Do not add a static metadata card/strip back to the
@@ -649,6 +664,8 @@ Motion should support orientation and feedback, never delay scanning.
 | Motion | Target duration | Purpose |
 | --- | ---: | --- |
 | Screen transition | ~220ms | Preserve orientation without slowing the workflow. |
+| Document thumbnail hero | ~260-320ms | Move only the tapped thumbnail into the Detail PDF page surface. |
+| Detail OCR panel open/close | ~240-340ms | Move one persistent OCR panel between collapsed, half and expanded anchors. |
 | FAB to scanner | ~280ms | Reinforce scan as the primary action. |
 | Capture flash | ~120ms | Confirm capture immediately. |
 | Page added / stack feedback | ~240ms | Show that a page joined the set. |
