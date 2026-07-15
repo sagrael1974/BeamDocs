@@ -71,7 +71,8 @@ fun DocumentViewer(
     ocrPanel: @Composable (
         position: OcrPanelPosition,
         expansionProgress: Float,
-        dragHandleModifier: Modifier
+        dragHandleModifier: Modifier,
+        bodyDragController: OcrPanelBodyDragController
     ) -> Unit,
     content: @Composable (isOcrPanelOpen: Boolean) -> Unit
 ) {
@@ -113,7 +114,8 @@ private fun DocumentOcrPanel(
     content: @Composable (
         position: OcrPanelPosition,
         expansionProgress: Float,
-        dragHandleModifier: Modifier
+        dragHandleModifier: Modifier,
+        bodyDragController: OcrPanelBodyDragController
     ) -> Unit
 ) {
     val density = LocalDensity.current
@@ -215,6 +217,13 @@ private fun DocumentOcrPanel(
             orientation = Orientation.Vertical,
             enabled = !isPredictiveBackInProgress
         )
+        val bodyDragController = remember(viewerState, isPredictiveBackInProgress) {
+            OcrPanelBodyDragController(
+                isEnabled = { !viewerState.isPredictiveBackInProgress },
+                onDragDown = { deltaY -> viewerState.dispatchPanelDragDelta(deltaY) },
+                onFlingDown = { velocityY -> viewerState.settlePanelWithVelocity(velocityY) }
+            )
+        }
         val isPanelOpen = position != OcrPanelPosition.Collapsed
         val renderExpandedSheet = isPredictiveBackInProgress ||
             position != OcrPanelPosition.Collapsed ||
@@ -268,12 +277,12 @@ private fun DocumentOcrPanel(
                 border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    content(position, expansionProgress, dragHandleModifier)
+                    content(position, expansionProgress, dragHandleModifier, bodyDragController)
                 }
             }
         } else {
             Box(modifier = panelModifier) {
-                content(position, expansionProgress, dragHandleModifier)
+                content(position, expansionProgress, dragHandleModifier, bodyDragController)
             }
         }
     }
@@ -292,6 +301,23 @@ internal data class OcrPanelAnchorLayout(
     val halfOffsetPx: Float,
     val collapsedOffsetPx: Float
 )
+
+@Stable
+class OcrPanelBodyDragController internal constructor(
+    private val isEnabled: () -> Boolean,
+    private val onDragDown: (Float) -> Float,
+    private val onFlingDown: suspend (Float) -> Float
+) {
+    fun dispatchDragDown(deltaY: Float): Float {
+        if (!isEnabled() || deltaY <= 0f) return 0f
+        return onDragDown(deltaY)
+    }
+
+    suspend fun settleDown(velocityY: Float): Float {
+        if (!isEnabled() || velocityY <= 0f) return 0f
+        return onFlingDown(velocityY)
+    }
+}
 
 internal fun calculateOcrPanelAnchors(
     workspaceHeightPx: Float,
@@ -463,6 +489,21 @@ class DocumentViewerState internal constructor(
     internal suspend fun snapPanelToCollapsed() {
         anchoredDraggableState?.snapTo(OcrPanelPosition.Collapsed)
         collapseOcr()
+    }
+
+    @OptIn(ExperimentalFoundationApi::class)
+    internal fun dispatchPanelDragDelta(deltaY: Float): Float {
+        val state = anchoredDraggableState ?: return 0f
+        if (isPredictiveBackInProgress || deltaY <= 0f) return 0f
+        return state.dispatchRawDelta(deltaY)
+    }
+
+    @OptIn(ExperimentalFoundationApi::class)
+    internal suspend fun settlePanelWithVelocity(velocityY: Float): Float {
+        val state = anchoredDraggableState ?: return 0f
+        if (isPredictiveBackInProgress || velocityY <= 0f) return 0f
+        state.settle(velocityY)
+        return velocityY
     }
 
     internal fun settlePanelAt(position: OcrPanelPosition) {

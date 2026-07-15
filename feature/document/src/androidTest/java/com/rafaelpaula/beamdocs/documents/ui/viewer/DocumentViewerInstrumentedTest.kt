@@ -59,7 +59,7 @@ private fun DocumentViewerTestScene() {
         state = DocumentViewerUiState(panelPosition = viewerState.panelPosition),
         viewerState = viewerState,
         ocrActionFocusRequester = ocrActionFocusRequester,
-        ocrPanel = { _, _, dragHandleModifier ->
+        ocrPanel = { _, _, dragHandleModifier, _ ->
             Surface(
                 modifier = Modifier
                     .then(dragHandleModifier)
