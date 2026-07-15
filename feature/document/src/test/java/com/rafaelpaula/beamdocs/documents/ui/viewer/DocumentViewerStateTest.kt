@@ -27,11 +27,25 @@ class DocumentViewerStateTest {
     fun `show and collapse events move between the stable OCR detents`() {
         val state = DocumentViewerState(OcrPanelPositionRetainer())
 
+        assertTrue(!state.handlesOcrBack)
+
         state.onEvent(DocumentViewerEvent.ShowOcr)
         assertEquals(OcrPanelPosition.Half, state.panelPosition)
+        assertTrue(state.handlesOcrBack)
 
         state.onEvent(DocumentViewerEvent.CollapseOcr)
         assertEquals(OcrPanelPosition.Collapsed, state.panelPosition)
+        assertTrue(!state.handlesOcrBack)
+    }
+
+    @Test
+    fun `normal collapse does not request predictive back snap`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+
+        state.onEvent(DocumentViewerEvent.ShowOcr)
+        state.onEvent(DocumentViewerEvent.CollapseOcr)
+
+        assertEquals(0, state.predictiveBackCollapseGeneration)
     }
 
     @Test
@@ -40,11 +54,13 @@ class DocumentViewerStateTest {
         state.onEvent(DocumentViewerEvent.ShowOcr)
 
         state.beginPredictiveBack()
+        assertTrue(state.handlesOcrBack)
         state.updatePredictiveBack(0.7f)
         state.cancelPredictiveBack()
 
         assertEquals(OcrPanelPosition.Half, state.panelPosition)
         assertEquals(0f, state.predictiveBackProgress)
+        assertTrue(state.handlesOcrBack)
     }
 
     @Test
@@ -58,6 +74,22 @@ class DocumentViewerStateTest {
 
         assertEquals(OcrPanelPosition.Collapsed, state.panelPosition)
         assertEquals(0f, state.predictiveBackProgress)
+        assertEquals(1, state.predictiveBackCollapseGeneration)
+        assertTrue(!state.handlesOcrBack)
+    }
+
+    @Test
+    fun `predictive back started from collapsed state stays eligible for stale handler completion`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+
+        state.beginPredictiveBack()
+
+        assertEquals(OcrPanelPosition.Collapsed, state.panelPosition)
+        assertTrue(state.handlesOcrBack)
+
+        state.cancelPredictiveBack()
+
+        assertTrue(!state.handlesOcrBack)
     }
 
     @Test

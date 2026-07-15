@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -82,6 +83,7 @@ fun DocumentViewer(
             onPositionChange = { viewerState.onEvent(DocumentViewerEvent.SetOcrPanelPosition(it)) },
             predictiveBackProgress = viewerState.predictiveBackProgress,
             predictiveBackStartPosition = viewerState.predictiveBackStartPosition,
+            predictiveBackCollapseGeneration = viewerState.predictiveBackCollapseGeneration,
             isPredictiveBackInProgress = viewerState.isPredictiveBackInProgress,
             modifier = Modifier.fillMaxSize(),
             content = ocrPanel
@@ -97,6 +99,7 @@ private fun DocumentOcrPanel(
     onPositionChange: (OcrPanelPosition) -> Unit,
     predictiveBackProgress: Float,
     predictiveBackStartPosition: OcrPanelPosition,
+    predictiveBackCollapseGeneration: Int,
     isPredictiveBackInProgress: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable (
@@ -143,8 +146,14 @@ private fun DocumentOcrPanel(
                 newTarget = position
             )
         }
-        LaunchedEffect(position) {
-            if (state.targetValue != position) state.animateTo(position)
+        var consumedPredictiveBackCollapseGeneration by remember { mutableStateOf(0) }
+        LaunchedEffect(position, predictiveBackCollapseGeneration) {
+            if (predictiveBackCollapseGeneration > consumedPredictiveBackCollapseGeneration) {
+                consumedPredictiveBackCollapseGeneration = predictiveBackCollapseGeneration
+                state.snapTo(OcrPanelPosition.Collapsed)
+            } else if (state.targetValue != position) {
+                state.animateTo(position)
+            }
         }
         LaunchedEffect(state) {
             snapshotFlow { state.settledValue }
@@ -276,6 +285,11 @@ class DocumentViewerState internal constructor(
         private set
     var isPredictiveBackInProgress by mutableStateOf(false)
         private set
+    var predictiveBackCollapseGeneration by mutableStateOf(0)
+        private set
+
+    val handlesOcrBack: Boolean
+        get() = panelPosition != OcrPanelPosition.Collapsed || isPredictiveBackInProgress
 
     fun onEvent(event: DocumentViewerEvent) {
         when (event) {
@@ -303,6 +317,7 @@ class DocumentViewerState internal constructor(
 
     fun commitPredictiveBackPanelDismissal() {
         updatePanelPosition(OcrPanelPosition.Collapsed)
+        predictiveBackCollapseGeneration += 1
         isPredictiveBackInProgress = false
         predictiveBackProgress = 0f
     }

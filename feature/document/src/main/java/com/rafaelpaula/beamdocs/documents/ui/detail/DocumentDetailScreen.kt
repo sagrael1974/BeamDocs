@@ -463,7 +463,7 @@ fun DocumentDetailScreen(
     val ocrActionFocusRequester = remember { FocusRequester() }
 
     DocumentDetailPredictiveBackHandler(
-        enabled = successState != null,
+        enabled = successState != null && viewerState.handlesOcrBack,
         viewerState = viewerState,
         onNavigateBack = onNavigateBack
     )
@@ -495,7 +495,13 @@ fun DocumentDetailScreen(
                 navigationIcon = {
                     IconButton(
                         enabled = detailChromeVisible,
-                        onClick = { onAction(DocumentDetailAction.BackClick) }
+                        onClick = {
+                            if (viewerState.handlesOcrBack) {
+                                viewerState.onEvent(DocumentViewerEvent.CollapseOcr)
+                            } else {
+                                onAction(DocumentDetailAction.BackClick)
+                            }
+                        }
                     ) {
                         Icon(
                             BeamIcons.Back,
