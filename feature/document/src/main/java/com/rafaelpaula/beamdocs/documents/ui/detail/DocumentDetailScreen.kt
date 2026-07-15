@@ -460,7 +460,6 @@ fun DocumentDetailScreen(
     }
 
     val viewerState = rememberDocumentViewerState()
-    val isOcrPanelOpen = viewerState.panelPosition != OcrPanelPosition.Collapsed
     val ocrActionFocusRequester = remember { FocusRequester() }
 
     DocumentDetailPredictiveBackHandler(
@@ -543,19 +542,21 @@ fun DocumentDetailScreen(
                         state = DocumentViewerUiState(panelPosition = viewerState.panelPosition),
                         viewerState = viewerState,
                         ocrActionFocusRequester = ocrActionFocusRequester,
-                        ocrPanel = {
-                            if (isOcrPanelOpen) {
-                                DetailOcrBottomPanel(
-                                    document = state.document,
-                                    text = ocrText,
-                                    onCopyAll = { text ->
-                                        clipboardManager.setText(AnnotatedString(text))
-                                        Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
-                                    },
-                                    onShareText = { text -> sharePlainText(context, text) },
-                                    onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) }
-                                )
-                            }
+                        ocrPanel = { position, expansionProgress ->
+                            DetailOcrBottomPanel(
+                                document = state.document,
+                                text = ocrText,
+                                position = position,
+                                expansionProgress = expansionProgress,
+                                ocrActionFocusRequester = ocrActionFocusRequester,
+                                onOpenText = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) },
+                                onCopyAll = { text ->
+                                    clipboardManager.setText(AnnotatedString(text))
+                                    Toast.makeText(context, textCopiedMessage, Toast.LENGTH_SHORT).show()
+                                },
+                                onShareText = { text -> sharePlainText(context, text) },
+                                onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) }
+                            )
                         }
                     ) {
                         Box(
@@ -573,13 +574,9 @@ fun DocumentDetailScreen(
                             DetailPreviewPanel(
                                 document = state.document,
                                 previewPdfState = previewPdfState,
-                                isOcrPanelOpen = isOcrPanelOpen,
                                 onVisiblePageChanged = onVisiblePageChanged,
                                 onRetryPage = onRetryPage,
-                                onOpenText = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) },
-                                ocrActionFocusRequester = ocrActionFocusRequester,
                                 chromeAlpha = detailChromeAlpha,
-                                chromeVisible = detailChromeVisible,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
@@ -600,7 +597,7 @@ fun DocumentDetailScreen(
                                 modifier = Modifier
                                     .alpha(detailChromeAlpha)
                                     .then(
-                                        if (!detailChromeVisible || isOcrPanelOpen) {
+                                        if (!detailChromeVisible) {
                                             Modifier.clearAndSetSemantics { }
                                         } else {
                                             Modifier
@@ -808,34 +805,18 @@ fun DocumentDetailScreen(
 private fun DetailPreviewPanel(
     document: DocumentDetailUiModel,
     previewPdfState: PdfViewerUiState,
-    isOcrPanelOpen: Boolean,
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
-    onOpenText: () -> Unit,
-    ocrActionFocusRequester: FocusRequester,
     chromeAlpha: Float,
-    chromeVisible: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val minPreviewHeight = if (isOcrPanelOpen) {
-        DetailPreviewPanelOcrOpenMinHeight
-    } else {
-        DetailPreviewPanelMinHeight
-    }
+    val minPreviewHeight = DetailPreviewPanelMinHeight
     val horizontalContentPadding = 0.dp
-    val pageOuterPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space4
-    val pageTopPadding = if (isOcrPanelOpen) {
-        pageOuterPadding
-    } else {
-        pageOuterPadding + DetailPageIndicatorOverlayHeight + BeamUi.space8
-    }
-    val pageBottomPadding = if (isOcrPanelOpen) {
-        pageOuterPadding
-    } else {
-        pageOuterPadding + DetailPreviewStatusRowHeight + BeamUi.space8
-    }
-    val pageInnerPadding = if (isOcrPanelOpen) 0.dp else BeamUi.space4
+    val pageOuterPadding = BeamUi.space4
+    val pageTopPadding = pageOuterPadding + DetailPageIndicatorOverlayHeight + BeamUi.space8
+    val pageBottomPadding = pageOuterPadding + BeamUi.space8
+    val pageInnerPadding = BeamUi.space4
     val sharedTransition = LocalDocumentSharedTransition.current
     val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(document.id)
     val sharedPageModifier: @Composable (Int) -> Modifier = { pageIndex ->
@@ -891,34 +872,16 @@ private fun DetailPreviewPanel(
                     sharedPageModifier = sharedPageModifier,
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (isOcrPanelOpen) Modifier.clearAndSetSemantics { } else Modifier)
+                        .then(Modifier)
                 )
-                if (!isOcrPanelOpen) {
-                    DetailPageIndicator(
-                        visiblePage = previewPdfState.visiblePage,
-                        pageCount = previewPdfState.pageCount,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .alpha(chromeAlpha)
-                            .padding(top = BeamUi.space8)
-                    )
-                    DetailPreviewStatusRow(
-                        document = document,
-                        onClick = onOpenText,
-                        enabled = chromeVisible,
-                        focusRequester = ocrActionFocusRequester,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .alpha(chromeAlpha)
-                            .then(if (chromeVisible) Modifier else Modifier.clearAndSetSemantics { })
-                            .fillMaxWidth()
-                            .padding(
-                                start = BeamUi.space16,
-                                end = BeamUi.space16,
-                                bottom = BeamUi.space8
-                            )
-                    )
-                }
+                DetailPageIndicator(
+                    visiblePage = previewPdfState.visiblePage,
+                    pageCount = previewPdfState.pageCount,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .alpha(chromeAlpha)
+                        .padding(top = BeamUi.space8)
+                )
             }
         }
     }
@@ -938,6 +901,10 @@ private fun PdfViewerUiState.withDetailMetadataFallback(
 private fun DetailOcrBottomPanel(
     document: DocumentDetailUiModel,
     text: String?,
+    position: OcrPanelPosition,
+    expansionProgress: Float,
+    ocrActionFocusRequester: FocusRequester,
+    onOpenText: () -> Unit,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit,
@@ -945,17 +912,16 @@ private fun DetailOcrBottomPanel(
 ) {
     val palette = BeamColors.current
 
-    Surface(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .fillMaxSize(),
-        shape = RoundedCornerShape(0.dp),
-        color = palette.surface,
-        contentColor = palette.text,
-        tonalElevation = 0.dp
+            .fillMaxSize()
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxSize()
+                .alpha(expansionProgress),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             Box(
@@ -989,6 +955,17 @@ private fun DetailOcrBottomPanel(
                 onRetryOcr = onRetryOcr
             )
         }
+        DetailOcrActionChip(
+            document = document,
+            onClick = onOpenText,
+            enabled = position == OcrPanelPosition.Collapsed,
+            focusRequester = ocrActionFocusRequester,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = BeamUi.space12)
+                .widthIn(max = DetailOcrChipMaxWidth)
+                .alpha(1f - expansionProgress)
+        )
     }
 }
 
@@ -1336,33 +1313,6 @@ private fun DocumentDetailUiModel.currentDocumentType(): DocumentType? =
         ?: category?.let { categoryKey ->
             DocumentType.entries.firstOrNull { it.categoryKey == categoryKey }
         }
-
-@Composable
-private fun DetailPreviewStatusRow(
-    document: DocumentDetailUiModel,
-    onClick: () -> Unit,
-    enabled: Boolean,
-    focusRequester: FocusRequester,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.height(DetailPreviewStatusRowHeight),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            DetailOcrActionChip(
-                document = document,
-                onClick = onClick,
-                enabled = enabled,
-                focusRequester = focusRequester,
-                modifier = Modifier.widthIn(max = DetailOcrChipMaxWidth)
-            )
-        }
-    }
-}
 
 @Composable
 private fun DetailOcrActionChip(
@@ -1888,7 +1838,6 @@ private fun sharePlainText(context: Context, text: String) {
 }
 
 private val DetailPreviewPanelMinHeight = 284.dp
-private val DetailPreviewPanelOcrOpenMinHeight = 260.dp
 private val DetailOcrDragAffordanceHeight = 18.dp
 private val DetailOcrDragHandleHeight = 3.dp
 private const val DetailOcrDragHandleWidthFraction = 0.18f
@@ -1896,7 +1845,6 @@ private const val DetailChromeFadeMillis = 120
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp
 private val DetailPageIndicatorOverlayHeight = 28.dp
-private val DetailPreviewStatusRowHeight = 36.dp
 private val DetailPreviewStatusChipHeight = 32.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailOcrChipMaxWidth = 176.dp

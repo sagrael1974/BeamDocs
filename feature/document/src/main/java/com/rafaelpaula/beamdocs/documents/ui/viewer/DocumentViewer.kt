@@ -54,7 +54,7 @@ fun DocumentViewer(
     state: DocumentViewerUiState,
     viewerState: DocumentViewerState,
     ocrActionFocusRequester: FocusRequester,
-    ocrPanel: @Composable () -> Unit,
+    ocrPanel: @Composable (position: OcrPanelPosition, expansionProgress: Float) -> Unit,
     content: @Composable () -> Unit
 ) {
     var panelWasOpen by remember { mutableStateOf(false) }
@@ -92,7 +92,7 @@ private fun DocumentOcrPanel(
     predictiveBackStartPosition: OcrPanelPosition,
     isPredictiveBackInProgress: Boolean,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
+    content: @Composable (position: OcrPanelPosition, expansionProgress: Float) -> Unit
 ) {
     val density = LocalDensity.current
     val palette = BeamColors.current
@@ -101,7 +101,7 @@ private fun DocumentOcrPanel(
             initialValue = position,
             positionalThreshold = { distance -> distance * OcrPanelSettleThreshold },
             velocityThreshold = { with(density) { OcrPanelVelocityThreshold.toPx() } },
-            snapAnimationSpec = spring(),
+            snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 500f),
             decayAnimationSpec = exponentialDecay()
         )
     }
@@ -131,7 +131,7 @@ private fun DocumentOcrPanel(
 
         // Anchors are installed above; never call requireOffset before then.
         val offset = if (state.offset.isNaN()) collapsedOffset else state.requireOffset()
-        val renderedProgress by animateFloatAsState(
+        val renderedPredictiveProgress by animateFloatAsState(
             targetValue = if (isPredictiveBackInProgress) predictiveBackProgress else 0f,
             animationSpec = if (isPredictiveBackInProgress) androidx.compose.animation.core.snap() else spring(),
             label = "ocrPanelPredictiveBack"
@@ -142,7 +142,13 @@ private fun DocumentOcrPanel(
             OcrPanelPosition.Collapsed -> collapsedOffset
         }
         val predictiveRenderOffset =
-            (collapsedOffset - predictiveStartOffset) * renderedProgress
+            (collapsedOffset - predictiveStartOffset) * renderedPredictiveProgress
+        val renderedOffset = offset + predictiveRenderOffset
+        val expansionProgress = if (collapsedOffset > 0f) {
+            ((collapsedOffset - renderedOffset) / collapsedOffset).coerceIn(0f, 1f)
+        } else {
+            1f
+        }
         val expandPanelLabel = stringResource(R.string.ocr_panel_expand)
         val collapsePanelLabel = stringResource(R.string.ocr_panel_collapse)
         val ocrPaneTitle = stringResource(R.string.ocr_text_title)
@@ -169,7 +175,7 @@ private fun DocumentOcrPanel(
                     orientation = Orientation.Vertical,
                     enabled = !isPredictiveBackInProgress
                 )
-                .offset { IntOffset(0, (offset + predictiveRenderOffset).roundToInt()) }
+                .offset { IntOffset(0, renderedOffset.roundToInt()) }
                 .semantics {
                     paneTitle = ocrPaneTitle
                     customActions = panelAccessibilityActions
@@ -178,12 +184,14 @@ private fun DocumentOcrPanel(
             color = palette.surface,
             contentColor = palette.text
         ) {
-            Column(modifier = Modifier.fillMaxSize()) { content() }
+            Column(modifier = Modifier.fillMaxSize()) {
+                content(position, expansionProgress)
+            }
         }
     }
 }
 
-private val OcrPanelCollapsedHeight = 0.dp
+private val OcrPanelCollapsedHeight = 56.dp
 private val OcrPanelMinHalfHeight = 248.dp
 private val OcrPanelVelocityThreshold = 125.dp
 private const val OcrPanelHalfHeightFraction = 0.56f
