@@ -14,6 +14,14 @@ internal object BeamDocumentIcons {
         moveTo(14f, 3.5f); verticalLineTo(7.5f); horizontalLineTo(18f)
     }
 
+    val PagesStack = outlineIcon("BeamPagesStack") {
+        moveTo(8f, 5f); horizontalLineTo(16.5f); verticalLineTo(17.5f)
+        moveTo(5.5f, 7.5f); horizontalLineTo(14f); verticalLineTo(20f); horizontalLineTo(5.5f); close()
+        moveTo(7.5f, 11f); horizontalLineTo(12f)
+        moveTo(7.5f, 14f); horizontalLineTo(12f)
+        moveTo(7.5f, 17f); horizontalLineTo(10.5f)
+    }
+
     val Search = outlineIcon("BeamSearch") {
         moveTo(10.5f, 5f); curveTo(13.54f, 5f, 16f, 7.46f, 16f, 10.5f); curveTo(16f, 13.54f, 13.54f, 16f, 10.5f, 16f); curveTo(7.46f, 16f, 5f, 13.54f, 5f, 10.5f); curveTo(5f, 7.46f, 7.46f, 5f, 10.5f, 5f); close()
         moveTo(14.5f, 14.5f); lineTo(20f, 20f)

@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.Role
@@ -170,7 +171,7 @@ internal fun HomeDocumentRow(
                     )
                     if (document.isFavorite) {
                         FavoriteThumbnailIndicator(
-                            modifier = Modifier.align(Alignment.TopEnd)
+                            modifier = Modifier.align(Alignment.BottomEnd)
                         )
                     }
                     if (isSelected) {
@@ -329,12 +330,11 @@ private fun BoxScope.DocumentThumbnailStatusIndicators(
 private fun FavoriteThumbnailIndicator(
     modifier: Modifier = Modifier
 ) {
-    val palette = BeamColors.current
     val favoriteDescription = stringResource(R.string.favorites)
     Icon(
         imageVector = BeamIcons.FavoriteFilled,
         contentDescription = null,
-        tint = palette.favorite,
+        tint = FavoriteThumbnailGold,
         modifier = modifier
             .padding(5.dp)
             .size(16.dp)
@@ -344,6 +344,8 @@ private fun FavoriteThumbnailIndicator(
     )
 }
 
+private val FavoriteThumbnailGold = Color(0xFFFFC107)
+
 @Composable
 private fun DocumentDateAndPageRow(
     formattedDate: String,
@@ -351,8 +353,8 @@ private fun DocumentDateAndPageRow(
     allowDateWrap: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val pageCountText = pluralStringResource(R.plurals.page_count, pageCount, pageCount)
     val pageCountDescription = pluralStringResource(R.plurals.cd_page_count, pageCount, pageCount)
+    val metadataColor = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -360,7 +362,7 @@ private fun DocumentDateAndPageRow(
         Text(
             text = stringResource(R.string.document_added_date, formattedDate),
             style = BeamType.cardMeta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = metadataColor,
             maxLines = if (allowDateWrap) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false)
@@ -368,19 +370,30 @@ private fun DocumentDateAndPageRow(
         Text(
             text = " \u00B7 ",
             style = BeamType.cardMeta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = metadataColor
         )
-        Text(
-            text = pageCountText,
-            style = BeamType.cardMeta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            softWrap = false,
-            modifier = Modifier.semantics {
+        Row(
+            modifier = Modifier.clearAndSetSemantics {
                 contentDescription = pageCountDescription
-            }
-        )
+            },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = BeamIcons.PagesStack,
+                contentDescription = null,
+                tint = metadataColor,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(BeamUi.space4))
+            Text(
+                text = pageCount.toString(),
+                style = BeamType.cardMeta,
+                color = metadataColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false
+            )
+        }
     }
 }
 

@@ -31,6 +31,7 @@ object BeamIcons {
     val FolderPlus: ImageVector get() = BeamOrganizationIcons.FolderPlus
 
     val Document: ImageVector get() = BeamDocumentIcons.Document
+    val PagesStack: ImageVector get() = BeamDocumentIcons.PagesStack
     val Search: ImageVector get() = BeamDocumentIcons.Search
     val Reminder: ImageVector get() = BeamDocumentIcons.Reminder
 
