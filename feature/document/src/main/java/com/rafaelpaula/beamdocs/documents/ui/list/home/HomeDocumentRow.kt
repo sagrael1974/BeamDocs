@@ -126,7 +126,8 @@ internal fun HomeDocumentRow(
                 modifier = Modifier,
                 key = key,
                 animatedVisibilityScope = context.visibilityScope,
-                enabled = context.activeKey() == key
+                enabled = context.activeKey() == key,
+                onSourceBoundsChanged = context.onSourceThumbnailBoundsChanged
             )
         }
     } ?: Modifier

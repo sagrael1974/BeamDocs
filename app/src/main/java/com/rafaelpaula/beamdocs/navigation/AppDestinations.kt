@@ -92,7 +92,12 @@ internal fun BeamDocsAppNavHost(
                 sourceKeyFor = { documentId ->
                     DocumentSharedKey(documentId, backStackEntry.id, "home-document-$documentId", DocumentSharedElement.Thumbnail)
                 },
-                activeKey = { documentTransitionCoordinator.origin?.sharedThumbnailKey }
+                activeKey = {
+                    documentTransitionCoordinator.origin?.documentId?.let(
+                        documentTransitionCoordinator::activeSharedThumbnailKeyFor
+                    )
+                },
+                onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
@@ -189,7 +194,12 @@ internal fun BeamDocsAppNavHost(
                         DocumentSharedElement.Thumbnail
                     )
                 },
-                activeKey = { documentTransitionCoordinator.origin?.sharedThumbnailKey }
+                activeKey = {
+                    documentTransitionCoordinator.origin?.documentId?.let(
+                        documentTransitionCoordinator::activeSharedThumbnailKeyFor
+                    )
+                },
+                onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
@@ -264,7 +274,12 @@ internal fun BeamDocsAppNavHost(
                 sourceKeyFor = { documentId ->
                     DocumentSharedKey(documentId, backStackEntry.id, "folders-document-$documentId", DocumentSharedElement.Thumbnail)
                 },
-                activeKey = { documentTransitionCoordinator.origin?.sharedThumbnailKey }
+                activeKey = {
+                    documentTransitionCoordinator.origin?.documentId?.let(
+                        documentTransitionCoordinator::activeSharedThumbnailKeyFor
+                    )
+                },
+                onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
@@ -342,7 +357,12 @@ internal fun BeamDocsAppNavHost(
                 sourceKeyFor = { documentId ->
                     DocumentSharedKey(documentId, backStackEntry.id, "favorites-document-$documentId", DocumentSharedElement.Thumbnail)
                 },
-                activeKey = { documentTransitionCoordinator.origin?.sharedThumbnailKey }
+                activeKey = {
+                    documentTransitionCoordinator.origin?.documentId?.let(
+                        documentTransitionCoordinator::activeSharedThumbnailKeyFor
+                    )
+                },
+                onSourceThumbnailBoundsChanged = documentTransitionCoordinator::onSourceThumbnailBoundsChanged
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             TopLevelDestination(shellPadding) {
@@ -436,7 +456,13 @@ internal fun BeamDocsAppNavHost(
                 }
             ),
             enterTransition = { EnterTransition.None },
-            popExitTransition = { fadeOut(animationSpec = tween(DocumentDetailExitFadeMillis)) }
+            popExitTransition = {
+                if (documentTransitionCoordinator.reverseTransitionUsesSharedThumbnail) {
+                    ExitTransition.None
+                } else {
+                    fadeOut(animationSpec = tween(DocumentDetailExitFadeMillis))
+                }
+            }
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
             val isReviewMode = backStackEntry.arguments?.getBoolean("review") ?: false
@@ -453,7 +479,7 @@ internal fun BeamDocsAppNavHost(
                     documentTransitionCoordinator.originFor(documentId)?.sharedThumbnailKey
                         ?: DocumentSharedKey(documentId, backStackEntry.id, "detail-document-$documentId", DocumentSharedElement.Thumbnail)
                 },
-                activeKey = { documentTransitionCoordinator.originFor(id)?.sharedThumbnailKey }
+                activeKey = { documentTransitionCoordinator.activeSharedThumbnailKeyFor(id) }
             )
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             DocumentDetailRoute(
@@ -462,7 +488,7 @@ internal fun BeamDocsAppNavHost(
                 openReminderSheet = openReminderSheet,
                 detailChromeVisible = documentTransitionCoordinator.chromeState == DocumentFlowChromeState.Detail,
                 onNavigateBack = {
-                    documentTransitionCoordinator.beginReturnTransition()
+                    documentTransitionCoordinator.beginReturnTransition(id)
                     if (navController.popBackStack()) {
                         documentTransitionCoordinator.completeReturnTransition(id)
                     } else {

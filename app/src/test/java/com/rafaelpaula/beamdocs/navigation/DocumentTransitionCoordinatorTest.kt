@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.ui.layout.ContentScale
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
@@ -32,7 +33,7 @@ class DocumentTransitionCoordinatorTest {
         coordinator.beginDetailEntry()
         coordinator.completeDetailEntry()
 
-        coordinator.beginReturnTransition()
+        coordinator.beginReturnTransition(documentId = 42L)
         coordinator.cancelReturnTransition()
 
         assertEquals(DocumentFlowChromeState.Detail, coordinator.chromeState)
@@ -123,11 +124,34 @@ class DocumentTransitionCoordinatorTest {
         val coordinator = DocumentTransitionCoordinator()
         coordinator.begin(origin(documentId = 42L), handoff(documentId = 42L))
 
-        coordinator.beginReturnTransition()
+        coordinator.beginReturnTransition(documentId = 42L)
         coordinator.completeDetailEntry()
 
         assertEquals(DocumentFlowChromeState.ExitingDetail, coordinator.chromeState)
         assertTrue(coordinator.originFor(42L) != null)
+    }
+
+    @Test
+    fun `return uses shared thumbnail only when its exact source remains placed`() {
+        val coordinator = DocumentTransitionCoordinator()
+        val origin = origin(documentId = 42L)
+        coordinator.begin(origin, handoff(documentId = 42L))
+        coordinator.onSourceThumbnailBoundsChanged(origin.sharedThumbnailKey, hasValidBounds = true)
+
+        assertTrue(coordinator.beginReturnTransition(documentId = 42L))
+        assertEquals(origin.sharedThumbnailKey, coordinator.activeSharedThumbnailKeyFor(42L))
+    }
+
+    @Test
+    fun `return falls back to fade when the source thumbnail has left composition`() {
+        val coordinator = DocumentTransitionCoordinator()
+        val origin = origin(documentId = 42L)
+        coordinator.begin(origin, handoff(documentId = 42L))
+        coordinator.onSourceThumbnailBoundsChanged(origin.sharedThumbnailKey, hasValidBounds = true)
+        coordinator.onSourceThumbnailBoundsChanged(origin.sharedThumbnailKey, hasValidBounds = false)
+
+        assertTrue(!coordinator.beginReturnTransition(documentId = 42L))
+        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
     }
 
     private fun origin(
@@ -135,9 +159,7 @@ class DocumentTransitionCoordinatorTest {
         sourceItemKey: String = "start-document-$documentId"
     ) = DocumentTransitionOrigin(
         documentId = documentId,
-        sourceBackStackEntry = mock {
-            on { id } doReturn "document-source-$documentId"
-        },
+        sourceBackStackEntry = sourceEntry(documentId),
         sourceItemKey = sourceItemKey,
         contentScale = ContentScale.Crop
     )
@@ -146,6 +168,16 @@ class DocumentTransitionCoordinatorTest {
         cacheKey = documentThumbnailCacheKey(documentId),
         crop = FullCrop
     )
+
+    private fun sourceEntry(documentId: Long): NavBackStackEntry {
+        val lifecycle = mock<Lifecycle> {
+            on { currentState } doReturn Lifecycle.State.CREATED
+        }
+        return mock {
+            on { id } doReturn "document-source-$documentId"
+            on { this.lifecycle } doReturn lifecycle
+        }
+    }
 
     private companion object {
         val FullCrop = NormalizedBoundsUi(0f, 0f, 1f, 1f)

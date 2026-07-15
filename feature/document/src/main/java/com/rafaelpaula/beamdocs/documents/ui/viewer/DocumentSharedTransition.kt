@@ -4,8 +4,10 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 
 /** The only document surface permitted to take part in shared motion. */
 enum class DocumentSharedElement {
@@ -29,7 +31,8 @@ data class DocumentSharedTransitionContext(
     val transitionScope: SharedTransitionScope,
     val visibilityScope: AnimatedVisibilityScope,
     val sourceKeyFor: (Long) -> DocumentSharedKey,
-    val activeKey: () -> DocumentSharedKey?
+    val activeKey: () -> DocumentSharedKey?,
+    val onSourceThumbnailBoundsChanged: ((DocumentSharedKey, Boolean) -> Unit)? = null
 )
 
 val LocalDocumentSharedTransition = staticCompositionLocalOf<DocumentSharedTransitionContext?> { null }
@@ -55,12 +58,29 @@ internal fun SharedTransitionScope.documentSharedThumbnail(
     modifier: Modifier,
     key: DocumentSharedKey,
     animatedVisibilityScope: AnimatedVisibilityScope,
-    enabled: Boolean
-): Modifier = if (enabled) {
-    modifier.sharedElement(
+    enabled: Boolean,
+    onSourceBoundsChanged: ((DocumentSharedKey, Boolean) -> Unit)? = null
+): Modifier {
+    DisposableEffect(key) {
+        onDispose { onSourceBoundsChanged?.invoke(key, false) }
+    }
+
+    val trackedModifier = modifier.then(
+        if (onSourceBoundsChanged == null) {
+            Modifier
+        } else {
+            Modifier.onGloballyPositioned { coordinates ->
+                onSourceBoundsChanged(key, coordinates.size.width > 0 && coordinates.size.height > 0)
+            }
+        }
+    )
+
+    return if (enabled) {
+        trackedModifier.sharedElement(
         sharedContentState = rememberSharedContentState(key = key),
         animatedVisibilityScope = animatedVisibilityScope
     )
-} else {
-    modifier
+    } else {
+        trackedModifier
+    }
 }

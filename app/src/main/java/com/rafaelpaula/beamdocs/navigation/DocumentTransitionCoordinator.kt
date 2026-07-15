@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedKey
@@ -26,12 +27,18 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     var thumbnailHandoff: DocumentThumbnailHandoff? by mutableStateOf(null)
         private set
 
+    var reverseTransitionUsesSharedThumbnail: Boolean by mutableStateOf(false)
+        private set
+
+    private var placedSourceThumbnailKeys: Set<DocumentSharedKey> by mutableStateOf(emptySet())
+
     fun begin(
         origin: DocumentTransitionOrigin,
         thumbnailHandoff: DocumentThumbnailHandoff
     ) {
         this.origin = origin
         this.thumbnailHandoff = thumbnailHandoff
+        reverseTransitionUsesSharedThumbnail = false
         chromeState = DocumentFlowChromeState.EnteringDetail
     }
 
@@ -48,18 +55,43 @@ internal class DocumentTransitionCoordinator : ViewModel() {
         }
     }
 
-    fun beginReturnTransition() {
+    /**
+     * Chooses the reverse transition before navigation pops the Detail entry.
+     * A shared element is safe only while the exact originating thumbnail is
+     * still measured in the source destination; every other case falls back to
+     * a local Detail fade.
+     */
+    fun beginReturnTransition(documentId: Long): Boolean {
+        reverseTransitionUsesSharedThumbnail = canRunReverseSharedTransition(documentId)
         chromeState = DocumentFlowChromeState.ExitingDetail
+        return reverseTransitionUsesSharedThumbnail
     }
 
     fun cancelReturnTransition() {
         if (chromeState == DocumentFlowChromeState.ExitingDetail) {
+            reverseTransitionUsesSharedThumbnail = false
             chromeState = DocumentFlowChromeState.Detail
+        }
+    }
+
+    fun onSourceThumbnailBoundsChanged(key: DocumentSharedKey, hasValidBounds: Boolean) {
+        placedSourceThumbnailKeys = if (hasValidBounds) {
+            placedSourceThumbnailKeys + key
+        } else {
+            placedSourceThumbnailKeys - key
         }
     }
 
     fun originFor(documentId: Long): DocumentTransitionOrigin? =
         origin?.takeIf { it.documentId == documentId }
+
+    fun activeSharedThumbnailKeyFor(documentId: Long): DocumentSharedKey? =
+        originFor(documentId)
+            ?.takeIf {
+                chromeState != DocumentFlowChromeState.ExitingDetail ||
+                    reverseTransitionUsesSharedThumbnail
+            }
+            ?.sharedThumbnailKey
 
     fun thumbnailHandoffFor(documentId: Long): DocumentThumbnailHandoff? =
         thumbnailHandoff?.takeIf { originFor(documentId) != null }
@@ -75,8 +107,13 @@ internal class DocumentTransitionCoordinator : ViewModel() {
      * to participate in the reverse shared transition after popBackStack().
      */
     fun completeReturnTransition(documentId: Long) {
+        val settleMillis = if (reverseTransitionUsesSharedThumbnail) {
+            ReverseSharedTransitionSettleMillis
+        } else {
+            ReverseFallbackFadeSettleMillis
+        }
         viewModelScope.launch {
-            delay(ReturnTransitionSettleMillis)
+            delay(settleMillis)
             if (origin?.documentId == documentId) {
                 clearAfterPop()
             } else {
@@ -88,13 +125,21 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     private fun clearAfterPop() {
         origin = null
         thumbnailHandoff = null
+        reverseTransitionUsesSharedThumbnail = false
         chromeState = DocumentFlowChromeState.List
     }
 
     fun clearForAppLock() = clearAfterPop()
 
     private companion object {
-        const val ReturnTransitionSettleMillis = 240L
+        const val ReverseSharedTransitionSettleMillis = 300L
+        const val ReverseFallbackFadeSettleMillis = 160L
+    }
+
+    private fun canRunReverseSharedTransition(documentId: Long): Boolean {
+        val currentOrigin = originFor(documentId) ?: return false
+        return currentOrigin.sourceBackStackEntry.lifecycle.currentState != Lifecycle.State.DESTROYED &&
+            currentOrigin.sharedThumbnailKey in placedSourceThumbnailKeys
     }
 }
 
