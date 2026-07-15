@@ -151,6 +151,8 @@ code.
 - If Rafael explicitly asks for favorite status on saved-document thumbnails,
   render it as a tiny filled gold star directly on the PDF thumbnail, without
   a circle, background surface or separate badge.
+- Saved-document favorite status is intentionally allowed on the thumbnail
+  when that later product decision supersedes an older slice plan.
 - A collapsed OCR dock in Detail must be physically bounded to the dock slot;
   do not reserve an empty spacer while a full-height OCR panel remains visible
   as a bottom overlay.

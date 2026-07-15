@@ -132,14 +132,14 @@ class DocumentTransitionCoordinatorTest {
     }
 
     @Test
-    fun `return uses shared thumbnail only when its exact source remains placed`() {
+    fun `return uses fade fallback even when the exact source remains placed`() {
         val coordinator = DocumentTransitionCoordinator()
         val origin = origin(documentId = 42L)
         coordinator.begin(origin, handoff(documentId = 42L))
         coordinator.onSourceThumbnailBoundsChanged(origin.sharedThumbnailKey, hasValidBounds = true)
 
-        assertTrue(coordinator.beginReturnTransition(documentId = 42L))
-        assertEquals(origin.sharedThumbnailKey, coordinator.activeSharedThumbnailKeyFor(42L))
+        assertTrue(!coordinator.beginReturnTransition(documentId = 42L))
+        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
     }
 
     @Test

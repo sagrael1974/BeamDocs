@@ -35,7 +35,10 @@ sealed interface OcrUiState {
     data class Ready(
         val text: String,
         val layout: OcrLayoutUi? = null
-    ) : OcrUiState
+    ) : OcrUiState {
+        override fun toString(): String =
+            "Ready(textLength=${text.length}, layout=$layout)"
+    }
 }
 
 enum class OcrPanelPosition {
@@ -63,7 +66,10 @@ class OcrLayoutUi(blocks: Collection<OcrLayoutBlockUi>) {
 data class OcrLayoutBlockUi(
     val text: String,
     val bounds: NormalizedBoundsUi
-)
+) {
+    override fun toString(): String =
+        "OcrLayoutBlockUi(textLength=${text.length}, bounds=$bounds)"
+}
 
 /** Bounds expressed only in the normalized document range 0f..1f. */
 @Immutable

@@ -42,10 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -54,7 +50,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -166,8 +161,6 @@ fun DocumentTextPanel(
     moreLabel: String = stringResource(R.string.post_scan_action_more),
     useMoreMenu: Boolean = false,
     includeNavigationBarPadding: Boolean = false,
-    onBodyDragDown: ((Float) -> Float)? = null,
-    onBodyFlingDown: (suspend (Float) -> Float)? = null,
     onRetryOcr: () -> Unit
 ) {
     val palette = postScanPalette()
@@ -206,9 +199,7 @@ fun DocumentTextPanel(
                 highlightColor = palette.primary.copy(alpha = 0.18f),
                 palette = palette,
                 isRefreshing = isRefreshing,
-                ocrStatus = ocrStatus,
-                onBodyDragDown = onBodyDragDown,
-                onBodyFlingDown = onBodyFlingDown
+                ocrStatus = ocrStatus
             )
         }
 
@@ -255,8 +246,6 @@ fun OcrTextViewerSheetContent(
     moreLabel: String = stringResource(R.string.post_scan_action_more),
     useMoreMenu: Boolean = false,
     includeNavigationBarPadding: Boolean = false,
-    onBodyDragDown: ((Float) -> Float)? = null,
-    onBodyFlingDown: (suspend (Float) -> Float)? = null,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit
@@ -274,8 +263,6 @@ fun OcrTextViewerSheetContent(
         moreLabel = moreLabel,
         useMoreMenu = useMoreMenu,
         includeNavigationBarPadding = includeNavigationBarPadding,
-        onBodyDragDown = onBodyDragDown,
-        onBodyFlingDown = onBodyFlingDown,
         onCopyAll = onCopyAll,
         onShareText = onShareText,
         onRetryOcr = onRetryOcr
@@ -475,34 +462,13 @@ private fun OcrRecognizedTextSurface(
     highlightColor: Color,
     palette: PostScanPalette,
     isRefreshing: Boolean,
-    ocrStatus: OcrStatus?,
-    onBodyDragDown: ((Float) -> Float)? = null,
-    onBodyFlingDown: (suspend (Float) -> Float)? = null
+    ocrStatus: OcrStatus?
 ) {
     val contentAlpha by animateFloatAsState(
         targetValue = if (isRefreshing && layoutData.readableBlocks.isNotEmpty()) 0.58f else 1f,
         label = "ocrTextRefreshAlpha"
     )
     val scrollState = rememberScrollState()
-    val bodyDragConnection = remember(scrollState, onBodyDragDown, onBodyFlingDown) {
-        if (onBodyDragDown == null && onBodyFlingDown == null) {
-            null
-        } else {
-            object : NestedScrollConnection {
-                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    if (available.y <= 0f || scrollState.value > 0) return Offset.Zero
-                    val consumedY = onBodyDragDown?.invoke(available.y).orZero()
-                    return Offset(x = 0f, y = consumedY)
-                }
-
-                override suspend fun onPreFling(available: Velocity): Velocity {
-                    if (available.y <= 0f || scrollState.value > 0) return Velocity.Zero
-                    val consumedY = onBodyFlingDown?.invoke(available.y).orZero()
-                    return Velocity(x = 0f, y = consumedY)
-                }
-            }
-        }
-    }
     Surface(
         modifier = modifier,
         color = palette.surface,
@@ -514,13 +480,6 @@ private fun OcrRecognizedTextSurface(
                 modifier = Modifier
                     .fillMaxSize()
                     .alpha(contentAlpha)
-                    .then(
-                        if (bodyDragConnection != null) {
-                            Modifier.nestedScroll(bodyDragConnection)
-                        } else {
-                            Modifier
-                        }
-                    )
                     .verticalScroll(scrollState)
                     .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
@@ -583,8 +542,6 @@ private fun OcrRecognizedTextSurface(
         }
     }
 }
-
-private fun Float?.orZero(): Float = this ?: 0f
 
 @Composable
 private fun ocrEmptyBodyForStatus(ocrStatus: OcrStatus?): String =

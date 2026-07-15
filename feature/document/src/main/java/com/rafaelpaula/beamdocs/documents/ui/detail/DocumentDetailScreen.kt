@@ -140,7 +140,6 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerUiState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransition
-import com.rafaelpaula.beamdocs.documents.ui.viewer.OcrPanelBodyDragController
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 import com.rafaelpaula.beamdocs.documents.ui.viewer.OcrPanelPosition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
@@ -472,9 +471,19 @@ fun DocumentDetailScreen(
 
     val viewerState = rememberDocumentViewerState()
     val ocrActionFocusRequester = remember { FocusRequester() }
+    val detailBackHandlerEnabled = !showDeleteDialog &&
+        !showReminderSheet &&
+        reminderToDelete == null &&
+        !showRenameDialog &&
+        !showOverflowSheet &&
+        !showMoveFolderDialog &&
+        !showDocumentTypeDialog &&
+        !showForgetCorrectionMemoryDialog &&
+        !showDocumentInfoSheet &&
+        !showSmartEditDialog
 
     DocumentDetailPredictiveBackHandler(
-        enabled = viewerState.handlesOcrBack,
+        enabled = detailBackHandlerEnabled,
         viewerState = viewerState,
         onNavigateBack = onNavigateBack
     )
@@ -563,14 +572,13 @@ fun DocumentDetailScreen(
                         viewerState = viewerState,
                         ocrActionFocusRequester = ocrActionFocusRequester,
                         collapsedPanelBottomInset = DetailCollapsedOcrBottomInset,
-                        ocrPanel = { position, expansionProgress, dragHandleModifier, bodyDragController ->
+                        ocrPanel = { position, expansionProgress, dragHandleModifier ->
                             DetailOcrBottomPanel(
                                 document = state.document,
                                 text = ocrText,
                                 position = position,
                                 expansionProgress = expansionProgress,
                                 dragHandleModifier = dragHandleModifier,
-                                bodyDragController = bodyDragController,
                                 ocrActionFocusRequester = ocrActionFocusRequester,
                                 onOpenText = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) },
                                 onCopyAll = { text ->
@@ -1012,7 +1020,6 @@ private fun DetailOcrBottomPanel(
     position: OcrPanelPosition,
     expansionProgress: Float,
     dragHandleModifier: Modifier,
-    bodyDragController: OcrPanelBodyDragController,
     ocrActionFocusRequester: FocusRequester,
     onOpenText: () -> Unit,
     onCopyAll: (String) -> Unit,
@@ -1079,8 +1086,6 @@ private fun DetailOcrBottomPanel(
                 moreLabel = stringResource(R.string.ocr_text_more_actions),
                 useMoreMenu = true,
                 includeNavigationBarPadding = true,
-                onBodyDragDown = bodyDragController::dispatchDragDown,
-                onBodyFlingDown = bodyDragController::settleDown,
                 onCopyAll = onCopyAll,
                 onShareText = onShareText,
                 onRetryOcr = onRetryOcr

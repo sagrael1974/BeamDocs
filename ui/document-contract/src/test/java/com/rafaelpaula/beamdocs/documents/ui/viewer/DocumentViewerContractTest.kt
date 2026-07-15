@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.viewer
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Test
 
@@ -26,6 +27,22 @@ class DocumentViewerContractTest {
 
         @Suppress("UNCHECKED_CAST")
         (layout.blocks as MutableList<OcrLayoutBlockUi>).clear()
+    }
+
+    @Test
+    fun `ocr presentation state toString redacts raw recognized text`() {
+        val rawText = "Private invoice number 12345"
+        val state = OcrUiState.Ready(
+            text = rawText,
+            layout = OcrLayoutUi(
+                listOf(OcrLayoutBlockUi(rawText, NormalizedBoundsUi(0f, 0f, 1f, 1f)))
+            )
+        )
+
+        val debugString = state.toString()
+
+        assertFalse(debugString.contains(rawText))
+        assertFalse(debugString.contains("12345"))
     }
 
     @Test(expected = IllegalArgumentException::class)
