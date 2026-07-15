@@ -51,13 +51,14 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.HOME_RECENT_PREVIEW_LIMIT
 import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 @Composable
 internal fun HomeDashboardContent(
     documents: List<DocumentUiModel>,
     folders: List<FolderItem>,
     counts: HomeViewCounts,
-    reminderDocumentIds: Set<Long> = emptySet(),
+    remindersByDocumentId: Map<Long, DocumentReminderUiModel> = emptyMap(),
     selectedIds: Set<Long>,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -153,7 +154,7 @@ internal fun HomeDashboardContent(
                                 listMaxHeight = recentListMaxHeight,
                                 showViewAll = showViewAllDocuments,
                                 listBottomPadding = BeamUi.topLevelNestedFabClearance,
-                                reminderDocumentIds = reminderDocumentIds,
+                                remindersByDocumentId = remindersByDocumentId,
                                 onViewAllClick = onViewAllDocumentsClick,
                                 selectedIds = selectedIds,
                                 onDocumentClick = onDocumentClick,
@@ -196,7 +197,7 @@ internal fun HomeDashboardContent(
                             fillAvailableHeight = true,
                             showViewAll = showViewAllDocuments,
                             listBottomPadding = BeamUi.topLevelNestedFabClearance,
-                            reminderDocumentIds = reminderDocumentIds,
+                            remindersByDocumentId = remindersByDocumentId,
                             onViewAllClick = onViewAllDocumentsClick,
                             selectedIds = selectedIds,
                             onDocumentClick = onDocumentClick,

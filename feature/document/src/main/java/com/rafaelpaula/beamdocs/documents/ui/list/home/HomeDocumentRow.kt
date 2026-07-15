@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -63,6 +64,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 
@@ -74,7 +77,7 @@ internal fun HomeDocumentCard(
     verticalPadding: Dp = BeamUi.documentCardVerticalPadding,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
-    hasReminder: Boolean = false,
+    reminder: DocumentReminderUiModel? = null,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -95,7 +98,7 @@ internal fun HomeDocumentCard(
             verticalPadding = verticalPadding,
             isSelected = isSelected,
             isSelectionMode = isSelectionMode,
-            hasReminder = hasReminder,
+            reminder = reminder,
             onClick = onClick,
             onLongClick = onLongClick,
             onAction = onAction,
@@ -112,7 +115,7 @@ internal fun HomeDocumentRow(
     verticalPadding: Dp = BeamUi.documentCardVerticalPadding,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
-    hasReminder: Boolean = false,
+    reminder: DocumentReminderUiModel? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onAction: (DocumentsAction) -> Unit,
@@ -164,8 +167,7 @@ internal fun HomeDocumentRow(
                         hasSignature = document.isSignedCopy
                     )
                     DocumentThumbnailStatusIndicators(
-                        ocrStatus = document.ocrStatus,
-                        hasReminder = hasReminder
+                        ocrStatus = document.ocrStatus
                     )
                     if (isSelected) {
                         Surface(
@@ -204,16 +206,14 @@ internal fun HomeDocumentRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = stringResource(R.string.document_added_date, document.formattedDate),
-                        style = BeamType.cardMeta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = if (policy.useLargeTextRows) 2 else 1,
-                        overflow = TextOverflow.Ellipsis
+                    DocumentDateAndPageRow(
+                        formattedDate = document.formattedDate,
+                        pageCount = document.pageCount,
+                        allowDateWrap = policy.useLargeTextRows
                     )
                     DocumentMetadataIndicators(
                         folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
-                        pageCount = document.pageCount,
+                        reminder = reminder,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -229,7 +229,7 @@ internal fun HomeDocumentRow(
 }
 
 /**
- * A card always owns one 48 dp trailing slot. Selection only changes its
+ * A card always owns stable favorite and menu slots. Selection only changes
  * visibility and accessibility, never the title's available width.
  */
 @Composable
@@ -240,20 +240,14 @@ private fun DocumentTrailingSlot(
     onMenuExpandedChange: (Boolean) -> Unit
 ) {
     val actionVisible = !selectionActive
-    Box(
-        modifier = Modifier.size(BeamUi.minTouchTarget),
-        contentAlignment = Alignment.Center
+    Row(
+        modifier = Modifier.width(DocumentFavoriteSlotWidth + BeamUi.minTouchTarget),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (document.isFavorite) {
-            FavoriteIndicator(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .alpha(if (actionVisible) 1f else 0f)
-                    .semantics {
-                        if (!actionVisible) hideFromAccessibility()
-                    }
-            )
-        }
+        FavoriteIndicatorSlot(
+            isFavorite = document.isFavorite,
+            visible = actionVisible
+        )
         HomeDocumentMenu(
             document = document,
             onAction = onAction,
@@ -281,7 +275,7 @@ private fun ocrThumbnailStatusLabelRes(status: OcrStatus): Int? = when (status) 
 @Composable
 private fun DocumentMetadataIndicators(
     folderName: String,
-    pageCount: Int,
+    reminder: DocumentReminderUiModel?,
     modifier: Modifier = Modifier
 ) {
     FlowRow(
@@ -291,14 +285,15 @@ private fun DocumentMetadataIndicators(
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
         DocumentFolderInfoPill(folderName = folderName)
-        DocumentPageCountIndicator(pageCount = pageCount)
+        reminder?.let {
+            DocumentReminderInlineIndicator(reminder = it)
+        }
     }
 }
 
 @Composable
 private fun BoxScope.DocumentThumbnailStatusIndicators(
     ocrStatus: OcrStatus,
-    hasReminder: Boolean,
     modifier: Modifier = Modifier
 ) {
     val ocrLabelRes = ocrThumbnailStatusLabelRes(ocrStatus)
@@ -328,14 +323,27 @@ private fun BoxScope.DocumentThumbnailStatusIndicators(
             modifier = modifier.align(Alignment.TopStart)
         )
     }
-    if (hasReminder) {
-        val palette = BeamColors.current
-        DocumentThumbnailCornerIcon(
-            icon = BeamIcons.Reminder,
-            contentDescription = stringResource(R.string.reminders_screen_title),
-            containerColor = palette.badgeDeadlineContainer,
-            contentColor = palette.badgeDeadlineContent,
-            modifier = modifier.align(Alignment.TopEnd)
+}
+
+@Composable
+private fun FavoriteIndicatorSlot(
+    isFavorite: Boolean,
+    visible: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .width(DocumentFavoriteSlotWidth)
+            .height(BeamUi.minTouchTarget)
+            .semantics {
+                if (!visible || !isFavorite) hideFromAccessibility()
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        FavoriteIndicator(
+            modifier = Modifier
+                .alpha(if (visible && isFavorite) 1f else 0f)
+                .scale(if (isFavorite) 1f else 0.82f)
         )
     }
 }
@@ -346,19 +354,50 @@ private fun FavoriteIndicator(
 ) {
     val palette = BeamColors.current
     val favoriteDescription = stringResource(R.string.favorites)
-    Box(
-        modifier = modifier
-            .size(BeamUi.iconLg)
-            .semantics {
-                contentDescription = favoriteDescription
-            },
-        contentAlignment = Alignment.Center
+    Icon(
+        imageVector = BeamIcons.Favorite,
+        contentDescription = favoriteDescription,
+        tint = palette.favorite,
+        modifier = modifier.size(BeamUi.iconSm)
+    )
+}
+
+@Composable
+private fun DocumentDateAndPageRow(
+    formattedDate: String,
+    pageCount: Int,
+    allowDateWrap: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val pageCountText = pluralStringResource(R.plurals.page_count, pageCount, pageCount)
+    val pageCountDescription = pluralStringResource(R.plurals.cd_page_count, pageCount, pageCount)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = BeamIcons.Favorite,
-            contentDescription = null,
-            tint = palette.favorite,
-            modifier = Modifier.size(BeamUi.iconSm)
+        Text(
+            text = stringResource(R.string.document_added_date, formattedDate),
+            style = BeamType.cardMeta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (allowDateWrap) 2 else 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        Text(
+            text = " \u00B7 ",
+            style = BeamType.cardMeta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = pageCountText,
+            style = BeamType.cardMeta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+            modifier = Modifier.semantics {
+                contentDescription = pageCountDescription
+            }
         )
     }
 }
@@ -380,35 +419,34 @@ private fun DocumentFolderInfoPill(
 }
 
 @Composable
-private fun DocumentPageCountIndicator(
-    pageCount: Int,
+private fun DocumentReminderInlineIndicator(
+    reminder: DocumentReminderUiModel,
     modifier: Modifier = Modifier
 ) {
-    val label = pluralStringResource(R.plurals.cd_page_count, pageCount, pageCount)
-    DocumentMetadataInlineIndicator(
-        text = pluralStringResource(R.plurals.page_count, pageCount, pageCount),
-        contentDescription = label,
-        modifier = modifier
-    )
-}
-
-@Composable
-private fun DocumentMetadataInlineIndicator(
-    text: String,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
-) {
+    val palette = BeamColors.current
+    val reminderDescription = "${stringResource(R.string.reminders_screen_title)} ${reminder.formattedDueDate}"
+    val contentColor = if (reminder.status == ReminderStatus.OVERDUE) {
+        palette.overdueContent
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Row(
         modifier = modifier
             .heightIn(min = BeamUi.documentMetadataItemMinHeight)
             .semantics {
-                this.contentDescription = contentDescription
+                contentDescription = reminderDescription
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Icon(
+            imageVector = BeamIcons.Reminder,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(BeamUi.documentChipIcon)
+        )
+        Spacer(Modifier.width(BeamUi.space4))
         Text(
-            text = text,
+            text = reminder.formattedDueDate,
             style = BeamType.caption,
             color = contentColor,
             maxLines = 1,
@@ -417,6 +455,8 @@ private fun DocumentMetadataInlineIndicator(
         )
     }
 }
+
+private val DocumentFavoriteSlotWidth = 24.dp
 
 @Composable
 private fun DocumentThumbnailCornerIcon(

@@ -353,7 +353,7 @@ fun DocumentsScreen(
                                 documents = emptyList(),
                                 folders = folders,
                                 counts = HomeViewCounts(), // Empty state
-                                reminderDocumentIds = emptySet(),
+                                remindersByDocumentId = emptyMap(),
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                                 onDocumentClick = { },
@@ -375,15 +375,15 @@ fun DocumentsScreen(
                         }
                     DocumentsContentState.Success -> {
                         val state = uiState as? DocumentsUiState.Success ?: return@AnimatedContent
-                        val reminderDocumentIds = remember(state.allReminders) {
-                            state.allReminders.mapTo(mutableSetOf()) { it.documentId }
+                        val remindersByDocumentId = remember(state.allReminders) {
+                            state.allReminders.associateBy { it.documentId }
                         }
                         if (showHomeDashboard) {
                             HomeDashboardContent(
                                 documents = state.documents,
                                 folders = folders,
                                 counts = state.homeViewCounts,
-                                reminderDocumentIds = reminderDocumentIds,
+                                remindersByDocumentId = remindersByDocumentId,
                                 selectedIds = selectedIds,
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
@@ -453,7 +453,7 @@ fun DocumentsScreen(
                                 DocumentsList(
                                     documents = state.documents,
                                     selectedIds = selectedIds,
-                                    reminderDocumentIds = reminderDocumentIds,
+                                    remindersByDocumentId = remindersByDocumentId,
                                     searchQuery = searchQuery,
                                     documentListFilter = documentListFilter,
                                     currentFilter = currentFilter,

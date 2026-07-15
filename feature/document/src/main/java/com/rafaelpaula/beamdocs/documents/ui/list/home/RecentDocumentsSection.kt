@@ -36,6 +36,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 @Composable
 internal fun RecentDocumentsSection(
@@ -48,7 +49,7 @@ internal fun RecentDocumentsSection(
     fillAvailableHeight: Boolean = false,
     listBottomPadding: Dp = 0.dp,
     showViewAll: Boolean = documents.size > 3,
-    reminderDocumentIds: Set<Long> = emptySet(),
+    remindersByDocumentId: Map<Long, DocumentReminderUiModel> = emptyMap(),
     onViewAllClick: () -> Unit,
     selectedIds: Set<Long> = emptySet(),
     onDocumentClick: (DocumentUiModel) -> Unit,
@@ -59,7 +60,6 @@ internal fun RecentDocumentsSection(
 ) {
     Column(modifier = modifier) {
         RecentDocumentsHeader(
-            count = documents.size,
             showViewAll = showViewAll,
             onActionClick = if (showViewAll) onViewAllClick else null,
         )
@@ -82,7 +82,7 @@ internal fun RecentDocumentsSection(
                         document = document,
                         thumbnailSize = thumbnailSize,
                         verticalPadding = cardVerticalPadding,
-                        hasReminder = document.id in reminderDocumentIds,
+                        reminder = remindersByDocumentId[document.id],
                         selectedIds = selectedIds,
                         onDocumentClick = onDocumentClick,
                         onDocumentLongClick = onDocumentLongClick,
@@ -100,7 +100,7 @@ internal fun RecentDocumentsSection(
                             document = document,
                             thumbnailSize = thumbnailSize,
                             verticalPadding = cardVerticalPadding,
-                            hasReminder = document.id in reminderDocumentIds,
+                            reminder = remindersByDocumentId[document.id],
                             selectedIds = selectedIds,
                             onDocumentClick = onDocumentClick,
                             onDocumentLongClick = onDocumentLongClick,
@@ -117,7 +117,6 @@ internal fun RecentDocumentsSection(
 
 @Composable
 private fun RecentDocumentsHeader(
-    count: Int,
     showViewAll: Boolean,
     onActionClick: (() -> Unit)?
 ) {
@@ -138,15 +137,6 @@ private fun RecentDocumentsHeader(
                 color = palette.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.width(BeamUi.space8))
-            Text(
-                text = "\u00B7 $count",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
-                color = palette.textSub,
-                maxLines = 1,
-                overflow = TextOverflow.Clip
             )
         }
         if (showViewAll && onActionClick != null) {
@@ -183,7 +173,7 @@ private fun RecentDocumentCard(
     document: DocumentUiModel,
     thumbnailSize: Dp,
     verticalPadding: Dp,
-    hasReminder: Boolean,
+    reminder: DocumentReminderUiModel?,
     selectedIds: Set<Long>,
     onDocumentClick: (DocumentUiModel) -> Unit,
     onDocumentLongClick: (DocumentUiModel) -> Unit,
@@ -197,7 +187,7 @@ private fun RecentDocumentCard(
         verticalPadding = verticalPadding,
         isSelected = document.id in selectedIds,
         isSelectionMode = selectedIds.isNotEmpty(),
-        hasReminder = hasReminder,
+        reminder = reminder,
         onClick = {
             if (selectedIds.isNotEmpty()) {
                 onDocumentLongClick(document)

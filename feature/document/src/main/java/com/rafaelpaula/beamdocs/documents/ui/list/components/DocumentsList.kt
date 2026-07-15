@@ -54,13 +54,14 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DocumentsList(
     documents: List<DocumentUiModel>,
     selectedIds: Set<Long>,
-    reminderDocumentIds: Set<Long> = emptySet(),
+    remindersByDocumentId: Map<Long, DocumentReminderUiModel> = emptyMap(),
     searchQuery: String,
     documentListFilter: DocumentListFilter? = null,
     currentFilter: FolderFilter,
@@ -113,7 +114,7 @@ internal fun DocumentsList(
                     document = doc,
                     isSelected = isSelected,
                     isSelectionMode = selectedIds.isNotEmpty(),
-                    hasReminder = doc.id in reminderDocumentIds,
+                    reminder = remindersByDocumentId[doc.id],
                     onClick = {
                         if (selectedIds.isNotEmpty()) {
                             onAction(DocumentsAction.ToggleSelection(doc.id))
