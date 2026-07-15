@@ -162,12 +162,24 @@ private fun DocumentOcrPanel(
                 consumedPredictiveBackCollapseGeneration = predictiveBackCollapseGeneration
                 state.snapTo(OcrPanelPosition.Collapsed)
             } else if (state.targetValue != position) {
-                state.animateTo(position)
+                if (position == OcrPanelPosition.Collapsed) {
+                    state.animateTo(position)
+                } else {
+                    traceViewerSection("OcrPanel.Open") {
+                        state.animateTo(position)
+                    }
+                }
             }
         }
         LaunchedEffect(state) {
             snapshotFlow { state.settledValue }
-                .collect { settled -> if (settled != position) onPositionChange(settled) }
+                .collect { settled ->
+                    if (settled != position) {
+                        traceViewerSection("OcrPanel.Drag") {
+                            onPositionChange(settled)
+                        }
+                    }
+                }
         }
 
         // Anchors are installed above; never call requireOffset before then.
@@ -325,6 +337,15 @@ class DocumentViewerState internal constructor(
         }
     }
 
+    fun handleBack(): DocumentViewerBackResult =
+        if (panelPosition != OcrPanelPosition.Collapsed || isPredictiveBackInProgress) {
+            updatePanelPosition(OcrPanelPosition.Collapsed)
+            cancelPredictiveBack()
+            DocumentViewerBackResult.OcrCollapsed
+        } else {
+            DocumentViewerBackResult.NavigateUp
+        }
+
     fun beginPredictiveBack() {
         predictiveBackStartPosition = panelPosition
         predictiveBackProgress = 0f
@@ -366,4 +387,9 @@ fun rememberDocumentViewerState(): DocumentViewerState {
 
 internal class OcrPanelPositionRetainer : ViewModel() {
     var panelPosition: OcrPanelPosition = OcrPanelPosition.Collapsed
+}
+
+enum class DocumentViewerBackResult {
+    OcrCollapsed,
+    NavigateUp
 }

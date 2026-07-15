@@ -134,6 +134,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceContent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageSizing
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewer
+import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerBackResult
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerUiState
@@ -141,6 +142,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransitio
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentSharedThumbnail
 import com.rafaelpaula.beamdocs.documents.ui.viewer.OcrPanelPosition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
+import com.rafaelpaula.beamdocs.documents.ui.viewer.traceViewerSection
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -209,7 +211,9 @@ fun DocumentDetailRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is DocumentDetailEvent.NavigateBack ->
-                    onNavigateBack()
+                    traceViewerSection("DocumentDetail.Pop") {
+                        onNavigateBack()
+                    }
 
                 is DocumentDetailEvent.ShareDocument ->
                     try {
@@ -384,7 +388,9 @@ private fun DocumentDetailPredictiveBackHandler(
             completed = true
             if (startedPosition == OcrPanelPosition.Collapsed) {
                 viewerState.cancelPredictiveBack()
-                onNavigateBack()
+                traceViewerSection("DocumentDetail.Pop") {
+                    onNavigateBack()
+                }
             } else {
                 viewerState.commitPredictiveBackPanelDismissal()
             }
@@ -496,10 +502,9 @@ fun DocumentDetailScreen(
                     IconButton(
                         enabled = detailChromeVisible,
                         onClick = {
-                            if (viewerState.handlesOcrBack) {
-                                viewerState.onEvent(DocumentViewerEvent.CollapseOcr)
-                            } else {
-                                onAction(DocumentDetailAction.BackClick)
+                            when (viewerState.handleBack()) {
+                                DocumentViewerBackResult.OcrCollapsed -> Unit
+                                DocumentViewerBackResult.NavigateUp -> onAction(DocumentDetailAction.BackClick)
                             }
                         }
                     ) {

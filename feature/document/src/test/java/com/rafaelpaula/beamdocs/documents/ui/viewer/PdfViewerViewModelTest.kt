@@ -135,6 +135,61 @@ class PdfViewerViewModelTest {
     }
 
     @Test
+    fun `loading the same active document keeps renderer session and visible page`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver(
+            document = PdfViewerDocument(
+                id = 10L,
+                fileName = "document.pdf",
+                displayName = "Document",
+                fileUri = "secure-ref",
+                thumbnailUri = null,
+                pageCount = 5
+            )
+        )
+        val viewModel = PdfViewerViewModel(loader, resolver)
+
+        viewModel.loadDocument(documentId = 10L)
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 2, targetWidthPx = 900)
+        runCurrent()
+        viewModel.loadDocument(documentId = 10L)
+        runCurrent()
+
+        assertEquals(listOf(10L to "secure-ref"), loader.openCalls)
+        assertEquals(2, viewModel.uiState.value.visiblePage)
+    }
+
+    @Test
+    fun `OCR panel motion state does not reopen or rerender the active PDF document`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewerState = DocumentViewerState(OcrPanelPositionRetainer())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        val openCallsAfterFirstFrame = loader.openCalls.toList()
+        val renderCallsAfterFirstFrame = loader.renderCalls.toList()
+
+        viewerState.onEvent(DocumentViewerEvent.ShowOcr)
+        viewerState.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Expanded))
+        viewerState.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Half))
+        viewerState.onEvent(DocumentViewerEvent.CollapseOcr)
+        viewerState.beginPredictiveBack()
+        viewerState.updatePredictiveBack(0.8f)
+        viewerState.cancelPredictiveBack()
+        runCurrent()
+
+        assertEquals(openCallsAfterFirstFrame, loader.openCalls)
+        assertEquals(renderCallsAfterFirstFrame, loader.renderCalls)
+        assertEquals(0, viewModel.uiState.value.visiblePage)
+    }
+
+    @Test
     fun `visible page change cancels stale prefetch and keeps latest request`() = runTest(dispatcher) {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)

@@ -51,23 +51,25 @@ class PdfViewerViewModel @Inject constructor(
     fun loadDocument(documentId: Long, initialPage: Int = 0, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         preloadJob?.cancel()
         viewModelScope.launch {
-            val document = documentResolver.getDocument(documentId)
-            if (document == null) {
-                activeExternalDocument = null
-                _uiState.value = PdfViewerUiState(viewerError = PdfViewerSessionError.OPEN_FAILED)
-                return@launch
+            traceViewerSection("DocumentDetail.Open") {
+                val document = documentResolver.getDocument(documentId)
+                if (document == null) {
+                    activeExternalDocument = null
+                    _uiState.value = PdfViewerUiState(viewerError = PdfViewerSessionError.OPEN_FAILED)
+                    return@traceViewerSection
+                }
+                activeExternalDocument = document
+                val restoredPage = initialPage.takeUnless { it == 0 && activeDocument?.documentId == documentId }
+                    ?: _uiState.value.visiblePage
+                openDocument(
+                    documentId = document.id,
+                    pdfPath = document.fileUri,
+                    initialPage = restoredPage,
+                    targetWidthPx = targetWidthPx,
+                    title = document.displayName,
+                    thumbnailUri = document.thumbnailUri
+                )
             }
-            activeExternalDocument = document
-            val restoredPage = initialPage.takeUnless { it == 0 && activeDocument?.documentId == documentId }
-                ?: _uiState.value.visiblePage
-            openDocument(
-                documentId = document.id,
-                pdfPath = document.fileUri,
-                initialPage = restoredPage,
-                targetWidthPx = targetWidthPx,
-                title = document.displayName,
-                thumbnailUri = document.thumbnailUri
-            )
         }
     }
 
@@ -245,12 +247,23 @@ class PdfViewerViewModel @Inject constructor(
         pendingRenderWidths[pageIndex] = targetWidthPx
         _uiState.value = _uiState.value.withSlot(pageIndex, PdfViewerPageSlot.Loading)
         val job = viewModelScope.launch {
-            val result = pageLoader.renderPage(
-                documentId = document.documentId,
-                pageIndex = pageIndex,
-                targetWidthPx = targetWidthPx,
-                priority = priority
-            )
+            val result = if (pageIndex == FIRST_PAGE_INDEX) {
+                traceViewerSection("PdfRenderer.FirstFrame") {
+                    pageLoader.renderPage(
+                        documentId = document.documentId,
+                        pageIndex = pageIndex,
+                        targetWidthPx = targetWidthPx,
+                        priority = priority
+                    )
+                }
+            } else {
+                pageLoader.renderPage(
+                    documentId = document.documentId,
+                    pageIndex = pageIndex,
+                    targetWidthPx = targetWidthPx,
+                    priority = priority
+                )
+            }
             if (activeDocument?.documentId != document.documentId) return@launch
             pendingRenderWidths.remove(pageIndex)
             _uiState.value = when (result) {
@@ -341,6 +354,7 @@ class PdfViewerViewModel @Inject constructor(
     private companion object {
         const val PRELOAD_DELAY_MS = 400L
         const val DEFAULT_TARGET_WIDTH_PX = 1_200
+        const val FIRST_PAGE_INDEX = 0
     }
 }
 
