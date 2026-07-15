@@ -844,7 +844,7 @@ private fun DetailPreviewPanel(
     val minPreviewHeight = DetailPreviewPanelMinHeight
     val horizontalContentPadding = 0.dp
     val pageOuterPadding = BeamUi.space4
-    val pageVerticalPadding = pageOuterPadding
+    val pageVerticalPadding = BeamUi.space8
     val pageInnerPadding = BeamUi.space4
     val sharedTransition = LocalDocumentSharedTransition.current
     val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(document.id)
