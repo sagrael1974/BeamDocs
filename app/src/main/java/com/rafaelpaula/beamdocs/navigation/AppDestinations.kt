@@ -117,9 +117,12 @@ internal fun BeamDocsAppNavHost(
                         )
                     },
                     onNavigateToDocumentReminder = { id ->
-                        navController.navigate(Routes.documentDetail(id, openReminder = true)) {
-                            launchSingleTop = true
-                        }
+                        beginDocumentDetailFadeNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            openReminder = true
+                        )
                     },
                     onNavigateToReminders = {
                         navController.navigate(Routes.DOCUMENT_REMINDERS) {
@@ -213,9 +216,12 @@ internal fun BeamDocsAppNavHost(
                         )
                     },
                     onNavigateToDocumentReminder = { id ->
-                        navController.navigate(Routes.documentDetail(id, openReminder = true)) {
-                            launchSingleTop = true
-                        }
+                        beginDocumentDetailFadeNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            openReminder = true
+                        )
                     },
                     onNavigateToReminders = {
                         navController.navigate(Routes.DOCUMENT_REMINDERS) {
@@ -285,9 +291,12 @@ internal fun BeamDocsAppNavHost(
                         )
                     },
                     onNavigateToDocumentReminder = { id ->
-                        navController.navigate(Routes.documentDetail(id, openReminder = true)) {
-                            launchSingleTop = true
-                        }
+                        beginDocumentDetailFadeNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            openReminder = true
+                        )
                     },
                     onNavigateToReminders = {
                         navController.navigate(Routes.DOCUMENT_REMINDERS) {
@@ -361,9 +370,12 @@ internal fun BeamDocsAppNavHost(
                         )
                     },
                     onNavigateToDocumentReminder = { id ->
-                        navController.navigate(Routes.documentDetail(id, openReminder = true)) {
-                            launchSingleTop = true
-                        }
+                        beginDocumentDetailFadeNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            openReminder = true
+                        )
                     },
                     onNavigateToReminders = {
                         navController.navigate(Routes.DOCUMENT_REMINDERS) {
@@ -405,9 +417,11 @@ internal fun BeamDocsAppNavHost(
                     snackbarHostState = snackbarHostState,
                     hostSnackbar = false,
                     onNavigateToDetail = { id ->
-                        navController.navigate(Routes.documentDetail(id)) {
-                            launchSingleTop = true
-                        }
+                        beginDocumentDetailFadeNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id
+                        )
                     },
                     viewModel = documentsViewModel
                 )
@@ -427,7 +441,9 @@ internal fun BeamDocsAppNavHost(
                     defaultValue = false
                 }
             ),
-            enterTransition = { EnterTransition.None },
+            enterTransition = {
+                fadeIn(animationSpec = tween(DocumentDetailEnterFadeMillis))
+            },
             popExitTransition = {
                 if (documentTransitionCoordinator.reverseTransitionUsesSharedThumbnail) {
                     ExitTransition.None
@@ -511,10 +527,12 @@ internal fun BeamDocsAppNavHost(
                 documentId = id,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToSignedDocument = { signedId ->
-                    navController.navigate(Routes.documentDetail(signedId)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
+                    beginDocumentDetailFadeNavigation(
+                        navController = navController,
+                        documentTransitionCoordinator = documentTransitionCoordinator,
+                        documentId = signedId,
+                        popUpToDocuments = true
+                    )
                 },
                 onNavigateToCapacityPaywall = {
                     navController.navigate(Routes.paywall(PaywallSource.DOCUMENT_LIMIT)) {
@@ -702,6 +720,22 @@ private fun beginDocumentDetailNavigation(
         )
     )
     navController.navigate(Routes.documentDetail(documentId)) {
+        launchSingleTop = true
+    }
+}
+
+private fun beginDocumentDetailFadeNavigation(
+    navController: NavHostController,
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    documentId: Long,
+    openReminder: Boolean = false,
+    popUpToDocuments: Boolean = false
+) {
+    documentTransitionCoordinator.beginDetailEntry()
+    navController.navigate(Routes.documentDetail(documentId, openReminder = openReminder)) {
+        if (popUpToDocuments) {
+            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+        }
         launchSingleTop = true
     }
 }
