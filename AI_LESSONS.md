@@ -156,3 +156,6 @@ code.
   as a bottom overlay.
 - OCR panel anchors describe the panel's top edge; a bounded collapsed dock
   must be laid out from the top before applying that offset, not bottom-aligned.
+- Long-lived Compose effects that synchronize draggable anchors back to route
+  state must read the latest position/callback via `rememberUpdatedState`;
+  otherwise returning to `Collapsed` can be ignored as a stale initial value.

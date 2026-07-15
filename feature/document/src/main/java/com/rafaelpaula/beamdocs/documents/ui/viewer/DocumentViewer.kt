@@ -125,6 +125,8 @@ private fun DocumentOcrPanel(
 ) {
     val density = LocalDensity.current
     val latestDensity by rememberUpdatedState(density)
+    val latestPosition by rememberUpdatedState(position)
+    val latestOnPositionChange by rememberUpdatedState(onPositionChange)
     val palette = BeamColors.current
     val state = remember {
         AnchoredDraggableState(
@@ -180,10 +182,22 @@ private fun DocumentOcrPanel(
         LaunchedEffect(state) {
             snapshotFlow { state.settledValue }
                 .collect { settled ->
-                    if (settled != position) {
+                    if (settled != latestPosition) {
                         traceViewerSection("OcrPanel.Drag") {
-                            onPositionChange(settled)
+                            latestOnPositionChange(settled)
                         }
+                    }
+                }
+        }
+        LaunchedEffect(state) {
+            snapshotFlow { state.targetValue }
+                .collect { target ->
+                    if (
+                        target == OcrPanelPosition.Collapsed &&
+                        state.currentValue != OcrPanelPosition.Collapsed &&
+                        latestPosition != OcrPanelPosition.Collapsed
+                    ) {
+                        latestOnPositionChange(OcrPanelPosition.Collapsed)
                     }
                 }
         }
