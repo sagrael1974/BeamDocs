@@ -68,8 +68,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -87,6 +90,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -473,6 +477,31 @@ fun DocumentDetailScreen(
 
     val viewerState = rememberDocumentViewerState()
     val ocrActionFocusRequester = remember { FocusRequester() }
+    val ocrBodyNestedScrollConnection = remember(viewerState) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val consumedY = viewerState.dispatchPanelDragDelta(available.y)
+                return if (consumedY == 0f) {
+                    Offset.Zero
+                } else {
+                    Offset(x = 0f, y = consumedY)
+                }
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                val consumedY = viewerState.settlePanelWithVelocity(available.y)
+                return if (consumedY == 0f) {
+                    Velocity.Zero
+                } else {
+                    Velocity(x = 0f, y = consumedY)
+                }
+            }
+        }
+    }
     val detailBackHandlerEnabled = !showDeleteDialog &&
         !showReminderSheet &&
         reminderToDelete == null &&
@@ -582,6 +611,7 @@ fun DocumentDetailScreen(
                                 position = position,
                                 expansionProgress = expansionProgress,
                                 dragHandleModifier = dragHandleModifier,
+                                bodyNestedScrollConnection = ocrBodyNestedScrollConnection,
                                 ocrActionFocusRequester = ocrActionFocusRequester,
                                 onOpenText = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) },
                                 onCopyAll = { text ->
@@ -1042,6 +1072,7 @@ private fun DetailOcrBottomPanel(
     position: OcrPanelPosition,
     expansionProgress: Float,
     dragHandleModifier: Modifier,
+    bodyNestedScrollConnection: NestedScrollConnection,
     ocrActionFocusRequester: FocusRequester,
     onOpenText: () -> Unit,
     onCopyAll: (String) -> Unit,
@@ -1108,6 +1139,7 @@ private fun DetailOcrBottomPanel(
                 moreLabel = stringResource(R.string.ocr_text_more_actions),
                 useMoreMenu = true,
                 includeNavigationBarPadding = true,
+                bodyNestedScrollConnection = bodyNestedScrollConnection,
                 onCopyAll = onCopyAll,
                 onShareText = onShareText,
                 onRetryOcr = onRetryOcr

@@ -42,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -161,6 +163,7 @@ fun DocumentTextPanel(
     moreLabel: String = stringResource(R.string.post_scan_action_more),
     useMoreMenu: Boolean = false,
     includeNavigationBarPadding: Boolean = false,
+    bodyNestedScrollConnection: NestedScrollConnection? = null,
     onRetryOcr: () -> Unit
 ) {
     val palette = postScanPalette()
@@ -199,7 +202,8 @@ fun DocumentTextPanel(
                 highlightColor = palette.primary.copy(alpha = 0.18f),
                 palette = palette,
                 isRefreshing = isRefreshing,
-                ocrStatus = ocrStatus
+                ocrStatus = ocrStatus,
+                bodyNestedScrollConnection = bodyNestedScrollConnection
             )
         }
 
@@ -246,6 +250,7 @@ fun OcrTextViewerSheetContent(
     moreLabel: String = stringResource(R.string.post_scan_action_more),
     useMoreMenu: Boolean = false,
     includeNavigationBarPadding: Boolean = false,
+    bodyNestedScrollConnection: NestedScrollConnection? = null,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit
@@ -263,6 +268,7 @@ fun OcrTextViewerSheetContent(
         moreLabel = moreLabel,
         useMoreMenu = useMoreMenu,
         includeNavigationBarPadding = includeNavigationBarPadding,
+        bodyNestedScrollConnection = bodyNestedScrollConnection,
         onCopyAll = onCopyAll,
         onShareText = onShareText,
         onRetryOcr = onRetryOcr
@@ -462,7 +468,8 @@ private fun OcrRecognizedTextSurface(
     highlightColor: Color,
     palette: PostScanPalette,
     isRefreshing: Boolean,
-    ocrStatus: OcrStatus?
+    ocrStatus: OcrStatus?,
+    bodyNestedScrollConnection: NestedScrollConnection? = null
 ) {
     val contentAlpha by animateFloatAsState(
         targetValue = if (isRefreshing && layoutData.readableBlocks.isNotEmpty()) 0.58f else 1f,
@@ -480,6 +487,13 @@ private fun OcrRecognizedTextSurface(
                 modifier = Modifier
                     .fillMaxSize()
                     .alpha(contentAlpha)
+                    .then(
+                        if (bodyNestedScrollConnection != null) {
+                            Modifier.nestedScroll(bodyNestedScrollConnection)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .verticalScroll(scrollState)
                     .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
