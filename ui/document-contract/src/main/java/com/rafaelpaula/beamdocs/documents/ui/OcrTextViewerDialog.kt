@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -159,6 +160,7 @@ fun DocumentTextPanel(
     shareLabel: String = stringResource(R.string.share),
     moreLabel: String = stringResource(R.string.post_scan_action_more),
     useMoreMenu: Boolean = false,
+    includeNavigationBarPadding: Boolean = false,
     onRetryOcr: () -> Unit
 ) {
     val palette = postScanPalette()
@@ -196,14 +198,21 @@ fun DocumentTextPanel(
                 textColor = palette.textSub,
                 highlightColor = palette.primary.copy(alpha = 0.18f),
                 palette = palette,
-                isRefreshing = isRefreshing
+                isRefreshing = isRefreshing,
+                ocrStatus = ocrStatus
             )
         }
 
         Spacer(modifier = Modifier.height(BeamUi.space20))
 
         DocumentTextActionToolbar(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = if (includeNavigationBarPadding) {
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+            } else {
+                Modifier.fillMaxWidth()
+            },
             plainText = layoutData.plainText,
             canShare = canShareText,
             canRetryOcr = canRetryOcr,
@@ -236,6 +245,7 @@ fun OcrTextViewerSheetContent(
     shareLabel: String = stringResource(R.string.share),
     moreLabel: String = stringResource(R.string.post_scan_action_more),
     useMoreMenu: Boolean = false,
+    includeNavigationBarPadding: Boolean = false,
     onCopyAll: (String) -> Unit,
     onShareText: (String) -> Unit,
     onRetryOcr: () -> Unit
@@ -252,6 +262,7 @@ fun OcrTextViewerSheetContent(
         shareLabel = shareLabel,
         moreLabel = moreLabel,
         useMoreMenu = useMoreMenu,
+        includeNavigationBarPadding = includeNavigationBarPadding,
         onCopyAll = onCopyAll,
         onShareText = onShareText,
         onRetryOcr = onRetryOcr
@@ -450,7 +461,8 @@ private fun OcrRecognizedTextSurface(
     textColor: Color,
     highlightColor: Color,
     palette: PostScanPalette,
-    isRefreshing: Boolean
+    isRefreshing: Boolean,
+    ocrStatus: OcrStatus?
 ) {
     val contentAlpha by animateFloatAsState(
         targetValue = if (isRefreshing && layoutData.readableBlocks.isNotEmpty()) 0.58f else 1f,
@@ -473,7 +485,7 @@ private fun OcrRecognizedTextSurface(
             ) {
                 if (layoutData.readableBlocks.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.ocr_text_empty_body),
+                        text = ocrEmptyBodyForStatus(ocrStatus),
                         style = MaterialTheme.typography.bodyMedium,
                         color = textColor
                     )
@@ -529,6 +541,18 @@ private fun OcrRecognizedTextSurface(
         }
     }
 }
+
+@Composable
+private fun ocrEmptyBodyForStatus(ocrStatus: OcrStatus?): String =
+    when (ocrStatus) {
+        OcrStatus.NONE -> stringResource(R.string.ocr_status_none_body)
+        OcrStatus.PENDING -> stringResource(R.string.ocr_status_pending_body)
+        OcrStatus.PROCESSING -> stringResource(R.string.ocr_status_processing_body)
+        OcrStatus.NO_TEXT -> stringResource(R.string.ocr_status_no_text_body)
+        OcrStatus.FAILED -> stringResource(R.string.ocr_status_failed_body)
+        OcrStatus.DONE,
+        null -> stringResource(R.string.ocr_text_empty_body)
+    }
 
 @Composable
 private fun OcrTextBlockView(

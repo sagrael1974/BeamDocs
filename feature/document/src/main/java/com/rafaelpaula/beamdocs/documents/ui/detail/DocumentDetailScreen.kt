@@ -1018,6 +1018,16 @@ private fun DetailOcrBottomPanel(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
+    val expandedContentAlpha = if (position == OcrPanelPosition.Collapsed) {
+        expansionProgress
+    } else {
+        1f
+    }
+    val collapsedDockAlpha = if (position == OcrPanelPosition.Collapsed) {
+        1f - expansionProgress
+    } else {
+        0f
+    }
 
     Box(
         modifier = modifier
@@ -1028,7 +1038,7 @@ private fun DetailOcrBottomPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxSize()
-                .alpha(expansionProgress),
+                .alpha(expandedContentAlpha),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
             Box(
@@ -1065,6 +1075,7 @@ private fun DetailOcrBottomPanel(
                 shareLabel = stringResource(R.string.ocr_text_share_text),
                 moreLabel = stringResource(R.string.ocr_text_more_actions),
                 useMoreMenu = true,
+                includeNavigationBarPadding = true,
                 onCopyAll = onCopyAll,
                 onShareText = onShareText,
                 onRetryOcr = onRetryOcr
@@ -1079,7 +1090,7 @@ private fun DetailOcrBottomPanel(
                 .align(Alignment.TopCenter)
                 .padding(top = BeamUi.space12)
                 .widthIn(max = DetailOcrChipMaxWidth)
-                .alpha(1f - expansionProgress)
+                .alpha(collapsedDockAlpha)
                 .then(dragHandleModifier)
         )
     }
