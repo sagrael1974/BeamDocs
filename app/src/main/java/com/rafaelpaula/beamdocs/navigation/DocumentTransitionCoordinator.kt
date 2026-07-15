@@ -62,9 +62,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
      * a local Detail fade.
      */
     fun beginReturnTransition(documentId: Long): Boolean {
-        // Slice 8 deliberately uses only the stable fade fallback. Thumbnail-only
-        // shared motion stays disabled until the dedicated transition slice.
-        reverseTransitionUsesSharedThumbnail = false
+        reverseTransitionUsesSharedThumbnail = canRunReverseSharedTransition(documentId)
         chromeState = DocumentFlowChromeState.ExitingDetail
         return reverseTransitionUsesSharedThumbnail
     }
@@ -88,7 +86,11 @@ internal class DocumentTransitionCoordinator : ViewModel() {
         origin?.takeIf { it.documentId == documentId }
 
     fun activeSharedThumbnailKeyFor(documentId: Long): DocumentSharedKey? =
-        null
+        originFor(documentId)?.sharedThumbnailKey?.takeIf {
+            chromeState == DocumentFlowChromeState.EnteringDetail ||
+                chromeState == DocumentFlowChromeState.Detail ||
+                (chromeState == DocumentFlowChromeState.ExitingDetail && reverseTransitionUsesSharedThumbnail)
+        }
 
     fun thumbnailHandoffFor(documentId: Long): DocumentThumbnailHandoff? =
         thumbnailHandoff?.takeIf { originFor(documentId) != null }

@@ -267,6 +267,7 @@ fun DocumentDetailRoute(
     }
 
     DocumentDetailScreen(
+        documentId = documentId,
         uiState = uiState,
         pdfViewerState = pdfViewerState,
         thumbnailHandoff = thumbnailHandoff,
@@ -408,6 +409,7 @@ private fun DocumentDetailPredictiveBackHandler(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocumentDetailScreen(
+    documentId: Long,
     uiState: DocumentDetailUiState,
     pdfViewerState: PdfViewerUiState,
     thumbnailHandoff: DocumentThumbnailHandoff? = null,
@@ -557,6 +559,7 @@ fun DocumentDetailScreen(
         ) {
             when (val state = uiState) {
                 is DocumentDetailUiState.Loading -> DetailLoadingPreviewContent(
+                    documentId = documentId,
                     thumbnailHandoff = thumbnailHandoff,
                     detailChromeAlpha = detailChromeAlpha,
                     modifier = Modifier.fillMaxSize()
@@ -868,8 +871,7 @@ private fun DetailPreviewPanel(
     val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(document.id)
     val sharedPageModifier: @Composable (Int) -> Modifier = { pageIndex ->
         if (pageIndex == 0 && sharedThumbnailKey != null &&
-            sharedTransition.activeKey() == sharedThumbnailKey &&
-            previewPdfState.thumbnailUri != null
+            sharedTransition.activeKey() == sharedThumbnailKey
         ) {
             with(sharedTransition.transitionScope) {
                 documentSharedThumbnail(
@@ -936,6 +938,7 @@ private fun DetailPreviewPanel(
 
 @Composable
 private fun DetailLoadingPreviewContent(
+    documentId: Long,
     thumbnailHandoff: DocumentThumbnailHandoff?,
     detailChromeAlpha: Float,
     modifier: Modifier = Modifier
@@ -949,6 +952,24 @@ private fun DetailLoadingPreviewContent(
             slots = mapOf(0 to PdfViewerPageSlot.Loading),
             isSessionOpening = true
         )
+    }
+    val sharedTransition = LocalDocumentSharedTransition.current
+    val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(documentId)
+    val sharedPageModifier: @Composable (Int) -> Modifier = { pageIndex ->
+        if (pageIndex == 0 && sharedThumbnailKey != null &&
+            sharedTransition.activeKey() == sharedThumbnailKey
+        ) {
+            with(sharedTransition.transitionScope) {
+                documentSharedThumbnail(
+                    modifier = Modifier,
+                    key = sharedThumbnailKey,
+                    animatedVisibilityScope = sharedTransition.visibilityScope,
+                    enabled = true
+                )
+            }
+        } else {
+            Modifier
+        }
     }
 
     Box(
@@ -988,6 +1009,7 @@ private fun DetailLoadingPreviewContent(
                     pageContentAlignment = Alignment.Center,
                     pageSpacing = BeamUi.space4,
                     pageInnerPadding = 2.dp,
+                    sharedPageModifier = sharedPageModifier,
                     showLoadingIndicator = true,
                     modifier = Modifier.fillMaxSize()
                 )
