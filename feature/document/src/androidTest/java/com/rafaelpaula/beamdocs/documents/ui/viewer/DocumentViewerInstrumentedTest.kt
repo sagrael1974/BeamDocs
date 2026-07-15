@@ -12,7 +12,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
@@ -39,8 +40,8 @@ class DocumentViewerInstrumentedTest {
         composeRule.onNodeWithTag(OcrPanelFocusTag)
             .assertExists()
 
-        composeRule.onNodeWithTag(WorkspaceActionTag)
-            .assertDoesNotExist()
+        composeRule.onAllNodesWithTag(WorkspaceActionTag)
+            .assertCountEquals(0)
 
         composeRule.onNodeWithTag(OcrPanelActionTag).performTouchInput { click() }
         composeRule.mainClock.advanceTimeBy(1_000L)
@@ -59,7 +60,7 @@ private fun DocumentViewerTestScene() {
         state = DocumentViewerUiState(panelPosition = viewerState.panelPosition),
         viewerState = viewerState,
         ocrActionFocusRequester = ocrActionFocusRequester,
-        ocrPanel = { _, _, dragHandleModifier, _ ->
+        ocrPanel = { _, _, dragHandleModifier ->
             Surface(
                 modifier = Modifier
                     .then(dragHandleModifier)
