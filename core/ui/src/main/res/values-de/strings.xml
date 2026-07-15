@@ -284,6 +284,7 @@
     <string name="ocr_search_hint">Suche läuft… einige Dokumente werden noch verarbeitet.</string>
     <string name="ocr_text_show">OCR-Text anzeigen</string>
     <string name="ocr_text_show_short">Anzeigen</string>
+    <string name="ocr_text_chip_label">OCR-Text</string>
     <string name="ocr_text_hide">OCR-Text ausblenden</string>
     <string name="ocr_text_copy">Text kopieren</string>
     <string name="ocr_text_copy_all">Gesamten Text kopieren</string>

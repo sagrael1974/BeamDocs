@@ -289,6 +289,7 @@
     <string name="ocr_search_hint">Szukanie… niektóre dokumenty są wciąż przetwarzane.</string>
     <string name="ocr_text_show">Pokaż tekst OCR</string>
     <string name="ocr_text_show_short">Pokaż</string>
+    <string name="ocr_text_chip_label">Tekst OCR</string>
     <string name="ocr_text_hide">Ukryj tekst OCR</string>
     <string name="ocr_text_copy">Kopiuj tekst</string>
     <string name="ocr_text_copy_all">Kopiuj cały tekst</string>

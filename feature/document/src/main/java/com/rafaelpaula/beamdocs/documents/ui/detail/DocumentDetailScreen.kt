@@ -1368,17 +1368,22 @@ private fun DetailOcrActionChip(
     } else {
         stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
     }
+    val chipLabel = if (document.ocrStatus == OcrStatus.DONE) {
+        stringResource(R.string.ocr_text_chip_label)
+    } else {
+        stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
+    }
     val fullLabel = if (document.ocrStatus == OcrStatus.DONE && wordCount != null) {
         baseLabel + " \u00B7 " + pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
     } else {
         baseLabel
     }
     val compactLabel = if (document.ocrStatus == OcrStatus.DONE && wordCount != null) {
-        stringResource(R.string.ocr_text_show) +
+        chipLabel +
             " \u00B7 " +
             pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
     } else {
-        stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
+        chipLabel
     }
     val iconColor = detailOcrPreviewColor(document.ocrStatus, palette)
     Surface(

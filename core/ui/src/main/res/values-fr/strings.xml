@@ -296,6 +296,7 @@
     <string name="selection_count">%d sélectionnés</string>
     <string name="ocr_text_show">Afficher le texte OCR</string>
     <string name="ocr_text_show_short">Afficher</string>
+    <string name="ocr_text_chip_label">Texte OCR</string>
     <string name="ocr_text_hide">Masquer le texte OCR</string>
     <string name="ocr_text_copy">Copier le texte</string>
     <string name="ocr_text_copied">Texte OCR copié</string>

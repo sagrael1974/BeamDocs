@@ -303,6 +303,7 @@
     <string name="selection_count">%d geselecteerd</string>
     <string name="ocr_text_show">OCR-tekst tonen</string>
     <string name="ocr_text_show_short">Tonen</string>
+    <string name="ocr_text_chip_label">OCR-tekst</string>
     <string name="ocr_text_hide">OCR-tekst verbergen</string>
     <string name="ocr_text_copy">Tekst kopieren</string>
     <string name="ocr_text_copied">OCR-tekst gekopieerd</string>

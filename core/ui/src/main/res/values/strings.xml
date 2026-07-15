@@ -291,6 +291,7 @@
     <string name="ocr_search_hint">Searching… Some documents are still processing.</string>
     <string name="ocr_text_show">Show OCR text</string>
     <string name="ocr_text_show_short">Show</string>
+    <string name="ocr_text_chip_label">OCR text</string>
     <string name="ocr_text_hide">Hide OCR text</string>
     <string name="ocr_text_copy">Copy text</string>
     <string name="ocr_text_copy_all">Copy all text</string>
