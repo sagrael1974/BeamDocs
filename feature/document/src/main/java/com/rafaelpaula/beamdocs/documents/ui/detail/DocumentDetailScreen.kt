@@ -213,7 +213,7 @@ fun DocumentDetailRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is DocumentDetailEvent.NavigateBack ->
-                    traceViewerSection("DocumentDetail.Pop") {
+                    traceViewerSection("DocumentDetail.Exit") {
                         onNavigateBack()
                     }
 
@@ -392,7 +392,7 @@ private fun DocumentDetailPredictiveBackHandler(
             completed = true
             if (startedPosition == OcrPanelPosition.Collapsed) {
                 viewerState.cancelPredictiveBack()
-                traceViewerSection("DocumentDetail.Pop") {
+                traceViewerSection("DocumentDetail.Exit") {
                     onNavigateBack()
                 }
             } else {
