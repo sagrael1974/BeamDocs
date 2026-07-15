@@ -300,6 +300,7 @@
     <string name="ocr_text_title">Rozpoznany tekst</string>
     <string name="ocr_panel_expand">Rozwiń</string>
     <string name="ocr_panel_collapse">Zwiń</string>
+    <string name="ocr_panel_close">Zamknij</string>
     <string name="detail_rail_text">Tekst</string>
     <string name="detail_action_remind">Przypomnij</string>
     <string name="detail_meta_type">Typ</string>

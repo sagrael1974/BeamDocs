@@ -12,6 +12,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
@@ -37,6 +38,9 @@ class DocumentViewerInstrumentedTest {
 
         composeRule.onNodeWithTag(OcrPanelFocusTag)
             .assertExists()
+
+        composeRule.onNodeWithTag(WorkspaceActionTag)
+            .assertDoesNotExist()
 
         composeRule.onNodeWithTag(OcrPanelActionTag).performTouchInput { click() }
         composeRule.mainClock.advanceTimeBy(1_000L)
@@ -71,12 +75,18 @@ private fun DocumentViewerTestScene() {
                 }
             }
         },
-        content = {
+        content = { isOcrPanelOpen ->
             Button(
                 onClick = { viewerState.onEvent(ShowOcr) },
                 modifier = Modifier
                     .focusRequester(ocrActionFocusRequester)
-                    .testTag(WorkspaceActionTag)
+                    .then(
+                        if (isOcrPanelOpen) {
+                            Modifier
+                        } else {
+                            Modifier.testTag(WorkspaceActionTag)
+                        }
+                    )
             ) {
                 Text("Open OCR")
             }

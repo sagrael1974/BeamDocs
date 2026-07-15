@@ -295,6 +295,7 @@
     <string name="ocr_text_title">Erkannter Text</string>
     <string name="ocr_panel_expand">Erweitern</string>
     <string name="ocr_panel_collapse">Reduzieren</string>
+    <string name="ocr_panel_close">Schlie&#223;en</string>
     <string name="detail_rail_text">Text</string>
     <string name="detail_action_remind">Erinnern</string>
     <string name="detail_meta_type">Typ</string>

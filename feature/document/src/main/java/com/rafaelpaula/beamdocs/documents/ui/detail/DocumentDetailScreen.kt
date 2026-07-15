@@ -565,12 +565,28 @@ fun DocumentDetailScreen(
                                 onRetryOcr = { onAction(DocumentDetailAction.RetryOcr) }
                             )
                         }
-                    ) {
+                    ) { isOcrPanelOpen ->
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .navigationBarsPadding()
                                 .padding(horizontal = BeamUi.space20)
+                                .then(
+                                    if (isOcrPanelOpen) {
+                                        Modifier
+                                            .pointerInput(Unit) {
+                                                awaitPointerEventScope {
+                                                    while (true) {
+                                                        val event = awaitPointerEvent()
+                                                        event.changes.forEach { it.consume() }
+                                                    }
+                                                }
+                                            }
+                                            .clearAndSetSemantics { }
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                         ) {
                         Column(
                             modifier = Modifier

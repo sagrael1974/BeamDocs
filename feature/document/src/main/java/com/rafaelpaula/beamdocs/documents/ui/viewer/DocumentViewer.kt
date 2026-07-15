@@ -34,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -66,12 +68,15 @@ fun DocumentViewer(
         expansionProgress: Float,
         dragHandleModifier: Modifier
     ) -> Unit,
-    content: @Composable () -> Unit
+    content: @Composable (isOcrPanelOpen: Boolean) -> Unit
 ) {
     var panelWasOpen by remember { mutableStateOf(false) }
+    val isOcrPanelOpen = state.panelPosition != OcrPanelPosition.Collapsed
+    val ocrPanelFocusRequester = remember { FocusRequester() }
     LaunchedEffect(state.panelPosition) {
-        if (state.panelPosition != OcrPanelPosition.Collapsed) {
+        if (isOcrPanelOpen) {
             panelWasOpen = true
+            ocrPanelFocusRequester.requestFocus()
         } else if (panelWasOpen) {
             ocrActionFocusRequester.requestFocus()
             panelWasOpen = false
@@ -80,7 +85,7 @@ fun DocumentViewer(
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().clipToBounds()
     ) {
-        content()
+        content(isOcrPanelOpen)
         DocumentOcrPanel(
             position = state.panelPosition,
             onPositionChange = { viewerState.onEvent(DocumentViewerEvent.SetOcrPanelPosition(it)) },
@@ -88,6 +93,7 @@ fun DocumentViewer(
             predictiveBackStartPosition = viewerState.predictiveBackStartPosition,
             predictiveBackCollapseGeneration = viewerState.predictiveBackCollapseGeneration,
             isPredictiveBackInProgress = viewerState.isPredictiveBackInProgress,
+            panelFocusRequester = ocrPanelFocusRequester,
             modifier = Modifier.fillMaxSize(),
             content = ocrPanel
         )
@@ -104,6 +110,7 @@ private fun DocumentOcrPanel(
     predictiveBackStartPosition: OcrPanelPosition,
     predictiveBackCollapseGeneration: Int,
     isPredictiveBackInProgress: Boolean,
+    panelFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
     content: @Composable (
         position: OcrPanelPosition,
@@ -189,18 +196,26 @@ private fun DocumentOcrPanel(
             orientation = Orientation.Vertical,
             enabled = !isPredictiveBackInProgress
         )
+        val isPanelOpen = position != OcrPanelPosition.Collapsed
         val expandPanelLabel = stringResource(R.string.ocr_panel_expand)
         val collapsePanelLabel = stringResource(R.string.ocr_panel_collapse)
+        val closePanelLabel = stringResource(R.string.ocr_panel_close)
         val ocrPaneTitle = stringResource(R.string.ocr_text_title)
         val panelAccessibilityActions = buildList {
-            if (position != OcrPanelPosition.Expanded) {
+            if (isPanelOpen && position != OcrPanelPosition.Expanded) {
                 add(CustomAccessibilityAction(expandPanelLabel) {
                     onPositionChange(OcrPanelPosition.Expanded)
                     true
                 })
             }
-            if (position != OcrPanelPosition.Collapsed) {
+            if (position == OcrPanelPosition.Expanded) {
                 add(CustomAccessibilityAction(collapsePanelLabel) {
+                    onPositionChange(OcrPanelPosition.Half)
+                    true
+                })
+            }
+            if (isPanelOpen) {
+                add(CustomAccessibilityAction(closePanelLabel) {
                     onPositionChange(OcrPanelPosition.Collapsed)
                     true
                 })
@@ -211,9 +226,13 @@ private fun DocumentOcrPanel(
                 .fillMaxWidth()
                 .height(expandedHeight)
                 .offset { IntOffset(0, renderedOffset.roundToInt()) }
+                .focusRequester(panelFocusRequester)
+                .focusable(enabled = isPanelOpen)
                 .semantics {
-                    paneTitle = ocrPaneTitle
-                    customActions = panelAccessibilityActions
+                    if (isPanelOpen) {
+                        paneTitle = ocrPaneTitle
+                        customActions = panelAccessibilityActions
+                    }
                 },
             shape = RoundedCornerShape(topStart = BeamRadius.sheet, topEnd = BeamRadius.sheet),
             color = if (palette.isDark) palette.surfaceRaised else palette.surface,
