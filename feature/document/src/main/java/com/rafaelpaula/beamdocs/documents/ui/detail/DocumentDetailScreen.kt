@@ -474,7 +474,7 @@ fun DocumentDetailScreen(
     val ocrActionFocusRequester = remember { FocusRequester() }
 
     DocumentDetailPredictiveBackHandler(
-        enabled = successState != null && viewerState.handlesOcrBack,
+        enabled = viewerState.handlesOcrBack,
         viewerState = viewerState,
         onNavigateBack = onNavigateBack
     )

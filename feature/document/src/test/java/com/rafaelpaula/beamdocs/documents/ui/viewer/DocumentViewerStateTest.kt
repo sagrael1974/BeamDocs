@@ -145,6 +145,34 @@ class DocumentViewerStateTest {
     }
 
     @Test
+    fun `top bar back during predictive OCR dismissal collapses and clears transient progress`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+        state.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Expanded))
+
+        state.beginPredictiveBack()
+        state.updatePredictiveBack(0.6f)
+
+        assertEquals(DocumentViewerBackResult.OcrCollapsed, state.handleBack())
+        assertEquals(OcrPanelPosition.Collapsed, state.panelPosition)
+        assertEquals(0f, state.predictiveBackProgress)
+        assertTrue(!state.handlesOcrBack)
+        assertEquals(DocumentViewerBackResult.NavigateUp, state.handleBack())
+    }
+
+    @Test
+    fun `new predictive back gesture starts from the latest OCR detent`() {
+        val state = DocumentViewerState(OcrPanelPositionRetainer())
+        state.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Expanded))
+
+        state.beginPredictiveBack()
+        state.cancelPredictiveBack()
+        state.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Half))
+        state.beginPredictiveBack()
+
+        assertEquals(OcrPanelPosition.Half, state.predictiveBackStartPosition)
+    }
+
+    @Test
     fun `anchors keep expanded under top and collapsed above navigation inset`() {
         val anchors = calculateOcrPanelAnchors(
             workspaceHeightPx = 1_000f,
