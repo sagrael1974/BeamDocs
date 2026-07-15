@@ -55,10 +55,10 @@ private fun DocumentViewerTestScene() {
         state = DocumentViewerUiState(panelPosition = viewerState.panelPosition),
         viewerState = viewerState,
         ocrActionFocusRequester = ocrActionFocusRequester,
-        ocrPanelFocusRequester = ocrPanelFocusRequester,
-        ocrPanel = {
+        ocrPanel = { _, _, dragHandleModifier ->
             Surface(
                 modifier = Modifier
+                    .then(dragHandleModifier)
                     .focusRequester(ocrPanelFocusRequester)
                     .focusable()
                     .testTag(OcrPanelFocusTag)

@@ -542,12 +542,13 @@ fun DocumentDetailScreen(
                         state = DocumentViewerUiState(panelPosition = viewerState.panelPosition),
                         viewerState = viewerState,
                         ocrActionFocusRequester = ocrActionFocusRequester,
-                        ocrPanel = { position, expansionProgress ->
+                        ocrPanel = { position, expansionProgress, dragHandleModifier ->
                             DetailOcrBottomPanel(
                                 document = state.document,
                                 text = ocrText,
                                 position = position,
                                 expansionProgress = expansionProgress,
+                                dragHandleModifier = dragHandleModifier,
                                 ocrActionFocusRequester = ocrActionFocusRequester,
                                 onOpenText = { viewerState.onEvent(DocumentViewerEvent.ShowOcr) },
                                 onCopyAll = { text ->
@@ -903,6 +904,7 @@ private fun DetailOcrBottomPanel(
     text: String?,
     position: OcrPanelPosition,
     expansionProgress: Float,
+    dragHandleModifier: Modifier,
     ocrActionFocusRequester: FocusRequester,
     onOpenText: () -> Unit,
     onCopyAll: (String) -> Unit,
@@ -927,7 +929,8 @@ private fun DetailOcrBottomPanel(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(DetailOcrDragAffordanceHeight),
+                    .height(DetailOcrDragAffordanceHeight)
+                    .then(dragHandleModifier),
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
@@ -965,6 +968,7 @@ private fun DetailOcrBottomPanel(
                 .padding(top = BeamUi.space12)
                 .widthIn(max = DetailOcrChipMaxWidth)
                 .alpha(1f - expansionProgress)
+                .then(dragHandleModifier)
         )
     }
 }

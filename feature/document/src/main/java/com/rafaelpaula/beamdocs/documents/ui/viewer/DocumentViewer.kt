@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
@@ -17,9 +18,11 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -54,7 +57,11 @@ fun DocumentViewer(
     state: DocumentViewerUiState,
     viewerState: DocumentViewerState,
     ocrActionFocusRequester: FocusRequester,
-    ocrPanel: @Composable (position: OcrPanelPosition, expansionProgress: Float) -> Unit,
+    ocrPanel: @Composable (
+        position: OcrPanelPosition,
+        expansionProgress: Float,
+        dragHandleModifier: Modifier
+    ) -> Unit,
     content: @Composable () -> Unit
 ) {
     var panelWasOpen by remember { mutableStateOf(false) }
@@ -92,15 +99,20 @@ private fun DocumentOcrPanel(
     predictiveBackStartPosition: OcrPanelPosition,
     isPredictiveBackInProgress: Boolean,
     modifier: Modifier = Modifier,
-    content: @Composable (position: OcrPanelPosition, expansionProgress: Float) -> Unit
+    content: @Composable (
+        position: OcrPanelPosition,
+        expansionProgress: Float,
+        dragHandleModifier: Modifier
+    ) -> Unit
 ) {
     val density = LocalDensity.current
+    val latestDensity by rememberUpdatedState(density)
     val palette = BeamColors.current
-    val state = remember(density) {
+    val state = remember {
         AnchoredDraggableState(
             initialValue = position,
             positionalThreshold = { distance -> distance * OcrPanelSettleThreshold },
-            velocityThreshold = { with(density) { OcrPanelVelocityThreshold.toPx() } },
+            velocityThreshold = { with(latestDensity) { OcrPanelVelocityThreshold.toPx() } },
             snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 500f),
             decayAnimationSpec = exponentialDecay()
         )
@@ -108,17 +120,27 @@ private fun DocumentOcrPanel(
 
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
         val expandedHeight = maxHeight
-        val halfHeight = (maxHeight * OcrPanelHalfHeightFraction).coerceAtLeast(OcrPanelMinHalfHeight)
-        val collapsedOffset = with(density) { (expandedHeight - OcrPanelCollapsedHeight).toPx() }
-        val halfOffset = with(density) { (expandedHeight - halfHeight).toPx() }
+        val navigationInsetPx = WindowInsets.navigationBars.getBottom(density).toFloat()
+        val anchors = with(density) {
+            calculateOcrPanelAnchors(
+                workspaceHeightPx = constraints.maxHeight.toFloat(),
+                navigationInsetPx = navigationInsetPx,
+                collapsedHeightPx = OcrPanelCollapsedHeight.toPx(),
+                headerHeightPx = OcrPanelHeaderHeight.toPx(),
+                minVisiblePdfHeightPx = OcrPanelMinVisiblePdfHeight.toPx(),
+                minHalfHeightPx = OcrPanelMinHalfHeight.toPx()
+            )
+        }
 
-        LaunchedEffect(collapsedOffset, halfOffset) {
+        val draggableAnchors = DraggableAnchors {
+            OcrPanelPosition.Expanded at anchors.expandedOffsetPx
+            OcrPanelPosition.Half at anchors.halfOffsetPx
+            OcrPanelPosition.Collapsed at anchors.collapsedOffsetPx
+        }
+        LaunchedEffect(anchors, position) {
             state.updateAnchors(
-                DraggableAnchors {
-                    OcrPanelPosition.Expanded at 0f
-                    OcrPanelPosition.Half at halfOffset
-                    OcrPanelPosition.Collapsed at collapsedOffset
-                }
+                newAnchors = draggableAnchors,
+                newTarget = position
             )
         }
         LaunchedEffect(position) {
@@ -130,25 +152,31 @@ private fun DocumentOcrPanel(
         }
 
         // Anchors are installed above; never call requireOffset before then.
-        val offset = if (state.offset.isNaN()) collapsedOffset else state.requireOffset()
+        val offset = if (state.offset.isNaN()) anchors.collapsedOffsetPx else state.requireOffset()
         val renderedPredictiveProgress by animateFloatAsState(
             targetValue = if (isPredictiveBackInProgress) predictiveBackProgress else 0f,
             animationSpec = if (isPredictiveBackInProgress) androidx.compose.animation.core.snap() else spring(),
             label = "ocrPanelPredictiveBack"
         )
         val predictiveStartOffset = when (predictiveBackStartPosition) {
-            OcrPanelPosition.Expanded -> 0f
-            OcrPanelPosition.Half -> halfOffset
-            OcrPanelPosition.Collapsed -> collapsedOffset
+            OcrPanelPosition.Expanded -> anchors.expandedOffsetPx
+            OcrPanelPosition.Half -> anchors.halfOffsetPx
+            OcrPanelPosition.Collapsed -> anchors.collapsedOffsetPx
         }
         val predictiveRenderOffset =
-            (collapsedOffset - predictiveStartOffset) * renderedPredictiveProgress
+            (anchors.collapsedOffsetPx - predictiveStartOffset) * renderedPredictiveProgress
         val renderedOffset = offset + predictiveRenderOffset
-        val expansionProgress = if (collapsedOffset > 0f) {
-            ((collapsedOffset - renderedOffset) / collapsedOffset).coerceIn(0f, 1f)
+        val expansionProgress = if (anchors.collapsedOffsetPx > 0f) {
+            ((anchors.collapsedOffsetPx - renderedOffset) / anchors.collapsedOffsetPx)
+                .coerceIn(0f, 1f)
         } else {
             1f
         }
+        val dragHandleModifier = Modifier.anchoredDraggable(
+            state = state,
+            orientation = Orientation.Vertical,
+            enabled = !isPredictiveBackInProgress
+        )
         val expandPanelLabel = stringResource(R.string.ocr_panel_expand)
         val collapsePanelLabel = stringResource(R.string.ocr_panel_collapse)
         val ocrPaneTitle = stringResource(R.string.ocr_text_title)
@@ -170,11 +198,6 @@ private fun DocumentOcrPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(expandedHeight)
-                .anchoredDraggable(
-                    state = state,
-                    orientation = Orientation.Vertical,
-                    enabled = !isPredictiveBackInProgress
-                )
                 .offset { IntOffset(0, renderedOffset.roundToInt()) }
                 .semantics {
                     paneTitle = ocrPaneTitle
@@ -185,17 +208,56 @@ private fun DocumentOcrPanel(
             contentColor = palette.text
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                content(position, expansionProgress)
+                content(position, expansionProgress, dragHandleModifier)
             }
         }
     }
 }
 
 private val OcrPanelCollapsedHeight = 56.dp
+private val OcrPanelHeaderHeight = 48.dp
 private val OcrPanelMinHalfHeight = 248.dp
+private val OcrPanelMinVisiblePdfHeight = 120.dp
 private val OcrPanelVelocityThreshold = 125.dp
 private const val OcrPanelHalfHeightFraction = 0.56f
 private const val OcrPanelSettleThreshold = 0.5f
+
+internal data class OcrPanelAnchorLayout(
+    val expandedOffsetPx: Float,
+    val halfOffsetPx: Float,
+    val collapsedOffsetPx: Float
+)
+
+internal fun calculateOcrPanelAnchors(
+    workspaceHeightPx: Float,
+    navigationInsetPx: Float,
+    collapsedHeightPx: Float,
+    headerHeightPx: Float,
+    minVisiblePdfHeightPx: Float,
+    minHalfHeightPx: Float
+): OcrPanelAnchorLayout {
+    val safeWorkspaceHeight = workspaceHeightPx.coerceAtLeast(1f)
+    val safeNavigationInset = navigationInsetPx.coerceAtLeast(0f)
+    val safeCollapsedHeight = collapsedHeightPx
+        .coerceAtLeast(headerHeightPx)
+        .coerceAtLeast(1f)
+    val collapsedVisibleHeight = (safeCollapsedHeight + safeNavigationInset)
+        .coerceAtMost(safeWorkspaceHeight)
+    val collapsedOffset = (safeWorkspaceHeight - collapsedVisibleHeight).coerceAtLeast(0f)
+    val maxHalfVisibleHeight = (safeWorkspaceHeight - minVisiblePdfHeightPx.coerceAtLeast(0f))
+        .coerceAtLeast(collapsedVisibleHeight + 1f)
+    val preferredHalfVisibleHeight = (safeWorkspaceHeight * OcrPanelHalfHeightFraction)
+        .coerceAtLeast(minHalfHeightPx)
+        .coerceIn(collapsedVisibleHeight + 1f, maxHalfVisibleHeight)
+    val halfOffset = (safeWorkspaceHeight - preferredHalfVisibleHeight)
+        .coerceIn(0f, collapsedOffset)
+
+    return OcrPanelAnchorLayout(
+        expandedOffsetPx = 0f,
+        halfOffsetPx = halfOffset,
+        collapsedOffsetPx = collapsedOffset
+    )
+}
 
 /**
  * Keeps only the OCR panel position for the lifetime of the Detail back-stack
