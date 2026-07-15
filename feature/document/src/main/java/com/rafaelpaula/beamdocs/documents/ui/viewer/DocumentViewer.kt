@@ -19,6 +19,7 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -214,6 +215,10 @@ private fun DocumentOcrPanel(
             enabled = !isPredictiveBackInProgress
         )
         val isPanelOpen = position != OcrPanelPosition.Collapsed
+        val renderExpandedSheet = isPredictiveBackInProgress ||
+            position != OcrPanelPosition.Collapsed ||
+            state.currentValue != OcrPanelPosition.Collapsed ||
+            state.targetValue != OcrPanelPosition.Collapsed
         val expandPanelLabel = stringResource(R.string.ocr_panel_expand)
         val collapsePanelLabel = stringResource(R.string.ocr_panel_collapse)
         val closePanelLabel = stringResource(R.string.ocr_panel_close)
@@ -238,27 +243,35 @@ private fun DocumentOcrPanel(
                 })
             }
         }
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(expandedHeight)
-                .offset { IntOffset(0, renderedOffset.roundToInt()) }
-                .focusRequester(panelFocusRequester)
-                .focusable(enabled = isPanelOpen)
-                .semantics {
-                    if (isPanelOpen) {
-                        paneTitle = ocrPaneTitle
-                        customActions = panelAccessibilityActions
-                    }
-                },
-            shape = RoundedCornerShape(topStart = BeamRadius.sheet, topEnd = BeamRadius.sheet),
-            color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-            contentColor = palette.text,
-            tonalElevation = BeamElevation.raised,
-            shadowElevation = BeamElevation.none,
-            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+        val panelModifier = Modifier
+            .fillMaxWidth()
+            .height(if (renderExpandedSheet) expandedHeight else OcrPanelCollapsedHeight)
+            .offset { IntOffset(0, renderedOffset.roundToInt()) }
+            .focusRequester(panelFocusRequester)
+            .focusable(enabled = isPanelOpen)
+            .semantics {
+                if (isPanelOpen) {
+                    paneTitle = ocrPaneTitle
+                    customActions = panelAccessibilityActions
+                }
+            }
+
+        if (renderExpandedSheet) {
+            Surface(
+                modifier = panelModifier,
+                shape = RoundedCornerShape(topStart = BeamRadius.sheet, topEnd = BeamRadius.sheet),
+                color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+                contentColor = palette.text,
+                tonalElevation = BeamElevation.raised,
+                shadowElevation = BeamElevation.none,
+                border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+            ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    content(position, expansionProgress, dragHandleModifier)
+                }
+            }
+        } else {
+            Box(modifier = panelModifier) {
                 content(position, expansionProgress, dragHandleModifier)
             }
         }

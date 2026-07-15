@@ -197,6 +197,23 @@ class DocumentViewerStateTest {
     }
 
     @Test
+    fun `collapsed bottom inset preserves anchor ordering on landscape height`() {
+        val anchors = calculateOcrPanelAnchors(
+            workspaceHeightPx = 620f,
+            navigationInsetPx = 32f,
+            collapsedHeightPx = 56f,
+            collapsedBottomInsetPx = 106f,
+            headerHeightPx = 48f,
+            minVisiblePdfHeightPx = 120f,
+            minHalfHeightPx = 248f
+        )
+
+        assertEquals(0f, anchors.expandedOffsetPx)
+        assertTrue(anchors.expandedOffsetPx < anchors.halfOffsetPx)
+        assertTrue(anchors.halfOffsetPx < anchors.collapsedOffsetPx)
+    }
+
+    @Test
     fun `anchor recalculation after rotation preserves the selected logical position`() {
         val state = DocumentViewerState(OcrPanelPositionRetainer())
         state.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Half))
