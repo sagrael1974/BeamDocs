@@ -113,7 +113,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentTypePicke
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSuggestionCard
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
@@ -130,9 +129,11 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageLayout
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspaceContent
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfWorkspacePageSizing
+import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewer
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerBackResult
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerEvent
@@ -156,6 +157,7 @@ fun DocumentDetailRoute(
     documentId: Long,
     isReviewMode: Boolean,
     openReminderSheet: Boolean,
+    thumbnailHandoff: DocumentThumbnailHandoff? = null,
     detailChromeVisible: Boolean,
     onNavigateBack: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
@@ -267,6 +269,7 @@ fun DocumentDetailRoute(
     DocumentDetailScreen(
         uiState = uiState,
         pdfViewerState = pdfViewerState,
+        thumbnailHandoff = thumbnailHandoff,
         folders = folders,
         isPreparingShare = isPreparingShare,
         snackbarHostState = snackbarHostState,
@@ -407,6 +410,7 @@ private fun DocumentDetailPredictiveBackHandler(
 fun DocumentDetailScreen(
     uiState: DocumentDetailUiState,
     pdfViewerState: PdfViewerUiState,
+    thumbnailHandoff: DocumentThumbnailHandoff? = null,
     folders: List<FolderItem>,
     isPreparingShare: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -454,7 +458,7 @@ fun DocumentDetailScreen(
     )
 
     LaunchedEffect(previewPdfState.slots[0]) {
-        if (previewPdfState.slots[0] is com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageSlot.Ready) {
+        if (previewPdfState.slots[0] is PdfViewerPageSlot.Ready) {
             onPdfFirstPageRendered()
         }
     }
@@ -542,7 +546,11 @@ fun DocumentDetailScreen(
                 .padding(padding)
         ) {
             when (val state = uiState) {
-                is DocumentDetailUiState.Loading -> DetailLoadingContent()
+                is DocumentDetailUiState.Loading -> DetailLoadingPreviewContent(
+                    thumbnailHandoff = thumbnailHandoff,
+                    detailChromeAlpha = detailChromeAlpha,
+                    modifier = Modifier.fillMaxSize()
+                )
                 is DocumentDetailUiState.FileNotFound -> DetailFileNotFoundContent(
                     onDeleteOrphan = { onAction(DocumentDetailAction.DeleteOrphanClick) },
                     onBack = { onAction(DocumentDetailAction.BackClick) }
@@ -912,6 +920,75 @@ private fun DetailPreviewPanel(
                         .padding(top = BeamUi.space12, end = BeamUi.space12)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun DetailLoadingPreviewContent(
+    thumbnailHandoff: DocumentThumbnailHandoff?,
+    detailChromeAlpha: Float,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    val loadingPdfState = remember(thumbnailHandoff?.cacheKey, thumbnailHandoff?.thumbnailUri) {
+        PdfViewerUiState(
+            thumbnailUri = thumbnailHandoff?.thumbnailUri,
+            pageCount = 1,
+            visiblePage = 0,
+            slots = mapOf(0 to PdfViewerPageSlot.Loading),
+            isSessionOpening = true
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .padding(horizontal = BeamUi.space20)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = BeamUi.space20),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .heightIn(min = DetailPreviewPanelMinHeight),
+                shape = RoundedCornerShape(BeamRadius.xl),
+                color = if (palette.isDark) palette.surfaceRaised else palette.surface,
+                contentColor = palette.text
+            ) {
+                PdfWorkspaceContent(
+                    uiState = loadingPdfState,
+                    onVisiblePageChanged = { _, _ -> },
+                    pageLayout = PdfWorkspacePageLayout.Horizontal,
+                    pageSizing = PdfWorkspacePageSizing.FitInside,
+                    backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
+                    horizontalContentPadding = PaddingValues(horizontal = 0.dp),
+                    pageContentPadding = PaddingValues(
+                        start = BeamUi.space4,
+                        top = BeamUi.space8,
+                        end = BeamUi.space4,
+                        bottom = BeamUi.space8
+                    ),
+                    pageContentAlignment = Alignment.Center,
+                    pageSpacing = BeamUi.space4,
+                    pageInnerPadding = 2.dp,
+                    showLoadingIndicator = true,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Spacer(Modifier.height(DetailCollapsedOcrDockSlotHeight))
+            Spacer(
+                Modifier
+                    .fillMaxWidth()
+                    .height(DetailBottomRailHeight)
+                    .alpha(detailChromeAlpha)
+            )
         }
     }
 }

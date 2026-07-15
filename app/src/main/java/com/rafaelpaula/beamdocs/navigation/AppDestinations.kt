@@ -106,22 +106,15 @@ internal fun BeamDocsAppNavHost(
                     isScanning = false,
                     isSaving = false,
                     snackbarHostState = snackbarHostState,
-                    onNavigateToDetail = { id ->
-                        documentTransitionCoordinator.begin(
-                            origin = DocumentTransitionOrigin(
-                                documentId = id,
-                                sourceBackStackEntry = backStackEntry,
-                                sourceItemKey = "home-document-$id",
-                                contentScale = ContentScale.Crop
-                            ),
-                            thumbnailHandoff = DocumentThumbnailHandoff(
-                                cacheKey = documentThumbnailCacheKey(id),
-                                crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
-                            )
+                    onNavigateToDetail = { id, thumbnailUri ->
+                        beginDocumentDetailNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            sourceBackStackEntry = backStackEntry,
+                            documentId = id,
+                            sourceItemKey = "home-document-$id",
+                            thumbnailUri = thumbnailUri
                         )
-                        navController.navigate(Routes.documentDetail(id)) {
-                            launchSingleTop = true
-                        }
                     },
                     onNavigateToDocumentReminder = { id ->
                         navController.navigate(Routes.documentDetail(id, openReminder = true)) {
@@ -209,22 +202,15 @@ internal fun BeamDocsAppNavHost(
                     isScanning = false,
                     isSaving = false,
                     snackbarHostState = snackbarHostState,
-                    onNavigateToDetail = { id ->
-                        documentTransitionCoordinator.begin(
-                            origin = DocumentTransitionOrigin(
-                                documentId = id,
-                                sourceBackStackEntry = backStackEntry,
-                                sourceItemKey = "document-list-${filter.routeKey}-document-$id",
-                                contentScale = ContentScale.Crop
-                            ),
-                            thumbnailHandoff = DocumentThumbnailHandoff(
-                                cacheKey = documentThumbnailCacheKey(id),
-                                crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
-                            )
+                    onNavigateToDetail = { id, thumbnailUri ->
+                        beginDocumentDetailNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            sourceBackStackEntry = backStackEntry,
+                            documentId = id,
+                            sourceItemKey = "document-list-${filter.routeKey}-document-$id",
+                            thumbnailUri = thumbnailUri
                         )
-                        navController.navigate(Routes.documentDetail(id)) {
-                            launchSingleTop = true
-                        }
                     },
                     onNavigateToDocumentReminder = { id ->
                         navController.navigate(Routes.documentDetail(id, openReminder = true)) {
@@ -288,22 +274,15 @@ internal fun BeamDocsAppNavHost(
                     isScanning = false,
                     isSaving = false,
                     snackbarHostState = snackbarHostState,
-                    onNavigateToDetail = { id ->
-                        documentTransitionCoordinator.begin(
-                            origin = DocumentTransitionOrigin(
-                                documentId = id,
-                                sourceBackStackEntry = backStackEntry,
-                                sourceItemKey = "folders-document-$id",
-                                contentScale = ContentScale.Crop
-                            ),
-                            thumbnailHandoff = DocumentThumbnailHandoff(
-                                cacheKey = documentThumbnailCacheKey(id),
-                                crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
-                            )
+                    onNavigateToDetail = { id, thumbnailUri ->
+                        beginDocumentDetailNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            sourceBackStackEntry = backStackEntry,
+                            documentId = id,
+                            sourceItemKey = "folders-document-$id",
+                            thumbnailUri = thumbnailUri
                         )
-                        navController.navigate(Routes.documentDetail(id)) {
-                            launchSingleTop = true
-                        }
                     },
                     onNavigateToDocumentReminder = { id ->
                         navController.navigate(Routes.documentDetail(id, openReminder = true)) {
@@ -371,22 +350,15 @@ internal fun BeamDocsAppNavHost(
                     isScanning = false,
                     isSaving = false,
                     snackbarHostState = snackbarHostState,
-                    onNavigateToDetail = { id ->
-                        documentTransitionCoordinator.begin(
-                            origin = DocumentTransitionOrigin(
-                                documentId = id,
-                                sourceBackStackEntry = backStackEntry,
-                                sourceItemKey = "favorites-document-$id",
-                                contentScale = ContentScale.Crop
-                            ),
-                            thumbnailHandoff = DocumentThumbnailHandoff(
-                                cacheKey = documentThumbnailCacheKey(id),
-                                crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
-                            )
+                    onNavigateToDetail = { id, thumbnailUri ->
+                        beginDocumentDetailNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            sourceBackStackEntry = backStackEntry,
+                            documentId = id,
+                            sourceItemKey = "favorites-document-$id",
+                            thumbnailUri = thumbnailUri
                         )
-                        navController.navigate(Routes.documentDetail(id)) {
-                            launchSingleTop = true
-                        }
                     },
                     onNavigateToDocumentReminder = { id ->
                         navController.navigate(Routes.documentDetail(id, openReminder = true)) {
@@ -486,6 +458,7 @@ internal fun BeamDocsAppNavHost(
                 documentId = id,
                 isReviewMode = isReviewMode,
                 openReminderSheet = openReminderSheet,
+                thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
                 detailChromeVisible = documentTransitionCoordinator.chromeState == DocumentFlowChromeState.Detail,
                 onNavigateBack = {
                     documentTransitionCoordinator.beginReturnTransition(id)
@@ -706,6 +679,32 @@ internal fun BeamDocsAppNavHost(
 private const val DocumentDetailEnterFadeMillis = 160
 private const val DocumentDetailExitFadeMillis = 140
 private const val DocumentDetailChromeTransitionMillis = 170L
+
+private fun beginDocumentDetailNavigation(
+    navController: NavHostController,
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    sourceBackStackEntry: NavBackStackEntry,
+    documentId: Long,
+    sourceItemKey: String,
+    thumbnailUri: String?
+) {
+    documentTransitionCoordinator.begin(
+        origin = DocumentTransitionOrigin(
+            documentId = documentId,
+            sourceBackStackEntry = sourceBackStackEntry,
+            sourceItemKey = sourceItemKey,
+            contentScale = ContentScale.Crop
+        ),
+        thumbnailHandoff = DocumentThumbnailHandoff(
+            cacheKey = documentThumbnailCacheKey(documentId),
+            thumbnailUri = thumbnailUri,
+            crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
+        )
+    )
+    navController.navigate(Routes.documentDetail(documentId)) {
+        launchSingleTop = true
+    }
+}
 
 @Composable
 private fun rememberSelectionChromeOwnerId(backStackEntry: NavBackStackEntry): ChromeOwnerId =

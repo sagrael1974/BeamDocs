@@ -300,7 +300,7 @@ fun DocumentsScreen(
                                     onAction(DocumentsAction.OpenDocumentListFilter(it))
                                 },
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
-                                onDocumentClick = { onAction(DocumentsAction.DocumentClick(it)) },
+                                onDocumentClick = { },
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
@@ -387,7 +387,7 @@ fun DocumentsScreen(
                                 selectedIds = selectedIds,
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
-                                onDocumentClick = { onAction(DocumentsAction.DocumentClick(it.id)) },
+                                onDocumentClick = { onAction(DocumentsAction.DocumentClick(it)) },
                                 onDocumentLongClick = { onAction(DocumentsAction.ToggleSelection(it.id)) },
                                 onDocumentMenuAction = handleAction,
                                 onClearSelection = { onAction(DocumentsAction.ClearSelection) },
@@ -417,7 +417,11 @@ fun DocumentsScreen(
                                     onAction(DocumentsAction.OpenDocumentListFilter(it))
                                 },
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
-                                onDocumentClick = { onAction(DocumentsAction.DocumentClick(it)) },
+                                onDocumentClick = { documentId ->
+                                    state.documents
+                                        .firstOrNull { it.id == documentId }
+                                        ?.let { onAction(DocumentsAction.DocumentClick(it)) }
+                                },
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },

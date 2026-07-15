@@ -11,7 +11,7 @@ sealed class DocumentsAction {
     data object AddClick : DocumentsAction()
     data object ScanClick : DocumentsAction()
     data object ImportPdfClick : DocumentsAction()
-    data class DocumentClick(val id: Long) : DocumentsAction()
+    data class DocumentClick(val document: DocumentUiModel) : DocumentsAction()
     data object ViewAllRemindersClick : DocumentsAction()
     data object ViewAllDocumentsClick : DocumentsAction()
     data class OpenDocumentListFilter(val filter: DocumentListFilter) : DocumentsAction()

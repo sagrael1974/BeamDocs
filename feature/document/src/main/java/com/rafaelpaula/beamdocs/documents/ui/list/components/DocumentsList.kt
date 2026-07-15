@@ -119,7 +119,7 @@ internal fun DocumentsList(
                         if (selectedIds.isNotEmpty()) {
                             onAction(DocumentsAction.ToggleSelection(doc.id))
                         } else {
-                            onAction(DocumentsAction.DocumentClick(doc.id))
+                            onAction(DocumentsAction.DocumentClick(doc))
                         }
                     },
                     onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },

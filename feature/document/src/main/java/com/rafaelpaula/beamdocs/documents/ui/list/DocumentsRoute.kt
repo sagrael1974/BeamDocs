@@ -50,7 +50,7 @@ fun DocumentsRoute(
     isScanning: Boolean,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
-    onNavigateToDetail: (Long) -> Unit,
+    onNavigateToDetail: (Long, String?) -> Unit,
     onNavigateToDocumentReminder: (Long) -> Unit,
     onNavigateToReminders: () -> Unit,
     onNavigateToPostScanReview: (Long) -> Unit,
@@ -325,7 +325,10 @@ fun DocumentsRoute(
                 is DocumentsAction.ImportPdfClick -> {
                     onImportPdfClick()
                 }
-                is DocumentsAction.DocumentClick -> onNavigateToDetail(action.id)
+                is DocumentsAction.DocumentClick -> onNavigateToDetail(
+                    action.document.id,
+                    action.document.thumbnailUri
+                )
                 is DocumentsAction.AddReminderClick -> onNavigateToDocumentReminder(action.id)
                 is DocumentsAction.ViewAllRemindersClick -> onNavigateToReminders()
                 is DocumentsAction.SettingsClick -> onNavigateToSettings()

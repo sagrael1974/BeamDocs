@@ -6,6 +6,7 @@ package com.rafaelpaula.beamdocs.documents.ui.viewer
  */
 data class DocumentThumbnailHandoff(
     val cacheKey: String,
+    val thumbnailUri: String?,
     val crop: NormalizedBoundsUi
 )
 

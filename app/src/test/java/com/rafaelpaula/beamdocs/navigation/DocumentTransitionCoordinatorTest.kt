@@ -221,6 +221,7 @@ class DocumentTransitionCoordinatorTest {
 
     private fun handoff(documentId: Long) = DocumentThumbnailHandoff(
         cacheKey = documentThumbnailCacheKey(documentId),
+        thumbnailUri = "secure/thumbnail-$documentId.jpg",
         crop = FullCrop
     )
 
