@@ -550,12 +550,16 @@ Document Viewer flow:
   must not reset or recreate it
 - `DocumentTransitionOrigin` and `DocumentThumbnailHandoff` are in-memory
   transition handoffs only and are cleared after pop/app-lock cleanup
-- the only shared element is the exact source thumbnail matched by document ID,
-  source back-stack entry ID and source item key
-- if the source thumbnail is not composed with valid bounds, reverse transition
-  falls back to a short Detail fade and restores list chrome after the fade
-- `DocumentFlowChromeState` coordinates list bottom navigation/FAB and Detail
-  action rail so both chrome systems are never active at the same time
+- as of 2026-07-17, shared-element thumbnail motion is disabled in both
+  directions; opening and returning both use a plain crossfade instead of a
+  grow/shrink animation (the grow/shrink read as a loading glitch, not
+  motion, and desynced from the list's own fade). The key/scoping model
+  (document ID, source back-stack entry ID, source item key) is kept for the
+  still-present but currently inactive `activeSharedThumbnailKeyFor` plumbing
+- Detail's own chrome (top bar, action rail, page indicator) is visible from
+  the first composed frame on entry and fades out only on the way back;
+  `DocumentFlowChromeState` still coordinates the outer app shell (bottom
+  navigation/FAB) so it is never active at the same time as Detail
 
 Primary action rules:
 

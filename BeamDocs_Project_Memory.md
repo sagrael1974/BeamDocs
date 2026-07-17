@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-12
+Last updated: 2026-07-17
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -220,9 +220,10 @@ Current product decisions:
   instance identified by document ID, source back-stack entry ID and source item
   key. Card title, dates, folder/page metadata, favorite/menu controls, app
   chrome, Detail action rail and OCR content never participate in shared
-  element motion. Reverse transition uses the originating thumbnail only while
-  that exact source remains composed with valid bounds; otherwise Detail uses
-  the short fade fallback and releases the origin after the pop settles.
+  element motion. As of 2026-07-17 the shared-element thumbnail motion is
+  disabled in both directions (see the 2026-07-17 entry below); this
+  historical note is kept for the key/scoping model, which is still in use
+  for the (currently inactive) `activeSharedThumbnailKeyFor` plumbing.
 - Detail OCR now uses one always-composed `DocumentViewer` overlay with
   `Collapsed`, `Half` and `Expanded` positions. Normal open/close uses
   `animateTo`; `snapTo(Collapsed)` is reserved for committed predictive Back
@@ -236,11 +237,45 @@ Current product decisions:
 - Document viewer chrome is coordinated by `DocumentFlowChromeState`: list
   bottom navigation/FAB are active in `List`, fade and stop taking input during
   `EnteringDetail`, stay hidden in `Detail`, and return only after
-  `ExitingDetail` settles. The final QA gate for this flow is visual as well as
-  automated: no scaled card text, no dual bottom bars/FAB, no empty first PDF
-  frame, stable PDF page/zoom across OCR, OCR motion through intermediate
-  positions, fallback fade when the source thumbnail is missing, and PL/DE
-  light/dark checks at 100%, 150% and 200% font scale where practical.
+  `ExitingDetail` settles. This governs the outer app shell (bottom nav/FAB)
+  only. As of 2026-07-17, Detail's own chrome (top bar, action rail, page
+  indicator) is no longer gated by this state machine on entry - see below.
+  The final QA gate for this flow is visual as well as automated: no scaled
+  card text, no dual bottom bars/FAB, no empty first PDF frame, stable PDF
+  page/zoom across OCR, OCR motion through intermediate positions, fallback
+  fade when the source thumbnail is missing, and PL/DE light/dark checks at
+  100%, 150% and 200% font scale where practical.
+- Document viewer transition polish from 2026-07-17 removes the remaining
+  causes of visible jank around opening/closing a document, found via
+  frame-by-frame analysis of screen recordings rather than guesswork:
+  - The shared-element thumbnail grow/shrink (`documentSharedThumbnail`) is
+    now disabled on both entry and return (`DocumentTransitionCoordinator.
+    beginReturnTransition` always sets `reverseTransitionUsesSharedThumbnail
+    = false`). Both directions use a plain crossfade instead. The prior
+    per-direction split (no grow on entry, shrink on return) still produced a
+    ~2-frame double-exposure ghost and a one-frame thumbnail-icon flash on
+    return, because the shrink animation and the list's fade-in were not
+    synchronized.
+  - Detail's own chrome (top bar, action rail, page indicator) is visible
+    from the first composed frame (`detailChromeVisible = chromeState !=
+    ExitingDetail` in `AppDestinations.kt`, not gated on `completeDetailEntry
+    ()`), and fades out only on the way out. It used to wait for a fixed
+    170 ms timer that was decoupled from render readiness, so on a render
+    slower than 170 ms the chrome visibly appeared before the page did.
+  - `PdfPageWarmupCoordinator` (new, `:feature:document`, `@Singleton`) opens
+    the PDF session and renders page zero as soon as the user taps a
+    document in a list row, before navigation even starts. It races
+    `PdfViewerViewModel.loadDocument()` safely because `PdfPageRepository`
+    only ever holds one active session; whichever call opens it first wins
+    and the other gets a cache hit.
+  - `DocumentDetailScreen` releases the PDF page bitmap cache
+    (`pdfViewerViewModel.onBackgroundedOrLocked()`) at the moment the user
+    taps back, not when the composable is later disposed by the exit
+    animation. The PDF bitmap cache and Coil's default (unconfigured) memory
+    cache compete for the same memory budget; releasing late meant the two
+    caches peaked together right when the list needed to redecode its row
+    thumbnails, which showed up as a ~150-300 ms blank-thumbnail flash on
+    every return to Home.
 - Document Detail viewer entry performance from 2026-07-15 keeps the first
   committed-document `Success` path minimal so viewer startup is not blocked by
   Smart/OCR enrichment. Detail may show the document and start
