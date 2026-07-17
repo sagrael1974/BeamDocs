@@ -132,32 +132,18 @@ class DocumentTransitionCoordinatorTest {
     }
 
     @Test
-    fun `return uses shared transition when the exact source remains placed`() {
+    fun `return never activates the shared transition even when the exact source remains placed`() {
         val coordinator = DocumentTransitionCoordinator()
         val origin = origin(documentId = 42L)
         coordinator.begin(origin, handoff(documentId = 42L))
         coordinator.onSourceThumbnailBoundsChanged(origin.sharedThumbnailKey, hasValidBounds = true)
-
-        assertTrue(coordinator.beginReturnTransition(documentId = 42L))
-        assertEquals(origin.sharedThumbnailKey, coordinator.activeSharedThumbnailKeyFor(42L))
-    }
-
-    @Test
-    fun `duplicate document thumbnail in another source never activates reverse shared transition`() {
-        val coordinator = DocumentTransitionCoordinator()
-        val origin = origin(documentId = 42L, sourceItemKey = "home-document-42")
-        val duplicateKey = origin.copy(
-            sourceItemKey = "search-result-document-42"
-        ).sharedThumbnailKey
-        coordinator.begin(origin, handoff(documentId = 42L))
-        coordinator.onSourceThumbnailBoundsChanged(duplicateKey, hasValidBounds = true)
 
         assertTrue(!coordinator.beginReturnTransition(documentId = 42L))
         assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
     }
 
     @Test
-    fun `destroyed source entry forces reverse fallback even with remembered bounds`() {
+    fun `destroyed source entry still falls back to a local Detail fade`() {
         val coordinator = DocumentTransitionCoordinator()
         val origin = origin(
             documentId = 42L,
@@ -172,24 +158,12 @@ class DocumentTransitionCoordinatorTest {
     }
 
     @Test
-    fun `return falls back to fade when the source thumbnail has left composition`() {
-        val coordinator = DocumentTransitionCoordinator()
-        val origin = origin(documentId = 42L)
-        coordinator.begin(origin, handoff(documentId = 42L))
-        coordinator.onSourceThumbnailBoundsChanged(origin.sharedThumbnailKey, hasValidBounds = true)
-        coordinator.onSourceThumbnailBoundsChanged(origin.sharedThumbnailKey, hasValidBounds = false)
-
-        assertTrue(!coordinator.beginReturnTransition(documentId = 42L))
-        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
-    }
-
-    @Test
-    fun `entry activates only the originating thumbnail key`() {
+    fun `entry keeps thumbnail shared element inactive until return`() {
         val coordinator = DocumentTransitionCoordinator()
         val origin = origin(documentId = 42L, sourceItemKey = "home-document-42")
         coordinator.begin(origin, handoff(documentId = 42L))
 
-        assertEquals(origin.sharedThumbnailKey, coordinator.activeSharedThumbnailKeyFor(42L))
+        assertNull(coordinator.activeSharedThumbnailKeyFor(42L))
         assertNull(coordinator.activeSharedThumbnailKeyFor(43L))
     }
 

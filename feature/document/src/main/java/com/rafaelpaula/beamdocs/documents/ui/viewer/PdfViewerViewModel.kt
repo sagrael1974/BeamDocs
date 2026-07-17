@@ -245,7 +245,9 @@ class PdfViewerViewModel @Inject constructor(
             pendingRenderWidths.clear()
         }
         pendingRenderWidths[pageIndex] = targetWidthPx
-        _uiState.value = _uiState.value.withSlot(pageIndex, PdfViewerPageSlot.Loading)
+        if (_uiState.value.slots[pageIndex] !is PdfViewerPageSlot.Ready) {
+            _uiState.value = _uiState.value.withSlot(pageIndex, PdfViewerPageSlot.Loading)
+        }
         val job = viewModelScope.launch {
             val result = if (pageIndex == FIRST_PAGE_INDEX) {
                 traceViewerSection("PdfRenderer.FirstFrame") {

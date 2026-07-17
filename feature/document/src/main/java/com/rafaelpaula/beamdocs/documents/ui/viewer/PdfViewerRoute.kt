@@ -311,6 +311,7 @@ internal fun PdfWorkspaceContent(
     rotationRequests: Map<Int, Int> = emptyMap(),
     onRetryPage: ((Int, Int) -> Unit)? = null,
     showLoadingIndicator: Boolean = true,
+    showThumbnailPlaceholder: Boolean = true,
     sharedPageModifier: @Composable (Int) -> Modifier = { Modifier }
 ) {
     val listState = rememberLazyListState()
@@ -362,7 +363,9 @@ internal fun PdfWorkspaceContent(
                         PdfViewerPageItem(
                             pageIndex = pageIndex,
                             slot = slot,
-                            thumbnailUri = uiState.thumbnailUri.takeIf { pageIndex == 0 },
+                            thumbnailUri = uiState.thumbnailUri.takeIf {
+                                pageIndex == 0 && showThumbnailPlaceholder
+                            },
                             rotationRequest = rotationRequests[pageIndex] ?: 0,
                             showLoadingIndicator = showLoadingIndicator,
                             onPageNeedsRender = { onPageNeedsRender(pageIndex, targetWidthPx) },
@@ -408,7 +411,9 @@ internal fun PdfWorkspaceContent(
                         PdfViewerPageItem(
                             pageIndex = pageIndex,
                             slot = pageSlot(uiState = uiState, pageIndex = pageIndex),
-                            thumbnailUri = uiState.thumbnailUri.takeIf { pageIndex == 0 },
+                            thumbnailUri = uiState.thumbnailUri.takeIf {
+                                pageIndex == 0 && showThumbnailPlaceholder
+                            },
                             rotationRequest = rotationRequests[pageIndex] ?: 0,
                             showLoadingIndicator = showLoadingIndicator,
                             onPageNeedsRender = { onPageNeedsRender(pageIndex, targetWidthPx) },
@@ -542,6 +547,7 @@ private fun PdfViewerPlaceholder(
                 )
             }
         } else {
+            if (!showLoadingIndicator) return@Box
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)

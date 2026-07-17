@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedKey
@@ -56,13 +55,12 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     }
 
     /**
-     * Chooses the reverse transition before navigation pops the Detail entry.
-     * A shared element is safe only while the exact originating thumbnail is
-     * still measured in the source destination; every other case falls back to
-     * a local Detail fade.
+     * The return trip always uses a local Detail fade: growing or shrinking
+     * the thumbnail in place reads as a loading glitch rather than motion, so
+     * neither direction of the Detail transition uses the shared element.
      */
     fun beginReturnTransition(documentId: Long): Boolean {
-        reverseTransitionUsesSharedThumbnail = canRunReverseSharedTransition(documentId)
+        reverseTransitionUsesSharedThumbnail = false
         chromeState = DocumentFlowChromeState.ExitingDetail
         return reverseTransitionUsesSharedThumbnail
     }
@@ -87,9 +85,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
 
     fun activeSharedThumbnailKeyFor(documentId: Long): DocumentSharedKey? =
         originFor(documentId)?.sharedThumbnailKey?.takeIf {
-            chromeState == DocumentFlowChromeState.EnteringDetail ||
-                chromeState == DocumentFlowChromeState.Detail ||
-                (chromeState == DocumentFlowChromeState.ExitingDetail && reverseTransitionUsesSharedThumbnail)
+            chromeState == DocumentFlowChromeState.ExitingDetail && reverseTransitionUsesSharedThumbnail
         }
 
     fun thumbnailHandoffFor(documentId: Long): DocumentThumbnailHandoff? =
@@ -103,16 +99,11 @@ internal class DocumentTransitionCoordinator : ViewModel() {
 
     /**
      * Keeps the source identity alive long enough for the revealed destination
-     * to participate in the reverse shared transition after popBackStack().
+     * to settle after popBackStack() completes its local Detail fade.
      */
     fun completeReturnTransition(documentId: Long) {
-        val settleMillis = if (reverseTransitionUsesSharedThumbnail) {
-            ReverseSharedTransitionSettleMillis
-        } else {
-            ReverseFallbackFadeSettleMillis
-        }
         viewModelScope.launch {
-            delay(settleMillis)
+            delay(ReverseFallbackFadeSettleMillis)
             if (origin?.documentId == documentId) {
                 clearAfterPop()
             } else {
@@ -131,14 +122,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     fun clearForAppLock() = clearAfterPop()
 
     private companion object {
-        const val ReverseSharedTransitionSettleMillis = 300L
         const val ReverseFallbackFadeSettleMillis = 160L
-    }
-
-    private fun canRunReverseSharedTransition(documentId: Long): Boolean {
-        val currentOrigin = originFor(documentId) ?: return false
-        return currentOrigin.sourceBackStackEntry.lifecycle.currentState != Lifecycle.State.DESTROYED &&
-            currentOrigin.sharedThumbnailKey in placedSourceThumbnailKeys
     }
 }
 

@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -17,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -42,6 +44,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedKey
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.viewer.NormalizedBoundsUi
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPageWarmupCoordinatorEntryPoints
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentsSharedTransitionHost
 import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentThumbnailCacheKey
@@ -77,6 +80,7 @@ internal fun BeamDocsAppNavHost(
     onDocumentsFirstFrame: () -> Unit,
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {}
 ) {
+    val context = LocalContext.current
     DocumentsSharedTransitionHost {
     NavHost(
         navController = navController,
@@ -108,6 +112,7 @@ internal fun BeamDocsAppNavHost(
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
+                            context = context,
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             sourceBackStackEntry = backStackEntry,
@@ -207,6 +212,7 @@ internal fun BeamDocsAppNavHost(
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
+                            context = context,
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             sourceBackStackEntry = backStackEntry,
@@ -282,6 +288,7 @@ internal fun BeamDocsAppNavHost(
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
+                            context = context,
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             sourceBackStackEntry = backStackEntry,
@@ -361,6 +368,7 @@ internal fun BeamDocsAppNavHost(
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
+                            context = context,
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             sourceBackStackEntry = backStackEntry,
@@ -457,7 +465,11 @@ internal fun BeamDocsAppNavHost(
             val openReminderSheet = backStackEntry.arguments?.getBoolean("openReminder") ?: false
             LaunchedEffect(backStackEntry.id) {
                 documentTransitionCoordinator.beginDetailEntry()
-                delay(DocumentDetailChromeTransitionMillis)
+                // Fallback ceiling only: normally onPdfFirstPageRendered completes
+                // entry as soon as page zero is ready, so chrome never appears
+                // before the content it belongs to. This just guards against a
+                // render that errors out and never sends that signal.
+                delay(DocumentDetailChromeFallbackMillis)
                 documentTransitionCoordinator.completeDetailEntry()
             }
             val transitionContext = DocumentSharedTransitionContext(
@@ -475,7 +487,11 @@ internal fun BeamDocsAppNavHost(
                 isReviewMode = isReviewMode,
                 openReminderSheet = openReminderSheet,
                 thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
-                detailChromeVisible = documentTransitionCoordinator.chromeState == DocumentFlowChromeState.Detail,
+                // Chrome is visible from the first frame: only the exit fade
+                // (ExitingDetail) hides it. Waiting for a "ready" signal on
+                // entry is what caused the top bar/action rail to visibly
+                // lag behind the rest of the screen.
+                detailChromeVisible = documentTransitionCoordinator.chromeState != DocumentFlowChromeState.ExitingDetail,
                 onNavigateBack = {
                     documentTransitionCoordinator.beginReturnTransition(id)
                     if (navController.popBackStack()) {
@@ -484,7 +500,10 @@ internal fun BeamDocsAppNavHost(
                         documentTransitionCoordinator.cancelReturnTransition()
                     }
                 },
-                onPdfFirstPageRendered = documentTransitionCoordinator::releaseThumbnailHandoff,
+                onPdfFirstPageRendered = { documentId ->
+                    documentTransitionCoordinator.releaseThumbnailHandoff(documentId)
+                    documentTransitionCoordinator.completeDetailEntry()
+                },
                 onNavigateToPaywall = { source ->
                     navController.navigate(Routes.paywall(source)) {
                         launchSingleTop = true
@@ -696,9 +715,10 @@ internal fun BeamDocsAppNavHost(
 
 private const val DocumentDetailEnterFadeMillis = 160
 private const val DocumentDetailExitFadeMillis = 140
-private const val DocumentDetailChromeTransitionMillis = 170L
+private const val DocumentDetailChromeFallbackMillis = 2_000L
 
 private fun beginDocumentDetailNavigation(
+    context: Context,
     navController: NavHostController,
     documentTransitionCoordinator: DocumentTransitionCoordinator,
     sourceBackStackEntry: NavBackStackEntry,
@@ -706,6 +726,7 @@ private fun beginDocumentDetailNavigation(
     sourceItemKey: String,
     thumbnailUri: String?
 ) {
+    PdfPageWarmupCoordinatorEntryPoints.from(context).warmUpFirstPage(documentId)
     documentTransitionCoordinator.begin(
         origin = DocumentTransitionOrigin(
             documentId = documentId,

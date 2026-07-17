@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.viewer
 
+import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
 import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
@@ -15,9 +16,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.mockito.kotlin.mock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PdfViewerViewModelTest {
@@ -226,6 +229,24 @@ class PdfViewerViewModelTest {
             }
         )
     }
+
+    @Test
+    fun `rerendering visible ready page keeps current bitmap until replacement arrives`() = runTest(dispatcher) {
+        val bitmap = mock<Bitmap>()
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false),
+            renderResult = PdfPageResult.Ready(pageIndex = 0, bitmap = bitmap, fromCache = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 0, targetWidthPx = 900)
+
+        val slot = viewModel.uiState.value.slots[0]
+        assertTrue(slot is PdfViewerPageSlot.Ready)
+        assertSame(bitmap, (slot as PdfViewerPageSlot.Ready).bitmap)
+    }
 }
 
 private class FakePdfViewerDocumentResolver(
@@ -238,7 +259,8 @@ private class FakePdfViewerPageLoader(
     private val openResult: PdfPageOpenResult = PdfPageOpenResult.Success(
         pageCount = 2,
         reusedSession = false
-    )
+    ),
+    private val renderResult: PdfPageResult = PdfPageResult.Error(0, PdfViewerPageRenderError.RENDER_FAILED)
 ) : PdfViewerPageLoader {
     val openCalls = mutableListOf<Pair<Long, String>>()
     val renderCalls = mutableListOf<RenderCall>()
@@ -257,7 +279,7 @@ private class FakePdfViewerPageLoader(
         priority: PdfPageRenderPriority
     ): PdfPageResult {
         renderCalls += RenderCall(documentId, pageIndex, priority)
-        return PdfPageResult.Error(pageIndex, PdfViewerPageRenderError.RENDER_FAILED)
+        return renderResult
     }
 
     override suspend fun prefetchAdjacent(documentId: Long, visiblePageIndex: Int, targetWidthPx: Int) {

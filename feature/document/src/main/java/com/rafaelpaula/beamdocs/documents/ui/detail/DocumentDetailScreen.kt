@@ -218,6 +218,12 @@ fun DocumentDetailRoute(
             when (event) {
                 is DocumentDetailEvent.NavigateBack ->
                     traceViewerSection("DocumentDetail.Exit") {
+                        // Release the PDF page bitmap cache before the pop
+                        // animation runs, not after: otherwise it competes
+                        // with Coil for memory during the exact window the
+                        // list needs to redecode its row thumbnails, which
+                        // shows up as a blank thumbnail flash on return.
+                        pdfViewerViewModel.onBackgroundedOrLocked()
                         onNavigateBack()
                     }
 
@@ -587,8 +593,7 @@ fun DocumentDetailScreen(
                 .padding(padding)
         ) {
             when (val state = uiState) {
-                is DocumentDetailUiState.Loading -> DetailLoadingPreviewContent(
-                    documentId = documentId,
+                is DocumentDetailUiState.Loading -> DetailOpeningContent(
                     thumbnailHandoff = thumbnailHandoff,
                     detailChromeAlpha = detailChromeAlpha,
                     modifier = Modifier.fillMaxSize()
@@ -967,8 +972,7 @@ private fun DetailPreviewPanel(
 }
 
 @Composable
-private fun DetailLoadingPreviewContent(
-    documentId: Long,
+private fun DetailOpeningContent(
     thumbnailHandoff: DocumentThumbnailHandoff?,
     detailChromeAlpha: Float,
     modifier: Modifier = Modifier
@@ -982,24 +986,6 @@ private fun DetailLoadingPreviewContent(
             slots = mapOf(0 to PdfViewerPageSlot.Loading),
             isSessionOpening = true
         )
-    }
-    val sharedTransition = LocalDocumentSharedTransition.current
-    val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(documentId)
-    val sharedPageModifier: @Composable (Int) -> Modifier = { pageIndex ->
-        if (pageIndex == 0 && sharedThumbnailKey != null &&
-            sharedTransition.activeKey() == sharedThumbnailKey
-        ) {
-            with(sharedTransition.transitionScope) {
-                documentSharedThumbnail(
-                    modifier = Modifier,
-                    key = sharedThumbnailKey,
-                    animatedVisibilityScope = sharedTransition.visibilityScope,
-                    enabled = true
-                )
-            }
-        } else {
-            Modifier
-        }
     }
 
     Box(
@@ -1039,7 +1025,6 @@ private fun DetailLoadingPreviewContent(
                     pageContentAlignment = Alignment.Center,
                     pageSpacing = BeamUi.space4,
                     pageInnerPadding = 2.dp,
-                    sharedPageModifier = sharedPageModifier,
                     showLoadingIndicator = true,
                     modifier = Modifier.fillMaxSize()
                 )
