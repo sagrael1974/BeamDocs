@@ -29,6 +29,8 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     var reverseTransitionUsesSharedThumbnail: Boolean by mutableStateOf(false)
         private set
 
+    private var pendingReminderSheetDocumentId: Long? by mutableStateOf(null)
+
     private var placedSourceThumbnailKeys: Set<DocumentSharedKey> by mutableStateOf(emptySet())
 
     fun begin(
@@ -38,6 +40,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
         this.origin = origin
         this.thumbnailHandoff = thumbnailHandoff
         reverseTransitionUsesSharedThumbnail = false
+        pendingReminderSheetDocumentId = null
         chromeState = DocumentFlowChromeState.EnteringDetail
     }
 
@@ -91,6 +94,23 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     fun thumbnailHandoffFor(documentId: Long): DocumentThumbnailHandoff? =
         thumbnailHandoff?.takeIf { originFor(documentId) != null }
 
+    fun requestReminderSheet(documentId: Long) {
+        pendingReminderSheetDocumentId = documentId
+    }
+
+    fun shouldOpenReminderSheet(documentId: Long): Boolean =
+        pendingReminderSheetDocumentId == documentId
+
+    fun consumeReminderSheetRequest(documentId: Long) {
+        if (pendingReminderSheetDocumentId == documentId) {
+            pendingReminderSheetDocumentId = null
+        }
+    }
+
+    fun clearReminderSheetRequest() {
+        pendingReminderSheetDocumentId = null
+    }
+
     fun releaseThumbnailHandoff(documentId: Long) {
         if (thumbnailHandoff != null && originFor(documentId) != null) {
             thumbnailHandoff = null
@@ -116,6 +136,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
         origin = null
         thumbnailHandoff = null
         reverseTransitionUsesSharedThumbnail = false
+        pendingReminderSheetDocumentId = null
         chromeState = DocumentFlowChromeState.List
     }
 

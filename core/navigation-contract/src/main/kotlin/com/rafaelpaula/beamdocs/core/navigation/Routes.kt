@@ -11,18 +11,14 @@ object Routes {
     const val SETTINGS_BACKUP = "settings/backup"
     const val SETTINGS_SIGNATURE = "settings/signature"
     const val DOCUMENT_REMINDERS = "documents/reminders"
-    const val DOCUMENT_DETAIL = "documentDetail/{id}?review={review}&openReminder={openReminder}"
+    const val DOCUMENT_DETAIL = "documentDetail/{id}"
     const val PDF_VIEWER = "pdfViewer/{id}"
     const val POST_SCAN_REVIEW = "postScanReview/{id}"
     const val POST_SCAN_REVIEW_SESSION = "postScanReview/session/{sessionId}"
     const val SIGN_DOCUMENT = "signDocument/{id}"
     const val PAYWALL = "paywall?source={source}"
 
-    fun documentDetail(
-        id: Long,
-        review: Boolean = false,
-        openReminder: Boolean = false
-    ) = "documentDetail/$id?review=$review&openReminder=$openReminder"
+    fun documentDetail(id: Long) = "documentDetail/$id"
     fun documentList(filter: DocumentListFilter) = "documents/list/${filter.routeKey}"
     fun pdfViewer(id: Long) = "pdfViewer/$id"
     fun postScanReview(id: Long) = "postScanReview/$id"

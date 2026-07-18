@@ -171,7 +171,6 @@ import kotlin.math.roundToInt
 @Composable
 fun DocumentDetailRoute(
     documentId: Long,
-    isReviewMode: Boolean,
     openReminderSheet: Boolean,
     thumbnailHandoff: DocumentThumbnailHandoff? = null,
     detailChromeVisible: Boolean,
@@ -182,6 +181,7 @@ fun DocumentDetailRoute(
     onNavigateToSignDocument: (Long) -> Unit,
     onNavigateToDocuments: () -> Unit,
     onPdfFirstPageRendered: (Long) -> Unit = {},
+    onOpenReminderSheetConsumed: (Long) -> Unit = {},
     viewModel: DocumentDetailViewModel = hiltViewModel(),
     pdfViewerViewModel: PdfViewerViewModel = hiltViewModel()
 ) {
@@ -313,7 +313,7 @@ fun DocumentDetailRoute(
                     snackbarHostState.showSnackbar(context.getString(event.messageRes))
 
                 is DocumentDetailEvent.SmartSuggestionApplied ->
-                    if (isReviewMode) onNavigateToDocuments()
+                    Unit
 
                 is DocumentDetailEvent.PostScanReviewSaved ->
                     onNavigateToDocuments()
@@ -344,6 +344,7 @@ fun DocumentDetailRoute(
         isPreparingShare = isPreparingShare,
         snackbarHostState = snackbarHostState,
         openReminderSheet = openReminderSheet,
+        onOpenReminderSheetConsumed = { onOpenReminderSheetConsumed(documentId) },
         detailChromeVisible = detailChromeVisible,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
         onRetryPage = pdfViewerViewModel::retryPage,
@@ -592,6 +593,7 @@ fun DocumentDetailScreen(
     isPreparingShare: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     openReminderSheet: Boolean = false,
+    onOpenReminderSheetConsumed: () -> Unit = {},
     detailChromeVisible: Boolean = true,
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
@@ -647,6 +649,7 @@ fun DocumentDetailScreen(
     LaunchedEffect(openReminderSheet, doc?.id) {
         if (openReminderSheet && doc != null) {
             showReminderSheet = true
+            onOpenReminderSheetConsumed()
         }
     }
 

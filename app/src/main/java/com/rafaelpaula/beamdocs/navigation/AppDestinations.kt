@@ -454,15 +454,7 @@ internal fun BeamDocsAppNavHost(
         composable(
             route = Routes.DOCUMENT_DETAIL,
             arguments = listOf(
-                navArgument("id") { type = NavType.LongType },
-                navArgument("review") {
-                    type = NavType.BoolType
-                    defaultValue = false
-                },
-                navArgument("openReminder") {
-                    type = NavType.BoolType
-                    defaultValue = false
-                }
+                navArgument("id") { type = NavType.LongType }
             ),
             enterTransition = { EnterTransition.None },
             popExitTransition = {
@@ -474,8 +466,6 @@ internal fun BeamDocsAppNavHost(
             }
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
-            val isReviewMode = backStackEntry.arguments?.getBoolean("review") ?: false
-            val openReminderSheet = backStackEntry.arguments?.getBoolean("openReminder") ?: false
             val routeEnteredAtMillis = remember(backStackEntry.id) { System.currentTimeMillis() }
             LaunchedEffect(backStackEntry.id) {
                 documentTransitionCoordinator.beginDetailEntry()
@@ -498,8 +488,7 @@ internal fun BeamDocsAppNavHost(
             CompositionLocalProvider(LocalDocumentSharedTransition provides transitionContext) {
             DocumentDetailRoute(
                 documentId = id,
-                isReviewMode = isReviewMode,
-                openReminderSheet = openReminderSheet,
+                openReminderSheet = documentTransitionCoordinator.shouldOpenReminderSheet(id),
                 thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
                 routeTelemetryKey = backStackEntry.id,
                 routeEnteredAtMillis = routeEnteredAtMillis,
@@ -518,6 +507,9 @@ internal fun BeamDocsAppNavHost(
                 onPdfFirstPageRendered = { documentId ->
                     documentTransitionCoordinator.releaseThumbnailHandoff(documentId)
                     documentTransitionCoordinator.completeDetailEntry()
+                },
+                onOpenReminderSheetConsumed = { documentId ->
+                    documentTransitionCoordinator.consumeReminderSheetRequest(documentId)
                 },
                 onNavigateToPaywall = { source ->
                     navController.navigate(Routes.paywall(source)) {
@@ -772,8 +764,13 @@ private fun beginDocumentDetailFadeNavigation(
     openReminder: Boolean = false,
     popUpToDocuments: Boolean = false
 ) {
+    if (openReminder) {
+        documentTransitionCoordinator.requestReminderSheet(documentId)
+    } else {
+        documentTransitionCoordinator.clearReminderSheetRequest()
+    }
     documentTransitionCoordinator.beginDetailEntry()
-    navController.navigate(Routes.documentDetail(documentId, openReminder = openReminder)) {
+    navController.navigate(Routes.documentDetail(documentId)) {
         if (popUpToDocuments) {
             popUpTo(Routes.DOCUMENTS) { inclusive = false }
         }

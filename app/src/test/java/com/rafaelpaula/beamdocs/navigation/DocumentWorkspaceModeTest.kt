@@ -12,6 +12,12 @@ import org.mockito.kotlin.mock
 class DocumentWorkspaceModeTest {
 
     @Test
+    fun `document detail route contract carries only document id`() {
+        assertEquals("documentDetail/{id}", Routes.DOCUMENT_DETAIL)
+        assertEquals("documentDetail/42", Routes.documentDetail(42L))
+    }
+
+    @Test
     fun `non detail routes have no document workspace mode`() {
         assertEquals(
             DocumentWorkspaceMode.None,
