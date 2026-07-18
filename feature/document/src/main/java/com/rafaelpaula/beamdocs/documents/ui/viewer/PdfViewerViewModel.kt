@@ -47,12 +47,15 @@ class PdfViewerViewModel @Inject constructor(
     private var lastTargetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX
     private val renderedPageWidths = mutableMapOf<Int, Int>()
     private val pendingRenderWidths = mutableMapOf<Int, Int>()
+    private var sessionGeneration: Long = 0L
 
     fun loadDocument(documentId: Long, initialPage: Int = 0, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         preloadJob?.cancel()
+        val requestGeneration = nextSessionGeneration()
         viewModelScope.launch {
             traceViewerSection("DocumentWorkspace.RouteDocumentResolve.IO") {
                 val document = documentResolver.getDocument(documentId)
+                if (requestGeneration != sessionGeneration) return@traceViewerSection
                 if (document == null) {
                     activeExternalDocument = null
                     _uiState.value = PdfViewerUiState(viewerError = PdfViewerSessionError.OPEN_FAILED)
@@ -102,7 +105,8 @@ class PdfViewerViewModel @Inject constructor(
             return
         }
 
-        activeDocument = ActiveViewerDocument(documentId = documentId, pdfPath = pdfPath)
+        val newGeneration = nextSessionGeneration()
+        activeDocument = ActiveViewerDocument(documentId = documentId, pdfPath = pdfPath, generation = newGeneration)
         visibleRenderJob?.cancel()
         prefetchJob?.cancel()
         renderedPageWidths.clear()
@@ -119,11 +123,14 @@ class PdfViewerViewModel @Inject constructor(
             }
             when (openResult) {
                 is PdfPageOpenResult.Error -> {
-                    if (activeDocument?.documentId != documentId) return@launch
+                    if (!isCurrentDocument(documentId, pdfPath, newGeneration)) return@launch
                     _uiState.value = PdfViewerUiState(viewerError = openResult.error)
                 }
                 is PdfPageOpenResult.Success -> {
-                    if (activeDocument?.documentId != documentId) return@launch
+                    if (!isCurrentDocument(documentId, pdfPath, newGeneration)) {
+                        pageLoader.closeViewerSession(documentId)
+                        return@launch
+                    }
                     val restoredPage = initialPage.coerceIn(0, (openResult.pageCount - 1).coerceAtLeast(0))
                     _uiState.value = _uiState.value.copy(
                         pageCount = openResult.pageCount,
@@ -188,12 +195,18 @@ class PdfViewerViewModel @Inject constructor(
         preloadJob = viewModelScope.launch {
             // UX constant, tuned via local profiling.
             delay(PRELOAD_DELAY_MS)
-            activeDocument = ActiveViewerDocument(documentId = documentId, pdfPath = pdfPath)
+            val preloadGeneration = nextSessionGeneration()
+            activeDocument = ActiveViewerDocument(documentId = documentId, pdfPath = pdfPath, generation = preloadGeneration)
             when (val openResult = pageLoader.openDocument(documentId, pdfPath)) {
                 is PdfPageOpenResult.Error -> {
+                    if (!isCurrentDocument(documentId, pdfPath, preloadGeneration)) return@launch
                     _uiState.value = _uiState.value.copy(viewerError = openResult.error)
                 }
                 is PdfPageOpenResult.Success -> {
+                    if (!isCurrentDocument(documentId, pdfPath, preloadGeneration)) {
+                        pageLoader.closeViewerSession(documentId)
+                        return@launch
+                    }
                     _uiState.value = _uiState.value.copy(
                         pageCount = openResult.pageCount,
                         visiblePage = 0,
@@ -265,7 +278,7 @@ class PdfViewerViewModel @Inject constructor(
                     priority = priority
                 )
             }
-            if (activeDocument?.documentId != document.documentId) return@launch
+            if (!isCurrentDocument(document.documentId, document.pdfPath, document.generation)) return@launch
             pendingRenderWidths.remove(pageIndex)
             _uiState.value = when (result) {
                 is PdfPageResult.Error -> {
@@ -313,7 +326,11 @@ class PdfViewerViewModel @Inject constructor(
         renderedPageWidths.clear()
         pendingRenderWidths.clear()
         viewModelScope.launch {
-            pageLoader.closeDocument(document.documentId)
+            if (preserveRestore) {
+                pageLoader.purgeSensitiveArtifacts()
+            } else {
+                pageLoader.closeViewerSession(document.documentId)
+            }
         }
         _uiState.value = if (preserveRestore) {
             _uiState.value.copy(slots = emptyMap(), isSessionOpening = false, viewerError = null)
@@ -341,9 +358,22 @@ class PdfViewerViewModel @Inject constructor(
         }
     }
 
+    private fun nextSessionGeneration(): Long {
+        sessionGeneration += 1L
+        return sessionGeneration
+    }
+
+    private fun isCurrentDocument(documentId: Long, pdfPath: String, generation: Long): Boolean =
+        activeDocument == ActiveViewerDocument(
+            documentId = documentId,
+            pdfPath = pdfPath,
+            generation = generation
+        )
+
     private data class ActiveViewerDocument(
         val documentId: Long,
-        val pdfPath: String
+        val pdfPath: String,
+        val generation: Long
     )
 
     private data class ViewerRestoreRequest(
@@ -415,6 +445,12 @@ interface PdfViewerPageLoader {
     suspend fun prefetchAdjacent(documentId: Long, visiblePageIndex: Int, targetWidthPx: Int)
 
     suspend fun closeDocument(documentId: Long)
+
+    suspend fun closeViewerSession(documentId: Long) {
+        closeDocument(documentId)
+    }
+
+    suspend fun purgeSensitiveArtifacts() = Unit
 }
 
 class RepositoryPdfViewerPageLoader @Inject constructor(
@@ -437,6 +473,14 @@ class RepositoryPdfViewerPageLoader @Inject constructor(
 
     override suspend fun closeDocument(documentId: Long) {
         repository.closeDocument(documentId)
+    }
+
+    override suspend fun closeViewerSession(documentId: Long) {
+        repository.closeViewerSession(documentId)
+    }
+
+    override suspend fun purgeSensitiveArtifacts() {
+        repository.purgeSensitiveArtifacts()
     }
 }
 

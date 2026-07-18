@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
 import android.graphics.Bitmap
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -14,7 +15,6 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -22,7 +22,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -31,12 +30,14 @@ import javax.inject.Singleton
 @Singleton
 class PdfPageRepository @Inject constructor(
     private val sessionManager: PdfViewerSessionManager,
+    dispatchers: CoroutineDispatchers,
     privacyLogger: PrivacyLogger
 ) : Closeable {
     private val delegate = PdfPageRepositoryDelegate(
         sessionManager = sessionManager,
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-        dispatcher = Dispatchers.IO,
+        scope = CoroutineScope(SupervisorJob() + dispatchers.io),
+        ioDispatcher = dispatchers.io,
+        rendererDispatcher = dispatchers.renderer,
         privacyLogger = privacyLogger
     )
 
@@ -61,6 +62,14 @@ class PdfPageRepository @Inject constructor(
 
     suspend fun closeDocument(documentId: Long, pdfPath: String? = null) {
         delegate.closeDocument(documentId, pdfPath)
+    }
+
+    suspend fun closeViewerSession(documentId: Long, pdfPath: String? = null) {
+        delegate.closeViewerSession(documentId, pdfPath)
+    }
+
+    suspend fun purgeSensitiveArtifacts() {
+        delegate.purgeSensitiveArtifacts()
     }
 
     override fun close() {
@@ -101,13 +110,15 @@ sealed interface PdfPageResult {
 internal class PdfPageRepositoryDelegate(
     private val sessionManager: PdfViewerSessionGateway,
     private val scope: CoroutineScope,
-    private val dispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher,
+    private val rendererDispatcher: CoroutineDispatcher,
     private val cachePageCount: Int = PdfProcessingPolicy.VIEWER_CACHE_PAGE_COUNT,
     private val privacyLogger: PrivacyLogger = PrivacyLogger(),
     private val clock: () -> Long = System::currentTimeMillis
 ) : Closeable {
     private val mutex = Mutex()
     private var activeSession: ActivePdfDocumentSession? = null
+    private val generation = AtomicLong()
 
     suspend fun openDocument(
         documentId: Long,
@@ -125,7 +136,8 @@ internal class PdfPageRepositoryDelegate(
                 )
             }
 
-            current?.close()
+            current?.detachUi()
+            current?.let(::releaseRendererResources)
             activeSession = null
 
             when (val openResult = sessionManager.openSession(pdfPath, purpose)) {
@@ -135,13 +147,14 @@ internal class PdfPageRepositoryDelegate(
                 }
                 is PdfViewerSessionOpenResult.Success -> {
                     val session = ActivePdfDocumentSession(
+                        key = PdfSessionKey(documentId = documentId, generation = generation.incrementAndGet()),
                         documentId = documentId,
                         pdfPath = pdfPath,
                         session = openResult.session,
                         cache = PdfViewerLruCache(maxEntries = cachePageCount.coerceAtLeast(1)),
                         queue = PdfRenderJobQueue()
                     )
-                    session.workerJob = scope.launch(dispatcher) {
+                    session.workerJob = scope.launch(rendererDispatcher) {
                         processRenderJobs(session)
                     }
                     activeSession = session
@@ -179,15 +192,22 @@ internal class PdfPageRepositoryDelegate(
         }
 
         val deferred = CompletableDeferred<PdfPageResult>()
+        val sessionKey = session.key
         session.queue.enqueue(
             PdfRenderJob(
+                sessionKey = sessionKey,
                 pageIndex = pageIndex,
                 targetWidthPx = targetWidthPx,
                 priority = priority,
                 result = deferred
             )
         )
-        return deferred.await().also { result ->
+        return deferred.await().let { result ->
+            val safeResult = if (isCurrentSession(sessionKey)) {
+                result
+            } else {
+                PdfPageResult.Error(pageIndex, PdfViewerPageRenderError.SESSION_CLOSED)
+            }
             val status = when (result) {
                 is PdfPageResult.Ready -> "ready"
                 is PdfPageResult.Error -> "page_error"
@@ -198,6 +218,7 @@ internal class PdfPageRepositoryDelegate(
             if (pageIndex == FIRST_PAGE_INDEX) {
                 logFirstPageRenderTiming(documentId, startedAt, status, fromCache)
             }
+            safeResult
         }
     }
 
@@ -215,6 +236,7 @@ internal class PdfPageRepositoryDelegate(
             .forEach { pageIndex ->
                 session.queue.enqueue(
                     PdfRenderJob(
+                        sessionKey = session.key,
                         pageIndex = pageIndex,
                         targetWidthPx = targetWidthPx,
                         priority = PdfPageRenderPriority.ADJACENT_PREFETCH,
@@ -225,22 +247,38 @@ internal class PdfPageRepositoryDelegate(
     }
 
     suspend fun closeDocument(documentId: Long, pdfPath: String? = null) {
-        withContext(dispatcher) {
-            mutex.withLock {
-                activeSession
-                    ?.takeIf { it.documentId == documentId && (pdfPath == null || it.pdfPath == pdfPath) }
-                    ?.close()
-                if (activeSession?.documentId == documentId && (pdfPath == null || activeSession?.pdfPath == pdfPath)) {
-                    activeSession = null
+        closeViewerSession(documentId, pdfPath)
+    }
+
+    suspend fun closeViewerSession(documentId: Long, pdfPath: String? = null) {
+        val detached = mutex.withLock {
+            activeSession
+                ?.takeIf { it.documentId == documentId && (pdfPath == null || it.pdfPath == pdfPath) }
+                ?.also { session ->
+                    session.detachUi()
+                    if (activeSession?.key == session.key) {
+                        activeSession = null
+                    }
                 }
+        }
+        detached?.let(::releaseRendererResources)
+    }
+
+    suspend fun purgeSensitiveArtifacts() {
+        val detached = mutex.withLock {
+            activeSession?.also { session ->
+                session.detachUi()
+                activeSession = null
             }
         }
+        detached?.let(::releaseRendererResources)
     }
 
     override fun close() {
         val current = activeSession
         activeSession = null
-        current?.close()
+        current?.detachUi()
+        current?.releaseRendererResources()
         scope.cancel()
     }
 
@@ -248,7 +286,7 @@ internal class PdfPageRepositoryDelegate(
         while (!session.closed) {
             val job = session.queue.take() ?: return
             val startedAt = clock()
-            if (session.closed) {
+            if (session.closed || job.sessionKey != session.key || !isCurrentSession(job.sessionKey)) {
                 job.result.complete(PdfPageResult.Error(job.pageIndex, PdfViewerPageRenderError.SESSION_CLOSED))
                 logRenderWorkerTiming(startedAt, job.pageIndex, job.priority, status = "session_closed", fromCache = false)
                 continue
@@ -264,21 +302,41 @@ internal class PdfPageRepositoryDelegate(
 
             when (val renderResult = session.session.renderPage(job.pageIndex, job.targetWidthPx)) {
                 is PdfViewerPageRenderResult.Error -> {
-                    job.result.complete(PdfPageResult.Error(job.pageIndex, renderResult.error))
+                    val error = if (isCurrentSession(job.sessionKey)) {
+                        renderResult.error
+                    } else {
+                        PdfViewerPageRenderError.SESSION_CLOSED
+                    }
+                    job.result.complete(PdfPageResult.Error(job.pageIndex, error))
                     logRenderWorkerTiming(startedAt, job.pageIndex, job.priority, status = "page_error", fromCache = false)
                 }
                 is PdfViewerPageRenderResult.Ready -> {
-                    session.cache[job.pageIndex] = renderResult.bitmap
-                    job.result.complete(
-                        PdfPageResult.Ready(
-                            pageIndex = job.pageIndex,
-                            bitmap = renderResult.bitmap,
-                            fromCache = false
+                    if (isCurrentSession(job.sessionKey)) {
+                        session.cache[job.pageIndex] = renderResult.bitmap
+                        job.result.complete(
+                            PdfPageResult.Ready(
+                                pageIndex = job.pageIndex,
+                                bitmap = renderResult.bitmap,
+                                fromCache = false
+                            )
                         )
-                    )
-                    logRenderWorkerTiming(startedAt, job.pageIndex, job.priority, status = "ready", fromCache = false)
+                        logRenderWorkerTiming(startedAt, job.pageIndex, job.priority, status = "ready", fromCache = false)
+                    } else {
+                        renderResult.bitmap.recycle()
+                        job.result.complete(PdfPageResult.Error(job.pageIndex, PdfViewerPageRenderError.SESSION_CLOSED))
+                        logRenderWorkerTiming(startedAt, job.pageIndex, job.priority, status = "session_closed", fromCache = false)
+                    }
                 }
             }
+        }
+    }
+
+    private suspend fun isCurrentSession(key: PdfSessionKey): Boolean =
+        mutex.withLock { activeSession?.key == key && activeSession?.closed == false }
+
+    private fun releaseRendererResources(session: ActivePdfDocumentSession) {
+        scope.launch(ioDispatcher) {
+            session.releaseRendererResources()
         }
     }
 
@@ -378,6 +436,7 @@ internal class PdfPageRepositoryDelegate(
 }
 
 private class ActivePdfDocumentSession(
+    val key: PdfSessionKey,
     val documentId: Long,
     val pdfPath: String,
     val session: PdfViewerSession,
@@ -389,15 +448,28 @@ private class ActivePdfDocumentSession(
     var closed: Boolean = false
         private set
 
-    override fun close() {
+    fun detachUi() {
         if (closed) return
         closed = true
         queue.close(PdfViewerPageRenderError.SESSION_CLOSED)
         workerJob?.cancel()
         cache.clear()
+    }
+
+    fun releaseRendererResources() {
         session.close()
     }
+
+    override fun close() {
+        detachUi()
+        releaseRendererResources()
+    }
 }
+
+internal data class PdfSessionKey(
+    val documentId: Long,
+    val generation: Long
+)
 
 internal class PdfViewerLruCache<K, V>(
     private val maxEntries: Int
@@ -484,6 +556,7 @@ internal class PdfRenderJobQueue {
 }
 
 internal data class PdfRenderJob(
+    val sessionKey: PdfSessionKey,
     val pageIndex: Int,
     val targetWidthPx: Int,
     val priority: PdfPageRenderPriority,

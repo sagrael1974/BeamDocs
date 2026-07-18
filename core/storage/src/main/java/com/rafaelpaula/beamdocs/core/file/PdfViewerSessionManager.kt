@@ -5,13 +5,13 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.Trace
 import android.os.ParcelFileDescriptor
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -21,13 +21,15 @@ import javax.inject.Inject
 
 class PdfViewerSessionManager @Inject constructor(
     private val documentStore: SecureDocumentStore,
+    dispatchers: CoroutineDispatchers,
     privacyLogger: PrivacyLogger
 ) : PdfViewerSessionGateway {
     private val delegate = PdfViewerSessionManagerDelegate(
         documentStore = documentStore,
         rendererFactory = AndroidPdfViewerRendererFactory(),
         bitmapRenderer = AndroidPdfViewerBitmapRenderer(),
-        dispatcher = Dispatchers.IO,
+        ioDispatcher = dispatchers.io,
+        rendererDispatcher = dispatchers.renderer,
         privacyLogger = privacyLogger
     )
 
@@ -88,7 +90,8 @@ internal class PdfViewerSessionManagerDelegate(
     private val documentStore: SecureDocumentStore,
     private val rendererFactory: PdfViewerRendererFactory,
     private val bitmapRenderer: PdfViewerBitmapRenderer,
-    private val dispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher,
+    private val rendererDispatcher: CoroutineDispatcher,
     private val privacyLogger: PrivacyLogger = PrivacyLogger(),
     private val clock: () -> Long = System::currentTimeMillis
 ) {
@@ -96,7 +99,7 @@ internal class PdfViewerSessionManagerDelegate(
         pdfPath: String,
         block: suspend (PdfViewerSession) -> T
     ): PdfViewerSessionResult<T> =
-        withContext(dispatcher) {
+        withContext(ioDispatcher) {
             when (val openResult = openSession(pdfPath)) {
                 is PdfViewerSessionOpenResult.Error -> PdfViewerSessionResult.Error(openResult.error)
                 is PdfViewerSessionOpenResult.Success -> {
@@ -114,7 +117,7 @@ internal class PdfViewerSessionManagerDelegate(
         pdfPath: String,
         purpose: ReadablePdfPurpose = ReadablePdfPurpose.VIEWER_SESSION
     ): PdfViewerSessionOpenResult =
-        withContext(dispatcher) {
+        withContext(ioDispatcher) {
             val startedAt = clock()
             val readableStartedAt = clock()
             val readableScope = traceStorageSection("PdfWorkspace.ReadableScope.IO") {
@@ -131,8 +134,10 @@ internal class PdfViewerSessionManagerDelegate(
 
             val rendererStartedAt = clock()
             val renderer = try {
-                traceStorageSection("PdfRenderer.Open.Renderer") {
-                    rendererFactory.open(readableScope.file)
+                withContext(rendererDispatcher) {
+                    traceStorageSection("PdfRenderer.Open.Renderer") {
+                        rendererFactory.open(readableScope.file)
+                    }
                 }
             } catch (cancellation: CancellationException) {
                 readableScope.close()
@@ -158,6 +163,7 @@ internal class PdfViewerSessionManagerDelegate(
                     renderer = renderer,
                     bitmapRenderer = bitmapRenderer,
                     readableScope = readableScope,
+                    rendererDispatcher = rendererDispatcher,
                     privacyLogger = privacyLogger,
                     clock = clock
                 )
@@ -204,6 +210,7 @@ private class DefaultPdfViewerSession(
     private val renderer: PdfViewerRenderer,
     private val bitmapRenderer: PdfViewerBitmapRenderer,
     private val readableScope: ReadablePdfScope,
+    private val rendererDispatcher: CoroutineDispatcher,
     private val privacyLogger: PrivacyLogger,
     private val clock: () -> Long
 ) : PdfViewerSession {
@@ -214,40 +221,42 @@ private class DefaultPdfViewerSession(
 
     override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): PdfViewerPageRenderResult =
         renderMutex.withLock {
-            val startedAt = clock()
-            if (closed) {
-                logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "session_closed")
-                return@withLock PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.SESSION_CLOSED)
-            }
-            if (pageIndex !in 0 until pageCount) {
-                logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "out_of_range")
-                return@withLock PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.PAGE_OUT_OF_RANGE)
-            }
+            withContext(rendererDispatcher) {
+                val startedAt = clock()
+                if (closed) {
+                    logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "session_closed")
+                    return@withContext PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.SESSION_CLOSED)
+                }
+                if (pageIndex !in 0 until pageCount) {
+                    logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "out_of_range")
+                    return@withContext PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.PAGE_OUT_OF_RANGE)
+                }
 
-            var page: PdfViewerPage? = null
-            try {
-                page = traceStorageSection("PdfRenderer.OpenPage.Renderer") {
-                    renderer.openPage(pageIndex)
-                }
-                val size = PdfProcessingPolicy.calculateViewerRenderSize(
-                    pageWidth = page.width,
-                    pageHeight = page.height,
-                    targetWidth = targetWidthPx
-                )
-                PdfViewerPageRenderResult.Ready(
-                    traceStorageSection("PdfRenderer.RenderPage.Renderer") {
-                        bitmapRenderer.render(page, size.width, size.height)
+                var page: PdfViewerPage? = null
+                try {
+                    page = traceStorageSection("PdfRenderer.OpenPage.Renderer") {
+                        renderer.openPage(pageIndex)
                     }
-                ).also {
-                    logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "ready")
+                    val size = PdfProcessingPolicy.calculateViewerRenderSize(
+                        pageWidth = page.width,
+                        pageHeight = page.height,
+                        targetWidth = targetWidthPx
+                    )
+                    PdfViewerPageRenderResult.Ready(
+                        traceStorageSection("PdfRenderer.RenderPage.Renderer") {
+                            bitmapRenderer.render(page, size.width, size.height)
+                        }
+                    ).also {
+                        logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "ready")
+                    }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (_: Throwable) {
+                    logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "failed")
+                    PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.RENDER_FAILED)
+                } finally {
+                    page?.close()
                 }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Throwable) {
-                logRenderTiming(startedAt, pageIndex, targetWidthPx, status = "failed")
-                PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.RENDER_FAILED)
-            } finally {
-                page?.close()
             }
         }
 

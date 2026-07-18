@@ -73,7 +73,8 @@ class PdfPageRepositoryTest {
         val repository = PdfPageRepositoryDelegate(
             sessionManager = gateway,
             scope = CoroutineScope(SupervisorJob() + dispatcher),
-            dispatcher = dispatcher
+            ioDispatcher = dispatcher,
+            rendererDispatcher = dispatcher
         )
 
         repository.openDocument(documentId = 7L, pdfPath = "secure-ref")
@@ -151,12 +152,14 @@ class PdfPageRepositoryTest {
         val queue = PdfRenderJobQueue()
         val preload = PdfRenderJob(
             pageIndex = 2,
+            sessionKey = PdfSessionKey(documentId = 7L, generation = 1L),
             targetWidthPx = 1_000,
             priority = PdfPageRenderPriority.DELAYED_PRELOAD,
             result = CompletableDeferred()
         )
         val visible = PdfRenderJob(
             pageIndex = 0,
+            sessionKey = PdfSessionKey(documentId = 7L, generation = 1L),
             targetWidthPx = 1_000,
             priority = PdfPageRenderPriority.VISIBLE,
             result = CompletableDeferred()
@@ -201,7 +204,8 @@ class PdfPageRepositoryTest {
         PdfPageRepositoryDelegate(
             sessionManager = gateway,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
-            dispatcher = Dispatchers.Unconfined
+            ioDispatcher = Dispatchers.Unconfined,
+            rendererDispatcher = Dispatchers.Unconfined
         )
 }
 

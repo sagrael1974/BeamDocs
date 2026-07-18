@@ -165,7 +165,8 @@ class PdfViewerSessionManagerTest {
             documentStore = store,
             rendererFactory = FakeRendererFactory(renderer),
             bitmapRenderer = bitmapRenderer,
-            dispatcher = Dispatchers.Unconfined
+            ioDispatcher = Dispatchers.Unconfined,
+            rendererDispatcher = Dispatchers.Unconfined
         )
 }
 

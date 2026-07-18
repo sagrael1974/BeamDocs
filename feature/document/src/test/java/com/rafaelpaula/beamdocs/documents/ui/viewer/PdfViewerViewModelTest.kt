@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -95,7 +96,7 @@ class PdfViewerViewModelTest {
         viewModel.onBackgroundedOrLocked()
         runCurrent()
 
-        assertEquals(listOf(10L), loader.closeCalls)
+        assertEquals(1, loader.purgeCalls)
         assertTrue(viewModel.uiState.value.slots.isEmpty())
     }
 
@@ -125,7 +126,7 @@ class PdfViewerViewModelTest {
         viewModel.restoreAfterBackgroundIfNeeded()
         runCurrent()
 
-        assertEquals(listOf(10L), loader.closeCalls)
+        assertEquals(1, loader.purgeCalls)
         assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
         assertEquals(3, viewModel.uiState.value.visiblePage)
         assertTrue(
@@ -135,6 +136,26 @@ class PdfViewerViewModelTest {
                     it.priority == PdfPageRenderPriority.VISIBLE
             }
         )
+    }
+
+    @Test
+    fun `stale open after UI detach closes repository session without publishing state`() = runTest(dispatcher) {
+        val openResult = CompletableDeferred<PdfPageOpenResult>()
+        val loader = FakePdfViewerPageLoader(openResultDeferred = openResult)
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+
+        openResult.complete(PdfPageOpenResult.Success(pageCount = 5, reusedSession = false))
+        runCurrent()
+
+        assertEquals(1, loader.purgeCalls)
+        assertEquals(listOf(10L), loader.closeViewerSessionCalls)
+        assertEquals(0, viewModel.uiState.value.pageCount)
+        assertTrue(viewModel.uiState.value.slots.isEmpty())
     }
 
     @Test
@@ -260,16 +281,19 @@ private class FakePdfViewerPageLoader(
         pageCount = 2,
         reusedSession = false
     ),
+    private val openResultDeferred: CompletableDeferred<PdfPageOpenResult>? = null,
     private val renderResult: PdfPageResult = PdfPageResult.Error(0, PdfViewerPageRenderError.RENDER_FAILED)
 ) : PdfViewerPageLoader {
     val openCalls = mutableListOf<Pair<Long, String>>()
     val renderCalls = mutableListOf<RenderCall>()
     val prefetchCalls = mutableListOf<PrefetchCall>()
     val closeCalls = mutableListOf<Long>()
+    val closeViewerSessionCalls = mutableListOf<Long>()
+    var purgeCalls = 0
 
     override suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult {
         openCalls += documentId to pdfPath
-        return openResult
+        return openResultDeferred?.await() ?: openResult
     }
 
     override suspend fun renderPage(
@@ -288,6 +312,15 @@ private class FakePdfViewerPageLoader(
 
     override suspend fun closeDocument(documentId: Long) {
         closeCalls += documentId
+    }
+
+    override suspend fun closeViewerSession(documentId: Long) {
+        closeViewerSessionCalls += documentId
+        closeDocument(documentId)
+    }
+
+    override suspend fun purgeSensitiveArtifacts() {
+        purgeCalls += 1
     }
 }
 

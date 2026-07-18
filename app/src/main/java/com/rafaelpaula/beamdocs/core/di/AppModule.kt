@@ -71,6 +71,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -161,13 +162,15 @@ object DatabaseModule {
             countrySpecificDetectors = mapOf("PL" to listOf(polishDetector))
         )
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Provides
     @Singleton
     fun provideCoroutineDispatchers(): CoroutineDispatchers =
         CoroutineDispatchers(
             main = Dispatchers.Main,
             io = Dispatchers.IO,
-            default = Dispatchers.Default
+            default = Dispatchers.Default,
+            renderer = Dispatchers.Default.limitedParallelism(2)
         )
 }
 
