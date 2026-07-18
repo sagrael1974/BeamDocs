@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.di
 
 import android.content.Context
 import androidx.room.Room
+import com.rafaelpaula.beamdocs.BuildConfig
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.backup.data.WorkManagerAutoBackupScheduler
@@ -63,6 +64,9 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalize
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeWorkMonitor
 import com.rafaelpaula.beamdocs.scanner.cleanup.AndroidPdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
+import com.rafaelpaula.beamdocs.scanner.optimization.AndroidScanPdfOptimizer
+import com.rafaelpaula.beamdocs.scanner.optimization.ScanPdfOptimizationPolicy
+import com.rafaelpaula.beamdocs.scanner.optimization.ScanPdfOptimizer
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -172,6 +176,13 @@ object DatabaseModule {
             default = Dispatchers.Default,
             renderer = Dispatchers.Default.limitedParallelism(2)
         )
+
+    @Provides
+    @Singleton
+    fun provideScanPdfOptimizationPolicy(): ScanPdfOptimizationPolicy =
+        ScanPdfOptimizationPolicy(
+            enabled = BuildConfig.DEBUG && BuildConfig.SCAN_PDF_OPTIMIZATION_ENABLED
+        )
 }
 
 
@@ -268,6 +279,12 @@ abstract class RepositoryModule {
     abstract fun bindPdfScanEnhancer(
         impl: AndroidPdfScanEnhancer
     ): PdfScanEnhancer
+
+    @Binds
+    @Singleton
+    abstract fun bindScanPdfOptimizer(
+        impl: AndroidScanPdfOptimizer
+    ): ScanPdfOptimizer
 
     @Binds
     @Singleton

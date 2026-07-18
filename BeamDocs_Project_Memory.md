@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-17
+Last updated: 2026-07-18
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -138,6 +138,15 @@ Current product decisions:
   `ScanProcessingMode.HIGH_QUALITY` policy for a future explicit quality path;
   no Settings UI or user toggle is shipped for it yet. Imported PDFs are not
   rasterized by Auto Clean or automatically A4-normalized.
+- New scanned PDFs have a separate, debug-flagged size optimization rollout
+  (`-Pbeamdocs.scanPdfOptimizationEnabled=true` for debug builds only; release
+  is forced off). The optimizer is attempted only for ML Kit scan sources after
+  the scanner PDF is copied locally and before pending-session validation; PDF
+  imports are never recompressed. It renders a single lower-width candidate,
+  validates page count, readable output, minimum size, smaller output and page
+  geometry, then switches the pending session to the optimized file only after
+  validation. Failure or skip keeps the original ML Kit PDF, and OCR continues
+  to run on the final effective PDF after save.
 - New local PDFs, generated thumbnails and canonical OCR/Smart artifact
   payloads are routed through `SecureDocumentStore`. The encrypted store writes
   new local PDFs to `filesDir/SecureDocuments`, thumbnails to

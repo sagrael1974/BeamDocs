@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+val scanPdfOptimizationEnabled = providers.gradleProperty("beamdocs.scanPdfOptimizationEnabled")
+    .map(String::toBoolean)
+    .orElse(false)
+
 android {
     namespace = "com.rafaelpaula.beamdocs"
     compileSdk = 35
@@ -20,9 +24,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField(
+                "boolean",
+                "SCAN_PDF_OPTIMIZATION_ENABLED",
+                scanPdfOptimizationEnabled.get().toString()
+            )
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            buildConfigField("boolean", "SCAN_PDF_OPTIMIZATION_ENABLED", "false")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

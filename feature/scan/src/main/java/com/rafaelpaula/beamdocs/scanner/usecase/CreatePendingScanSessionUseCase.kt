@@ -27,6 +27,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPoli
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
+import com.rafaelpaula.beamdocs.scanner.optimization.ScanPdfOptimizationResult
+import com.rafaelpaula.beamdocs.scanner.optimization.ScanPdfOptimizer
 import com.rafaelpaula.beamdocs.scanner.ui.ScanError
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -43,6 +45,7 @@ import kotlin.coroutines.coroutineContext
 class CreatePendingScanSessionUseCase @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val pdfScanEnhancer: PdfScanEnhancer,
+    private val scanPdfOptimizer: ScanPdfOptimizer,
     private val pdfA4Normalizer: PdfA4Normalizer,
     private val pdfPageFormatInspector: PdfPageFormatInspector,
     private val documentsRepository: DocumentsRepository,
@@ -172,9 +175,11 @@ class CreatePendingScanSessionUseCase @Inject constructor(
     ): PendingSessionEffectivePdf {
         if (sourceType != SOURCE_TYPE_SCAN) return PendingSessionEffectivePdf(path = savedPath)
 
+        val optimizationBase = resolveScanOptimizationBase(savedPath)
         val processingBase = resolveScanProcessingBase(
-            savedPath = savedPath,
-            processingMode = processingMode
+            savedPath = optimizationBase.path,
+            processingMode = processingMode,
+            existingObsoleteArtifacts = optimizationBase.obsoletePlainArtifacts
         )
         val inspection = pdfPageFormatInspector.inspect(File(processingBase.path), PdfLayoutPolicy.A4PortraitFit)
         if (inspection?.allPagesPortraitA4 == true || processingMode == ScanProcessingMode.FAST) {
@@ -211,16 +216,20 @@ class CreatePendingScanSessionUseCase @Inject constructor(
 
     private suspend fun resolveScanProcessingBase(
         savedPath: String,
-        processingMode: ScanProcessingMode
+        processingMode: ScanProcessingMode,
+        existingObsoleteArtifacts: List<String> = emptyList()
     ): PendingSessionProcessingBase {
         if (processingMode == ScanProcessingMode.FAST) {
-            return PendingSessionProcessingBase(path = savedPath)
+            return PendingSessionProcessingBase(
+                path = savedPath,
+                obsoletePlainArtifacts = existingObsoleteArtifacts
+            )
         }
 
         return when (val result = pdfScanEnhancer.enhanceScannedPdf(savedPath)) {
             is ScanCleanupResult.Enhanced -> PendingSessionProcessingBase(
                 path = result.filePath,
-                obsoletePlainArtifacts = listOf(savedPath)
+                obsoletePlainArtifacts = (existingObsoleteArtifacts + savedPath)
                     .filterNot { it == result.filePath }
                     .distinct()
             )
@@ -228,14 +237,33 @@ class CreatePendingScanSessionUseCase @Inject constructor(
                 privacyLogger.debug(
                     SafeErrorCode.of("pending_session_cleanup_skipped_${result.reason.name.lowercase()}")
                 )
-                PendingSessionProcessingBase(path = savedPath)
+                PendingSessionProcessingBase(
+                    path = savedPath,
+                    obsoletePlainArtifacts = existingObsoleteArtifacts
+                )
             }
             is ScanCleanupResult.Failed -> {
                 privacyLogger.debug(
                     SafeErrorCode.of("pending_session_cleanup_fallback_${result.reason.name.lowercase()}")
                 )
-                PendingSessionProcessingBase(path = savedPath)
+                PendingSessionProcessingBase(
+                    path = savedPath,
+                    obsoletePlainArtifacts = existingObsoleteArtifacts
+                )
             }
+        }
+    }
+
+    private suspend fun resolveScanOptimizationBase(savedPath: String): PendingSessionProcessingBase {
+        return when (val result = scanPdfOptimizer.optimizeScannedPdf(savedPath)) {
+            is ScanPdfOptimizationResult.Optimized -> PendingSessionProcessingBase(
+                path = result.filePath,
+                obsoletePlainArtifacts = listOf(savedPath)
+                    .filterNot { it == result.filePath }
+                    .distinct()
+            )
+            is ScanPdfOptimizationResult.Skipped -> PendingSessionProcessingBase(path = savedPath)
+            is ScanPdfOptimizationResult.Failed -> PendingSessionProcessingBase(path = savedPath)
         }
     }
 

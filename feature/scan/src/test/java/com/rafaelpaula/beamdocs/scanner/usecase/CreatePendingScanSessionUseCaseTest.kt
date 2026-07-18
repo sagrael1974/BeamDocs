@@ -24,6 +24,9 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.scanner.cleanup.PdfScanEnhancer
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupReason
 import com.rafaelpaula.beamdocs.scanner.cleanup.ScanCleanupResult
+import com.rafaelpaula.beamdocs.scanner.optimization.ScanPdfOptimizationReason
+import com.rafaelpaula.beamdocs.scanner.optimization.ScanPdfOptimizationResult
+import com.rafaelpaula.beamdocs.scanner.optimization.ScanPdfOptimizer
 import com.rafaelpaula.beamdocs.scanner.ui.ScanError
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +49,7 @@ import org.mockito.kotlin.whenever
 class CreatePendingScanSessionUseCaseTest {
     private lateinit var documentStore: SecureDocumentStore
     private lateinit var pdfScanEnhancer: PdfScanEnhancer
+    private lateinit var scanPdfOptimizer: RecordingScanPdfOptimizer
     private lateinit var pdfA4Normalizer: PdfA4Normalizer
     private lateinit var pdfPageFormatInspector: PdfPageFormatInspector
     private lateinit var documentsRepository: DocumentsRepository
@@ -59,6 +63,7 @@ class CreatePendingScanSessionUseCaseTest {
     fun setUp() {
         documentStore = mock()
         pdfScanEnhancer = mock()
+        scanPdfOptimizer = RecordingScanPdfOptimizer()
         pdfA4Normalizer = mock()
         pdfPageFormatInspector = mock()
         documentCountFlow = MutableStateFlow(0)
@@ -78,6 +83,7 @@ class CreatePendingScanSessionUseCaseTest {
         useCase = CreatePendingScanSessionUseCase(
             documentStore = documentStore,
             pdfScanEnhancer = pdfScanEnhancer,
+            scanPdfOptimizer = scanPdfOptimizer,
             pdfA4Normalizer = pdfA4Normalizer,
             pdfPageFormatInspector = pdfPageFormatInspector,
             documentsRepository = documentsRepository,
@@ -115,6 +121,7 @@ class CreatePendingScanSessionUseCaseTest {
         assertEquals(PendingScanSessionStatus.READY_FOR_REVIEW, session.status)
         verify(documentStore, never()).generateThumbnail(any())
         verify(documentStore, never()).securePdf(any())
+        assertEquals(listOf("saved.pdf"), scanPdfOptimizer.calls)
     }
 
     @Test
@@ -135,8 +142,54 @@ class CreatePendingScanSessionUseCaseTest {
         assertEquals("Import.pdf", session.displayName)
         assertEquals(3, session.pageCount)
         verify(pdfScanEnhancer, never()).enhanceScannedPdf(any())
+        assertTrue(scanPdfOptimizer.calls.isEmpty())
         verify(pdfA4Normalizer, never()).normalize(any(), any(), any())
         verify(documentStore, never()).securePdf(any())
+    }
+
+    @Test
+    fun `scan optimization can replace staged pdf and delete original after session is created`() = runTest {
+        scanPdfOptimizer.nextResult = ScanPdfOptimizationResult.Optimized(
+            filePath = "optimized.pdf",
+            originalBytes = 4_000_000,
+            optimizedBytes = 1_700_000,
+            pageCount = 2
+        )
+        whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfPageFormatInspector.inspect(eq(File("optimized.pdf")), eq(PdfLayoutPolicy.A4PortraitFit))).thenReturn(
+            portraitA4Inspection()
+        )
+        whenever(documentStore.validatePdf("optimized.pdf")).thenReturn(
+            PdfValidationResult.Valid(pageCount = 2, sizeBytes = 1_700_000)
+        )
+
+        val result = useCase(scanRequest(reportedPageCount = 2))
+
+        assertTrue(result is CreatePendingScanSessionResult.Success)
+        assertEquals("optimized.pdf", pendingScanSessionRepository.sessions.single().stagedPdfRef)
+        assertEquals(listOf("saved.pdf"), scanPdfOptimizer.calls)
+        verify(documentStore).deleteArtifact("saved.pdf")
+        verify(documentStore, never()).deleteArtifact("optimized.pdf")
+    }
+
+    @Test
+    fun `scan optimization failure keeps original staged pdf without deleting it`() = runTest {
+        scanPdfOptimizer.nextResult = ScanPdfOptimizationResult.Failed(
+            ScanPdfOptimizationReason.OutputValidationFailed
+        )
+        whenever(documentStore.savePdf(any(), eq("Scan.pdf"))).thenReturn("saved.pdf")
+        whenever(pdfPageFormatInspector.inspect(eq(File("saved.pdf")), eq(PdfLayoutPolicy.A4PortraitFit))).thenReturn(
+            portraitA4Inspection()
+        )
+        whenever(documentStore.validatePdf("saved.pdf")).thenReturn(
+            PdfValidationResult.Valid(pageCount = 1, sizeBytes = 10)
+        )
+
+        val result = useCase(scanRequest())
+
+        assertTrue(result is CreatePendingScanSessionResult.Success)
+        assertEquals("saved.pdf", pendingScanSessionRepository.sessions.single().stagedPdfRef)
+        verify(documentStore, never()).deleteArtifact("saved.pdf")
     }
 
     @Test
@@ -370,4 +423,15 @@ private class RecordingPendingScanSessionRepository : PendingScanSessionReposito
 
     override suspend fun cleanupExpiredSessions(nowMillis: Long): PendingScanSessionCleanupResult =
         PendingScanSessionCleanupResult(deletedSessionCount = 0)
+}
+
+private class RecordingScanPdfOptimizer : ScanPdfOptimizer {
+    val calls = mutableListOf<String>()
+    var nextResult: ScanPdfOptimizationResult =
+        ScanPdfOptimizationResult.Skipped(ScanPdfOptimizationReason.Disabled)
+
+    override suspend fun optimizeScannedPdf(inputPath: String): ScanPdfOptimizationResult {
+        calls += inputPath
+        return nextResult
+    }
 }
