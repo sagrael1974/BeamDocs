@@ -22,6 +22,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -224,12 +225,14 @@ internal class PdfPageRepositoryDelegate(
     }
 
     suspend fun closeDocument(documentId: Long, pdfPath: String? = null) {
-        mutex.withLock {
-            activeSession
-                ?.takeIf { it.documentId == documentId && (pdfPath == null || it.pdfPath == pdfPath) }
-                ?.close()
-            if (activeSession?.documentId == documentId && (pdfPath == null || activeSession?.pdfPath == pdfPath)) {
-                activeSession = null
+        withContext(dispatcher) {
+            mutex.withLock {
+                activeSession
+                    ?.takeIf { it.documentId == documentId && (pdfPath == null || it.pdfPath == pdfPath) }
+                    ?.close()
+                if (activeSession?.documentId == documentId && (pdfPath == null || activeSession?.pdfPath == pdfPath)) {
+                    activeSession = null
+                }
             }
         }
     }
@@ -291,7 +294,8 @@ internal class PdfPageRepositoryDelegate(
                 "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
                 "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
                 "status" to PrivacySafeString.safe(status),
-                "reused" to PrivacySafeString.flag(reusedSession)
+                "reused" to PrivacySafeString.flag(reusedSession),
+                "dispatcher" to PrivacySafeString.safe("io")
             )
         )
     }
@@ -308,7 +312,8 @@ internal class PdfPageRepositoryDelegate(
                 "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
                 "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
                 "status" to PrivacySafeString.safe(status),
-                "fromCache" to PrivacySafeString.flag(fromCache)
+                "fromCache" to PrivacySafeString.flag(fromCache),
+                "dispatcher" to PrivacySafeString.safe(if (fromCache) "io" else "renderer")
             )
         )
     }
@@ -329,7 +334,8 @@ internal class PdfPageRepositoryDelegate(
                 "pageIndex" to PrivacySafeString.count(pageIndex),
                 "priority" to PrivacySafeString.safe(priority.name.lowercase()),
                 "status" to PrivacySafeString.safe(status),
-                "fromCache" to PrivacySafeString.flag(fromCache)
+                "fromCache" to PrivacySafeString.flag(fromCache),
+                "dispatcher" to PrivacySafeString.safe(if (fromCache) "io" else "renderer")
             )
         )
     }
@@ -348,7 +354,8 @@ internal class PdfPageRepositoryDelegate(
                 "pageIndex" to PrivacySafeString.count(pageIndex),
                 "priority" to PrivacySafeString.safe(priority.name.lowercase()),
                 "status" to PrivacySafeString.safe(status),
-                "fromCache" to PrivacySafeString.flag(fromCache)
+                "fromCache" to PrivacySafeString.flag(fromCache),
+                "dispatcher" to PrivacySafeString.safe("renderer")
             )
         )
     }
@@ -363,7 +370,8 @@ internal class PdfPageRepositoryDelegate(
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
                 "visiblePageIndex" to PrivacySafeString.count(visiblePageIndex),
-                "enqueueCount" to PrivacySafeString.count(enqueueCount)
+                "enqueueCount" to PrivacySafeString.count(enqueueCount),
+                "dispatcher" to PrivacySafeString.safe("io")
             )
         )
     }

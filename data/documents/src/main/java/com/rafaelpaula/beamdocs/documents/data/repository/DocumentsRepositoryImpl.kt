@@ -77,32 +77,62 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.getAllSnapshot().map { it.toDomain() }
 
     override suspend fun getDocument(id: Long): DocumentItem? =
+        getDocumentSnapshot(id, resolveReadableThumbnail = true)
+
+    override suspend fun getDocumentSnapshot(
+        id: Long,
+        resolveReadableThumbnail: Boolean
+    ): DocumentItem? =
         run {
             val startedAt = System.currentTimeMillis()
-            dao.getById(id)?.let { mapDocumentForDisplay(it) }.also { document ->
+            dao.getById(id)
+                ?.let { mapDocumentForDisplay(it, resolveReadableThumbnail) }
+                .also { document ->
                 privacyLogger.debug(
                     SafeErrorCode.of("document_detail_map_timing"),
                     PrivacyMetadata.of(
                         "documentRef" to DocumentRef.fromId(id).asMetadataValue(),
                         "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
                         "status" to PrivacySafeString.safe(if (document == null) "missing" else "ready"),
-                        "hasThumbnail" to PrivacySafeString.flag(document?.thumbnailUri != null)
+                        "hasThumbnail" to PrivacySafeString.flag(
+                            if (resolveReadableThumbnail) {
+                                document?.thumbnailUri != null
+                            } else {
+                                document?.thumbnailRef != null
+                            }
+                        ),
+                        "thumbnailResolved" to PrivacySafeString.flag(resolveReadableThumbnail)
                     )
                 )
             }
         }
 
     override fun getDocumentFlow(id: Long): Flow<DocumentItem?> =
+        getDocumentFlow(id, resolveReadableThumbnail = true)
+
+    override fun getDocumentFlow(
+        id: Long,
+        resolveReadableThumbnail: Boolean
+    ): Flow<DocumentItem?> =
         dao.observeById(id).map { entity ->
             val startedAt = System.currentTimeMillis()
-            entity?.let { mapDocumentForDisplay(it) }.also { document ->
+            entity
+                ?.let { mapDocumentForDisplay(it, resolveReadableThumbnail) }
+                .also { document ->
                 privacyLogger.debug(
                     SafeErrorCode.of("document_detail_flow_map_timing"),
                     PrivacyMetadata.of(
                         "documentRef" to DocumentRef.fromId(id).asMetadataValue(),
                         "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
                         "status" to PrivacySafeString.safe(if (document == null) "missing" else "ready"),
-                        "hasThumbnail" to PrivacySafeString.flag(document?.thumbnailUri != null)
+                        "hasThumbnail" to PrivacySafeString.flag(
+                            if (resolveReadableThumbnail) {
+                                document?.thumbnailUri != null
+                            } else {
+                                document?.thumbnailRef != null
+                            }
+                        ),
+                        "thumbnailResolved" to PrivacySafeString.flag(resolveReadableThumbnail)
                     )
                 )
             }
@@ -631,9 +661,16 @@ class DocumentsRepositoryImpl @Inject constructor(
             entities.map { it.toDomainForList() }
         }
 
-    private suspend fun mapDocumentForDisplay(entity: DocumentEntity): DocumentItem =
+    private suspend fun mapDocumentForDisplay(
+        entity: DocumentEntity,
+        resolveReadableThumbnail: Boolean
+    ): DocumentItem =
         withContext(dispatchers.io) {
-            entity.toDomainForDisplay()
+            if (resolveReadableThumbnail) {
+                entity.toDomainForDisplay()
+            } else {
+                entity.toDomainForList()
+            }
         }
 
     private fun logDocumentsMapTiming(

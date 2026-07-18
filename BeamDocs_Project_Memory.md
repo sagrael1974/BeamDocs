@@ -268,6 +268,11 @@ Current product decisions:
     `PdfViewerViewModel.loadDocument()` safely because `PdfPageRepository`
     only ever holds one active session; whichever call opens it first wins
     and the other gets a cache hit.
+  - `DocumentDetailRoute` must render a lightweight opening shell while the
+    document record is still `Loading`. Do not collect viewer/folder state,
+    create share helpers or compose `PdfWorkspaceContent` on this route-entry
+    frame; the real viewer can attach after the document reaches `Success` and
+    warmup/cache supplies the first PDF page.
   - `DocumentDetailScreen` releases the PDF page bitmap cache
     (`pdfViewerViewModel.onBackgroundedOrLocked()`) at the moment the user
     taps back, not when the composable is later disposed by the exit

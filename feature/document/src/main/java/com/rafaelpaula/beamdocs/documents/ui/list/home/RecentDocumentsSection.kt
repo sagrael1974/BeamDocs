@@ -53,6 +53,7 @@ internal fun RecentDocumentsSection(
     onViewAllClick: () -> Unit,
     selectedIds: Set<Long> = emptySet(),
     onDocumentClick: (DocumentUiModel) -> Unit,
+    onDocumentPressStart: (DocumentUiModel) -> Unit = {},
     onDocumentLongClick: (DocumentUiModel) -> Unit,
     onAction: (DocumentsAction) -> Unit,
     onDocumentMenuExpandedChange: (Long, Boolean) -> Unit = { _, _ -> },
@@ -85,6 +86,7 @@ internal fun RecentDocumentsSection(
                         reminder = remindersByDocumentId[document.id],
                         selectedIds = selectedIds,
                         onDocumentClick = onDocumentClick,
+                        onDocumentPressStart = onDocumentPressStart,
                         onDocumentLongClick = onDocumentLongClick,
                         onAction = onAction,
                         onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
@@ -103,6 +105,7 @@ internal fun RecentDocumentsSection(
                             reminder = remindersByDocumentId[document.id],
                             selectedIds = selectedIds,
                             onDocumentClick = onDocumentClick,
+                            onDocumentPressStart = onDocumentPressStart,
                             onDocumentLongClick = onDocumentLongClick,
                             onAction = onAction,
                             onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
@@ -176,6 +179,7 @@ private fun RecentDocumentCard(
     reminder: DocumentReminderUiModel?,
     selectedIds: Set<Long>,
     onDocumentClick: (DocumentUiModel) -> Unit,
+    onDocumentPressStart: (DocumentUiModel) -> Unit,
     onDocumentLongClick: (DocumentUiModel) -> Unit,
     onAction: (DocumentsAction) -> Unit,
     onDocumentMenuExpandedChange: (Long, Boolean) -> Unit,
@@ -195,6 +199,7 @@ private fun RecentDocumentCard(
                 onDocumentClick(document)
             }
         },
+        onPressStart = { onDocumentPressStart(document) },
         onLongClick = { onDocumentLongClick(document) },
         onAction = onAction,
         onMenuExpandedChange = { expanded ->

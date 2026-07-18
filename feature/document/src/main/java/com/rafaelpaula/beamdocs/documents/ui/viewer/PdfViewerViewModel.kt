@@ -51,7 +51,7 @@ class PdfViewerViewModel @Inject constructor(
     fun loadDocument(documentId: Long, initialPage: Int = 0, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) {
         preloadJob?.cancel()
         viewModelScope.launch {
-            traceViewerSection("DocumentDetail.Open") {
+            traceViewerSection("DocumentWorkspace.RouteDocumentResolve.IO") {
                 val document = documentResolver.getDocument(documentId)
                 if (document == null) {
                     activeExternalDocument = null
@@ -114,7 +114,10 @@ class PdfViewerViewModel @Inject constructor(
             visiblePage = initialPage
         )
         viewModelScope.launch {
-            when (val openResult = pageLoader.openDocument(documentId, pdfPath)) {
+            val openResult = traceViewerSection("PdfWorkspace.Open.IO") {
+                pageLoader.openDocument(documentId, pdfPath)
+            }
+            when (openResult) {
                 is PdfPageOpenResult.Error -> {
                     if (activeDocument?.documentId != documentId) return@launch
                     _uiState.value = PdfViewerUiState(viewerError = openResult.error)
@@ -249,16 +252,12 @@ class PdfViewerViewModel @Inject constructor(
             _uiState.value = _uiState.value.withSlot(pageIndex, PdfViewerPageSlot.Loading)
         }
         val job = viewModelScope.launch {
-            val result = if (pageIndex == FIRST_PAGE_INDEX) {
-                traceViewerSection("PdfRenderer.FirstFrame") {
-                    pageLoader.renderPage(
-                        documentId = document.documentId,
-                        pageIndex = pageIndex,
-                        targetWidthPx = targetWidthPx,
-                        priority = priority
-                    )
-                }
+            val traceName = if (pageIndex == FIRST_PAGE_INDEX) {
+                "PdfRenderer.Page0.Renderer"
             } else {
+                "PdfRenderer.Page.Renderer"
+            }
+            val result = traceViewerSection(traceName) {
                 pageLoader.renderPage(
                     documentId = document.documentId,
                     pageIndex = pageIndex,
@@ -449,7 +448,10 @@ class RepositoryPdfViewerDocumentResolver @Inject constructor(
     private val documentsRepository: DocumentsRepository
 ) : PdfViewerDocumentResolver {
     override suspend fun getDocument(documentId: Long): PdfViewerDocument? {
-        val document = documentsRepository.getDocument(documentId) ?: return null
+        val document = documentsRepository.getDocumentSnapshot(
+            id = documentId,
+            resolveReadableThumbnail = false
+        ) ?: return null
         return PdfViewerDocument(
             id = document.id,
             fileName = document.fileName,

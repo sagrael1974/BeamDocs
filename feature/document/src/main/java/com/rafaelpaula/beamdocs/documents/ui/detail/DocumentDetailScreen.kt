@@ -66,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -74,6 +75,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -163,6 +165,8 @@ fun DocumentDetailRoute(
     openReminderSheet: Boolean,
     thumbnailHandoff: DocumentThumbnailHandoff? = null,
     detailChromeVisible: Boolean,
+    routeTelemetryKey: String = "document-$documentId",
+    routeEnteredAtMillis: Long = System.currentTimeMillis(),
     onNavigateBack: () -> Unit,
     onNavigateToPaywall: (String) -> Unit,
     onNavigateToSignDocument: (Long) -> Unit,
@@ -174,25 +178,45 @@ fun DocumentDetailRoute(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
-    val folders by viewModel.folders.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val routeScope = androidx.compose.runtime.rememberCoroutineScope()
-    val shareManager = rememberShareManager(context)
-    var isPreparingShare by remember { mutableStateOf(false) }
+
+    viewModel.onRouteEntered(
+        id = documentId,
+        routeTelemetryKey = routeTelemetryKey,
+        enteredAtMillis = routeEnteredAtMillis
+    )
+    viewModel.onShellComposed(documentId, routeTelemetryKey)
 
     LaunchedEffect(documentId) {
-        viewModel.loadDocument(documentId)
+        viewModel.loadDocumentForPreview(documentId)
     }
 
     val previewDocument = (uiState as? DocumentDetailUiState.Success)?.document
     LaunchedEffect(previewDocument?.id) {
         if (previewDocument != null) {
             pdfViewerViewModel.loadDocument(documentId = previewDocument.id)
-        } else {
-            pdfViewerViewModel.onBackgroundedOrLocked()
         }
     }
+
+    if (uiState is DocumentDetailUiState.Loading) {
+        DocumentDetailOpeningShell(
+            detailChromeVisible = detailChromeVisible,
+            onShellPlaced = { viewModel.onShellPlaced(documentId) },
+            onShellFirstDraw = { viewModel.onShellFirstDraw(documentId) },
+            onPreviewArtifactShown = { viewModel.onPreviewArtifactShown(documentId, "placeholder") },
+            onNavigateBack = {
+                viewModel.onDetailBackTap(documentId)
+                onNavigateBack()
+            }
+        )
+        return
+    }
+
+    val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val routeScope = androidx.compose.runtime.rememberCoroutineScope()
+    val shareManager = rememberShareManager(context)
+    var isPreparingShare by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -218,6 +242,7 @@ fun DocumentDetailRoute(
             when (event) {
                 is DocumentDetailEvent.NavigateBack ->
                     traceViewerSection("DocumentDetail.Exit") {
+                        viewModel.onDetailBackTap(documentId)
                         // Release the PDF page bitmap cache before the pop
                         // animation runs, not after: otherwise it competes
                         // with Coil for memory during the exact window the
@@ -288,8 +313,14 @@ fun DocumentDetailRoute(
         detailChromeVisible = detailChromeVisible,
         onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
         onRetryPage = pdfViewerViewModel::retryPage,
-        onPdfFirstPageRendered = { onPdfFirstPageRendered(documentId) },
+        onPdfFirstPageRendered = {
+            viewModel.onPdfPageZeroShown(documentId)
+            onPdfFirstPageRendered(documentId)
+        },
         onNavigateBack = onNavigateBack,
+        onShellPlaced = { viewModel.onShellPlaced(documentId) },
+        onShellFirstDraw = { viewModel.onShellFirstDraw(documentId) },
+        onPreviewArtifactShown = { artifact -> viewModel.onPreviewArtifactShown(documentId, artifact) },
         onSharePress = {
             val document = (uiState as? DocumentDetailUiState.Success)?.document ?: return@DocumentDetailScreen
             routeScope.launch {
@@ -299,6 +330,93 @@ fun DocumentDetailRoute(
         onAction = viewModel::onAction
     )
 }
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun DocumentDetailOpeningShell(
+    detailChromeVisible: Boolean,
+    onShellPlaced: () -> Unit,
+    onShellFirstDraw: () -> Unit,
+    onPreviewArtifactShown: () -> Unit,
+    onNavigateBack: () -> Unit
+) {
+    val palette = postScanPalette()
+    val detailChromeAlpha by animateFloatAsState(
+        targetValue = if (detailChromeVisible) 1f else 0f,
+        animationSpec = tween(DetailChromeFadeMillis),
+        label = "detailOpeningChromeVisibility"
+    )
+    Scaffold(
+        modifier = Modifier.documentWorkspaceTelemetry(
+            onPlaced = onShellPlaced,
+            onFirstDraw = {
+                onShellFirstDraw()
+                onPreviewArtifactShown()
+            }
+        ),
+        containerColor = palette.bg,
+        topBar = {
+            CenterAlignedTopAppBar(
+                modifier = Modifier.alpha(detailChromeAlpha),
+                title = {
+                    Text(
+                        text = stringResource(R.string.detail_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        enabled = detailChromeVisible,
+                        onClick = onNavigateBack
+                    ) {
+                        Icon(
+                            BeamIcons.Back,
+                            contentDescription = stringResource(R.string.cd_back_button)
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = palette.bg,
+                    navigationIconContentColor = palette.text,
+                    actionIconContentColor = palette.text
+                )
+            )
+        }
+    ) { padding ->
+        DetailOpeningContent(
+            detailChromeAlpha = detailChromeAlpha,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        )
+    }
+}
+
+private fun Modifier.documentWorkspaceTelemetry(
+    onPlaced: () -> Unit,
+    onFirstDraw: () -> Unit
+): Modifier {
+    var firstDrawLogged = false
+    return this
+        .onPlaced { onPlaced() }
+        .drawWithContent {
+            drawContent()
+            if (!firstDrawLogged) {
+                firstDrawLogged = true
+                onFirstDraw()
+            }
+        }
+}
+
+private fun previewArtifactName(state: PdfViewerUiState): String =
+    when {
+        state.slots[FIRST_PAGE_INDEX] is PdfViewerPageSlot.Ready -> "pdf_page"
+        state.thumbnailUri != null -> "thumbnail"
+        state.viewerError != null -> "error"
+        else -> "placeholder"
+    }
 
 private suspend fun handleShare(
     context: Context,
@@ -431,6 +549,9 @@ fun DocumentDetailScreen(
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onPdfFirstPageRendered: () -> Unit = {},
+    onShellPlaced: () -> Unit = {},
+    onShellFirstDraw: () -> Unit = {},
+    onPreviewArtifactShown: (String) -> Unit = {},
     onSharePress: () -> Unit,
     onNavigateBack: () -> Unit,
     onAction: (DocumentDetailAction) -> Unit
@@ -526,6 +647,13 @@ fun DocumentDetailScreen(
     )
 
     Scaffold(
+        modifier = Modifier.documentWorkspaceTelemetry(
+            onPlaced = onShellPlaced,
+            onFirstDraw = {
+                onShellFirstDraw()
+                onPreviewArtifactShown(previewArtifactName(previewPdfState))
+            }
+        ),
         containerColor = palette.bg,
         topBar = {
             CenterAlignedTopAppBar(
@@ -594,7 +722,6 @@ fun DocumentDetailScreen(
         ) {
             when (val state = uiState) {
                 is DocumentDetailUiState.Loading -> DetailOpeningContent(
-                    thumbnailHandoff = thumbnailHandoff,
                     detailChromeAlpha = detailChromeAlpha,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -973,20 +1100,10 @@ private fun DetailPreviewPanel(
 
 @Composable
 private fun DetailOpeningContent(
-    thumbnailHandoff: DocumentThumbnailHandoff?,
     detailChromeAlpha: Float,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val loadingPdfState = remember(thumbnailHandoff?.cacheKey, thumbnailHandoff?.thumbnailUri) {
-        PdfViewerUiState(
-            thumbnailUri = thumbnailHandoff?.thumbnailUri,
-            pageCount = 1,
-            visiblePage = 0,
-            slots = mapOf(0 to PdfViewerPageSlot.Loading),
-            isSessionOpening = true
-        )
-    }
 
     Box(
         modifier = modifier
@@ -1009,25 +1126,42 @@ private fun DetailOpeningContent(
                 color = if (palette.isDark) palette.surfaceRaised else palette.surface,
                 contentColor = palette.text
             ) {
-                PdfWorkspaceContent(
-                    uiState = loadingPdfState,
-                    onVisiblePageChanged = { _, _ -> },
-                    pageLayout = PdfWorkspacePageLayout.Horizontal,
-                    pageSizing = PdfWorkspacePageSizing.FitInside,
-                    backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
-                    horizontalContentPadding = PaddingValues(horizontal = 0.dp),
-                    pageContentPadding = PaddingValues(
-                        start = BeamUi.space4,
-                        top = BeamUi.space8,
-                        end = BeamUi.space4,
-                        bottom = BeamUi.space8
-                    ),
-                    pageContentAlignment = Alignment.Center,
-                    pageSpacing = BeamUi.space4,
-                    pageInnerPadding = 2.dp,
-                    showLoadingIndicator = true,
-                    modifier = Modifier.fillMaxSize()
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(BeamUi.space16),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth()
+                            .widthIn(max = DetailOpeningPageMaxWidth),
+                        shape = RoundedCornerShape(BeamRadius.md),
+                        color = if (palette.isDark) palette.surface else palette.surfaceMuted,
+                        contentColor = palette.textSub,
+                        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = BeamIcons.PdfDocument,
+                                contentDescription = null,
+                                tint = palette.textSub,
+                                modifier = Modifier.size(BeamUi.thumbnailDetail)
+                            )
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(BeamUi.space16)
+                                    .size(BeamUi.iconLg),
+                                strokeWidth = BeamUi.borderThin * 2
+                            )
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(DetailCollapsedOcrDockSlotHeight))
             Spacer(
@@ -2019,9 +2153,11 @@ private fun sharePlainText(context: Context, text: String) {
 }
 
 private val DetailPreviewPanelMinHeight = 284.dp
+private val DetailOpeningPageMaxWidth = 260.dp
 private val DetailOcrDragAffordanceHeight = 18.dp
 private val DetailOcrDragHandleHeight = 4.dp
 private val DetailOcrDragHandleWidth = 40.dp
+private const val FIRST_PAGE_INDEX = 0
 private const val DetailChromeFadeMillis = 120
 private val DetailBottomRailHeight = 74.dp
 private val DetailBottomRailMaxWidth = 520.dp

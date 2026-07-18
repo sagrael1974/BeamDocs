@@ -365,6 +365,29 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `getDocumentSnapshot can skip readable thumbnail resolution for viewer warmup`() = runTest {
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Detail.pdf",
+            fileUri = "secure/detail.bdpdf",
+            thumbnailUri = "secure/detail.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(documentStore.readableThumbnailPath("secure/detail.bdthumb")).thenReturn("cache/detail.jpg")
+
+        val result = repository.getDocumentSnapshot(
+            id = 1L,
+            resolveReadableThumbnail = false
+        )
+
+        org.junit.Assert.assertEquals("secure/detail.bdthumb", result?.thumbnailRef)
+        org.junit.Assert.assertNull(result?.thumbnailUri)
+        verify(documentStore, never()).readableThumbnailPath(any())
+    }
+
+    @Test
     fun `getDocumentFlow resolves readable thumbnail and keeps stored thumbnail ref`() = runTest {
         val entity = DocumentEntity(
             id = 1L,
@@ -382,6 +405,29 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals("secure/detail-flow.bdthumb", result?.thumbnailRef)
         org.junit.Assert.assertEquals("cache/detail-flow.jpg", result?.thumbnailUri)
         verify(documentStore).readableThumbnailPath("secure/detail-flow.bdthumb")
+    }
+
+    @Test
+    fun `getDocumentFlow can skip readable thumbnail resolution for preview-first detail`() = runTest {
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Detail flow.pdf",
+            fileUri = "secure/detail-flow.bdpdf",
+            thumbnailUri = "secure/detail-flow.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.observeById(1L)).thenReturn(flowOf(entity))
+        whenever(documentStore.readableThumbnailPath("secure/detail-flow.bdthumb")).thenReturn("cache/detail-flow.jpg")
+
+        val result = repository.getDocumentFlow(
+            id = 1L,
+            resolveReadableThumbnail = false
+        ).first()
+
+        org.junit.Assert.assertEquals("secure/detail-flow.bdthumb", result?.thumbnailRef)
+        org.junit.Assert.assertNull(result?.thumbnailUri)
+        verify(documentStore, never()).readableThumbnailPath(any())
     }
 
     @Test

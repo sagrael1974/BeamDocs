@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
+import android.os.Trace
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -179,7 +180,9 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val fingerprint = storedFile.readablePdfFingerprint(secure = true)
         val cacheFile = createReusableReadablePdfCacheFile(storedFile)
         val inFlight = synchronized(readablePdfCacheLock) {
-            reusableReadablePdfLocked(storedFile, fingerprint, cacheFile)?.let { readableFile ->
+            traceStorageSection("PdfCache.Read.IO") {
+                reusableReadablePdfLocked(storedFile, fingerprint, cacheFile)
+            }?.let { readableFile ->
                 logPdfMaterializeTiming(startedAt, purpose, status = "cache_hit", encrypted = true, fileSizeBytes = storedFile.length())
                 return readableFile
             }
@@ -196,7 +199,9 @@ class EncryptedSecureDocumentStore @Inject constructor(
                 return null
             }
             synchronized(readablePdfCacheLock) {
-                reusableReadablePdfLocked(storedFile, fingerprint, cacheFile)?.let { readableFile ->
+                traceStorageSection("PdfCache.Read.IO") {
+                    reusableReadablePdfLocked(storedFile, fingerprint, cacheFile)
+                }?.let { readableFile ->
                     logPdfMaterializeTiming(
                         startedAt,
                         purpose,
@@ -213,15 +218,17 @@ class EncryptedSecureDocumentStore @Inject constructor(
 
         logPdfMaterializeTiming(startedAt, purpose, status = "cache_miss", encrypted = true, fileSizeBytes = storedFile.length())
         val result = runCatching {
-            cacheFile.parentFile?.mkdirs()
-            val tempFile = File(cacheFile.parentFile, "${cacheFile.nameWithoutExtension}-${UUID.randomUUID()}.tmp")
-            try {
-                cipher.decrypt(storedFile, tempFile)
-                tempFile.renameTo(cacheFile).also { renamed ->
-                    if (!renamed) tempFile.copyTo(cacheFile, overwrite = true)
+            traceStorageSection("PdfCache.Write.IO") {
+                cacheFile.parentFile?.mkdirs()
+                val tempFile = File(cacheFile.parentFile, "${cacheFile.nameWithoutExtension}-${UUID.randomUUID()}.tmp")
+                try {
+                    cipher.decrypt(storedFile, tempFile)
+                    tempFile.renameTo(cacheFile).also { renamed ->
+                        if (!renamed) tempFile.copyTo(cacheFile, overwrite = true)
+                    }
+                } finally {
+                    tempFile.delete()
                 }
-            } finally {
-                tempFile.delete()
             }
             cacheFile.setLastModified(System.currentTimeMillis())
             synchronized(readablePdfCacheLock) {
@@ -738,7 +745,8 @@ class EncryptedSecureDocumentStore @Inject constructor(
             PrivacyMetadata.of(
                 "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
                 "status" to PrivacySafeString.safe(status),
-                "cacheHit" to PrivacySafeString.flag(cacheHit)
+                "cacheHit" to PrivacySafeString.flag(cacheHit),
+                "dispatcher" to PrivacySafeString.safe("io")
             )
         )
     }
@@ -914,7 +922,8 @@ internal fun readablePdfMaterializeTimingMetadata(
         "status" to PrivacySafeString.safe(status),
         "encrypted" to PrivacySafeString.flag(encrypted),
         "fileSizeBucket" to PrivacySafeString.safe(fileSizeBytes.toRoundedFileSizeBucket()),
-        "pageCount" to PrivacySafeString.count(pageCount ?: 0)
+        "pageCount" to PrivacySafeString.count(pageCount ?: 0),
+        "dispatcher" to PrivacySafeString.safe("io")
     )
 
 private fun ReadablePdfPurpose.cachePurposeName(): String =
@@ -933,6 +942,26 @@ private fun Long?.toRoundedFileSizeBucket(): String =
         this < 50L * 1024L * 1024L -> "10mb_50mb"
         else -> "50mb_plus"
     }
+
+private inline fun <T> traceStorageSection(name: String, block: () -> T): T {
+    val tracing = try {
+        Trace.beginSection(name)
+        true
+    } catch (_: Throwable) {
+        false
+    }
+    return try {
+        block()
+    } finally {
+        if (tracing) {
+            try {
+                Trace.endSection()
+            } catch (_: Throwable) {
+                // Local JVM tests do not provide Android tracing.
+            }
+        }
+    }
+}
 
 private fun String.stableCacheKey(): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(toByteArray(Charsets.UTF_8))

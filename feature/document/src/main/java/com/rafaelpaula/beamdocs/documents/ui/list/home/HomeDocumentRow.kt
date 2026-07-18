@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxScope
@@ -36,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -83,6 +86,7 @@ internal fun HomeDocumentCard(
     onLongClick: () -> Unit,
     onAction: (DocumentsAction) -> Unit,
     onMenuExpandedChange: (Boolean) -> Unit = {},
+    onPressStart: () -> Unit = {},
     onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> }
 ) {
     LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
@@ -102,7 +106,8 @@ internal fun HomeDocumentCard(
             onClick = onClick,
             onLongClick = onLongClick,
             onAction = onAction,
-            onMenuExpandedChange = onMenuExpandedChange
+            onMenuExpandedChange = onMenuExpandedChange,
+            onPressStart = onPressStart
         )
     }
 }
@@ -119,7 +124,8 @@ internal fun HomeDocumentRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onAction: (DocumentsAction) -> Unit,
-    onMenuExpandedChange: (Boolean) -> Unit = {}
+    onMenuExpandedChange: (Boolean) -> Unit = {},
+    onPressStart: () -> Unit = {}
 ) {
     val sharedTransition = LocalDocumentSharedTransition.current
     val thumbnailModifier = sharedTransition?.let { context ->
@@ -149,6 +155,14 @@ internal fun HomeDocumentRow(
             .heightIn(min = if (policy.useLargeTextRows) BeamUi.largeTextRowMinHeight else BeamUi.documentRowMinHeight)
             .semantics {
                 selected = isSelected
+            }
+            .pointerInput(document.id, isSelectionMode) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    if (!isSelectionMode) {
+                        onPressStart()
+                    }
+                }
             }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = BeamUi.space16, vertical = verticalPadding)

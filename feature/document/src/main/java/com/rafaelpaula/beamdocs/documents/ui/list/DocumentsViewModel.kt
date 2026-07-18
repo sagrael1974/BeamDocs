@@ -383,6 +383,24 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
+    fun onRouteEntered(mode: DocumentsTopLevelMode, filterKey: String?) {
+        logRouteEvent(
+            event = "route_entered",
+            mode = mode,
+            filterKey = filterKey,
+            phase = "navigation"
+        )
+    }
+
+    fun onListFirstDraw(mode: DocumentsTopLevelMode, filterKey: String?) {
+        logRouteEvent(
+            event = "list_first_draw",
+            mode = mode,
+            filterKey = filterKey,
+            phase = "draw"
+        )
+    }
+
     fun requestThumbnail(documentId: Long, thumbnailRef: String?) {
         val ref = thumbnailRef?.takeIf { it.isNotBlank() } ?: return
         val key = ThumbnailRequestKey(documentId = documentId, ref = ref)
@@ -864,6 +882,24 @@ class DocumentsViewModel @Inject constructor(
                 "queryActive" to PrivacySafeString.flag(queryActive),
                 "quickFilterActive" to PrivacySafeString.flag(quickFilterActive),
                 "state" to PrivacySafeString.safe(state)
+            )
+        )
+    }
+
+    private fun logRouteEvent(
+        event: String,
+        mode: DocumentsTopLevelMode,
+        filterKey: String?,
+        phase: String
+    ) {
+        privacyLogger.debug(
+            SafeErrorCode.of("documents_route_event"),
+            PrivacyMetadata.of(
+                "event" to PrivacySafeString.safe(event),
+                "mode" to PrivacySafeString.safe(mode.name.lowercase()),
+                "filter" to PrivacySafeString.safe(filterKey ?: "root"),
+                "phase" to PrivacySafeString.safe(phase),
+                "dispatcher" to PrivacySafeString.safe("ui")
             )
         )
     }

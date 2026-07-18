@@ -161,3 +161,12 @@ code.
 - Long-lived Compose effects that synchronize draggable anchors back to route
   state must read the latest position/callback via `rememberUpdatedState`;
   otherwise returning to `Collapsed` can be ignored as a stale initial value.
+- Saved-document tap-to-Detail/viewer paths must not resolve readable
+  thumbnails on the critical path; keep PDF warmup/detail record loading
+  preview-first and defer thumbnail materialization to list/post-scan surfaces.
+- PDF renderer/session close work must not run on the navigation/main path;
+  dispatch close operations through the repository IO dispatcher before popping
+  back to Home or switching documents.
+- Saved-document Detail must enter like a lightweight shell, not like a PDF
+  loading gate: avoid artificial route-entry fades/delays and start PDF warmup
+  on press before the click navigation when practical.

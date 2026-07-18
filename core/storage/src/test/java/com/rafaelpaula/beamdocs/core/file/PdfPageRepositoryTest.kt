@@ -3,8 +3,13 @@ package com.rafaelpaula.beamdocs.core.file
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -57,6 +62,32 @@ class PdfPageRepositoryTest {
 
         assertTrue(firstSession.closed)
         assertFalse(secondSession.closed)
+        repository.close()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `closing active document is dispatched off caller context`() = runTest {
+        val gateway = FakeSessionGateway()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val repository = PdfPageRepositoryDelegate(
+            sessionManager = gateway,
+            scope = CoroutineScope(SupervisorJob() + dispatcher),
+            dispatcher = dispatcher
+        )
+
+        repository.openDocument(documentId = 7L, pdfPath = "secure-ref")
+        val activeSession = gateway.sessions.single()
+
+        val closeJob = async { repository.closeDocument(documentId = 7L) }
+
+        assertFalse(activeSession.closed)
+        assertFalse(closeJob.isCompleted)
+
+        advanceUntilIdle()
+
+        assertTrue(activeSession.closed)
+        assertTrue(closeJob.isCompleted)
         repository.close()
     }
 

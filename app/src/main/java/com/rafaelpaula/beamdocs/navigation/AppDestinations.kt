@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -121,6 +120,9 @@ internal fun BeamDocsAppNavHost(
                             thumbnailUri = thumbnailUri
                         )
                     },
+                    onPrepareDocumentDetail = { id ->
+                        prepareDocumentDetail(context = context, documentId = id)
+                    },
                     onNavigateToDocumentReminder = { id ->
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
@@ -221,6 +223,9 @@ internal fun BeamDocsAppNavHost(
                             thumbnailUri = thumbnailUri
                         )
                     },
+                    onPrepareDocumentDetail = { id ->
+                        prepareDocumentDetail(context = context, documentId = id)
+                    },
                     onNavigateToDocumentReminder = { id ->
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
@@ -296,6 +301,9 @@ internal fun BeamDocsAppNavHost(
                             sourceItemKey = "folders-document-$id",
                             thumbnailUri = thumbnailUri
                         )
+                    },
+                    onPrepareDocumentDetail = { id ->
+                        prepareDocumentDetail(context = context, documentId = id)
                     },
                     onNavigateToDocumentReminder = { id ->
                         beginDocumentDetailFadeNavigation(
@@ -377,6 +385,9 @@ internal fun BeamDocsAppNavHost(
                             thumbnailUri = thumbnailUri
                         )
                     },
+                    onPrepareDocumentDetail = { id ->
+                        prepareDocumentDetail(context = context, documentId = id)
+                    },
                     onNavigateToDocumentReminder = { id ->
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
@@ -449,9 +460,7 @@ internal fun BeamDocsAppNavHost(
                     defaultValue = false
                 }
             ),
-            enterTransition = {
-                fadeIn(animationSpec = tween(DocumentDetailEnterFadeMillis))
-            },
+            enterTransition = { EnterTransition.None },
             popExitTransition = {
                 if (documentTransitionCoordinator.reverseTransitionUsesSharedThumbnail) {
                     ExitTransition.None
@@ -463,6 +472,7 @@ internal fun BeamDocsAppNavHost(
             val id = backStackEntry.arguments?.getLong("id") ?: return@composable
             val isReviewMode = backStackEntry.arguments?.getBoolean("review") ?: false
             val openReminderSheet = backStackEntry.arguments?.getBoolean("openReminder") ?: false
+            val routeEnteredAtMillis = remember(backStackEntry.id) { System.currentTimeMillis() }
             LaunchedEffect(backStackEntry.id) {
                 documentTransitionCoordinator.beginDetailEntry()
                 // Fallback ceiling only: normally onPdfFirstPageRendered completes
@@ -487,6 +497,8 @@ internal fun BeamDocsAppNavHost(
                 isReviewMode = isReviewMode,
                 openReminderSheet = openReminderSheet,
                 thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
+                routeTelemetryKey = backStackEntry.id,
+                routeEnteredAtMillis = routeEnteredAtMillis,
                 // Chrome is visible from the first frame: only the exit fade
                 // (ExitingDetail) hides it. Waiting for a "ready" signal on
                 // entry is what caused the top bar/action rail to visibly
@@ -713,9 +725,12 @@ internal fun BeamDocsAppNavHost(
     }
 }
 
-private const val DocumentDetailEnterFadeMillis = 160
 private const val DocumentDetailExitFadeMillis = 140
 private const val DocumentDetailChromeFallbackMillis = 2_000L
+
+private fun prepareDocumentDetail(context: Context, documentId: Long) {
+    PdfPageWarmupCoordinatorEntryPoints.from(context).warmUpFirstPage(documentId)
+}
 
 private fun beginDocumentDetailNavigation(
     context: Context,
@@ -726,7 +741,7 @@ private fun beginDocumentDetailNavigation(
     sourceItemKey: String,
     thumbnailUri: String?
 ) {
-    PdfPageWarmupCoordinatorEntryPoints.from(context).warmUpFirstPage(documentId)
+    prepareDocumentDetail(context = context, documentId = documentId)
     documentTransitionCoordinator.begin(
         origin = DocumentTransitionOrigin(
             documentId = documentId,

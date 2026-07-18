@@ -63,6 +63,7 @@ internal fun HomeDashboardContent(
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onDocumentClick: (DocumentUiModel) -> Unit,
+    onDocumentPressStart: (DocumentUiModel) -> Unit = {},
     onDocumentLongClick: (DocumentUiModel) -> Unit,
     onDocumentMenuAction: (DocumentsAction) -> Unit,
     onClearSelection: () -> Unit,
@@ -158,6 +159,7 @@ internal fun HomeDashboardContent(
                                 onViewAllClick = onViewAllDocumentsClick,
                                 selectedIds = selectedIds,
                                 onDocumentClick = onDocumentClick,
+                                onDocumentPressStart = onDocumentPressStart,
                                 onDocumentLongClick = onDocumentLongClick,
                                 onAction = onDocumentMenuAction,
                                 onDocumentMenuExpandedChange = { _, expanded ->
@@ -201,6 +203,7 @@ internal fun HomeDashboardContent(
                             onViewAllClick = onViewAllDocumentsClick,
                             selectedIds = selectedIds,
                             onDocumentClick = onDocumentClick,
+                            onDocumentPressStart = onDocumentPressStart,
                             onDocumentLongClick = onDocumentLongClick,
                             onAction = onDocumentMenuAction,
                             onDocumentMenuExpandedChange = { _, expanded ->

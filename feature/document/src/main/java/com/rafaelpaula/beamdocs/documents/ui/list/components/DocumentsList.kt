@@ -68,6 +68,7 @@ internal fun DocumentsList(
     quickFilter: QuickFilter?,
     hasActiveViewFilter: Boolean,
     onAction: (DocumentsAction) -> Unit,
+    onDocumentPressStart: (DocumentUiModel) -> Unit = {},
     onRequestThumbnail: (Long, String?) -> Unit,
     showNextStepHint: Boolean,
     listState: LazyListState,
@@ -123,6 +124,7 @@ internal fun DocumentsList(
                         }
                     },
                     onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
+                    onPressStart = { onDocumentPressStart(doc) },
                     onAction = onAction,
                     onMenuExpandedChange = onDocumentMenuExpandedChange,
                     onRequestThumbnail = onRequestThumbnail,

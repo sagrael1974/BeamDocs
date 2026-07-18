@@ -81,6 +81,7 @@ fun DocumentsScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onHomeEmptyChanged: (Boolean) -> Unit = {},
     onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> },
+    onDocumentPressStart: (DocumentUiModel) -> Unit = {},
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     onNavigateBackFromDocumentList: (() -> Unit)? = null,
     onAction: (DocumentsAction) -> Unit
@@ -388,6 +389,7 @@ fun DocumentsScreen(
                                 onSearchClick = { isSearchMode = true },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                                 onDocumentClick = { onAction(DocumentsAction.DocumentClick(it)) },
+                                onDocumentPressStart = onDocumentPressStart,
                                 onDocumentLongClick = { onAction(DocumentsAction.ToggleSelection(it.id)) },
                                 onDocumentMenuAction = handleAction,
                                 onClearSelection = { onAction(DocumentsAction.ClearSelection) },
@@ -464,6 +466,7 @@ fun DocumentsScreen(
                                     quickFilter = quickFilter,
                                     hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
                                     onAction = handleAction,
+                                    onDocumentPressStart = onDocumentPressStart,
                                     onRequestThumbnail = onRequestThumbnail,
                                     showNextStepHint = folders.isEmpty() &&
                                         state.documents.isNotEmpty() &&

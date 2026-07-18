@@ -51,6 +51,7 @@ fun DocumentsRoute(
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
     onNavigateToDetail: (Long, String?) -> Unit,
+    onPrepareDocumentDetail: (Long) -> Unit = {},
     onNavigateToDocumentReminder: (Long) -> Unit,
     onNavigateToReminders: () -> Unit,
     onNavigateToPostScanReview: (Long) -> Unit,
@@ -155,6 +156,7 @@ fun DocumentsRoute(
         if (documentListFilter == null) {
             viewModel.setTopLevelMode(topLevelMode)
         }
+        viewModel.onRouteEntered(topLevelMode, documentListFilter?.routeKey)
         DebugTimelineLogger.mark(
             "documents.enter",
             "mode" to topLevelMode.name,
@@ -170,6 +172,7 @@ fun DocumentsRoute(
             "isScanning" to isScanning,
             "isSaving" to isSaving
         )
+        viewModel.onListFirstDraw(topLevelMode, documentListFilter?.routeKey)
         onFirstFrame()
         if (topLevelMode == DocumentsTopLevelMode.Home) {
             viewModel.prewarmFullLibraryState()
@@ -307,6 +310,9 @@ fun DocumentsRoute(
         snackbarHostState = snackbarHostState,
         onHomeEmptyChanged = onHomeEmptyChanged,
         onRequestThumbnail = viewModel::requestThumbnail,
+        onDocumentPressStart = { document ->
+            onPrepareDocumentDetail(document.id)
+        },
         onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
         onNavigateBackFromDocumentList = onNavigateBackFromDocumentList,
         onAction = { action ->

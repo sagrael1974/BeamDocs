@@ -15,7 +15,15 @@ interface DocumentsRepository {
     fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
     suspend fun getStoredDocumentsSnapshot(): List<DocumentItem> = getDocuments().first()
     suspend fun getDocument(id: Long): DocumentItem?
+    suspend fun getDocumentSnapshot(
+        id: Long,
+        resolveReadableThumbnail: Boolean = true
+    ): DocumentItem? = getDocument(id)
     fun getDocumentFlow(id: Long): Flow<DocumentItem?>
+    fun getDocumentFlow(
+        id: Long,
+        resolveReadableThumbnail: Boolean
+    ): Flow<DocumentItem?> = getDocumentFlow(id)
     suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
     suspend fun getReadyOcrLayoutJson(id: Long): String?
     suspend fun repairThumbnails(): Int
