@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs
 
 import android.os.Bundle
+import android.content.ComponentCallbacks2
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,6 +17,7 @@ import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.navigation.NavGraph
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
@@ -33,6 +35,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var privacyLogger: PrivacyLogger
+
+    @Inject
+    lateinit var firstPagePreviewCache: PdfFirstPagePreviewCache
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val onCreateStartedAt = System.currentTimeMillis()
@@ -118,5 +123,14 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         DebugTimelineLogger.mark("activity.on_stop")
         super.onStop()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            lifecycleScope.launch {
+                firstPagePreviewCache.onTrimMemory()
+            }
+        }
     }
 }

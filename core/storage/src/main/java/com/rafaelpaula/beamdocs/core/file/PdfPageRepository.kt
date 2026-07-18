@@ -30,11 +30,13 @@ import javax.inject.Singleton
 @Singleton
 class PdfPageRepository @Inject constructor(
     private val sessionManager: PdfViewerSessionManager,
+    private val firstPagePreviewCache: PdfFirstPagePreviewCache,
     dispatchers: CoroutineDispatchers,
     privacyLogger: PrivacyLogger
 ) : Closeable {
     private val delegate = PdfPageRepositoryDelegate(
         sessionManager = sessionManager,
+        firstPagePreviewCache = firstPagePreviewCache,
         scope = CoroutineScope(SupervisorJob() + dispatchers.io),
         ioDispatcher = dispatchers.io,
         rendererDispatcher = dispatchers.renderer,
@@ -70,6 +72,10 @@ class PdfPageRepository @Inject constructor(
 
     suspend fun purgeSensitiveArtifacts() {
         delegate.purgeSensitiveArtifacts()
+    }
+
+    suspend fun onTrimMemory() {
+        delegate.onTrimMemory()
     }
 
     override fun close() {
@@ -109,6 +115,7 @@ sealed interface PdfPageResult {
 
 internal class PdfPageRepositoryDelegate(
     private val sessionManager: PdfViewerSessionGateway,
+    private val firstPagePreviewCache: PdfFirstPagePreviewCacheGateway = NoOpPdfFirstPagePreviewCache,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
     private val rendererDispatcher: CoroutineDispatcher,
@@ -191,6 +198,28 @@ internal class PdfPageRepositoryDelegate(
             return PdfPageResult.Ready(pageIndex = pageIndex, bitmap = bitmap, fromCache = true)
         }
 
+        if (pageIndex == FIRST_PAGE_INDEX) {
+            when (
+                val cachedPreview = firstPagePreviewCache.readBitmap(
+                    documentId = documentId,
+                    pdfPath = session.pdfPath,
+                    pageIndex = pageIndex,
+                    targetWidthPx = targetWidthPx
+                )
+            ) {
+                is FirstPagePreviewBitmapResult.Available -> {
+                    session.cache[pageIndex] = cachedPreview.bitmap
+                    logRenderRequestTiming(documentId, startedAt, pageIndex, priority, status = "preview_cache", fromCache = true)
+                    logFirstPageRenderTiming(documentId, startedAt, status = "ready", fromCache = true)
+                    return PdfPageResult.Ready(pageIndex = pageIndex, bitmap = cachedPreview.bitmap, fromCache = true)
+                }
+                FirstPagePreviewBitmapResult.Locked,
+                FirstPagePreviewBitmapResult.Missing,
+                FirstPagePreviewBitmapResult.Stale,
+                is FirstPagePreviewBitmapResult.Failed -> Unit
+            }
+        }
+
         val deferred = CompletableDeferred<PdfPageResult>()
         val sessionKey = session.key
         session.queue.enqueue(
@@ -271,7 +300,12 @@ internal class PdfPageRepositoryDelegate(
                 activeSession = null
             }
         }
+        firstPagePreviewCache.clearMemory()
         detached?.let(::releaseRendererResources)
+    }
+
+    suspend fun onTrimMemory() {
+        firstPagePreviewCache.onTrimMemory()
     }
 
     override fun close() {
@@ -313,6 +347,24 @@ internal class PdfPageRepositoryDelegate(
                 is PdfViewerPageRenderResult.Ready -> {
                     if (isCurrentSession(job.sessionKey)) {
                         session.cache[job.pageIndex] = renderResult.bitmap
+                        if (job.pageIndex == FIRST_PAGE_INDEX) {
+                            firstPagePreviewCache.rememberRenderedBitmap(
+                                documentId = session.documentId,
+                                pdfPath = session.pdfPath,
+                                pageIndex = job.pageIndex,
+                                targetWidthPx = job.targetWidthPx,
+                                bitmap = renderResult.bitmap
+                            )
+                            scope.launch(ioDispatcher) {
+                                firstPagePreviewCache.writeRenderedBitmap(
+                                    documentId = session.documentId,
+                                    pdfPath = session.pdfPath,
+                                    pageIndex = job.pageIndex,
+                                    targetWidthPx = job.targetWidthPx,
+                                    bitmap = renderResult.bitmap
+                                )
+                            }
+                        }
                         job.result.complete(
                             PdfPageResult.Ready(
                                 pageIndex = job.pageIndex,
@@ -504,6 +556,42 @@ internal class PdfViewerLruCache<K, V>(
 
 private const val ADJACENT_PREFETCH_RADIUS = 2
 private const val FIRST_PAGE_INDEX = 0
+
+private object NoOpPdfFirstPagePreviewCache : PdfFirstPagePreviewCacheGateway {
+    override suspend fun stateFor(
+        documentId: Long,
+        pdfPath: String,
+        pageIndex: Int,
+        targetWidthPx: Int
+    ): FirstPagePreviewCacheState = FirstPagePreviewCacheState.Missing
+
+    override suspend fun readBitmap(
+        documentId: Long,
+        pdfPath: String,
+        pageIndex: Int,
+        targetWidthPx: Int
+    ): FirstPagePreviewBitmapResult = FirstPagePreviewBitmapResult.Missing
+
+    override fun rememberRenderedBitmap(
+        documentId: Long,
+        pdfPath: String,
+        pageIndex: Int,
+        targetWidthPx: Int,
+        bitmap: Bitmap
+    ) = Unit
+
+    override suspend fun writeRenderedBitmap(
+        documentId: Long,
+        pdfPath: String,
+        pageIndex: Int,
+        targetWidthPx: Int,
+        bitmap: Bitmap
+    ): FirstPagePreviewCacheWriteResult = FirstPagePreviewCacheWriteResult.SKIPPED
+
+    override suspend fun clearMemory() = Unit
+
+    override suspend fun onTrimMemory() = Unit
+}
 
 internal class PdfRenderJobQueue {
     private val sequence = AtomicLong()

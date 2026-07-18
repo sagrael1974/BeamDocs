@@ -281,6 +281,13 @@ Current product decisions:
     caches peaked together right when the list needed to redecode its row
     thumbnails, which showed up as a ~150-300 ms blank-thumbnail flash on
     every return to Home.
+- Document first-page preview cache from 2026-07-18 is a UI-only speed layer in
+  `:core:storage`. It stores opaque, versioned page-0 preview files under the
+  app-private cache using document ID, source content revision, cache schema,
+  page index and size/quality bucket as the fingerprint. It may feed Detail
+  and saved-document preview surfaces, but it must not enter route args, logs,
+  share, export or FileProvider roots. App Lock/background cleanup clears the
+  memory and disk preview cache; `onTrimMemory` only degrades the memory LRU.
 - Document Detail viewer entry performance from 2026-07-15 keeps the first
   committed-document `Success` path minimal so viewer startup is not blocked by
   Smart/OCR enrichment. Detail may show the document and start

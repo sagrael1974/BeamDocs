@@ -12,9 +12,11 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.kotlin.mock
 
 class PdfPageRepositoryTest {
 
@@ -200,16 +202,85 @@ class PdfPageRepositoryTest {
         repository.close()
     }
 
-    private fun delegate(gateway: PdfViewerSessionGateway): PdfPageRepositoryDelegate =
+    @Test
+    fun `first page render checks versioned preview cache before renderer`() = runBlocking {
+        val gateway = FakeSessionGateway()
+        val previewCache = RecordingPreviewCache(
+            readResult = FirstPagePreviewBitmapResult.Available(
+                bitmap = mock(),
+                source = FirstPagePreviewCacheSource.DISK,
+                fingerprint = testFingerprint()
+            )
+        )
+        val repository = delegate(gateway, previewCache)
+
+        repository.openDocument(documentId = 7L, pdfPath = "secure-ref")
+        val result = repository.renderPage(
+            documentId = 7L,
+            pageIndex = 0,
+            targetWidthPx = 1_200,
+            priority = PdfPageRenderPriority.VISIBLE
+        )
+
+        assertTrue(result is PdfPageResult.Ready)
+        assertEquals(listOf(PreviewReadCall(7L, "secure-ref", 0, 1_200)), previewCache.readCalls)
+        assertEquals(emptyList<FakeRenderCall>(), gateway.sessions.single().renderCalls)
+        repository.close()
+    }
+
+    @Test
+    fun `fresh first page render populates versioned preview cache`() = runBlocking {
+        val gateway = FakeSessionGateway(renderResult = PdfViewerPageRenderResult.Ready(mock()))
+        val previewCache = RecordingPreviewCache()
+        val repository = delegate(gateway, previewCache)
+
+        repository.openDocument(documentId = 7L, pdfPath = "secure-ref")
+        val result = repository.renderPage(
+            documentId = 7L,
+            pageIndex = 0,
+            targetWidthPx = 1_200,
+            priority = PdfPageRenderPriority.VISIBLE
+        )
+
+        assertTrue(result is PdfPageResult.Ready)
+        assertEquals(listOf(PreviewReadCall(7L, "secure-ref", 0, 1_200)), previewCache.readCalls)
+        assertEquals(listOf(PreviewRememberCall(7L, "secure-ref", 0, 1_200)), previewCache.rememberCalls)
+        assertEquals(listOf(PreviewWriteCall(7L, "secure-ref", 0, 1_200)), previewCache.writeCalls)
+        assertNotNull(previewCache.writeBitmaps.single())
+        repository.close()
+    }
+
+    @Test
+    fun `purge sensitive artifacts clears first page preview memory`() = runBlocking {
+        val gateway = FakeSessionGateway()
+        val previewCache = RecordingPreviewCache()
+        val repository = delegate(gateway, previewCache)
+
+        repository.openDocument(documentId = 7L, pdfPath = "secure-ref")
+        repository.purgeSensitiveArtifacts()
+
+        assertEquals(1, previewCache.clearMemoryCalls)
+        repository.close()
+    }
+
+    private fun delegate(
+        gateway: PdfViewerSessionGateway,
+        previewCache: PdfFirstPagePreviewCacheGateway = RecordingPreviewCache()
+    ): PdfPageRepositoryDelegate =
         PdfPageRepositoryDelegate(
             sessionManager = gateway,
+            firstPagePreviewCache = previewCache,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
             ioDispatcher = Dispatchers.Unconfined,
             rendererDispatcher = Dispatchers.Unconfined
         )
 }
 
-private class FakeSessionGateway : PdfViewerSessionGateway {
+private class FakeSessionGateway(
+    private val renderResult: PdfViewerPageRenderResult = PdfViewerPageRenderResult.Error(
+        PdfViewerPageRenderError.RENDER_FAILED
+    )
+) : PdfViewerSessionGateway {
     val sessions = mutableListOf<FakePdfViewerSession>()
     val openPurposes = mutableListOf<ReadablePdfPurpose>()
     var openCount = 0
@@ -220,21 +291,22 @@ private class FakeSessionGateway : PdfViewerSessionGateway {
     ): PdfViewerSessionOpenResult {
         openCount += 1
         openPurposes += purpose
-        return FakePdfViewerSession(pageCount = 4)
+        return FakePdfViewerSession(pageCount = 4, renderResult = renderResult)
             .also { sessions += it }
             .let(PdfViewerSessionOpenResult::Success)
     }
 }
 
 private class FakePdfViewerSession(
-    override val pageCount: Int
+    override val pageCount: Int,
+    private val renderResult: PdfViewerPageRenderResult
 ) : PdfViewerSession {
     var closed = false
     val renderCalls = mutableListOf<FakeRenderCall>()
 
     override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): PdfViewerPageRenderResult {
         renderCalls += FakeRenderCall(pageIndex, targetWidthPx)
-        return PdfViewerPageRenderResult.Error(PdfViewerPageRenderError.RENDER_FAILED)
+        return renderResult
     }
 
     override fun close() {
@@ -246,3 +318,92 @@ private data class FakeRenderCall(
     val pageIndex: Int,
     val targetWidthPx: Int
 )
+
+private class RecordingPreviewCache(
+    private val readResult: FirstPagePreviewBitmapResult = FirstPagePreviewBitmapResult.Missing
+) : PdfFirstPagePreviewCacheGateway {
+    val readCalls = mutableListOf<PreviewReadCall>()
+    val rememberCalls = mutableListOf<PreviewRememberCall>()
+    val writeCalls = mutableListOf<PreviewWriteCall>()
+    val writeBitmaps = mutableListOf<android.graphics.Bitmap>()
+    var clearMemoryCalls = 0
+    var trimMemoryCalls = 0
+
+    override suspend fun stateFor(
+        documentId: Long,
+        pdfPath: String,
+        pageIndex: Int,
+        targetWidthPx: Int
+    ): FirstPagePreviewCacheState = FirstPagePreviewCacheState.Missing
+
+    override suspend fun readBitmap(
+        documentId: Long,
+        pdfPath: String,
+        pageIndex: Int,
+        targetWidthPx: Int
+    ): FirstPagePreviewBitmapResult {
+        readCalls += PreviewReadCall(documentId, pdfPath, pageIndex, targetWidthPx)
+        return readResult
+    }
+
+    override fun rememberRenderedBitmap(
+        documentId: Long,
+        pdfPath: String,
+        pageIndex: Int,
+        targetWidthPx: Int,
+        bitmap: android.graphics.Bitmap
+    ) {
+        rememberCalls += PreviewRememberCall(documentId, pdfPath, pageIndex, targetWidthPx)
+    }
+
+    override suspend fun writeRenderedBitmap(
+        documentId: Long,
+        pdfPath: String,
+        pageIndex: Int,
+        targetWidthPx: Int,
+        bitmap: android.graphics.Bitmap
+    ): FirstPagePreviewCacheWriteResult {
+        writeCalls += PreviewWriteCall(documentId, pdfPath, pageIndex, targetWidthPx)
+        writeBitmaps += bitmap
+        return FirstPagePreviewCacheWriteResult.WRITTEN
+    }
+
+    override suspend fun clearMemory() {
+        clearMemoryCalls += 1
+    }
+
+    override suspend fun onTrimMemory() {
+        trimMemoryCalls += 1
+    }
+}
+
+private data class PreviewReadCall(
+    val documentId: Long,
+    val pdfPath: String,
+    val pageIndex: Int,
+    val targetWidthPx: Int
+)
+
+private data class PreviewRememberCall(
+    val documentId: Long,
+    val pdfPath: String,
+    val pageIndex: Int,
+    val targetWidthPx: Int
+)
+
+private data class PreviewWriteCall(
+    val documentId: Long,
+    val pdfPath: String,
+    val pageIndex: Int,
+    val targetWidthPx: Int
+)
+
+private fun testFingerprint(): FirstPagePreviewFingerprint =
+    FirstPagePreviewFingerprint(
+        documentId = 7L,
+        contentRevision = "revision",
+        schemaVersion = 1,
+        pageIndex = 0,
+        targetSizeBucket = "w1200",
+        qualityBucket = "jpeg84"
+    )

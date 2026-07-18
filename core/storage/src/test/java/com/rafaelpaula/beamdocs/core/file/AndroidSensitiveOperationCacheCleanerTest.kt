@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,21 +23,24 @@ class AndroidSensitiveOperationCacheCleanerTest {
         whenever(context.applicationContext).thenReturn(context)
         val documentCache = cacheRoot.resolve("SecureDocumentRead").also { it.mkdirs() }
         val thumbnailCache = cacheRoot.resolve("SecureThumbnailRead").also { it.mkdirs() }
+        val firstPagePreviewCacheDir = cacheRoot.resolve("FirstPagePreviewCache").also { it.mkdirs() }
         val scannerCache = cacheRoot.resolve("mlkit_docscan_ui_client").also { it.mkdirs() }
         val pdf = documentCache.resolve("document.pdf").also { it.writeText("pdf") }
         val thumbnail = thumbnailCache.resolve("thumbnail.jpg").also { it.writeText("jpg") }
+        val firstPagePreview = firstPagePreviewCacheDir.resolve("fpv-cache.jpg").also { it.writeText("jpg") }
         val textWriteTemp = cacheRoot.resolve("document_1_ocr_layout.bdtxt.plain").also { it.writeText("ocr") }
         val textReadTemp = cacheRoot.resolve("document_1_ocr_layout.bdtxt-1234.txt").also { it.writeText("ocr") }
         val scannerTemp = scannerCache.resolve("scan-cache.tmp").also { it.writeText("scan") }
         val unrelated = cacheRoot.resolve("regular.tmp").also { it.writeText("keep") }
 
-        val cleaner = AndroidSensitiveOperationCacheCleaner(context)
+        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context))
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = true)
 
-        assertEquals(5, result.deletedFiles)
+        assertEquals(6, result.deletedFiles)
         assertEquals(0, result.failedDeletes)
         assertFalse(pdf.exists())
         assertFalse(thumbnail.exists())
+        assertFalse(firstPagePreview.exists())
         assertFalse(textWriteTemp.exists())
         assertFalse(textReadTemp.exists())
         assertFalse(scannerTemp.exists())
@@ -55,7 +60,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
         val pdf = documentCache.resolve("document.pdf").also { it.writeText("pdf") }
         val scannerTemp = scannerCache.resolve("scan-cache.tmp").also { it.writeText("scan") }
 
-        val cleaner = AndroidSensitiveOperationCacheCleaner(context)
+        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context))
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = false)
 
         assertEquals(1, result.deletedFiles)
@@ -63,4 +68,15 @@ class AndroidSensitiveOperationCacheCleanerTest {
         assertFalse(pdf.exists())
         assertTrue(scannerTemp.exists())
     }
+
+    private fun firstPagePreviewCache(context: Context): PdfFirstPagePreviewCache =
+        PdfFirstPagePreviewCache(
+            context = context,
+            dispatchers = CoroutineDispatchers(
+                main = Dispatchers.Unconfined,
+                io = Dispatchers.Unconfined,
+                default = Dispatchers.Unconfined
+            ),
+            privacyLogger = com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger()
+        )
 }

@@ -10,12 +10,15 @@ import javax.inject.Singleton
 
 @Singleton
 class AndroidSensitiveOperationCacheCleaner @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val firstPagePreviewCache: PdfFirstPagePreviewCache
 ) : SensitiveOperationCacheCleaner {
 
     override fun clearReadableCaches(includeExternalScannerCache: Boolean): SensitiveOperationCacheCleanupResult {
         var deleted = 0
         var failed = 0
+
+        firstPagePreviewCache.clearMemoryNow()
 
         sensitiveCacheDirs(includeExternalScannerCache).forEach { dir ->
             val result = dir.deleteContentsSafely()
@@ -44,6 +47,7 @@ class AndroidSensitiveOperationCacheCleaner @Inject constructor(
         buildList {
             add(File(context.cacheDir, READABLE_DOCUMENT_CACHE_DIR))
             add(File(context.cacheDir, READABLE_THUMBNAIL_CACHE_DIR))
+            add(File(context.cacheDir, FIRST_PAGE_PREVIEW_CACHE_DIR))
             if (includeExternalScannerCache) {
                 add(File(context.cacheDir, MLKIT_DOCUMENT_SCANNER_CACHE_DIR))
             }
@@ -86,6 +90,7 @@ class AndroidSensitiveOperationCacheCleaner @Inject constructor(
     private companion object {
         const val READABLE_DOCUMENT_CACHE_DIR = "SecureDocumentRead"
         const val READABLE_THUMBNAIL_CACHE_DIR = "SecureThumbnailRead"
+        const val FIRST_PAGE_PREVIEW_CACHE_DIR = "FirstPagePreviewCache"
         const val MLKIT_DOCUMENT_SCANNER_CACHE_DIR = "mlkit_docscan_ui_client"
     }
 }
