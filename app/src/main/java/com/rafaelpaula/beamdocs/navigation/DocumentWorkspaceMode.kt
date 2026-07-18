@@ -28,6 +28,15 @@ internal fun topLevelDestinationKeyForRoute(route: String?): TopLevelDestination
         else -> TopLevelDestinationKey.Unknown
     }
 
+internal fun routeForTopLevelDestinationKey(key: TopLevelDestinationKey): String =
+    when (key) {
+        TopLevelDestinationKey.Home,
+        TopLevelDestinationKey.Unknown -> Routes.DOCUMENTS
+        TopLevelDestinationKey.Folders -> Routes.FOLDERS
+        TopLevelDestinationKey.Favorites -> Routes.FAVORITES
+        TopLevelDestinationKey.Settings -> Routes.SETTINGS
+    }
+
 internal fun deriveDocumentWorkspaceMode(
     currentRoute: String?,
     documentId: Long?,

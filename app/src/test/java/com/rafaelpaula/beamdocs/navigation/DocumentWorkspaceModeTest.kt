@@ -74,6 +74,15 @@ class DocumentWorkspaceModeTest {
         assertEquals(TopLevelDestinationKey.Unknown, topLevelDestinationKeyForRoute(null))
     }
 
+    @Test
+    fun `typed origin fallback maps to a safe top level route`() {
+        assertEquals(Routes.DOCUMENTS, routeForTopLevelDestinationKey(TopLevelDestinationKey.Home))
+        assertEquals(Routes.FOLDERS, routeForTopLevelDestinationKey(TopLevelDestinationKey.Folders))
+        assertEquals(Routes.FAVORITES, routeForTopLevelDestinationKey(TopLevelDestinationKey.Favorites))
+        assertEquals(Routes.SETTINGS, routeForTopLevelDestinationKey(TopLevelDestinationKey.Settings))
+        assertEquals(Routes.DOCUMENTS, routeForTopLevelDestinationKey(TopLevelDestinationKey.Unknown))
+    }
+
     private fun origin(
         documentId: Long,
         topLevelDestinationKey: TopLevelDestinationKey

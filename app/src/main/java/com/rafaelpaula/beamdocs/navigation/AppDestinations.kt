@@ -509,12 +509,11 @@ internal fun BeamDocsAppNavHost(
                 // lag behind the rest of the screen.
                 detailChromeVisible = documentTransitionCoordinator.chromeState != DocumentFlowChromeState.ExitingDetail,
                 onNavigateBack = {
-                    documentTransitionCoordinator.beginReturnTransition(id)
-                    if (navController.popBackStack()) {
-                        documentTransitionCoordinator.completeReturnTransition(id)
-                    } else {
-                        documentTransitionCoordinator.cancelReturnTransition()
-                    }
+                    navigateBackFromDocumentDetail(
+                        navController = navController,
+                        documentTransitionCoordinator = documentTransitionCoordinator,
+                        documentId = id
+                    )
                 },
                 onPdfFirstPageRendered = { documentId ->
                     documentTransitionCoordinator.releaseThumbnailHandoff(documentId)
@@ -779,6 +778,27 @@ private fun beginDocumentDetailFadeNavigation(
             popUpTo(Routes.DOCUMENTS) { inclusive = false }
         }
         launchSingleTop = true
+    }
+}
+
+private fun navigateBackFromDocumentDetail(
+    navController: NavHostController,
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    documentId: Long
+) {
+    val originRoute = routeForTopLevelDestinationKey(
+        documentTransitionCoordinator.originFor(documentId)?.topLevelDestinationKey
+            ?: TopLevelDestinationKey.Unknown
+    )
+    documentTransitionCoordinator.beginReturnTransition(documentId)
+    if (navController.popBackStack()) {
+        documentTransitionCoordinator.completeReturnTransition(documentId)
+    } else {
+        navController.navigate(originRoute) {
+            popUpTo(Routes.DOCUMENT_DETAIL) { inclusive = true }
+            launchSingleTop = true
+        }
+        documentTransitionCoordinator.completeReturnTransition(documentId)
     }
 }
 
