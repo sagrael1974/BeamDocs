@@ -1140,7 +1140,7 @@ private fun DetailPreviewPanel(
                             uiState = previewPdfState,
                             onVisiblePageChanged = onVisiblePageChanged,
                             pageLayout = PdfWorkspacePageLayout.Horizontal,
-                            pageSizing = PdfWorkspacePageSizing.FitInside,
+                            pageSizing = PdfWorkspacePageSizing.FitHeight,
                             backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
                             horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
                             pageContentPadding = PaddingValues(

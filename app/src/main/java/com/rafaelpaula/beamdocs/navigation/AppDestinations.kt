@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -43,7 +42,6 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedElement
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentSharedKey
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.viewer.NormalizedBoundsUi
-import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPageWarmupCoordinatorEntryPoints
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentsSharedTransitionHost
 import com.rafaelpaula.beamdocs.documents.ui.viewer.LocalDocumentSharedTransition
 import com.rafaelpaula.beamdocs.documents.ui.viewer.documentThumbnailCacheKey
@@ -111,7 +109,6 @@ internal fun BeamDocsAppNavHost(
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
-                            context = context,
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             sourceBackStackEntry = backStackEntry,
@@ -121,9 +118,7 @@ internal fun BeamDocsAppNavHost(
                             originKey = TopLevelDestinationKey.Home
                         )
                     },
-                    onPrepareDocumentDetail = { id ->
-                        prepareDocumentDetail(context = context, documentId = id)
-                    },
+                    onPrepareDocumentDetail = {},
                     onNavigateToDocumentReminder = { id ->
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
@@ -215,7 +210,6 @@ internal fun BeamDocsAppNavHost(
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
-                            context = context,
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             sourceBackStackEntry = backStackEntry,
@@ -225,9 +219,7 @@ internal fun BeamDocsAppNavHost(
                             originKey = TopLevelDestinationKey.Home
                         )
                     },
-                    onPrepareDocumentDetail = { id ->
-                        prepareDocumentDetail(context = context, documentId = id)
-                    },
+                    onPrepareDocumentDetail = {},
                     onNavigateToDocumentReminder = { id ->
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
@@ -295,7 +287,6 @@ internal fun BeamDocsAppNavHost(
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
-                            context = context,
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             sourceBackStackEntry = backStackEntry,
@@ -305,9 +296,7 @@ internal fun BeamDocsAppNavHost(
                             originKey = TopLevelDestinationKey.Folders
                         )
                     },
-                    onPrepareDocumentDetail = { id ->
-                        prepareDocumentDetail(context = context, documentId = id)
-                    },
+                    onPrepareDocumentDetail = {},
                     onNavigateToDocumentReminder = { id ->
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
@@ -379,7 +368,6 @@ internal fun BeamDocsAppNavHost(
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
-                            context = context,
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             sourceBackStackEntry = backStackEntry,
@@ -389,9 +377,7 @@ internal fun BeamDocsAppNavHost(
                             originKey = TopLevelDestinationKey.Favorites
                         )
                     },
-                    onPrepareDocumentDetail = { id ->
-                        prepareDocumentDetail(context = context, documentId = id)
-                    },
+                    onPrepareDocumentDetail = {},
                     onNavigateToDocumentReminder = { id ->
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
@@ -723,12 +709,7 @@ internal fun BeamDocsAppNavHost(
 private const val DocumentDetailExitFadeMillis = 140
 private const val DocumentDetailChromeFallbackMillis = 2_000L
 
-private fun prepareDocumentDetail(context: Context, documentId: Long) {
-    PdfPageWarmupCoordinatorEntryPoints.from(context).warmUpFirstPage(documentId)
-}
-
 private fun beginDocumentDetailNavigation(
-    context: Context,
     navController: NavHostController,
     documentTransitionCoordinator: DocumentTransitionCoordinator,
     sourceBackStackEntry: NavBackStackEntry,
@@ -737,7 +718,6 @@ private fun beginDocumentDetailNavigation(
     thumbnailUri: String?,
     originKey: TopLevelDestinationKey
 ) {
-    prepareDocumentDetail(context = context, documentId = documentId)
     documentTransitionCoordinator.begin(
         origin = DocumentTransitionOrigin(
             documentId = documentId,

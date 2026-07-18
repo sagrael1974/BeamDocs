@@ -157,8 +157,7 @@ fun NavGraph(
     val showBottomShell = showShell || currentRoute == Routes.DOCUMENT_LIST
     val documentChromeState = documentTransitionCoordinator.chromeState
     val listChromeVisible = documentChromeState == DocumentFlowChromeState.List && !documentWorkspaceActive
-    val retainBottomShellForDocumentTransition = documentChromeState == DocumentFlowChromeState.EnteringDetail ||
-        documentChromeState == DocumentFlowChromeState.ExitingDetail
+    val retainBottomShellForDocumentTransition = documentChromeState == DocumentFlowChromeState.EnteringDetail
     val bottomShellAlpha by animateFloatAsState(
         targetValue = if (listChromeVisible) 1f else 0f,
         animationSpec = tween(DocumentShellChromeFadeMillis),
