@@ -124,6 +124,8 @@ internal class PdfPageRepositoryDelegate(
     private val clock: () -> Long = System::currentTimeMillis
 ) : Closeable {
     private val mutex = Mutex()
+    private val cleanupScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val releaseJobs = mutableSetOf<Job>()
     private var activeSession: ActivePdfDocumentSession? = null
     private val generation = AtomicLong()
 
@@ -312,8 +314,13 @@ internal class PdfPageRepositoryDelegate(
         val current = activeSession
         activeSession = null
         current?.detachUi()
-        current?.releaseRendererResources()
-        scope.cancel()
+        current?.let(::releaseRendererResources)
+        val pendingReleaseJobs = synchronized(releaseJobs) { releaseJobs.toList() }
+        cleanupScope.launch {
+            pendingReleaseJobs.forEach { job -> job.join() }
+            scope.cancel()
+            cleanupScope.cancel()
+        }
     }
 
     private suspend fun processRenderJobs(session: ActivePdfDocumentSession) {
@@ -387,8 +394,16 @@ internal class PdfPageRepositoryDelegate(
         mutex.withLock { activeSession?.key == key && activeSession?.closed == false }
 
     private fun releaseRendererResources(session: ActivePdfDocumentSession) {
-        scope.launch(ioDispatcher) {
-            session.releaseRendererResources()
+        val releaseJob = cleanupScope.launch {
+            session.releaseRendererResourcesAfterWorkerStops()
+        }
+        synchronized(releaseJobs) {
+            releaseJobs += releaseJob
+        }
+        releaseJob.invokeOnCompletion {
+            synchronized(releaseJobs) {
+                releaseJobs -= releaseJob
+            }
         }
     }
 
@@ -504,12 +519,16 @@ private class ActivePdfDocumentSession(
         if (closed) return
         closed = true
         queue.close(PdfViewerPageRenderError.SESSION_CLOSED)
-        workerJob?.cancel()
         cache.clear()
     }
 
     fun releaseRendererResources() {
         session.close()
+    }
+
+    suspend fun releaseRendererResourcesAfterWorkerStops() {
+        workerJob?.join()
+        releaseRendererResources()
     }
 
     override fun close() {

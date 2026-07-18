@@ -9,6 +9,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -250,6 +251,175 @@ class PdfPageRepositoryTest {
         repository.close()
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `late render from previous document is not published after opening another document`() = runTest {
+        val renderResult = CompletableDeferred<PdfViewerPageRenderResult>()
+        val gateway = FakeSessionGateway(renderResultDeferred = renderResult)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val repository = PdfPageRepositoryDelegate(
+            sessionManager = gateway,
+            scope = CoroutineScope(SupervisorJob() + dispatcher),
+            ioDispatcher = dispatcher,
+            rendererDispatcher = dispatcher
+        )
+
+        repository.openDocument(documentId = 1L, pdfPath = "first-secure-ref")
+        val firstSession = gateway.sessions.single()
+        val staleRender = async {
+            repository.renderPage(
+                documentId = 1L,
+                pageIndex = 0,
+                targetWidthPx = 1_200,
+                priority = PdfPageRenderPriority.VISIBLE
+            )
+        }
+        runCurrent()
+
+        repository.closeViewerSession(documentId = 1L)
+        repository.openDocument(documentId = 2L, pdfPath = "second-secure-ref")
+        runCurrent()
+
+        assertFalse(firstSession.closed)
+
+        renderResult.complete(PdfViewerPageRenderResult.Ready(mock()))
+        advanceUntilIdle()
+
+        assertEquals(
+            PdfPageResult.Error(0, PdfViewerPageRenderError.SESSION_CLOSED),
+            staleRender.await()
+        )
+        assertTrue(firstSession.closed)
+        assertFalse(gateway.sessions.last().closed)
+        repository.close()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `purge during active render returns closed-session result and clears preview memory`() = runTest {
+        val renderResult = CompletableDeferred<PdfViewerPageRenderResult>()
+        val gateway = FakeSessionGateway(renderResultDeferred = renderResult)
+        val previewCache = RecordingPreviewCache()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val repository = PdfPageRepositoryDelegate(
+            sessionManager = gateway,
+            firstPagePreviewCache = previewCache,
+            scope = CoroutineScope(SupervisorJob() + dispatcher),
+            ioDispatcher = dispatcher,
+            rendererDispatcher = dispatcher
+        )
+
+        repository.openDocument(documentId = 7L, pdfPath = "secure-ref")
+        val activeSession = gateway.sessions.single()
+        val activeRender = async {
+            repository.renderPage(
+                documentId = 7L,
+                pageIndex = 0,
+                targetWidthPx = 1_200,
+                priority = PdfPageRenderPriority.VISIBLE
+            )
+        }
+        runCurrent()
+
+        repository.purgeSensitiveArtifacts()
+        runCurrent()
+
+        assertEquals(1, previewCache.clearMemoryCalls)
+        assertFalse(activeSession.closed)
+
+        renderResult.complete(PdfViewerPageRenderResult.Ready(mock()))
+        advanceUntilIdle()
+
+        assertEquals(
+            PdfPageResult.Error(0, PdfViewerPageRenderError.SESSION_CLOSED),
+            activeRender.await()
+        )
+        assertTrue(activeSession.closed)
+        repository.close()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `repository close releases renderer resources after active render completes`() = runTest {
+        val renderResult = CompletableDeferred<PdfViewerPageRenderResult>()
+        val gateway = FakeSessionGateway(renderResultDeferred = renderResult)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val repository = PdfPageRepositoryDelegate(
+            sessionManager = gateway,
+            scope = CoroutineScope(SupervisorJob() + dispatcher),
+            ioDispatcher = dispatcher,
+            rendererDispatcher = dispatcher
+        )
+
+        repository.openDocument(documentId = 7L, pdfPath = "secure-ref")
+        val activeSession = gateway.sessions.single()
+        val activeRender = async {
+            repository.renderPage(
+                documentId = 7L,
+                pageIndex = 0,
+                targetWidthPx = 1_200,
+                priority = PdfPageRenderPriority.VISIBLE
+            )
+        }
+        runCurrent()
+
+        repository.close()
+        runCurrent()
+
+        assertFalse(activeSession.closed)
+
+        renderResult.complete(PdfViewerPageRenderResult.Ready(mock()))
+        advanceUntilIdle()
+
+        assertEquals(
+            PdfPageResult.Error(0, PdfViewerPageRenderError.SESSION_CLOSED),
+            activeRender.await()
+        )
+        assertTrue(activeSession.closed)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `repository close does not cancel pending renderer cleanup from detached session`() = runTest {
+        val renderResult = CompletableDeferred<PdfViewerPageRenderResult>()
+        val gateway = FakeSessionGateway(renderResultDeferred = renderResult)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val repository = PdfPageRepositoryDelegate(
+            sessionManager = gateway,
+            scope = CoroutineScope(SupervisorJob() + dispatcher),
+            ioDispatcher = dispatcher,
+            rendererDispatcher = dispatcher
+        )
+
+        repository.openDocument(documentId = 7L, pdfPath = "secure-ref")
+        val activeSession = gateway.sessions.single()
+        val activeRender = async {
+            repository.renderPage(
+                documentId = 7L,
+                pageIndex = 0,
+                targetWidthPx = 1_200,
+                priority = PdfPageRenderPriority.VISIBLE
+            )
+        }
+        runCurrent()
+
+        repository.closeViewerSession(documentId = 7L)
+        runCurrent()
+        repository.close()
+        runCurrent()
+
+        assertFalse(activeSession.closed)
+
+        renderResult.complete(PdfViewerPageRenderResult.Ready(mock()))
+        advanceUntilIdle()
+
+        assertEquals(
+            PdfPageResult.Error(0, PdfViewerPageRenderError.SESSION_CLOSED),
+            activeRender.await()
+        )
+        assertTrue(activeSession.closed)
+    }
+
     @Test
     fun `purge sensitive artifacts clears first page preview memory`() = runBlocking {
         val gateway = FakeSessionGateway()
@@ -279,7 +449,8 @@ class PdfPageRepositoryTest {
 private class FakeSessionGateway(
     private val renderResult: PdfViewerPageRenderResult = PdfViewerPageRenderResult.Error(
         PdfViewerPageRenderError.RENDER_FAILED
-    )
+    ),
+    private val renderResultDeferred: CompletableDeferred<PdfViewerPageRenderResult>? = null
 ) : PdfViewerSessionGateway {
     val sessions = mutableListOf<FakePdfViewerSession>()
     val openPurposes = mutableListOf<ReadablePdfPurpose>()
@@ -291,7 +462,11 @@ private class FakeSessionGateway(
     ): PdfViewerSessionOpenResult {
         openCount += 1
         openPurposes += purpose
-        return FakePdfViewerSession(pageCount = 4, renderResult = renderResult)
+        return FakePdfViewerSession(
+            pageCount = 4,
+            renderResult = renderResult,
+            renderResultDeferred = renderResultDeferred
+        )
             .also { sessions += it }
             .let(PdfViewerSessionOpenResult::Success)
     }
@@ -299,14 +474,15 @@ private class FakeSessionGateway(
 
 private class FakePdfViewerSession(
     override val pageCount: Int,
-    private val renderResult: PdfViewerPageRenderResult
+    private val renderResult: PdfViewerPageRenderResult,
+    private val renderResultDeferred: CompletableDeferred<PdfViewerPageRenderResult>?
 ) : PdfViewerSession {
     var closed = false
     val renderCalls = mutableListOf<FakeRenderCall>()
 
     override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): PdfViewerPageRenderResult {
         renderCalls += FakeRenderCall(pageIndex, targetWidthPx)
-        return renderResult
+        return renderResultDeferred?.await() ?: renderResult
     }
 
     override fun close() {
