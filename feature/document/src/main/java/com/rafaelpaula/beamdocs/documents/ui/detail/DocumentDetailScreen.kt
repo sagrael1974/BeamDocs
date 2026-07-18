@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -99,6 +100,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
@@ -221,13 +223,14 @@ fun DocumentDetailRoute(
 
     if (uiState is DocumentDetailUiState.Loading) {
         DocumentDetailOpeningShell(
+            thumbnailHandoff = thumbnailHandoff,
             detailChromeVisible = detailChromeVisible,
             onShellPlaced = { viewModel.onShellPlaced(documentId) },
             onShellFirstDraw = {
                 hasStableShellDrawn = true
                 viewModel.onShellFirstDraw(documentId)
             },
-            onPreviewArtifactShown = { viewModel.onPreviewArtifactShown(documentId, "placeholder") },
+            onPreviewArtifactShown = { artifact -> viewModel.onPreviewArtifactShown(documentId, artifact) },
             onNavigateBack = {
                 viewModel.onDetailBackTap(documentId)
                 onNavigateBack()
@@ -367,13 +370,15 @@ fun DocumentDetailRoute(
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun DocumentDetailOpeningShell(
+    thumbnailHandoff: DocumentThumbnailHandoff?,
     detailChromeVisible: Boolean,
     onShellPlaced: () -> Unit,
     onShellFirstDraw: () -> Unit,
-    onPreviewArtifactShown: () -> Unit,
+    onPreviewArtifactShown: (String) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val palette = postScanPalette()
+    val openingThumbnailUri = thumbnailHandoff?.thumbnailUri
     val detailChromeAlpha by animateFloatAsState(
         targetValue = if (detailChromeVisible) 1f else 0f,
         animationSpec = tween(DetailChromeFadeMillis),
@@ -384,7 +389,9 @@ private fun DocumentDetailOpeningShell(
             onPlaced = onShellPlaced,
             onFirstDraw = {
                 onShellFirstDraw()
-                onPreviewArtifactShown()
+                onPreviewArtifactShown(
+                    if (openingThumbnailUri != null) "thumbnail" else "placeholder"
+                )
             }
         ),
         containerColor = palette.bg,
@@ -419,6 +426,7 @@ private fun DocumentDetailOpeningShell(
         }
     ) { padding ->
         DetailOpeningContent(
+            thumbnailUri = openingThumbnailUri,
             detailChromeAlpha = detailChromeAlpha,
             modifier = Modifier
                 .fillMaxSize()
@@ -599,6 +607,7 @@ fun DocumentDetailScreen(
     var showForgetCorrectionMemoryDialog by remember { mutableStateOf(false) }
     var showDocumentInfoSheet by remember { mutableStateOf(false) }
     var showSmartEditDialog by remember { mutableStateOf(false) }
+    var firstPageContentSettledReported by remember(documentId) { mutableStateOf(false) }
     val successState = uiState as? DocumentDetailUiState.Success
     val doc = successState?.document
     val currentOcrText = doc?.extractedText?.takeIf { it.isNotBlank() }
@@ -617,17 +626,17 @@ fun DocumentDetailScreen(
     val previewPdfState = doc?.let { document ->
         pdfViewerState.withDetailMetadataFallback(document)
     } ?: pdfViewerState
+    val previewPdfStateWithHandoff = remember(previewPdfState, thumbnailHandoff?.thumbnailUri) {
+        thumbnailHandoff
+            ?.thumbnailUri
+            ?.let { previewPdfState.copy(thumbnailUri = it) }
+            ?: previewPdfState
+    }
     val detailChromeAlpha by animateFloatAsState(
         targetValue = if (detailChromeVisible) 1f else 0f,
         animationSpec = tween(DetailChromeFadeMillis),
         label = "detailChromeVisibility"
     )
-
-    LaunchedEffect(previewPdfState.slots[0]) {
-        if (previewPdfState.slots[0] is PdfViewerPageSlot.Ready) {
-            onPdfFirstPageRendered()
-        }
-    }
 
     LaunchedEffect(openReminderSheet, doc?.id) {
         if (openReminderSheet && doc != null) {
@@ -685,7 +694,7 @@ fun DocumentDetailScreen(
             onFirstDraw = {
                 onShellFirstDraw()
                 onPreviewArtifactShown(
-                    previewArtifactName(previewPdfState)
+                    previewArtifactName(previewPdfStateWithHandoff)
                 )
             }
         ),
@@ -757,6 +766,7 @@ fun DocumentDetailScreen(
         ) {
             when (val state = uiState) {
                 is DocumentDetailUiState.Loading -> DetailOpeningContent(
+                    thumbnailUri = thumbnailHandoff?.thumbnailUri,
                     detailChromeAlpha = detailChromeAlpha,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -804,9 +814,15 @@ fun DocumentDetailScreen(
                         ) {
                             DetailPreviewPanel(
                                 document = state.document,
-                                previewPdfState = previewPdfState,
+                                previewPdfState = previewPdfStateWithHandoff,
                                 onVisiblePageChanged = onVisiblePageChanged,
                                 onRetryPage = onRetryPage,
+                                onFirstPageContentSettled = {
+                                    if (!firstPageContentSettledReported) {
+                                        firstPageContentSettledReported = true
+                                        onPdfFirstPageRendered()
+                                    }
+                                },
                                 chromeAlpha = detailChromeAlpha,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1055,6 +1071,7 @@ private fun DetailPreviewPanel(
     previewPdfState: PdfViewerUiState,
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
+    onFirstPageContentSettled: () -> Unit,
     chromeAlpha: Float,
     modifier: Modifier = Modifier
 ) {
@@ -1128,6 +1145,11 @@ private fun DetailPreviewPanel(
                             onRetryPage = onRetryPage,
                             showLoadingIndicator = false,
                             showEmptyPageSurface = false,
+                            onPageContentSettled = { pageIndex ->
+                                if (pageIndex == FIRST_PAGE_INDEX) {
+                                    onFirstPageContentSettled()
+                                }
+                            },
                             sharedPageModifier = sharedPageModifier,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -1204,6 +1226,7 @@ private fun PdfViewerPageRenderError.toDetailPreviewMessageRes(): Int =
 
 @Composable
 private fun DetailOpeningContent(
+    thumbnailUri: String?,
     detailChromeAlpha: Float,
     modifier: Modifier = Modifier
 ) {
@@ -1249,7 +1272,16 @@ private fun DetailOpeningContent(
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
-                        ) {}
+                        ) {
+                            if (thumbnailUri != null) {
+                                AsyncImage(
+                                    model = thumbnailUri,
+                                    contentDescription = stringResource(R.string.cd_document_thumbnail),
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
                     }
                 }
             }

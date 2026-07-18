@@ -50,7 +50,7 @@ class DocumentTransitionCoordinatorTest {
     }
 
     @Test
-    fun `cache miss keeps the handoff and matching first render releases it`() {
+    fun `matching settled preview transition releases the handoff`() {
         val coordinator = DocumentTransitionCoordinator()
         val handoff = handoff(documentId = 42L)
         coordinator.begin(origin(documentId = 42L), handoff)

@@ -89,6 +89,7 @@ import com.rafaelpaula.beamdocs.documents.ui.components.ZoomableDocumentTransfor
 import com.rafaelpaula.beamdocs.documents.ui.components.rememberDocumentPageTransformState
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -313,6 +314,7 @@ internal fun PdfWorkspaceContent(
     showLoadingIndicator: Boolean = true,
     showThumbnailPlaceholder: Boolean = true,
     showEmptyPageSurface: Boolean = true,
+    onPageContentSettled: (Int) -> Unit = {},
     sharedPageModifier: @Composable (Int) -> Modifier = { Modifier }
 ) {
     val listState = rememberLazyListState()
@@ -374,6 +376,7 @@ internal fun PdfWorkspaceContent(
                                 { retry(pageIndex, targetWidthPx) }
                             },
                             showEmptyPageSurface = showEmptyPageSurface,
+                            onPageContentSettled = onPageContentSettled,
                             modifier = when (pageSizing) {
                                 PdfWorkspacePageSizing.FitInside -> Modifier
                                     .aspectRatio(DefaultPdfPageAspectRatio)
@@ -424,6 +427,7 @@ internal fun PdfWorkspaceContent(
                             },
                             pageInnerPadding = pageInnerPadding,
                             showEmptyPageSurface = showEmptyPageSurface,
+                            onPageContentSettled = onPageContentSettled,
                             sharedModifier = sharedPageModifier(pageIndex)
                         )
                     }
@@ -466,6 +470,7 @@ private fun PdfViewerPageItem(
     onRetryPage: (() -> Unit)? = null,
     pageInnerPadding: Dp = BeamUi.space8,
     showEmptyPageSurface: Boolean = true,
+    onPageContentSettled: (Int) -> Unit = {},
     sharedModifier: Modifier = Modifier
 ) {
     val transformState = rememberDocumentPageTransformState(pageIndex)
@@ -477,6 +482,12 @@ private fun PdfViewerPageItem(
     LaunchedEffect(pageIndex, slot) {
         if (slot is PdfViewerPageSlot.Empty) {
             onPageNeedsRender?.invoke()
+        }
+    }
+    LaunchedEffect(pageIndex, slot) {
+        if (slot is PdfViewerPageSlot.Ready) {
+            delay(PdfPageContentCrossfadeMillis.toLong())
+            onPageContentSettled(pageIndex)
         }
     }
 
