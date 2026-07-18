@@ -176,3 +176,6 @@ code.
 - A visually quiet Document Detail placeholder also means no standalone gray
   page surface before the PDF bitmap; keep the preview slot neutral until a
   thumbnail, error or rendered page is actually available.
+- Detail bottom docks that should match bottom navigation width must live in
+  the same full-width shell slot; do not nest them inside Detail content
+  horizontal padding and then add another shell inset.

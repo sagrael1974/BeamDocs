@@ -10,8 +10,11 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -67,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -83,6 +87,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
@@ -94,6 +99,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -804,7 +810,6 @@ fun DocumentDetailScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .navigationBarsPadding()
-                                .padding(horizontal = BeamUi.space20)
                         ) {
                         Column(
                             modifier = Modifier
@@ -826,6 +831,7 @@ fun DocumentDetailScreen(
                                 chromeAlpha = detailChromeAlpha,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .padding(horizontal = BeamUi.space20)
                                     .weight(1f)
                                     .then(
                                         if (isOcrPanelOpen) {
@@ -853,6 +859,7 @@ fun DocumentDetailScreen(
                                 onShare = { onAction(DocumentDetailAction.ShareClick) },
                                 onSign = { onAction(DocumentDetailAction.SignClick) },
                                 onReminder = { showReminderSheet = true },
+                                onMore = { showOverflowSheet = true },
                                 onApplySmartSuggestion = { name, category, folderName ->
                                     onAction(DocumentDetailAction.ApplySmartSuggestion(name, category, folderName))
                                 },
@@ -1865,6 +1872,7 @@ private fun DetailDocumentControlPanel(
     onShare: () -> Unit,
     onSign: () -> Unit,
     onReminder: () -> Unit,
+    onMore: () -> Unit,
     onApplySmartSuggestion: (String, String?, String?) -> Unit,
     onEditSmartSuggestion: () -> Unit,
     onIgnoreSmartSuggestion: () -> Unit,
@@ -1905,29 +1913,32 @@ private fun DetailDocumentControlPanel(
             onSharePress = onSharePress,
             onShare = onShare,
             onSign = onSign,
-            onReminder = onReminder
+            onReminder = onReminder,
+            onMore = onMore
         )
 
         if (suggestionGate.showSmartSuggestion && smartSuggestionDecision.shouldShow) {
-            DetailSmartSuggestionCard(
-                document = document,
-                proposedFolderName = proposedFolderName,
-                decision = smartSuggestionDecision,
-                onApply = {
-                    val name = document.suggestedName
-                        ?.takeIf { smartSuggestionDecision.hasActionableName }
-                        ?: document.displayName
-                    val actionableFolderName = proposedFolderName
-                        ?.takeIf { smartSuggestionDecision.hasActionableFolder }
-                    onApplySmartSuggestion(name, document.category, actionableFolderName)
-                },
-                onEdit = if (smartSuggestionDecision.hasActionableName) {
-                    onEditSmartSuggestion
-                } else {
-                    null
-                },
-                onIgnore = onIgnoreSmartSuggestion
-            )
+            Box(modifier = Modifier.padding(horizontal = BeamUi.space20)) {
+                DetailSmartSuggestionCard(
+                    document = document,
+                    proposedFolderName = proposedFolderName,
+                    decision = smartSuggestionDecision,
+                    onApply = {
+                        val name = document.suggestedName
+                            ?.takeIf { smartSuggestionDecision.hasActionableName }
+                            ?: document.displayName
+                        val actionableFolderName = proposedFolderName
+                            ?.takeIf { smartSuggestionDecision.hasActionableFolder }
+                        onApplySmartSuggestion(name, document.category, actionableFolderName)
+                    },
+                    onEdit = if (smartSuggestionDecision.hasActionableName) {
+                        onEditSmartSuggestion
+                    } else {
+                        null
+                    },
+                    onIgnore = onIgnoreSmartSuggestion
+                )
+            }
         }
 
     }
@@ -1941,63 +1952,112 @@ private fun DetailMainActionRow(
     onSharePress: () -> Unit,
     onShare: () -> Unit,
     onSign: () -> Unit,
-    onReminder: () -> Unit
+    onReminder: () -> Unit,
+    onMore: () -> Unit
 ) {
     val palette = BeamColors.current
-    val railBorderColor = if (palette.isDark) {
-        palette.borderSoft
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val shellHeight = if (density.fontScale >= 1.7f) {
+        BeamUi.bottomNavLargeTextShellHeight
     } else {
-        palette.borderSoft.copy(alpha = 0.86f)
+        BeamUi.bottomNavShellHeight
     }
+    val actionLabels = listOf(
+        stringResource(R.string.post_scan_action_share),
+        stringResource(R.string.sign_document_action_short),
+        stringResource(R.string.post_scan_action_add_reminder),
+        stringResource(R.string.post_scan_action_more)
+    )
+    val actionLabelStyle = MaterialTheme.typography.labelMedium
+    val textMeasurer = rememberTextMeasurer()
+    val actionLabelWidths = remember(actionLabels, density, actionLabelStyle) {
+        actionLabels.map { label ->
+            with(density) {
+                textMeasurer.measure(
+                    text = AnnotatedString(label),
+                    style = actionLabelStyle,
+                    maxLines = 1,
+                    softWrap = false
+                ).size.width.toDp() + BeamUi.space8
+            }
+        }
+    }
+    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(
+                start = BeamUi.space16,
+                top = BeamUi.space8,
+                end = BeamUi.space16,
+                bottom = BeamUi.space12
+            )
             .semantics {
                 isTraversalGroup = true
                 traversalIndex = DetailBottomRailTraversalIndex
             },
         contentAlignment = Alignment.Center
     ) {
-        Surface(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = DetailBottomRailMaxWidth)
-                .height(DetailBottomRailHeight),
-            shape = RoundedCornerShape(BeamRadius.lg),
-            color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-            contentColor = palette.text,
-            border = BorderStroke(BeamUi.borderThin, railBorderColor),
-            shadowElevation = BeamElevation.none
+                .height(shellHeight)
+                .shadow(BeamElevation.raised, shellShape, clip = false)
+                .background(
+                    if (palette.isDark) {
+                        palette.bottomNavContainer.copy(alpha = 0.86f)
+                    } else {
+                        palette.bottomNavContainer
+                    },
+                    shellShape
+                )
+                .border(
+                    width = BeamUi.borderHairline,
+                    color = palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.86f),
+                    shape = shellShape
+                )
+                .padding(horizontal = BeamUi.space6)
         ) {
+            val showLabels = shouldShowDetailDockLabels(
+                availableWidth = maxWidth,
+                labelWidths = actionLabelWidths,
+                fontScale = density.fontScale
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight()
-                    .padding(BeamUi.space4),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    .fillMaxHeight(),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DetailRailAction(
                     icon = BeamIcons.Share,
-                    label = stringResource(R.string.share),
+                    label = actionLabels[0],
+                    contentDescription = stringResource(R.string.cd_share_document),
+                    showLabel = showLabels,
                     onClick = onShare,
                     onPress = onSharePress,
                     isLoading = isPreparingShare,
                     enabled = enabled,
                     modifier = Modifier.weight(1f)
                 )
-                DetailRailDivider(palette = palette)
                 DetailRailAction(
                     icon = BeamIcons.Signature,
-                    label = stringResource(R.string.sign_document_action_short),
+                    label = actionLabels[1],
+                    contentDescription = stringResource(R.string.sign_document_action),
+                    showLabel = showLabels,
                     onClick = onSign,
                     enabled = enabled && !document.isSignedCopy,
                     modifier = Modifier.weight(1f)
                 )
-                DetailRailDivider(palette = palette)
                 DetailRailAction(
                     icon = BeamIcons.Reminder,
-                    label = document.reminder?.formattedDueDate ?: stringResource(R.string.detail_action_remind),
+                    label = actionLabels[2],
+                    contentDescription = document.reminder?.formattedDueDate
+                        ?.let { dueDate -> "${actionLabels[2]}: $dueDate" }
+                        ?: actionLabels[2],
+                    showLabel = showLabels,
                     onClick = onReminder,
                     enabled = enabled,
                     active = document.reminder != null,
@@ -2005,28 +2065,41 @@ private fun DetailMainActionRow(
                     overdue = document.reminder?.status == DocumentDetailReminderStatus.Overdue,
                     modifier = Modifier.weight(1f)
                 )
+                DetailRailAction(
+                    icon = BeamIcons.MoreHorizontal,
+                    label = actionLabels[3],
+                    contentDescription = stringResource(R.string.post_scan_more_actions),
+                    showLabel = showLabels,
+                    onClick = onMore,
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
 }
 
-@Composable
-private fun DetailRailDivider(palette: BeamPalette) {
-    Surface(
-        modifier = Modifier
-            .fillMaxHeight(0.62f)
-            .width(BeamUi.borderHairline),
-        color = palette.borderSoft.copy(alpha = if (palette.isDark) 0.7f else 1f)
-    ) {}
+private fun shouldShowDetailDockLabels(
+    availableWidth: Dp,
+    labelWidths: List<Dp>,
+    fontScale: Float,
+    actionGap: Dp = BeamUi.space6,
+    minimumActionWidth: Dp = BeamUi.minTouchTarget
+): Boolean {
+    if (fontScale >= 2f || labelWidths.isEmpty()) return false
+    val actionWidth = (availableWidth - actionGap * (labelWidths.size - 1)) / labelWidths.size
+    return actionWidth >= minimumActionWidth && labelWidths.all { it <= actionWidth }
 }
 
 @Composable
 private fun DetailRailAction(
     icon: ImageVector,
     label: String,
+    contentDescription: String,
+    showLabel: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    active: Boolean = true,
+    active: Boolean = false,
     emphasized: Boolean = false,
     overdue: Boolean = false,
     isLoading: Boolean = false,
@@ -2045,12 +2118,13 @@ private fun DetailRailAction(
         !actionEnabled -> stateLayer.disabledContent
         overdue -> palette.overdueContent
         active -> palette.primary
-        else -> palette.text
+        else -> palette.bottomNavContent
     }
     val textColor = when {
         !actionEnabled -> stateLayer.disabledContent
         overdue -> palette.overdueContent
-        else -> palette.text
+        emphasized -> palette.bottomNavSelectedContent
+        else -> palette.bottomNavContent
     }
     val border = when {
         overdue -> BorderStroke(BeamUi.borderHairline, palette.overdueBorder)
@@ -2074,7 +2148,7 @@ private fun DetailRailAction(
                 }
             )
             .semantics(mergeDescendants = true) {
-                contentDescription = label
+                this.contentDescription = contentDescription
                 role = Role.Button
                 if (!actionEnabled) {
                     disabled()
@@ -2107,16 +2181,19 @@ private fun DetailRailAction(
                     tint = iconColor
                 )
             }
-            Spacer(Modifier.size(BeamUi.space4))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = textColor,
-                fontWeight = if (active || emphasized) FontWeight.Bold else FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
+            if (showLabel) {
+                Spacer(Modifier.size(BeamUi.space4))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = textColor,
+                    fontWeight = if (active || emphasized) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
@@ -2282,7 +2359,7 @@ private val DetailOcrDragHandleHeight = 4.dp
 private val DetailOcrDragHandleWidth = 40.dp
 private const val FIRST_PAGE_INDEX = 0
 private const val DetailChromeFadeMillis = 120
-private val DetailBottomRailHeight = 74.dp
+private val DetailBottomRailHeight = BeamUi.bottomNavShellHeight
 private val DetailBottomRailMaxWidth = 520.dp
 private val DetailCollapsedOcrDockSlotHeight = 56.dp
 private val DetailCollapsedOcrBottomInset =
