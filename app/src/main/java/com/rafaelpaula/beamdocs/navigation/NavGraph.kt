@@ -118,6 +118,13 @@ fun NavGraph(
     val lifecycleOwner = LocalLifecycleOwner.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val currentDocumentId = backStackEntry?.arguments?.getLong("id")
+    val documentWorkspaceMode = deriveDocumentWorkspaceMode(
+        currentRoute = currentRoute,
+        documentId = currentDocumentId,
+        transitionOrigin = documentTransitionCoordinator.origin
+    )
+    val documentWorkspaceActive = documentWorkspaceMode is DocumentWorkspaceMode.Document
     var screenshotsAllowedForQa by remember { mutableStateOf(false) }
     LaunchedEffect(appLockState.isLocked) {
         if (appLockState.isLocked) {
@@ -149,7 +156,7 @@ fun NavGraph(
     val showShell = currentRoute in topLevelRoutes
     val showBottomShell = showShell || currentRoute == Routes.DOCUMENT_LIST
     val documentChromeState = documentTransitionCoordinator.chromeState
-    val listChromeVisible = documentChromeState == DocumentFlowChromeState.List
+    val listChromeVisible = documentChromeState == DocumentFlowChromeState.List && !documentWorkspaceActive
     val retainBottomShellForDocumentTransition = documentChromeState == DocumentFlowChromeState.EnteringDetail ||
         documentChromeState == DocumentFlowChromeState.ExitingDetail
     val bottomShellAlpha by animateFloatAsState(

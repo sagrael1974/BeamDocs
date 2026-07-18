@@ -117,7 +117,8 @@ internal fun BeamDocsAppNavHost(
                             sourceBackStackEntry = backStackEntry,
                             documentId = id,
                             sourceItemKey = "home-document-$id",
-                            thumbnailUri = thumbnailUri
+                            thumbnailUri = thumbnailUri,
+                            originKey = TopLevelDestinationKey.Home
                         )
                     },
                     onPrepareDocumentDetail = { id ->
@@ -220,7 +221,8 @@ internal fun BeamDocsAppNavHost(
                             sourceBackStackEntry = backStackEntry,
                             documentId = id,
                             sourceItemKey = "document-list-${filter.routeKey}-document-$id",
-                            thumbnailUri = thumbnailUri
+                            thumbnailUri = thumbnailUri,
+                            originKey = TopLevelDestinationKey.Home
                         )
                     },
                     onPrepareDocumentDetail = { id ->
@@ -299,7 +301,8 @@ internal fun BeamDocsAppNavHost(
                             sourceBackStackEntry = backStackEntry,
                             documentId = id,
                             sourceItemKey = "folders-document-$id",
-                            thumbnailUri = thumbnailUri
+                            thumbnailUri = thumbnailUri,
+                            originKey = TopLevelDestinationKey.Folders
                         )
                     },
                     onPrepareDocumentDetail = { id ->
@@ -382,7 +385,8 @@ internal fun BeamDocsAppNavHost(
                             sourceBackStackEntry = backStackEntry,
                             documentId = id,
                             sourceItemKey = "favorites-document-$id",
-                            thumbnailUri = thumbnailUri
+                            thumbnailUri = thumbnailUri,
+                            originKey = TopLevelDestinationKey.Favorites
                         )
                     },
                     onPrepareDocumentDetail = { id ->
@@ -739,7 +743,8 @@ private fun beginDocumentDetailNavigation(
     sourceBackStackEntry: NavBackStackEntry,
     documentId: Long,
     sourceItemKey: String,
-    thumbnailUri: String?
+    thumbnailUri: String?,
+    originKey: TopLevelDestinationKey
 ) {
     prepareDocumentDetail(context = context, documentId = documentId)
     documentTransitionCoordinator.begin(
@@ -747,7 +752,8 @@ private fun beginDocumentDetailNavigation(
             documentId = documentId,
             sourceBackStackEntry = sourceBackStackEntry,
             sourceItemKey = sourceItemKey,
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+            topLevelDestinationKey = originKey
         ),
         thumbnailHandoff = DocumentThumbnailHandoff(
             cacheKey = documentThumbnailCacheKey(documentId),

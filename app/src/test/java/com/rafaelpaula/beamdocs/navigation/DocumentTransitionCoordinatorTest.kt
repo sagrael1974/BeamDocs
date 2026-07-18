@@ -200,7 +200,8 @@ class DocumentTransitionCoordinatorTest {
         documentId = documentId,
         sourceBackStackEntry = sourceEntry(documentId, sourceState),
         sourceItemKey = sourceItemKey,
-        contentScale = ContentScale.Crop
+        contentScale = ContentScale.Crop,
+        topLevelDestinationKey = TopLevelDestinationKey.Home
     )
 
     private fun handoff(documentId: Long) = DocumentThumbnailHandoff(

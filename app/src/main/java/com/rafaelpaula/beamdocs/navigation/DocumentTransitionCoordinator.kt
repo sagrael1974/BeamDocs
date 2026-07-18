@@ -130,7 +130,8 @@ internal data class DocumentTransitionOrigin(
     val documentId: Long,
     val sourceBackStackEntry: NavBackStackEntry,
     val sourceItemKey: String,
-    val contentScale: androidx.compose.ui.layout.ContentScale
+    val contentScale: androidx.compose.ui.layout.ContentScale,
+    val topLevelDestinationKey: TopLevelDestinationKey
 ) {
     val sharedThumbnailKey: DocumentSharedKey
         get() = DocumentSharedKey(
