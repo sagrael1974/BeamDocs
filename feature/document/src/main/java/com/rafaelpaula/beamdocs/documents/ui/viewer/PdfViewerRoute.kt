@@ -312,6 +312,7 @@ internal fun PdfWorkspaceContent(
     onRetryPage: ((Int, Int) -> Unit)? = null,
     showLoadingIndicator: Boolean = true,
     showThumbnailPlaceholder: Boolean = true,
+    showEmptyPageSurface: Boolean = true,
     sharedPageModifier: @Composable (Int) -> Modifier = { Modifier }
 ) {
     val listState = rememberLazyListState()
@@ -372,6 +373,7 @@ internal fun PdfWorkspaceContent(
                             onRetryPage = onRetryPage?.let { retry ->
                                 { retry(pageIndex, targetWidthPx) }
                             },
+                            showEmptyPageSurface = showEmptyPageSurface,
                             modifier = when (pageSizing) {
                                 PdfWorkspacePageSizing.FitInside -> Modifier
                                     .aspectRatio(DefaultPdfPageAspectRatio)
@@ -421,6 +423,7 @@ internal fun PdfWorkspaceContent(
                                 { retry(pageIndex, targetWidthPx) }
                             },
                             pageInnerPadding = pageInnerPadding,
+                            showEmptyPageSurface = showEmptyPageSurface,
                             sharedModifier = sharedPageModifier(pageIndex)
                         )
                     }
@@ -462,6 +465,7 @@ private fun PdfViewerPageItem(
         .aspectRatio(DefaultPdfPageAspectRatio),
     onRetryPage: (() -> Unit)? = null,
     pageInnerPadding: Dp = BeamUi.space8,
+    showEmptyPageSurface: Boolean = true,
     sharedModifier: Modifier = Modifier
 ) {
     val transformState = rememberDocumentPageTransformState(pageIndex)
@@ -476,11 +480,16 @@ private fun PdfViewerPageItem(
         }
     }
 
+    val showPageSurface = showEmptyPageSurface ||
+        thumbnailUri != null ||
+        slot is PdfViewerPageSlot.Ready ||
+        slot is PdfViewerPageSlot.Error
+
     Surface(
         modifier = sharedModifier.then(modifier),
-        color = MaterialTheme.colorScheme.surface,
+        color = if (showPageSurface) MaterialTheme.colorScheme.surface else Color.Transparent,
         shape = RoundedCornerShape(BeamRadius.md),
-        tonalElevation = 1.dp
+        tonalElevation = if (showPageSurface) 1.dp else 0.dp
     ) {
         ZoomableDocumentTransformBox(
             transformState = transformState,

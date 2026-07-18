@@ -51,6 +51,10 @@
     <string name="pdf_viewer_rotate_view">Rotate view</string>
     <string name="pdf_viewer_page_indicator">%1$d of %2$d</string>
     <string name="pdf_viewer_error">Could not open this PDF.</string>
+    <string name="pdf_preview_error_open_failed">Could not open the document.</string>
+    <string name="pdf_preview_error_unsupported">This PDF cannot be shown in preview.</string>
+    <string name="pdf_preview_error_missing">The document is no longer available.</string>
+    <string name="pdf_preview_error_corrupted">The PDF file looks corrupted.</string>
     <string name="share_pdf">Share PDF</string>
     <string name="action_share">Share</string>
     <string name="share">Share</string>

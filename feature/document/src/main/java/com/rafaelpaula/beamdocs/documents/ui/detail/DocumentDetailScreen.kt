@@ -100,6 +100,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
+import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
@@ -178,6 +180,10 @@ fun DocumentDetailRoute(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var hasStableShellDrawn by remember(documentId) { mutableStateOf(false) }
+    var isRouteForeground by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
 
     viewModel.onRouteEntered(
         id = documentId,
@@ -191,9 +197,25 @@ fun DocumentDetailRoute(
     }
 
     val previewDocument = (uiState as? DocumentDetailUiState.Success)?.document
-    LaunchedEffect(previewDocument?.id) {
-        if (previewDocument != null) {
+    val canAttachPdfWorkspace = previewDocument != null && hasStableShellDrawn && isRouteForeground
+    LaunchedEffect(previewDocument?.id, canAttachPdfWorkspace) {
+        if (previewDocument != null && canAttachPdfWorkspace) {
             pdfViewerViewModel.loadDocument(documentId = previewDocument.id)
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            isRouteForeground = when (event) {
+                Lifecycle.Event.ON_START -> true
+                Lifecycle.Event.ON_STOP -> false
+                else -> isRouteForeground
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            isRouteForeground = false
         }
     }
 
@@ -201,7 +223,10 @@ fun DocumentDetailRoute(
         DocumentDetailOpeningShell(
             detailChromeVisible = detailChromeVisible,
             onShellPlaced = { viewModel.onShellPlaced(documentId) },
-            onShellFirstDraw = { viewModel.onShellFirstDraw(documentId) },
+            onShellFirstDraw = {
+                hasStableShellDrawn = true
+                viewModel.onShellFirstDraw(documentId)
+            },
             onPreviewArtifactShown = { viewModel.onPreviewArtifactShown(documentId, "placeholder") },
             onNavigateBack = {
                 viewModel.onDetailBackTap(documentId)
@@ -319,8 +344,16 @@ fun DocumentDetailRoute(
         },
         onNavigateBack = onNavigateBack,
         onShellPlaced = { viewModel.onShellPlaced(documentId) },
-        onShellFirstDraw = { viewModel.onShellFirstDraw(documentId) },
-        onPreviewArtifactShown = { artifact -> viewModel.onPreviewArtifactShown(documentId, artifact) },
+        onShellFirstDraw = {
+            hasStableShellDrawn = true
+            viewModel.onShellFirstDraw(documentId)
+        },
+        onPreviewArtifactShown = { artifact ->
+            viewModel.onPreviewArtifactShown(
+                documentId,
+                artifact
+            )
+        },
         onSharePress = {
             val document = (uiState as? DocumentDetailUiState.Success)?.document ?: return@DocumentDetailScreen
             routeScope.launch {
@@ -651,7 +684,9 @@ fun DocumentDetailScreen(
             onPlaced = onShellPlaced,
             onFirstDraw = {
                 onShellFirstDraw()
-                onPreviewArtifactShown(previewArtifactName(previewPdfState))
+                onPreviewArtifactShown(
+                    previewArtifactName(previewPdfState)
+                )
             }
         ),
         containerColor = palette.bg,
@@ -1062,41 +1097,110 @@ private fun DetailPreviewPanel(
             contentColor = palette.text
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                PdfWorkspaceContent(
-                    uiState = previewPdfState,
-                    onVisiblePageChanged = onVisiblePageChanged,
-                    pageLayout = PdfWorkspacePageLayout.Horizontal,
-                    pageSizing = PdfWorkspacePageSizing.FitInside,
-                    backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
-                    horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
-                    pageContentPadding = PaddingValues(
-                        start = pageOuterPadding,
-                        top = pageVerticalPadding,
-                        end = pageOuterPadding,
-                        bottom = pageVerticalPadding
-                    ),
-                    pageContentAlignment = Alignment.Center,
-                    pageSpacing = BeamUi.space4,
-                    pageInnerPadding = pageInnerPadding,
-                    onRetryPage = onRetryPage,
-                    showLoadingIndicator = false,
-                    sharedPageModifier = sharedPageModifier,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(Modifier)
+                when {
+                    previewPdfState.viewerError != null -> DetailPreviewError(
+                        message = stringResource(previewPdfState.viewerError.toDetailPreviewMessageRes())
+                    )
+                    previewPdfState.slots[FIRST_PAGE_INDEX] is PdfViewerPageSlot.Error -> DetailPreviewError(
+                        message = stringResource(
+                            (previewPdfState.slots[FIRST_PAGE_INDEX] as PdfViewerPageSlot.Error)
+                                .error
+                                .toDetailPreviewMessageRes()
+                        )
+                    )
+                    else -> {
+                        PdfWorkspaceContent(
+                            uiState = previewPdfState,
+                            onVisiblePageChanged = onVisiblePageChanged,
+                            pageLayout = PdfWorkspacePageLayout.Horizontal,
+                            pageSizing = PdfWorkspacePageSizing.FitInside,
+                            backgroundColor = if (palette.isDark) palette.surfaceRaised else palette.surface,
+                            horizontalContentPadding = PaddingValues(horizontal = horizontalContentPadding),
+                            pageContentPadding = PaddingValues(
+                                start = pageOuterPadding,
+                                top = pageVerticalPadding,
+                                end = pageOuterPadding,
+                                bottom = pageVerticalPadding
+                            ),
+                            pageContentAlignment = Alignment.Center,
+                            pageSpacing = BeamUi.space4,
+                            pageInnerPadding = pageInnerPadding,
+                            onRetryPage = onRetryPage,
+                            showLoadingIndicator = false,
+                            showEmptyPageSurface = false,
+                            sharedPageModifier = sharedPageModifier,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        DetailPageIndicator(
+                            visiblePage = previewPdfState.visiblePage,
+                            pageCount = previewPdfState.pageCount,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .alpha(chromeAlpha)
+                                .padding(top = BeamUi.space12, end = BeamUi.space12)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailPreviewError(
+    message: String,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(BeamUi.space20),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(BeamRadius.lg),
+            color = if (palette.isDark) palette.surface else palette.surfaceMuted,
+            contentColor = palette.text,
+            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        ) {
+            Row(
+                modifier = Modifier
+                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12)
+                    .widthIn(max = DetailPreviewErrorMaxWidth),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = BeamIcons.PdfDocument,
+                    contentDescription = null,
+                    tint = palette.textSub,
+                    modifier = Modifier.size(BeamUi.iconMd)
                 )
-                DetailPageIndicator(
-                    visiblePage = previewPdfState.visiblePage,
-                    pageCount = previewPdfState.pageCount,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .alpha(chromeAlpha)
-                        .padding(top = BeamUi.space12, end = BeamUi.space12)
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.text,
+                    textAlign = TextAlign.Start
                 )
             }
         }
     }
 }
+
+private fun PdfViewerSessionError.toDetailPreviewMessageRes(): Int =
+    when (this) {
+        PdfViewerSessionError.SOURCE_UNAVAILABLE -> R.string.pdf_preview_error_missing
+        PdfViewerSessionError.EMPTY_DOCUMENT -> R.string.pdf_preview_error_corrupted
+        PdfViewerSessionError.OPEN_FAILED -> R.string.pdf_preview_error_open_failed
+    }
+
+private fun PdfViewerPageRenderError.toDetailPreviewMessageRes(): Int =
+    when (this) {
+        PdfViewerPageRenderError.PAGE_OUT_OF_RANGE,
+        PdfViewerPageRenderError.RENDER_FAILED -> R.string.pdf_preview_error_corrupted
+        PdfViewerPageRenderError.SESSION_CLOSED -> R.string.pdf_preview_error_open_failed
+    }
 
 @Composable
 private fun DetailOpeningContent(
@@ -1145,21 +1249,7 @@ private fun DetailOpeningContent(
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = BeamIcons.PdfDocument,
-                                contentDescription = null,
-                                tint = palette.textSub,
-                                modifier = Modifier.size(BeamUi.thumbnailDetail)
-                            )
-                            CircularProgressIndicator(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(BeamUi.space16)
-                                    .size(BeamUi.iconLg),
-                                strokeWidth = BeamUi.borderThin * 2
-                            )
-                        }
+                        ) {}
                     }
                 }
             }
@@ -2154,6 +2244,7 @@ private fun sharePlainText(context: Context, text: String) {
 
 private val DetailPreviewPanelMinHeight = 284.dp
 private val DetailOpeningPageMaxWidth = 260.dp
+private val DetailPreviewErrorMaxWidth = 320.dp
 private val DetailOcrDragAffordanceHeight = 18.dp
 private val DetailOcrDragHandleHeight = 4.dp
 private val DetailOcrDragHandleWidth = 40.dp

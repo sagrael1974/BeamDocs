@@ -170,3 +170,9 @@ code.
 - Saved-document Detail must enter like a lightweight shell, not like a PDF
   loading gate: avoid artificial route-entry fades/delays and start PDF warmup
   on press before the click navigation when practical.
+- Document Detail preview placeholders must stay visually quiet during entry
+  and exit; do not show a large centered PDF icon that can flash before the
+  real page bitmap appears.
+- A visually quiet Document Detail placeholder also means no standalone gray
+  page surface before the PDF bitmap; keep the preview slot neutral until a
+  thumbnail, error or rendered page is actually available.

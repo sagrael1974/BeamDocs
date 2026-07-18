@@ -36,6 +36,10 @@
     <string name="pdf_viewer_rotate_view">Obróć widok</string>
     <string name="pdf_viewer_page_indicator">%1$d z %2$d</string>
     <string name="pdf_viewer_error">Nie udało się otworzyć tego PDF.</string>
+    <string name="pdf_preview_error_open_failed">Nie uda&#322;o si&#281; otworzy&#263; dokumentu</string>
+    <string name="pdf_preview_error_unsupported">Ten PDF nie mo&#380;e by&#263; wy&#347;wietlony w podgl&#261;dzie</string>
+    <string name="pdf_preview_error_missing">Dokument nie jest ju&#380; dost&#281;pny</string>
+    <string name="pdf_preview_error_corrupted">Plik PDF wygl&#261;da na uszkodzony</string>
     <string name="share_pdf">Udostępnij PDF</string>
     <string name="action_share">Udostępnij</string>
     <string name="rename">Zmień nazwę</string>
