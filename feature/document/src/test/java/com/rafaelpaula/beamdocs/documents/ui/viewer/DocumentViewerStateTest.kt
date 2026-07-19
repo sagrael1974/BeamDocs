@@ -269,4 +269,40 @@ class DocumentViewerStateTest {
         assertTrue(landscapeAnchors.expandedOffsetPx < landscapeAnchors.halfOffsetPx)
         assertTrue(landscapeAnchors.halfOffsetPx < landscapeAnchors.collapsedOffsetPx)
     }
+
+    @Test
+    fun `collapsed OCR dock opens by click before drag becomes available`() {
+        assertTrue(
+            !isOcrPanelDragEnabled(
+                position = OcrPanelPosition.Collapsed,
+                currentValue = OcrPanelPosition.Collapsed,
+                targetValue = OcrPanelPosition.Collapsed,
+                isPredictiveBackInProgress = false
+            )
+        )
+        assertTrue(
+            isOcrPanelDragEnabled(
+                position = OcrPanelPosition.Half,
+                currentValue = OcrPanelPosition.Half,
+                targetValue = OcrPanelPosition.Half,
+                isPredictiveBackInProgress = false
+            )
+        )
+        assertTrue(
+            isOcrPanelDragEnabled(
+                position = OcrPanelPosition.Collapsed,
+                currentValue = OcrPanelPosition.Half,
+                targetValue = OcrPanelPosition.Collapsed,
+                isPredictiveBackInProgress = false
+            )
+        )
+        assertTrue(
+            !isOcrPanelDragEnabled(
+                position = OcrPanelPosition.Half,
+                currentValue = OcrPanelPosition.Half,
+                targetValue = OcrPanelPosition.Half,
+                isPredictiveBackInProgress = true
+            )
+        )
+    }
 }

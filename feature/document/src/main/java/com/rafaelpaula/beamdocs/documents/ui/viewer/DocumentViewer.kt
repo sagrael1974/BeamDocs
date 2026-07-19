@@ -251,7 +251,12 @@ private fun DocumentOcrPanel(
             .anchoredDraggable(
                 state = state,
                 orientation = Orientation.Vertical,
-                enabled = !isPredictiveBackInProgress
+                enabled = isOcrPanelDragEnabled(
+                    position = position,
+                    currentValue = state.currentValue,
+                    targetValue = state.targetValue,
+                    isPredictiveBackInProgress = isPredictiveBackInProgress
+                )
             )
             .semantics {
                 contentDescription = if (isPanelOpen) ocrPaneTitle else collapsedDockLabel
@@ -344,6 +349,19 @@ internal fun calculateOcrPanelAnchors(
         collapsedOffsetPx = collapsedOffset
     )
 }
+
+internal fun isOcrPanelDragEnabled(
+    position: OcrPanelPosition,
+    currentValue: OcrPanelPosition,
+    targetValue: OcrPanelPosition,
+    isPredictiveBackInProgress: Boolean
+): Boolean =
+    !isPredictiveBackInProgress &&
+        (
+            position != OcrPanelPosition.Collapsed ||
+                currentValue != OcrPanelPosition.Collapsed ||
+                targetValue != OcrPanelPosition.Collapsed
+            )
 
 /**
  * Keeps only the OCR panel position for the lifetime of the Detail back-stack
