@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.signatures.usecase
 
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -52,6 +53,8 @@ class SaveSignedCopyUseCase @Inject constructor(
                 return SaveSignedCopyResult.Failure(SaveSignedCopyError.UnreadablePdf)
             }
         }
+        val signedPdfSizeBytes = (documentStore.validatePdf(signedPdf.filePath) as? PdfValidationResult.Valid)
+            ?.sizeBytes
 
         val thumbnail = documentStore.generateThumbnail(signedPdf.filePath)
         val securePath = documentStore.securePdf(signedPdf.filePath)
@@ -67,6 +70,7 @@ class SaveSignedCopyUseCase @Inject constructor(
                 fileUri = securePath,
                 thumbnailUri = thumbnail,
                 pageCount = signedPdf.pageCount,
+                fileSizeBytes = signedPdfSizeBytes,
                 limit = creationLimit
             )
         } catch (_: Exception) {

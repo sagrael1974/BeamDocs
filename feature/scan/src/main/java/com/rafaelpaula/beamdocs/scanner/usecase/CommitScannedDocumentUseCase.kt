@@ -125,7 +125,8 @@ class CommitScannedDocumentUseCase @Inject constructor(
             logCommitStepTiming(validationStartedAt, request.sourceType, "validate_pdf", status = "ready")
             coroutineContext.ensureActive()
 
-            val resolvedPageCount = (validation as PdfValidationResult.Valid).pageCount
+            val validPdf = validation as PdfValidationResult.Valid
+            val resolvedPageCount = validPdf.pageCount
             val reportedPageCount = request.reportedPageCount
             if (reportedPageCount != null && reportedPageCount != resolvedPageCount) {
                 privacyLogger.debug(
@@ -173,6 +174,7 @@ class CommitScannedDocumentUseCase @Inject constructor(
                     fileUri = securePath,
                     thumbnailUri = thumbnailPath,
                     pageCount = resolvedPageCount,
+                    fileSizeBytes = validPdf.sizeBytes,
                     requiresSignature = request.requiresSignature,
                     sourceType = request.sourceType,
                     isPending = true

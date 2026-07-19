@@ -20,6 +20,7 @@ data class PendingScanSessionEntity(
     val stagedPdfRef: String,
     val displayName: String,
     val pageCount: Int,
+    val fileSizeBytes: Long? = null,
     val requiresSignature: Boolean,
     val status: PendingScanSessionStatus,
     val documentId: Long? = null,

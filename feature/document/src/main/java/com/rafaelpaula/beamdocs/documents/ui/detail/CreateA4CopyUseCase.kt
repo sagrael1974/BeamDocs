@@ -82,6 +82,7 @@ class CreateA4CopyUseCase @Inject constructor(
                     fileUri = securePdfPath,
                     thumbnailUri = thumbnailPath,
                     pageCount = validation.pageCount,
+                    fileSizeBytes = validation.sizeBytes,
                     requiresSignature = false,
                     sourceType = source.sourceType
                 ),

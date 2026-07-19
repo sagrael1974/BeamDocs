@@ -43,6 +43,7 @@
     <string name="detail_file_info_value">%1$s - PDF</string>
     <string name="detail_file_type">Type</string>
     <string name="detail_file_type_pdf">PDF</string>
+    <string name="detail_file_size">File size</string>
     <string name="post_scan_review_title">Review scan</string>
     <string name="post_scan_review_pdf_title">Review PDF</string>
     <string name="post_scan_save">Save document</string>

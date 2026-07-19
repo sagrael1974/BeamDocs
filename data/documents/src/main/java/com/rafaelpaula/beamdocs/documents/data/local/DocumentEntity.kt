@@ -19,6 +19,7 @@ data class DocumentEntity(
     val thumbnailUri: String?,
     val createdAt: Long,
     val pageCount: Int,
+    val fileSizeBytes: Long? = null,
     val extractedText: String? = null,
     val ocrStatus: OcrStatus = OcrStatus.NONE,
     val folderId: Long? = null,

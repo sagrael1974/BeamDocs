@@ -174,6 +174,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         fileUri: String,
         thumbnailUri: String?,
         pageCount: Int,
+        fileSizeBytes: Long?,
         requiresSignature: Boolean,
         sourceType: String,
         isPending: Boolean
@@ -185,6 +186,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             thumbnailUri = thumbnailUri,
             createdAt = System.currentTimeMillis(),
             pageCount = pageCount,
+            fileSizeBytes = fileSizeBytes,
             requiresSignature = requiresSignature,
             sourceType = sourceType,
             isPending = isPending
@@ -203,6 +205,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             thumbnailUri = request.thumbnailUri,
             createdAt = System.currentTimeMillis(),
             pageCount = request.pageCount,
+            fileSizeBytes = request.fileSizeBytes,
             requiresSignature = request.requiresSignature,
             sourceType = request.sourceType,
             isPending = false
@@ -216,6 +219,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         fileUri: String,
         thumbnailUri: String?,
         pageCount: Int,
+        fileSizeBytes: Long?,
         requiresSignature: Boolean,
         sourceType: String
     ): Long {
@@ -226,6 +230,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             thumbnailUri = thumbnailUri,
             createdAt = System.currentTimeMillis(),
             pageCount = pageCount,
+            fileSizeBytes = fileSizeBytes,
             requiresSignature = requiresSignature,
             sourceType = sourceType,
             isPending = true,
@@ -253,6 +258,7 @@ class DocumentsRepositoryImpl @Inject constructor(
                 thumbnailUri = document.thumbnailUri,
                 createdAt = document.createdAt,
                 pageCount = document.pageCount,
+                fileSizeBytes = document.fileSizeBytes,
                 requiresSignature = false,
                 sourceType = document.sourceType,
                 isPending = document.isPending
@@ -266,7 +272,8 @@ class DocumentsRepositoryImpl @Inject constructor(
         fileName: String,
         fileUri: String,
         thumbnailUri: String?,
-        pageCount: Int
+        pageCount: Int,
+        fileSizeBytes: Long?
     ): Long {
         val source = dao.getById(sourceDocumentId)
         val entity = DocumentEntity(
@@ -276,6 +283,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             thumbnailUri = thumbnailUri,
             createdAt = System.currentTimeMillis(),
             pageCount = pageCount,
+            fileSizeBytes = fileSizeBytes,
             extractedText = source?.extractedText,
             ocrStatus = source?.ocrStatus ?: OcrStatus.NONE,
             folderId = source?.folderId,
@@ -295,6 +303,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         fileUri: String,
         thumbnailUri: String?,
         pageCount: Int,
+        fileSizeBytes: Long?,
         limit: DocumentCreationLimit
     ): DocumentCreationResult {
         val source = dao.getById(sourceDocumentId)
@@ -306,6 +315,7 @@ class DocumentsRepositoryImpl @Inject constructor(
                 thumbnailUri = thumbnailUri,
                 createdAt = System.currentTimeMillis(),
                 pageCount = pageCount,
+                fileSizeBytes = fileSizeBytes,
                 extractedText = source?.extractedText,
                 ocrStatus = source?.ocrStatus ?: OcrStatus.NONE,
                 folderId = source?.folderId,

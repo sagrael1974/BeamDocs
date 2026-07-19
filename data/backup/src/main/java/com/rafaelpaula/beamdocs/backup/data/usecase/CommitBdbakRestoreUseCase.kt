@@ -86,6 +86,7 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                 fileUri = securePath,
                 thumbnailUri = thumbnailPath,
                 pageCount = validation.pageCount,
+                fileSizeBytes = validation.sizeBytes,
                 createdAt = entry.manifestEntry.createdAt
             )
         } catch (_: Exception) {
@@ -126,6 +127,7 @@ class CommitBdbakRestoreUseCase @Inject constructor(
         val fileUri: String,
         val thumbnailUri: String?,
         val pageCount: Int,
+        val fileSizeBytes: Long?,
         val createdAt: Long
     ) {
         fun toWrite(): RestoredDocumentWrite =
@@ -134,6 +136,7 @@ class CommitBdbakRestoreUseCase @Inject constructor(
                 fileUri = fileUri,
                 thumbnailUri = thumbnailUri,
                 pageCount = pageCount,
+                fileSizeBytes = fileSizeBytes,
                 sourceType = SOURCE_TYPE_RESTORE,
                 isPending = false,
                 createdAt = createdAt

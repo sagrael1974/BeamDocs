@@ -70,6 +70,7 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
                 fileUri = securePdfRef,
                 thumbnailUri = thumbnailRef,
                 pageCount = session.pageCount,
+                fileSizeBytes = session.fileSizeBytes,
                 requiresSignature = session.requiresSignature,
                 sourceType = session.sourceType.toDocumentSourceType()
             )

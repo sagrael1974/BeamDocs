@@ -31,6 +31,7 @@ data class DocumentDetailUiModel(
     val fallbackDisplayName: String = displayName,
     val formattedDate: String,
     val pageCount: Int,
+    val formattedFileSize: String? = null,
     val thumbnailUri: String?,
     val fileUri: String,
     val ocrStatus: OcrStatus,
@@ -92,6 +93,7 @@ fun DocumentItem.toDetailUiModel(
         fallbackDisplayName = fallbackDisplayName,
         formattedDate = dateFormatter.format(Date(createdAt)),
         pageCount = pageCount,
+        formattedFileSize = fileSizeBytes?.takeIf { it >= 0L }?.formatFileSize(),
         thumbnailUri = thumbnailUri,
         fileUri = fileUri,
         ocrStatus = ocrStatus,
@@ -127,6 +129,20 @@ fun DocumentItem.toDetailUiModel(
         canCreateA4Copy = canCreateA4Copy,
         isPending = isPending
     )
+}
+
+private fun Long.formatFileSize(): String {
+    val units = arrayOf("B", "KB", "MB", "GB")
+    var value = this.toDouble()
+    var unitIndex = 0
+    while (value >= 1024.0 && unitIndex < units.lastIndex) {
+        value /= 1024.0
+        unitIndex += 1
+    }
+    return when (unitIndex) {
+        0 -> "${this} ${units[unitIndex]}"
+        else -> String.format(Locale.getDefault(), "%.1f %s", value, units[unitIndex])
+    }
 }
 
 data class DocumentDetailReminderUiModel(

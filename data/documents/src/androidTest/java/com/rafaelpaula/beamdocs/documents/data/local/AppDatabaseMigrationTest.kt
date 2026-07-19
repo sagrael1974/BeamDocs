@@ -472,6 +472,150 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate22To23AddsNullableFileSizeBytesToDocumentsAndPendingSessions() {
+        helper.createDatabase(TEST_DB, 22).apply {
+            execSQL("""
+                INSERT INTO documents (
+                    id,
+                    fileName,
+                    fileUri,
+                    createdAt,
+                    pageCount,
+                    ocrStatus,
+                    requiresSignature,
+                    sourceType,
+                    namingSuppressedFieldCount,
+                    isFavorite,
+                    isPending,
+                    nameSource
+                ) VALUES (
+                    1,
+                    'scan.pdf',
+                    'secure-ref',
+                    100,
+                    2,
+                    'NONE',
+                    0,
+                    'scan',
+                    0,
+                    0,
+                    0,
+                    'GENERATED'
+                )
+            """.trimIndent())
+            execSQL("""
+                INSERT INTO pending_scan_sessions (
+                    sessionId,
+                    sourceType,
+                    stagedPdfRef,
+                    displayName,
+                    pageCount,
+                    requiresSignature,
+                    status,
+                    createdAt,
+                    updatedAt
+                ) VALUES (
+                    'session-1',
+                    'IMPORT',
+                    'staged/import.pdf',
+                    'Import.pdf',
+                    3,
+                    0,
+                    'READY_FOR_REVIEW',
+                    200,
+                    210
+                )
+            """.trimIndent())
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            23,
+            true,
+            AppDatabase.MIGRATION_22_23
+        )
+
+        assertTableHasColumn(db, "documents", "fileSizeBytes")
+        assertTableHasColumn(db, "pending_scan_sessions", "fileSizeBytes")
+
+        db.query("SELECT fileSizeBytes FROM documents WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertNull(cursor.getString(0))
+        }
+        db.query("SELECT fileSizeBytes FROM pending_scan_sessions WHERE sessionId = 'session-1'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertNull(cursor.getString(0))
+        }
+
+        db.execSQL("""
+            INSERT INTO documents (
+                id,
+                fileName,
+                fileUri,
+                createdAt,
+                pageCount,
+                fileSizeBytes,
+                ocrStatus,
+                requiresSignature,
+                sourceType,
+                namingSuppressedFieldCount,
+                isFavorite,
+                isPending,
+                nameSource
+            ) VALUES (
+                2,
+                'sized.pdf',
+                'secure-ref-2',
+                300,
+                1,
+                1536000,
+                'NONE',
+                0,
+                'scan',
+                0,
+                0,
+                0,
+                'GENERATED'
+            )
+        """.trimIndent())
+        db.execSQL("""
+            INSERT INTO pending_scan_sessions (
+                sessionId,
+                sourceType,
+                stagedPdfRef,
+                displayName,
+                pageCount,
+                fileSizeBytes,
+                requiresSignature,
+                status,
+                createdAt,
+                updatedAt
+            ) VALUES (
+                'session-2',
+                'SCAN',
+                'staged/scan.pdf',
+                'Scan.pdf',
+                1,
+                2048,
+                0,
+                'READY_FOR_REVIEW',
+                400,
+                410
+            )
+        """.trimIndent())
+
+        db.query("SELECT fileSizeBytes FROM documents WHERE id = 2").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(1536000L, cursor.getLong(0))
+        }
+        db.query("SELECT fileSizeBytes FROM pending_scan_sessions WHERE sessionId = 'session-2'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(2048L, cursor.getLong(0))
+        }
+    }
+
     private fun SupportSQLiteDatabase.createVersion15Schema() {
         execSQL("""
             CREATE TABLE IF NOT EXISTS `documents` (
@@ -614,6 +758,22 @@ class AppDatabaseMigrationTest {
         execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_document_correction_memory_rules_analysisType_normalizedIssuerKey_normalizedTitleKey_targetKind_targetKey` ON `document_correction_memory_rules` (`analysisType`, `normalizedIssuerKey`, `normalizedTitleKey`, `targetKind`, `targetKey`)")
         execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_memory_rules_analysisType_normalizedIssuerKey` ON `document_correction_memory_rules` (`analysisType`, `normalizedIssuerKey`)")
         execSQL("CREATE INDEX IF NOT EXISTS `index_document_correction_memory_rules_targetKind` ON `document_correction_memory_rules` (`targetKind`)")
+    }
+
+    private fun assertTableHasColumn(
+        db: SupportSQLiteDatabase,
+        tableName: String,
+        columnName: String
+    ) {
+        db.query("PRAGMA table_info(`$tableName`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) {
+                if (cursor.getString(nameIndex) == columnName) {
+                    return
+                }
+            }
+        }
+        throw AssertionError("Expected $tableName to contain $columnName")
     }
 
     private companion object {

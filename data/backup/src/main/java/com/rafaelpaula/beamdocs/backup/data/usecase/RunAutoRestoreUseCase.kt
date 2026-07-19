@@ -82,6 +82,7 @@ class RunAutoRestoreUseCase @Inject constructor(
                         fileUri = securePath,
                         thumbnailUri = thumbnail,
                         pageCount = validation.pageCount,
+                        fileSizeBytes = validation.sizeBytes,
                         requiresSignature = false,
                         sourceType = SOURCE_TYPE_RESTORE,
                         isPending = false

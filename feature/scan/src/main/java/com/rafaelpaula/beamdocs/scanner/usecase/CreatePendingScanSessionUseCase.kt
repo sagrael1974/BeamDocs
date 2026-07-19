@@ -111,7 +111,8 @@ class CreatePendingScanSessionUseCase @Inject constructor(
             }
             coroutineContext.ensureActive()
 
-            val resolvedPageCount = (validation as PdfValidationResult.Valid).pageCount
+            val validPdf = validation as PdfValidationResult.Valid
+            val resolvedPageCount = validPdf.pageCount
             logPageCountCorrection(request.reportedPageCount, resolvedPageCount)
             val sessionId = UUID.randomUUID().toString()
             val now = System.currentTimeMillis()
@@ -121,6 +122,7 @@ class CreatePendingScanSessionUseCase @Inject constructor(
                 stagedPdfRef = effectivePdf.path,
                 displayName = displayName,
                 pageCount = resolvedPageCount,
+                fileSizeBytes = validPdf.sizeBytes,
                 requiresSignature = request.requiresSignature,
                 status = PendingScanSessionStatus.READY_FOR_REVIEW,
                 createdAt = now,

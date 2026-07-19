@@ -571,8 +571,8 @@ Primary action rules:
   expanded states, selectable text, copy/share/retry and accessibility actions
 - overflow Open externally -> external PDF viewer via explicit user choice only
 - overflow Move to folder -> existing folder picker/create-move behavior
-- overflow Document information -> creation date, PDF type and page count; file
-  size remains absent until a safe repository/model source exists
+- overflow Document information -> creation date, PDF type, file size when
+  saved metadata is available, and page count
 
 Back rules:
 

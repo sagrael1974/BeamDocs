@@ -41,6 +41,7 @@ data class DocumentCreationRequest(
     val fileUri: String,
     val thumbnailUri: String?,
     val pageCount: Int,
+    val fileSizeBytes: Long? = null,
     val requiresSignature: Boolean = false,
     val sourceType: String = "scan"
 )

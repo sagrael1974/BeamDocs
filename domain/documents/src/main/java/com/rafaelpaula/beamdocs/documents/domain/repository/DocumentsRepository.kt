@@ -32,6 +32,7 @@ interface DocumentsRepository {
         fileUri: String,
         thumbnailUri: String?,
         pageCount: Int,
+        fileSizeBytes: Long? = null,
         requiresSignature: Boolean = false,
         sourceType: String = "scan",
         isPending: Boolean = false
@@ -46,6 +47,7 @@ interface DocumentsRepository {
         fileUri: String,
         thumbnailUri: String?,
         pageCount: Int,
+        fileSizeBytes: Long? = null,
         requiresSignature: Boolean = false,
         sourceType: String = "scan"
     ): Long = saveDocument(
@@ -53,6 +55,7 @@ interface DocumentsRepository {
         fileUri = fileUri,
         thumbnailUri = thumbnailUri,
         pageCount = pageCount,
+        fileSizeBytes = fileSizeBytes,
         requiresSignature = requiresSignature,
         sourceType = sourceType,
         isPending = true
@@ -65,7 +68,8 @@ interface DocumentsRepository {
         fileName: String,
         fileUri: String,
         thumbnailUri: String?,
-        pageCount: Int
+        pageCount: Int,
+        fileSizeBytes: Long? = null
     ): Long
     suspend fun saveSignedCopyWithinLimit(
         sourceDocumentId: Long,
@@ -73,6 +77,7 @@ interface DocumentsRepository {
         fileUri: String,
         thumbnailUri: String?,
         pageCount: Int,
+        fileSizeBytes: Long? = null,
         limit: DocumentCreationLimit
     ): DocumentCreationResult = DocumentCreationResult.LimitReached
     suspend fun renameDocument(id: Long, newName: String) =
@@ -143,6 +148,7 @@ data class RestoredDocumentWrite(
     val fileUri: String,
     val thumbnailUri: String?,
     val pageCount: Int,
+    val fileSizeBytes: Long? = null,
     val sourceType: String,
     val isPending: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()

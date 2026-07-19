@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DocumentCorrectionMemoryRuleEntity::class,
         PendingScanSessionEntity::class
     ],
-    version = 22,
+    version = 23,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -361,6 +361,13 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_21_22 = object : Migration(21, 22) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE documents ADD COLUMN analysisSignalFingerprint TEXT DEFAULT NULL")
+            }
+        }
+
+        val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE documents ADD COLUMN fileSizeBytes INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE pending_scan_sessions ADD COLUMN fileSizeBytes INTEGER DEFAULT NULL")
             }
         }
 

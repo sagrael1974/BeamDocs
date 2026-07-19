@@ -1616,6 +1616,12 @@ private fun DetailDocumentInfoSheet(
                         label = stringResource(R.string.detail_file_type),
                         value = stringResource(R.string.detail_file_type_pdf)
                     )
+                    document.formattedFileSize?.let { fileSize ->
+                        DetailInfoRow(
+                            label = stringResource(R.string.detail_file_size),
+                            value = fileSize
+                        )
+                    }
                     DetailInfoRow(
                         label = stringResource(R.string.sort_page_count),
                         value = pluralStringResource(

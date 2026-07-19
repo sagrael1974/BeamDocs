@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
+import java.util.Locale
 
 class DocumentDetailUiModelTest {
 
@@ -63,6 +64,7 @@ class DocumentDetailUiModelTest {
         assertEquals("2026-05-10", uiModel.analysisDate)
         assertEquals(0.91f, uiModel.analysisConfidence)
         assertEquals("fingerprint-v1", uiModel.analysisSignalFingerprint)
+        assertEquals(String.format(Locale.getDefault(), "%.1f MB", 1.5), uiModel.formattedFileSize)
         assertEquals(PrivacySafetyBand.HIGH, uiModel.namingFinalPrivacyBand)
         assertEquals(2, uiModel.namingSuppressedFieldCount)
     }
@@ -104,6 +106,7 @@ class DocumentDetailUiModelTest {
         thumbnailUri = null,
         createdAt = 0L,
         pageCount = 1,
+        fileSizeBytes = 1_572_864L,
         extractedText = "partial text remains readable",
         ocrStatus = status,
         folderId = 12L,
