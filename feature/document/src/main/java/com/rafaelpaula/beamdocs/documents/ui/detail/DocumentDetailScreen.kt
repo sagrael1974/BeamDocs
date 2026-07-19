@@ -816,8 +816,7 @@ fun DocumentDetailScreen(
                         ) {
                         Column(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(bottom = BeamUi.space20),
+                                .fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
                         ) {
                             DetailPreviewPanel(
@@ -1249,9 +1248,7 @@ private fun DetailOpeningContent(
             .padding(horizontal = BeamUi.space20)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = BeamUi.space20),
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Surface(
@@ -2366,7 +2363,7 @@ private val DetailBottomRailHeight = BeamUi.bottomNavShellHeight
 private val DetailBottomRailMaxWidth = 520.dp
 private val DetailCollapsedOcrDockSlotHeight = 56.dp
 private val DetailCollapsedOcrBottomInset =
-    DetailBottomRailHeight + BeamUi.space20 + BeamUi.space12
+    DetailBottomRailHeight + BeamUi.space12
 private val DetailPreviewStatusChipHeight = 32.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailOcrChipMaxWidth = 176.dp
