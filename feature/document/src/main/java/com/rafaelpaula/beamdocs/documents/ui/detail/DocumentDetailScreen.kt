@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -63,6 +64,7 @@ import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -238,6 +240,7 @@ fun DocumentDetailRoute(
                 viewModel.onShellFirstDraw(documentId)
             },
             onPreviewArtifactShown = { artifact -> viewModel.onPreviewArtifactShown(documentId, artifact) },
+            onOpeningControlPanelFirstDraw = { viewModel.onOpeningControlPanelFirstDraw(documentId) },
             onNavigateBack = {
                 viewModel.onDetailBackTap(documentId)
                 onNavigateBack()
@@ -353,6 +356,11 @@ fun DocumentDetailRoute(
             viewModel.onPdfPageZeroShown(documentId)
             onPdfFirstPageRendered(documentId)
         },
+        onPdfFirstPageStateReady = { viewModel.onPdfPageZeroStateReady(documentId) },
+        onDetailSuccessComposed = { viewModel.onDetailSuccessComposed(documentId) },
+        onPreviewPanelFirstDraw = { artifact -> viewModel.onPreviewPanelFirstDraw(documentId, artifact) },
+        onOpeningControlPanelFirstDraw = { viewModel.onOpeningControlPanelFirstDraw(documentId) },
+        onControlPanelFirstDraw = { viewModel.onControlPanelFirstDraw(documentId) },
         onNavigateBack = onNavigateBack,
         onShellPlaced = { viewModel.onShellPlaced(documentId) },
         onShellFirstDraw = {
@@ -383,6 +391,7 @@ private fun DocumentDetailOpeningShell(
     onShellPlaced: () -> Unit,
     onShellFirstDraw: () -> Unit,
     onPreviewArtifactShown: (String) -> Unit,
+    onOpeningControlPanelFirstDraw: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val palette = postScanPalette()
@@ -437,6 +446,7 @@ private fun DocumentDetailOpeningShell(
         DetailOpeningContent(
             thumbnailUri = openingThumbnailUri,
             detailChromeAlpha = detailChromeAlpha,
+            onOpeningControlPanelFirstDraw = onOpeningControlPanelFirstDraw,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -600,6 +610,11 @@ fun DocumentDetailScreen(
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onPdfFirstPageRendered: () -> Unit = {},
+    onPdfFirstPageStateReady: () -> Unit = {},
+    onDetailSuccessComposed: () -> Unit = {},
+    onPreviewPanelFirstDraw: (String) -> Unit = {},
+    onOpeningControlPanelFirstDraw: () -> Unit = {},
+    onControlPanelFirstDraw: () -> Unit = {},
     onShellPlaced: () -> Unit = {},
     onShellFirstDraw: () -> Unit = {},
     onPreviewArtifactShown: (String) -> Unit = {},
@@ -652,6 +667,16 @@ fun DocumentDetailScreen(
         if (openReminderSheet && doc != null) {
             showReminderSheet = true
             onOpenReminderSheetConsumed()
+        }
+    }
+    SideEffect {
+        if (doc != null) {
+            onDetailSuccessComposed()
+        }
+    }
+    LaunchedEffect(previewPdfStateWithHandoff.slots[FIRST_PAGE_INDEX]) {
+        if (previewPdfStateWithHandoff.slots[FIRST_PAGE_INDEX] is PdfViewerPageSlot.Ready) {
+            onPdfFirstPageStateReady()
         }
     }
 
@@ -780,6 +805,7 @@ fun DocumentDetailScreen(
                 is DocumentDetailUiState.Loading -> DetailOpeningContent(
                     thumbnailUri = thumbnailHandoff?.thumbnailUri,
                     detailChromeAlpha = detailChromeAlpha,
+                    onOpeningControlPanelFirstDraw = onOpeningControlPanelFirstDraw,
                     modifier = Modifier.fillMaxSize()
                 )
                 is DocumentDetailUiState.FileNotFound -> DetailFileNotFoundContent(
@@ -833,6 +859,9 @@ fun DocumentDetailScreen(
                                         onPdfFirstPageRendered()
                                     }
                                 },
+                                onFirstDraw = {
+                                    onPreviewPanelFirstDraw(previewArtifactName(previewPdfStateWithHandoff))
+                                },
                                 chromeAlpha = detailChromeAlpha,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -871,6 +900,10 @@ fun DocumentDetailScreen(
                                 onEditSmartSuggestion = { showSmartEditDialog = true },
                                 onIgnoreSmartSuggestion = { onAction(DocumentDetailAction.IgnoreSmartSuggestion) },
                                 modifier = Modifier
+                                    .documentWorkspaceTelemetry(
+                                        onPlaced = {},
+                                        onFirstDraw = onControlPanelFirstDraw
+                                    )
                                     .alpha(detailChromeAlpha)
                                     .then(
                                         if (!detailChromeVisible || isOcrPanelOpen) {
@@ -1084,6 +1117,7 @@ private fun DetailPreviewPanel(
     onVisiblePageChanged: (Int, Int) -> Unit,
     onRetryPage: (Int, Int) -> Unit,
     onFirstPageContentSettled: () -> Unit,
+    onFirstDraw: () -> Unit,
     chromeAlpha: Float,
     modifier: Modifier = Modifier
 ) {
@@ -1092,7 +1126,7 @@ private fun DetailPreviewPanel(
     val horizontalContentPadding = 0.dp
     val pageOuterPadding = BeamUi.space4
     val pageVerticalPadding = BeamUi.space8
-    val pageInnerPadding = 2.dp
+    val pageInnerPadding = DetailPreviewPageInnerPadding
     val sharedTransition = LocalDocumentSharedTransition.current
     val sharedThumbnailKey = sharedTransition?.sourceKeyFor?.invoke(document.id)
     val sharedPageModifier: @Composable (Int) -> Modifier = { pageIndex ->
@@ -1163,7 +1197,12 @@ private fun DetailPreviewPanel(
                                 }
                             },
                             sharedPageModifier = sharedPageModifier,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .documentWorkspaceTelemetry(
+                                    onPlaced = {},
+                                    onFirstDraw = onFirstDraw
+                                )
                         )
                         DetailPageIndicator(
                             visiblePage = previewPdfState.visiblePage,
@@ -1240,6 +1279,7 @@ private fun PdfViewerPageRenderError.toDetailPreviewMessageRes(): Int =
 private fun DetailOpeningContent(
     thumbnailUri: String?,
     detailChromeAlpha: Float,
+    onOpeningControlPanelFirstDraw: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -1248,7 +1288,6 @@ private fun DetailOpeningContent(
         modifier = modifier
             .fillMaxSize()
             .navigationBarsPadding()
-            .padding(horizontal = BeamUi.space20)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -1257,6 +1296,7 @@ private fun DetailOpeningContent(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = BeamUi.space20)
                     .weight(1f)
                     .heightIn(min = DetailPreviewPanelMinHeight),
                 shape = RoundedCornerShape(BeamRadius.xl),
@@ -1266,21 +1306,27 @@ private fun DetailOpeningContent(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(BeamUi.space16),
+                        .padding(
+                            start = BeamUi.space4,
+                            top = BeamUi.space8,
+                            end = BeamUi.space4,
+                            bottom = BeamUi.space8
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
                         modifier = Modifier
                             .fillMaxHeight()
-                            .fillMaxWidth()
-                            .widthIn(max = DetailOpeningPageMaxWidth),
+                            .aspectRatio(DetailPdfPageAspectRatio),
                         shape = RoundedCornerShape(BeamRadius.md),
-                        color = if (palette.isDark) palette.surface else palette.surfaceMuted,
+                        color = MaterialTheme.colorScheme.surface,
                         contentColor = palette.textSub,
-                        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+                        tonalElevation = 1.dp
                     ) {
                         Box(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(DetailPreviewPageInnerPadding),
                             contentAlignment = Alignment.Center
                         ) {
                             if (thumbnailUri != null) {
@@ -1296,12 +1342,128 @@ private fun DetailOpeningContent(
                 }
             }
             Spacer(Modifier.height(DetailCollapsedOcrDockSlotHeight))
-            Spacer(
-                Modifier
-                    .fillMaxWidth()
-                    .height(DetailBottomRailHeight)
+            DetailOpeningControlPanelPlaceholder(
+                modifier = Modifier
+                    .documentWorkspaceTelemetry(
+                        onPlaced = {},
+                        onFirstDraw = onOpeningControlPanelFirstDraw
+                    )
                     .alpha(detailChromeAlpha)
             )
+        }
+    }
+}
+
+@Composable
+private fun DetailOpeningControlPanelPlaceholder(
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val shellHeight = detailBottomRailShellHeight(density.fontScale)
+    val actionLabels = listOf(
+        stringResource(R.string.post_scan_action_share),
+        stringResource(R.string.sign_document_action_short),
+        stringResource(R.string.post_scan_action_add_reminder),
+        stringResource(R.string.post_scan_action_more)
+    )
+    val actionLabelStyle = MaterialTheme.typography.labelMedium
+    val textMeasurer = rememberTextMeasurer()
+    val actionLabelWidths = remember(actionLabels, density, actionLabelStyle) {
+        actionLabels.map { label ->
+            with(density) {
+                textMeasurer.measure(
+                    text = AnnotatedString(label),
+                    style = actionLabelStyle,
+                    maxLines = 1,
+                    softWrap = false
+                ).size.width.toDp() + BeamUi.space8
+            }
+        }
+    }
+    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = BeamUi.space16,
+                top = BeamUi.space8,
+                end = BeamUi.space16,
+                bottom = BeamUi.space12
+            )
+            .clearAndSetSemantics { },
+        contentAlignment = Alignment.Center
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = DetailBottomRailMaxWidth)
+                .height(shellHeight)
+                .shadow(BeamElevation.raised, shellShape, clip = false)
+                .background(
+                    if (palette.isDark) {
+                        palette.bottomNavContainer.copy(alpha = 0.86f)
+                    } else {
+                        palette.bottomNavContainer
+                    },
+                    shellShape
+                )
+                .border(
+                    width = BeamUi.borderHairline,
+                    color = palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.86f),
+                    shape = shellShape
+                )
+                .padding(horizontal = BeamUi.space6)
+        ) {
+            val showLabels = shouldShowDetailDockLabels(
+                availableWidth = maxWidth,
+                labelWidths = actionLabelWidths,
+                fontScale = density.fontScale
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DetailRailAction(
+                    icon = BeamIcons.Share,
+                    label = actionLabels[0],
+                    contentDescription = stringResource(R.string.cd_share_document),
+                    showLabel = showLabels,
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.weight(1f)
+                )
+                DetailRailAction(
+                    icon = BeamIcons.Signature,
+                    label = actionLabels[1],
+                    contentDescription = stringResource(R.string.sign_document_action),
+                    showLabel = showLabels,
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.weight(1f)
+                )
+                DetailRailAction(
+                    icon = BeamIcons.Reminder,
+                    label = actionLabels[2],
+                    contentDescription = actionLabels[2],
+                    showLabel = showLabels,
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.weight(1f)
+                )
+                DetailRailAction(
+                    icon = BeamIcons.MoreHorizontal,
+                    label = actionLabels[3],
+                    contentDescription = stringResource(R.string.post_scan_more_actions),
+                    showLabel = showLabels,
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -1959,11 +2121,7 @@ private fun DetailMainActionRow(
 ) {
     val palette = BeamColors.current
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val shellHeight = if (density.fontScale >= 1.7f) {
-        BeamUi.bottomNavLargeTextShellHeight
-    } else {
-        BeamUi.bottomNavShellHeight
-    }
+    val shellHeight = detailBottomRailShellHeight(density.fontScale)
     val actionLabels = listOf(
         stringResource(R.string.post_scan_action_share),
         stringResource(R.string.sign_document_action_short),
@@ -2354,7 +2512,8 @@ private fun sharePlainText(context: Context, text: String) {
 }
 
 private val DetailPreviewPanelMinHeight = 284.dp
-private val DetailOpeningPageMaxWidth = 260.dp
+private const val DetailPdfPageAspectRatio = 0.707f
+private val DetailPreviewPageInnerPadding = 2.dp
 private val DetailPreviewErrorMaxWidth = 320.dp
 private val DetailOcrDragAffordanceHeight = 18.dp
 private val DetailOcrDragHandleHeight = 4.dp
@@ -2366,6 +2525,13 @@ private val DetailBottomRailMaxWidth = 520.dp
 private val DetailCollapsedOcrDockSlotHeight = 56.dp
 private val DetailCollapsedOcrBottomInset =
     DetailBottomRailHeight + BeamUi.space12
+
+private fun detailBottomRailShellHeight(fontScale: Float): Dp =
+    if (fontScale >= 1.7f) {
+        BeamUi.bottomNavLargeTextShellHeight
+    } else {
+        BeamUi.bottomNavShellHeight
+    }
 private val DetailPreviewStatusChipHeight = 32.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailOcrChipMaxWidth = 176.dp

@@ -13,7 +13,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FabPosition
@@ -50,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -157,12 +156,6 @@ fun NavGraph(
     val showBottomShell = showShell || currentRoute == Routes.DOCUMENT_LIST
     val documentChromeState = documentTransitionCoordinator.chromeState
     val listChromeVisible = documentChromeState == DocumentFlowChromeState.List && !documentWorkspaceActive
-    val retainBottomShellForDocumentTransition = documentChromeState == DocumentFlowChromeState.EnteringDetail
-    val bottomShellAlpha by animateFloatAsState(
-        targetValue = if (listChromeVisible) 1f else 0f,
-        animationSpec = tween(DocumentShellChromeFadeMillis),
-        label = "documentShellChromeVisibility"
-    )
     var externalCaptureCoverVisible by rememberSaveable { mutableStateOf(false) }
     var scanFlowStage by rememberSaveable { mutableStateOf(ScanFlowStage.Idle) }
     var pendingScanLaunch by remember { mutableStateOf(false) }
@@ -609,7 +602,7 @@ fun NavGraph(
             Scaffold(
                 modifier = Modifier.alpha(if (hideAppScaffoldForScanFlow) 0f else 1f),
                 bottomBar = {
-                    if (showBottomShell || retainBottomShellForDocumentTransition) {
+                    if (showBottomShell) {
                         BottomShellSlot(
                             currentRoute = currentRoute,
                             selectionChrome = documentSelectionChromeHost.chrome,
@@ -621,7 +614,6 @@ fun NavGraph(
                                 }
                             },
                             modifier = Modifier
-                                .alpha(bottomShellAlpha)
                                 .then(
                                     if (listChromeVisible) Modifier else Modifier.clearAndSetSemantics { }
                                 )
@@ -629,15 +621,14 @@ fun NavGraph(
                     }
                 },
                 floatingActionButton = {
-                    val retainScanFabForDocumentTransition = retainBottomShellForDocumentTransition
-                    val showScanFab = (showShell || retainScanFabForDocumentTransition) &&
+                    val showScanFab = showShell &&
                         !appLockState.isInitializing &&
                         !appLockState.isLocked &&
                         documentSelectionChromeHost.chrome == null &&
                         currentRoute != Routes.SETTINGS &&
                         !(currentRoute == Routes.DOCUMENTS && homeEmptyWelcomeVisible) &&
                         listChromeVisible
-                    if (showShell || retainScanFabForDocumentTransition) {
+                    if (showShell) {
                         BeamDocsScanFab(
                             onClick = startScan,
                             onImportPdfClick = startImport,
@@ -806,7 +797,6 @@ private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L
 private const val REVIEW_HANDOFF_FADE_OUT_MILLIS = 220
 private const val REVIEW_HANDOFF_CLEAR_AFTER_MILLIS = REVIEW_HANDOFF_FADE_OUT_MILLIS + 80L
 private const val REVIEW_HANDOFF_TARGET_WIDTH_PX = POST_SCAN_PREVIEW_RENDER_WIDTH
-private const val DocumentShellChromeFadeMillis = 120
 private const val PDF_RENDERER_WARMUP_FILE_NAME = "beamdocs_pdf_renderer_warmup.pdf"
 
 @Volatile

@@ -77,7 +77,6 @@ class DocumentDetailViewModel @Inject constructor(
     private val errorTracker: ErrorTracker,
     private val documentStore: SecureDocumentStore,
     private val dispatchers: CoroutineDispatchers,
-    private val a4CopyEligibilityResolver: DocumentA4CopyEligibilityResolver,
     private val createA4CopyUseCase: CreateA4CopyUseCase,
     private val correctionMemoryRepository: com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository,
     private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder,
@@ -122,6 +121,11 @@ class DocumentDetailViewModel @Inject constructor(
     private var shellFirstDrawLoggedForDocumentId: Long? = null
     private var previewArtifactLoggedForDocumentId: Long? = null
     private var pdfPageZeroLoggedForDocumentId: Long? = null
+    private var detailSuccessComposedLoggedForDocumentId: Long? = null
+    private var openingControlPanelFirstDrawLoggedForDocumentId: Long? = null
+    private var previewPanelFirstDrawLoggedForDocumentId: Long? = null
+    private var controlPanelFirstDrawLoggedForDocumentId: Long? = null
+    private var pdfPageZeroStateReadyLoggedForDocumentId: Long? = null
 
     override fun loadDocument(id: Long) {
         observeDocument(id, resolveReadableThumbnail = true)
@@ -140,6 +144,11 @@ class DocumentDetailViewModel @Inject constructor(
         shellFirstDrawLoggedForDocumentId = null
         previewArtifactLoggedForDocumentId = null
         pdfPageZeroLoggedForDocumentId = null
+        detailSuccessComposedLoggedForDocumentId = null
+        openingControlPanelFirstDrawLoggedForDocumentId = null
+        previewPanelFirstDrawLoggedForDocumentId = null
+        controlPanelFirstDrawLoggedForDocumentId = null
+        pdfPageZeroStateReadyLoggedForDocumentId = null
         logWorkspaceEvent(id, "route_entered", phase = "navigation")
     }
 
@@ -165,6 +174,36 @@ class DocumentDetailViewModel @Inject constructor(
         if (previewArtifactLoggedForDocumentId == id) return
         previewArtifactLoggedForDocumentId = id
         logWorkspaceEvent(id, "preview_artifact_shown", phase = "draw", artifact = artifact)
+    }
+
+    fun onDetailSuccessComposed(id: Long) {
+        if (detailSuccessComposedLoggedForDocumentId == id) return
+        detailSuccessComposedLoggedForDocumentId = id
+        logWorkspaceEvent(id, "detail_success_composed", phase = "composition")
+    }
+
+    fun onPreviewPanelFirstDraw(id: Long, artifact: String) {
+        if (previewPanelFirstDrawLoggedForDocumentId == id) return
+        previewPanelFirstDrawLoggedForDocumentId = id
+        logWorkspaceEvent(id, "preview_panel_first_draw", phase = "draw", artifact = artifact)
+    }
+
+    fun onOpeningControlPanelFirstDraw(id: Long) {
+        if (openingControlPanelFirstDrawLoggedForDocumentId == id) return
+        openingControlPanelFirstDrawLoggedForDocumentId = id
+        logWorkspaceEvent(id, "opening_control_panel_first_draw", phase = "draw")
+    }
+
+    fun onControlPanelFirstDraw(id: Long) {
+        if (controlPanelFirstDrawLoggedForDocumentId == id) return
+        controlPanelFirstDrawLoggedForDocumentId = id
+        logWorkspaceEvent(id, "control_panel_first_draw", phase = "draw")
+    }
+
+    fun onPdfPageZeroStateReady(id: Long) {
+        if (pdfPageZeroStateReadyLoggedForDocumentId == id) return
+        pdfPageZeroStateReadyLoggedForDocumentId = id
+        logWorkspaceEvent(id, "pdf_page_0_state_ready", phase = "state", artifact = "pdf_page")
     }
 
     fun onPdfPageZeroShown(id: Long) {
@@ -291,7 +330,6 @@ class DocumentDetailViewModel @Inject constructor(
         } else {
             null
         }
-        val canCreateA4Copy = a4CopyEligibilityResolver.canCreateA4Copy(doc)
         return DocumentDetailEnrichment(
             preferredFolderName = preferredFolderName,
             preferredFolderId = preferredFolder?.id,
@@ -302,7 +340,7 @@ class DocumentDetailViewModel @Inject constructor(
             folderName = folderName,
             ocrLayoutJson = ocrLayoutJson,
             dueDateCandidate = dueDateCandidate,
-            canCreateA4Copy = canCreateA4Copy
+            canCreateA4Copy = false
         )
     }
 
@@ -964,7 +1002,7 @@ class DocumentDetailViewModel @Inject constructor(
 
     private fun createA4Copy() {
         val doc = currentDoc() ?: return
-        if (!doc.canCreateA4Copy || isCreatingA4Copy) return
+        if (isCreatingA4Copy) return
 
         viewModelScope.launch {
             setA4CopyProcessing(true)

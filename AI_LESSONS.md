@@ -179,3 +179,15 @@ code.
 - Detail bottom docks that should match bottom navigation width must live in
   the same full-width shell slot; do not nest them inside Detail content
   horizontal padding and then add another shell inset.
+- Document Detail opening placeholders must use the same page geometry,
+  aspect ratio and inner padding as the final PDF workspace; do not cap the
+  opening thumbnail to a smaller decorative max width.
+- Do not run PDF validation or page-format inspection for hidden or currently
+  unavailable Detail actions during route entry; defer that secure-readable
+  work to the explicit action that needs it.
+- When Document Detail enters without an active shared-element animation, do
+  not retain or fade the previous list bottom shell/FAB; it can read as a late
+  bottom-nav load over the Detail dock.
+- Detail opening state must render a real bottom dock placeholder with the
+  final dock geometry; an empty spacer makes the bottom rail appear as the last
+  component even when layout space is reserved.

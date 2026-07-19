@@ -791,10 +791,6 @@ class DocumentDetailViewModelTest {
                 io = dispatcher,
                 default = dispatcher
             ),
-            a4CopyEligibilityResolver = DocumentA4CopyEligibilityResolver(
-                documentStore = documentStore,
-                pdfPageFormatInspector = PdfPageFormatInspector()
-            ),
             createA4CopyUseCase = CreateA4CopyUseCase(
                 documentsRepository = documentsRepository,
                 documentStore = documentStore,
