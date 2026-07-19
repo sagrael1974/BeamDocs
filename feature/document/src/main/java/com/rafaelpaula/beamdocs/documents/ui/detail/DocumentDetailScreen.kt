@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -430,7 +431,8 @@ private fun DocumentDetailOpeningShell(
                     actionIconContentColor = palette.text
                 )
             )
-        }
+        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         DetailOpeningContent(
             thumbnailUri = openingThumbnailUri,
@@ -766,7 +768,8 @@ fun DocumentDetailScreen(
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         Column(
             modifier = Modifier
@@ -1906,17 +1909,6 @@ private fun DetailDocumentControlPanel(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
-        DetailMainActionRow(
-            document = document,
-            isPreparingShare = isPreparingShare,
-            enabled = enabled,
-            onSharePress = onSharePress,
-            onShare = onShare,
-            onSign = onSign,
-            onReminder = onReminder,
-            onMore = onMore
-        )
-
         if (suggestionGate.showSmartSuggestion && smartSuggestionDecision.shouldShow) {
             Box(modifier = Modifier.padding(horizontal = BeamUi.space20)) {
                 DetailSmartSuggestionCard(
@@ -1941,6 +1933,16 @@ private fun DetailDocumentControlPanel(
             }
         }
 
+        DetailMainActionRow(
+            document = document,
+            isPreparingShare = isPreparingShare,
+            enabled = enabled,
+            onSharePress = onSharePress,
+            onShare = onShare,
+            onSign = onSign,
+            onReminder = onReminder,
+            onMore = onMore
+        )
     }
 }
 
