@@ -954,6 +954,10 @@ Folders:
 - Custom folders support `Pinned`; pinned folders sort above unpinned folders,
   and each group sorts by `createdAt`, then folder name. The sorting contract is
   owned by `FolderHubUiMapper` so list and grid stay consistent.
+- The Foldery root exposes pinned custom folders as quick shortcut cards capped
+  at four items. Shortcuts use stable oldest-first ordering and do not expose
+  row management controls; full custom folder rows remain the management source
+  of truth and continue to show the pinned indicator.
 - Folders root may keep the persisted list/grid preference internally for
   compatibility, but the current production root renders one premium organizer
   list of full-width folder row cards and does not expose grid/list controls.

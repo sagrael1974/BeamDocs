@@ -9,6 +9,8 @@ enum class FolderUiSort {
     DOCUMENT_COUNT_DESC
 }
 
+const val MaxPinnedFolderShortcuts = 4
+
 fun sortFolderCards(
     customItems: List<FolderHubItemUiModel>,
     sort: FolderUiSort,
@@ -24,6 +26,25 @@ fun sortFolderCards(
             .thenIfEqual { compareBySort(left, right, sort, collator) }
             .thenIfEqual { compareValues(left.folder?.id ?: Long.MAX_VALUE, right.folder?.id ?: Long.MAX_VALUE) }
     }
+}
+
+fun visiblePinnedFolderShortcuts(
+    customItems: List<FolderHubItemUiModel>,
+    locale: Locale = Locale.getDefault()
+): List<FolderHubItemUiModel> {
+    val collator = Collator.getInstance(locale).apply {
+        strength = Collator.PRIMARY
+        decomposition = Collator.CANONICAL_DECOMPOSITION
+    }
+
+    return customItems
+        .filter { it.isPinned }
+        .sortedWith { left, right ->
+            compareValues(left.createdAt, right.createdAt)
+                .thenIfEqual { collator.compare(left.name, right.name) }
+                .thenIfEqual { compareValues(left.folder?.id ?: Long.MAX_VALUE, right.folder?.id ?: Long.MAX_VALUE) }
+        }
+        .take(MaxPinnedFolderShortcuts)
 }
 
 private fun compareBySort(

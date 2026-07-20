@@ -752,6 +752,7 @@
     <string name="folders_search_empty_title">Brak pasujących folderów</string>
     <string name="folders_search_empty_body">Żaden folder nie pasuje do "%1$s".</string>
     <string name="folders_section_pinned">Przypięte</string>
+    <string name="folders_section_pinned_count">Przypięte • %1$d</string>
     <string name="folders_section_other">Pozostałe</string>
     <string name="folder_pin">Przypnij folder</string>
     <string name="folder_unpin">Odepnij folder</string>
@@ -759,6 +760,7 @@
     <string name="folder_pinned_meta">Przypięty • %1$s</string>
     <string name="folder_pinned_to_top">Folder przypięty</string>
     <string name="folder_unpinned_from_top">Folder odpięty</string>
+    <string name="folder_pin_limit_reached">Możesz przypiąć maksymalnie 4 foldery. Odepnij jeden, aby przypiąć kolejny.</string>
     <string name="folder_view_grid">Widok siatki</string>
     <string name="folder_view_list">Widok listy</string>
     <string name="cd_folder_view_grid">Przełącz na widok siatki</string>

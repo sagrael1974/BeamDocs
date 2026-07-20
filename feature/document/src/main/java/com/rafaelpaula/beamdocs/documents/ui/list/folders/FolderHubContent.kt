@@ -224,12 +224,10 @@ fun FolderHubContent(
         if (isSearchActive || activeQuickFilter != null) {
             emptyList()
         } else {
-            sortFolderCards(
-                customItems.filter { item -> item.isPinned },
-                folderSort
-            )
+            visiblePinnedFolderShortcuts(customItems)
         }
     }
+    val pinnedFolderCount = remember(customItems) { customItems.count { it.isPinned } }
     val hasSearchResults = visibleFolderItems.isNotEmpty()
     var selectedFolderIds by remember { mutableStateOf(emptySet<Long>()) }
     var openSwipeFolderId by remember { mutableStateOf<Long?>(null) }
@@ -334,27 +332,20 @@ fun FolderHubContent(
                     if (pinnedFolderItems.isNotEmpty()) {
                         item(key = "pinned_folders_header") {
                             FolderHubSectionHeader(
-                                titleRes = R.string.folders_section_pinned
+                                title = stringResource(
+                                    R.string.folders_section_pinned_count,
+                                    pinnedFolderCount
+                                )
                             )
                         }
-                        folderRows(
-                            items = pinnedFolderItems,
-                            keyPrefix = "pinned",
-                            selectedFolderIds = selectedFolderIds,
-                            isSelectionMode = isFolderSelectionMode,
-                            openSwipeFolderId = openSwipeFolderId,
-                            onSwipeFolderChange = { folderId -> openSwipeFolderId = folderId },
-                            onFolderClick = onFolderClick,
-                            onSystemUnfiledClick = { onQuickFilterSelected(QuickFilter.Unfiled) },
-                            onFolderOptionsClick = onFolderOptionsClick,
-                            onFolderSelectionChange = { folderId ->
-                                selectedFolderIds = if (folderId in selectedFolderIds) {
-                                    selectedFolderIds - folderId
-                                } else {
-                                    selectedFolderIds + folderId
-                                }
-                            }
-                        )
+                        item(key = "pinned_folder_shortcuts") {
+                            FolderHubPinnedShortcuts(
+                                items = pinnedFolderItems,
+                                useSingleColumn = layout.adaptivePolicy.useSingleColumnActions ||
+                                    layout.adaptivePolicy.isLargeFontScale,
+                                onFolderClick = onFolderClick
+                            )
+                        }
                         item(key = "pinned_folders_bottom_space") {
                             Spacer(modifier = Modifier.height(FolderHubRhythm.default))
                         }
@@ -649,10 +640,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderLoadingRows() {
 
 @Composable
 private fun FolderHubSectionHeader(
-    titleRes: Int
+    title: String
 ) {
     Text(
-        text = stringResource(titleRes),
+        text = title,
         style = BeamType.cardTitle,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
@@ -664,6 +655,123 @@ private fun FolderHubSectionHeader(
             .semantics { heading() }
             .padding(top = BeamUi.space12, bottom = BeamUi.space8)
     )
+}
+
+@Composable
+private fun FolderHubPinnedShortcuts(
+    items: List<FolderHubItemUiModel>,
+    useSingleColumn: Boolean,
+    onFolderClick: (FolderItem) -> Unit
+) {
+    val columns = if (items.size == 1 || useSingleColumn) 1 else 2
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.tight)
+    ) {
+        items.chunked(columns).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.default)
+            ) {
+                rowItems.forEach { item ->
+                    FolderHubPinnedShortcutCard(
+                        item = item,
+                        modifier = Modifier.weight(1f),
+                        onClick = { item.folder?.let(onFolderClick) }
+                    )
+                }
+                if (columns > 1 && rowItems.size < columns) {
+                    repeat(columns - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FolderHubPinnedShortcutCard(
+    item: FolderHubItemUiModel,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val folderVisual = rememberFolderVisual(item)
+    val surfaceState = rememberFolderCardSurfaceState(
+        isPressed = isPressed,
+        isHovered = isHovered,
+        isFocused = isFocused,
+        isSelected = false,
+        containerLabel = "folder_pinned_shortcut_container",
+        borderLabel = "folder_pinned_shortcut_border",
+        scaleLabel = "folder_pinned_shortcut_scale"
+    )
+    val documentCountLabel = pluralStringResource(
+        R.plurals.folder_document_count,
+        item.documentCount,
+        item.documentCount
+    )
+    val cardDescription = "${item.name}. $documentCountLabel"
+    PremiumRow(
+        modifier = modifier
+            .scale(surfaceState.scale)
+            .hoverable(interactionSource = interactionSource)
+            .focusable(interactionSource = interactionSource)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = cardDescription
+            },
+        selected = false,
+        shape = RoundedCornerShape(BeamRadius.lg),
+        containerColor = surfaceState.containerColor,
+        borderColor = surfaceState.borderColor,
+        shadowElevation = BeamUi.documentCardShadowElevation
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = FolderHubRhythm.folderRowMinHeight)
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space10),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FolderHubIconBox(
+                visual = folderVisual,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = item.name,
+                    style = BeamType.cardTitle,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = documentCountLabel,
+                    style = BeamType.cardMeta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
 }
 
 @Composable

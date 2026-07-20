@@ -637,6 +637,7 @@
     <string name="folders_search_empty_title">Aucun dossier correspondant</string>
     <string name="folders_search_empty_body">Aucun dossier ne correspond à "%1$s".</string>
     <string name="folders_section_pinned">Épinglés</string>
+    <string name="folders_section_pinned_count">Épinglés • %1$d</string>
     <string name="folders_section_other">Autres</string>
     <string name="folder_pin">Épingler le dossier</string>
     <string name="folder_unpin">Désépingler le dossier</string>
@@ -644,6 +645,7 @@
     <string name="folder_pinned_meta">Épinglé • %1$s</string>
     <string name="folder_pinned_to_top">Dossier épinglé</string>
     <string name="folder_unpinned_from_top">Dossier désépinglé</string>
+    <string name="folder_pin_limit_reached">Vous pouvez épingler jusqu’à 4 dossiers. Désépinglez-en un pour en épingler un autre.</string>
     <string name="folder_view_grid">Vue grille</string>
     <string name="folder_view_list">Vue liste</string>
     <string name="cd_folder_view_grid">Passer en vue grille</string>

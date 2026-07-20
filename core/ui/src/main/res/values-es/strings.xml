@@ -637,6 +637,7 @@
     <string name="folders_search_empty_title">No hay carpetas coincidentes</string>
     <string name="folders_search_empty_body">Ninguna carpeta coincide con "%1$s".</string>
     <string name="folders_section_pinned">Fijadas</string>
+    <string name="folders_section_pinned_count">Fijadas • %1$d</string>
     <string name="folders_section_other">Otras</string>
     <string name="folder_pin">Fijar carpeta</string>
     <string name="folder_unpin">Desfijar carpeta</string>
@@ -644,6 +645,7 @@
     <string name="folder_pinned_meta">Fijada • %1$s</string>
     <string name="folder_pinned_to_top">Carpeta fijada</string>
     <string name="folder_unpinned_from_top">Carpeta desfijada</string>
+    <string name="folder_pin_limit_reached">Puedes fijar hasta 4 carpetas. Desfija una para fijar otra.</string>
     <string name="folder_view_grid">Vista de cuadrícula</string>
     <string name="folder_view_list">Vista de lista</string>
     <string name="cd_folder_view_grid">Cambiar a vista de cuadrícula</string>

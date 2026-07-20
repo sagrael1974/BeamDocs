@@ -739,6 +739,7 @@
     <string name="folders_search_empty_title">Keine passenden Ordner</string>
     <string name="folders_search_empty_body">Kein Ordner passt zu "%1$s".</string>
     <string name="folders_section_pinned">Angeheftet</string>
+    <string name="folders_section_pinned_count">Angeheftet • %1$d</string>
     <string name="folders_section_other">Weitere</string>
     <string name="folder_pin">Ordner anheften</string>
     <string name="folder_unpin">Ordner lösen</string>
@@ -746,6 +747,7 @@
     <string name="folder_pinned_meta">Angeheftet • %1$s</string>
     <string name="folder_pinned_to_top">Ordner angeheftet</string>
     <string name="folder_unpinned_from_top">Ordner gelöst</string>
+    <string name="folder_pin_limit_reached">Du kannst bis zu 4 Ordner anheften. Löse einen, um einen weiteren anzuheften.</string>
     <string name="folder_view_grid">Rasteransicht</string>
     <string name="folder_view_list">Listenansicht</string>
     <string name="cd_folder_view_grid">Zur Rasteransicht wechseln</string>

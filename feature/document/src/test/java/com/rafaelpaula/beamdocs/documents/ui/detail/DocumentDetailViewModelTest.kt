@@ -889,6 +889,7 @@ private class FakeDocumentsRepository(
         fileUri: String,
         thumbnailUri: String?,
         pageCount: Int,
+        fileSizeBytes: Long?,
         requiresSignature: Boolean,
         sourceType: String,
         isPending: Boolean
@@ -902,7 +903,8 @@ private class FakeDocumentsRepository(
         fileName: String,
         fileUri: String,
         thumbnailUri: String?,
-        pageCount: Int
+        pageCount: Int,
+        fileSizeBytes: Long?
     ): Long = 1L
 
     override suspend fun renameDocument(id: Long, newName: String) {

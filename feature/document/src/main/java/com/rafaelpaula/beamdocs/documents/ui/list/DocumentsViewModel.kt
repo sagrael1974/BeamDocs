@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.MaxPinnedFolderShortcuts
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
 import kotlinx.coroutines.FlowPreview
@@ -755,6 +756,10 @@ class DocumentsViewModel @Inject constructor(
     private fun setFolderPinned(folderId: Long, pinned: Boolean) {
         viewModelScope.launch {
             try {
+                if (pinned && folders.value.count { it.isPinned } >= MaxPinnedFolderShortcuts) {
+                    _events.emit(DocumentsEvent.Error(R.string.folder_pin_limit_reached))
+                    return@launch
+                }
                 foldersRepository.setFolderPinned(folderId, pinned)
                 _events.emit(DocumentsEvent.FolderPinnedChanged(pinned))
             } catch (e: Exception) {

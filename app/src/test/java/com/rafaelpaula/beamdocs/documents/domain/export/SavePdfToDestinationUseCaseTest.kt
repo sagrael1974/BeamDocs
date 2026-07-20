@@ -139,6 +139,7 @@ class SavePdfToDestinationUseCaseTest {
             fileUri: String,
             thumbnailUri: String?,
             pageCount: Int,
+            fileSizeBytes: Long?,
             requiresSignature: Boolean,
             sourceType: String,
             isPending: Boolean
@@ -150,7 +151,8 @@ class SavePdfToDestinationUseCaseTest {
             fileName: String,
             fileUri: String,
             thumbnailUri: String?,
-            pageCount: Int
+            pageCount: Int,
+            fileSizeBytes: Long?
         ): Long = error("unused")
         override suspend fun renameDocument(id: Long, newName: String) = Unit
         override suspend fun renameDocumentWithNameSource(

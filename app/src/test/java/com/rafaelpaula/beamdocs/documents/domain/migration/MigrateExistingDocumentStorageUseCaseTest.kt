@@ -286,6 +286,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
             fileUri: String,
             thumbnailUri: String?,
             pageCount: Int,
+            fileSizeBytes: Long?,
             requiresSignature: Boolean,
             sourceType: String,
             isPending: Boolean
@@ -297,7 +298,8 @@ class MigrateExistingDocumentStorageUseCaseTest {
             fileName: String,
             fileUri: String,
             thumbnailUri: String?,
-            pageCount: Int
+            pageCount: Int,
+            fileSizeBytes: Long?
         ): Long = unsupported()
         override suspend fun renameDocument(id: Long, newName: String): Unit = unsupported()
         override suspend fun renameDocumentWithNameSource(
