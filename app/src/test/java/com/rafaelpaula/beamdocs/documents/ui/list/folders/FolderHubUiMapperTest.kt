@@ -124,6 +124,28 @@ class FolderHubUiMapperTest {
         assertTrue(customFolder.isPinned)
         assertEquals(2, customFolder.documentCount)
         assertEquals(1, customFolder.pendingSignatureCount)
+        assertTrue(customFolder.hasReminder)
+    }
+
+    @Test
+    fun `maps folder reminder signal from reminder document id through document folder id`() {
+        val actual = FolderHubUiMapper.map(
+            documents = listOf(
+                buildDocument(id = 1, folderId = 4),
+                buildDocument(id = 2, folderId = 5)
+            ),
+            folders = listOf(
+                FolderItem(id = 4, name = "Contracts", createdAt = 1),
+                FolderItem(id = 5, name = "Archive", createdAt = 2)
+            ),
+            reminders = listOf(buildReminder(documentId = 1, status = ReminderStatus.LATER)),
+            unfiledName = "Unfiled",
+            foldersName = "Folders",
+            remindersName = "Deadlines"
+        )
+
+        assertTrue(actual.items.single { it.folder?.id == 4L }.hasReminder)
+        assertFalse(actual.items.single { it.folder?.id == 5L }.hasReminder)
     }
 
     @Test
@@ -365,6 +387,8 @@ class FolderHubUiMapperTest {
             documentCount = count,
             pendingSignatureCount = 0,
             isPinned = folder.isPinned,
-            createdAt = folder.createdAt
+            hasReminder = false,
+            createdAt = folder.createdAt,
+            latestDocumentCreatedAt = null
         )
 }

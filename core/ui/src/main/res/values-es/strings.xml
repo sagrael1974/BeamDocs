@@ -665,6 +665,17 @@
     <string name="folders_your_folders_section">Tus carpetas</string>
     <string name="folders_search_results_title">Resultados</string>
     <string name="folders_search_no_results_title">Sin resultados</string>
+    <string name="folder_filter_sort">Ordenar y filtrar carpetas</string>
+    <string name="folder_sort_filter_sheet_title">Ordenar y filtrar</string>
+    <string name="folder_sort_filter_section_sort">Ordenar</string>
+    <string name="folder_sort_filter_section_show">Mostrar</string>
+    <string name="folder_sort_newest">Documento m&#225;s reciente</string>
+    <string name="folder_sort_oldest">M&#225;s antiguo</string>
+    <string name="folder_sort_name_asc">Nombre A-Z</string>
+    <string name="folder_sort_document_count_desc">N&#250;mero de documentos</string>
+    <string name="folder_show_filter_pinned_only">Solo fijadas</string>
+    <string name="folder_show_filter_with_reminders">Con recordatorios</string>
+    <string name="folder_show_filter_empty_folders">Carpetas vac&#237;as</string>
     <string name="folder_selection_clear">Borrar</string>
     <string name="folder_selection_select_all">Seleccionar todo</string>
     <string name="folder_selection_more">Más acciones de carpeta</string>

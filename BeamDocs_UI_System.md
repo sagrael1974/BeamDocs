@@ -431,13 +431,14 @@ Folders:
   lightweight smart rail, a supporting activity panel, utility row and
   full-width custom folder row cards. Folder rows are the primary visual anchor;
   every layer between search and folder rows must stay lighter than the list.
-- The utility row shows the section title and one sort chip. Do not reintroduce
-  a visible `View: List` status badge or root grid/list switch. The sort chip
-  is a secondary outline-pill control, visually aligned with smart-rail chips:
-  transparent background, subtle border, compact icon/text/chevron treatment
-  and a slim visible container inside a 48dp touch target. It must have a stable
-  minimum width and must not force section-title wrapping or compression in
-  longer localizations.
+- Folder filtering and sorting is owned by the search-adjacent sliders/tune
+  button, which opens the `Sort and filter` / `Sortuj i filtruj` bottom sheet.
+  Do not reintroduce a separate sort dropdown in the utility row. The control
+  stays a secondary outline icon target beside search, hides during search mode
+  and hides in the empty root state.
+- The utility row shows the section title and create-folder affordance. Do not
+  reintroduce a visible `View: List` status badge, root grid/list switch or
+  second sort/filter chip there.
 - Smart rail chips are shortcuts, not folder cards. Keep at most three primary
   chips, integrate count inline with the label, and keep labels fully readable:
   `Dokumenty`, `Ostatnie` and `Nieprzypisane` must not use ellipsis. Prefer one

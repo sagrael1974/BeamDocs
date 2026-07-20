@@ -216,6 +216,29 @@ internal object BeamActionIcons {
         horizontalLineTo(13.5f)
     }
 
+    val Tune = technicalIcon("BeamTune") {
+        moveTo(4.5f, 7f)
+        horizontalLineTo(9.2f)
+        moveTo(14.8f, 7f)
+        horizontalLineTo(19.5f)
+        moveTo(12f, 4.6f)
+        curveTo(13.33f, 4.6f, 14.4f, 5.67f, 14.4f, 7f)
+        curveTo(14.4f, 8.33f, 13.33f, 9.4f, 12f, 9.4f)
+        curveTo(10.67f, 9.4f, 9.6f, 8.33f, 9.6f, 7f)
+        curveTo(9.6f, 5.67f, 10.67f, 4.6f, 12f, 4.6f)
+        close()
+        moveTo(4.5f, 17f)
+        horizontalLineTo(9.2f)
+        moveTo(14.8f, 17f)
+        horizontalLineTo(19.5f)
+        moveTo(12f, 14.6f)
+        curveTo(13.33f, 14.6f, 14.4f, 15.67f, 14.4f, 17f)
+        curveTo(14.4f, 18.33f, 13.33f, 19.4f, 12f, 19.4f)
+        curveTo(10.67f, 19.4f, 9.6f, 18.33f, 9.6f, 17f)
+        curveTo(9.6f, 15.67f, 10.67f, 14.6f, 12f, 14.6f)
+        close()
+    }
+
     val Sort = technicalIcon("BeamSort") {
         moveTo(7f, 5f)
         verticalLineTo(19f)

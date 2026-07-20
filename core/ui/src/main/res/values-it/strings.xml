@@ -680,6 +680,17 @@
     <string name="folders_your_folders_section">Le tue cartelle</string>
     <string name="folders_search_results_title">Risultati</string>
     <string name="folders_search_no_results_title">Nessun risultato</string>
+    <string name="folder_filter_sort">Ordina e filtra cartelle</string>
+    <string name="folder_sort_filter_sheet_title">Ordina e filtra</string>
+    <string name="folder_sort_filter_section_sort">Ordinamento</string>
+    <string name="folder_sort_filter_section_show">Mostra</string>
+    <string name="folder_sort_newest">Documento pi&#249; recente</string>
+    <string name="folder_sort_oldest">Pi&#249; vecchie</string>
+    <string name="folder_sort_name_asc">Nome A-Z</string>
+    <string name="folder_sort_document_count_desc">Numero documenti</string>
+    <string name="folder_show_filter_pinned_only">Solo fissate</string>
+    <string name="folder_show_filter_with_reminders">Con promemoria</string>
+    <string name="folder_show_filter_empty_folders">Cartelle vuote</string>
     <string name="folder_selection_clear">Cancella</string>
     <string name="folder_selection_select_all">Seleziona tutto</string>
     <string name="folder_selection_more">Altre azioni cartella</string>

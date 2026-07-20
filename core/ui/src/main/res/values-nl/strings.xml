@@ -672,6 +672,17 @@
     <string name="folders_your_folders_section">Je mappen</string>
     <string name="folders_search_results_title">Resultaten</string>
     <string name="folders_search_no_results_title">Geen resultaten</string>
+    <string name="folder_filter_sort">Mappen sorteren en filteren</string>
+    <string name="folder_sort_filter_sheet_title">Sorteren en filteren</string>
+    <string name="folder_sort_filter_section_sort">Sorteren</string>
+    <string name="folder_sort_filter_section_show">Tonen</string>
+    <string name="folder_sort_newest">Nieuwste document</string>
+    <string name="folder_sort_oldest">Oudste</string>
+    <string name="folder_sort_name_asc">Naam A-Z</string>
+    <string name="folder_sort_document_count_desc">Aantal documenten</string>
+    <string name="folder_show_filter_pinned_only">Alleen vastgezet</string>
+    <string name="folder_show_filter_with_reminders">Met herinneringen</string>
+    <string name="folder_show_filter_empty_folders">Lege mappen</string>
     <string name="folder_selection_clear">Wissen</string>
     <string name="folder_selection_select_all">Alles selecteren</string>
     <string name="folder_selection_more">Meer mapacties</string>

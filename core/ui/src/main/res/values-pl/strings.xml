@@ -782,10 +782,16 @@
     <string name="folders_search_results_title">Wyniki</string>
     <string name="folders_search_no_results_title">Brak wyników</string>
     <string name="folder_filter_sort">Sortuj i filtruj foldery</string>
+    <string name="folder_sort_filter_sheet_title">Sortuj i filtruj</string>
+    <string name="folder_sort_filter_section_sort">Sortowanie</string>
+    <string name="folder_sort_filter_section_show">Pokaż</string>
     <string name="folder_sort_newest">Najnowszy dokument</string>
     <string name="folder_sort_oldest">Najstarsze</string>
     <string name="folder_sort_name_asc">Nazwa A-Z</string>
     <string name="folder_sort_document_count_desc">Liczba dokumentów</string>
+    <string name="folder_show_filter_pinned_only">Tylko przypięte</string>
+    <string name="folder_show_filter_with_reminders">Z przypomnieniami</string>
+    <string name="folder_show_filter_empty_folders">Puste foldery</string>
     <string name="folder_selection_clear">Wyczyść</string>
     <string name="folder_selection_select_all">Zaznacz wszystko</string>
     <string name="folder_selection_more">Więcej akcji folderów</string>

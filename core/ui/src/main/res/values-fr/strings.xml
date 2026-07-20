@@ -665,6 +665,17 @@
     <string name="folders_your_folders_section">Vos dossiers</string>
     <string name="folders_search_results_title">Résultats</string>
     <string name="folders_search_no_results_title">Aucun résultat</string>
+    <string name="folder_filter_sort">Trier et filtrer les dossiers</string>
+    <string name="folder_sort_filter_sheet_title">Trier et filtrer</string>
+    <string name="folder_sort_filter_section_sort">Tri</string>
+    <string name="folder_sort_filter_section_show">Afficher</string>
+    <string name="folder_sort_newest">Document le plus r&#233;cent</string>
+    <string name="folder_sort_oldest">Plus ancien</string>
+    <string name="folder_sort_name_asc">Nom A-Z</string>
+    <string name="folder_sort_document_count_desc">Nombre de documents</string>
+    <string name="folder_show_filter_pinned_only">Dossiers &#233;pingl&#233;s seulement</string>
+    <string name="folder_show_filter_with_reminders">Avec rappels</string>
+    <string name="folder_show_filter_empty_folders">Dossiers vides</string>
     <string name="folder_selection_clear">Effacer</string>
     <string name="folder_selection_select_all">Tout sélectionner</string>
     <string name="folder_selection_more">Autres actions de dossier</string>

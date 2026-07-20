@@ -56,6 +56,7 @@ object BeamIcons {
     val Info: ImageVector get() = BeamActionIcons.Info
     val Policy: ImageVector get() = BeamActionIcons.Policy
     val Filter: ImageVector get() = BeamActionIcons.Filter
+    val Tune: ImageVector get() = BeamActionIcons.Tune
     val Sort: ImageVector get() = BeamActionIcons.Sort
     val Reorder: ImageVector get() = BeamActionIcons.Reorder
     val Selection: ImageVector get() = BeamActionIcons.Selection

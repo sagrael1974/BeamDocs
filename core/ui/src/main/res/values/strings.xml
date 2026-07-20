@@ -802,10 +802,16 @@
     <string name="folders_search_results_title">Results</string>
     <string name="folders_search_no_results_title">No results</string>
     <string name="folder_filter_sort">Sort and filter folders</string>
+    <string name="folder_sort_filter_sheet_title">Sort and filter</string>
+    <string name="folder_sort_filter_section_sort">Sort</string>
+    <string name="folder_sort_filter_section_show">Show</string>
     <string name="folder_sort_newest">Newest document</string>
     <string name="folder_sort_oldest">Oldest</string>
     <string name="folder_sort_name_asc">Name A-Z</string>
     <string name="folder_sort_document_count_desc">Document count</string>
+    <string name="folder_show_filter_pinned_only">Pinned only</string>
+    <string name="folder_show_filter_with_reminders">With reminders</string>
+    <string name="folder_show_filter_empty_folders">Empty folders</string>
     <string name="folder_selection_clear">Clear</string>
     <string name="folder_selection_select_all">Select all</string>
     <string name="folder_selection_more">More folder actions</string>

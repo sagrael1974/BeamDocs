@@ -9,6 +9,12 @@ enum class FolderUiSort {
     DOCUMENT_COUNT_DESC
 }
 
+enum class FolderHubShowFilter {
+    PINNED_ONLY,
+    WITH_REMINDERS,
+    EMPTY_FOLDERS
+}
+
 const val MaxPinnedFolderShortcuts = 4
 
 fun sortFolderCards(
@@ -27,6 +33,30 @@ fun sortFolderCards(
             .thenIfEqual { compareValues(left.folder?.id ?: Long.MAX_VALUE, right.folder?.id ?: Long.MAX_VALUE) }
     }
 }
+
+fun applyFolderShowFilter(
+    customItems: List<FolderHubItemUiModel>,
+    filter: FolderHubShowFilter?
+): List<FolderHubItemUiModel> =
+    when (filter) {
+        null -> customItems
+        FolderHubShowFilter.PINNED_ONLY -> customItems.filter { it.isPinned }
+        FolderHubShowFilter.WITH_REMINDERS -> customItems.filter { it.hasReminder }
+        FolderHubShowFilter.EMPTY_FOLDERS -> customItems.filter { it.documentCount == 0 }
+    }
+
+fun customFolderItemsForMode(
+    customItems: List<FolderHubItemUiModel>,
+    showFilter: FolderHubShowFilter?,
+    isSearchActive: Boolean
+): List<FolderHubItemUiModel> =
+    if (isSearchActive) customItems else applyFolderShowFilter(customItems, showFilter)
+
+fun nextFolderShowFilter(
+    current: FolderHubShowFilter?,
+    selected: FolderHubShowFilter
+): FolderHubShowFilter? =
+    if (current == selected) null else selected
 
 fun visiblePinnedFolderShortcuts(
     customItems: List<FolderHubItemUiModel>,

@@ -51,19 +51,102 @@ class FolderHubSortTest {
         assertEquals(listOf(2L, 1L), actual.map { it.folder?.id })
     }
 
+    @Test
+    fun `show filter returns only pinned folders`() {
+        val actual = applyFolderShowFilter(
+            customItems = listOf(
+                folderItem(id = 1L, name = "Archive", isPinned = false),
+                folderItem(id = 2L, name = "Pinned", isPinned = true)
+            ),
+            filter = FolderHubShowFilter.PINNED_ONLY
+        )
+
+        assertEquals(listOf(2L), actual.map { it.folder?.id })
+    }
+
+    @Test
+    fun `show filter returns only folders with reminders`() {
+        val actual = applyFolderShowFilter(
+            customItems = listOf(
+                folderItem(id = 1L, name = "Archive", hasReminder = false),
+                folderItem(id = 2L, name = "Taxes", hasReminder = true)
+            ),
+            filter = FolderHubShowFilter.WITH_REMINDERS
+        )
+
+        assertEquals(listOf(2L), actual.map { it.folder?.id })
+    }
+
+    @Test
+    fun `show filter returns only empty folders`() {
+        val actual = applyFolderShowFilter(
+            customItems = listOf(
+                folderItem(id = 1L, name = "Archive", documentCount = 2),
+                folderItem(id = 2L, name = "Empty", documentCount = 0)
+            ),
+            filter = FolderHubShowFilter.EMPTY_FOLDERS
+        )
+
+        assertEquals(listOf(2L), actual.map { it.folder?.id })
+    }
+
+    @Test
+    fun `selecting active show filter clears it`() {
+        assertEquals(
+            null,
+            nextFolderShowFilter(
+                current = FolderHubShowFilter.PINNED_ONLY,
+                selected = FolderHubShowFilter.PINNED_ONLY
+            )
+        )
+        assertEquals(
+            FolderHubShowFilter.WITH_REMINDERS,
+            nextFolderShowFilter(
+                current = FolderHubShowFilter.PINNED_ONLY,
+                selected = FolderHubShowFilter.WITH_REMINDERS
+            )
+        )
+    }
+
+    @Test
+    fun `search mode can use unfiltered folders while root keeps active show filter`() {
+        val items = listOf(
+            folderItem(id = 1L, name = "Archive", isPinned = false),
+            folderItem(id = 2L, name = "Pinned", isPinned = true)
+        )
+
+        val rootItems = customFolderItemsForMode(
+            customItems = items,
+            showFilter = FolderHubShowFilter.PINNED_ONLY,
+            isSearchActive = false
+        )
+        val searchItems = customFolderItemsForMode(
+            customItems = items,
+            showFilter = FolderHubShowFilter.PINNED_ONLY,
+            isSearchActive = true
+        )
+
+        assertEquals(listOf(2L), rootItems.map { it.folder?.id })
+        assertEquals(listOf(1L, 2L), searchItems.map { it.folder?.id })
+    }
+
     private fun folderItem(
         id: Long,
         name: String,
-        folderCreatedAt: Long,
-        latestDocumentCreatedAt: Long?
+        folderCreatedAt: Long = id,
+        latestDocumentCreatedAt: Long? = null,
+        documentCount: Int = if (latestDocumentCreatedAt == null) 0 else 1,
+        isPinned: Boolean = false,
+        hasReminder: Boolean = false
     ): FolderHubItemUiModel =
         FolderHubItemUiModel(
             kind = FolderHubItemKind.CUSTOM_FOLDER,
             folder = FolderItem(id = id, name = name, createdAt = folderCreatedAt),
             name = name,
-            documentCount = if (latestDocumentCreatedAt == null) 0 else 1,
+            documentCount = documentCount,
             pendingSignatureCount = 0,
-            isPinned = false,
+            isPinned = isPinned,
+            hasReminder = hasReminder,
             createdAt = folderCreatedAt,
             latestDocumentCreatedAt = latestDocumentCreatedAt
         )
