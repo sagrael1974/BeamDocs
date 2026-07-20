@@ -178,10 +178,10 @@ object BeamType {
 }
 
 object BeamSemanticColors {
-    val success: Color = SuccessLight
+    val success: Color = SuccessGreen
     val warning: Color = WarningAmber
     val destructive: Color = ErrorRed
-    val info: Color = Teal400
+    val info: Color = InfoBlue
     val premium: Color = WarningAmber
     val signature: Color = Teal600
     val favorite: Color = FavoriteLight

@@ -85,4 +85,41 @@ class TopLevelNavigationContractTest {
             )
         )
     }
+
+    @Test
+    fun `scan fab is hidden on Foldery and Settings`() {
+        assertTrue(
+            shouldShowScanFab(
+                currentRoute = Routes.DOCUMENTS,
+                showShell = true,
+                appLockInitializing = false,
+                appLocked = false,
+                documentSelectionActive = false,
+                homeEmptyWelcomeVisible = false,
+                listChromeVisible = true
+            )
+        )
+        assertFalse(
+            shouldShowScanFab(
+                currentRoute = Routes.FOLDERS,
+                showShell = true,
+                appLockInitializing = false,
+                appLocked = false,
+                documentSelectionActive = false,
+                homeEmptyWelcomeVisible = false,
+                listChromeVisible = true
+            )
+        )
+        assertFalse(
+            shouldShowScanFab(
+                currentRoute = Routes.SETTINGS,
+                showShell = true,
+                appLockInitializing = false,
+                appLocked = false,
+                documentSelectionActive = false,
+                homeEmptyWelcomeVisible = false,
+                listChromeVisible = true
+            )
+        )
+    }
 }

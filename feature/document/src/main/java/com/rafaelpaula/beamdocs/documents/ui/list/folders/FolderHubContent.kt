@@ -102,6 +102,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -126,8 +128,13 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 private object FolderHubRhythm {
     val tight = BeamUi.space8
@@ -350,8 +357,8 @@ fun FolderHubContent(
                         if (!isLoading && (savedReminderCount > 0 || unfiledDocumentCount > 0)) {
                             item(key = "folder_attention_panel") {
                                 FolderHubAttentionPanel(
-                                    reminderCount = savedReminderCount,
-                                    unfiledDocumentCount = unfiledDocumentCount,
+                                    reminders = reminders,
+                                    unfiledDocuments = documents.filter { it.folderId == null },
                                     onRemindersClick = onViewAllRemindersClick,
                                     onUnfiledClick = {
                                         onDocumentListFilterSelected(DocumentListFilter.UNASSIGNED)
@@ -931,37 +938,45 @@ private fun FolderHubSectionHeader(
 
 @Composable
 private fun FolderHubAttentionPanel(
-    reminderCount: Int,
-    unfiledDocumentCount: Int,
+    reminders: List<DocumentReminderUiModel>,
+    unfiledDocuments: List<DocumentUiModel>,
     onRemindersClick: () -> Unit,
     onUnfiledClick: () -> Unit
 ) {
     val palette = BeamColors.current
+    val today = remember { LocalDate.now() }
+    val zoneId = remember { ZoneId.systemDefault() }
     val rows = buildList {
-        if (reminderCount > 0) {
+        if (reminders.isNotEmpty()) {
             add(
                 FolderAttentionRow(
                     title = stringResource(R.string.folders_attention_reminders_title),
                     body = pluralStringResource(
                         R.plurals.folders_attention_reminders_body,
-                        reminderCount,
-                        reminderCount
+                        reminders.size,
+                        reminders.size
                     ),
                     icon = BeamIcons.Reminder,
+                    status = attentionReminderStatus(reminders = reminders, today = today),
                     onClick = onRemindersClick
                 )
             )
         }
-        if (unfiledDocumentCount > 0) {
+        if (unfiledDocuments.isNotEmpty()) {
             add(
                 FolderAttentionRow(
                     title = stringResource(R.string.folders_attention_unfiled_title),
                     body = pluralStringResource(
                         R.plurals.folders_attention_unfiled_body,
-                        unfiledDocumentCount,
-                        unfiledDocumentCount
+                        unfiledDocuments.size,
+                        unfiledDocuments.size
                     ),
-                    icon = BeamIcons.Document,
+                    icon = BeamIcons.Warning,
+                    status = attentionUnfiledStatus(
+                        unfiledDocuments = unfiledDocuments,
+                        today = today,
+                        zoneId = zoneId
+                    ),
                     onClick = onUnfiledClick
                 )
             )
@@ -977,20 +992,48 @@ private fun FolderHubAttentionPanel(
             text = stringResource(R.string.folders_attention_panel_title),
             style = BeamType.cardMeta,
             fontWeight = FontWeight.SemiBold,
-            color = palette.textSub,
+            color = attentionContentColor(palette),
             modifier = Modifier.semantics { heading() }
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.72f else 1f),
+            color = attentionContainerColor(palette),
             contentColor = palette.text,
             shape = RoundedCornerShape(BeamRadius.lg),
             border = BorderStroke(
-                BeamUi.borderHairline,
-                palette.borderSoft.copy(alpha = if (palette.isDark) 0.42f else 0.78f)
+                1.dp,
+                attentionBorderColor(palette)
             )
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = BeamUi.space8, bottom = BeamUi.space4)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = BeamIcons.Warning,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(BeamUi.iconSm)
+                            .clearAndSetSemantics {},
+                        tint = attentionContentColor(palette)
+                    )
+                    Text(
+                        text = stringResource(R.string.folders_attention_panel_priority_hint),
+                        style = BeamType.caption,
+                        fontWeight = FontWeight.SemiBold,
+                        color = attentionContentColor(palette),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 rows.forEachIndexed { index, row ->
                     FolderHubAttentionRow(row = row)
                     if (index < rows.lastIndex) {
@@ -999,7 +1042,7 @@ private fun FolderHubAttentionPanel(
                                 .padding(start = BeamUi.space12 + 32.dp + BeamUi.space12)
                                 .fillMaxWidth()
                                 .height(BeamUi.borderHairline)
-                                .background(palette.borderSoft.copy(alpha = if (palette.isDark) 0.34f else 0.62f))
+                                .background(attentionBorderColor(palette).copy(alpha = if (palette.isDark) 0.36f else 0.54f))
                         )
                     }
                 }
@@ -1011,27 +1054,28 @@ private fun FolderHubAttentionPanel(
 @Composable
 private fun FolderHubAttentionRow(row: FolderAttentionRow) {
     val palette = BeamColors.current
+    val statusText = row.status.localizedText()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 64.dp)
             .clickable(role = Role.Button, onClick = row.onClick)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
-                contentDescription = "${row.title}. ${row.body}"
+                contentDescription = "${row.title}. ${row.body}. $statusText"
             }
-            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space6),
+            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
             modifier = Modifier.size(32.dp),
-            color = palette.surface,
-            contentColor = folderPrimaryContentColor(palette),
+            color = attentionIconContainerColor(palette),
+            contentColor = attentionContentColor(palette),
             shape = RoundedCornerShape(BeamRadius.md),
             border = BorderStroke(
                 BeamUi.borderHairline,
-                palette.borderSoft.copy(alpha = if (palette.isDark) 0.30f else 0.54f)
+                attentionBorderColor(palette).copy(alpha = if (palette.isDark) 0.52f else 0.72f)
             )
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -1046,7 +1090,7 @@ private fun FolderHubAttentionRow(row: FolderAttentionRow) {
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(1.dp)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
             Text(
                 text = row.title,
@@ -1063,6 +1107,7 @@ private fun FolderHubAttentionRow(row: FolderAttentionRow) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            FolderAttentionStatusPill(status = row.status, statusText = statusText)
         }
         Icon(
             imageVector = BeamIcons.ChevronRight,
@@ -1075,12 +1120,157 @@ private fun FolderHubAttentionRow(row: FolderAttentionRow) {
     }
 }
 
+@Composable
+private fun FolderAttentionStatusPill(status: FolderAttentionStatus) {
+    FolderAttentionStatusPill(status = status, statusText = status.localizedText())
+}
+
+@Composable
+private fun FolderAttentionStatusPill(
+    status: FolderAttentionStatus,
+    statusText: String
+) {
+    val palette = BeamColors.current
+    Surface(
+        color = attentionStatusContainerColor(palette),
+        contentColor = attentionContentColor(palette),
+        shape = RoundedCornerShape(BeamRadius.pill),
+        border = BorderStroke(BeamUi.borderHairline, attentionBorderColor(palette).copy(alpha = 0.72f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = status.icon,
+                contentDescription = null,
+                tint = attentionContentColor(palette),
+                modifier = Modifier
+                    .size(BeamUi.iconSm)
+                    .clearAndSetSemantics {}
+            )
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = attentionContentColor(palette),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun FolderAttentionStatus.localizedText(): String =
+    pluralRes?.let { res ->
+        pluralStringResource(res, quantity, quantity, secondaryQuantity)
+    } ?: stringResource(checkNotNull(stringRes))
+
 private data class FolderAttentionRow(
     val title: String,
     val body: String,
     val icon: ImageVector,
+    val status: FolderAttentionStatus,
     val onClick: () -> Unit
 )
+
+internal data class FolderAttentionStatus(
+    val icon: ImageVector,
+    @StringRes val stringRes: Int? = null,
+    @PluralsRes val pluralRes: Int? = null,
+    val quantity: Int = 0,
+    val secondaryQuantity: Int = 0
+)
+
+internal fun attentionReminderStatus(
+    reminders: List<DocumentReminderUiModel>,
+    today: LocalDate
+): FolderAttentionStatus {
+    val nearest = reminders.minByOrNull { it.dueDateIso }
+    val dueDate = nearest?.dueDateIso?.toLocalDateOrNull()
+    val status = dueDate?.toAttentionReminderStatus(today) ?: nearest?.status
+    return when (status) {
+        ReminderStatus.OVERDUE -> FolderAttentionStatus(
+            icon = BeamIcons.Warning,
+            stringRes = R.string.folders_attention_status_due_overdue
+        )
+        ReminderStatus.TODAY -> FolderAttentionStatus(
+            icon = BeamIcons.Reminder,
+            stringRes = R.string.folders_attention_status_due_today
+        )
+        ReminderStatus.TOMORROW -> FolderAttentionStatus(
+            icon = BeamIcons.Reminder,
+            stringRes = R.string.folders_attention_status_due_tomorrow
+        )
+        ReminderStatus.UPCOMING -> FolderAttentionStatus(
+            icon = BeamIcons.Reminder,
+            pluralRes = R.plurals.folders_attention_status_due_in_days,
+            quantity = dueDate?.let { ChronoUnit.DAYS.between(today, it).toInt().coerceAtLeast(2) } ?: 2
+        )
+        ReminderStatus.LATER, null -> FolderAttentionStatus(
+            icon = BeamIcons.Reminder,
+            stringRes = R.string.folders_attention_status_due_later
+        )
+    }
+}
+
+internal fun attentionUnfiledStatus(
+    unfiledDocuments: List<DocumentUiModel>,
+    today: LocalDate,
+    zoneId: ZoneId
+): FolderAttentionStatus {
+    val oldest = unfiledDocuments
+        .filter { it.createdAtMillis > 0L }
+        .minByOrNull { it.createdAtMillis }
+    val oldestDate = oldest?.createdAtMillis?.toLocalDate(zoneId)
+    val ageDays = oldestDate?.let { ChronoUnit.DAYS.between(it, today).toInt().coerceAtLeast(0) } ?: 0
+    return if (ageDays == 0) {
+        FolderAttentionStatus(
+            icon = BeamIcons.Document,
+            pluralRes = R.plurals.folders_attention_status_unfiled_today,
+            quantity = unfiledDocuments.size
+        )
+    } else {
+        FolderAttentionStatus(
+            icon = BeamIcons.Document,
+            pluralRes = R.plurals.folders_attention_status_unfiled_age_days,
+            quantity = unfiledDocuments.size,
+            secondaryQuantity = ageDays
+        )
+    }
+}
+
+private fun LocalDate.toAttentionReminderStatus(today: LocalDate): ReminderStatus =
+    when {
+        isBefore(today) -> ReminderStatus.OVERDUE
+        isEqual(today) -> ReminderStatus.TODAY
+        isEqual(today.plusDays(1)) -> ReminderStatus.TOMORROW
+        !isAfter(today.plusDays(7)) -> ReminderStatus.UPCOMING
+        else -> ReminderStatus.LATER
+    }
+
+private fun String.toLocalDateOrNull(): LocalDate? =
+    runCatching { LocalDate.parse(this) }.getOrNull()
+
+private fun Long.toLocalDate(zoneId: ZoneId): LocalDate =
+    Instant.ofEpochMilli(this).atZone(zoneId).toLocalDate()
+
+private fun attentionContainerColor(palette: BeamPalette): Color =
+    if (palette.isDark) Color(0xFF2A2117) else Color(0xFFFFF6E6)
+
+private fun attentionStatusContainerColor(palette: BeamPalette): Color =
+    if (palette.isDark) Color(0xFF352817) else Color(0xFFFFE8B8)
+
+private fun attentionIconContainerColor(palette: BeamPalette): Color =
+    if (palette.isDark) Color(0xFF3A2B18) else Color(0xFFFFE1A3)
+
+private fun attentionBorderColor(palette: BeamPalette): Color =
+    if (palette.isDark) Color(0xFF7A5A2A) else Color(0xFFE6B45B)
+
+private fun attentionContentColor(palette: BeamPalette): Color =
+    if (palette.isDark) Color(0xFFFFC875) else Color(0xFF7A4B00)
 
 @Composable
 private fun FolderHubSmartRailSkeleton() {

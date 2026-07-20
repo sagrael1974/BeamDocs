@@ -716,6 +716,7 @@
         <item quantity="other">%1$d dokumentu wymaga uwagi</item>
     </plurals>
     <string name="folders_attention_panel_title">Wymaga uwagi</string>
+    <string name="folders_attention_panel_priority_hint">Zajrzyj najpierw</string>
     <string name="folders_attention_reminders_title">Przypomnienia</string>
     <plurals name="folders_attention_reminders_body">
         <item quantity="one">%1$d nadchodzący termin</item>
@@ -723,12 +724,34 @@
         <item quantity="many">%1$d nadchodzących terminów</item>
         <item quantity="other">%1$d nadchodzącego terminu</item>
     </plurals>
+    <string name="folders_attention_status_due_overdue">Termin po czasie</string>
+    <string name="folders_attention_status_due_today">Termin dzisiaj</string>
+    <string name="folders_attention_status_due_tomorrow">Termin jutro</string>
+    <plurals name="folders_attention_status_due_in_days">
+        <item quantity="one">%1$d dzien do terminu</item>
+        <item quantity="few">%1$d dni do terminu</item>
+        <item quantity="many">%1$d dni do terminu</item>
+        <item quantity="other">%1$d dnia do terminu</item>
+    </plurals>
+    <string name="folders_attention_status_due_later">Zaplanowane przypomnienie</string>
     <string name="folders_attention_unfiled_title">Nieprzypisane dokumenty</string>
     <plurals name="folders_attention_unfiled_body">
         <item quantity="one">%1$d do uporządkowania</item>
         <item quantity="few">%1$d do uporządkowania</item>
         <item quantity="many">%1$d do uporządkowania</item>
         <item quantity="other">%1$d do uporządkowania</item>
+    </plurals>
+    <plurals name="folders_attention_status_unfiled_today">
+        <item quantity="one">%1$d nieprzypisany dzisiaj</item>
+        <item quantity="few">%1$d nieprzypisane dzisiaj</item>
+        <item quantity="many">%1$d nieprzypisanych dzisiaj</item>
+        <item quantity="other">%1$d nieprzypisanego dzisiaj</item>
+    </plurals>
+    <plurals name="folders_attention_status_unfiled_age_days">
+        <item quantity="one">%1$d nieprzypisany od %2$d dni</item>
+        <item quantity="few">%1$d nieprzypisane od %2$d dni</item>
+        <item quantity="many">%1$d nieprzypisanych od %2$d dni</item>
+        <item quantity="other">%1$d nieprzypisanego od %2$d dni</item>
     </plurals>
     <string name="folders_action_center_review">Przejrzyj</string>
     <string name="folders_action_center_done">Gotowe</string>

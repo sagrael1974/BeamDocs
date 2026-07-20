@@ -20,13 +20,16 @@ class LightModePaletteContractTest {
     }
 
     @Test
-    fun darkModeTokensRemainOnTheApprovedNeutralMintPalette() {
-        assertEquals(Color(0xFF121212), BackgroundDark)
-        assertEquals(Color(0xFF1C1C1C), SurfaceDark)
-        assertEquals(Color(0xFF242424), SurfaceRaisedDark)
-        assertEquals(Color(0xFF2E2E2E), BorderSoftDark)
-        assertEquals(Color(0xFF76E4B1), PrimaryDark)
-        assertEquals(Color(0xFF4BCF91), PrimaryPressedDark)
-        assertEquals(Color(0xFF16332A), SelectedSurfaceDark)
+    fun darkModeTokensRemainOnTheApprovedInkGreenPalette() {
+        assertEquals(Color(0xFF0B0D10), BackgroundDark)
+        assertEquals(Color(0xFF12161A), SurfaceDark)
+        assertEquals(Color(0xFF181D22), SurfaceRaisedDark)
+        assertEquals(Color(0xFF252C34), BorderSoftDark)
+        assertEquals(Color(0xFFF3F5F7), OnSurfaceDark)
+        assertEquals(Color(0xFF9AA3AE), OnSurfaceVariantDark)
+        assertEquals(Color(0xFF49D792), PrimaryDark)
+        assertEquals(Color(0xFFFFB84D), WarningAmber)
+        assertEquals(Color(0xFFFF6A6A), ErrorRed)
+        assertEquals(Color(0xFF6EA8FF), InfoBlue)
     }
 }

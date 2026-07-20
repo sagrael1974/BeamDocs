@@ -511,6 +511,8 @@ fun NavGraph(
         if (
             scanCoachMarkPending &&
             currentRoute in topLevelRoutes &&
+            currentRoute != Routes.FOLDERS &&
+            currentRoute != Routes.SETTINGS &&
             scanState is ScanUiState.Idle &&
             !discoveryPrefs.getBoolean(KEY_SCAN_FAB_IMPORT_COACH_SHOWN, false)
         ) {
@@ -630,26 +632,28 @@ fun NavGraph(
                     }
                 },
                 floatingActionButton = {
-                    val showScanFab = showShell &&
-                        !appLockState.isInitializing &&
-                        !appLockState.isLocked &&
-                        documentSelectionChromeHost.chrome == null &&
-                        currentRoute != Routes.SETTINGS &&
-                        !(currentRoute == Routes.DOCUMENTS && homeEmptyWelcomeVisible) &&
-                        listChromeVisible
-                    if (showShell) {
+                    val showScanFab = shouldShowScanFab(
+                        currentRoute = currentRoute,
+                        showShell = showShell,
+                        appLockInitializing = appLockState.isInitializing,
+                        appLocked = appLockState.isLocked,
+                        documentSelectionActive = documentSelectionChromeHost.chrome != null,
+                        homeEmptyWelcomeVisible = homeEmptyWelcomeVisible,
+                        listChromeVisible = listChromeVisible
+                    )
+                    if (showScanFab) {
                         BeamDocsScanFab(
                             onClick = startScan,
                             onImportPdfClick = startImport,
                             showCoachMark = scanCoachMarkVisible,
                             onCoachMarkDismiss = { scanCoachMarkVisible = false },
-                            enabled = showScanFab,
+                            enabled = true,
                             // Scaffold owns the vertical FAB-to-navigation spacing. Keeping only the
                             // end inset gives the Scan FAB its 24 dp right anchor without lifting it
                             // beyond the 16-24 dp gap above the visible navigation shell.
                             modifier = Modifier
                                 .padding(end = BeamUi.space8)
-                                .scanFabLayer(active = showScanFab)
+                                .scanFabLayer(active = true)
                         )
                     }
                 },
@@ -799,6 +803,24 @@ internal fun shouldMoveTaskToBackOnTopLevelBack(
         !appLocked &&
         currentRoute in routes &&
         currentRoute != Routes.DOCUMENTS
+
+internal fun shouldShowScanFab(
+    currentRoute: String?,
+    showShell: Boolean,
+    appLockInitializing: Boolean,
+    appLocked: Boolean,
+    documentSelectionActive: Boolean,
+    homeEmptyWelcomeVisible: Boolean,
+    listChromeVisible: Boolean
+): Boolean =
+    showShell &&
+        !appLockInitializing &&
+        !appLocked &&
+        !documentSelectionActive &&
+        currentRoute != Routes.FOLDERS &&
+        currentRoute != Routes.SETTINGS &&
+        !(currentRoute == Routes.DOCUMENTS && homeEmptyWelcomeVisible) &&
+        listChromeVisible
 
 private const val PDF_MIME_TYPE = "application/pdf"
 private const val DISCOVERY_PREFS_NAME = "beamdocs_discovery"

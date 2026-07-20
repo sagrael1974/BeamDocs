@@ -211,11 +211,10 @@ Rules:
   pressed state uses `#EEF3F0`, selected state uses `#E7F4EC`, primary text is
   `#111827`, secondary text is `#4B5563`, muted text is `#69736D`, accent is
   `#176B48` and pressed accent is `#12593D`.
-- Dark mode uses the BeamDocs neutral/mint palette: background `#121212`,
-  surface `#1C1C1C`, elevated surface `#242424`, border `#2E2E2E`, primary
-  text `#F2F2F2`, secondary text `#A8A8A8`, muted text `#8F8F8F`, accent
-  `#76E4B1`, pressed accent `#4BCF91`, on-accent `#0F2A1D` and subtle
-  selected/accent background `#16332A`.
+- Dark mode uses the BeamDocs ink/green palette: background `#0B0D10`,
+  surface 1 `#12161A`, surface 2 `#181D22`, hairline/border `#252C34`,
+  primary text `#F3F5F7`, secondary text `#9AA3AE`, brand green `#49D792`,
+  warning amber `#FFB84D`, danger `#FF6A6A` and info blue `#6EA8FF`.
 - Accent is for interactive emphasis such as buttons, FABs and selected fills;
   do not use it as the generic color for every badge or metadata chip.
 - Favorite, success and processing are separate semantic states. Favorite keeps
@@ -253,7 +252,7 @@ Rules:
   neutral canvas-colored containers with `textSub` tint. Keep Pro and danger
   icon pairs semantic rather than forcing them into the neutral treatment.
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
-  roles from the manual neutral/mint palette; do not swap surface roles
+  roles from the manual ink/green palette; do not swap surface roles
   locally in components to tune one screen in isolation.
 - In dark mode, default saved-document and folder cards are frameless: their
   surface contrast is the separator. Selected and accessibility-focused states
@@ -264,7 +263,7 @@ Rules:
   app canvas/background, base content surface, raised/featured content, and
   floating/selected state. Components should map to these roles deliberately
   instead of picking nearby dark tones by eye.
-- The dark app canvas uses the flat `#121212` root background. Feature cards,
+- The dark app canvas uses the flat `#0B0D10` root background. Feature cards,
   rows and toolbars should still use `BeamColors`/Material surface tokens
   instead of local gradients.
 - In dark mode, `surfaceRaised` is only for featured or floating containers
@@ -385,10 +384,10 @@ Start / Home:
   Scan FAB owns the primary action treatment so selected tabs do not compete
   with Scan.
 - Start may use the stronger Scan FAB treatment because it is the scanner hub.
-  Foldery and Ulubione use calmer surrounding hierarchy so content/search/list
-  remains the first visual anchor on non-Start document top-level routes.
-  Ustawienia does not show the Scan FAB; Settings is configuration, not a
-  document action workspace.
+  Foldery does not show the Scan FAB so the organizer/search/list content stays
+  unobstructed. Ulubione keeps calmer surrounding hierarchy when the Scan FAB is
+  visible. Ustawienia does not show the Scan FAB; Settings is configuration,
+  not a document action workspace.
 - Home Scan FAB supports a layered discovery model for secondary add-document
   actions: tap starts scan immediately, long-press may expand into a compact
   import capsule, a one-time coach mark after the first successful scan may
@@ -439,6 +438,10 @@ Folders:
 - The utility row shows the section title and create-folder affordance. Do not
   reintroduce a visible `View: List` status badge, root grid/list switch or
   second sort/filter chip there.
+- The `Wymaga uwagi` panel is the first-look priority surface on Foldery. It
+  uses a restrained amber/dark-amber tint, explicit warning/reminder
+  iconography and a compact microstatus such as due timing or oldest unfiled
+  age; do not communicate priority by color alone.
 - Smart rail chips are shortcuts, not folder cards. Keep at most three primary
   chips, integrate count inline with the label, and keep labels fully readable:
   `Dokumenty`, `Ostatnie` and `Nieprzypisane` must not use ellipsis. Prefer one
@@ -482,12 +485,10 @@ Folders:
   Do not add swipe delete, full-swipe auto-open or multiple revealed actions.
   The in-row kebab must fade, disable or otherwise stop competing while reveal
   is open.
-- Keep the same global bottom-nav shell and Scan FAB on Folders. The
-  Foldery item is selected; Scan remains an action, not a tab. Under the
-  redesign target, keep FAB placement consistent with the bottom-right global
-  pattern. Folders should be judged screen-to-screen against Start and should
-  feel calmer than Start rather than giving the bottom nav/FAB equal weight to
-  the folder list.
+- Keep the same global bottom-nav shell on Folders, but hide the Scan FAB there.
+  The Foldery item is selected; Scan remains an action, not a tab. Folders
+  should be judged screen-to-screen against Start and should feel calmer than
+  Start by letting the folder list own the lower-right content area.
 - Foldery root, custom folder document lists and `Bez folderu` / unfiled lists
   should follow the same populated-list height contract as Start: the content
   area reaches close to the bottom nav, while the final scrollable item remains

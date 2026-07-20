@@ -76,8 +76,8 @@ Current product decisions:
   from this device?`, validated at PL/DE 150-200% font scale.
 - The global Scan FAB is hidden on the first-start empty Home state because the
   empty screen already owns large Scan and Import actions. It is also hidden on
-  Ustawienia so Settings stays a calm configuration surface. Foldery and
-  Ulubione keep the document-action FAB.
+  Foldery so the organizer stays uncluttered, and on Ustawienia so Settings
+  stays a calm configuration surface. Ulubione keeps the document-action FAB.
 - Home/Start production baseline from 2026-07-05 uses a vertical recent
   documents list, not a horizontal carousel. The carousel experiment and its
   test were removed in commit `1f321d77`; reintroducing a carousel requires a
@@ -99,8 +99,8 @@ Current product decisions:
   `oznacz do podpisu` task marking is not exposed in the saved-document UI.
 - Light and dark top-level surfaces are flat/tonal, not global gradients. Light
   app background stays clean and near-white with green primary actions
-  (`#20794F`). Dark mode uses the neutral `#121212` / `#1C1C1C` / `#242424`
-  family with mint primary actions (`#76E4B1`) and no warm/brown card tint. Do
+  (`#20794F`). Dark mode uses the ink `#0B0D10` / `#12161A` / `#181D22`
+  family with brand-green primary actions (`#49D792`) and no warm/brown card tint. Do
   not make the same semantic card look different from separate call sites by
   adding ad hoc style flags.
 - BeamDocs owns its production icon system through `BeamIcons` in `:core:ui`.
@@ -422,7 +422,8 @@ Current product decisions:
   amber `Bez folderu` inbox card for unassigned documents, and custom folder
   cards that show only the folder name and document count. The existing local
   folder model, unfiled/filter drill-down behavior, folder options and global
-  bottom navigation/Scan FAB are unchanged.
+  bottom navigation are unchanged; the current contract hides the Scan FAB on
+  Foldery.
 - Folders premium polish from 2026-06-29 keeps the same domain model, routes,
   sorting, search and click behavior while tightening the visual system. The
   Foldery root now uses the shared top-level header, an anchored local trust
@@ -469,12 +470,11 @@ Current product decisions:
   active tonal/focus border, hides the smart rail and derived activity panel,
   keeps the utility row visible, and changes its heading to `Results` or
   `No results`. Search v1 still filters only custom folders.
-- Folders Slice 10 from 2026-06-29 calms the shared bottom nav/FAB treatment on
-  non-Home top-level routes without changing the global Scan action or
-  navigation. Home keeps the stronger Scan emphasis and pulse. Foldery, Przypomnienia
-  and Opcje use the same shell with a smaller/lower Scan button, softer selected
-  route container and lower selected-state border/foreground intensity so the
-  screen content remains the primary visual anchor.
+- Folders Slice 10 from 2026-06-29 originally calmed the shared bottom nav/FAB
+  treatment on non-Home top-level routes. The current contract hides the Scan
+  FAB on Foldery so the organizer content remains the primary visual anchor.
+  Home keeps the stronger Scan emphasis and pulse; Ulubione keeps the
+  document-action FAB; Ustawienia remains FAB-free.
 - Folders Slice 11 from 2026-06-29 adds behavior-preserving custom-folder
   selection, swipe reveal and motion polish to the Foldery root. Selection mode
   is feature-local UI state for custom folders only, shows a tonal contextual
@@ -506,6 +506,11 @@ Current product decisions:
   at zero. It must not reintroduce `Do podpisu` / to-sign shortcuts. Foldery
   loading now uses skeletons proportional to the final Action Center, smart
   rail and full-width folder rows, with no pager dots or unrelated geometry.
+- Foldery attention priority polish from 2026-07-20 makes `Wymaga uwagi` a
+  true first-look surface without changing routes, reminder data or document
+  filters. The panel uses amber/dark-amber tint, explicit warning/reminder
+  iconography and localized microstatus text such as due timing or oldest
+  unfiled age, so priority is structural and not color-only.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
   between Home, Foldery, Przypomnienia and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the
@@ -841,11 +846,10 @@ Current palette after theme reconciliation:
   subtle outline `#EDF0EE`, primary text `#111827`, secondary text `#4B5563`,
   muted text `#69736D`, primary interactive/FAB/link green `#176B48`, pressed
   `#12593D`, on-accent `#FFFFFF` and selected/accent background `#E7F4EC`.
-- Dark neutral base: background `#121212`, surface `#1C1C1C`, elevated surface
-  `#242424`, border `#2E2E2E`, secondary text `#A8A8A8`, muted text
-  `#8F8F8F`, primary text `#F2F2F2`, primary interactive/FAB/fill mint
-  `#76E4B1`, pressed `#4BCF91`, on-accent `#0F2A1D` and subtle selected/accent
-  background `#16332A`. Accent is reserved for interactive emphasis; document
+- Dark ink base: background `#0B0D10`, surface 1 `#12161A`, surface 2
+  `#181D22`, border `#252C34`, primary text `#F3F5F7`, secondary text
+  `#9AA3AE`, brand green `#49D792`, warning amber `#FFB84D`, danger
+  `#FF6A6A` and info blue `#6EA8FF`. Accent is reserved for interactive emphasis; document
   titles, subtitles and metadata should remain neutral unless they are truly
   actionable. Neutral tokens are hand-authored and must not be generated from
   `primary` as a Material seed palette.

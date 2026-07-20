@@ -46,41 +46,41 @@ val PremiumTextLight = Color(0xFF4A3000)
 val PreviewOverlayBase = Color(0xFF0F1A23)
 
 // --- Premium Dark Theme ---
-// Final dark tokens: neutral app surfaces with mint reserved for interactive emphasis.
-val PrimaryDark = Color(0xFF76E4B1)
-val PrimaryPressedDark = Color(0xFF4BCF91)
-val OnPrimaryDark = Color(0xFF0F2A1D)
-val BackgroundDark = Color(0xFF121212)
-val SurfaceDark = Color(0xFF1C1C1C)
-val SurfaceRaisedDark = Color(0xFF242424)
-val SurfaceMutedDark = Color(0xFF1C1C1C)
+// Final dark tokens: ink surfaces with BeamDocs green reserved for interactive emphasis.
+val PrimaryDark = Color(0xFF49D792)
+val PrimaryPressedDark = Color(0xFF49D792)
+val OnPrimaryDark = Color(0xFF06140E)
+val BackgroundDark = Color(0xFF0B0D10)
+val SurfaceDark = Color(0xFF12161A)
+val SurfaceRaisedDark = Color(0xFF181D22)
+val SurfaceMutedDark = Color(0xFF181D22)
 val SurfaceAltDark = SurfaceRaisedDark
-val OnSurfaceDark = Color(0xFFF2F2F2)
+val OnSurfaceDark = Color(0xFFF3F5F7)
 // Secondary text for dates, metadata and inactive labels.
-val OnSurfaceVariantDark = Color(0xFFA8A8A8)
-val TextMutedDark = Color(0xFF8F8F8F)
-val BorderSoftDark = Color(0xFF2E2E2E)
+val OnSurfaceVariantDark = Color(0xFF9AA3AE)
+val TextMutedDark = OnSurfaceVariantDark
+val BorderSoftDark = Color(0xFF252C34)
 val DocumentThumbnailBorderDark = Color.White.copy(alpha = 0.14f)
-val FolderChipContainerDark = Color(0xFF173B2B)
+val FolderChipContainerDark = Color(0xFF123226)
 val FolderChipContentDark = PrimaryDark
 val OutlineDark = BorderSoftDark
 val OutlineStrongDark = BorderSoftDark
-val SelectedContainerDark = Color(0xFF16332A)
+val SelectedContainerDark = Color(0xFF123226)
 val OnSelectedContainerDark = PrimaryDark
 val TextSubDark = OnSurfaceVariantDark
 val TextTertiaryDark = TextMutedDark
-val ErrorDark = Color(0xFFE05252)
-val OnErrorDark = Color(0xFF4D1605)
-val ErrorContainerDark = Color(0xFF6D2D1A)
-val OnErrorContainerDark = Color(0xFFFFDAD2)
-val SuccessDark = Color(0xFF3FB8D8)
-val ProcessingDark = Color(0xFF93C5FD)
-val ProcessingContainerDark = Color(0xFF17314F)
+val ErrorDark = Color(0xFFFF6A6A)
+val OnErrorDark = Color(0xFF230707)
+val ErrorContainerDark = Color(0xFF3A1F22)
+val OnErrorContainerDark = Color(0xFFFFD8D8)
+val SuccessDark = PrimaryDark
+val ProcessingDark = Color(0xFF6EA8FF)
+val ProcessingContainerDark = Color(0xFF14263E)
 val FavoriteDark = Color(0xFF9DD279)
 val FavoriteContainerDark = Color(0xFF26331C)
-val AccentDark = Color(0xFFA6B4EE)
-val AccentContainerDark = Color(0xFF1E2547)
-val PremiumDark = Color(0xFF4DB6AC)
+val AccentDark = ProcessingDark
+val AccentContainerDark = ProcessingContainerDark
+val PremiumDark = Color(0xFFFFB84D)
 val SelectedSurfaceLight = SelectedContainerLight
 val PressedSurfaceLight = Color(0xFFEEF3F0)
 val FocusedBorderLight = PrimaryLight
@@ -114,9 +114,10 @@ val BottomNavScanContentDark = OnPrimaryDark
 val BottomNavScanHaloDark = BackgroundDark
 
 // --- Semantic & Status ---
-val SuccessGreen = SuccessLight
-val ErrorRed = ErrorLight
-val WarningAmber = Color(0xFFB7791F)
+val SuccessGreen = PrimaryDark
+val ErrorRed = Color(0xFFFF6A6A)
+val WarningAmber = Color(0xFFFFB84D)
+val InfoBlue = Color(0xFF6EA8FF)
 
 val BadgePendingContainerLight = Color(0xFFFFF1C7)
 val BadgePendingContentLight = Color(0xFF6B4A00)

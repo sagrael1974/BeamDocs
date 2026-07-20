@@ -61,11 +61,9 @@ graph TD
     Folders -->|"Open unfiled or folder"| Folders
     Folders -->|"Open document"| Detail
     Folders -->|"Create / rename / delete folder"| Folders
-    Folders -->|"Scan FAB"| Scanner
     Favorites -->|"Open document"| Detail
     Favorites -->|"Search / multi-select"| Favorites
     Favorites -->|"Scan FAB"| Scanner
-    Reminders -->|"Scan FAB"| Scanner
 
     Scanner -->|"Cancelled"| Home
     Scanner -->|"Success"| SaveDoc
@@ -135,10 +133,10 @@ Start is the scanner hub and first screen:
 - do not show the overdue/upcoming saved reminder widget on Start; saved
   reminders are an organization concern owned by Foldery
 - use bottom navigation labels `Start`, `Foldery`, `Ulubione` and `Ustawienia`
-- keep normal scan as a one-tap global FAB action on Start, Foldery and
-  Ulubione after the first-start empty state; hide the Scan FAB on Ustawienia
-  because Settings is configuration, not a document action workspace; Scan is
-  not a bottom-nav tab
+- keep normal scan as a one-tap global FAB action on Start and Ulubione after
+  the first-start empty state; hide the Scan FAB on Foldery and Ustawienia
+  because Foldery is the organizer and Settings is configuration; Scan is not
+  a bottom-nav tab
 - keep full folder management in Foldery
 - keep signing contextual, not as a competing Home dock action
 - keep Start lighter than Foldery, but preserve saved-document basics: tap
