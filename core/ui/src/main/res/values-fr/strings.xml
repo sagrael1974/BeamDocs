@@ -639,6 +639,9 @@
     <string name="folder_search_placeholder">Rechercher des dossiers et documents</string>
     <string name="folders_search_empty_title">Aucun résultat</string>
     <string name="folders_search_empty_body">Aucun dossier ni document ne correspond à "%1$s".</string>
+    <string name="folders_search_create_folder_from_query">Creer le dossier "%1$s"</string>
+    <string name="folder_created_announcement">Dossier %1$s cree</string>
+    <string name="error_folder_create_from_search_invalid">Utilisez un nom de dossier avec des lettres ou des chiffres.</string>
     <string name="folders_search_folders_section">Dossiers</string>
     <string name="folders_search_documents_section">Documents</string>
     <string name="folders_search_documents_min_length_hint">Saisissez un caractère de plus pour rechercher des documents.</string>

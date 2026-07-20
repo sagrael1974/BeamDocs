@@ -754,6 +754,9 @@
     <string name="folder_search_placeholder">Szukaj folderów i dokumentów</string>
     <string name="folders_search_empty_title">Brak wyników</string>
     <string name="folders_search_empty_body">Żaden folder ani dokument nie pasuje do "%1$s".</string>
+    <string name="folders_search_create_folder_from_query">Utwórz folder "%1$s"</string>
+    <string name="folder_created_announcement">Utworzono folder %1$s</string>
+    <string name="error_folder_create_from_search_invalid">Użyj nazwy folderu z literami lub cyframi.</string>
     <string name="folders_search_folders_section">Foldery</string>
     <string name="folders_search_documents_section">Dokumenty</string>
     <string name="folders_search_documents_min_length_hint">Wpisz jeszcze jeden znak, aby przeszukać dokumenty.</string>

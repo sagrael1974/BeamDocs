@@ -52,6 +52,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.components.*
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubContent
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
@@ -73,6 +74,7 @@ fun DocumentsScreen(
     searchQuery: String,
     folderSearchQuery: String = "",
     folderSearchUiState: FolderHubSearchUiState = FolderHubSearchUiState(rawQuery = folderSearchQuery),
+    folderCreatedFromSearch: FolderHubCreatedFolderEvent? = null,
     selectedIds: Set<Long>,
     bulkMoveRequestVersion: Int = 0,
     currentFilter: FolderFilter,
@@ -284,6 +286,7 @@ fun DocumentsScreen(
                                 isLoading = uiState is DocumentsUiState.Loading,
                                 searchQuery = folderSearchQuery,
                                 searchUiState = folderSearchUiState,
+                                folderCreatedFromSearch = folderCreatedFromSearch,
                                 searchActive = false,
                                 activeQuickFilter = quickFilter,
                                 onSearchQueryChange = onFolderSearchQueryChange,
@@ -300,7 +303,8 @@ fun DocumentsScreen(
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
                                 onFolderViewModeChange = { onAction(DocumentsAction.SetFolderViewMode(it)) },
-                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) }
+                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                                onCreateFolderFromSearch = { onAction(DocumentsAction.CreateFolderFromSearch(it)) }
                             )
                         } else if (topLevelMode == DocumentsTopLevelMode.Favorites) {
                             FavoritesEmptyState(
@@ -406,6 +410,7 @@ fun DocumentsScreen(
                                 isLoading = false,
                                 searchQuery = folderSearchQuery,
                                 searchUiState = folderSearchUiState,
+                                folderCreatedFromSearch = folderCreatedFromSearch,
                                 searchActive = false,
                                 activeQuickFilter = quickFilter,
                                 onSearchQueryChange = onFolderSearchQueryChange,
@@ -422,7 +427,8 @@ fun DocumentsScreen(
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
                                 onFolderViewModeChange = { onAction(DocumentsAction.SetFolderViewMode(it)) },
-                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) }
+                                onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
+                                onCreateFolderFromSearch = { onAction(DocumentsAction.CreateFolderFromSearch(it)) }
                             )
                         } else if (
                             topLevelMode == DocumentsTopLevelMode.Favorites &&

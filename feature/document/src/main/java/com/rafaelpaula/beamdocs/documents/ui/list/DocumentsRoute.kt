@@ -31,6 +31,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchStateHolder
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteConfirmDialog
@@ -124,6 +125,8 @@ fun DocumentsRoute(
     var folderToRename by remember { mutableStateOf<FolderItem?>(null) }
     var documentsToDelete by remember { mutableStateOf<List<Long>?>(null) }
     var bulkMoveRequestVersion by remember { mutableStateOf(0) }
+    var folderCreatedFromSearchVersion by remember { mutableStateOf(0) }
+    var folderCreatedFromSearch by remember { mutableStateOf<FolderHubCreatedFolderEvent?>(null) }
     val clearSelection = remember(viewModel) {
         { viewModel.onAction(DocumentsAction.ClearSelection) }
     }
@@ -279,6 +282,17 @@ fun DocumentsRoute(
                     viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.Folder(event.folder.id, event.folder.name)))
                     snackbarHostState.showSnackbar(context.getString(R.string.new_folder_title))
                 }
+                is DocumentsEvent.FolderCreatedFromSearch -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    folderCreatedFromSearchVersion += 1
+                    folderCreatedFromSearch = FolderHubCreatedFolderEvent(
+                        folder = event.folder,
+                        version = folderCreatedFromSearchVersion
+                    )
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.folder_created_announcement, event.folder.name)
+                    )
+                }
                 is DocumentsEvent.FavoriteChanged -> {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     snackbarHostState.showSnackbar(
@@ -325,6 +339,7 @@ fun DocumentsRoute(
         searchQuery = searchQuery,
         folderSearchQuery = folderHubSearchQuery,
         folderSearchUiState = folderHubSearchUiState,
+        folderCreatedFromSearch = folderCreatedFromSearch,
         selectedIds = selectedIds,
         bulkMoveRequestVersion = bulkMoveRequestVersion,
         currentFilter = currentFilter,

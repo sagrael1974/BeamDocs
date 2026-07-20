@@ -646,6 +646,9 @@
     <string name="folder_search_placeholder">Mappen en documenten zoeken</string>
     <string name="folders_search_empty_title">Geen resultaten</string>
     <string name="folders_search_empty_body">Geen map of document komt overeen met "%1$s".</string>
+    <string name="folders_search_create_folder_from_query">Map "%1$s" maken</string>
+    <string name="folder_created_announcement">Map %1$s gemaakt</string>
+    <string name="error_folder_create_from_search_invalid">Gebruik een mapnaam met letters of cijfers.</string>
     <string name="folders_search_folders_section">Mappen</string>
     <string name="folders_search_documents_section">Documenten</string>
     <string name="folders_search_documents_min_length_hint">Typ nog één teken om documenten te zoeken.</string>

@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreateFromQueryPolicy
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.MaxPinnedFolderShortcuts
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.upcomingHomeReminders
@@ -455,6 +456,7 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.SetFolderPinned -> setFolderPinned(action.folderId, action.pinned)
             is DocumentsAction.SetFolderViewMode -> setFolderViewMode(action.mode)
             is DocumentsAction.CreateFolder -> createFolder(action.name)
+            is DocumentsAction.CreateFolderFromSearch -> createFolderFromSearch(action.query)
             is DocumentsAction.SetCategoryFilter -> setCategoryFilter(action.category)
             is DocumentsAction.SetQuickFilter -> setQuickFilter(action.filter)
             is DocumentsAction.DeleteReminder -> deleteReminder(action.reminderId)
@@ -797,6 +799,29 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
+    private fun createFolderFromSearch(query: String) {
+        viewModelScope.launch {
+            val folderName = FolderHubCreateFromQueryPolicy.candidate(query, folders.value)
+            if (folderName == null) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_from_search_invalid))
+                return@launch
+            }
+            try {
+                val folderId = foldersRepository.createFolder(folderName)
+                val folder = foldersRepository.getFolderById(folderId)
+                    ?: FolderItem(id = folderId, name = folderName, createdAt = System.currentTimeMillis())
+                _events.emit(DocumentsEvent.FolderCreatedFromSearch(folder))
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_already_exists))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_name_too_long))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "create_folder_from_search_failed")
+                _events.emit(DocumentsEvent.Error(R.string.error_folder_create_failed))
+            }
+        }
+    }
+
     private fun scheduleStartupMaintenance() {
         viewModelScope.launch {
             delay(STARTUP_MAINTENANCE_DELAY_MS)
@@ -975,6 +1000,7 @@ sealed class DocumentsEvent {
     object FolderRenamed : DocumentsEvent()
     data class FolderPinnedChanged(val pinned: Boolean) : DocumentsEvent()
     data class FolderCreated(val folder: FolderItem) : DocumentsEvent()
+    data class FolderCreatedFromSearch(val folder: FolderItem) : DocumentsEvent()
     /** [messageRes] is a string resource ID – no hardcoded strings in ViewModel. */
     data class Error(@StringRes val messageRes: Int) : DocumentsEvent()
 

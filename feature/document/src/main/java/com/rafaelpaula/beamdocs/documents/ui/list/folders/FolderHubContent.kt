@@ -126,6 +126,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 private object FolderHubRhythm {
     val tight = BeamUi.space8
@@ -162,6 +164,7 @@ fun FolderHubContent(
     isLoading: Boolean = false,
     searchQuery: String = "",
     searchUiState: FolderHubSearchUiState = FolderHubSearchUiState(rawQuery = searchQuery),
+    folderCreatedFromSearch: FolderHubCreatedFolderEvent? = null,
     searchActive: Boolean = false,
     activeQuickFilter: QuickFilter? = null,
     onSearchQueryChange: (String) -> Unit = {},
@@ -174,7 +177,8 @@ fun FolderHubContent(
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
     onFolderViewModeChange: (FolderViewMode) -> Unit,
-    onCreateFolder: (String) -> Unit
+    onCreateFolder: (String) -> Unit,
+    onCreateFolderFromSearch: (String) -> Unit = {}
 ) {
     var showCreateFolderSheet by remember { mutableStateOf(false) }
     var folderSort by rememberSaveable { mutableStateOf(FolderUiSort.NEWEST) }
@@ -245,6 +249,7 @@ fun FolderHubContent(
     var selectedFolderIds by remember { mutableStateOf(emptySet<Long>()) }
     var openSwipeFolderId by remember { mutableStateOf<Long?>(null) }
     var searchFieldFocused by remember { mutableStateOf(false) }
+    var highlightedFolderId by remember { mutableStateOf<Long?>(null) }
     val searchFocusManager = LocalFocusManager.current
     BackHandler(enabled = searchFieldFocused) {
         searchFocusManager.clearFocus()
@@ -270,9 +275,43 @@ fun FolderHubContent(
         val rootListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
         val searchListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
         val listState = if (isSearchActive) searchListState else rootListState
+        val latestVisibleFolderItems by rememberUpdatedState(visibleFolderItems)
+        val latestListState by rememberUpdatedState(listState)
+        val latestRootFolderStartIndex by rememberUpdatedState(
+            folderRootListIndexForFolder(
+                folderIndex = 0,
+                showsAttentionPanel = !isLoading && (savedReminderCount > 0 || unfiledDocumentCount > 0),
+                showsPinnedShortcuts = pinnedFolderItems.isNotEmpty()
+            )
+        )
         LaunchedEffect(listState.isScrollInProgress) {
             if (listState.isScrollInProgress) {
                 openSwipeFolderId = null
+            }
+        }
+        LaunchedEffect(folderCreatedFromSearch?.version) {
+            val created = folderCreatedFromSearch ?: return@LaunchedEffect
+            searchFocusManager.clearFocus()
+            onSearchQueryChange("")
+            val index = withTimeoutOrNull<Int>(FolderCreateFromSearchTimeoutMillis) {
+                var currentIndex = latestVisibleFolderItems.indexOfFirst { item ->
+                    item.folder?.id == created.folder.id
+                }
+                while (currentIndex < 0) {
+                    delay(FolderCreateFromSearchPollMillis)
+                    currentIndex = latestVisibleFolderItems.indexOfFirst { item ->
+                        item.folder?.id == created.folder.id
+                    }
+                }
+                currentIndex
+            } ?: return@LaunchedEffect
+            latestListState.animateScrollToItem(
+                index = latestRootFolderStartIndex + index
+            )
+            highlightedFolderId = created.folder.id
+            delay(FolderCreatedHighlightMillis)
+            if (highlightedFolderId == created.folder.id) {
+                highlightedFolderId = null
             }
         }
         val listBottomPadding = BeamUi.topLevelNestedFabClearance
@@ -406,6 +445,9 @@ fun FolderHubContent(
                             onDocumentPressStart = onDocumentPressStart,
                             onDocumentAction = onDocumentAction,
                             onRequestThumbnail = onRequestThumbnail,
+                            highlightedFolderId = highlightedFolderId,
+                            createFolderName = searchUiState.createFolderName,
+                            onCreateFolderFromSearch = onCreateFolderFromSearch,
                             showGlobalEmpty = showSearchGlobalEmpty
                         )
                     } else if (visibleFolderItems.isEmpty()) {
@@ -420,7 +462,13 @@ fun FolderHubContent(
                                     )
                                 }
                             } else {
-                                FolderHubSearchEmpty(query = searchQuery)
+                                FolderHubSearchEmpty(
+                                    query = searchQuery,
+                                    createFolderName = searchUiState.createFolderName,
+                                    onCreateFolderClick = {
+                                        onCreateFolderFromSearch(searchUiState.createFolderName ?: searchQuery)
+                                    }
+                                )
                             }
                         }
                     } else {
@@ -439,7 +487,8 @@ fun FolderHubContent(
                                 } else {
                                     selectedFolderIds + folderId
                                 }
-                            }
+                            },
+                            highlightedFolderId = highlightedFolderId
                         )
                         if (!isSearchActive && activeQuickFilter == null) {
                             if (customItems.isNotEmpty() && customItems.size < FolderHubRhythm.customFolderHintThreshold) {
@@ -480,6 +529,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResultRows(
     onDocumentPressStart: (DocumentUiModel) -> Unit,
     onDocumentAction: (DocumentsAction) -> Unit,
     onRequestThumbnail: (Long, String?) -> Unit,
+    highlightedFolderId: Long?,
+    createFolderName: String?,
+    onCreateFolderFromSearch: (String) -> Unit,
     showGlobalEmpty: Boolean
 ) {
     if (folderItems.isNotEmpty()) {
@@ -496,7 +548,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResultRows(
             onFolderClick = onFolderClick,
             onSystemUnfiledClick = {},
             onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange
+            onFolderSelectionChange = onFolderSelectionChange,
+            highlightedFolderId = highlightedFolderId
         )
     }
     if (documentSearchStatus == DocumentSearchStatus.BelowMinimumQueryLength) {
@@ -534,7 +587,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResultRows(
     }
     if (showGlobalEmpty) {
         item(key = "folder_search_global_empty") {
-            FolderHubSearchEmpty(query = query)
+            FolderHubSearchEmpty(
+                query = query,
+                createFolderName = createFolderName,
+                onCreateFolderClick = {
+                    onCreateFolderFromSearch(createFolderName ?: query)
+                }
+            )
         }
     }
 }
@@ -549,7 +608,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
     onFolderClick: (FolderItem) -> Unit,
     onSystemUnfiledClick: () -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
-    onFolderSelectionChange: (Long) -> Unit
+    onFolderSelectionChange: (Long) -> Unit,
+    highlightedFolderId: Long? = null
 ) {
     items(
         items = items,
@@ -559,6 +619,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
         FolderHubRow(
             item = item,
             selected = folderId != null && folderId in selectedFolderIds,
+            highlighted = folderId != null && folderId == highlightedFolderId,
             selectionMode = isSelectionMode,
             swipeOpen = folderId != null && folderId == openSwipeFolderId,
             onSwipeOpenChange = { isOpen ->
@@ -1747,6 +1808,7 @@ private fun FolderHubSelectionBar(
 private fun FolderHubRow(
     item: FolderHubItemUiModel,
     selected: Boolean,
+    highlighted: Boolean,
     selectionMode: Boolean,
     swipeOpen: Boolean,
     onSwipeOpenChange: (Boolean) -> Unit,
@@ -1766,6 +1828,7 @@ private fun FolderHubRow(
             item = item,
             minHeight = FolderHubRhythm.folderRowMinHeight,
             selected = selected,
+            highlighted = highlighted,
             revealProgress = revealProgress,
             modifier = Modifier.fillMaxWidth(),
             onClick = {
@@ -1960,6 +2023,7 @@ private fun rememberFolderCardSurfaceState(
     isHovered: Boolean,
     isFocused: Boolean,
     isSelected: Boolean,
+    isHighlighted: Boolean = false,
     containerLabel: String,
     borderLabel: String,
     scaleLabel: String
@@ -1970,6 +2034,7 @@ private fun rememberFolderCardSurfaceState(
         targetValue = when {
             isPressed -> stateLayer.pressedContainer
             isSelected -> stateLayer.selectedContainer
+            isHighlighted -> stateLayer.selectedContainer
             isFocused -> stateLayer.selectedContainer
             isHovered -> palette.surfaceMuted
             else -> palette.surface
@@ -1981,6 +2046,7 @@ private fun rememberFolderCardSurfaceState(
         targetValue = when {
             isFocused -> stateLayer.focusedBorder
             isSelected -> stateLayer.selectedBorder
+            isHighlighted -> stateLayer.selectedBorder
             else -> palette.borderSoft
         },
         animationSpec = BeamMotion.fast(),
@@ -2069,6 +2135,7 @@ private fun FolderHubItemSurface(
     item: FolderHubItemUiModel,
     minHeight: Dp,
     selected: Boolean,
+    highlighted: Boolean,
     revealProgress: Float,
     modifier: Modifier,
     onClick: () -> Unit,
@@ -2088,6 +2155,7 @@ private fun FolderHubItemSurface(
         isHovered = isHovered,
         isFocused = isFocused,
         isSelected = selected,
+        isHighlighted = highlighted,
         containerLabel = "folder_hub_card_container",
         borderLabel = "folder_hub_card_border",
         scaleLabel = "folder_hub_card_scale"
@@ -2869,7 +2937,11 @@ private fun FolderHubCustomFolderHint(
 }
 
 @Composable
-private fun FolderHubSearchEmpty(query: String) {
+private fun FolderHubSearchEmpty(
+    query: String,
+    createFolderName: String? = null,
+    onCreateFolderClick: () -> Unit = {}
+) {
     Surface(
         color = BeamColors.current.surfaceMuted,
         shape = RoundedCornerShape(BeamRadius.lg),
@@ -2891,12 +2963,56 @@ private fun FolderHubSearchEmpty(query: String) {
                 style = BeamType.cardMeta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (createFolderName != null) {
+                Button(
+                    onClick = onCreateFolderClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = BeamUi.buttonHeight),
+                    shape = RoundedCornerShape(BeamRadius.pill),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = BeamColors.current.primary,
+                        contentColor = BeamColors.current.onPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = BeamIcons.FolderPlus,
+                        contentDescription = null,
+                        modifier = Modifier.size(BeamUi.iconSm)
+                    )
+                    Spacer(Modifier.width(BeamUi.space8))
+                    Text(
+                        text = stringResource(R.string.folders_search_create_folder_from_query, createFolderName),
+                        style = BeamType.buttonLabel,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
         }
     }
 }
 
 private fun folderPrimaryContentColor(palette: BeamPalette): Color =
     palette.primary
+
+private fun folderRootListIndexForFolder(
+    folderIndex: Int,
+    showsAttentionPanel: Boolean,
+    showsPinnedShortcuts: Boolean
+): Int {
+    val searchRow = 1
+    val attentionPanel = if (showsAttentionPanel) 1 else 0
+    val selectionBar = 1
+    val pinnedSection = if (showsPinnedShortcuts) 3 else 0
+    val utilityRow = 1
+    return searchRow + attentionPanel + selectionBar + pinnedSection + utilityRow + folderIndex
+}
+
+private const val FolderCreateFromSearchTimeoutMillis = 1_500L
+private const val FolderCreateFromSearchPollMillis = 50L
+private const val FolderCreatedHighlightMillis = 1_200L
 
 @Composable
 private fun FolderHubSearchHint(text: String) {

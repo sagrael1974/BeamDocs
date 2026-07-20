@@ -774,6 +774,9 @@
     <string name="folder_search_placeholder">Search folders and documents</string>
     <string name="folders_search_empty_title">No results</string>
     <string name="folders_search_empty_body">No folders or documents match "%1$s".</string>
+    <string name="folders_search_create_folder_from_query">Create folder "%1$s"</string>
+    <string name="folder_created_announcement">Created folder %1$s</string>
+    <string name="error_folder_create_from_search_invalid">Use a folder name with letters or numbers.</string>
     <string name="folders_search_folders_section">Folders</string>
     <string name="folders_search_documents_section">Documents</string>
     <string name="folders_search_documents_min_length_hint">Type one more character to search documents.</string>

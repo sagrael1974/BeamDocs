@@ -133,7 +133,8 @@ class FolderHubSearchStateHolder @Inject constructor(
             normalizedQuery = normalizedQuery,
             folderResults = folderResults,
             documentResults = documentResults,
-            documentSearchStatus = documentSearchStatus
+            documentSearchStatus = documentSearchStatus,
+            createFolderName = FolderHubCreateFromQueryPolicy.candidate(rawQuery, folders)
         )
     }
 
@@ -176,7 +177,8 @@ data class FolderHubSearchUiState(
     val normalizedQuery: String = "",
     val folderResults: List<FolderItem> = emptyList(),
     val documentResults: List<DocumentUiModel> = emptyList(),
-    val documentSearchStatus: DocumentSearchStatus = DocumentSearchStatus.BelowMinimumQueryLength
+    val documentSearchStatus: DocumentSearchStatus = DocumentSearchStatus.BelowMinimumQueryLength,
+    val createFolderName: String? = null
 )
 
 enum class DocumentSearchStatus {

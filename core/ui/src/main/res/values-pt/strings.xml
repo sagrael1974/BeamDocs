@@ -639,6 +639,9 @@
     <string name="folder_search_placeholder">Buscar pastas e documentos</string>
     <string name="folders_search_empty_title">Sem resultados</string>
     <string name="folders_search_empty_body">Nenhuma pasta ou documento corresponde a "%1$s".</string>
+    <string name="folders_search_create_folder_from_query">Criar pasta "%1$s"</string>
+    <string name="folder_created_announcement">Pasta %1$s criada</string>
+    <string name="error_folder_create_from_search_invalid">Use um nome de pasta com letras ou numeros.</string>
     <string name="folders_search_folders_section">Pastas</string>
     <string name="folders_search_documents_section">Documentos</string>
     <string name="folders_search_documents_min_length_hint">Digite mais um caractere para buscar documentos.</string>

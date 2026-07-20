@@ -48,6 +48,7 @@ sealed class DocumentsAction {
     data class SetFolderPinned(val folderId: Long, val pinned: Boolean) : DocumentsAction()
     data class SetFolderViewMode(val mode: FolderViewMode) : DocumentsAction()
     data class CreateFolder(val name: String) : DocumentsAction()
+    data class CreateFolderFromSearch(val query: String) : DocumentsAction()
     data class ConfirmDelete(val ids: List<Long>) : DocumentsAction()
 
     // Signature
