@@ -70,6 +70,7 @@ fun DocumentsScreen(
     isSaving: Boolean,
     sortOrder: SortOrder,
     searchQuery: String,
+    folderSearchQuery: String = "",
     selectedIds: Set<Long>,
     bulkMoveRequestVersion: Int = 0,
     currentFilter: FolderFilter,
@@ -84,6 +85,7 @@ fun DocumentsScreen(
     onDocumentPressStart: (DocumentUiModel) -> Unit = {},
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     onNavigateBackFromDocumentList: (() -> Unit)? = null,
+    onFolderSearchQueryChange: (String) -> Unit = {},
     onAction: (DocumentsAction) -> Unit
 ) {
 
@@ -91,7 +93,6 @@ fun DocumentsScreen(
     var showSortDialog by remember { mutableStateOf(false) }
     var moveRequest by remember { mutableStateOf<MoveRequest?>(null) }
     var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
-    var folderSearchQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(bulkMoveRequestVersion) {
         if (bulkMoveRequestVersion > 0) {
@@ -102,7 +103,6 @@ fun DocumentsScreen(
     LaunchedEffect(documentListFilter) {
         if (documentListFilter != null) {
             isSearchMode = false
-            folderSearchQuery = ""
         }
     }
 
@@ -152,11 +152,7 @@ fun DocumentsScreen(
 
     BackHandler(enabled = isSearchMode) {
         isSearchMode = false
-        if (isFoldersRoot) {
-            folderSearchQuery = ""
-        } else {
-            onAction(DocumentsAction.SearchQueryChanged(""))
-        }
+        onAction(DocumentsAction.SearchQueryChanged(""))
     }
 
     BackHandler(enabled = isSelectionMode) {
@@ -193,16 +189,7 @@ fun DocumentsScreen(
     Scaffold(
         topBar = {
             if (isFoldersRoot) {
-                FoldersRootTopBar(
-                    searchMode = isSearchMode,
-                    searchQuery = folderSearchQuery,
-                    onSearchClick = { isSearchMode = true },
-                    onSearchQueryChange = { folderSearchQuery = it },
-                    onSearchClose = {
-                        isSearchMode = false
-                        folderSearchQuery = ""
-                    }
-                )
+                FoldersRootTopBar()
             } else if (isFavoritesRoot) {
                 FavoritesRootTopBar(
                     searchMode = isSearchMode,
@@ -294,8 +281,9 @@ fun DocumentsScreen(
                                 folderViewMode = folderViewMode,
                                 isLoading = uiState is DocumentsUiState.Loading,
                                 searchQuery = folderSearchQuery,
-                                searchActive = isSearchMode,
+                                searchActive = false,
                                 activeQuickFilter = quickFilter,
+                                onSearchQueryChange = onFolderSearchQueryChange,
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onDocumentListFilterSelected = {
                                     onAction(DocumentsAction.OpenDocumentListFilter(it))
@@ -412,8 +400,9 @@ fun DocumentsScreen(
                                 folderViewMode = folderViewMode,
                                 isLoading = false,
                                 searchQuery = folderSearchQuery,
-                                searchActive = isSearchMode,
+                                searchActive = false,
                                 activeQuickFilter = quickFilter,
+                                onSearchQueryChange = onFolderSearchQueryChange,
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
                                 onDocumentListFilterSelected = {
                                     onAction(DocumentsAction.OpenDocumentListFilter(it))
@@ -697,187 +686,27 @@ private fun FavoritesEmptyState(
 }
 
 @Composable
-private fun FoldersRootTopBar(
-    searchMode: Boolean,
-    searchQuery: String,
-    onSearchClick: () -> Unit,
-    onSearchQueryChange: (String) -> Unit,
-    onSearchClose: () -> Unit
-) {
+private fun FoldersRootTopBar() {
     Surface(
         modifier = Modifier
             .statusBarsPadding()
-            .padding(top = BeamUi.space8)
-            .animateContentSize(
-                animationSpec = tween(
-                    durationMillis = BeamMotion.durationSheet,
-                    easing = BeamMotion.easingStandard
-                )
-            ),
+            .padding(top = BeamUi.space8),
         color = MaterialTheme.colorScheme.background
     ) {
-        AnimatedContent(
-            targetState = searchMode,
-            label = "folders_search_top_bar_transition",
-            transitionSpec = {
-                val enter = fadeIn(
-                    animationSpec = tween(
-                        durationMillis = BeamMotion.durationColor,
-                        delayMillis = BeamMotion.delaySearchEnter,
-                        easing = BeamMotion.easingStandard
-                    )
-                ) + scaleIn(
-                    initialScale = 0.96f,
-                    animationSpec = tween(
-                        durationMillis = BeamMotion.durationScreenTransition,
-                        easing = BeamMotion.easingStandard
-                    )
-                ) + slideInVertically(
-                    animationSpec = tween(
-                        durationMillis = BeamMotion.durationScreenTransition,
-                        easing = BeamMotion.easingStandard
-                    )
-                ) { height -> height / 8 }
-
-                val exit = fadeOut(
-                    animationSpec = tween(durationMillis = BeamMotion.durationQuickExit)
-                ) + scaleOut(
-                    targetScale = 0.98f,
-                    animationSpec = tween(durationMillis = BeamMotion.durationExitTransform)
-                ) + slideOutVertically(
-                    animationSpec = tween(durationMillis = BeamMotion.durationExitTransform)
-                ) { height -> -height / 12 }
-
-                enter togetherWith exit using SizeTransform(clip = false)
-            }
-        ) { isSearchActive ->
-            if (isSearchActive) {
-                FoldersSearchTopBarContent(
-                    query = searchQuery,
-                    onQueryChange = onSearchQueryChange,
-                    onClose = onSearchClose
-                )
-            } else {
-                FoldersSummaryTopBarContent(
-                    onSearchClick = onSearchClick
-                )
-            }
-        }
+        FoldersSummaryTopBarContent()
     }
 }
 
 @Composable
-private fun FoldersSummaryTopBarContent(
-    onSearchClick: () -> Unit
-) {
+private fun FoldersSummaryTopBarContent() {
     BeamTopLevelHeader(
         title = stringResource(R.string.folders),
         modifier = Modifier
             .padding(
                 start = BeamUi.space16,
                 end = BeamUi.space16
-            ),
-        action = {
-            BeamTopLevelSearchButton(
-                onClick = onSearchClick,
-                contentDescription = stringResource(R.string.folder_search_placeholder),
-                alignWithTitle = false
             )
-        }
     )
-}
-
-@Composable
-private fun FoldersSearchTopBarContent(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onClose: () -> Unit
-) {
-    val focusRequester = remember { FocusRequester() }
-    val palette = BeamColors.current
-
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(72.dp)
-            .padding(
-                start = BeamUi.space4,
-                end = BeamUi.space16
-            ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onClose, modifier = Modifier.size(BeamUi.minTouchTarget)) {
-            Icon(
-                imageVector = BeamIcons.Back,
-                contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
-        }
-        Spacer(Modifier.width(BeamUi.space8))
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .height(BeamUi.minTouchTarget)
-                .clip(RoundedCornerShape(BeamRadius.pill))
-                .background(palette.surfaceMuted)
-                .padding(start = BeamUi.space16, end = BeamUi.space4),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = BeamIcons.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(BeamUi.iconMd)
-            )
-            Spacer(Modifier.width(BeamUi.space12))
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(focusRequester),
-                singleLine = true,
-                textStyle = BeamType.buttonLabel.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
-                decorationBox = { innerTextField ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.folder_search_placeholder),
-                                style = BeamType.buttonLabel,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        innerTextField()
-                    }
-                }
-            )
-            AnimatedVisibility(
-                visible = query.isNotEmpty(),
-                enter = fadeIn() + scaleIn(),
-                exit = fadeOut() + scaleOut()
-            ) {
-                IconButton(
-                    onClick = { onQueryChange("") },
-                    modifier = Modifier.size(BeamUi.minTouchTarget)
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.Close,
-                        contentDescription = stringResource(R.string.cd_search_clear),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(BeamUi.iconMd)
-                    )
-                }
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

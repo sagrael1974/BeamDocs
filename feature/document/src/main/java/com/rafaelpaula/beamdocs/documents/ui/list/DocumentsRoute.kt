@@ -31,6 +31,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchStateHolder
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteFolderConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderOptionsBottomSheet
@@ -66,6 +67,7 @@ fun DocumentsRoute(
     onFirstFrame: () -> Unit = {},
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     onNavigateBackFromDocumentList: (() -> Unit)? = null,
+    folderHubSearchStateHolder: FolderHubSearchStateHolder? = null,
     viewModel: DocumentsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -92,6 +94,21 @@ fun DocumentsRoute(
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val folderViewMode by viewModel.folderViewMode.collectAsStateWithLifecycle()
     val folderViewModeUserChanged by viewModel.folderViewModeUserChanged.collectAsStateWithLifecycle()
+    val fallbackFolderHubSearchQuery = remember { mutableStateOf("") }
+    val folderHubSearchQueryState = folderHubSearchStateHolder
+        ?.query
+        ?.collectAsStateWithLifecycle()
+        ?: fallbackFolderHubSearchQuery
+    val folderHubSearchQuery by folderHubSearchQueryState
+    val setFolderHubSearchQuery: (String) -> Unit = remember(folderHubSearchStateHolder) {
+        { query ->
+            if (folderHubSearchStateHolder != null) {
+                folderHubSearchStateHolder.setQuery(query)
+            } else {
+                fallbackFolderHubSearchQuery.value = query
+            }
+        }
+    }
     val routeScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val shareManager = rememberShareManager(context)
@@ -299,6 +316,7 @@ fun DocumentsRoute(
         isSaving = isSaving,
         sortOrder = sortOrder,
         searchQuery = searchQuery,
+        folderSearchQuery = folderHubSearchQuery,
         selectedIds = selectedIds,
         bulkMoveRequestVersion = bulkMoveRequestVersion,
         currentFilter = currentFilter,
@@ -315,6 +333,7 @@ fun DocumentsRoute(
         },
         onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
         onNavigateBackFromDocumentList = onNavigateBackFromDocumentList,
+        onFolderSearchQueryChange = setFolderHubSearchQuery,
         onAction = { action ->
             when (action) {
                 is DocumentsAction.SortClick -> Unit

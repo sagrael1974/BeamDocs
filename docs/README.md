@@ -35,6 +35,8 @@ work requires it.
   `BeamUi`, `BeamColors`, `BeamRadius` and Material 3.
 - `docs/design/BeamDocs_Component_Patterns.md` - component and screen patterns
   for document, OCR, privacy, folder, viewer and signing workflows.
+- `docs/design/BeamDocs_Foldery_Redesign_V1_Planned_ADR.md` - planned Slice 0
+  contract for the Foldery Redesign V1 implementation series.
 - `docs/design/BeamDocs_Redesign_Screen_Architect_Gate.md` - Slice 0.5
   screen-architect gate for Home Redesign, Ulubione and Detail preview-first.
 
