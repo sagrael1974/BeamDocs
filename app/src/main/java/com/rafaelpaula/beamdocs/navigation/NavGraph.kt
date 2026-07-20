@@ -125,6 +125,7 @@ fun NavGraph(
     )
     val documentWorkspaceActive = documentWorkspaceMode is DocumentWorkspaceMode.Document
     var screenshotsAllowedForQa by remember { mutableStateOf(false) }
+    var foldersTabReselectionVersion by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(appLockState.isLocked) {
         if (appLockState.isLocked) {
             documentTransitionCoordinator.clearForAppLock()
@@ -608,9 +609,17 @@ fun NavGraph(
                             selectionChrome = documentSelectionChromeHost.chrome,
                             enabled = listChromeVisible && !appLockState.isInitializing && !appLockState.isLocked,
                             onDestinationClick = { route ->
-                                navController.navigate(route) {
-                                    popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                                    launchSingleTop = true
+                                if (route == Routes.FOLDERS && currentRoute == Routes.FOLDERS) {
+                                    foldersTabReselectionVersion += 1
+                                } else {
+                                    navController.navigate(route) {
+                                        popUpTo(Routes.DOCUMENTS) {
+                                            inclusive = false
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
                                 }
                             },
                             modifier = Modifier
@@ -681,6 +690,7 @@ fun NavGraph(
                             onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted,
                             screenshotsAllowedForQa = screenshotsAllowedForQa,
                             onScreenshotsAllowedForQaChanged = { screenshotsAllowedForQa = it },
+                            foldersTabReselectionVersion = foldersTabReselectionVersion,
                             onPostScanReviewSessionHandoffPreviewReady = { sessionId, bitmap, pageCount ->
                                 if (preparingReviewTransition?.sessionId == sessionId) {
                                     if (reviewHandoffPreview == null) {

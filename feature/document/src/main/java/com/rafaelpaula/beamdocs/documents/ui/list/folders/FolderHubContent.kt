@@ -165,6 +165,7 @@ fun FolderHubContent(
     searchQuery: String = "",
     searchUiState: FolderHubSearchUiState = FolderHubSearchUiState(rawQuery = searchQuery),
     folderCreatedFromSearch: FolderHubCreatedFolderEvent? = null,
+    tabReselectionVersion: Int = 0,
     searchActive: Boolean = false,
     activeQuickFilter: QuickFilter? = null,
     onSearchQueryChange: (String) -> Unit = {},
@@ -287,6 +288,12 @@ fun FolderHubContent(
         LaunchedEffect(listState.isScrollInProgress) {
             if (listState.isScrollInProgress) {
                 openSwipeFolderId = null
+            }
+        }
+        LaunchedEffect(tabReselectionVersion) {
+            if (tabReselectionVersion > 0) {
+                openSwipeFolderId = null
+                listState.animateScrollToItem(0)
             }
         }
         LaunchedEffect(folderCreatedFromSearch?.version) {

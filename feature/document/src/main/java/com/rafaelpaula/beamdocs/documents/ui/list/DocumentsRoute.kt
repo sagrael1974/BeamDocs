@@ -69,6 +69,7 @@ fun DocumentsRoute(
     onFirstFrame: () -> Unit = {},
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     onNavigateBackFromDocumentList: (() -> Unit)? = null,
+    foldersTabReselectionVersion: Int = 0,
     folderHubSearchStateHolder: FolderHubSearchStateHolder? = null,
     viewModel: DocumentsViewModel = hiltViewModel(),
 ) {
@@ -340,6 +341,7 @@ fun DocumentsRoute(
         folderSearchQuery = folderHubSearchQuery,
         folderSearchUiState = folderHubSearchUiState,
         folderCreatedFromSearch = folderCreatedFromSearch,
+        foldersTabReselectionVersion = foldersTabReselectionVersion,
         selectedIds = selectedIds,
         bulkMoveRequestVersion = bulkMoveRequestVersion,
         currentFilter = currentFilter,
