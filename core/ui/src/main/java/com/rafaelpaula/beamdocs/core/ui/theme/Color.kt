@@ -51,20 +51,20 @@ val PrimaryDark = Color(0xFF49D792)
 val PrimaryPressedDark = Color(0xFF49D792)
 val OnPrimaryDark = Color(0xFF06140E)
 val BackgroundDark = Color(0xFF0B0D10)
-val SurfaceDark = Color(0xFF12161A)
-val SurfaceRaisedDark = Color(0xFF181D22)
-val SurfaceMutedDark = Color(0xFF181D22)
+val SurfaceDark = Color(0xFF151A1F)
+val SurfaceRaisedDark = Color(0xFF20262D)
+val SurfaceMutedDark = Color(0xFF1A2026)
 val SurfaceAltDark = SurfaceRaisedDark
 val OnSurfaceDark = Color(0xFFF3F5F7)
 // Secondary text for dates, metadata and inactive labels.
 val OnSurfaceVariantDark = Color(0xFFBAC4CE)
 val TextMutedDark = Color(0xFFAEB8C2)
-val BorderSoftDark = Color(0xFF252C34)
+val BorderSoftDark = Color(0xFF303842)
 val DocumentThumbnailBorderDark = Color.White.copy(alpha = 0.14f)
 val FolderChipContainerDark = Color(0xFF123226)
 val FolderChipContentDark = PrimaryDark
-val OutlineDark = BorderSoftDark
-val OutlineStrongDark = BorderSoftDark
+val OutlineDark = Color(0xFF26303A)
+val OutlineStrongDark = Color(0xFF3A4652)
 val SelectedContainerDark = Color(0xFF123226)
 val OnSelectedContainerDark = PrimaryDark
 val TextSubDark = OnSurfaceVariantDark
@@ -137,7 +137,7 @@ val BadgeFavoriteContentLight = FavoriteLight
 val BadgeErrorContainerLight = Color(0xFFFCE8E6)
 val BadgeErrorContentLight = ErrorLight
 
-val BadgePendingContainerDark = SurfaceAltDark
+val BadgePendingContainerDark = SurfaceMutedDark
 val BadgePendingContentDark = OnSurfaceVariantDark
 val BadgePdfContainerDark = Color(0xFF17314F)
 val BadgePdfContentDark = Color(0xFFA8CFFF)

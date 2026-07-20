@@ -137,9 +137,13 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 private object FolderHubRhythm {
-    val tight = BeamUi.space8
-    val default = BeamUi.space12
-    val comfortable = BeamUi.space16
+    val closeGap = BeamUi.space8
+    val headerToContentGap = BeamUi.space12
+    val cardGap = BeamUi.space12
+    val cardVerticalPadding = BeamUi.space12
+    val cardHorizontalPadding = BeamUi.space16
+    val screenTopPadding = BeamUi.space16
+    val sectionGap = BeamUi.space24
     val smartPrimaryChipMinWidth = 112.dp
     val smartPrimaryChipMaxWidth = 144.dp
     val smartSecondaryChipMinWidth = 88.dp
@@ -148,10 +152,9 @@ private object FolderHubRhythm {
     val smartSecondaryMarkSize = 18.dp
     val smartRailFadeWidth = 28.dp
     val smartRailVisualHeight = 40.dp
-    val folderRowMinHeight = 72.dp
-    val createFolderRowMinHeight = 56.dp
+    val folderRowMinHeight = 80.dp
+    val createFolderRowMinHeight = 64.dp
     val createFolderIconContainer = 36.dp
-    val statusCardIconSize = 18.dp
     val folderRevealWidth = 104.dp
     val folderTrailingWidth = 52.dp
     const val customFolderHintThreshold = 3
@@ -326,7 +329,7 @@ fun FolderHubContent(
                     .fillMaxSize()
                     .padding(
                         start = layout.screenPaddingHorizontal,
-                        top = FolderHubRhythm.comfortable,
+                        top = FolderHubRhythm.screenTopPadding,
                         end = layout.screenPaddingHorizontal
                     )
             ) {
@@ -351,7 +354,7 @@ fun FolderHubContent(
                                 folderShowFilter = nextFolderShowFilter(folderShowFilter, selectedFilter)
                             }
                         )
-                        Spacer(modifier = Modifier.height(FolderHubRhythm.comfortable))
+                        Spacer(modifier = Modifier.height(FolderHubRhythm.sectionGap))
                     }
                     if (!isSearchActive) {
                         if (!isLoading && (savedReminderCount > 0 || unfiledDocumentCount > 0)) {
@@ -364,7 +367,7 @@ fun FolderHubContent(
                                         onDocumentListFilterSelected(DocumentListFilter.UNASSIGNED)
                                     }
                                 )
-                                Spacer(modifier = Modifier.height(FolderHubRhythm.comfortable))
+                                Spacer(modifier = Modifier.height(FolderHubRhythm.sectionGap))
                             }
                         }
                     }
@@ -445,7 +448,7 @@ fun FolderHubContent(
                         item {
                             if (query.isBlank()) {
                                 Column(
-                                    verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.default)
+                                    verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.cardGap)
                                 ) {
                                     FolderHubNoCustomFoldersEmpty(
                                         hasAnyDocuments = hasAnyDocuments,
@@ -932,7 +935,7 @@ private fun FolderHubSectionHeader(
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget)
             .semantics { heading() }
-            .padding(top = BeamUi.space12, bottom = BeamUi.space8)
+            .padding(top = BeamUi.space8, bottom = FolderHubRhythm.headerToContentGap)
     )
 }
 
@@ -986,7 +989,7 @@ private fun FolderHubAttentionPanel(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap)
     ) {
         Text(
             text = stringResource(R.string.folders_attention_panel_title),
@@ -1008,38 +1011,14 @@ private fun FolderHubAttentionPanel(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = BeamUi.space8, bottom = BeamUi.space4)
+                    .padding(vertical = BeamUi.space4)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = BeamUi.space12, vertical = BeamUi.space4),
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.Warning,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(BeamUi.iconSm)
-                            .clearAndSetSemantics {},
-                        tint = attentionContentColor(palette)
-                    )
-                    Text(
-                        text = stringResource(R.string.folders_attention_panel_priority_hint),
-                        style = BeamType.caption,
-                        fontWeight = FontWeight.SemiBold,
-                        color = attentionContentColor(palette),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
                 rows.forEachIndexed { index, row ->
                     FolderHubAttentionRow(row = row)
                     if (index < rows.lastIndex) {
                         Box(
                             modifier = Modifier
-                                .padding(start = BeamUi.space12 + 32.dp + BeamUi.space12)
+                                .padding(start = FolderHubRhythm.cardHorizontalPadding + 32.dp + FolderHubRhythm.headerToContentGap)
                                 .fillMaxWidth()
                                 .height(BeamUi.borderHairline)
                                 .background(attentionBorderColor(palette).copy(alpha = if (palette.isDark) 0.36f else 0.54f))
@@ -1064,12 +1043,12 @@ private fun FolderHubAttentionRow(row: FolderAttentionRow) {
                 role = Role.Button
                 contentDescription = "${row.title}. ${row.body}. $statusText"
             }
-            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+            .padding(horizontal = FolderHubRhythm.cardHorizontalPadding, vertical = BeamUi.space6),
+        horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(28.dp),
             color = attentionIconContainerColor(palette),
             contentColor = attentionContentColor(palette),
             shape = RoundedCornerShape(BeamRadius.md),
@@ -1083,7 +1062,7 @@ private fun FolderHubAttentionRow(row: FolderAttentionRow) {
                     imageVector = row.icon,
                     contentDescription = null,
                     modifier = Modifier
-                        .size(FolderHubRhythm.statusCardIconSize)
+                        .size(BeamUi.iconSm)
                         .clearAndSetSemantics {}
                 )
             }
@@ -1097,13 +1076,6 @@ private fun FolderHubAttentionRow(row: FolderAttentionRow) {
                 style = BeamType.buttonLabel,
                 fontWeight = FontWeight.SemiBold,
                 color = palette.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = row.body,
-                style = BeamType.caption,
-                color = palette.textSub,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1309,7 +1281,7 @@ private fun FolderHubLoadingRow(index: Int) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = FolderHubRhythm.tight),
+            .padding(bottom = FolderHubRhythm.cardGap),
         color = Color.Transparent,
         contentColor = palette.text,
         shape = RoundedCornerShape(BeamRadius.lg),
@@ -1322,8 +1294,8 @@ private fun FolderHubLoadingRow(index: Int) {
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = FolderHubRhythm.folderRowMinHeight)
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+                .padding(horizontal = FolderHubRhythm.cardHorizontalPadding, vertical = FolderHubRhythm.cardVerticalPadding),
+            horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
             FolderHubSkeletonBlock(
@@ -1332,7 +1304,7 @@ private fun FolderHubLoadingRow(index: Int) {
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap)
             ) {
                 FolderHubSkeletonBlock(
                     modifier = Modifier
@@ -1461,7 +1433,7 @@ private fun CreateFolderListRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = FolderHubRhythm.tight)
+            .padding(bottom = FolderHubRhythm.cardGap)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -1480,8 +1452,8 @@ private fun CreateFolderListRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = FolderHubRhythm.createFolderRowMinHeight)
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space6),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+                .padding(horizontal = FolderHubRhythm.cardHorizontalPadding, vertical = FolderHubRhythm.cardVerticalPadding),
+            horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -1526,7 +1498,7 @@ private fun FolderHubSmartRail(
 ) {
     val scrollState = rememberScrollState()
     val palette = BeamColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.tight)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap)) {
         Box(
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -1669,8 +1641,11 @@ private fun FolderHubActivityPanel(
         border = BorderStroke(BeamUi.borderHairline, BeamColors.current.borderSoft.copy(alpha = 0.44f))
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space6),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space6)
+            modifier = Modifier.padding(
+                horizontal = FolderHubRhythm.cardHorizontalPadding,
+                vertical = FolderHubRhythm.cardVerticalPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap)
         ) {
             Text(
                 text = stringResource(R.string.folders_activity_title),
@@ -1736,7 +1711,7 @@ private fun FolderHubActivityRow(
             .background(containerColor)
             .then(rowModifier)
             .padding(vertical = BeamUi.space4),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FolderDocumentMark(
@@ -1748,7 +1723,7 @@ private fun FolderHubActivityRow(
         )
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap)
         ) {
             Text(
                 text = row.title,
@@ -1777,8 +1752,8 @@ private fun FolderHubUtilityRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = FolderHubRhythm.tight),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+            .padding(bottom = FolderHubRhythm.headerToContentGap),
+        horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FolderHubUtilityTitle(
@@ -1806,7 +1781,7 @@ private fun FolderHubUtilityTitle(
         modifier = modifier
             .heightIn(min = BeamUi.minTouchTarget)
             .semantics { heading() }
-            .padding(top = BeamUi.space12, bottom = BeamUi.space8)
+            .padding(top = BeamUi.space8, bottom = FolderHubRhythm.headerToContentGap)
     )
 }
 
@@ -1840,8 +1815,8 @@ private fun FolderHubAddFolderButton(
             )
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space6),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
+                modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -1878,7 +1853,7 @@ private fun FolderHubSelectionBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = FolderHubRhythm.default),
+            .padding(bottom = FolderHubRhythm.sectionGap),
         color = palette.surfaceMuted,
         contentColor = palette.text,
         shape = RoundedCornerShape(BeamRadius.lg),
@@ -2005,7 +1980,7 @@ private fun FolderHubRow(
         isOpen = swipeOpen,
         onOpenChange = onSwipeOpenChange,
         onOptionsClick = onOptionsClick,
-        modifier = Modifier.padding(bottom = FolderHubRhythm.tight)
+        modifier = Modifier.padding(bottom = FolderHubRhythm.cardGap)
     ) { revealProgress, closeReveal, revealOpen ->
         FolderHubItemSurface(
             item = item,
@@ -2135,7 +2110,7 @@ private fun FolderHubSwipeRevealRow(
                 Column(
                     modifier = Modifier
                         .width(revealWidth)
-                        .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                        .padding(horizontal = BeamUi.space12, vertical = FolderHubRhythm.cardVerticalPadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterVertically)
                 ) {
@@ -2480,10 +2455,10 @@ private fun FolderHubRowContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    start = BeamUi.space12,
-                    top = BeamUi.space6,
-                    end = BeamUi.space12 + trailingRevealReserve,
-                    bottom = BeamUi.space6
+                    start = FolderHubRhythm.cardHorizontalPadding,
+                    top = FolderHubRhythm.cardVerticalPadding,
+                    end = FolderHubRhythm.cardHorizontalPadding + trailingRevealReserve,
+                    bottom = FolderHubRhythm.cardVerticalPadding
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -2491,10 +2466,9 @@ private fun FolderHubRowContent(
                 visual = folderVisual,
                 modifier = Modifier.clearAndSetSemantics {}
             )
-            Spacer(Modifier.width(BeamUi.space8))
+            Spacer(Modifier.width(FolderHubRhythm.closeGap))
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                modifier = Modifier.weight(1f)
             ) {
                 if (isSystemFolder) {
                     Text(
@@ -2505,6 +2479,7 @@ private fun FolderHubRowContent(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(Modifier.height(BeamUi.space4))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -2532,6 +2507,7 @@ private fun FolderHubRowContent(
                         )
                     }
                 }
+                Spacer(Modifier.height(FolderHubRhythm.closeGap))
                 Text(
                     text = if (isSystemFolder) {
                         stringResource(R.string.folders_unfiled_subtitle)
@@ -3057,8 +3033,8 @@ private fun FolderHubNoCustomFoldersEmpty(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(FolderHubRhythm.comfortable),
-            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.tight)
+                .padding(FolderHubRhythm.cardHorizontalPadding),
+            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap)
         ) {
             Surface(
                 modifier = Modifier.size(48.dp),
@@ -3131,9 +3107,9 @@ private fun FolderHubCustomFolderHint(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = BeamUi.space4, bottom = FolderHubRhythm.default),
+            .padding(top = BeamUi.space4, bottom = FolderHubRhythm.cardGap),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap)
     ) {
         Icon(
             imageVector = BeamIcons.FolderPlus,
@@ -3171,8 +3147,8 @@ private fun FolderHubSearchEmpty(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(FolderHubRhythm.comfortable),
-            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.tight)
+                .padding(FolderHubRhythm.cardHorizontalPadding),
+            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap)
         ) {
             Text(
                 text = stringResource(R.string.folders_search_empty_title),
@@ -3245,7 +3221,7 @@ private fun FolderHubSearchHint(text: String) {
             text = text,
             style = BeamType.cardMeta,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(FolderHubRhythm.comfortable)
+            modifier = Modifier.padding(FolderHubRhythm.cardHorizontalPadding)
         )
     }
 }

@@ -50,6 +50,7 @@ private fun ThemeTokenCatalogue() {
             Text("Semantic tokens", style = MaterialTheme.typography.titleMedium, color = palette.text)
             ThemeTokenRow("Content", palette.surface, palette.text, palette.borderSoft, shape)
             ThemeTokenRow("Muted", palette.surfaceMuted, palette.text, palette.outlineStrong, shape)
+            ThemeTokenRow("Elevated", palette.surfaceRaised, palette.text, palette.outlineStrong, shape)
             ThemeTokenRow("Selected", palette.selectedSurface, palette.onPrimaryCont, palette.focusedBorder, shape)
             ThemeTokenRow("Pressed", palette.pressedSurface, palette.text, palette.borderSoft, shape)
             ThemeTokenRow("Primary", palette.primary, palette.onPrimary, palette.primary, shape)

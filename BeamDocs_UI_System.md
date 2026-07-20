@@ -215,9 +215,10 @@ Rules:
   `#111827`, secondary text is `#374151`, muted text is `#56625B`, accent is
   `#176B48` and pressed accent is `#12593D`.
 - Dark mode uses the BeamDocs ink/green palette: background `#0B0D10`,
-  surface 1 `#12161A`, surface 2 `#181D22`, hairline/border `#252C34`,
-  primary text `#F3F5F7`, secondary text `#BAC4CE`, muted text `#AEB8C2`,
-  tertiary text `#9EA8B3`, brand green `#49D792`,
+  base surface `#151A1F`, muted surface `#1A2026`, elevated surface
+  `#20262D`, soft border `#303842`, subtle outline `#26303A` and strong
+  outline `#3A4652`. Primary text is `#F3F5F7`, secondary text `#BAC4CE`,
+  muted text `#AEB8C2`, tertiary text `#9EA8B3`, brand green `#49D792`,
   warning amber `#FFB84D`, danger `#FF6A6A` and info blue `#6EA8FF`.
 - Accent is for interactive emphasis such as buttons, FABs and selected fills;
   do not use it as the generic color for every badge or metadata chip.
@@ -263,10 +264,10 @@ Rules:
   retain their semantic borders.
 - Light surfaces should stay close to white with neutral muted surfaces and
   green action states. Do not locally reintroduce blue/purple primary tints.
-- Dark mode uses a four-level depth model:
-  app canvas/background, base content surface, raised/featured content, and
-  floating/selected state. Components should map to these roles deliberately
-  instead of picking nearby dark tones by eye.
+- Dark mode uses a deliberate depth ladder:
+  app canvas/background, base content surface, muted embedded controls,
+  elevated/featured content, outline and selected state. Components should map
+  to these roles deliberately instead of picking nearby dark tones by eye.
 - The dark app canvas uses the flat `#0B0D10` root background. Feature cards,
   rows and toolbars should still use `BeamColors`/Material surface tokens
   instead of local gradients.
@@ -275,6 +276,9 @@ Rules:
   content. It is not the default pressed, selected or focused color.
 - In dark mode, `surfaceMuted` is for embedded controls and subtle utility
   surfaces such as search, icon containers and neutral metadata pills.
+- In dark mode, `outline`/`outlineStrong` should clarify structure without
+  becoming visible decoration. Use `outlineStrong` for cards, focused controls
+  and floating surfaces that need clear separation from `surface`.
 - `selectedSurface` must never be used as the default background for an
   inactive component. Selected states need selected foreground plus a shaped
   container, indicator or border.
