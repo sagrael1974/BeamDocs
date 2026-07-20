@@ -194,11 +194,6 @@ fun FolderHubContent(
     val customItems = remember(hub.items) {
         hub.items.filter { it.kind == FolderHubItemKind.CUSTOM_FOLDER }
     }
-    val quickAccessCollections = remember(hub.smartCollections) {
-        hub.smartCollections.filter { collection ->
-            collection.id == "recent" || collection.id == "unfiled"
-        }
-    }
     val savedReminderCount = remember(reminders) { reminders.size }
     val unfiledDocumentCount = hub.summary.unfiledDocuments
     val query = searchQuery.trim()
@@ -223,6 +218,16 @@ fun FolderHubContent(
             filtered
         } else {
             sortFolderCards(filtered, folderSort)
+        }
+    }
+    val pinnedFolderItems = remember(customItems, folderSort, isSearchActive, activeQuickFilter) {
+        if (isSearchActive || activeQuickFilter != null) {
+            emptyList()
+        } else {
+            sortFolderCards(
+                customItems.filter { item -> item.isPinned },
+                folderSort
+            )
         }
     }
     val hasSearchResults = visibleFolderItems.isNotEmpty()
@@ -302,27 +307,8 @@ fun FolderHubContent(
                                 Spacer(modifier = Modifier.height(FolderHubRhythm.section))
                             }
                         }
-                        item(key = "quick_filters") {
-                            if (isLoading) {
-                                FolderHubSmartRailSkeleton()
-                            } else {
-                                FolderHubSmartRail(
-                                    collections = quickAccessCollections,
-                                    documentCount = documents.size,
-                                    onAllSelected = { onDocumentListFilterSelected(DocumentListFilter.ALL) },
-                                    onTargetSelected = { target ->
-                                        when (target) {
-                                            FolderSmartCollectionTarget.Reminders -> onViewAllRemindersClick()
-                                            is FolderSmartCollectionTarget.DocumentList ->
-                                                onDocumentListFilterSelected(target.filter)
-                                        }
-                                    }
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(FolderHubRhythm.default))
-                        }
                     }
-                    item {
+                    item(key = "folder_selection_bar") {
                         AnimatedVisibility(
                             visible = isFolderSelectionMode,
                             enter = fadeIn(animationSpec = BeamMotion.fast()) +
@@ -344,6 +330,36 @@ fun FolderHubContent(
                                 }
                             )
                         }
+                    }
+                    if (pinnedFolderItems.isNotEmpty()) {
+                        item(key = "pinned_folders_header") {
+                            FolderHubSectionHeader(
+                                titleRes = R.string.folders_section_pinned
+                            )
+                        }
+                        folderRows(
+                            items = pinnedFolderItems,
+                            keyPrefix = "pinned",
+                            selectedFolderIds = selectedFolderIds,
+                            isSelectionMode = isFolderSelectionMode,
+                            openSwipeFolderId = openSwipeFolderId,
+                            onSwipeFolderChange = { folderId -> openSwipeFolderId = folderId },
+                            onFolderClick = onFolderClick,
+                            onSystemUnfiledClick = { onQuickFilterSelected(QuickFilter.Unfiled) },
+                            onFolderOptionsClick = onFolderOptionsClick,
+                            onFolderSelectionChange = { folderId ->
+                                selectedFolderIds = if (folderId in selectedFolderIds) {
+                                    selectedFolderIds - folderId
+                                } else {
+                                    selectedFolderIds + folderId
+                                }
+                            }
+                        )
+                        item(key = "pinned_folders_bottom_space") {
+                            Spacer(modifier = Modifier.height(FolderHubRhythm.default))
+                        }
+                    }
+                    item {
                         FolderHubUtilityRow(
                             titleRes = if (isSearchActive) {
                                 if (hasSearchResults) {
@@ -429,6 +445,7 @@ fun FolderHubContent(
 
 private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
     items: List<FolderHubItemUiModel>,
+    keyPrefix: String = "folder",
     selectedFolderIds: Set<Long>,
     isSelectionMode: Boolean,
     openSwipeFolderId: Long?,
@@ -440,7 +457,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
 ) {
     items(
         items = items,
-        key = { item -> item.kind.name + (item.folder?.id ?: 0L) }
+        key = { item -> "$keyPrefix-${item.kind.name}-${item.folder?.id ?: 0L}" }
     ) { item ->
         val folderId = item.folder?.id
         FolderHubRow(
@@ -628,6 +645,25 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderLoadingRows() {
     items(count = 4, key = { index -> "folder_loading_$index" }) { index ->
         FolderHubLoadingRow(index = index)
     }
+}
+
+@Composable
+private fun FolderHubSectionHeader(
+    titleRes: Int
+) {
+    Text(
+        text = stringResource(titleRes),
+        style = BeamType.cardTitle,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
+            .semantics { heading() }
+            .padding(top = BeamUi.space12, bottom = BeamUi.space8)
+    )
 }
 
 @Composable
