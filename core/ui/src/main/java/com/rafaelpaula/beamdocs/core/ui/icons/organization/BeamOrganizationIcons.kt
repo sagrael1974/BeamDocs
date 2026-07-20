@@ -27,7 +27,37 @@ internal object BeamOrganizationIcons {
         moveTo(18.75f, 13.25f)
         verticalLineTo(17.75f)
     }
+
+    val Pin = pinIcon("BeamPin")
 }
+
+private fun pinIcon(
+    name: String,
+    strokeLineWidth: Float = InactiveStroke
+): ImageVector = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+    path(
+        fill = null,
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = strokeLineWidth,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round
+    ) {
+        moveTo(14.5f, 4.5f)
+        lineTo(19.5f, 9.5f)
+        moveTo(16.8f, 6.8f)
+        lineTo(12.6f, 11f)
+        curveTo(12.2f, 11.4f, 12.05f, 12f, 12.25f, 12.55f)
+        lineTo(12.75f, 14f)
+        lineTo(10f, 16.75f)
+        lineTo(7.25f, 14f)
+        lineTo(10f, 11.25f)
+        lineTo(11.45f, 11.75f)
+        curveTo(12f, 11.95f, 12.6f, 11.8f, 13f, 11.4f)
+        lineTo(17.2f, 7.2f)
+        moveTo(10f, 16.75f)
+        lineTo(5.5f, 21.25f)
+    }
+}.build()
 
 private fun folderIcon(
     name: String,

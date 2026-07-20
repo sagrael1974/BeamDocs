@@ -68,7 +68,7 @@ fun FolderOptionsBottomSheet(
             )
 
             FolderOptionAction(
-                icon = BeamIcons.Favorite,
+                icon = BeamIcons.Pin,
                 label = stringResource(
                     if (isPinned) R.string.folder_unpin else R.string.folder_pin
                 ),

@@ -29,6 +29,7 @@ object BeamIcons {
     val FolderSelected: ImageVector get() = BeamOrganizationIcons.FolderSelected
     val FolderSelectedActive: ImageVector get() = BeamOrganizationIcons.FolderSelectedActive
     val FolderPlus: ImageVector get() = BeamOrganizationIcons.FolderPlus
+    val Pin: ImageVector get() = BeamOrganizationIcons.Pin
 
     val Document: ImageVector get() = BeamDocumentIcons.Document
     val PagesStack: ImageVector get() = BeamDocumentIcons.PagesStack

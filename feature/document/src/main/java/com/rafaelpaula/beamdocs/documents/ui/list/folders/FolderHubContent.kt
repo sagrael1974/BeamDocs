@@ -2162,7 +2162,7 @@ private fun FolderHubRowContent(
                     if (isPinned) {
                         Spacer(Modifier.width(BeamUi.space8))
                         Icon(
-                            imageVector = BeamIcons.Favorite,
+                            imageVector = BeamIcons.Pin,
                             contentDescription = null,
                             tint = folderAccentContent,
                             modifier = Modifier
