@@ -44,7 +44,8 @@ class FolderHubPinnedShortcutsTest {
                 documentCount = 0,
                 pendingSignatureCount = 0,
                 isPinned = folder.isPinned,
-                createdAt = folder.createdAt
+                createdAt = folder.createdAt,
+                latestDocumentCreatedAt = null
             )
         }
 }

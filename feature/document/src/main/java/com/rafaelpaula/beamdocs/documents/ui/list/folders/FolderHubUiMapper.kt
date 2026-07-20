@@ -35,7 +35,8 @@ data class FolderHubItemUiModel(
     val documentCount: Int,
     val pendingSignatureCount: Int,
     val isPinned: Boolean,
-    val createdAt: Long
+    val createdAt: Long,
+    val latestDocumentCreatedAt: Long?
 )
 
 enum class FolderHubItemKind {
@@ -123,7 +124,8 @@ object FolderHubUiMapper {
             documentCount = unfiledDocuments.size,
             pendingSignatureCount = unfiledDocuments.count { it.requiresSignature && !it.isSignedCopy },
             isPinned = false,
-            createdAt = Long.MIN_VALUE
+            createdAt = Long.MIN_VALUE,
+            latestDocumentCreatedAt = unfiledDocuments.maxOfOrNull { it.createdAtMillis }
         )
 
         val customFolders = folders
@@ -136,7 +138,8 @@ object FolderHubUiMapper {
                     documentCount = folderDocuments.size,
                     pendingSignatureCount = folderDocuments.count { it.requiresSignature && !it.isSignedCopy },
                     isPinned = folder.isPinned,
-                    createdAt = folder.createdAt
+                    createdAt = folder.createdAt,
+                    latestDocumentCreatedAt = folderDocuments.maxOfOrNull { it.createdAtMillis }
                 )
             }
 

@@ -55,7 +55,10 @@ private fun compareBySort(
 ): Int =
     when (sort) {
         FolderUiSort.NEWEST ->
-            compareValues(right.createdAt, left.createdAt)
+            compareValues(
+                right.latestDocumentCreatedAt ?: Long.MIN_VALUE,
+                left.latestDocumentCreatedAt ?: Long.MIN_VALUE
+            )
                 .thenIfEqual { collator.compare(left.name, right.name) }
         FolderUiSort.NAME_ASC ->
             collator.compare(left.name, right.name)
