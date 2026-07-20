@@ -706,6 +706,17 @@
         <item quantity="one">%1$d Dokument braucht Aufmerksamkeit</item>
         <item quantity="other">%1$d Dokumente brauchen Aufmerksamkeit</item>
     </plurals>
+    <string name="folders_attention_panel_title">Benötigt Aufmerksamkeit</string>
+    <string name="folders_attention_reminders_title">Erinnerungen</string>
+    <plurals name="folders_attention_reminders_body">
+        <item quantity="one">%1$d Dokument mit gespeicherter Erinnerung</item>
+        <item quantity="other">%1$d Dokumente mit gespeicherten Erinnerungen</item>
+    </plurals>
+    <string name="folders_attention_unfiled_title">Dokumente ohne Ordner</string>
+    <plurals name="folders_attention_unfiled_body">
+        <item quantity="one">%1$d Dokument zum Organisieren</item>
+        <item quantity="other">%1$d Dokumente zum Organisieren</item>
+    </plurals>
     <string name="folders_action_center_review">Pr&#252;fen</string>
     <string name="folders_action_center_done">Erledigt</string>
     <string name="folders_hub_at_a_glance">Auf einen Blick</string>

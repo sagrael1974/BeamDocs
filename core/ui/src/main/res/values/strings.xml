@@ -739,6 +739,17 @@
         <item quantity="one">%1$d document needs attention</item>
         <item quantity="other">%1$d documents need attention</item>
     </plurals>
+    <string name="folders_attention_panel_title">Needs attention</string>
+    <string name="folders_attention_reminders_title">Reminders</string>
+    <plurals name="folders_attention_reminders_body">
+        <item quantity="one">%1$d document has a saved reminder</item>
+        <item quantity="other">%1$d documents have saved reminders</item>
+    </plurals>
+    <string name="folders_attention_unfiled_title">Unfiled documents</string>
+    <plurals name="folders_attention_unfiled_body">
+        <item quantity="one">%1$d document to organize</item>
+        <item quantity="other">%1$d documents to organize</item>
+    </plurals>
     <string name="folders_action_center_review">Review</string>
     <string name="folders_action_center_done">Done</string>
     <string name="folders_hub_at_a_glance">At a glance</string>

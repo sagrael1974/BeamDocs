@@ -715,6 +715,21 @@
         <item quantity="many">%1$d dokumentów wymaga uwagi</item>
         <item quantity="other">%1$d dokumentu wymaga uwagi</item>
     </plurals>
+    <string name="folders_attention_panel_title">Wymaga uwagi</string>
+    <string name="folders_attention_reminders_title">Przypomnienia</string>
+    <plurals name="folders_attention_reminders_body">
+        <item quantity="one">%1$d nadchodzący termin</item>
+        <item quantity="few">%1$d nadchodzące terminy</item>
+        <item quantity="many">%1$d nadchodzących terminów</item>
+        <item quantity="other">%1$d nadchodzącego terminu</item>
+    </plurals>
+    <string name="folders_attention_unfiled_title">Nieprzypisane dokumenty</string>
+    <plurals name="folders_attention_unfiled_body">
+        <item quantity="one">%1$d do uporządkowania</item>
+        <item quantity="few">%1$d do uporządkowania</item>
+        <item quantity="many">%1$d do uporządkowania</item>
+        <item quantity="other">%1$d do uporządkowania</item>
+    </plurals>
     <string name="folders_action_center_review">Przejrzyj</string>
     <string name="folders_action_center_done">Gotowe</string>
     <string name="folders_hub_at_a_glance">W skrócie</string>
