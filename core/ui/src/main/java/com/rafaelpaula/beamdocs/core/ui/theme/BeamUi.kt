@@ -117,10 +117,10 @@ object BeamStateLayer {
                 primaryBorder = palette.borderSoft.copy(alpha = if (palette.isDark) 0.54f else 0.42f),
                 neutralBorder = palette.borderSoft.copy(alpha = if (palette.isDark) 0.36f else 0.24f),
                 faintBorder = palette.borderSoft.copy(alpha = if (palette.isDark) 0.28f else 0.18f),
-                secondaryContent = palette.textSub.copy(alpha = if (palette.isDark) 0.76f else 0.68f),
-                tertiaryContent = palette.textSub.copy(alpha = if (palette.isDark) 0.60f else 0.52f),
-                secondaryMeta = palette.textSub.copy(alpha = if (palette.isDark) 0.82f else 0.74f),
-                tertiaryMeta = palette.textSub.copy(alpha = if (palette.isDark) 0.60f else 0.52f)
+                secondaryContent = palette.textSub.copy(alpha = if (palette.isDark) 0.92f else 0.88f),
+                tertiaryContent = palette.textSub.copy(alpha = if (palette.isDark) 0.78f else 0.72f),
+                secondaryMeta = palette.textSub.copy(alpha = if (palette.isDark) 0.96f else 0.90f),
+                tertiaryMeta = palette.textSub.copy(alpha = if (palette.isDark) 0.80f else 0.72f)
             )
         }
 }
@@ -134,7 +134,7 @@ object BeamType {
     val sectionTitle: TextStyle
         @Composable
         @ReadOnlyComposable
-        get() = MaterialTheme.typography.titleLarge
+        get() = MaterialTheme.typography.titleSmall
 
     val cardTitle: TextStyle
         @Composable
@@ -613,9 +613,9 @@ object BeamUi {
     val bottomNavShellRadius = 18.dp
     val bottomNavNestedCornerRadius = bottomNavShellRadius - space6
     val bottomNavItemHeight = 50.dp
-    val bottomNavSelectedItemWidth = 64.dp
-    val bottomNavSelectedItemHeight = 48.dp
-    val bottomNavSelectedIconScale = 1.15f
+    val bottomNavSelectedItemWidth = 76.dp
+    val bottomNavSelectedItemHeight = 50.dp
+    val bottomNavSelectedIconScale = 1.18f
     val bottomNavScanSize = 58.dp
     val bottomNavScanHalo = 0.dp
     val topLevelNestedFabClearance = bottomNavScanSize + fabPadding + space24

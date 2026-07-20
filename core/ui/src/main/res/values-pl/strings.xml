@@ -339,6 +339,12 @@
         <item quantity="many">%d dokumentów</item>
         <item quantity="other">%d dokumentu</item>
     </plurals>
+    <plurals name="folder_activity_days_ago">
+        <item quantity="one">%d dzień temu</item>
+        <item quantity="few">%d dni temu</item>
+        <item quantity="many">%d dni temu</item>
+        <item quantity="other">%d dnia temu</item>
+    </plurals>
     <plurals name="folder_count">
         <item quantity="one">%d folder</item>
         <item quantity="few">%d foldery</item>
@@ -791,6 +797,11 @@
     <string name="folder_unpin">Odepnij folder</string>
     <string name="folder_pinned">Przypięty</string>
     <string name="folder_pinned_meta">Przypięty • %1$s</string>
+    <string name="folder_updated_meta">%1$s • aktualizowano %2$s</string>
+    <string name="folder_created_meta">%1$s • utworzono %2$s</string>
+    <string name="folder_empty_meta">%1$s • brak aktywności</string>
+    <string name="folder_activity_today">dzisiaj</string>
+    <string name="folder_activity_yesterday">wczoraj</string>
     <string name="folder_pinned_to_top">Folder przypięty</string>
     <string name="folder_unpinned_from_top">Folder odpięty</string>
     <string name="folder_pin_limit_reached">Możesz przypiąć maksymalnie 4 foldery. Odepnij jeden, aby przypiąć kolejny.</string>

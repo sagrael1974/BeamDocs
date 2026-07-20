@@ -136,10 +136,11 @@ Use the existing Material/BeamDocs typography roles first. The target rhythm is:
 | Role | Target size | Weight | Line height | Use |
 | --- | ---: | ---: | ---: | --- |
 | Display small | 32sp | 600 | 40sp | Rare onboarding/paywall hero moments. |
-| Headline large | 30sp | 600 | 38sp | Large screen headings only. |
-| Headline medium | 24sp | 600 | 32sp | Main section headings. |
-| Title large | 21sp | 600 | 28sp | App bars, document titles, important cards. |
-| Title medium | 17sp | 600 | 24sp | Card titles, row labels, compact headings. |
+| Headline large | 29sp | 700 | 36sp | Large screen headings and top-level screen title rhythm. |
+| Headline medium | 23sp | 700 | 30sp | Strong main section headings. |
+| Title large | 20sp | 600 | 26sp | App bars, document titles, important cards. |
+| Title medium | 16sp | 600 | 22sp | Card titles, row labels, compact headings. |
+| Title small | 15sp | 700 | 20sp | Section headers that need to separate from card titles. |
 | Body large | 16sp | 400 | 24sp | Primary readable copy. |
 | Body medium | 14sp | 400 | 20sp | Metadata, secondary text, helper text. |
 | Label large | 14sp | 600 | 20sp | Buttons and clear commands. |
@@ -149,6 +150,8 @@ Use the existing Material/BeamDocs typography roles first. The target rhythm is:
 Rules:
 
 - Interactive text and important readable content should not go below 14sp.
+- Screen titles should feel decisive and editorial: use the sans-serif
+  `BeamScreenTitleStyle` at 27sp/700/34sp for top-level roots.
 - The stylized serif `BeamBrandTitleStyle` is reserved for the Home/first-start
   `BeamDocs` brand wordmark. Ordinary top-level screen titles should use the
   sans-serif screen-title role, currently `BeamScreenTitleStyle`.
@@ -209,11 +212,12 @@ Rules:
   `BeamColors.current.bg`; do not introduce a screen-local light background.
   Muted utility surfaces use `#F2F6F3`,
   pressed state uses `#EEF3F0`, selected state uses `#E7F4EC`, primary text is
-  `#111827`, secondary text is `#4B5563`, muted text is `#69736D`, accent is
+  `#111827`, secondary text is `#374151`, muted text is `#56625B`, accent is
   `#176B48` and pressed accent is `#12593D`.
 - Dark mode uses the BeamDocs ink/green palette: background `#0B0D10`,
   surface 1 `#12161A`, surface 2 `#181D22`, hairline/border `#252C34`,
-  primary text `#F3F5F7`, secondary text `#9AA3AE`, brand green `#49D792`,
+  primary text `#F3F5F7`, secondary text `#BAC4CE`, muted text `#AEB8C2`,
+  tertiary text `#9EA8B3`, brand green `#49D792`,
   warning amber `#FFB84D`, danger `#FF6A6A` and info blue `#6EA8FF`.
 - Accent is for interactive emphasis such as buttons, FABs and selected fills;
   do not use it as the generic color for every badge or metadata chip.

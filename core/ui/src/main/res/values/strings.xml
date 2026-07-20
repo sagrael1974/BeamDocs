@@ -339,6 +339,10 @@
         <item quantity="one">%d document</item>
         <item quantity="other">%d documents</item>
     </plurals>
+    <plurals name="folder_activity_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
     <plurals name="folder_count">
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
@@ -805,6 +809,11 @@
     <string name="folder_unpin">Unpin folder</string>
     <string name="folder_pinned">Pinned</string>
     <string name="folder_pinned_meta">Pinned • %1$s</string>
+    <string name="folder_updated_meta">%1$s • updated %2$s</string>
+    <string name="folder_created_meta">%1$s • created %2$s</string>
+    <string name="folder_empty_meta">%1$s • no activity yet</string>
+    <string name="folder_activity_today">today</string>
+    <string name="folder_activity_yesterday">yesterday</string>
     <string name="folder_pinned_to_top">Folder pinned</string>
     <string name="folder_unpinned_from_top">Folder unpinned</string>
     <string name="folder_pin_limit_reached">You can pin up to 4 folders. Unpin one to pin another.</string>

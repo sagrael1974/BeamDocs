@@ -331,6 +331,10 @@
         <item quantity="one">%d Dokument</item>
         <item quantity="other">%d Dokumente</item>
     </plurals>
+    <plurals name="folder_activity_days_ago">
+        <item quantity="one">vor %d Tag</item>
+        <item quantity="other">vor %d Tagen</item>
+    </plurals>
     <plurals name="folder_count">
         <item quantity="one">%d Ordner</item>
         <item quantity="other">%d Ordner</item>
@@ -772,6 +776,11 @@
     <string name="folder_unpin">Ordner lösen</string>
     <string name="folder_pinned">Angeheftet</string>
     <string name="folder_pinned_meta">Angeheftet • %1$s</string>
+    <string name="folder_updated_meta">%1$s • aktualisiert %2$s</string>
+    <string name="folder_created_meta">%1$s • erstellt %2$s</string>
+    <string name="folder_empty_meta">%1$s • noch keine Aktivität</string>
+    <string name="folder_activity_today">heute</string>
+    <string name="folder_activity_yesterday">gestern</string>
     <string name="folder_pinned_to_top">Ordner angeheftet</string>
     <string name="folder_unpinned_from_top">Ordner gelöst</string>
     <string name="folder_pin_limit_reached">Du kannst bis zu 4 Ordner anheften. Löse einen, um einen weiteren anzuheften.</string>

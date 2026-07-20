@@ -45,9 +45,9 @@ val BeamBrandTitleStyle = TextStyle(
 
 val BeamScreenTitleStyle = TextStyle(
     fontFamily = AppFontFamily,
-    fontWeight = FontWeight.SemiBold,
-    fontSize = 25.sp,
-    lineHeight = 32.sp,
+    fontWeight = FontWeight.Bold,
+    fontSize = 27.sp,
+    lineHeight = 34.sp,
     letterSpacing = 0.sp
 )
 
@@ -75,16 +75,16 @@ val AppTypography = Typography(
     ),
     headlineLarge = TextStyle(
         fontFamily = AppFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 30.sp,
-        lineHeight = 38.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 29.sp,
+        lineHeight = 36.sp,
         letterSpacing = 0.sp
     ),
     headlineMedium = TextStyle(
         fontFamily = AppFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 23.sp,
+        lineHeight = 30.sp,
         letterSpacing = 0.sp
     ),
     headlineSmall = TextStyle(
@@ -97,21 +97,21 @@ val AppTypography = Typography(
     titleLarge = TextStyle(
         fontFamily = AppFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 21.sp,
-        lineHeight = 28.sp,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
         letterSpacing = 0.sp
     ),
     titleMedium = TextStyle(
         fontFamily = AppFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 17.sp,
-        lineHeight = 24.sp,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
         letterSpacing = 0.sp
     ),
     titleSmall = TextStyle(
         fontFamily = AppFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.sp
     ),
@@ -148,13 +148,13 @@ val AppTypography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.2.sp
+        letterSpacing = 0.sp
     ),
     labelSmall = TextStyle(
         fontFamily = AppFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.15.sp
+        letterSpacing = 0.sp
     )
 )

@@ -2364,11 +2364,15 @@ private fun FolderHubItemSurface(
         item.documentCount,
         item.documentCount
     )
+    val metaLabel = folderMetaLabel(
+        item = item,
+        documentCountLabel = documentCountLabel
+    )
     val pinnedLabel = stringResource(R.string.folder_pinned)
     val cardDescription = buildString {
         append(item.name)
         append(". ")
-        append(documentCountLabel)
+        append(metaLabel)
         if (selected) {
             append(". ")
             append(stringResource(R.string.cd_document_selected))
@@ -2406,12 +2410,46 @@ private fun FolderHubItemSurface(
             isPinned = isPinned,
             folderVisual = folderVisual,
             folderAccentContent = folderAccentContent,
-            documentCountLabel = documentCountLabel,
+            metaLabel = metaLabel,
             minHeight = minHeight,
             selected = selected,
             revealProgress = revealProgress,
             optionsAlpha = optionsAlpha,
             onOptionsClick = onOptionsClick
+        )
+    }
+}
+
+@Composable
+private fun folderMetaLabel(
+    item: FolderHubItemUiModel,
+    documentCountLabel: String
+): String {
+    val activityMillis = item.latestDocumentCreatedAt ?: item.createdAt.takeIf { it > 0L }
+    val relativeActivity = activityMillis?.let { formatFolderRelativeActivity(it) }
+    return when {
+        item.latestDocumentCreatedAt != null && relativeActivity != null ->
+            stringResource(R.string.folder_updated_meta, documentCountLabel, relativeActivity)
+        relativeActivity != null ->
+            stringResource(R.string.folder_created_meta, documentCountLabel, relativeActivity)
+        else ->
+            stringResource(R.string.folder_empty_meta, documentCountLabel)
+    }
+}
+
+@Composable
+private fun formatFolderRelativeActivity(millis: Long): String {
+    val zoneId = ZoneId.systemDefault()
+    val activityDate = millis.toLocalDate(zoneId)
+    val today = LocalDate.now(zoneId)
+    val days = ChronoUnit.DAYS.between(activityDate, today).coerceAtLeast(0)
+    return when (days) {
+        0L -> stringResource(R.string.folder_activity_today)
+        1L -> stringResource(R.string.folder_activity_yesterday)
+        else -> pluralStringResource(
+            R.plurals.folder_activity_days_ago,
+            days.toInt(),
+            days.toInt()
         )
     }
 }
@@ -2423,7 +2461,7 @@ private fun FolderHubRowContent(
     isPinned: Boolean,
     folderVisual: FolderVisual,
     folderAccentContent: Color,
-    documentCountLabel: String,
+    metaLabel: String,
     minHeight: Dp,
     selected: Boolean,
     revealProgress: Float,
@@ -2498,7 +2536,7 @@ private fun FolderHubRowContent(
                     text = if (isSystemFolder) {
                         stringResource(R.string.folders_unfiled_subtitle)
                     } else {
-                        documentCountLabel
+                        metaLabel
                     },
                     style = BeamType.cardMeta,
                     color = if (isSystemFolder) {
@@ -2983,12 +3021,12 @@ private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
         containerColor = if (isSystemFolder) {
             palette.primaryCont.copy(alpha = if (palette.isDark) 0.72f else 1f)
         } else {
-            palette.folderChipContainer
+            Color.Transparent
         },
         contentColor = if (isSystemFolder) {
             folderPrimaryContentColor(palette)
         } else {
-            palette.folderChipContent
+            palette.textSub
         },
         containerRadius = if (isSystemFolder) BeamRadius.lg else BeamRadius.md,
         containerSize = if (isSystemFolder) BeamUi.folderIconContainer else 34.dp,

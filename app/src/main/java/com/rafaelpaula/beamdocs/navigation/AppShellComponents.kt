@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -198,6 +199,20 @@ private fun BeamDocsBottomNavigationItem(
     val palette = BeamColors.current
     val useWideLargeTextItems = LocalDensity.current.fontScale >= 1.3f
     val contentColor = if (selected) visuals.selectedContentColor else palette.bottomNavContent
+    val selectedContainerColor by animateColorAsState(
+        targetValue = if (selected) visuals.selectedContainerColor else Color.Transparent,
+        animationSpec = BeamMotion.fast(),
+        label = "bottomNavSelectedContainer"
+    )
+    val selectedBorderColor by animateColorAsState(
+        targetValue = if (selected) {
+            visuals.selectedContentColor.copy(alpha = if (palette.isDark) 0.42f else 0.30f)
+        } else {
+            Color.Transparent
+        },
+        animationSpec = BeamMotion.fast(),
+        label = "bottomNavSelectedBorder"
+    )
     val iconScale by animateFloatAsState(
         targetValue = if (selected) BeamUi.bottomNavSelectedIconScale else 1f,
         animationSpec = BeamMotion.fast(),
@@ -221,6 +236,11 @@ private fun BeamDocsBottomNavigationItem(
             })
                 .heightIn(min = BeamUi.bottomNavSelectedItemHeight)
                 .clip(bottomNavItemPressShape(isFirst = isFirst, isLast = isLast))
+                .background(selectedContainerColor)
+                .border(
+                    BorderStroke(BeamUi.borderThin, selectedBorderColor),
+                    bottomNavItemPressShape(isFirst = isFirst, isLast = isLast)
+                )
                 .selectable(
                     selected = selected,
                     onClick = onClick,
@@ -563,13 +583,15 @@ private val BeamDocsBottomNavMaxWidth = 520.dp
 
 private fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
     BottomNavVisuals(
-        selectedContentColor = palette.primary,
+        selectedContainerColor = palette.bottomNavSelectedContainer,
+        selectedContentColor = palette.bottomNavSelectedContent,
         scanSize = BeamUi.bottomNavScanSize,
         scanTopColor = palette.bottomNavScanTop,
         scanBottomColor = palette.bottomNavScanBottom
     )
 
 private data class BottomNavVisuals(
+    val selectedContainerColor: Color,
     val selectedContentColor: Color,
     val scanSize: Dp,
     val scanTopColor: Color,
