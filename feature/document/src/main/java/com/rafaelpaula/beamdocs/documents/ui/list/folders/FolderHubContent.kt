@@ -344,7 +344,7 @@ fun FolderHubContent(
                             query = searchQuery,
                             sort = folderSort,
                             searchFieldFocused = searchFieldFocused,
-                            showSort = !isEmptyRootState,
+                            showSort = !isEmptyRootState && !isSearchActive,
                             onQueryChange = onSearchQueryChange,
                             onFocusChanged = { searchFieldFocused = it },
                             onSortChange = { folderSort = it }
