@@ -771,9 +771,13 @@
     <string name="folders_empty_body">Create a folder or scan a document to start organizing your local library.</string>
     <string name="folders_empty_body_with_documents">Your unfiled documents stay visible here. Create a folder when you are ready to organize them.</string>
     <string name="folders_empty_create_first_folder">Create first folder</string>
-    <string name="folder_search_placeholder">Search folders</string>
-    <string name="folders_search_empty_title">No matching folders</string>
-    <string name="folders_search_empty_body">No folder matches "%1$s".</string>
+    <string name="folder_search_placeholder">Search folders and documents</string>
+    <string name="folders_search_empty_title">No results</string>
+    <string name="folders_search_empty_body">No folders or documents match "%1$s".</string>
+    <string name="folders_search_folders_section">Folders</string>
+    <string name="folders_search_documents_section">Documents</string>
+    <string name="folders_search_documents_min_length_hint">Type one more character to search documents.</string>
+    <string name="folders_search_documents_searching">Searching documents…</string>
     <string name="folders_section_pinned">Pinned</string>
     <string name="folders_section_pinned_count">Pinned • %1$d</string>
     <string name="folders_section_other">Other</string>

@@ -585,9 +585,9 @@
     <string name="folders_empty_title">Ainda n&#227;o h&#225; pastas</string>
     <string name="folders_empty_body">Crie uma pasta para encontrar documentos salvos com mais facilidade.</string>
     <string name="folders_empty_body_with_documents">Documentos sem pasta continuam visíveis aqui. Crie uma pasta quando quiser organizá-los.</string>
-    <string name="folder_search_placeholder">Buscar pastas</string>
-    <string name="folders_search_empty_title">Nenhuma pasta correspondente</string>
-    <string name="folders_search_empty_body">Nenhuma pasta corresponde a "%1$s".</string>
+    <string name="folder_search_placeholder">Buscar pastas e documentos</string>
+    <string name="folders_search_empty_title">Sem resultados</string>
+    <string name="folders_search_empty_body">Nenhuma pasta ou documento corresponde a "%1$s".</string>
     <string name="folders_section_pinned">Fixadas</string>
     <string name="folders_section_other">Outras</string>
     <string name="folder_pin">Fixar pasta</string>

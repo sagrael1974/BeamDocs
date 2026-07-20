@@ -585,9 +585,9 @@
     <string name="folders_empty_title">Aucun dossier</string>
     <string name="folders_empty_body">Créez un dossier pour retrouver plus facilement vos documents enregistrés.</string>
     <string name="folders_empty_body_with_documents">Vos documents sans dossier restent visibles ici. Créez un dossier quand vous voulez les organiser.</string>
-    <string name="folder_search_placeholder">Rechercher des dossiers</string>
-    <string name="folders_search_empty_title">Aucun dossier correspondant</string>
-    <string name="folders_search_empty_body">Aucun dossier ne correspond à "%1$s".</string>
+    <string name="folder_search_placeholder">Rechercher des dossiers et documents</string>
+    <string name="folders_search_empty_title">Aucun résultat</string>
+    <string name="folders_search_empty_body">Aucun dossier ni document ne correspond à "%1$s".</string>
     <string name="folders_section_pinned">Épinglés</string>
     <string name="folders_section_other">Autres</string>
     <string name="folder_pin">Épingler le dossier</string>

@@ -636,9 +636,13 @@
     <string name="folders_empty_body">Créez un dossier ou numérisez un document pour commencer à organiser votre bibliothèque locale.</string>
     <string name="folders_empty_body_with_documents">Vos documents sans dossier restent visibles ici. Créez un dossier quand vous voulez les organiser.</string>
     <string name="folders_empty_create_first_folder">Créer le premier dossier</string>
-    <string name="folder_search_placeholder">Rechercher des dossiers</string>
-    <string name="folders_search_empty_title">Aucun dossier correspondant</string>
-    <string name="folders_search_empty_body">Aucun dossier ne correspond à "%1$s".</string>
+    <string name="folder_search_placeholder">Rechercher des dossiers et documents</string>
+    <string name="folders_search_empty_title">Aucun résultat</string>
+    <string name="folders_search_empty_body">Aucun dossier ni document ne correspond à "%1$s".</string>
+    <string name="folders_search_folders_section">Dossiers</string>
+    <string name="folders_search_documents_section">Documents</string>
+    <string name="folders_search_documents_min_length_hint">Saisissez un caractère de plus pour rechercher des documents.</string>
+    <string name="folders_search_documents_searching">Recherche de documents…</string>
     <string name="folders_section_pinned">Épinglés</string>
     <string name="folders_section_pinned_count">Épinglés • %1$d</string>
     <string name="folders_section_other">Autres</string>

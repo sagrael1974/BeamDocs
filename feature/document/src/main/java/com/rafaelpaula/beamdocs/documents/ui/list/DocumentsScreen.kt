@@ -52,6 +52,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.components.*
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubContent
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 
@@ -71,6 +72,7 @@ fun DocumentsScreen(
     sortOrder: SortOrder,
     searchQuery: String,
     folderSearchQuery: String = "",
+    folderSearchUiState: FolderHubSearchUiState = FolderHubSearchUiState(rawQuery = folderSearchQuery),
     selectedIds: Set<Long>,
     bulkMoveRequestVersion: Int = 0,
     currentFilter: FolderFilter,
@@ -281,6 +283,7 @@ fun DocumentsScreen(
                                 folderViewMode = folderViewMode,
                                 isLoading = uiState is DocumentsUiState.Loading,
                                 searchQuery = folderSearchQuery,
+                                searchUiState = folderSearchUiState,
                                 searchActive = false,
                                 activeQuickFilter = quickFilter,
                                 onSearchQueryChange = onFolderSearchQueryChange,
@@ -289,7 +292,9 @@ fun DocumentsScreen(
                                     onAction(DocumentsAction.OpenDocumentListFilter(it))
                                 },
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
-                                onDocumentClick = { },
+                                onDocumentPressStart = onDocumentPressStart,
+                                onDocumentAction = handleAction,
+                                onRequestThumbnail = onRequestThumbnail,
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
@@ -400,6 +405,7 @@ fun DocumentsScreen(
                                 folderViewMode = folderViewMode,
                                 isLoading = false,
                                 searchQuery = folderSearchQuery,
+                                searchUiState = folderSearchUiState,
                                 searchActive = false,
                                 activeQuickFilter = quickFilter,
                                 onSearchQueryChange = onFolderSearchQueryChange,
@@ -408,11 +414,9 @@ fun DocumentsScreen(
                                     onAction(DocumentsAction.OpenDocumentListFilter(it))
                                 },
                                 onViewAllRemindersClick = { onAction(DocumentsAction.ViewAllRemindersClick) },
-                                onDocumentClick = { documentId ->
-                                    state.documents
-                                        .firstOrNull { it.id == documentId }
-                                        ?.let { onAction(DocumentsAction.DocumentClick(it)) }
-                                },
+                                onDocumentPressStart = onDocumentPressStart,
+                                onDocumentAction = handleAction,
+                                onRequestThumbnail = onRequestThumbnail,
                                 onFolderClick = {
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },

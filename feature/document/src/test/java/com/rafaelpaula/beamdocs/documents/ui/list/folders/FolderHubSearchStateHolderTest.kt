@@ -75,7 +75,7 @@ class FolderHubSearchStateHolderTest {
     @Test
     fun `document search completes only after debounce`() = runTest(dispatcher) {
         val holder = createHolder(
-            folders = listOf(folder(id = 10L, name = "Faktury")),
+            folders = listOf(folder(id = 10L, name = "Invoices")),
             documents = listOf(
                 document(id = 1L, fileName = "Invoice July.pdf"),
                 document(id = 2L, fileName = "Receipt July.pdf")
@@ -87,6 +87,7 @@ class FolderHubSearchStateHolderTest {
         runCurrent()
 
         assertEquals(DocumentSearchStatus.Searching, holder.searchUiState.value.documentSearchStatus)
+        assertEquals(listOf(10L), holder.searchUiState.value.folderResults.map { it.id })
         assertEquals(emptyList<Long>(), holder.searchUiState.value.documentResults.map { it.id })
 
         advanceTimeBy(199L)
@@ -100,6 +101,28 @@ class FolderHubSearchStateHolderTest {
         val state = holder.searchUiState.value
         assertEquals(DocumentSearchStatus.Completed, state.documentSearchStatus)
         assertEquals(listOf(1L), state.documentResults.map { it.id })
+
+        collection.cancel()
+    }
+
+    @Test
+    fun `folder results rank exact before starts with before contains with stable name and id ties`() = runTest(dispatcher) {
+        val holder = createHolder(
+            folders = listOf(
+                folder(id = 5L, name = "Archive Rent"),
+                folder(id = 4L, name = "rent"),
+                folder(id = 3L, name = "Rental"),
+                folder(id = 2L, name = "Renter"),
+                folder(id = 1L, name = "Alpha")
+            )
+        )
+        val collection = keepSearchActive(holder)
+
+        holder.setQuery("rent")
+        advanceTimeBy(200L)
+        runCurrent()
+
+        assertEquals(listOf(4L, 3L, 2L, 5L), holder.searchUiState.value.folderResults.map { it.id })
 
         collection.cancel()
     }

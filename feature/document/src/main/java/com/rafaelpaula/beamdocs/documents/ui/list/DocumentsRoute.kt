@@ -32,6 +32,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.toShareableDocument
 import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchStateHolder
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DeleteFolderConfirmDialog
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderOptionsBottomSheet
@@ -100,6 +101,12 @@ fun DocumentsRoute(
         ?.collectAsStateWithLifecycle()
         ?: fallbackFolderHubSearchQuery
     val folderHubSearchQuery by folderHubSearchQueryState
+    val folderHubSearchUiState by folderHubSearchStateHolder
+        ?.searchUiState
+        ?.collectAsStateWithLifecycle()
+        ?: remember(folderHubSearchQuery) {
+            mutableStateOf(FolderHubSearchUiState(rawQuery = folderHubSearchQuery))
+        }
     val setFolderHubSearchQuery: (String) -> Unit = remember(folderHubSearchStateHolder) {
         { query ->
             if (folderHubSearchStateHolder != null) {
@@ -317,6 +324,7 @@ fun DocumentsRoute(
         sortOrder = sortOrder,
         searchQuery = searchQuery,
         folderSearchQuery = folderHubSearchQuery,
+        folderSearchUiState = folderHubSearchUiState,
         selectedIds = selectedIds,
         bulkMoveRequestVersion = bulkMoveRequestVersion,
         currentFilter = currentFilter,

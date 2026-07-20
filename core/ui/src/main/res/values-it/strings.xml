@@ -651,9 +651,13 @@
     <string name="folders_empty_body">Crea una cartella o scansiona un documento per iniziare a organizzare la tua libreria locale.</string>
     <string name="folders_empty_body_with_documents">I documenti senza cartella restano visibili qui. Crea una cartella quando vuoi organizzarli.</string>
     <string name="folders_empty_create_first_folder">Crea la prima cartella</string>
-    <string name="folder_search_placeholder">Cerca cartelle</string>
-    <string name="folders_search_empty_title">Nessuna cartella corrispondente</string>
-    <string name="folders_search_empty_body">Nessuna cartella corrisponde a "%1$s".</string>
+    <string name="folder_search_placeholder">Cerca cartelle e documenti</string>
+    <string name="folders_search_empty_title">Nessun risultato</string>
+    <string name="folders_search_empty_body">Nessuna cartella o documento corrisponde a "%1$s".</string>
+    <string name="folders_search_folders_section">Cartelle</string>
+    <string name="folders_search_documents_section">Documenti</string>
+    <string name="folders_search_documents_min_length_hint">Digita un altro carattere per cercare documenti.</string>
+    <string name="folders_search_documents_searching">Ricerca documenti…</string>
     <string name="folders_section_pinned">Fissate</string>
     <string name="folders_section_pinned_count">Fissate • %1$d</string>
     <string name="folders_section_other">Altre</string>

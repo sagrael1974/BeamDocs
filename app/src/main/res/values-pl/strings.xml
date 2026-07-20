@@ -631,9 +631,9 @@
     <string name="folders_empty_title">Brak folderów</string>
     <string name="folders_empty_body">Utwórz folder, aby łatwiej znajdować zapisane dokumenty.</string>
     <string name="folders_empty_body_with_documents">Dokumenty bez folderu pozostają widoczne tutaj. Utwórz folder, gdy chcesz je uporządkować.</string>
-    <string name="folder_search_placeholder">Szukaj folderów</string>
-    <string name="folders_search_empty_title">Brak pasujących folderów</string>
-    <string name="folders_search_empty_body">Żaden folder nie pasuje do "%1$s".</string>
+    <string name="folder_search_placeholder">Szukaj folderów i dokumentów</string>
+    <string name="folders_search_empty_title">Brak wyników</string>
+    <string name="folders_search_empty_body">Żaden folder ani dokument nie pasuje do "%1$s".</string>
     <string name="folders_section_pinned">Przypięte</string>
     <string name="folders_section_other">Pozostałe</string>
     <string name="folder_pin">Przypnij folder</string>

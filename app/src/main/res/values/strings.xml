@@ -663,9 +663,9 @@
     <string name="folders_inbox_label">Inbox</string>
     <string name="folders_unfiled_title">No folder</string>
     <string name="folders_unfiled_subtitle">Documents waiting to be organized</string>
-    <string name="folder_search_placeholder">Search folders</string>
-    <string name="folders_search_empty_title">No matching folders</string>
-    <string name="folders_search_empty_body">No folder matches "%1$s".</string>
+    <string name="folder_search_placeholder">Search folders and documents</string>
+    <string name="folders_search_empty_title">No results</string>
+    <string name="folders_search_empty_body">No folders or documents match "%1$s".</string>
     <string name="folders_section_pinned">Pinned</string>
     <string name="folders_section_other">Other</string>
     <string name="folder_pin">Pin folder</string>

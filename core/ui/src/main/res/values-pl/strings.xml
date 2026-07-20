@@ -751,9 +751,13 @@
     <string name="folders_empty_body">Utwórz folder lub zeskanuj dokument, aby zacząć porządkować lokalną bibliotekę.</string>
     <string name="folders_empty_body_with_documents">Dokumenty bez folderu pozostają widoczne tutaj. Utwórz folder, gdy chcesz je uporządkować.</string>
     <string name="folders_empty_create_first_folder">Utwórz pierwszy folder</string>
-    <string name="folder_search_placeholder">Szukaj folderów</string>
-    <string name="folders_search_empty_title">Brak pasujących folderów</string>
-    <string name="folders_search_empty_body">Żaden folder nie pasuje do "%1$s".</string>
+    <string name="folder_search_placeholder">Szukaj folderów i dokumentów</string>
+    <string name="folders_search_empty_title">Brak wyników</string>
+    <string name="folders_search_empty_body">Żaden folder ani dokument nie pasuje do "%1$s".</string>
+    <string name="folders_search_folders_section">Foldery</string>
+    <string name="folders_search_documents_section">Dokumenty</string>
+    <string name="folders_search_documents_min_length_hint">Wpisz jeszcze jeden znak, aby przeszukać dokumenty.</string>
+    <string name="folders_search_documents_searching">Wyszukiwanie dokumentów…</string>
     <string name="folders_section_pinned">Przypięte</string>
     <string name="folders_section_pinned_count">Przypięte • %1$d</string>
     <string name="folders_section_other">Pozostałe</string>

@@ -738,9 +738,13 @@
     <string name="folders_empty_body">Erstelle einen Ordner oder scanne ein Dokument, um deine lokale Bibliothek zu organisieren.</string>
     <string name="folders_empty_body_with_documents">Dokumente ohne Ordner bleiben hier sichtbar. Erstelle einen Ordner, wenn du sie organisieren möchtest.</string>
     <string name="folders_empty_create_first_folder">Ersten Ordner erstellen</string>
-    <string name="folder_search_placeholder">Ordner suchen</string>
-    <string name="folders_search_empty_title">Keine passenden Ordner</string>
-    <string name="folders_search_empty_body">Kein Ordner passt zu "%1$s".</string>
+    <string name="folder_search_placeholder">Ordner und Dokumente suchen</string>
+    <string name="folders_search_empty_title">Keine Ergebnisse</string>
+    <string name="folders_search_empty_body">Keine Ordner oder Dokumente passen zu "%1$s".</string>
+    <string name="folders_search_folders_section">Ordner</string>
+    <string name="folders_search_documents_section">Dokumente</string>
+    <string name="folders_search_documents_min_length_hint">Gib ein weiteres Zeichen ein, um Dokumente zu suchen.</string>
+    <string name="folders_search_documents_searching">Dokumente werden gesucht…</string>
     <string name="folders_section_pinned">Angeheftet</string>
     <string name="folders_section_pinned_count">Angeheftet • %1$d</string>
     <string name="folders_section_other">Weitere</string>

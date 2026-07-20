@@ -17,13 +17,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
+import java.text.Collator
+import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -52,27 +53,31 @@ class FolderHubSearchStateHolder @Inject constructor(
                     )
                 }.flowOn(dispatchers.default)
             } else {
-                flow {
-                    emit(
-                        FolderHubSearchUiState(
-                            rawQuery = rawQuery,
-                            normalizedQuery = normalizedQuery,
-                            documentSearchStatus = DocumentSearchStatus.Searching
-                        )
-                    )
-                    delay(DocumentSearchDebounceMillis)
-                    emitAll(
-                        combineSearchInputs().map { inputs ->
-                            buildSearchUiState(
-                                rawQuery = rawQuery,
-                                normalizedQuery = normalizedQuery,
-                                folders = inputs.folders,
-                                documents = inputs.documents,
-                                documentSearchStatus = DocumentSearchStatus.Completed
+                combineSearchInputs()
+                    .flatMapLatest { inputs ->
+                        flow {
+                            emit(
+                                buildSearchUiState(
+                                    rawQuery = rawQuery,
+                                    normalizedQuery = normalizedQuery,
+                                    folders = inputs.folders,
+                                    documents = inputs.documents,
+                                    documentSearchStatus = DocumentSearchStatus.Searching
+                                )
                             )
-                        }.flowOn(dispatchers.default)
-                    )
-                }
+                            delay(DocumentSearchDebounceMillis)
+                            emit(
+                                buildSearchUiState(
+                                    rawQuery = rawQuery,
+                                    normalizedQuery = normalizedQuery,
+                                    folders = inputs.folders,
+                                    documents = inputs.documents,
+                                    documentSearchStatus = DocumentSearchStatus.Completed
+                                )
+                            )
+                        }
+                    }
+                    .flowOn(dispatchers.default)
             }
         }
         .stateIn(
@@ -102,9 +107,11 @@ class FolderHubSearchStateHolder @Inject constructor(
         val folderResults = if (normalizedQuery.isBlank()) {
             emptyList()
         } else {
-            folders.filter { folder ->
-                normalizeQuery(folder.name).contains(normalizedQuery)
-            }
+            folders
+                .filter { folder ->
+                    normalizeQuery(folder.name).contains(normalizedQuery)
+                }
+                .sortedWith(folderSearchComparator(normalizedQuery))
         }
         val folderNamesById = folders.associate { it.id to it.name }
         val documentResults = if (documentSearchStatus == DocumentSearchStatus.Completed) {
@@ -133,12 +140,36 @@ class FolderHubSearchStateHolder @Inject constructor(
     private fun normalizeQuery(query: String): String =
         DocumentSearchMatcher.normalize(query)
 
+    private fun folderSearchComparator(normalizedQuery: String): Comparator<FolderItem> {
+        val collator = Collator.getInstance(Locale.getDefault()).apply {
+            strength = Collator.PRIMARY
+            decomposition = Collator.CANONICAL_DECOMPOSITION
+        }
+        return Comparator { left, right ->
+            compareValues(folderMatchRank(left.name, normalizedQuery), folderMatchRank(right.name, normalizedQuery))
+                .thenIfEqual { collator.compare(left.name, right.name) }
+                .thenIfEqual { compareValues(left.id, right.id) }
+        }
+    }
+
+    private fun folderMatchRank(name: String, normalizedQuery: String): Int {
+        val normalizedName = normalizeQuery(name)
+        return when {
+            normalizedName == normalizedQuery -> 0
+            normalizedName.startsWith(normalizedQuery) -> 1
+            else -> 2
+        }
+    }
+
     private companion object {
         const val QueryKey = "folder_hub_search_query"
         const val DocumentSearchMinimumLength = 2
         const val DocumentSearchDebounceMillis = 200L
     }
 }
+
+private inline fun Int.thenIfEqual(next: () -> Int): Int =
+    if (this == 0) next() else this
 
 data class FolderHubSearchUiState(
     val rawQuery: String = "",

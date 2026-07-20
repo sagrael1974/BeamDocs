@@ -592,9 +592,9 @@
     <string name="folders_empty_title">Nog geen mappen</string>
     <string name="folders_empty_body">Maak een map om opgeslagen documenten makkelijker terug te vinden.</string>
     <string name="folders_empty_body_with_documents">Documenten zonder map blijven hier zichtbaar. Maak een map wanneer je ze wilt ordenen.</string>
-    <string name="folder_search_placeholder">Mappen zoeken</string>
-    <string name="folders_search_empty_title">Geen passende mappen</string>
-    <string name="folders_search_empty_body">Geen map komt overeen met "%1$s".</string>
+    <string name="folder_search_placeholder">Mappen en documenten zoeken</string>
+    <string name="folders_search_empty_title">Geen resultaten</string>
+    <string name="folders_search_empty_body">Geen map of document komt overeen met "%1$s".</string>
     <string name="folders_section_pinned">Vastgezet</string>
     <string name="folders_section_other">Overig</string>
     <string name="folder_pin">Map vastzetten</string>
