@@ -88,6 +88,9 @@ code.
   same pass and guard `coerceIn` calls so layout ranges cannot become empty.
 - On the Foldery screen, document-filter chips must make their scope clear; do
   not let labels like `Wszystkie` or `Ostatnie` read as folder filters.
+- On the Foldery redesign, the filter/sort control belongs next to the search
+  field; do not add or leave a second filter/sort chip in the `Wszystkie
+  foldery` section header.
 - On the Foldery smart rail, never let the last navigation chip clip at the
   screen edge without an affordance; fit the three primary chips or show a clear
   scroll/fade/peek signal.

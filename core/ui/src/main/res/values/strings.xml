@@ -786,11 +786,13 @@
     <string name="cd_folder_view_grid">Switch to grid view</string>
     <string name="cd_folder_view_list">Switch to list view</string>
     <string name="cd_folder_options">Folder options</string>
+    <string name="cd_create_folder">Create new folder</string>
     <string name="folders_all_folders_section">All folders</string>
     <string name="folders_your_folders_section">Your folders</string>
     <string name="folders_search_results_title">Results</string>
     <string name="folders_search_no_results_title">No results</string>
-    <string name="folder_sort_newest">Newest</string>
+    <string name="folder_filter_sort">Sort and filter folders</string>
+    <string name="folder_sort_newest">Newest document</string>
     <string name="folder_sort_oldest">Oldest</string>
     <string name="folder_sort_name_asc">Name A-Z</string>
     <string name="folder_sort_document_count_desc">Document count</string>

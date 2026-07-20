@@ -753,11 +753,13 @@
     <string name="cd_folder_view_grid">Zur Rasteransicht wechseln</string>
     <string name="cd_folder_view_list">Zur Listenansicht wechseln</string>
     <string name="cd_folder_options">Ordneroptionen</string>
+    <string name="cd_create_folder">Neuen Ordner erstellen</string>
     <string name="folders_all_folders_section">Alle Ordner</string>
     <string name="folders_your_folders_section">Deine Ordner</string>
     <string name="folders_search_results_title">Ergebnisse</string>
     <string name="folders_search_no_results_title">Keine Ergebnisse</string>
-    <string name="folder_sort_newest">Neueste</string>
+    <string name="folder_filter_sort">Ordner sortieren und filtern</string>
+    <string name="folder_sort_newest">Neuestes Dokument</string>
     <string name="folder_sort_oldest">Älteste</string>
     <string name="folder_sort_name_asc">Name A-Z</string>
     <string name="folder_sort_document_count_desc">Dokumentanzahl</string>

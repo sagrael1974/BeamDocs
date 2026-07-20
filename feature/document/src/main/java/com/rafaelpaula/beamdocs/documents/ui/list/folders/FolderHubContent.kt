@@ -138,11 +138,6 @@ private object FolderHubRhythm {
     val smartSecondaryMarkSize = 18.dp
     val smartRailFadeWidth = 28.dp
     val smartRailVisualHeight = 40.dp
-    val utilitySortMinWidth = 112.dp
-    val utilitySortMaxWidth = 148.dp
-    val utilitySortVisibleHeight = 36.dp
-    val utilitySortIconSize = 16.dp
-    val utilitySortChevronSize = 14.dp
     val folderRowMinHeight = 72.dp
     val createFolderRowMinHeight = 56.dp
     val createFolderIconContainer = 36.dp
@@ -365,9 +360,11 @@ fun FolderHubContent(
                             } else {
                                 R.string.folders_all_folders_section
                             },
-                            sort = folderSort,
-                            showSort = false,
-                            onSortChange = { folderSort = it }
+                            onCreateFolderClick = if (!isSearchActive && activeQuickFilter == null) {
+                                { showCreateFolderSheet = true }
+                            } else {
+                                null
+                            }
                         )
                     }
                     if (isLoading) {
@@ -406,12 +403,7 @@ fun FolderHubContent(
                             }
                         )
                         if (!isSearchActive && activeQuickFilter == null) {
-                            item(key = "create_folder_row") {
-                                CreateFolderListRow(
-                                    onClick = { showCreateFolderSheet = true }
-                                )
-                            }
-                            if (customItems.size < FolderHubRhythm.customFolderHintThreshold) {
+                            if (customItems.isNotEmpty() && customItems.size < FolderHubRhythm.customFolderHintThreshold) {
                                 item(key = "custom_folder_growth_hint") {
                                     FolderHubCustomFolderHint()
                                 }
@@ -593,7 +585,7 @@ private fun FolderHubFilterButton(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val palette = BeamColors.current
-    val sortLabel = stringResource(sort.labelRes())
+    val filterLabel = stringResource(R.string.folder_filter_sort)
     Box(contentAlignment = Alignment.Center) {
         Surface(
             onClick = { expanded = true },
@@ -609,7 +601,7 @@ private fun FolderHubFilterButton(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = BeamIcons.Filter,
-                    contentDescription = sortLabel,
+                    contentDescription = filterLabel,
                     modifier = Modifier.size(BeamUi.iconMd)
                 )
             }
@@ -1429,9 +1421,6 @@ private fun FolderHubActivityRow(
 @Composable
 private fun FolderHubUtilityRow(
     titleRes: Int,
-    sort: FolderUiSort,
-    showSort: Boolean = true,
-    onSortChange: (FolderUiSort) -> Unit,
     onCreateFolderClick: (() -> Unit)? = null
 ) {
     Row(
@@ -1441,49 +1430,74 @@ private fun FolderHubUtilityRow(
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = stringResource(titleRes),
-            style = BeamType.cardTitle,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = BeamUi.minTouchTarget)
-                .semantics { heading() }
-                .padding(top = BeamUi.space12, bottom = BeamUi.space8)
+        FolderHubUtilityTitle(
+            titleRes = titleRes,
+            modifier = Modifier.weight(1f)
         )
         if (onCreateFolderClick != null) {
-            val stateLayer = BeamStateLayer.current
-            Surface(
-                onClick = onCreateFolderClick,
-                modifier = Modifier.size(BeamUi.minTouchTarget),
-                color = stateLayer.primaryHoveredContainer,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                shape = RoundedCornerShape(BeamRadius.pill),
-                border = BorderStroke(
-                    BeamUi.borderHairline,
-                    stateLayer.primaryBorder
-                )
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = BeamIcons.FolderPlus,
-                        contentDescription = stringResource(R.string.new_folder_title),
-                        modifier = Modifier.size(BeamUi.iconMd)
-                    )
-                }
-            }
+            FolderHubAddFolderButton(onClick = onCreateFolderClick)
         }
-        if (showSort) {
-            FolderHubSortMenu(
-                sort = sort,
-                onSortChange = onSortChange,
-                modifier = Modifier.widthIn(
-                    min = FolderHubRhythm.utilitySortMinWidth,
-                    max = FolderHubRhythm.utilitySortMaxWidth
-                )
+    }
+}
+
+@Composable
+private fun FolderHubUtilityTitle(
+    titleRes: Int,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = stringResource(titleRes),
+        style = BeamType.cardTitle,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .heightIn(min = BeamUi.minTouchTarget)
+            .semantics { heading() }
+            .padding(top = BeamUi.space12, bottom = BeamUi.space8)
+    )
+}
+
+@Composable
+private fun FolderHubAddFolderButton(
+    onClick: () -> Unit
+) {
+    val stateLayer = BeamStateLayer.current
+    val createFolderLabel = stringResource(R.string.cd_create_folder)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .heightIn(min = BeamUi.minTouchTarget)
+            .semantics {
+                contentDescription = createFolderLabel
+            },
+        color = stateLayer.primaryHoveredContainer,
+        contentColor = BeamColors.current.primary,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        border = BorderStroke(
+            BeamUi.borderHairline,
+            stateLayer.primaryBorder
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = BeamIcons.Add,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(BeamUi.iconSm)
+                    .clearAndSetSemantics {}
+            )
+            Text(
+                text = stringResource(R.string.reminder_add_short),
+                style = BeamType.caption.copy(fontSize = 13.sp, letterSpacing = 0.04.em),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -1608,64 +1622,6 @@ private fun FolderHubSelectionBar(
                         }
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FolderHubSortMenu(
-    sort: FolderUiSort,
-    onSortChange: (FolderUiSort) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val palette = BeamColors.current
-    val sortLabel = stringResource(sort.labelRes())
-    Box(modifier = modifier, contentAlignment = Alignment.CenterEnd) {
-        CompactPillControl(
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth(),
-            visualHeight = FolderHubRhythm.utilitySortVisibleHeight,
-            description = sortLabel,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space6)
-        ) {
-            Icon(
-                imageVector = BeamIcons.Sort,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(FolderHubRhythm.utilitySortIconSize)
-                    .clearAndSetSemantics {}
-            )
-            Text(
-                text = sortLabel,
-                style = BeamType.caption.copy(fontSize = 13.sp, letterSpacing = 0.04.em),
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                imageVector = BeamIcons.ChevronDown,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(FolderHubRhythm.utilitySortChevronSize)
-                    .clearAndSetSemantics {}
-            )
-        }
-        BeamDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            FolderUiSort.entries.forEach { option ->
-                BeamMenuRow(
-                    icon = if (option == sort) BeamIcons.Check else BeamIcons.Sort,
-                    label = stringResource(option.labelRes()),
-                    onClick = {
-                        onSortChange(option)
-                        expanded = false
-                    }
-                )
             }
         }
     }
