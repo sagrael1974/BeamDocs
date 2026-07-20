@@ -52,6 +52,73 @@ class FolderHubSortTest {
     }
 
     @Test
+    fun `newest sort keeps pinned folders above regular folders`() {
+        val regularNewest = folderItem(
+            id = 1L,
+            name = "Regular",
+            latestDocumentCreatedAt = 400L,
+            isPinned = false
+        )
+        val pinnedOlder = folderItem(
+            id = 2L,
+            name = "Pinned",
+            latestDocumentCreatedAt = 50L,
+            isPinned = true
+        )
+
+        val actual = sortFolderCards(
+            customItems = listOf(regularNewest, pinnedOlder),
+            sort = FolderUiSort.NEWEST
+        )
+
+        assertEquals(listOf(2L, 1L), actual.map { it.folder?.id })
+    }
+
+    @Test
+    fun `name sort keeps pinned folders above regular folders`() {
+        val regularAlphabeticalFirst = folderItem(
+            id = 1L,
+            name = "Archive",
+            isPinned = false
+        )
+        val pinnedAlphabeticalLater = folderItem(
+            id = 2L,
+            name = "Work",
+            isPinned = true
+        )
+
+        val actual = sortFolderCards(
+            customItems = listOf(regularAlphabeticalFirst, pinnedAlphabeticalLater),
+            sort = FolderUiSort.NAME_ASC
+        )
+
+        assertEquals(listOf(2L, 1L), actual.map { it.folder?.id })
+    }
+
+    @Test
+    fun `document count sort keeps pinned folders above regular folders`() {
+        val regularWithMoreDocuments = folderItem(
+            id = 1L,
+            name = "Regular",
+            documentCount = 10,
+            isPinned = false
+        )
+        val pinnedWithFewerDocuments = folderItem(
+            id = 2L,
+            name = "Pinned",
+            documentCount = 1,
+            isPinned = true
+        )
+
+        val actual = sortFolderCards(
+            customItems = listOf(regularWithMoreDocuments, pinnedWithFewerDocuments),
+            sort = FolderUiSort.DOCUMENT_COUNT_DESC
+        )
+
+        assertEquals(listOf(2L, 1L), actual.map { it.folder?.id })
+    }
+
+    @Test
     fun `show filter returns only pinned folders`() {
         val actual = applyFolderShowFilter(
             customItems = listOf(

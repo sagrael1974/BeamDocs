@@ -15,7 +15,7 @@ enum class FolderHubShowFilter {
     EMPTY_FOLDERS
 }
 
-const val MaxPinnedFolderShortcuts = 4
+const val MaxPinnedFolders = 4
 
 fun sortFolderCards(
     customItems: List<FolderHubItemUiModel>,
@@ -57,25 +57,6 @@ fun nextFolderShowFilter(
     selected: FolderHubShowFilter
 ): FolderHubShowFilter? =
     if (current == selected) null else selected
-
-fun visiblePinnedFolderShortcuts(
-    customItems: List<FolderHubItemUiModel>,
-    locale: Locale = Locale.getDefault()
-): List<FolderHubItemUiModel> {
-    val collator = Collator.getInstance(locale).apply {
-        strength = Collator.PRIMARY
-        decomposition = Collator.CANONICAL_DECOMPOSITION
-    }
-
-    return customItems
-        .filter { it.isPinned }
-        .sortedWith { left, right ->
-            compareValues(left.createdAt, right.createdAt)
-                .thenIfEqual { collator.compare(left.name, right.name) }
-                .thenIfEqual { compareValues(left.folder?.id ?: Long.MAX_VALUE, right.folder?.id ?: Long.MAX_VALUE) }
-        }
-        .take(MaxPinnedFolderShortcuts)
-}
 
 private fun compareBySort(
     left: FolderHubItemUiModel,
