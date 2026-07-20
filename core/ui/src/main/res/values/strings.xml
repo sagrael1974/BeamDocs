@@ -766,8 +766,11 @@
     <string name="folders_activity_created_in">Created in %1$s · %2$s</string>
     <string name="folders_activity_due_in">Due in %1$s · %2$s</string>
     <string name="folders_empty_title">No folders yet</string>
-    <string name="folders_empty_body">Create a folder to keep saved documents easier to find.</string>
+    <string name="folders_empty_no_documents_title">Start organizing documents</string>
+    <string name="folders_empty_with_documents_title">No folders yet</string>
+    <string name="folders_empty_body">Create a folder or scan a document to start organizing your local library.</string>
     <string name="folders_empty_body_with_documents">Your unfiled documents stay visible here. Create a folder when you are ready to organize them.</string>
+    <string name="folders_empty_create_first_folder">Create first folder</string>
     <string name="folder_search_placeholder">Search folders</string>
     <string name="folders_search_empty_title">No matching folders</string>
     <string name="folders_search_empty_body">No folder matches "%1$s".</string>

@@ -746,8 +746,11 @@
     <string name="folders_activity_created_in">Utworzono w %1$s · %2$s</string>
     <string name="folders_activity_due_in">Termin w %1$s · %2$s</string>
     <string name="folders_empty_title">Brak folderów</string>
-    <string name="folders_empty_body">Utwórz folder, aby łatwiej znajdować zapisane dokumenty.</string>
+    <string name="folders_empty_no_documents_title">Zacznij organizować dokumenty</string>
+    <string name="folders_empty_with_documents_title">Nie masz jeszcze folderów</string>
+    <string name="folders_empty_body">Utwórz folder lub zeskanuj dokument, aby zacząć porządkować lokalną bibliotekę.</string>
     <string name="folders_empty_body_with_documents">Dokumenty bez folderu pozostają widoczne tutaj. Utwórz folder, gdy chcesz je uporządkować.</string>
+    <string name="folders_empty_create_first_folder">Utwórz pierwszy folder</string>
     <string name="folder_search_placeholder">Szukaj folderów</string>
     <string name="folders_search_empty_title">Brak pasujących folderów</string>
     <string name="folders_search_empty_body">Żaden folder nie pasuje do "%1$s".</string>

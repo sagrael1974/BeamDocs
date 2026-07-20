@@ -733,8 +733,11 @@
     <string name="folders_activity_created_in">Erstellt in %1$s · %2$s</string>
     <string name="folders_activity_due_in">Fällig in %1$s · %2$s</string>
     <string name="folders_empty_title">Noch keine Ordner</string>
-    <string name="folders_empty_body">Erstelle einen Ordner, damit gespeicherte Dokumente leichter zu finden sind.</string>
+    <string name="folders_empty_no_documents_title">Dokumente organisieren</string>
+    <string name="folders_empty_with_documents_title">Du hast noch keine Ordner</string>
+    <string name="folders_empty_body">Erstelle einen Ordner oder scanne ein Dokument, um deine lokale Bibliothek zu organisieren.</string>
     <string name="folders_empty_body_with_documents">Dokumente ohne Ordner bleiben hier sichtbar. Erstelle einen Ordner, wenn du sie organisieren möchtest.</string>
+    <string name="folders_empty_create_first_folder">Ersten Ordner erstellen</string>
     <string name="folder_search_placeholder">Ordner suchen</string>
     <string name="folders_search_empty_title">Keine passenden Ordner</string>
     <string name="folders_search_empty_body">Kein Ordner passt zu "%1$s".</string>

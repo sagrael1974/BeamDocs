@@ -631,8 +631,11 @@
     <string name="folders_activity_created_in">Creado en %1$s · %2$s</string>
     <string name="folders_activity_due_in">Vence en %1$s · %2$s</string>
     <string name="folders_empty_title">Aún no hay carpetas</string>
-    <string name="folders_empty_body">Crea una carpeta para encontrar mejor tus documentos guardados.</string>
+    <string name="folders_empty_no_documents_title">Empieza a organizar documentos</string>
+    <string name="folders_empty_with_documents_title">Aún no tienes carpetas</string>
+    <string name="folders_empty_body">Crea una carpeta o escanea un documento para empezar a organizar tu biblioteca local.</string>
     <string name="folders_empty_body_with_documents">Los documentos sin carpeta siguen visibles aquí. Crea una carpeta cuando quieras organizarlos.</string>
+    <string name="folders_empty_create_first_folder">Crear primera carpeta</string>
     <string name="folder_search_placeholder">Buscar carpetas</string>
     <string name="folders_search_empty_title">No hay carpetas coincidentes</string>
     <string name="folders_search_empty_body">Ninguna carpeta coincide con "%1$s".</string>

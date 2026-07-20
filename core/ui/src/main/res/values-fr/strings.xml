@@ -631,8 +631,11 @@
     <string name="folders_activity_created_in">Créé dans %1$s · %2$s</string>
     <string name="folders_activity_due_in">Échéance dans %1$s · %2$s</string>
     <string name="folders_empty_title">Aucun dossier</string>
-    <string name="folders_empty_body">Créez un dossier pour retrouver plus facilement vos documents enregistrés.</string>
+    <string name="folders_empty_no_documents_title">Commencez à organiser vos documents</string>
+    <string name="folders_empty_with_documents_title">Vous n’avez pas encore de dossiers</string>
+    <string name="folders_empty_body">Créez un dossier ou numérisez un document pour commencer à organiser votre bibliothèque locale.</string>
     <string name="folders_empty_body_with_documents">Vos documents sans dossier restent visibles ici. Créez un dossier quand vous voulez les organiser.</string>
+    <string name="folders_empty_create_first_folder">Créer le premier dossier</string>
     <string name="folder_search_placeholder">Rechercher des dossiers</string>
     <string name="folders_search_empty_title">Aucun dossier correspondant</string>
     <string name="folders_search_empty_body">Aucun dossier ne correspond à "%1$s".</string>

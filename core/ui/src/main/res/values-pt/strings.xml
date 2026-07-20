@@ -631,8 +631,11 @@
     <string name="folders_activity_created_in">Criado em %1$s · %2$s</string>
     <string name="folders_activity_due_in">Vence em %1$s · %2$s</string>
     <string name="folders_empty_title">Ainda não há pastas</string>
-    <string name="folders_empty_body">Crie uma pasta para encontrar documentos salvos com mais facilidade.</string>
+    <string name="folders_empty_no_documents_title">Comece a organizar documentos</string>
+    <string name="folders_empty_with_documents_title">Você ainda não tem pastas</string>
+    <string name="folders_empty_body">Crie uma pasta ou digitalize um documento para começar a organizar sua biblioteca local.</string>
     <string name="folders_empty_body_with_documents">Documentos sem pasta continuam visíveis aqui. Crie uma pasta quando quiser organizá-los.</string>
+    <string name="folders_empty_create_first_folder">Criar primeira pasta</string>
     <string name="folder_search_placeholder">Buscar pastas</string>
     <string name="folders_search_empty_title">Nenhuma pasta correspondente</string>
     <string name="folders_search_empty_body">Nenhuma pasta corresponde a "%1$s".</string>

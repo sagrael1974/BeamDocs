@@ -646,8 +646,11 @@
     <string name="folders_activity_created_in">Creato in %1$s · %2$s</string>
     <string name="folders_activity_due_in">Scadenza in %1$s · %2$s</string>
     <string name="folders_empty_title">Nessuna cartella</string>
-    <string name="folders_empty_body">Crea una cartella per trovare più facilmente i documenti salvati.</string>
+    <string name="folders_empty_no_documents_title">Inizia a organizzare i documenti</string>
+    <string name="folders_empty_with_documents_title">Non hai ancora cartelle</string>
+    <string name="folders_empty_body">Crea una cartella o scansiona un documento per iniziare a organizzare la tua libreria locale.</string>
     <string name="folders_empty_body_with_documents">I documenti senza cartella restano visibili qui. Crea una cartella quando vuoi organizzarli.</string>
+    <string name="folders_empty_create_first_folder">Crea la prima cartella</string>
     <string name="folder_search_placeholder">Cerca cartelle</string>
     <string name="folders_search_empty_title">Nessuna cartella corrispondente</string>
     <string name="folders_search_empty_body">Nessuna cartella corrisponde a "%1$s".</string>

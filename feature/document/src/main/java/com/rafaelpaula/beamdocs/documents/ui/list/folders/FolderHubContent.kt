@@ -224,6 +224,8 @@ fun FolderHubContent(
     }
     val pinnedFolderCount = remember(customItems) { customItems.count { it.isPinned } }
     val hasSearchResults = visibleFolderItems.isNotEmpty()
+    val isEmptyRootState = !isSearchActive && activeQuickFilter == null && customItems.isEmpty() && query.isBlank()
+    val hasAnyDocuments = hub.summary.totalDocuments > 0
     var selectedFolderIds by remember { mutableStateOf(emptySet<Long>()) }
     var openSwipeFolderId by remember { mutableStateOf<Long?>(null) }
     var searchFieldFocused by remember { mutableStateOf(false) }
@@ -280,6 +282,7 @@ fun FolderHubContent(
                             query = searchQuery,
                             sort = folderSort,
                             searchFieldFocused = searchFieldFocused,
+                            showSort = !isEmptyRootState,
                             onQueryChange = onSearchQueryChange,
                             onFocusChanged = { searchFieldFocused = it },
                             onSortChange = { folderSort = it }
@@ -376,9 +379,9 @@ fun FolderHubContent(
                                     verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.default)
                                 ) {
                                     FolderHubNoCustomFoldersEmpty(
+                                        hasAnyDocuments = hasAnyDocuments,
                                         onCreateFolderClick = { showCreateFolderSheet = true }
                                     )
-                                    FolderHubTrustHint()
                                 }
                             } else {
                                 FolderHubSearchEmpty(query = searchQuery)
@@ -487,6 +490,7 @@ private fun FolderHubSearchRow(
     query: String,
     sort: FolderUiSort,
     searchFieldFocused: Boolean,
+    showSort: Boolean,
     onQueryChange: (String) -> Unit,
     onFocusChanged: (Boolean) -> Unit,
     onSortChange: (FolderUiSort) -> Unit
@@ -571,10 +575,12 @@ private fun FolderHubSearchRow(
                 }
             }
         }
-        FolderHubFilterButton(
-            sort = sort,
-            onSortChange = onSortChange
-        )
+        if (showSort) {
+            FolderHubFilterButton(
+                sort = sort,
+                onSortChange = onSortChange
+            )
+        }
     }
 }
 
@@ -2639,51 +2645,8 @@ private data class FolderVisual(
 )
 
 @Composable
-private fun FolderHubTrustHint(
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BeamRadius.lg),
-        color = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.36f else 0.5f),
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        border = BorderStroke(
-            width = BeamUi.borderHairline,
-            color = palette.borderSoft.copy(alpha = if (palette.isDark) 0.34f else 0.26f)
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = BeamIcons.Lock,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                modifier = Modifier
-                    .size(BeamUi.iconSm)
-                    .clearAndSetSemantics {}
-            )
-            Spacer(modifier = Modifier.width(BeamUi.space8))
-            Text(
-                text = stringResource(R.string.folders_local_trust_hint),
-                style = BeamType.caption.copy(letterSpacing = 0.04.em),
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
 private fun FolderHubNoCustomFoldersEmpty(
+    hasAnyDocuments: Boolean,
     onCreateFolderClick: () -> Unit
 ) {
     val palette = BeamColors.current
@@ -2713,12 +2676,24 @@ private fun FolderHubNoCustomFoldersEmpty(
                 }
             }
             Text(
-                text = stringResource(R.string.folders_empty_title),
+                text = stringResource(
+                    if (hasAnyDocuments) {
+                        R.string.folders_empty_with_documents_title
+                    } else {
+                        R.string.folders_empty_no_documents_title
+                    }
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = stringResource(R.string.folders_empty_body),
+                text = stringResource(
+                    if (hasAnyDocuments) {
+                        R.string.folders_empty_body_with_documents
+                    } else {
+                        R.string.folders_empty_body
+                    }
+                ),
                 style = BeamType.cardMeta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -2740,7 +2715,7 @@ private fun FolderHubNoCustomFoldersEmpty(
                 )
                 Spacer(Modifier.width(BeamUi.space8))
                 Text(
-                    text = stringResource(R.string.new_folder_title),
+                    text = stringResource(R.string.folders_empty_create_first_folder),
                     style = BeamType.buttonLabel,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

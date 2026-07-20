@@ -638,8 +638,11 @@
     <string name="folders_activity_created_in">Gemaakt in %1$s · %2$s</string>
     <string name="folders_activity_due_in">Vervalt in %1$s · %2$s</string>
     <string name="folders_empty_title">Nog geen mappen</string>
-    <string name="folders_empty_body">Maak een map om opgeslagen documenten makkelijker terug te vinden.</string>
+    <string name="folders_empty_no_documents_title">Begin documenten te ordenen</string>
+    <string name="folders_empty_with_documents_title">Je hebt nog geen mappen</string>
+    <string name="folders_empty_body">Maak een map of scan een document om je lokale bibliotheek te gaan ordenen.</string>
     <string name="folders_empty_body_with_documents">Documenten zonder map blijven hier zichtbaar. Maak een map wanneer je ze wilt ordenen.</string>
+    <string name="folders_empty_create_first_folder">Eerste map maken</string>
     <string name="folder_search_placeholder">Mappen zoeken</string>
     <string name="folders_search_empty_title">Geen passende mappen</string>
     <string name="folders_search_empty_body">Geen map komt overeen met "%1$s".</string>
