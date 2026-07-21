@@ -339,6 +339,20 @@ class DocumentNameGeneratorTest {
     }
 
     @Test
+    fun `should use german type label for german document names`() {
+        val entities = DocumentEntities(
+            issuer = "Vodafone",
+            date = "2026-07-21",
+            language = "de"
+        )
+        val confidence = ConfidenceBreakdown(0.9f, 0.9f, 0.9f, 0f, 0f, 0f)
+
+        val name = generator.generate(DocumentType.INVOICE, entities, confidence, 0L)
+
+        assertEquals("Vodafone Rechnung 2026-07-21", name)
+    }
+
+    @Test
     fun `should not append OCR word fragments as document numbers`() {
         val entities = DocumentEntities(
             issuer = "ING",

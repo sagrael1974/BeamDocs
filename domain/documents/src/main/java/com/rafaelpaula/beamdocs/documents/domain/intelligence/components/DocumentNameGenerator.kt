@@ -198,6 +198,7 @@ class DocumentNameGenerator @Inject constructor(
         )
 
     private fun getTypeName(type: DocumentType, language: String?): String = when (language) {
+        "de" -> getGermanTypeName(type)
         "pl" -> getPolishTypeName(type)
         "fr" -> getFrenchTypeName(type)
         "es" -> getSpanishTypeName(type)
@@ -237,6 +238,22 @@ class DocumentNameGenerator @Inject constructor(
         DocumentType.HOUSING_FEES -> "Housing Fees"
         DocumentType.NOTE -> "Note"
         DocumentType.OTHER -> "Document"
+    }
+
+    private fun getGermanTypeName(type: DocumentType): String = when (type) {
+        DocumentType.INVOICE -> "Rechnung"
+        DocumentType.RECEIPT -> "Beleg"
+        DocumentType.CONTRACT -> "Vertrag"
+        DocumentType.TAX -> "Steuer"
+        DocumentType.INSURANCE -> "Versicherung"
+        DocumentType.OFFICIAL_LETTER -> "Schreiben"
+        DocumentType.MEDICAL -> "Medizinisch"
+        DocumentType.BANK -> "Bank"
+        DocumentType.CAR -> "Auto"
+        DocumentType.WORK -> "Arbeit"
+        DocumentType.HOUSING_FEES -> "Wohnkosten"
+        DocumentType.NOTE -> "Notiz"
+        DocumentType.OTHER -> "Dokument"
     }
 
     private fun getFrenchTypeName(type: DocumentType): String = when (type) {
