@@ -334,7 +334,7 @@ fun FolderHubContent(
                 highlightedFolderId = null
             }
         }
-        val listBottomPadding = BeamUi.topLevelNestedFabClearance + BeamUi.space24
+        val listBottomPadding = BeamUi.topLevelBottomShellListPadding
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier

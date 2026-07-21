@@ -15,10 +15,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -30,6 +35,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -51,8 +58,12 @@ internal fun DocumentsHeaderToolbar(
     counts: HomeViewCounts,
     folders: List<FolderItem>,
     onSortClick: () -> Unit,
+    showOverflowMenu: Boolean = false,
+    importPdfEnabled: Boolean = true,
+    onImportPdfClick: () -> Unit = {},
     enabled: Boolean = true,
 ) {
+    var overflowExpanded by remember { mutableStateOf(false) }
     val visibleDocumentCountLabel = pluralStringResource(
         R.plurals.folder_document_count,
         selectedDocumentCount,
@@ -97,12 +108,51 @@ internal fun DocumentsHeaderToolbar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            SortPill(
-                label = stringResource(sortOrder.labelRes()),
-                onClick = onSortClick,
-                enabled = enabled,
-                modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
-            )
+            if (showOverflowMenu) {
+                Box(Modifier.size(BeamUi.minTouchTarget)) {
+                    IconButton(
+                        onClick = { overflowExpanded = true },
+                        enabled = enabled,
+                        modifier = Modifier.size(BeamUi.minTouchTarget)
+                    ) {
+                        Icon(
+                            imageVector = BeamIcons.MoreVertical,
+                            contentDescription = stringResource(R.string.post_scan_more_actions),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(BeamUi.iconMd)
+                        )
+                    }
+                    BeamDropdownMenu(
+                        expanded = overflowExpanded,
+                        onDismissRequest = { overflowExpanded = false }
+                    ) {
+                        BeamMenuRow(
+                            icon = BeamIcons.PdfDocument,
+                            label = stringResource(R.string.import_pdf),
+                            enabled = importPdfEnabled,
+                            onClick = {
+                                overflowExpanded = false
+                                onImportPdfClick()
+                            }
+                        )
+                        BeamMenuRow(
+                            icon = BeamIcons.Filter,
+                            label = stringResource(R.string.sort_title),
+                            onClick = {
+                                overflowExpanded = false
+                                onSortClick()
+                            }
+                        )
+                    }
+                }
+            } else {
+                SortPill(
+                    label = stringResource(sortOrder.labelRes()),
+                    onClick = onSortClick,
+                    enabled = enabled,
+                    modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
+                )
+            }
         }
     }
 }

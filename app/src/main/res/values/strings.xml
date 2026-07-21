@@ -122,7 +122,7 @@
     <string name="cd_scan_fab">Scan document</string>
     <string name="cd_add_document">Add document</string>
     <string name="scan_fab_coach_title">Import with long press</string>
-    <string name="scan_fab_coach_body">Tap Scan to capture paper. Press and hold Scan to choose Import PDF.</string>
+    <string name="scan_fab_coach_body">Press and hold Scan to add a PDF from your device.</string>
     <string name="cd_delete_document">Delete document</string>
     <string name="cd_back_button">Go back</string>
     <string name="cd_share_document">Share document</string>

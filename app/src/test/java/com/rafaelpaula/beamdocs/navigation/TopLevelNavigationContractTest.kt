@@ -1,8 +1,10 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,6 +22,7 @@ class TopLevelNavigationContractTest {
             topLevelRoutes
         )
         assertFalse(topLevelRoutes.contains(Routes.DOCUMENT_REMINDERS))
+        assertFalse(topLevelRoutes.contains(Routes.SCAN))
     }
 
     @Test
@@ -87,39 +90,152 @@ class TopLevelNavigationContractTest {
     }
 
     @Test
-    fun `scan fab is hidden on Foldery and Settings`() {
+    fun `bottom shell state keeps visible and scan enabled separate`() {
+        val idleState = deriveBottomShellState(
+            presentation = ShellPresentation.TopLevel,
+            selectedDestination = BottomDestination.Start,
+            documentAcquisitionInProgress = false,
+            appLockInitializing = false,
+            appLocked = false,
+            selectionModeActive = false,
+            listChromeVisible = true
+        )
+
+        assertTrue(idleState.visible)
+        assertTrue(idleState.scanEnabled)
+        assertEquals(BottomDestination.Start, idleState.selectedDestination)
+
+        val acquiringState = deriveBottomShellState(
+            presentation = ShellPresentation.TopLevel,
+            selectedDestination = BottomDestination.Start,
+            documentAcquisitionInProgress = true,
+            appLockInitializing = false,
+            appLocked = false,
+            selectionModeActive = false,
+            listChromeVisible = true
+        )
+
+        assertTrue(acquiringState.visible)
+        assertFalse(acquiringState.scanEnabled)
+        assertEquals(BottomDestination.Start, acquiringState.selectedDestination)
+    }
+
+    @Test
+    fun `bottom shell hides on fullscreen task and selection mode`() {
+        val fullscreenState = deriveBottomShellState(
+            presentation = ShellPresentation.TaskFullscreen,
+            selectedDestination = null,
+            documentAcquisitionInProgress = false,
+            appLockInitializing = false,
+            appLocked = false,
+            selectionModeActive = false,
+            listChromeVisible = true
+        )
+
+        assertFalse(fullscreenState.visible)
+        assertFalse(fullscreenState.scanEnabled)
+        assertNull(fullscreenState.selectedDestination)
+
+        val selectionState = deriveBottomShellState(
+            presentation = ShellPresentation.TopLevel,
+            selectedDestination = BottomDestination.Start,
+            documentAcquisitionInProgress = false,
+            appLockInitializing = false,
+            appLocked = false,
+            selectionModeActive = true,
+            listChromeVisible = true
+        )
+
+        assertFalse(selectionState.visible)
+        assertFalse(selectionState.scanEnabled)
+        assertNull(selectionState.selectedDestination)
+    }
+
+    @Test
+    fun `document list selected destination comes from origin`() {
+        assertEquals(
+            ShellPresentation.NestedWithShell,
+            shellPresentationForRoute(Routes.DOCUMENT_LIST)
+        )
+        assertEquals(
+            BottomDestination.Start,
+            selectedBottomDestinationForRoute(Routes.DOCUMENT_LIST, DocumentListOrigin.Start)
+        )
+        assertEquals(
+            BottomDestination.Folders,
+            selectedBottomDestinationForRoute(Routes.DOCUMENT_LIST, DocumentListOrigin.Folders)
+        )
+        assertEquals(
+            BottomDestination.Favorites,
+            selectedBottomDestinationForRoute(Routes.DOCUMENT_LIST, DocumentListOrigin.Favorites)
+        )
+        assertEquals(
+            BottomDestination.Folders,
+            selectedBottomDestinationForRoute(Routes.FOLDERS, DocumentListOrigin.Start)
+        )
+    }
+
+    @Test
+    fun `shell presentation hides bottom shell on task routes`() {
+        assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.DOCUMENTS))
+        assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.FOLDERS))
+        assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.FAVORITES))
+        assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.SETTINGS))
+        assertEquals(ShellPresentation.NestedWithShell, shellPresentationForRoute(Routes.DOCUMENT_LIST))
+
+        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.PDF_VIEWER))
+        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.DOCUMENT_DETAIL))
+        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.POST_SCAN_REVIEW))
+        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.POST_SCAN_REVIEW_SESSION))
+        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.SIGN_DOCUMENT))
+        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.SETTINGS_BACKUP))
+        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.SETTINGS_PRIVACY))
+        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.SETTINGS_SIGNATURE))
+        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.PAYWALL))
+    }
+
+    @Test
+    fun `embedded scan action follows shell scan enabled state`() {
         assertTrue(
-            shouldShowScanFab(
-                currentRoute = Routes.DOCUMENTS,
-                showShell = true,
-                appLockInitializing = false,
-                appLocked = false,
-                documentSelectionActive = false,
-                homeEmptyWelcomeVisible = false,
-                listChromeVisible = true
+            shouldEnableEmbeddedScanAction(
+                shellState = BottomShellState(
+                    visible = true,
+                    scanEnabled = true,
+                    selectedDestination = BottomDestination.Start
+                ),
+                documentAcquisitionInProgress = false
+            )
+        )
+        assertTrue(
+            shouldEnableEmbeddedScanAction(
+                shellState = BottomShellState(
+                    visible = true,
+                    scanEnabled = true,
+                    selectedDestination = BottomDestination.Folders
+                ),
+                documentAcquisitionInProgress = false
             )
         )
         assertFalse(
-            shouldShowScanFab(
-                currentRoute = Routes.FOLDERS,
-                showShell = true,
-                appLockInitializing = false,
-                appLocked = false,
-                documentSelectionActive = false,
-                homeEmptyWelcomeVisible = false,
-                listChromeVisible = true
+            shouldEnableEmbeddedScanAction(
+                shellState = BottomShellState(
+                    visible = true,
+                    scanEnabled = true,
+                    selectedDestination = BottomDestination.Start
+                ),
+                documentAcquisitionInProgress = true
             )
         )
         assertFalse(
-            shouldShowScanFab(
-                currentRoute = Routes.SETTINGS,
-                showShell = true,
-                appLockInitializing = false,
-                appLocked = false,
-                documentSelectionActive = false,
-                homeEmptyWelcomeVisible = false,
-                listChromeVisible = true
+            shouldEnableEmbeddedScanAction(
+                shellState = BottomShellState(
+                    visible = false,
+                    scanEnabled = false,
+                    selectedDestination = null
+                ),
+                documentAcquisitionInProgress = false
             )
         )
     }
+
 }

@@ -72,6 +72,7 @@ internal fun HomeDashboardContent(
     onFolderOptionsClick: (FolderItem) -> Unit,
     onCreateFolder: (String) -> Unit,
     onScanClick: () -> Unit,
+    importPdfEnabled: Boolean = true,
     onImportPdfClick: () -> Unit,
     onViewAllDocumentsClick: () -> Unit,
     onQuickFilterSelected: (QuickFilter?) -> Unit,
@@ -142,7 +143,11 @@ internal fun HomeDashboardContent(
                             HomeTopBar(
                                 onSearchClick = onSearchClick,
                                 selectionCount = selectedIds.size,
-                                onClearSelection = onClearSelection
+                                onClearSelection = onClearSelection,
+                                showOverflowMenu = selectedIds.isEmpty(),
+                                importPdfEnabled = importPdfEnabled,
+                                onImportPdfClick = onImportPdfClick,
+                                onViewAllDocumentsClick = onViewAllDocumentsClick
                             )
                         }
 
@@ -154,7 +159,7 @@ internal fun HomeDashboardContent(
                                 cardVerticalPadding = BeamUi.homeCardVerticalPadding,
                                 listMaxHeight = recentListMaxHeight,
                                 showViewAll = showViewAllDocuments,
-                                listBottomPadding = BeamUi.topLevelNestedFabClearance,
+                                listBottomPadding = BeamUi.topLevelBottomShellListPadding,
                                 remindersByDocumentId = remindersByDocumentId,
                                 onViewAllClick = onViewAllDocumentsClick,
                                 selectedIds = selectedIds,
@@ -189,7 +194,11 @@ internal fun HomeDashboardContent(
                         HomeTopBar(
                             onSearchClick = onSearchClick,
                             selectionCount = selectedIds.size,
-                            onClearSelection = onClearSelection
+                            onClearSelection = onClearSelection,
+                            showOverflowMenu = selectedIds.isEmpty(),
+                            importPdfEnabled = importPdfEnabled,
+                            onImportPdfClick = onImportPdfClick,
+                            onViewAllDocumentsClick = onViewAllDocumentsClick
                         )
                         RecentDocumentsSection(
                             modifier = Modifier.weight(1f),
@@ -198,7 +207,7 @@ internal fun HomeDashboardContent(
                             cardVerticalPadding = BeamUi.homeCardVerticalPadding,
                             fillAvailableHeight = true,
                             showViewAll = showViewAllDocuments,
-                            listBottomPadding = BeamUi.topLevelNestedFabClearance,
+                            listBottomPadding = BeamUi.topLevelBottomShellListPadding,
                             remindersByDocumentId = remindersByDocumentId,
                             onViewAllClick = onViewAllDocumentsClick,
                             selectedIds = selectedIds,

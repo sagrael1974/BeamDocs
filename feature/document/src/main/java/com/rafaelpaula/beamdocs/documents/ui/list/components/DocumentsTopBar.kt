@@ -11,6 +11,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
@@ -21,6 +25,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
@@ -37,9 +43,14 @@ internal fun DocumentsTopBar(
     onNavigateBack: () -> Unit,
     onSearchClick: () -> Unit,
     onClearSelection: () -> Unit,
+    showOverflowMenu: Boolean = false,
+    importPdfEnabled: Boolean = true,
+    onImportPdfClick: () -> Unit = {},
+    onSortClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val selectionActive = selectionCount > 0
+    var overflowExpanded by remember { mutableStateOf(false) }
     TopAppBar(
         modifier = modifier
             .fillMaxWidth()
@@ -91,6 +102,49 @@ internal fun DocumentsTopBar(
                     imageVector = BeamIcons.Search,
                     contentDescription = stringResource(R.string.search_documents_pro)
                 )
+            }
+            if (showOverflowMenu) {
+                Box(
+                    Modifier
+                        .size(BeamUi.minTouchTarget)
+                        .alpha(if (selectionActive) 0f else 1f)
+                        .semantics {
+                            if (selectionActive) hideFromAccessibility()
+                        }
+                ) {
+                    IconButton(
+                        onClick = { overflowExpanded = true },
+                        enabled = !selectionActive,
+                        modifier = Modifier.size(BeamUi.minTouchTarget)
+                    ) {
+                        Icon(
+                            imageVector = BeamIcons.MoreVertical,
+                            contentDescription = stringResource(R.string.post_scan_more_actions)
+                        )
+                    }
+                    BeamDropdownMenu(
+                        expanded = overflowExpanded,
+                        onDismissRequest = { overflowExpanded = false }
+                    ) {
+                        BeamMenuRow(
+                            icon = BeamIcons.PdfDocument,
+                            label = stringResource(R.string.import_pdf),
+                            enabled = importPdfEnabled,
+                            onClick = {
+                                overflowExpanded = false
+                                onImportPdfClick()
+                            }
+                        )
+                        BeamMenuRow(
+                            icon = BeamIcons.Filter,
+                            label = stringResource(R.string.sort_title),
+                            onClick = {
+                                overflowExpanded = false
+                                onSortClick()
+                            }
+                        )
+                    }
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(

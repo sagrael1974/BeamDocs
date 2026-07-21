@@ -60,24 +60,48 @@ Current product decisions:
   slice lands; do not treat older implemented navigation as a reason to
   reinterpret the target.
 - Redesign terminology is standardized for user-facing copy: bottom navigation
-  labels are `Start`, `Foldery`, `Ulubione` and `Ustawienia`; document metadata
-  labels are `Nazwa dokumentu` and `Folder`. Use route/code names such as
-  `Home`, `Folders` or `Settings` only when referring to existing implementation
-  identifiers.
-- Primary Home action opens ML Kit Scanner directly.
-- Home Scan is a true bottom-right floating action button wired through
-  `Scaffold.floatingActionButton`, not a center item embedded in the bottom
-  navigation shell. Tap starts normal ML Kit scan immediately. Long-press
-  morphs the FAB into an expanded `Import PDF` capsule; PDF import must launch
-  only after the user taps that named action, while the capsule's right-side
-  close handle or Back collapses it back to Scan. The long-press affordance is
-  taught with a one-time post-successful-scan coach mark, a subtle persistent
-  FAB corner indicator and a Settings/help fallback such as `How to add a file
-  from this device?`, validated at PL/DE 150-200% font scale.
-- The global Scan FAB is hidden on the first-start empty Home state because the
-  empty screen already owns large Scan and Import actions. It is also hidden on
-  Foldery so the organizer stays uncluttered, and on Ustawienia so Settings
-  stays a calm configuration surface. Ulubione keeps the document-action FAB.
+  labels are `Start`, `Foldery`, `Skanuj`, `Ulubione` and `Ustawienia`, where
+  `Skanuj` is an embedded shell action rather than a destination/tab. Document
+  metadata labels are `Nazwa dokumentu` and `Folder`. Use route/code names such
+  as `Home`, `Folders` or `Settings` only when referring to existing
+  implementation identifiers.
+- The primary shell action opens ML Kit Scanner directly. The bottom shell
+  target is four destinations plus one embedded center action:
+  `Start - Foldery - Skanuj - Ulubione - Ustawienia`. `Start`, `Foldery`,
+  `Ulubione` and `Ustawienia` are selectable destinations; `Skanuj` is a
+  button in the shell, not a route and not a selected tab. Tapping `Skanuj`
+  starts the normal ML Kit scan immediately. Long-press opens an anchored import
+  menu; it must not launch the SAF picker directly. The menu exposes
+  `Importuj PDF`, and the picker starts only after the user taps that menu
+  item.
+- PDF import has layered discoverability: empty Start keeps its secondary
+  import action, contextual overflow may include `Importuj PDF` where a list or
+  document context naturally has an overflow, and long-press/custom
+  accessibility action on the center `Skanuj` button opens the anchored menu as
+  the fast shortcut. Search stays a top-app-bar magnifier; do not add a
+  separate global `+`.
+- The import shortcut is taught with a one-time coach mark after the first
+  successfully saved scan, shown only on a later idle top-level screen. Copy
+  should be plain, for example: `Przytrzymaj Skanuj, aby dodac PDF z
+  urzadzenia.` Do not show the coach mark during PostScan, saving, OCR,
+  scanner/import handoff, transitions or the strong empty Start first-action
+  state. Validate the shell at PL/DE/EN and 100/150/200% font scale with an
+  approved responsive fallback instead of clipping labels or shrinking touch
+  targets.
+- Bottom shell state is now modeled explicitly in app navigation. `BottomShellState`
+  separates `visible`, `scanEnabled` and `selectedDestination`; `ShellPresentation`
+  distinguishes top-level, nested-with-shell and task-fullscreen routes; and
+  `DocumentListOrigin` carries whether shared document lists came from Start,
+  Foldery or Ulubione. Scan and Import use the same document-acquisition
+  in-progress guard so scanner/import handoff can disable actions without
+  changing shell selection.
+- The bottom shell component now renders the target five-slot layout:
+  `Start - Foldery - Skanuj - Ulubione - Ustawienia`. `Skanuj` is an embedded
+  center button wired to the existing ML Kit scan start path, not a route or tab,
+  and the legacy bottom-right Scan FAB has been removed from the app scaffold.
+  The shell uses a normal full-width bottom bar, not a floating rounded capsule
+  or card-like container. The anchored import menu is part of the center action;
+  the import coach mark remains a later shell slice.
 - Home/Start production baseline from 2026-07-05 uses a vertical recent
   documents list, not a horizontal carousel. The carousel experiment and its
   test were removed in commit `1f321d77`; reintroducing a carousel requires a
@@ -256,13 +280,13 @@ Current product decisions:
   accessibility, the OCR panel exposes a pane title and expand/collapse/close
   actions, and focus returns to the OCR opener after dismissal.
 - Document viewer chrome is coordinated by `DocumentFlowChromeState`: list
-  bottom navigation/FAB are active in `List`, fade and stop taking input during
+  bottom shell controls are active in `List`, fade and stop taking input during
   `EnteringDetail`, stay hidden in `Detail`, and return only after
-  `ExitingDetail` settles. This governs the outer app shell (bottom nav/FAB)
+  `ExitingDetail` settles. This governs the outer app shell
   only. As of 2026-07-17, Detail's own chrome (top bar, action rail, page
   indicator) is no longer gated by this state machine on entry - see below.
   The final QA gate for this flow is visual as well as automated: no scaled
-  card text, no dual bottom bars/FAB, no empty first PDF frame, stable PDF
+  card text, no dual bottom shells/actions, no empty first PDF frame, stable PDF
   page/zoom across OCR, OCR motion through intermediate positions, fallback
   fade when the source thumbnail is missing, and PL/DE light/dark checks at
   100%, 150% and 200% font scale where practical.
@@ -396,11 +420,11 @@ Current product decisions:
   a compact scanner hub: Home uses a clear top search, recent documents as the
   main content and no quick chips under search. The mockup-era document-plus
   import PDF action in the top bar is not part of the current production
-  target; import is handled through the Scan FAB long-press menu and
-  Settings/help fallback.
+  target; import is handled through empty/list-context affordances and the
+  center `Skanuj` long-press anchored menu.
   The then-existing bottom navigation used a central Scan FAB.
-  This FAB placement has since been superseded by the bottom-right
-  `Scaffold.floatingActionButton` target.
+  Later bottom-right FAB plans are also historical; the current target is the
+  four-destination bottom shell with an embedded center `Skanuj` action.
   Document cards should stand apart from the background in both light and dark
   mode, use PDF thumbnails, two-line-safe titles and date/page/folder metadata.
   The mockup-era `do podpisu` badge is no longer part of the current UI target.
@@ -422,8 +446,7 @@ Current product decisions:
   Lucide-style `sticky-note-plus` document icon without a surrounding mini-card,
   and the section action reads `Zobacz wszystkie` in Polish with a trailing
   chevron. The bottom navigation shell now reuses the document-card surface
-  family while Scan keeps its distinct primary FAB treatment and visible pulse
-  on Home.
+  family while Scan keeps its distinct primary action treatment in the shell.
   This note is historical. The current 2026-07-05 Home baseline supersedes the
   carousel/outlined/gradient-era visual details with a vertical recent list,
   shared document-card component contract and flat tonal app background.
@@ -434,8 +457,8 @@ Current product decisions:
   amber `Bez folderu` inbox card for unassigned documents, and custom folder
   cards that show only the folder name and document count. The existing local
   folder model, unfiled/filter drill-down behavior, folder options and global
-  bottom navigation are unchanged; the current contract hides the Scan FAB on
-  Foldery.
+  bottom navigation are unchanged. This note is historical; the current shell
+  contract keeps a center `Skanuj` action in the top-level bottom shell.
 - Folders premium polish from 2026-06-29 keeps the same domain model, routes,
   sorting, search and click behavior while tightening the visual system. The
   Foldery root now uses the shared top-level header, an anchored local trust
@@ -482,11 +505,11 @@ Current product decisions:
   active tonal/focus border, hides the smart rail and derived activity panel,
   keeps the utility row visible, and changes its heading to `Results` or
   `No results`. Search v1 still filters only custom folders.
-- Folders Slice 10 from 2026-06-29 originally calmed the shared bottom nav/FAB
-  treatment on non-Home top-level routes. The current contract hides the Scan
-  FAB on Foldery so the organizer content remains the primary visual anchor.
-  Home keeps the stronger Scan emphasis and pulse; Ulubione keeps the
-  document-action FAB; Ustawienia remains FAB-free.
+- Folders Slice 10 from 2026-06-29 originally calmed the shared bottom shell
+  treatment on non-Home top-level routes. That FAB-specific note is historical:
+  the current contract uses the same four-destination bottom shell with a center
+  `Skanuj` action on top-level routes, while Foldery and Ustawienia avoid extra
+  local scan/import affordances.
 - Folders Slice 11 from 2026-06-29 adds behavior-preserving custom-folder
   selection, swipe reveal and motion polish to the Foldery root. Selection mode
   is feature-local UI state for custom folders only, shows a tonal contextual
@@ -937,23 +960,23 @@ Home:
 - Do not reintroduce the removed `Szyfrowane` trust card, encryption widget or
   recent-document carousel without a new explicit product/design decision.
 - First-run empty Home uses a calm Smart Snap welcome: one-shot document scan
-  animation, scanner corner detection, scan line, PDF Ready confirmation and a
-  pulsing Scan FAB. It should guide directly to scanning without adding a large
-  secondary PDF import button to the empty state.
+  animation, scanner corner detection, scan line and PDF Ready confirmation.
+  It should guide directly to scanning while still offering a secondary
+  `Importuj PDF` action for users who already have a PDF on the device; do not
+  add glow, pulse or a coach mark to the center Scan action in this state.
 - Saved local reminders belong to Foldery, not Start. Start should not render
   an upcoming-reminders widget. When any saved reminder exists, the Foldery
   bottom-nav item may show a subtle clock indicator; the Foldery root owns the
   `Przypomnienia` widget and `Zobacz wszystkie` entry into the full reminders screen.
   Przypomnienia are not a top-level bottom-nav destination in the redesign target.
-- Bottom navigation target has four top-level tabs: `Start`, `Foldery`,
-  `Ulubione` and `Ustawienia`.
-- Bottom navigation keeps Scan as a separate global action, not a tab. The
-  redesign target moves the FAB to the bottom-right: tap starts scan, long-press
-  expands the FAB into a named PDF import capsule with a quiet discoverability
-  system and an in-capsule collapse handle.
-- Import remains secondary and discoverable, but the redesign target removes the
-  standalone Home header import icon in favor of the FAB long-press, coach mark
-  and an explicit fallback entry.
+- Bottom navigation target has four selectable top-level destinations:
+  `Start`, `Foldery`, `Ulubione` and `Ustawienia`.
+- The bottom shell embeds `Skanuj` between `Foldery` and `Ulubione` as a
+  primary action, not a tab. Tap starts scan. Long-press opens an anchored menu
+  with `Importuj PDF`; the picker starts only from that menu item.
+- Import remains secondary and discoverable through empty Start, contextual
+  overflow where it naturally belongs and the center `Skanuj` long-press/custom
+  accessibility action. Search remains the top-app-bar magnifier.
 - Home recent documents should include documents already placed in folders.
 
 Folders:

@@ -20,6 +20,30 @@ class NavigationContractBoundaryTest {
     }
 
     @Test
+    fun documentListOriginAcceptsOnlyAllowlistedRouteKeys() {
+        assertEquals(DocumentListOrigin.Start, DocumentListOrigin.fromRouteKey("start"))
+        assertEquals(DocumentListOrigin.Folders, DocumentListOrigin.fromRouteKey("folders"))
+        assertEquals(DocumentListOrigin.Favorites, DocumentListOrigin.fromRouteKey("favorites"))
+
+        assertNull(DocumentListOrigin.fromRouteKey(null))
+        assertNull(DocumentListOrigin.fromRouteKey(""))
+        assertNull(DocumentListOrigin.fromRouteKey("settings"))
+        assertNull(DocumentListOrigin.fromRouteKey("../folders"))
+    }
+
+    @Test
+    fun documentListRouteCarriesOptionalOrigin() {
+        assertEquals(
+            "documents/list/recent?origin=start",
+            Routes.documentList(DocumentListFilter.RECENT)
+        )
+        assertEquals(
+            "documents/list/unassigned?origin=folders",
+            Routes.documentList(DocumentListFilter.UNASSIGNED, DocumentListOrigin.Folders)
+        )
+    }
+
+    @Test
     fun navigationContractDoesNotImportAppFeatureOrDataImplementationPackages() {
         val violations = File("src/main/kotlin")
             .walkTopDown()

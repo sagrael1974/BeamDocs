@@ -69,6 +69,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -154,7 +155,7 @@ fun PostScanReviewRoute(
     onReady: () -> Unit = {},
     onReviewExitStarted: () -> Unit = {},
     onReviewExitCancelled: () -> Unit = {},
-    onReviewFinished: () -> Unit = {},
+    onReviewFinished: (sourceType: String?) -> Unit = {},
     preSaveHeaderSeed: PreSaveHeaderRecognitionSeed? = null,
     controller: DocumentDetailController
 ) {
@@ -165,12 +166,13 @@ fun PostScanReviewRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val shareManager = rememberShareManager(context)
     val reviewDocument = (uiState as? DocumentDetailUiState.Success)?.document
+    val currentReviewDocument by rememberUpdatedState(reviewDocument)
     var showExitDiscardDialog by remember(reviewDocument?.id) { mutableStateOf(false) }
     var isSavingReview by remember(documentId) { mutableStateOf(false) }
     var isLeavingReview by remember(documentId) { mutableStateOf(false) }
-    val finishReview: () -> Unit = {
+    val finishReview: (String?) -> Unit = { sourceType ->
         isLeavingReview = true
-        onReviewFinished()
+        onReviewFinished(sourceType)
     }
 
     LaunchedEffect(reviewDocument?.id, reviewDocument?.isPending, preSaveHeaderSeed) {
@@ -246,12 +248,12 @@ fun PostScanReviewRoute(
                 }
                 is DocumentDetailEvent.PostScanReviewSaved -> {
                     DebugTimelineLogger.mark("postscan.event.saved")
-                    finishReview()
+                    finishReview(currentReviewDocument?.sourceType)
                     onNavigateToDocuments()
                 }
                 is DocumentDetailEvent.PostScanReviewDiscarded -> {
                     DebugTimelineLogger.mark("postscan.event.discarded")
-                    finishReview()
+                    finishReview(null)
                     onNavigateToDocuments()
                 }
                 is DocumentDetailEvent.ShareDocument -> handleShare(context, event.uiModel, controller, shareManager)

@@ -52,7 +52,7 @@ Every substantial UI element should support at least one of these layers.
 | Layer | Purpose | Examples |
 | --- | --- | --- |
 | Trust Layer | Communicates local ownership, privacy, safety and control. | On-device OCR copy, privacy badges, export warnings, backup destination clarity, safe destructive confirmations. |
-| Productivity Layer | Helps users scan, review, save, find, organize, sign and export quickly. | Scan FAB, recent documents, folder picker, quick actions, search states, sticky save CTA. |
+| Productivity Layer | Helps users scan, review, save, find, organize, sign and export quickly. | Embedded Scan action, recent documents, folder picker, quick actions, search states, sticky save CTA. |
 | Premium Layer | Creates perceived quality through spacing, type, rhythm, motion and restraint. | Calm cards, balanced empty states, subtle status banners, consistent sheets, smooth transitions. |
 
 Do not add decorative UI that does not strengthen trust, productivity or premium
@@ -115,10 +115,10 @@ Rules:
 - Bottom navigation uses its own shell surface token rather than the generic
   floating surface token, so its contrast can be tuned without changing menus,
   sheets or bulk action bars.
-- Populated top-level lists that live above the global bottom nav and Scan FAB
-  should use enough viewport height to reach visually close to the nav shell.
-  Keep safety as scroll content padding, normally the named nested FAB
-  clearance, instead of shortening the list container and leaving dead space.
+- Populated top-level lists that live above the bottom shell should use enough
+  viewport height to reach visually close to the nav shell. Keep safety as
+  scroll content padding for the shell and system insets instead of shortening
+  the list container and leaving dead space.
 - Home top-level sections should keep a clear block rhythm. The quick access
   rail to the next content section uses `BeamUi.space20`; a section title to
   its direct content, such as the recent document list, stays tighter at
@@ -463,36 +463,56 @@ Start / Home:
   `Ustawienia`. Przypomnienia stay available as a full screen opened from the
   Foldery widget, not as a bottom-nav item. Saved reminders do not add a clock
   badge to the Foldery bottom-nav item.
-- Scan is a global floating action, not a navigation tab. The implementation
-  target places the FAB at the bottom-right via `Scaffold.floatingActionButton`;
-  tap starts normal scan and long-press expands the FAB into a named `Import
-  PDF` capsule. Long-press must not launch import directly; the user must tap
-  the named import action. The expanded capsule needs an obvious 48dp collapse
-  affordance, such as the right-side close handle, plus Back support. Do not
-  re-center the FAB from older mockups unless Rafael explicitly changes the
-  target.
+- Scan is an embedded primary action inside the bottom shell, not a navigation
+  tab and not a `Scaffold.floatingActionButton`. The shell layout is two
+  destinations, center `Skanuj`, two destinations:
+  `Start - Foldery - Skanuj - Ulubione - Ustawienia`. Only `Start`,
+  `Foldery`, `Ulubione` and `Ustawienia` receive selected destination/tab
+  treatment.
+- The bottom shell uses a normal full-width bottom bar anchored to the bottom
+  inset. Do not render it as a floating rounded capsule, card-like dock,
+  max-width pill or shadowed detached surface.
+- Center `Skanuj` uses a calm Mint treatment: roughly 48-52dp visible
+  container, at least a 56dp touch target, a 24-26dp icon and bottom-shell
+  content height around 64-72dp plus the navigation inset. Avoid a notch, heavy
+  shadow, strong glow, large raised-center treatment or pulse.
+- Tapping center `Skanuj` starts normal scan. Long-press opens an anchored
+  import menu with `Importuj PDF`; it must not launch import directly. The same
+  menu is opened by the custom accessibility action. The menu is transient UI
+  state and closes on Back, outside tap, route change, scan/import start, shell
+  hide or repeated long-press.
+- The center action owns semantics once for the whole control. The scan icon is
+  decorative (`contentDescription = null`), children are merged, the role is
+  `Button`, and the accessible label should resolve to `Skanuj dokument,
+  przycisk` with a custom accessibility action named `Importuj PDF`. Do not let
+  the visible `Skanuj` text be read a second time or expose selected/tab
+  semantics on the scan action.
 - In light mode, the selected bottom-nav destination uses secondary emphasis:
   a quiet shaped container, calmer selected content and subtle border. The
-  Scan FAB owns the primary action treatment so selected tabs do not compete
+  center Scan action owns the primary action treatment so selected tabs do not compete
   with Scan.
-- Start may use the stronger Scan FAB treatment because it is the scanner hub.
-  Foldery does not show the Scan FAB so the organizer/search/list content stays
-  unobstructed. Ulubione keeps calmer surrounding hierarchy when the Scan FAB is
-  visible. Ustawienia does not show the Scan FAB; Settings is configuration,
-  not a document action workspace.
-- Home Scan FAB supports a layered discovery model for secondary add-document
-  actions: tap starts scan immediately, long-press may expand into a compact
-  import capsule, a one-time coach mark after the first successful scan may
-  teach import, and a subtle FAB corner indicator may signal that another
-  action exists. The indicator and collapse handle must stay visually quiet,
-  avoid badge-like urgency, preserve 48dp touch targets, and remain accessible
-  with content descriptions or custom accessibility actions. Settings/help
-  should include a fallback explanation for adding a file from the device.
+- Start, Foldery, Ulubione and Ustawienia share the same bottom-shell geometry
+  when the shell is visible. Nested/task screens such as Detail, PDF Viewer,
+  PostScanReview, signing, Settings subroutes, Paywall, App Lock and selection
+  mode hide the normal shell. During scanner/import handoff the shell may remain
+  visible, but Scan and Import are disabled.
+- Center Scan supports a layered discovery model for secondary add-document
+  actions: empty Start exposes `Importuj PDF` as a secondary action, contextual
+  overflow may include `Importuj PDF` where the screen already has natural list
+  actions, long-press/custom accessibility action opens the anchored menu, and
+  a one-time coach mark after the first successful saved scan may teach the
+  shortcut. Settings/help may remain a fallback explanation, but Settings is
+  not the primary import path.
 - Keep the approved bottom-nav labels unless a localization/accessibility pass
   proves a specific label cannot fit at PL/DE 150-200% font scale.
-- If a visible import affordance is needed outside the FAB long-press pattern,
-  it must still read as adding/importing a PDF, not downloading or syncing, and
-  it must be reconciled with the coach-mark/fallback discoverability system.
+- If the five-part shell cannot fit labels at narrow widths or large font
+  scales, use an explicitly approved responsive fallback such as icon-priority
+  labels or controlled wrapping. Do not clip labels, overlap text, reduce touch
+  targets below the contract or arbitrarily shrink typography.
+- If a visible import affordance is needed outside the center Scan long-press
+  pattern, it must still read as adding/importing a PDF, not downloading or
+  syncing, and it must be reconciled with the empty-state/overflow/coach-mark
+  discoverability system.
 - Use a sliders/tune icon for search filtering. Avoid funnel-like icons that
   read as an abstract inverted triangle at small mobile sizes.
 - Search on Start is a header action in the redesign target. When search opens a
@@ -506,9 +526,9 @@ Start / Home:
   Ulubione and Foldery/search lists. Do not tune color, border, radius or
   elevation from individual call sites for the same semantic PDF card.
 - Populated Start recent lists should fill the available content height and use
-  internal bottom padding for FAB/nav clearance. Do not cap the list container
-  so high that it stops well above the bottom nav when more documents are
-  available.
+  internal bottom padding for bottom-shell clearance. Do not cap the list
+  container so high that it stops well above the bottom shell when more
+  documents are available.
 - A document requiring signature can show a small semantic badge on the PDF
   thumbnail. Keep it compact and icon-led so it does not crowd title,
   date/page/folder metadata.
@@ -577,14 +597,14 @@ Folders:
   Do not add swipe delete, full-swipe auto-open or multiple revealed actions.
   The in-row kebab must fade, disable or otherwise stop competing while reveal
   is open.
-- Keep the same global bottom-nav shell on Folders, but hide the Scan FAB there.
-  The Foldery item is selected; Scan remains an action, not a tab. Folders
-  should be judged screen-to-screen against Start and should feel calmer than
-  Start by letting the folder list own the lower-right content area.
+- Keep the same global bottom shell on Folders, including the center Scan
+  action when the shell is visible. The Foldery item is selected; Scan remains
+  an action, not a tab. Folders should be judged screen-to-screen against Start
+  and should feel calmer than Start by avoiding extra local scan affordances.
 - Foldery root, custom folder document lists and `Bez folderu` / unfiled lists
   should follow the same populated-list height contract as Start: the content
-  area reaches close to the bottom nav, while the final scrollable item remains
-  protected by internal FAB/nav padding.
+  area reaches close to the bottom shell, while the final scrollable item
+  remains protected by internal shell/inset padding.
 - Use the existing folder model and system-folder concepts such as `Unfiled`;
   do not imply a separate hierarchy or cloud-like workspace.
 
@@ -723,9 +743,9 @@ Settings:
   Settings page.
 - Privacy/security and backup controls should use plain language and avoid
   implying BeamDocs cloud.
-- Keep the global bottom navigation treatment consistent on Settings:
-  Ustawienia is selected, and the Scan FAB is hidden so configuration remains
-  the visual focus.
+- Keep the global bottom shell treatment consistent on Settings: Ustawienia is
+  selected, center Scan remains an action rather than a tab, and Settings should
+  not add extra local scan/import affordances.
 
 ---
 
@@ -767,7 +787,7 @@ Motion should support orientation and feedback, never delay scanning.
 | Screen transition | ~220ms | Preserve orientation without slowing the workflow. |
 | Document thumbnail hero | ~260-320ms | Move only the tapped thumbnail into the Detail PDF page surface. |
 | Detail OCR panel open/close | ~240-340ms | Move one persistent OCR panel between collapsed, half and expanded anchors. |
-| FAB to scanner | ~280ms | Reinforce scan as the primary action. |
+| Scan action to scanner | ~280ms | Reinforce scan as the primary action. |
 | Capture flash | ~120ms | Confirm capture immediately. |
 | Page added / stack feedback | ~240ms | Show that a page joined the set. |
 | Bottom sheet open | ~260ms | Calm, predictable modal entry. |

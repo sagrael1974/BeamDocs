@@ -70,6 +70,7 @@ fun DocumentsScreen(
     uiState: DocumentsUiState,
     isScanning: Boolean,
     isSaving: Boolean,
+    importPdfEnabled: Boolean = true,
     sortOrder: SortOrder,
     searchQuery: String,
     folderSearchQuery: String = "",
@@ -150,6 +151,10 @@ fun DocumentsScreen(
         !isSearchMode &&
         !isSelectionMode &&
         !forceDocumentList
+    val hasDocumentsForOverflow = (uiState as? DocumentsUiState.Success)
+        ?.documents
+        .orEmpty()
+        .isNotEmpty()
 
     LaunchedEffect(showHomeEmptyWelcome) {
         onHomeEmptyChanged(showHomeEmptyWelcome)
@@ -239,7 +244,11 @@ fun DocumentsScreen(
                         }
                     },
                     onSearchClick = { isSearchMode = true },
-                    onClearSelection = { onAction(DocumentsAction.ClearSelection) }
+                    onClearSelection = { onAction(DocumentsAction.ClearSelection) },
+                    showOverflowMenu = forceDocumentList && hasDocumentsForOverflow,
+                    importPdfEnabled = importPdfEnabled,
+                    onImportPdfClick = { onAction(DocumentsAction.ImportPdfClick) },
+                    onSortClick = { showSortDialog = true }
                 )
             }
         },
@@ -258,7 +267,7 @@ fun DocumentsScreen(
             )
             val topLevelScrollableBottomPadding = BeamUi.topLevelScrollableBottomPadding(adaptivePolicy)
             val documentListBottomPadding = when {
-                topLevelMode == DocumentsTopLevelMode.Folders -> BeamUi.topLevelNestedFabClearance
+                topLevelMode == DocumentsTopLevelMode.Folders -> BeamUi.topLevelBottomShellListPadding
                 else -> topLevelScrollableBottomPadding
             }
             AnimatedContent(
@@ -366,6 +375,7 @@ fun DocumentsScreen(
                                 onFolderOptionsClick = { },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
                                 onScanClick = { onAction(DocumentsAction.ScanClick) },
+                                importPdfEnabled = importPdfEnabled,
                                 onImportPdfClick = { onAction(DocumentsAction.ImportPdfClick) },
                                 onViewAllDocumentsClick = { onAction(DocumentsAction.ViewAllDocumentsClick) },
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
@@ -397,6 +407,7 @@ fun DocumentsScreen(
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
                                 onScanClick = { onAction(DocumentsAction.ScanClick) },
+                                importPdfEnabled = importPdfEnabled,
                                 onImportPdfClick = { onAction(DocumentsAction.ImportPdfClick) },
                                 onViewAllDocumentsClick = { onAction(DocumentsAction.ViewAllDocumentsClick) },
                                 onQuickFilterSelected = { onAction(DocumentsAction.SetQuickFilter(it)) },
@@ -454,6 +465,9 @@ fun DocumentsScreen(
                                         counts = state.homeViewCounts,
                                         folders = folders,
                                         onSortClick = { showSortDialog = true },
+                                        showOverflowMenu = state.documents.isNotEmpty(),
+                                        importPdfEnabled = importPdfEnabled,
+                                        onImportPdfClick = { onAction(DocumentsAction.ImportPdfClick) },
                                         enabled = !isSelectionMode
                                     )
                                 }

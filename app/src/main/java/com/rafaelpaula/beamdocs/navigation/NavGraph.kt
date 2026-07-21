@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -70,6 +69,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import com.rafaelpaula.beamdocs.R
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.security.AppLockGate
@@ -118,6 +118,9 @@ fun NavGraph(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val currentDocumentId = backStackEntry?.arguments?.getLong("id")
+    val currentDocumentListOrigin = DocumentListOrigin.fromRouteKey(
+        backStackEntry?.arguments?.getString("origin")
+    ) ?: DocumentListOrigin.Start
     val documentWorkspaceMode = deriveDocumentWorkspaceMode(
         currentRoute = currentRoute,
         documentId = currentDocumentId,
@@ -131,14 +134,6 @@ fun NavGraph(
             documentTransitionCoordinator.clearForAppLock()
         }
     }
-    val discoveryPrefs = remember(context.applicationContext) {
-        context.applicationContext.getSharedPreferences(
-            DISCOVERY_PREFS_NAME,
-            Context.MODE_PRIVATE
-        )
-    }
-    var scanCoachMarkPending by rememberSaveable { mutableStateOf(false) }
-    var scanCoachMarkVisible by rememberSaveable { mutableStateOf(false) }
     var homeEmptyWelcomeVisible by rememberSaveable { mutableStateOf(false) }
     val documentSelectionChromeHost = remember { DocumentSelectionChromeHost() }
     val onDocumentSelectionChromeChanged = remember(documentSelectionChromeHost) {
@@ -153,13 +148,12 @@ fun NavGraph(
         appLockEnabled = appLockState.appLockEnabled,
         screenshotsAllowedForQa = screenshotsAllowedForQa
     )
-    val showShell = currentRoute in topLevelRoutes
-    val showBottomShell = showShell || currentRoute == Routes.DOCUMENT_LIST
     val documentChromeState = documentTransitionCoordinator.chromeState
     val listChromeVisible = documentChromeState == DocumentFlowChromeState.List && !documentWorkspaceActive
     var externalCaptureCoverVisible by rememberSaveable { mutableStateOf(false) }
     var scanFlowStage by rememberSaveable { mutableStateOf(ScanFlowStage.Idle) }
     var pendingScanLaunch by remember { mutableStateOf(false) }
+    var pendingImportLaunch by remember { mutableStateOf(false) }
     var preparingReviewSource by rememberSaveable { mutableStateOf<PreparingReviewSource?>(null) }
     var preparingReviewSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var preparingReviewTookLong by rememberSaveable { mutableStateOf(false) }
@@ -177,6 +171,31 @@ fun NavGraph(
     }
     val showExternalCaptureCover = externalCaptureCoverVisible && preparingReviewTransition == null
     val scanFlowActive = scanFlowStage != ScanFlowStage.Idle
+    val documentAcquisitionInProgress = scanState !is ScanUiState.Idle ||
+        scanFlowActive ||
+        preparingReviewTransition != null ||
+        externalCaptureCoverVisible ||
+        pendingScanLaunch ||
+        pendingImportLaunch
+    val shellPresentation = shellPresentationForRoute(currentRoute)
+    val bottomShellState = deriveBottomShellState(
+        presentation = shellPresentation,
+        selectedDestination = selectedBottomDestinationForRoute(
+            route = currentRoute,
+            documentListOrigin = currentDocumentListOrigin
+        ),
+        documentAcquisitionInProgress = documentAcquisitionInProgress,
+        appLockInitializing = appLockState.isInitializing,
+        appLocked = appLockState.isLocked,
+        selectionModeActive = documentSelectionModeActive,
+        listChromeVisible = listChromeVisible
+    )
+    val renderBottomShellSlot =
+        shellPresentation != ShellPresentation.TaskFullscreen || documentSelectionChromeHost.chrome != null
+    val bottomShellSlotEnabled = shellPresentation != ShellPresentation.TaskFullscreen &&
+        listChromeVisible &&
+        !appLockState.isInitializing &&
+        !appLockState.isLocked
     val onPostScanRoute = currentRoute == Routes.POST_SCAN_REVIEW ||
         currentRoute == Routes.POST_SCAN_REVIEW_SESSION
     val renderAppScaffold = !scanFlowActive || onPostScanRoute
@@ -276,6 +295,7 @@ fun NavGraph(
     val importPdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
+        pendingImportLaunch = false
         externalCaptureCoverVisible = false
         if (uri == null) {
             clearPreparingReview()
@@ -295,7 +315,8 @@ fun NavGraph(
         }
     }
 
-    val startScan = {
+    val startScan: () -> Unit = startScan@{
+        if (documentAcquisitionInProgress) return@startScan
         DebugTimelineLogger.mark(
             "scanner.scan_click",
             "route" to currentRoute.orEmpty()
@@ -313,9 +334,10 @@ fun NavGraph(
         externalCaptureCoverVisible = false
         pendingScanLaunch = true
     }
-    val startImport = {
+    val startImport: () -> Unit = startImport@{
+        if (documentAcquisitionInProgress) return@startImport
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        scanCoachMarkVisible = false
+        pendingImportLaunch = true
         importPdfLauncher.launch(arrayOf(PDF_MIME_TYPE))
     }
 
@@ -330,6 +352,9 @@ fun NavGraph(
         when (val state = scanState) {
             is ScanUiState.Idle -> {
                 externalCaptureCoverVisible = false
+                if (preparingReviewTransition == null) {
+                    pendingImportLaunch = false
+                }
             }
             is ScanUiState.Scanning -> {
                 if (scanFlowStage == ScanFlowStage.LaunchingScanner) {
@@ -348,9 +373,6 @@ fun NavGraph(
             is ScanUiState.ReviewSessionReady -> {
                 scanFlowStage = ScanFlowStage.ReviewRouteLoading
                 beginPreparingReview(PreparingReviewSource.Scan, state.sessionId)
-                if (!discoveryPrefs.getBoolean(KEY_SCAN_FAB_IMPORT_COACH_SHOWN, false)) {
-                    scanCoachMarkPending = true
-                }
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 DebugTimelineLogger.mark(
                     "nav.pending_session_ready_for_review",
@@ -485,7 +507,8 @@ fun NavGraph(
             preparingReviewSource != null ||
             preparingReviewSessionId != null ||
             externalCaptureCoverVisible ||
-            postScanExitCoverVisible
+            postScanExitCoverVisible ||
+            pendingImportLaunch
         ) {
             DebugTimelineLogger.mark(
                 "nav.top_level_stale_transition_clear",
@@ -497,6 +520,7 @@ fun NavGraph(
         }
         scanFlowStage = ScanFlowStage.Idle
         externalCaptureCoverVisible = false
+        pendingImportLaunch = false
         preparingReviewSource = null
         preparingReviewSessionId = null
         preparingReviewTookLong = false
@@ -505,21 +529,6 @@ fun NavGraph(
         finalReviewContentReady = false
         finalReviewReady = false
         postScanExitCoverVisible = false
-    }
-
-    LaunchedEffect(currentRoute, scanState, scanCoachMarkPending) {
-        if (
-            scanCoachMarkPending &&
-            currentRoute in topLevelRoutes &&
-            currentRoute != Routes.FOLDERS &&
-            currentRoute != Routes.SETTINGS &&
-            scanState is ScanUiState.Idle &&
-            !discoveryPrefs.getBoolean(KEY_SCAN_FAB_IMPORT_COACH_SHOWN, false)
-        ) {
-            scanCoachMarkVisible = true
-            scanCoachMarkPending = false
-            discoveryPrefs.edit().putBoolean(KEY_SCAN_FAB_IMPORT_COACH_SHOWN, true).apply()
-        }
     }
 
     LaunchedEffect(scanFlowStage) {
@@ -605,11 +614,16 @@ fun NavGraph(
             Scaffold(
                 modifier = Modifier.alpha(if (hideAppScaffoldForScanFlow) 0f else 1f),
                 bottomBar = {
-                    if (showBottomShell) {
+                    if (renderBottomShellSlot) {
                         BottomShellSlot(
-                            currentRoute = currentRoute,
+                            selectedDestination = bottomShellState.selectedDestination,
                             selectionChrome = documentSelectionChromeHost.chrome,
-                            enabled = listChromeVisible && !appLockState.isInitializing && !appLockState.isLocked,
+                            normalShellVisible = bottomShellState.visible,
+                            enabled = bottomShellSlotEnabled,
+                            scanEnabled = shouldEnableEmbeddedScanAction(
+                                shellState = bottomShellState,
+                                documentAcquisitionInProgress = documentAcquisitionInProgress
+                            ),
                             onDestinationClick = { route ->
                                 if (route == Routes.FOLDERS && currentRoute == Routes.FOLDERS) {
                                     foldersTabReselectionVersion += 1
@@ -624,40 +638,16 @@ fun NavGraph(
                                     }
                                 }
                             },
+                            onScanClick = startScan,
+                            onImportPdfClick = startImport,
+                            importMenuDismissKey = currentRoute to documentAcquisitionInProgress,
                             modifier = Modifier
                                 .then(
-                                    if (listChromeVisible) Modifier else Modifier.clearAndSetSemantics { }
+                                    if (bottomShellSlotEnabled) Modifier else Modifier.clearAndSetSemantics { }
                                 )
                         )
                     }
                 },
-                floatingActionButton = {
-                    val showScanFab = shouldShowScanFab(
-                        currentRoute = currentRoute,
-                        showShell = showShell,
-                        appLockInitializing = appLockState.isInitializing,
-                        appLocked = appLockState.isLocked,
-                        documentSelectionActive = documentSelectionChromeHost.chrome != null,
-                        homeEmptyWelcomeVisible = homeEmptyWelcomeVisible,
-                        listChromeVisible = listChromeVisible
-                    )
-                    if (showScanFab) {
-                        BeamDocsScanFab(
-                            onClick = startScan,
-                            onImportPdfClick = startImport,
-                            showCoachMark = scanCoachMarkVisible,
-                            onCoachMarkDismiss = { scanCoachMarkVisible = false },
-                            enabled = true,
-                            // Scaffold owns the vertical FAB-to-navigation spacing. Keeping only the
-                            // end inset gives the Scan FAB its 24 dp right anchor without lifting it
-                            // beyond the 16-24 dp gap above the visible navigation shell.
-                            modifier = Modifier
-                                .padding(end = BeamUi.space8)
-                                .scanFabLayer(active = true)
-                        )
-                    }
-                },
-                floatingActionButtonPosition = FabPosition.End,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 containerColor = MaterialTheme.colorScheme.background
@@ -683,11 +673,9 @@ fun NavGraph(
                             snackbarHostState = snackbarHostState,
                             onScanClick = startScan,
                             onImportPdfClick = startImport,
+                            importPdfEnabled = !documentAcquisitionInProgress,
                             onHomeEmptyChanged = { isEmptyWelcomeVisible ->
                                 homeEmptyWelcomeVisible = isEmptyWelcomeVisible
-                                if (isEmptyWelcomeVisible) {
-                                    scanCoachMarkVisible = false
-                                }
                             },
                             onDocumentSelectionChromeChanged = onDocumentSelectionChromeChanged,
                             onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
@@ -804,27 +792,15 @@ internal fun shouldMoveTaskToBackOnTopLevelBack(
         currentRoute in routes &&
         currentRoute != Routes.DOCUMENTS
 
-internal fun shouldShowScanFab(
-    currentRoute: String?,
-    showShell: Boolean,
-    appLockInitializing: Boolean,
-    appLocked: Boolean,
-    documentSelectionActive: Boolean,
-    homeEmptyWelcomeVisible: Boolean,
-    listChromeVisible: Boolean
+internal fun shouldEnableEmbeddedScanAction(
+    shellState: BottomShellState,
+    documentAcquisitionInProgress: Boolean
 ): Boolean =
-    showShell &&
-        !appLockInitializing &&
-        !appLocked &&
-        !documentSelectionActive &&
-        currentRoute != Routes.FOLDERS &&
-        currentRoute != Routes.SETTINGS &&
-        !(currentRoute == Routes.DOCUMENTS && homeEmptyWelcomeVisible) &&
-        listChromeVisible
+    shellState.visible &&
+        shellState.scanEnabled &&
+        !documentAcquisitionInProgress
 
 private const val PDF_MIME_TYPE = "application/pdf"
-private const val DISCOVERY_PREFS_NAME = "beamdocs_discovery"
-private const val KEY_SCAN_FAB_IMPORT_COACH_SHOWN = "scan_fab_import_coach_shown"
 private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L
 private const val REVIEW_HANDOFF_FADE_OUT_MILLIS = 220
 private const val REVIEW_HANDOFF_CLEAR_AFTER_MILLIS = REVIEW_HANDOFF_FADE_OUT_MILLIS + 80L

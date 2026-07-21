@@ -436,7 +436,7 @@
     <string name="error_scanner_unavailable">Dokumentenscannen ist auf diesem Gerät nicht verfügbar.</string>
     <string name="cd_add_document">Dokument hinzufügen</string>
     <string name="scan_fab_coach_title">Import per langem Druck</string>
-    <string name="scan_fab_coach_body">Tippe auf Scannen, um Papier zu erfassen. Halte Scannen gedrückt, um PDF importieren zu wählen.</string>
+    <string name="scan_fab_coach_body">Halte Scannen gedrückt, um ein PDF von deinem Gerät hinzuzufügen.</string>
     <string name="add_document_title">Dokument hinzufügen</string>
     <string name="settings_my_signature">Meine Unterschrift</string>
     <string name="settings_my_signature_desc">Lokale Signatur für PDFs.</string>

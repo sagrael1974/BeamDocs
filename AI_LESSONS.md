@@ -210,3 +210,6 @@ code.
   uses radios in every state, while multi-select filters use checkboxes.
 - Empty states should expose one primary next action; hide duplicate utility-bar
   actions that do the same thing until real content exists.
+- Bottom navigation style must be explicit: do not infer a floating rounded
+  shell when Rafael expects a normal full-width bottom bar anchored to the
+  bottom inset.

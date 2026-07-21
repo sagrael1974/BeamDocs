@@ -25,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailViewModel
@@ -63,6 +64,7 @@ internal fun BeamDocsAppNavHost(
     snackbarHostState: SnackbarHostState,
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
+    importPdfEnabled: Boolean,
     onHomeEmptyChanged: (Boolean) -> Unit,
     onDocumentSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     onAppLockConfirmed: () -> Unit,
@@ -75,7 +77,7 @@ internal fun BeamDocsAppNavHost(
     onPostScanReviewSessionReady: (String) -> Unit,
     onPostScanReviewExitStarted: () -> Unit,
     onPostScanReviewExitCancelled: () -> Unit,
-    onPostScanReviewFinished: () -> Unit,
+    onPostScanReviewFinished: (sourceType: String?) -> Unit,
     onDocumentsFirstFrame: () -> Unit,
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {}
 ) {
@@ -108,6 +110,7 @@ internal fun BeamDocsAppNavHost(
                     topLevelMode = DocumentsTopLevelMode.Home,
                     isScanning = false,
                     isSaving = false,
+                    importPdfEnabled = importPdfEnabled,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
@@ -151,7 +154,7 @@ internal fun BeamDocsAppNavHost(
                         }
                     },
                     onNavigateToDocumentList = { filter ->
-                        navController.navigate(Routes.documentList(filter)) {
+                        navController.navigate(Routes.documentList(filter, DocumentListOrigin.Start)) {
                             launchSingleTop = true
                         }
                     },
@@ -170,9 +173,18 @@ internal fun BeamDocsAppNavHost(
 
         composable(
             route = Routes.DOCUMENT_LIST,
-            arguments = listOf(navArgument("filter") { type = NavType.StringType })
+            arguments = listOf(
+                navArgument("filter") { type = NavType.StringType },
+                navArgument("origin") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
         ) { backStackEntry ->
             val filter = DocumentListFilter.fromRouteKey(backStackEntry.arguments?.getString("filter"))
+            val origin = DocumentListOrigin.fromRouteKey(backStackEntry.arguments?.getString("origin"))
+                ?: DocumentListOrigin.Start
             if (filter == null) {
                 LaunchedEffect(Unit) {
                     navController.navigate(Routes.DOCUMENTS) {
@@ -209,6 +221,7 @@ internal fun BeamDocsAppNavHost(
                     documentListFilter = filter,
                     isScanning = false,
                     isSaving = false,
+                    importPdfEnabled = importPdfEnabled,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
@@ -218,7 +231,7 @@ internal fun BeamDocsAppNavHost(
                             documentId = id,
                             sourceItemKey = "document-list-${filter.routeKey}-document-$id",
                             thumbnailUri = thumbnailUri,
-                            originKey = TopLevelDestinationKey.Home
+                            originKey = origin.toTopLevelDestinationKey()
                         )
                     },
                     onPrepareDocumentDetail = {},
@@ -287,6 +300,7 @@ internal fun BeamDocsAppNavHost(
                     topLevelMode = DocumentsTopLevelMode.Folders,
                     isScanning = false,
                     isSaving = false,
+                    importPdfEnabled = importPdfEnabled,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
@@ -330,7 +344,7 @@ internal fun BeamDocsAppNavHost(
                         }
                     },
                     onNavigateToDocumentList = { filter ->
-                        navController.navigate(Routes.documentList(filter)) {
+                        navController.navigate(Routes.documentList(filter, DocumentListOrigin.Folders)) {
                             launchSingleTop = true
                         }
                     },
@@ -370,6 +384,7 @@ internal fun BeamDocsAppNavHost(
                     topLevelMode = DocumentsTopLevelMode.Favorites,
                     isScanning = false,
                     isSaving = false,
+                    importPdfEnabled = importPdfEnabled,
                     snackbarHostState = snackbarHostState,
                     onNavigateToDetail = { id, thumbnailUri ->
                         beginDocumentDetailNavigation(
@@ -783,6 +798,13 @@ private fun navigateBackFromDocumentDetail(
         documentTransitionCoordinator.completeReturnTransition(documentId)
     }
 }
+
+private fun DocumentListOrigin.toTopLevelDestinationKey(): TopLevelDestinationKey =
+    when (this) {
+        DocumentListOrigin.Start -> TopLevelDestinationKey.Home
+        DocumentListOrigin.Folders -> TopLevelDestinationKey.Folders
+        DocumentListOrigin.Favorites -> TopLevelDestinationKey.Favorites
+    }
 
 @Composable
 private fun rememberSelectionChromeOwnerId(backStackEntry: NavBackStackEntry): ChromeOwnerId =

@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.core.navigation
 
 object Routes {
     const val DOCUMENTS = "documents"
-    const val DOCUMENT_LIST = "documents/list/{filter}"
+    const val DOCUMENT_LIST = "documents/list/{filter}?origin={origin}"
     const val FOLDERS = "folders"
     const val FAVORITES = "favorites"
     const val SCAN = "scan"
@@ -19,7 +19,10 @@ object Routes {
     const val PAYWALL = "paywall?source={source}"
 
     fun documentDetail(id: Long) = "documentDetail/$id"
-    fun documentList(filter: DocumentListFilter) = "documents/list/${filter.routeKey}"
+    fun documentList(
+        filter: DocumentListFilter,
+        origin: DocumentListOrigin = DocumentListOrigin.Start
+    ) = "documents/list/${filter.routeKey}?origin=${origin.routeKey}"
     fun pdfViewer(id: Long) = "pdfViewer/$id"
     fun postScanReview(id: Long) = "postScanReview/$id"
     fun postScanReviewSession(sessionId: String) = "postScanReview/session/$sessionId"

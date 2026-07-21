@@ -49,8 +49,8 @@ graph TD
     Privacy["Privacy"]
     Paywall["Paywall"]
 
-    Home -->|"Primary Scan"| Scanner
-    Home -->|"FAB long-press: expanded Import PDF -> tap"| Import
+    Home -->|"Center Skanuj action"| Scanner
+    Home -->|"Skanuj long-press: Importuj PDF menu item"| Import
     Home -->|"Open document"| Detail
     Home -->|"Long-press document: multi-select"| BulkActions
     Folders -->|"Reminders widget"| Reminders
@@ -63,7 +63,7 @@ graph TD
     Folders -->|"Create / rename / delete folder"| Folders
     Favorites -->|"Open document"| Detail
     Favorites -->|"Search / multi-select"| Favorites
-    Favorites -->|"Scan FAB"| Scanner
+    Favorites -->|"Center Skanuj action"| Scanner
 
     Scanner -->|"Cancelled"| Home
     Scanner -->|"Success"| SaveDoc
@@ -110,14 +110,15 @@ graph TD
 
 Start is the scanner hub and first screen:
 
-- expose scan through the global bottom-right Scan FAB
-- keep tap on the Scan FAB as immediate normal scan; a long-press on the FAB
-  expands it into a compact `Import PDF` capsule, and PDF import starts only
-  after the user taps that visible import action; the right-side close handle
-  or Back collapses the capsule without importing
-- make the long-press import path discoverable through a one-time coach mark
-  after the first successful scan, a subtle persistent FAB indicator and a
-  Settings/help fallback for adding a file from the device
+- expose scan through the embedded center `Skanuj` button in the bottom shell
+- keep tap on `Skanuj` as immediate normal scan; a long-press opens an anchored
+  import menu and PDF import starts only after the user taps `Importuj PDF`
+  inside that menu
+- make the long-press import path discoverable through empty Start's secondary
+  `Importuj PDF` action, contextual overflow where a list/context menu already
+  makes sense, a custom accessibility action on `Skanuj`, a one-time coach mark
+  after the first successfully saved scan and a Settings/help fallback for
+  adding a file from the device
 - expose search as a header action, not a permanent full-width search row
 - show a lightweight folder rail / quick access layer without turning Start into
   folder management
@@ -132,11 +133,11 @@ Start is the scanner hub and first screen:
   gradient without a new explicit product/design decision
 - do not show the overdue/upcoming saved reminder widget on Start; saved
   reminders are an organization concern owned by Foldery
-- use bottom navigation labels `Start`, `Foldery`, `Ulubione` and `Ustawienia`
-- keep normal scan as a one-tap global FAB action on Start and Ulubione after
-  the first-start empty state; hide the Scan FAB on Foldery and Ustawienia
-  because Foldery is the organizer and Settings is configuration; Scan is not
-  a bottom-nav tab
+- use the bottom shell order `Start`, `Foldery`, `Skanuj`, `Ulubione`,
+  `Ustawienia`; only `Start`, `Foldery`, `Ulubione` and `Ustawienia` are
+  selectable destinations
+- keep normal scan as a one-tap center shell action when the top-level shell is
+  visible; `Skanuj` is not a route, not a tab and not selected
 - keep full folder management in Foldery
 - keep signing contextual, not as a competing Home dock action
 - keep Start lighter than Foldery, but preserve saved-document basics: tap
@@ -175,8 +176,9 @@ Foldery is the top-level organization surface:
 Selection mode:
 
 - top bar shows selected count and clear action
-- selection is modal: hide the global bottom navigation and Scan FAB while it is active
-- replace the normal bottom shell with a bulk-action bar in the same floating shell geometry and position as bottom navigation; do not repeat the selected count there
+- selection is modal: hide the normal bottom shell, including center Scan, while it is active
+- replace the normal bottom shell with a bulk-action bar in the same full-width
+  bottom position as bottom navigation; do not repeat the selected count there
 - Delete stays protected by confirmation or undo behavior
 
 ### Ulubione
@@ -279,9 +281,11 @@ is selected, BeamDocs still verifies that it looks like a PDF by MIME type or
 `.pdf` display name before copying and running the existing PDF structure
 validation. Do not use `EXTRA_INITIAL_URI` as a product fix for Android
 DocumentsUI remembering its last folder; device pickers may ignore it or loosen
-the visible file filter. On Home, import should stay discoverable from the top
-navigation and empty-state secondary CTA rather than competing with the primary
-bottom Scan action.
+the visible file filter. On Start, import should stay discoverable through the
+empty-state secondary CTA, contextual overflow where the screen already has a
+natural action menu, and the center `Skanuj` long-press/custom accessibility
+action. It must not compete with tap-to-scan and must not require a separate
+global `+`.
 
 Normal scans default to fast processing. After ML Kit output has been copied
 into app storage, BeamDocs treats the saved ML Kit PDF as the base file,
@@ -556,8 +560,8 @@ Document Viewer flow:
   still-present but currently inactive `activeSharedThumbnailKeyFor` plumbing
 - Detail's own chrome (top bar, action rail, page indicator) is visible from
   the first composed frame on entry and fades out only on the way back;
-  `DocumentFlowChromeState` still coordinates the outer app shell (bottom
-  navigation/FAB) so it is never active at the same time as Detail
+  `DocumentFlowChromeState` still coordinates the outer app shell so normal
+  bottom shell controls are never active at the same time as Detail
 
 Primary action rules:
 

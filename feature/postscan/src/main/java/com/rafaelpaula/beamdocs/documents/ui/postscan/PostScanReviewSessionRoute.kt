@@ -72,7 +72,7 @@ fun PostScanReviewSessionRoute(
     onReady: () -> Unit = {},
     onReviewExitStarted: () -> Unit = {},
     onReviewExitCancelled: () -> Unit = {},
-    onReviewFinished: () -> Unit = {},
+    onReviewFinished: (sourceType: String?) -> Unit = {},
     reviewController: DocumentDetailController,
     viewModel: PostScanReviewSessionViewModel = hiltViewModel()
 ) {
@@ -133,7 +133,7 @@ fun PostScanReviewSessionRoute(
             when (event) {
                 is PostScanReviewSessionEvent.Finalized -> Unit
                 PostScanReviewSessionEvent.Discarded -> {
-                    onReviewFinished()
+                    onReviewFinished(null)
                     onNavigateToDocuments()
                 }
                 PostScanReviewSessionEvent.DiscardFailed ->
