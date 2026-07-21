@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -17,6 +18,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 
@@ -30,11 +32,20 @@ fun MoveToFolderDialog(
     onCreateAndMove: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val palette = BeamColors.current
+    val folderListItemColors = ListItemDefaults.colors(
+        containerColor = Color.Transparent,
+        headlineColor = palette.textPrimary,
+        leadingIconColor = palette.iconSecondary,
+        trailingIconColor = palette.primary
+    )
     var showCreateDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = palette.surfaceHigh,
+        contentColor = palette.textPrimary,
         dragHandle = { BeamBottomSheetDragHandle() }
     ) {
         Column(
@@ -51,19 +62,24 @@ fun MoveToFolderDialog(
                 headlineContent = {
                     Text(
                         text = stringResource(R.string.new_folder_option),
-                        color = MaterialTheme.colorScheme.primary
+                        color = palette.primary
                     )
                 },
                 leadingContent = {
                     Icon(
                         BeamIcons.FolderPlus,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = palette.primary
                     )
                 },
+                colors = folderListItemColors,
                 modifier = Modifier.clickable { showCreateDialog = true }
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = BeamUi.space4), thickness = BeamUi.borderHairline)
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = BeamUi.space4),
+                thickness = BeamUi.borderHairline,
+                color = palette.divider
+            )
             LazyColumn(modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)) {
                 item {
                     val selected = showSelectedFolderCheck && selectedFolderId == null
@@ -75,6 +91,7 @@ fun MoveToFolderDialog(
                                 Icon(BeamIcons.Check, contentDescription = null)
                             }
                         },
+                        colors = folderListItemColors,
                         modifier = Modifier
                             .semantics { this.selected = selected }
                             .clickable { onMove(null) }
@@ -90,6 +107,7 @@ fun MoveToFolderDialog(
                                 Icon(BeamIcons.Check, contentDescription = null)
                             }
                         },
+                        colors = folderListItemColors,
                         modifier = Modifier
                             .semantics { this.selected = selected }
                             .clickable { onMove(folder.id) }

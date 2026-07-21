@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -146,6 +147,8 @@ private object FolderHubRhythm {
     val cardHorizontalPadding = BeamUi.space16
     val screenTopPadding = BeamUi.space16
     val sectionGap = BeamUi.space24
+    val sectionHeaderHeight = BeamUi.minTouchTarget
+    val sectionHeaderActionHeight = 40.dp
     val smartPrimaryChipMinWidth = 112.dp
     val smartPrimaryChipMaxWidth = 144.dp
     val smartSecondaryChipMinWidth = 88.dp
@@ -1826,18 +1829,21 @@ private fun FolderHubUtilityTitle(
     titleRes: Int,
     modifier: Modifier = Modifier
 ) {
-    Text(
-        text = stringResource(titleRes),
-        style = BeamType.cardTitle,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+    Box(
         modifier = modifier
-            .heightIn(min = BeamUi.minTouchTarget)
-            .semantics { heading() }
-            .padding(top = BeamUi.space8, bottom = FolderHubRhythm.headerToContentGap)
-    )
+            .height(FolderHubRhythm.sectionHeaderHeight)
+            .semantics { heading() },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text = stringResource(titleRes),
+            style = BeamType.cardTitle,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 @Composable
@@ -1848,7 +1854,7 @@ private fun FolderHubAddFolderButton(
     val createFolderLabel = stringResource(R.string.cd_create_folder)
     Box(
         modifier = Modifier
-            .heightIn(min = BeamUi.minTouchTarget)
+            .height(FolderHubRhythm.sectionHeaderHeight)
             .clip(RoundedCornerShape(BeamRadius.pill))
             .clickable(
                 role = Role.Button,
@@ -1860,8 +1866,8 @@ private fun FolderHubAddFolderButton(
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            modifier = Modifier.height(40.dp),
-            color = stateLayer.primaryHoveredContainer,
+            modifier = Modifier.height(FolderHubRhythm.sectionHeaderActionHeight),
+            color = stateLayer.primaryRestingContainer,
             contentColor = BeamColors.current.primary,
             shape = RoundedCornerShape(BeamRadius.pill),
             border = BorderStroke(
@@ -1870,7 +1876,9 @@ private fun FolderHubAddFolderButton(
             )
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(horizontal = BeamUi.space12),
                 horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap),
                 verticalAlignment = Alignment.CenterVertically
             ) {

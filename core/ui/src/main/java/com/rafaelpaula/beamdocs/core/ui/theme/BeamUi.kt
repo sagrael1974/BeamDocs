@@ -711,7 +711,8 @@ object BeamUi {
     val bottomNavItemHeight = 50.dp
     val bottomNavSelectedItemWidth = 64.dp
     val bottomNavSelectedItemHeight = 44.dp
-    val bottomNavSelectedIconScale = 1.08f
+    val bottomNavIconSize = iconMd
+    val bottomNavSelectedIconSize = iconMd + 3.dp
     val bottomNavScanSize = 58.dp
     val bottomNavScanHalo = 0.dp
     val topLevelNestedFabClearance = bottomNavScanSize + fabPadding + space24

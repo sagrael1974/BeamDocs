@@ -1,8 +1,8 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -198,23 +197,12 @@ private fun BeamDocsBottomNavigationItem(
     enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val stateLayer = BeamStateLayer.current
     val useWideLargeTextItems = LocalDensity.current.fontScale >= 1.3f
     val contentColor = if (selected) visuals.selectedContentColor else visuals.inactiveContentColor
-    val selectedContainerColor by animateColorAsState(
-        targetValue = if (selected) visuals.selectedContainerColor else Color.Transparent,
+    val iconSize by animateDpAsState(
+        targetValue = if (selected) BeamUi.bottomNavSelectedIconSize else BeamUi.bottomNavIconSize,
         animationSpec = BeamMotion.fast(),
-        label = "bottomNavSelectedContainer"
-    )
-    val selectedBorderColor by animateColorAsState(
-        targetValue = if (selected) stateLayer.selectedBorder else Color.Transparent,
-        animationSpec = BeamMotion.fast(),
-        label = "bottomNavSelectedBorder"
-    )
-    val iconScale by animateFloatAsState(
-        targetValue = if (selected) BeamUi.bottomNavSelectedIconScale else 1f,
-        animationSpec = BeamMotion.fast(),
-        label = "bottomNavIconScale"
+        label = "bottomNavIconSize"
     )
     val label = stringResource(destination.labelRes)
     Column(
@@ -234,11 +222,7 @@ private fun BeamDocsBottomNavigationItem(
             })
                 .heightIn(min = BeamUi.bottomNavSelectedItemHeight)
                 .clip(bottomNavItemPressShape(isFirst = isFirst, isLast = isLast))
-                .background(selectedContainerColor)
-                .border(
-                    BorderStroke(BeamUi.borderThin, selectedBorderColor),
-                    bottomNavItemPressShape(isFirst = isFirst, isLast = isLast)
-                )
+                .background(Color.Transparent)
                 .selectable(
                     selected = selected,
                     onClick = onClick,
@@ -257,12 +241,7 @@ private fun BeamDocsBottomNavigationItem(
                     imageVector = if (selected) destination.activeIcon else destination.icon,
                     contentDescription = null,
                     tint = contentColor,
-                    modifier = Modifier
-                        .size(BeamUi.iconMd)
-                        .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        }
+                    modifier = Modifier.size(iconSize)
                 )
             }
             Text(
@@ -585,7 +564,6 @@ private val BeamDocsBottomNavMaxWidth = 520.dp
 
 private fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
     BottomNavVisuals(
-        selectedContainerColor = palette.bottomNavSelectedContainer,
         selectedContentColor = palette.bottomNavSelectedContent,
         inactiveContentColor = palette.iconSecondary,
         scanSize = BeamUi.bottomNavScanSize,
@@ -594,7 +572,6 @@ private fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
     )
 
 private data class BottomNavVisuals(
-    val selectedContainerColor: Color,
     val selectedContentColor: Color,
     val inactiveContentColor: Color,
     val scanSize: Dp,
