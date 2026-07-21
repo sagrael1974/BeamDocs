@@ -605,6 +605,7 @@ private fun FavoritesRootTopBar(
     Surface(
         modifier = Modifier
             .statusBarsPadding()
+            .padding(top = BeamUi.space8)
             .animateContentSize(
                 animationSpec = tween(
                     durationMillis = BeamMotion.durationSheet,
@@ -639,14 +640,16 @@ private fun FavoritesRootTopBar(
             } else {
                 BeamTopLevelHeader(
                     title = stringResource(R.string.favorites),
-                    subtitle = stringResource(R.string.top_level_brand_eyebrow),
                     scrolled = scrolled,
                     modifier = Modifier.padding(
                         start = BeamUi.space16,
                         end = BeamUi.space16
                     ),
                     action = {
-                        BeamTopLevelSearchButton(onClick = onSearchClick)
+                        BeamTopLevelSearchButton(
+                            onClick = onSearchClick,
+                            alignWithTitle = false
+                        )
                     }
                 )
             }

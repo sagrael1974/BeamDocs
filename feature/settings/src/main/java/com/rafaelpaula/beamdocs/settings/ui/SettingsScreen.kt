@@ -494,12 +494,13 @@ fun SettingsScreen(
 @Composable
 private fun SettingsTopBar() {
     Surface(
-        modifier = Modifier.statusBarsPadding(),
+        modifier = Modifier
+            .statusBarsPadding()
+            .padding(top = BeamUi.space8),
         color = MaterialTheme.colorScheme.background
     ) {
         BeamTopLevelHeader(
             title = stringResource(R.string.settings),
-            subtitle = stringResource(R.string.top_level_brand_eyebrow),
             modifier = Modifier.padding(
                 start = BeamUi.space16,
                 end = BeamUi.space16
