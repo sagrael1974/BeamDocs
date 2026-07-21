@@ -29,6 +29,8 @@ work requires it.
 
 ## Design
 
+- `docs/design/BeamDocs_Color_Migration_Slice_0_Inventory.md` - inventory and
+  semantic migration map for the Obsidian + Mint + Indigo color migration.
 - `docs/design/BeamDocs_Design_Principles.md` - BeamDocs-specific product UI
   principles mapped from general mobile guidance.
 - `docs/design/BeamDocs_Design_Tokens.json` - design-token contract mapped to
