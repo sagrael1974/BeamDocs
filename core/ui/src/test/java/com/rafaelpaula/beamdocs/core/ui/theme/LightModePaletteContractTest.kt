@@ -14,7 +14,7 @@ class LightModePaletteContractTest {
         assertEquals(Color(0xFFF5F7FA), BackgroundLight)
         assertEquals(Color.White, SurfaceLight)
         assertEquals(Color(0xFFF0F3F7), SurfaceMutedLight)
-        assertEquals(Color(0xFFAEB9C6), BorderSoftLight)
+        assertEquals(Color(0xFFD2D9E1), BorderSoftLight)
         assertEquals(Color(0xFFAEB9C6), OutlineLight)
         assertEquals(Color(0xFF0D7F52), PrimaryLight)
         assertEquals(Color(0xFF0A6E47), PrimaryPressedLight)

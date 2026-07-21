@@ -194,3 +194,17 @@ code.
 - Detail opening state must render a real bottom dock placeholder with the
   final dock geometry; an empty spacer makes the bottom rail appear as the last
   component even when layout space is reserved.
+- Obsidian/Mint/Indigo fixes must preserve color semantics before surface drama:
+  PRO/OCR/Smart use Indigo accents on neutral surfaces, primary CTAs stay Mint,
+  passive folders stay neutral, and due-date attention uses Amber.
+- In light mode, ordinary Home/Favorites/Settings/Foldery cards should default
+  to white surfaces with the subtle `outlineVariant` border; reserve
+  `outlineStrong` for focused controls, active inputs and important states.
+- `Nieprzypisane` is a normal fresh-document state, not automatically a
+  warning; use Amber only when an unfiled document has aged into an attention
+  state or when a due-date/reminder is near or overdue.
+- Detail bottom-rail actions are peers. A saved reminder should use a compact
+  Amber/reminder indicator, not a large Mint selected container that reads as a
+  primary CTA or active mode.
+- Sort/filter sheets must keep control semantics stable: single-choice sorting
+  uses radios in every state, while multi-select filters use checkboxes.

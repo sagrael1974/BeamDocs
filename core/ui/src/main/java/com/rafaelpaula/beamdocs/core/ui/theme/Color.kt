@@ -29,13 +29,13 @@ val SurfaceAltLight = SurfaceLight
 val SurfaceMutedLight = SurfaceLowLight
 val OnSurfaceLight = Color(0xFF17202B)
 val OnSurfaceVariantLight = Color(0xFF536172)
-val BorderSoftLight = Color(0xFFAEB9C6)
 val DividerLight = Color(0xFFD2D9E1)
+val BorderSoftLight = DividerLight
 val DocumentThumbnailBorderLight = Color.Black.copy(alpha = 0.08f)
 val DocumentPillContainerLight = SurfaceLowLight
 val DocumentPillBorderLight = DividerLight
-val FolderChipContainerLight = PrimaryContainerLight
-val FolderChipContentLight = OnPrimaryContainerLight
+val FolderChipContainerLight = DocumentPillContainerLight
+val FolderChipContentLight = OnSurfaceVariantLight
 val OutlineLight = Color(0xFFAEB9C6)
 val OutlineVariantLight = DividerLight
 val OutlineStrongLight = Color(0xFF7F8B9A)
@@ -100,8 +100,8 @@ val TextMutedDark = Color(0xFF8C99AA)
 val BorderSoftDark = Color(0xFF3A4657)
 val DividerDark = Color(0xFF273140)
 val DocumentThumbnailBorderDark = Color.White.copy(alpha = 0.14f)
-val FolderChipContainerDark = PrimaryContainerDark
-val FolderChipContentDark = OnPrimaryContainerDark
+val FolderChipContainerDark = Color.Transparent
+val FolderChipContentDark = TextMutedDark
 val OutlineDark = BorderSoftDark
 val OutlineVariantDark = DividerDark
 val OutlineStrongDark = Color(0xFF596679)
@@ -144,7 +144,7 @@ val FabContentDark = OnPrimaryDark
 
 // --- Bottom navigation shell ---
 val BottomNavContainerLight = SurfaceLight
-val BottomNavBorderLight = BorderSoftLight
+val BottomNavBorderLight = DividerLight
 val BottomNavContentLight = OnSurfaceVariantLight
 val BottomNavSelectedContainerLight = Color(0xFFDDF0E5)
 val BottomNavSelectedContentLight = PrimaryLight

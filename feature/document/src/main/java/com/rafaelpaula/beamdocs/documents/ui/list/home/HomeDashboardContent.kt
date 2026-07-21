@@ -243,7 +243,7 @@ private fun HomeLowContentState(
         tonalElevation = 0.dp,
         border = androidx.compose.foundation.BorderStroke(
             BeamUi.borderHairline,
-            palette.outlineStrong.copy(alpha = if (palette.isDark) 0.72f else 0.72f)
+            palette.borderSoft
         )
     ) {
         Row(
@@ -257,7 +257,7 @@ private fun HomeLowContentState(
                     .background(palette.surface)
                     .border(
                         BeamUi.borderHairline,
-                        palette.borderSoft.copy(alpha = if (palette.isDark) 0.72f else 0.48f),
+                        palette.borderSoft.copy(alpha = if (palette.isDark) 0.72f else 0.64f),
                         RoundedCornerShape(BeamRadius.md)
                     ),
                 contentAlignment = androidx.compose.ui.Alignment.Center

@@ -136,7 +136,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSugges
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditDialog
-import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderStatus
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
@@ -1973,7 +1972,7 @@ private fun DetailOcrActionChip(
         border = BorderStroke(
             BeamUi.borderThin,
             if (document.ocrStatus == OcrStatus.DONE) {
-                palette.primary.copy(alpha = if (palette.isDark) 0.42f else 0.28f)
+                palette.secondary.copy(alpha = if (palette.isDark) 0.58f else 0.42f)
             } else {
                 palette.borderSoft
             }
@@ -2026,9 +2025,9 @@ private fun detailOcrPreviewCompactLabel(status: OcrStatus): Int = when (status)
 }
 
 private fun detailOcrPreviewColor(status: OcrStatus, palette: BeamPalette): Color = when (status) {
-    OcrStatus.DONE -> palette.primary
+    OcrStatus.DONE -> palette.secondary
     OcrStatus.PENDING,
-    OcrStatus.PROCESSING -> palette.primary
+    OcrStatus.PROCESSING -> palette.secondary
     OcrStatus.FAILED -> palette.danger
     OcrStatus.NO_TEXT,
     OcrStatus.NONE -> palette.textSub
@@ -2226,9 +2225,7 @@ private fun DetailMainActionRow(
                     showLabel = showLabels,
                     onClick = onReminder,
                     enabled = enabled,
-                    active = document.reminder != null,
-                    emphasized = document.reminder != null,
-                    overdue = document.reminder?.status == DocumentDetailReminderStatus.Overdue,
+                    showAttentionMarker = document.reminder != null,
                     modifier = Modifier.weight(1f)
                 )
                 DetailRailAction(
@@ -2265,9 +2262,7 @@ private fun DetailRailAction(
     showLabel: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    active: Boolean = false,
-    emphasized: Boolean = false,
-    overdue: Boolean = false,
+    showAttentionMarker: Boolean = false,
     isLoading: Boolean = false,
     onPress: (() -> Unit)? = null,
     enabled: Boolean = true
@@ -2275,26 +2270,15 @@ private fun DetailRailAction(
     val palette = BeamColors.current
     val stateLayer = BeamStateLayer.current
     val actionEnabled = enabled && !isLoading
-    val containerColor = when {
-        overdue -> palette.overdueContainer
-        emphasized -> stateLayer.selectedContainer
-        else -> Color.Transparent
-    }
+    val containerColor = Color.Transparent
     val iconColor = when {
         !actionEnabled -> stateLayer.disabledContent
-        overdue -> palette.overdueContent
-        active -> palette.primary
+        showAttentionMarker -> palette.warning
         else -> palette.bottomNavContent
     }
     val textColor = when {
         !actionEnabled -> stateLayer.disabledContent
-        overdue -> palette.overdueContent
-        emphasized -> palette.bottomNavSelectedContent
         else -> palette.bottomNavContent
-    }
-    val border = when {
-        overdue -> BorderStroke(BeamUi.borderHairline, palette.overdueBorder)
-        else -> null
     }
 
     Surface(
@@ -2324,7 +2308,7 @@ private fun DetailRailAction(
         shape = RoundedCornerShape(BeamRadius.md),
         color = containerColor,
         contentColor = textColor,
-        border = border
+        border = null
     ) {
         Column(
             modifier = Modifier
@@ -2340,12 +2324,25 @@ private fun DetailRailAction(
                     color = iconColor
                 )
             } else {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(DetailRailIconSize),
-                    tint = iconColor
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(DetailRailIconSize),
+                        tint = iconColor
+                    )
+                    if (showAttentionMarker && actionEnabled) {
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = BeamUi.space4, y = (-BeamUi.space4))
+                                .size(DetailRailAttentionDotSize),
+                            shape = RoundedCornerShape(BeamRadius.pill),
+                            color = palette.warning,
+                            contentColor = palette.warning
+                        ) {}
+                    }
+                }
             }
             if (showLabel) {
                 Spacer(Modifier.size(BeamUi.space4))
@@ -2353,7 +2350,7 @@ private fun DetailRailAction(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
                     color = textColor,
-                    fontWeight = if (active || emphasized) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
@@ -2543,6 +2540,7 @@ private val DetailPageIndicatorMaxWidth = 132.dp
 private val DetailOcrChipMaxWidth = 176.dp
 private val DetailSmartChipMaxWidth = 176.dp
 private val DetailRailIconSize = BeamUi.iconMd
+private val DetailRailAttentionDotSize = 7.dp
 
 private const val DetailTopBarTraversalIndex = 0f
 private const val DetailPageIndicatorTraversalIndex = 1.5f

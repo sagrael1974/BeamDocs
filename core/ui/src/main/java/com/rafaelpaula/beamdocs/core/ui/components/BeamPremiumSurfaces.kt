@@ -66,9 +66,7 @@ fun PremiumContentCard(
             !enabled -> palette.surfaceMuted
             selected -> stateLayer.selectedContainer
             pressed -> stateLayer.pressedContainer
-            else -> {
-            if (palette.isDark) palette.surfaceRaised else palette.surface
-            }
+            else -> palette.surface
         },
         contentColor = if (enabled) palette.text else stateLayer.disabledContent,
         tonalElevation = BeamElevation.none,

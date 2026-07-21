@@ -687,7 +687,7 @@ object BeamUi {
     val statusChipHeight = 28.dp
     val documentStatusChipPaddingVertical = 3.dp
     val documentCardSelectedBorderWidth = 1.5.dp
-    val documentCardShadowElevation = 1.dp
+    val documentCardShadowElevation = 0.dp
     val documentCardThumbnailSize = 76.dp
     val documentCardVerticalPadding = space8
     val homeCardThumbnailSize = documentCardThumbnailSize
@@ -705,9 +705,9 @@ object BeamUi {
     val bottomNavShellRadius = 18.dp
     val bottomNavNestedCornerRadius = bottomNavShellRadius - space6
     val bottomNavItemHeight = 50.dp
-    val bottomNavSelectedItemWidth = 76.dp
-    val bottomNavSelectedItemHeight = 50.dp
-    val bottomNavSelectedIconScale = 1.18f
+    val bottomNavSelectedItemWidth = 64.dp
+    val bottomNavSelectedItemHeight = 44.dp
+    val bottomNavSelectedIconScale = 1.08f
     val bottomNavScanSize = 58.dp
     val bottomNavScanHalo = 0.dp
     val topLevelNestedFabClearance = bottomNavScanSize + fabPadding + space24

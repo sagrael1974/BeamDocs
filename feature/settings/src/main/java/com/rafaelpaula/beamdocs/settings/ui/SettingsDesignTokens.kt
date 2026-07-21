@@ -54,6 +54,6 @@ internal fun settingsPalette(): SettingsPalette {
         onPro = beam.onSecondaryCont,
         danger = beam.danger,
         dangerCont = beam.dangerCont,
-        proBorder = beam.secondary.copy(alpha = 0.2f)
+        proBorder = beam.secondary.copy(alpha = if (beam.isDark) 0.72f else 0.42f)
     )
 }

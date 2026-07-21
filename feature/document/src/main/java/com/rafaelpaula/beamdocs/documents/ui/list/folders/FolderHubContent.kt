@@ -49,9 +49,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -188,7 +190,12 @@ fun FolderHubContent(
 ) {
     var showCreateFolderSheet by remember { mutableStateOf(false) }
     var folderSort by rememberSaveable { mutableStateOf(FolderUiSort.NEWEST) }
-    var folderShowFilter by rememberSaveable { mutableStateOf<FolderHubShowFilter?>(null) }
+    var folderShowFilterKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val folderShowFilters = remember(folderShowFilterKeys) {
+        folderShowFilterKeys
+            .mapNotNull { key -> runCatching { FolderHubShowFilter.valueOf(key) }.getOrNull() }
+            .toSet()
+    }
     val unfiledName = stringResource(R.string.folders_unfiled_title)
     val foldersName = stringResource(R.string.folders)
     val remindersName = stringResource(R.string.reminders_screen_title)
@@ -209,7 +216,7 @@ fun FolderHubContent(
     val unfiledDocumentCount = hub.summary.unfiledDocuments
     val query = searchQuery.trim()
     val isSearchActive = searchActive || query.isNotBlank()
-    val baseItems = remember(hub.items, customItems, activeQuickFilter, folderShowFilter, isSearchActive) {
+    val baseItems = remember(hub.items, customItems, activeQuickFilter, folderShowFilters, isSearchActive) {
         if (isSearchActive) {
             customItems
         } else {
@@ -217,7 +224,7 @@ fun FolderHubContent(
                 QuickFilter.Unfiled -> hub.items.filter { it.kind == FolderHubItemKind.SYSTEM_UNFILED }
                 else -> customFolderItemsForMode(
                     customItems = customItems,
-                    showFilter = folderShowFilter,
+                    showFilters = folderShowFilters,
                     isSearchActive = false
                 )
             }
@@ -247,7 +254,7 @@ fun FolderHubContent(
         searchUiState.documentSearchStatus == DocumentSearchStatus.Completed &&
         visibleFolderItems.isEmpty() &&
         visibleDocumentItems.isEmpty()
-    val isEmptyRootState = !isSearchActive && activeQuickFilter == null && folderShowFilter == null && customItems.isEmpty() && query.isBlank()
+    val isEmptyRootState = !isSearchActive && activeQuickFilter == null && folderShowFilters.isEmpty() && customItems.isEmpty() && query.isBlank()
     val hasAnyDocuments = hub.summary.totalDocuments > 0
     var selectedFolderIds by remember { mutableStateOf(emptySet<Long>()) }
     var openSwipeFolderId by remember { mutableStateOf<Long?>(null) }
@@ -344,14 +351,20 @@ fun FolderHubContent(
                         FolderHubSearchRow(
                             query = searchQuery,
                             sort = folderSort,
-                            showFilter = folderShowFilter,
+                            showFilters = folderShowFilters,
                             searchFieldFocused = searchFieldFocused,
                             showSort = !isEmptyRootState && !isSearchActive,
                             onQueryChange = onSearchQueryChange,
                             onFocusChanged = { searchFieldFocused = it },
                             onSortChange = { folderSort = it },
                             onShowFilterChange = { selectedFilter ->
-                                folderShowFilter = nextFolderShowFilter(folderShowFilter, selectedFilter)
+                                val nextFilters = nextFolderShowFilters(
+                                    current = folderShowFilters,
+                                    selected = selectedFilter
+                                )
+                                folderShowFilterKeys = FolderHubShowFilter.entries
+                                    .filter { it in nextFilters }
+                                    .map { it.name }
                             }
                         )
                         Spacer(modifier = Modifier.height(FolderHubRhythm.sectionGap))
@@ -396,18 +409,19 @@ fun FolderHubContent(
                     }
                     if (!isSearchActive) {
                         item {
-                            val activeShowFilter = folderShowFilter
                             FolderHubUtilityRow(
                                 titleRes = if (activeQuickFilter == QuickFilter.Unfiled) {
                                     R.string.unfiled_documents
                                 } else if (activeQuickFilter == QuickFilter.Recent) {
                                     R.string.quick_filter_recent
-                                } else if (activeShowFilter != null) {
-                                    activeShowFilter.labelRes()
+                                } else if (folderShowFilters.size == 1) {
+                                    folderShowFilters.single().labelRes()
+                                } else if (folderShowFilters.isNotEmpty()) {
+                                    R.string.folder_sort_filter_section_show
                                 } else {
                                     R.string.folders_all_folders_section
                                 },
-                                onCreateFolderClick = if (activeQuickFilter == null && activeShowFilter == null) {
+                                onCreateFolderClick = if (activeQuickFilter == null && folderShowFilters.isEmpty()) {
                                     { showCreateFolderSheet = true }
                                 } else {
                                     null
@@ -484,7 +498,7 @@ fun FolderHubContent(
                             },
                             highlightedFolderId = highlightedFolderId
                         )
-                        if (!isSearchActive && activeQuickFilter == null && folderShowFilter == null) {
+                        if (!isSearchActive && activeQuickFilter == null && folderShowFilters.isEmpty()) {
                             if (customItems.isNotEmpty() && customItems.size < FolderHubRhythm.customFolderHintThreshold) {
                                 item(key = "custom_folder_growth_hint") {
                                     FolderHubCustomFolderHint()
@@ -654,7 +668,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
 private fun FolderHubSearchRow(
     query: String,
     sort: FolderUiSort,
-    showFilter: FolderHubShowFilter?,
+    showFilters: Set<FolderHubShowFilter>,
     searchFieldFocused: Boolean,
     showSort: Boolean,
     onQueryChange: (String) -> Unit,
@@ -745,7 +759,7 @@ private fun FolderHubSearchRow(
         if (showSort) {
             FolderHubFilterButton(
                 sort = sort,
-                showFilter = showFilter,
+                showFilters = showFilters,
                 onSortChange = onSortChange,
                 onShowFilterChange = onShowFilterChange
             )
@@ -757,7 +771,7 @@ private fun FolderHubSearchRow(
 @Composable
 private fun FolderHubFilterButton(
     sort: FolderUiSort,
-    showFilter: FolderHubShowFilter?,
+    showFilters: Set<FolderHubShowFilter>,
     onSortChange: (FolderUiSort) -> Unit,
     onShowFilterChange: (FolderHubShowFilter) -> Unit
 ) {
@@ -804,7 +818,7 @@ private fun FolderHubFilterButton(
                 )
                 FolderHubSheetSectionTitle(text = stringResource(R.string.folder_sort_filter_section_sort))
                 FolderUiSort.entries.forEach { option ->
-                    FolderHubSheetOptionRow(
+                    FolderHubSheetSortRow(
                         label = stringResource(option.labelRes()),
                         selected = option == sort,
                         onClick = { onSortChange(option) }
@@ -813,9 +827,9 @@ private fun FolderHubFilterButton(
                 Spacer(modifier = Modifier.height(BeamUi.space4))
                 FolderHubSheetSectionTitle(text = stringResource(R.string.folder_sort_filter_section_show))
                 FolderHubShowFilter.entries.forEach { option ->
-                    FolderHubSheetOptionRow(
+                    FolderHubSheetFilterRow(
                         label = stringResource(option.labelRes()),
-                        selected = option == showFilter,
+                        checked = option in showFilters,
                         onClick = { onShowFilterChange(option) }
                     )
                 }
@@ -840,7 +854,7 @@ private fun FolderHubSheetSectionTitle(text: String) {
 }
 
 @Composable
-private fun FolderHubSheetOptionRow(
+private fun FolderHubSheetSortRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit
@@ -866,39 +880,59 @@ private fun FolderHubSheetOptionRow(
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier.size(22.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (selected) {
-                    Surface(
-                        color = palette.primary,
-                        contentColor = palette.onPrimary,
-                        shape = RoundedCornerShape(BeamRadius.pill),
-                        modifier = Modifier.size(22.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = BeamIcons.Check,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                } else {
-                    Canvas(modifier = Modifier.size(22.dp)) {
-                        drawCircle(
-                            color = palette.textSub.copy(alpha = if (palette.isDark) 0.52f else 0.62f),
-                            radius = size.minDimension / 2f - 1.dp.toPx(),
-                            style = Stroke(width = BeamUi.borderHairline.toPx())
-                        )
-                    }
-                }
-            }
+            RadioButton(
+                selected = selected,
+                onClick = null,
+                modifier = Modifier.size(22.dp)
+            )
             Text(
                 text = label,
                 style = BeamType.buttonLabel,
                 color = if (selected) palette.text else palette.textSub,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun FolderHubSheetFilterRow(
+    label: String,
+    checked: Boolean,
+    onClick: () -> Unit
+) {
+    val palette = BeamColors.current
+    val stateLayer = BeamStateLayer.current
+    Surface(
+        onClick = onClick,
+        color = if (checked) stateLayer.selectedContainer else Color.Transparent,
+        contentColor = palette.text,
+        shape = RoundedCornerShape(BeamRadius.md),
+        border = if (checked) {
+            BorderStroke(BeamUi.borderHairline, stateLayer.selectedBorder)
+        } else {
+            null
+        }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BeamUi.minTouchTarget)
+                .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = null,
+                modifier = Modifier.size(22.dp)
+            )
+            Text(
+                text = label,
+                style = BeamType.buttonLabel,
+                color = if (checked) palette.text else palette.textSub,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -1462,7 +1496,7 @@ private fun CreateFolderListRow(
         shape = RoundedCornerShape(BeamRadius.lg),
         border = BorderStroke(
             BeamUi.borderThin,
-            if (palette.isDark) palette.borderSoft else palette.outlineStrong
+            palette.borderSoft
         )
     ) {
         Row(

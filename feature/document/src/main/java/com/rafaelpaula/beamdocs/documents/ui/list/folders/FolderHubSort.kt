@@ -36,27 +36,30 @@ fun sortFolderCards(
 
 fun applyFolderShowFilter(
     customItems: List<FolderHubItemUiModel>,
-    filter: FolderHubShowFilter?
+    filters: Set<FolderHubShowFilter>
 ): List<FolderHubItemUiModel> =
-    when (filter) {
-        null -> customItems
-        FolderHubShowFilter.PINNED_ONLY -> customItems.filter { it.isPinned }
-        FolderHubShowFilter.WITH_REMINDERS -> customItems.filter { it.hasReminder }
-        FolderHubShowFilter.EMPTY_FOLDERS -> customItems.filter { it.documentCount == 0 }
+    customItems.filter { item ->
+        filters.all { filter ->
+            when (filter) {
+                FolderHubShowFilter.PINNED_ONLY -> item.isPinned
+                FolderHubShowFilter.WITH_REMINDERS -> item.hasReminder
+                FolderHubShowFilter.EMPTY_FOLDERS -> item.documentCount == 0
+            }
+        }
     }
 
 fun customFolderItemsForMode(
     customItems: List<FolderHubItemUiModel>,
-    showFilter: FolderHubShowFilter?,
+    showFilters: Set<FolderHubShowFilter>,
     isSearchActive: Boolean
 ): List<FolderHubItemUiModel> =
-    if (isSearchActive) customItems else applyFolderShowFilter(customItems, showFilter)
+    if (isSearchActive) customItems else applyFolderShowFilter(customItems, showFilters)
 
-fun nextFolderShowFilter(
-    current: FolderHubShowFilter?,
+fun nextFolderShowFilters(
+    current: Set<FolderHubShowFilter>,
     selected: FolderHubShowFilter
-): FolderHubShowFilter? =
-    if (current == selected) null else selected
+): Set<FolderHubShowFilter> =
+    if (selected in current) current - selected else current + selected
 
 private fun compareBySort(
     left: FolderHubItemUiModel,

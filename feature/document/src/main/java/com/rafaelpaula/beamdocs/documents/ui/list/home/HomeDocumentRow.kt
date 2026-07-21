@@ -232,6 +232,8 @@ internal fun HomeDocumentRow(
                     )
                     DocumentMetadataIndicators(
                         folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
+                        isUnfiled = document.folderId == null,
+                        unfiledNeedsAttention = document.isUnfiledAttentionState(),
                         reminder = reminder,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -290,6 +292,8 @@ private fun ocrThumbnailStatusLabelRes(status: OcrStatus): Int? = when (status) 
 @Composable
 private fun DocumentMetadataIndicators(
     folderName: String,
+    isUnfiled: Boolean,
+    unfiledNeedsAttention: Boolean,
     reminder: DocumentReminderUiModel?,
     modifier: Modifier = Modifier
 ) {
@@ -299,7 +303,10 @@ private fun DocumentMetadataIndicators(
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        DocumentFolderInfoPill(folderName = folderName)
+        DocumentFolderInfoPill(
+            folderName = folderName,
+            isUnfiledAttention = isUnfiled && unfiledNeedsAttention
+        )
         reminder?.let {
             DocumentReminderInlineIndicator(reminder = it)
         }
@@ -413,18 +420,34 @@ private fun DocumentDateAndPageRow(
 @Composable
 private fun DocumentFolderInfoPill(
     folderName: String,
+    isUnfiledAttention: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     DocumentMetadataPill(
         text = folderName,
         leadingIcon = BeamIcons.Folder,
-        containerColor = palette.folderChipContainer,
-        contentColor = palette.folderChipContent,
-        borderColor = null,
+        containerColor = if (isUnfiledAttention) palette.warningCont else palette.folderChipContainer,
+        contentColor = if (isUnfiledAttention) palette.warning else palette.folderChipContent,
+        borderColor = if (isUnfiledAttention) {
+            palette.warning.copy(alpha = if (palette.isDark) 0.48f else 0.36f)
+        } else {
+            palette.documentPillBorder
+        },
         modifier = modifier
     )
 }
+
+internal fun DocumentUiModel.isUnfiledAttentionState(
+    nowMillis: Long = System.currentTimeMillis()
+): Boolean =
+    folderId == null &&
+        createdAtMillis > 0L &&
+        nowMillis - createdAtMillis >= UNFILED_ATTENTION_THRESHOLD_MILLIS
+
+private const val UNFILED_ATTENTION_THRESHOLD_DAYS = 3L
+private const val UNFILED_ATTENTION_THRESHOLD_MILLIS =
+    UNFILED_ATTENTION_THRESHOLD_DAYS * 24L * 60L * 60L * 1000L
 
 @Composable
 private fun DocumentReminderInlineIndicator(
@@ -433,10 +456,12 @@ private fun DocumentReminderInlineIndicator(
 ) {
     val palette = BeamColors.current
     val reminderDescription = "${stringResource(R.string.reminders_screen_title)} ${reminder.formattedDueDate}"
-    val contentColor = if (reminder.status == ReminderStatus.OVERDUE) {
-        palette.overdueContent
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+    val contentColor = when (reminder.status) {
+        ReminderStatus.OVERDUE -> palette.overdueContent
+        ReminderStatus.TODAY,
+        ReminderStatus.TOMORROW,
+        ReminderStatus.UPCOMING -> palette.warning
+        ReminderStatus.LATER -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Row(
         modifier = modifier

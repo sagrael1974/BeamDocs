@@ -125,7 +125,7 @@ class FolderHubSortTest {
                 folderItem(id = 1L, name = "Archive", isPinned = false),
                 folderItem(id = 2L, name = "Pinned", isPinned = true)
             ),
-            filter = FolderHubShowFilter.PINNED_ONLY
+            filters = setOf(FolderHubShowFilter.PINNED_ONLY)
         )
 
         assertEquals(listOf(2L), actual.map { it.folder?.id })
@@ -138,7 +138,7 @@ class FolderHubSortTest {
                 folderItem(id = 1L, name = "Archive", hasReminder = false),
                 folderItem(id = 2L, name = "Taxes", hasReminder = true)
             ),
-            filter = FolderHubShowFilter.WITH_REMINDERS
+            filters = setOf(FolderHubShowFilter.WITH_REMINDERS)
         )
 
         assertEquals(listOf(2L), actual.map { it.folder?.id })
@@ -151,25 +151,39 @@ class FolderHubSortTest {
                 folderItem(id = 1L, name = "Archive", documentCount = 2),
                 folderItem(id = 2L, name = "Empty", documentCount = 0)
             ),
-            filter = FolderHubShowFilter.EMPTY_FOLDERS
+            filters = setOf(FolderHubShowFilter.EMPTY_FOLDERS)
         )
 
         assertEquals(listOf(2L), actual.map { it.folder?.id })
     }
 
     @Test
-    fun `selecting active show filter clears it`() {
+    fun `show filters can be combined`() {
+        val actual = applyFolderShowFilter(
+            customItems = listOf(
+                folderItem(id = 1L, name = "Pinned not empty", documentCount = 2, isPinned = true),
+                folderItem(id = 2L, name = "Empty not pinned", documentCount = 0, isPinned = false),
+                folderItem(id = 3L, name = "Pinned empty", documentCount = 0, isPinned = true)
+            ),
+            filters = setOf(FolderHubShowFilter.PINNED_ONLY, FolderHubShowFilter.EMPTY_FOLDERS)
+        )
+
+        assertEquals(listOf(3L), actual.map { it.folder?.id })
+    }
+
+    @Test
+    fun `selecting active show filter toggles it while preserving other filters`() {
         assertEquals(
-            null,
-            nextFolderShowFilter(
-                current = FolderHubShowFilter.PINNED_ONLY,
+            emptySet<FolderHubShowFilter>(),
+            nextFolderShowFilters(
+                current = setOf(FolderHubShowFilter.PINNED_ONLY),
                 selected = FolderHubShowFilter.PINNED_ONLY
             )
         )
         assertEquals(
-            FolderHubShowFilter.WITH_REMINDERS,
-            nextFolderShowFilter(
-                current = FolderHubShowFilter.PINNED_ONLY,
+            setOf(FolderHubShowFilter.PINNED_ONLY, FolderHubShowFilter.WITH_REMINDERS),
+            nextFolderShowFilters(
+                current = setOf(FolderHubShowFilter.PINNED_ONLY),
                 selected = FolderHubShowFilter.WITH_REMINDERS
             )
         )
@@ -184,12 +198,12 @@ class FolderHubSortTest {
 
         val rootItems = customFolderItemsForMode(
             customItems = items,
-            showFilter = FolderHubShowFilter.PINNED_ONLY,
+            showFilters = setOf(FolderHubShowFilter.PINNED_ONLY),
             isSearchActive = false
         )
         val searchItems = customFolderItemsForMode(
             customItems = items,
-            showFilter = FolderHubShowFilter.PINNED_ONLY,
+            showFilters = setOf(FolderHubShowFilter.PINNED_ONLY),
             isSearchActive = true
         )
 

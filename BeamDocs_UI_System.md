@@ -257,8 +257,8 @@ Rules:
 | `iconPrimary` | `#344050` | Standard active icons. |
 | `iconSecondary` | `#6F7C8D` | Passive icons. |
 | `outlineStrong` | `#7F8B9A` | Inputs and important borders. |
-| `outline` | `#AEB9C6` | Cards and chips. |
-| `outlineVariant` / `divider` | `#D2D9E1` | Separators. |
+| `outline` | `#AEB9C6` | Controls, chips and stronger structural borders. |
+| `outlineVariant` / `divider` | `#D2D9E1` | Ordinary card borders, separators and decorative lines. |
 | `primary` / `onPrimary` | `#0D7F52` / `#FFFFFF` | Mint actions and Scan. |
 | `primaryPressed` | `#0A6E47` | Pressed fallback when overlay is insufficient. |
 | `primaryContainer` / `onPrimaryContainer` | `#C9FBE3` / `#063520` | Selected/action containers. |
@@ -286,6 +286,9 @@ Rules:
   icons use `iconSecondary`; selected navigation and Scan use Mint; Smart,
   OCR and PRO use Indigo; warning uses Amber; destructive uses Red; disabled
   uses `textDisabled`. Passive folder icons must not use Mint.
+- `Nieprzypisane` on a fresh saved document is neutral folder metadata. Promote
+  it to Amber only after it remains unfiled for several days, or when a separate
+  due-date/reminder state needs attention.
 - State overlays use `BeamStateAlpha`: pressed `0.12f`, focused `0.12f`,
   selected `0.16f`, disabled content `0.38f`, disabled container `0.12f` and
   modal scrim `0.60f`. Do not create local surface colors with alpha when a
@@ -324,10 +327,12 @@ Rules:
 - Selected states must combine foreground and structure. A selected chip, row,
   tab or bottom-nav item needs selected foreground plus an indicator, border or
   shaped container; do not rely on a pale container or icon tint alone.
-- Subtle borders are the default separation for cards, list items and compact
-  controls when separation is needed. They are not a requirement to draw a thin
-  line around every element; use spacing, grouping or surface contrast when that
-  communicates structure more calmly.
+- Subtle `outlineVariant` borders are the default separation for ordinary light
+  cards, list items and compact surfaces when separation is needed. Use
+  `outlineStrong` only for focused inputs, active controls and important states.
+  Borders are not a requirement to draw a thin line around every element; use
+  spacing, grouping or surface contrast when that communicates structure more
+  calmly.
 - Saved-document cards on Home, Ulubione, Foldery/search lists and equivalent
   surfaces share a white surface, standard border and restrained `1dp` shadow
   in light mode. Folder cards use the same surface-separation contract.
@@ -656,8 +661,10 @@ Document Detail:
   truncation. `Przypomnij` must not ship as a dead tile; its implementation and
   Przypomnienia integration belong to the release slice that wires the reminder flow.
 - Reminder visual states are: no reminder = neutral bell and `Przypomnij`;
-  scheduled = subtle accent/selected treatment with the date; overdue =
-  date/status using `overdueContainer`, `overdueContent` and `overdueBorder`.
+  scheduled = neutral rail action with a compact Amber bell/dot/badge and the
+  date in accessibility/detail copy; overdue = compact attention marker using
+  reminder/overdue tokens. Do not use a large Mint selected container for
+  `Przypomnij` unless the user is actually selecting a reminder-editing mode.
   Today is not overdue; yesterday is overdue, based on the local device date or
   an injected test date.
 - Detail bottom rail and page indicator should share the dark depth model:
@@ -741,6 +748,11 @@ Rules:
 - Do not put too many levels inside a sheet.
 - Destructive actions should not sit next to safe actions without visual and
   semantic separation.
+- Sort/filter sheets must use controls that match the data model: sorting is
+  one-of-many and uses radio buttons in both selected and unselected states;
+  filters can be combined and use checkboxes. A selected row may use a subtle
+  selected container, but the control glyph must not change from radio to
+  checkmark.
 - Dialog copy must be privacy-safe and must not expose raw paths, URIs,
   exception messages or OCR text.
 

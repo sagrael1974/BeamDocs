@@ -107,6 +107,7 @@ internal fun DetailOcrTextSection(
     onToggleExpanded: () -> Unit,
     onCopyText: (String) -> Unit
 ) {
+    val palette = BeamColors.current
     val hasText = !extractedText.isNullOrBlank()
 
     Card(
@@ -130,13 +131,14 @@ internal fun DetailOcrTextSection(
                     imageVector = BeamIcons.Ocr,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = palette.secondary
                 )
                 Text(
                     text = stringResource(R.string.ocr_text_title),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = palette.secondary
                 )
                 if (hasText) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

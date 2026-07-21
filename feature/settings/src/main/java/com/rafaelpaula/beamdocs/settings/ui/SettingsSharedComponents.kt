@@ -76,7 +76,7 @@ internal fun SettingsProCard(
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onUpgradeClick),
         shape = RoundedCornerShape(BeamRadius.lg),
-        color = palette.proCont,
+        color = palette.surface,
         border = BorderStroke(BeamUi.borderThin, palette.proBorder)
     ) {
         Column(
@@ -90,7 +90,7 @@ internal fun SettingsProCard(
                 Surface(
                     modifier = Modifier.size(BeamUi.settingsProIconContainer),
                     shape = RoundedCornerShape(BeamUi.settingsProIconRadius),
-                    color = palette.pro
+                    color = palette.proCont
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -151,7 +151,7 @@ private fun SettingsProCta(
 ) {
     Surface(
         shape = RoundedCornerShape(BeamRadius.pill),
-        color = palette.pro,
+        color = palette.primary,
         modifier = modifier.heightIn(min = BeamUi.settingsProCtaMinHeight)
     ) {
         Row(
@@ -162,7 +162,7 @@ private fun SettingsProCta(
             Text(
                 text = stringResource(R.string.upsell_snackbar_action),
                 style = MaterialTheme.typography.labelLarge,
-                color = palette.onPro,
+                color = palette.onPrimary,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Clip
@@ -170,7 +170,7 @@ private fun SettingsProCta(
             Icon(
                 imageVector = BeamIcons.ChevronRight,
                 contentDescription = null,
-                tint = palette.onPro,
+                tint = palette.onPrimary,
                 modifier = Modifier.size(BeamUi.iconSm)
             )
         }
