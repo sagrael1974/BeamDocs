@@ -3,13 +3,13 @@ package com.rafaelpaula.beamdocs.documents.data.worker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkMonitor
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkState
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeScheduler
-import com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeWorkMonitor
-import com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeWorkState
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

@@ -1,5 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkMonitor
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkState
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus

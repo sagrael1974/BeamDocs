@@ -12,9 +12,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.ui.postscan.FinalizePendingScanSessionResult
-import com.rafaelpaula.beamdocs.documents.ui.postscan.FinalizePendingScanSessionUseCase
-import com.rafaelpaula.beamdocs.documents.ui.postscan.PendingScanSessionFinalizeScheduler
+import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
