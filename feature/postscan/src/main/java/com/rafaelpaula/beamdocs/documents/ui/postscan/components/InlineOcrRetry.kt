@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -37,11 +38,15 @@ internal fun InlineOcrRecovery(
     onContinueManually: () -> Unit
 ) {
     val copy = ocrRecoveryCopy(status = status, hasReadableText = hasReadableText)
+    val palette = BeamColors.current
+    val isNoText = status == OcrStatus.NO_TEXT
+    val containerColor = if (isNoText) palette.warningCont else palette.errorCont
+    val iconColor = if (isNoText) palette.warning else palette.error
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BeamRadius.lg),
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.22f)
+        color = containerColor
     ) {
         Column(
             modifier = Modifier.padding(BeamUi.space16),
@@ -52,10 +57,10 @@ internal fun InlineOcrRecovery(
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
                 Icon(
-                    imageVector = if (status == OcrStatus.NO_TEXT) BeamIcons.Warning else BeamIcons.Error,
+                    imageVector = if (isNoText) BeamIcons.Warning else BeamIcons.Error,
                     contentDescription = null,
                     modifier = Modifier.size(BeamUi.iconMd),
-                    tint = MaterialTheme.colorScheme.error
+                    tint = iconColor
                 )
                 Text(
                     text = stringResource(copy.titleRes),

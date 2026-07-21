@@ -124,6 +124,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -1417,11 +1418,12 @@ private fun ReminderOptionRow(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val stateLayer = BeamStateLayer.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         color = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+            stateLayer.selectedContainer
         } else {
             MaterialTheme.colorScheme.surface
         },

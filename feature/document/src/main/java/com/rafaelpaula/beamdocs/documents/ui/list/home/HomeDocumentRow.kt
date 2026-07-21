@@ -345,10 +345,11 @@ private fun FavoriteThumbnailIndicator(
     modifier: Modifier = Modifier
 ) {
     val favoriteDescription = stringResource(R.string.favorites)
+    val palette = BeamColors.current
     Icon(
         imageVector = BeamIcons.FavoriteFilled,
         contentDescription = null,
-        tint = FavoriteThumbnailGold,
+        tint = palette.badgeFavoriteContent,
         modifier = modifier
             .padding(5.dp)
             .size(16.dp)
@@ -357,8 +358,6 @@ private fun FavoriteThumbnailIndicator(
             }
     )
 }
-
-private val FavoriteThumbnailGold = Color(0xFFFFC107)
 
 @Composable
 private fun DocumentDateAndPageRow(

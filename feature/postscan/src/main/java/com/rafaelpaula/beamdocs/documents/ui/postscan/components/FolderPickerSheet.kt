@@ -32,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import kotlinx.coroutines.launch
 
@@ -113,10 +115,16 @@ internal fun FolderPickerRow(
     onClick: () -> Unit,
     accentTint: Boolean = false
 ) {
-    val baseTint = if (accentTint) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val palette = BeamColors.current
+    val stateLayer = BeamStateLayer.current
+    val baseTint = when {
+        accentTint -> palette.primary
+        selected -> palette.primary
+        else -> palette.iconSecondary
+    }
     Surface(
         onClick = onClick,
-        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f) else Color.Transparent,
+        color = if (selected) stateLayer.selectedContainer else Color.Transparent,
         shape = RoundedCornerShape(BeamUi.dialogButtonRadius),
         modifier = Modifier
             .fillMaxWidth()
@@ -149,7 +157,7 @@ internal fun FolderPickerRow(
                 Icon(
                     imageVector = BeamIcons.Success,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = palette.primary,
                     modifier = Modifier.size(BeamUi.iconMd)
                 )
             }

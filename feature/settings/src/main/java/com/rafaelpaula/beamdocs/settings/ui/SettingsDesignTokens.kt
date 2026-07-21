@@ -49,11 +49,11 @@ internal fun settingsPalette(): SettingsPalette {
         onPrimaryCont = beam.onPrimaryCont,
         onPrimary = beam.onPrimary,
         outlineStrong = beam.outlineStrong,
-        pro = beam.premium,
-        proCont = beam.premiumCont,
-        onPro = beam.onPremium,
+        pro = beam.secondary,
+        proCont = beam.secondaryCont,
+        onPro = beam.onSecondaryCont,
         danger = beam.danger,
         dangerCont = beam.dangerCont,
-        proBorder = beam.premiumBorder
+        proBorder = beam.secondary.copy(alpha = 0.2f)
     )
 }

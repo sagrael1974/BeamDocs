@@ -58,11 +58,8 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.OnSurfaceVariantLight
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceAltDark
-import com.rafaelpaula.beamdocs.core.ui.theme.Teal400
-import com.rafaelpaula.beamdocs.core.ui.theme.Teal600
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import kotlinx.coroutines.launch
 import java.text.DateFormat

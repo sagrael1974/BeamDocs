@@ -449,7 +449,7 @@ private fun SignatureSourcePanel(
                 Icon(
                     BeamIcons.Sparkle,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = if (hasSignature) palette.success else palette.secondary
                 )
                 Spacer(Modifier.width(BeamUi.space8))
                 Text(
@@ -534,7 +534,7 @@ private fun SignedCopyReadyDialog(
             Icon(
                 imageVector = BeamIcons.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = BeamColors.current.success
             )
         },
         title = { Text(stringResource(R.string.signature_success_title)) },

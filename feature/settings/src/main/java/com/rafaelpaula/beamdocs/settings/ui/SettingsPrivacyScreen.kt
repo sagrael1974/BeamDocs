@@ -47,10 +47,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundDark
 import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.OnSurfaceVariantLight
 import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceAltDark
-import com.rafaelpaula.beamdocs.core.ui.theme.Teal400
-import com.rafaelpaula.beamdocs.core.ui.theme.Teal600
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult

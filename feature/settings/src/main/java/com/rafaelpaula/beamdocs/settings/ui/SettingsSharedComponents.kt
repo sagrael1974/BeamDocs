@@ -49,10 +49,10 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BackgroundLight
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.OnSurfaceVariantLight
+import com.rafaelpaula.beamdocs.core.ui.theme.PrimaryDark
+import com.rafaelpaula.beamdocs.core.ui.theme.PrimaryLight
 import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceAltDark
-import com.rafaelpaula.beamdocs.core.ui.theme.Teal400
-import com.rafaelpaula.beamdocs.core.ui.theme.Teal600
+import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceMutedLight
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
@@ -656,13 +656,13 @@ private fun ThemePreviewCard(
         ThemeMode.SYSTEM -> MaterialTheme.colorScheme.surfaceVariant
     }
     val previewAccent = when (mode) {
-        ThemeMode.DARK -> Teal400
-        ThemeMode.LIGHT -> Teal600
+        ThemeMode.DARK -> PrimaryDark
+        ThemeMode.LIGHT -> PrimaryLight
         ThemeMode.SYSTEM -> MaterialTheme.colorScheme.secondary
     }
     val previewMuted = when (mode) {
         ThemeMode.DARK -> SurfaceAltDark
-        ThemeMode.LIGHT -> OnSurfaceVariantLight.copy(alpha = 0.35f)
+        ThemeMode.LIGHT -> SurfaceMutedLight
         ThemeMode.SYSTEM -> MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
     }
 

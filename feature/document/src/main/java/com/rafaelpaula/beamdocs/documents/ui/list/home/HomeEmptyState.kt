@@ -182,9 +182,9 @@ private fun SmartSnapHero(
     val documentY = (1f - documentEnter) * 18f
     val documentRotation = -1.4f + documentEnter * 1.4f
     val scanAlpha = scanAlphaIn.coerceIn(0f, 1f)
-    val accent = colorScheme.primary
-    val illustrationAccent = beamColors.accent
-    val illustrationAccentContainer = beamColors.accentCont
+    val scanActionColor = beamColors.primary
+    val scanSemanticColor = beamColors.secondary
+    val scanSemanticContainer = beamColors.secondaryCont
 
     Box(
         modifier = modifier.aspectRatio(0.95f),
@@ -217,7 +217,7 @@ private fun SmartSnapHero(
 
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = 0.26f), Color.Transparent),
+                    colors = listOf(scanActionColor.copy(alpha = 0.26f), Color.Transparent),
                     center = Offset(centerX, baseCenterY),
                     radius = width * 0.36f
                 ),
@@ -226,13 +226,13 @@ private fun SmartSnapHero(
                 alpha = 0.72f
             )
             drawOval(
-                color = accent.copy(alpha = 0.26f),
+                color = scanActionColor.copy(alpha = 0.26f),
                 topLeft = Offset(centerX - width * 0.34f, baseCenterY - height * 0.045f),
                 size = Size(width * 0.68f, height * 0.11f),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
             )
             drawOval(
-                color = accent.copy(alpha = 0.18f),
+                color = scanActionColor.copy(alpha = 0.18f),
                 topLeft = Offset(centerX - width * 0.43f, baseCenterY - height * 0.06f),
                 size = Size(width * 0.86f, height * 0.14f),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
@@ -254,8 +254,8 @@ private fun SmartSnapHero(
                     brush = Brush.linearGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.97f),
-                            colorScheme.primary.copy(alpha = 0.1f),
-                            illustrationAccentContainer.copy(alpha = 0.95f)
+                            scanActionColor.copy(alpha = 0.10f),
+                            scanSemanticContainer.copy(alpha = 0.95f)
                         ),
                         start = paperRect.topLeft,
                         end = paperRect.bottomRight
@@ -272,9 +272,9 @@ private fun SmartSnapHero(
                 drawPaperContent(
                     rect = paperRect,
                     alpha = documentAlpha,
-                    lineColor = illustrationAccent.copy(alpha = 0.26f),
-                    imageColor = illustrationAccent.copy(alpha = 0.28f),
-                    imageDetailColor = illustrationAccent
+                    lineColor = scanSemanticColor.copy(alpha = 0.26f),
+                    imageColor = scanSemanticColor.copy(alpha = 0.28f),
+                    imageDetailColor = scanSemanticColor
                 )
             }
 
@@ -282,7 +282,7 @@ private fun SmartSnapHero(
                 drawRect(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            accent.copy(alpha = 0.24f * scanAlpha),
+                            scanActionColor.copy(alpha = 0.24f * scanAlpha),
                             Color.Transparent
                         ),
                         startY = scanY,
@@ -295,9 +295,9 @@ private fun SmartSnapHero(
                     brush = Brush.horizontalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            accent.copy(alpha = 0.9f * scanAlpha),
-                            Color(0xFF7AFFF2).copy(alpha = scanAlpha),
-                            accent.copy(alpha = 0.9f * scanAlpha),
+                            scanActionColor.copy(alpha = 0.9f * scanAlpha),
+                            scanSemanticColor.copy(alpha = scanAlpha),
+                            scanActionColor.copy(alpha = 0.9f * scanAlpha),
                             Color.Transparent
                         )
                     ),
@@ -307,7 +307,7 @@ private fun SmartSnapHero(
                     cap = StrokeCap.Round
                 )
                 drawCircle(
-                    color = Color(0xFF56FFF0).copy(alpha = scanAlpha),
+                    color = scanSemanticColor.copy(alpha = scanAlpha),
                     radius = 8.dp.toPx(),
                     center = Offset(width * 0.92f, scanY)
                 )
