@@ -219,7 +219,15 @@ Rules:
   `#20262D`, soft border `#303842`, subtle outline `#26303A` and strong
   outline `#3A4652`. Primary text is `#F3F5F7`, secondary text `#BAC4CE`,
   muted text `#AEB8C2`, tertiary text `#9EA8B3`, brand green `#49D792`,
-  warning amber `#FFB84D`, danger `#FF6A6A` and info blue `#6EA8FF`.
+  warning amber `#FFB84D`, danger `#FF6A6A` and Indigo secondary
+  `#AEBBFF`.
+- Color Migration Slice 1 defines the active Material 3 semantic mapping:
+  primary is Mint for actions and selected states, secondary is Indigo for
+  Smart/OCR/PRO semantics, tertiary is a neutral fallback and never warning,
+  `surfaceTint` is transparent, inverse roles are explicit and `BeamStateAlpha`
+  owns standard state/scrim alpha values. Existing `accent`, `premium` and
+  `processing` tokens are temporary compatibility aliases only; do not add new
+  production usages while the migration is in progress.
 - Accent is for interactive emphasis such as buttons, FABs and selected fills;
   do not use it as the generic color for every badge or metadata chip.
 - Favorite, success and processing are separate semantic states. Favorite keeps

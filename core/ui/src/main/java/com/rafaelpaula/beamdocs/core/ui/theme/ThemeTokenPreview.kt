@@ -18,7 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 
 /**
- * Design-time catalogue for the semantic roles introduced by Light Mode Slice 1.
+ * Design-time catalogue for the semantic roles introduced by Color Migration Slice 1.
  * It is intentionally preview-only: production surfaces consume [BeamColors].
  */
 @Preview(name = "Light semantic tokens", showBackground = true)
@@ -48,12 +48,20 @@ private fun ThemeTokenCatalogue() {
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Text("Semantic tokens", style = MaterialTheme.typography.titleMedium, color = palette.text)
-            ThemeTokenRow("Content", palette.surface, palette.text, palette.borderSoft, shape)
-            ThemeTokenRow("Muted", palette.surfaceMuted, palette.text, palette.outlineStrong, shape)
-            ThemeTokenRow("Elevated", palette.surfaceRaised, palette.text, palette.outlineStrong, shape)
+            ThemeTokenRow("Surface lowest", palette.surfaceLowest, palette.text, palette.borderSoft, shape)
+            ThemeTokenRow("Surface low", palette.surfaceLow, palette.text, palette.borderSoft, shape)
+            ThemeTokenRow("Surface", palette.surface, palette.text, palette.borderSoft, shape)
+            ThemeTokenRow("Surface high", palette.surfaceHigh, palette.text, palette.outlineStrong, shape)
+            ThemeTokenRow("Surface highest", palette.surfaceHighest, palette.text, palette.outlineStrong, shape)
             ThemeTokenRow("Selected", palette.selectedSurface, palette.onPrimaryCont, palette.focusedBorder, shape)
             ThemeTokenRow("Pressed", palette.pressedSurface, palette.text, palette.borderSoft, shape)
             ThemeTokenRow("Primary", palette.primary, palette.onPrimary, palette.primary, shape)
+            ThemeTokenRow("Secondary", palette.secondary, palette.onSecondary, palette.secondary, shape)
+            ThemeTokenRow("Success", palette.successCont, palette.onSuccessCont, palette.success, shape)
+            ThemeTokenRow("Warning", palette.warningCont, palette.onWarningCont, palette.warning, shape)
+            ThemeTokenRow("Error", palette.errorCont, palette.onErrorCont, palette.error, shape)
+            ThemeTokenRow("Tertiary neutral", palette.tertiaryCont, palette.onTertiaryCont, palette.tertiary, shape)
+            ThemeTokenRow("Inverse", palette.inverseSurface, palette.inverseOnSurface, palette.inversePrimary, shape)
         }
     }
 }

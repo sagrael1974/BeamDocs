@@ -96,8 +96,9 @@ These should not be blindly migrated in feature slices:
 
 ## Follow-Up Verification For Later Slices
 
-- Slice 1: add palette contract tests for light/dark, Material mapping, inverse
-  roles, tertiary contrast and status pairs.
+- Slice 1: completed on 2026-07-21. Palette contract tests now cover
+  light/dark values, Material mapping, inverse roles, tertiary contrast, status
+  pairs and `BeamStateAlpha`.
 - Slice 2: verify shared component previews/goldens if available.
 - Slice 3: visually check Paywall, Detail OCR/Smart/signed and Foldery
   attention in light/dark.

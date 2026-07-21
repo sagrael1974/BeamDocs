@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-18
+Last updated: 2026-07-21
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -103,6 +103,12 @@ Current product decisions:
   family with brand-green primary actions (`#49D792`) and no warm/brown card tint. Do
   not make the same semantic card look different from separate call sites by
   adding ad hoc style flags.
+- Color Migration Slice 1 established the token foundation for the
+  Obsidian/Mint/Indigo direction in `:core:ui`: Material primary maps to Mint,
+  secondary maps to Indigo, tertiary is a neutral fallback, `surfaceTint` stays
+  transparent, inverse roles and `BeamStateAlpha` are explicit, and legacy
+  `accent`, `premium` and `processing` roles remain compatibility aliases until
+  the later component/screen migration slices remove or guard them.
 - BeamDocs owns its production icon system through `BeamIcons` in `:core:ui`.
   Slices 1a-4 established the semantic registry, migrated global chrome, main
   screens, document operations, storage/privacy, status and technical/

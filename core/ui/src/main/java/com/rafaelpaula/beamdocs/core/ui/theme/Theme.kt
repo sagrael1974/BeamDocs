@@ -17,15 +17,20 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.core.view.WindowCompat
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 
-private val DarkColorScheme = darkColorScheme(
+internal val DarkColorScheme = darkColorScheme(
     primary = PrimaryDark,
     onPrimary = OnPrimaryDark,
-    primaryContainer = SelectedContainerDark,
-    onPrimaryContainer = OnSelectedContainerDark,
-    secondary = PrimaryDark,
-    onSecondary = OnPrimaryDark,
-    tertiary = PrimaryDark,
-    onTertiary = OnPrimaryDark,
+    primaryContainer = PrimaryContainerDark,
+    onPrimaryContainer = OnPrimaryContainerDark,
+    inversePrimary = InversePrimaryDark,
+    secondary = SecondaryDark,
+    onSecondary = OnSecondaryDark,
+    secondaryContainer = SecondaryContainerDark,
+    onSecondaryContainer = OnSecondaryContainerDark,
+    tertiary = TertiaryDark,
+    onTertiary = OnTertiaryDark,
+    tertiaryContainer = TertiaryContainerDark,
+    onTertiaryContainer = OnTertiaryContainerDark,
     background = BackgroundDark,
     onBackground = OnSurfaceDark,
     surface = SurfaceDark,
@@ -33,6 +38,9 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = SurfaceRaisedDark,
     onSurfaceVariant = OnSurfaceVariantDark,
     surfaceTint = Color.Transparent,
+    inverseSurface = InverseSurfaceDark,
+    inverseOnSurface = InverseOnSurfaceDark,
+    scrim = ScrimDark,
     outline = OutlineStrongDark,
     outlineVariant = OutlineDark,
     error = ErrorDark,
@@ -41,15 +49,20 @@ private val DarkColorScheme = darkColorScheme(
     onErrorContainer = OnErrorContainerDark
 )
 
-private val LightColorScheme = lightColorScheme(
+internal val LightColorScheme = lightColorScheme(
     primary = PrimaryLight,
     onPrimary = OnPrimaryLight,
-    primaryContainer = SelectedContainerLight,
-    onPrimaryContainer = OnSelectedContainerLight,
-    secondary = PrimaryLight,
-    onSecondary = OnPrimaryLight,
-    tertiary = PrimaryLight,
-    onTertiary = OnPrimaryLight,
+    primaryContainer = PrimaryContainerLight,
+    onPrimaryContainer = OnPrimaryContainerLight,
+    inversePrimary = InversePrimaryLight,
+    secondary = SecondaryLight,
+    onSecondary = OnSecondaryLight,
+    secondaryContainer = SecondaryContainerLight,
+    onSecondaryContainer = OnSecondaryContainerLight,
+    tertiary = TertiaryLight,
+    onTertiary = OnTertiaryLight,
+    tertiaryContainer = TertiaryContainerLight,
+    onTertiaryContainer = OnTertiaryContainerLight,
     background = BackgroundLight,
     onBackground = OnSurfaceLight,
     surface = SurfaceLight,
@@ -57,12 +70,15 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = SurfaceRaisedLight,
     onSurfaceVariant = OnSurfaceVariantLight,
     surfaceTint = Color.Transparent,
+    inverseSurface = InverseSurfaceLight,
+    inverseOnSurface = InverseOnSurfaceLight,
+    scrim = ScrimLight,
     outline = BorderSoftLight,
     outlineVariant = OutlineLight,
     error = ErrorLight,
-    onError = Color.White,
+    onError = OnErrorLight,
     errorContainer = ErrorContainerLight,
-    onErrorContainer = ErrorLight
+    onErrorContainer = OnErrorContainerLight
 )
 
 @Composable
