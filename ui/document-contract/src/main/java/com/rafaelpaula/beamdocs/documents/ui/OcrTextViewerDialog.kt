@@ -199,7 +199,7 @@ fun DocumentTextPanel(
                     .padding(horizontal = BeamUi.space20)
                     .weight(1f, fill = true),
                 textColor = palette.textSub,
-                highlightColor = palette.primary.copy(alpha = 0.18f),
+                highlightColor = palette.secondary.copy(alpha = 0.18f),
                 palette = palette,
                 isRefreshing = isRefreshing,
                 ocrStatus = ocrStatus,
@@ -531,7 +531,7 @@ private fun OcrRecognizedTextSurface(
                 Surface(
                     shape = RoundedCornerShape(BeamRadius.pill),
                     color = palette.surface.copy(alpha = 0.94f),
-                    contentColor = palette.primary,
+                    contentColor = palette.secondary,
                     border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
                 ) {
                     Row(
@@ -546,7 +546,7 @@ private fun OcrRecognizedTextSurface(
                         Text(
                             text = stringResource(R.string.ocr_status_processing),
                             style = MaterialTheme.typography.labelMedium,
-                            color = palette.primary,
+                            color = palette.secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

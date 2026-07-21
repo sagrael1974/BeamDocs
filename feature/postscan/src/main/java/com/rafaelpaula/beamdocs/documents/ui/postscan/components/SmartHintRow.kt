@@ -152,7 +152,7 @@ internal fun SmartHintRow(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = palette.primaryCont,
+            color = palette.secondaryCont,
             shape = RoundedCornerShape(BeamRadius.lg),
             border = androidx.compose.foundation.BorderStroke(BeamUi.borderThin, palette.smartSuggestionBorder)
         ) {
@@ -165,7 +165,7 @@ internal fun SmartHintRow(
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
                 ) {
                     Surface(
-                        color = palette.primary,
+                        color = palette.secondary,
                         shape = RoundedCornerShape(BeamRadius.sm),
                         modifier = Modifier.size(BeamUi.smartIconContainer)
                     ) {
@@ -173,7 +173,7 @@ internal fun SmartHintRow(
                             Icon(
                                 imageVector = BeamIcons.Sparkle,
                                 contentDescription = null,
-                                tint = palette.onPrimary,
+                                tint = palette.onSecondary,
                                 modifier = Modifier.size(BeamUi.iconSm)
                             )
                         }
@@ -231,7 +231,7 @@ private fun SmartHintAction(
     val palette = postScanPalette()
     Surface(
         onClick = onClick,
-        color = palette.primary,
+        color = palette.secondary,
         shape = RoundedCornerShape(BeamRadius.pill),
         modifier = Modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
@@ -245,13 +245,13 @@ private fun SmartHintAction(
             Icon(
                 imageVector = BeamIcons.Check,
                 contentDescription = null,
-                tint = palette.onPrimary,
+                tint = palette.onSecondary,
                 modifier = Modifier.size(BeamUi.iconSm)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = palette.onPrimary,
+                color = palette.onSecondary,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Clip

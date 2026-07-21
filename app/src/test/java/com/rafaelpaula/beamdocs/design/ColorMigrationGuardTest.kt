@@ -88,6 +88,27 @@ class ColorMigrationGuardTest {
             folderHub,
             Regex("""private fun folderPrimaryContentColor\(palette: BeamPalette\): Color\s*=\s*palette\.iconSecondary""")
         )
+
+        val postScanSmartHint = source(
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/components/SmartHintRow.kt"
+        )
+        assertDoesNotContain(postScanSmartHint, "palette.primary")
+        assertDoesNotContain(postScanSmartHint, "palette.primaryCont")
+        assertDoesNotContain(postScanSmartHint, "palette.onPrimary")
+        assertNoMaterialColorRoles(postScanSmartHint, "primary", "primaryContainer", "onPrimary")
+        assertContains(postScanSmartHint, "color = palette.secondaryCont")
+        assertContains(postScanSmartHint, "color = palette.secondary")
+        assertContains(postScanSmartHint, "palette.onSecondary")
+
+        val homeFolders = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/FoldersSection.kt"
+        )
+        assertNoMaterialColorRoles(homeFolders, "primary", "secondary", "tertiary")
+        assertDoesNotContain(homeFolders, "scheme.primary")
+        assertDoesNotContain(homeFolders, "scheme.secondary")
+        assertDoesNotContain(homeFolders, "scheme.tertiary")
+        assertDoesNotContain(homeFolders, "folderAccentColor")
+        assertContains(homeFolders, "val folderIconColor = palette.iconSecondary")
     }
 
     @Test
@@ -107,6 +128,16 @@ class ColorMigrationGuardTest {
         assertTrue("OCR statuses need icon structure, not color alone.", detailOcr.contains("BeamIcons.Error"))
         assertTrue("OCR statuses need icon structure, not color alone.", detailOcr.contains("BeamIcons.Success"))
         assertTrue("OCR statuses need localized text, not color alone.", detailOcr.contains("stringResource(labelRes)"))
+
+        val ocrViewer = source(
+            "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/OcrTextViewerDialog.kt"
+        )
+        assertDoesNotContain(ocrViewer, "highlightColor = palette.primary")
+        assertDoesNotContain(ocrViewer, "contentColor = palette.primary")
+        assertDoesNotContain(ocrViewer, "color = palette.primary")
+        assertNoMaterialColorRoles(ocrViewer, "primary", "primaryContainer", "onPrimary")
+        assertContains(ocrViewer, "highlightColor = palette.secondary")
+        assertContains(ocrViewer, "contentColor = palette.secondary")
     }
 
     private fun productionKotlinSources(): List<File> =
@@ -134,6 +165,12 @@ class ColorMigrationGuardTest {
 
     private fun assertDoesNotContain(source: String, unexpected: String) {
         assertFalse("Unexpected source fragment: $unexpected", source.contains(unexpected))
+    }
+
+    private fun assertNoMaterialColorRoles(source: String, vararg roles: String) {
+        roles.forEach { role ->
+            assertDoesNotContain(source, "MaterialTheme.colorScheme.$role")
+        }
     }
 
     private fun assertMatches(source: String, expected: Regex) {

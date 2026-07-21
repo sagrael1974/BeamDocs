@@ -3,13 +3,12 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 
@@ -24,6 +23,8 @@ internal fun FoldersSection(
     onNewFolderClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = BeamColors.current
+    val folderIconColor = palette.iconSecondary
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
@@ -36,7 +37,7 @@ internal fun FoldersSection(
         HomeFolderRow(
             name = stringResource(R.string.unfiled_documents),
             count = unfiledCount,
-            color = MaterialTheme.colorScheme.primary,
+            color = folderIconColor,
             onClick = onUnfiledClick,
             onOptionsClick = null
         )
@@ -44,19 +45,10 @@ internal fun FoldersSection(
             HomeFolderRow(
                 name = folder.name,
                 count = folderDocumentCounts[folder.id] ?: 0,
-                color = folderAccentColor(folder.id, MaterialTheme.colorScheme),
+                color = folderIconColor,
                 onClick = { onFolderClick(folder) },
                 onOptionsClick = { onFolderOptionsClick(folder) }
             )
         }
     }
-}
-
-internal fun folderAccentColor(folderId: Long, scheme: androidx.compose.material3.ColorScheme): Color {
-    val accents = listOf(
-        scheme.primary,
-        scheme.secondary,
-        scheme.tertiary
-    )
-    return accents[(folderId % accents.size).toInt()]
 }
