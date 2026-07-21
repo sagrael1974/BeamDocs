@@ -653,6 +653,10 @@ object BeamUi {
     val sheetVerticalPadding = 8.dp
     val sheetContentSpacing = 12.dp
     val sheetMaxHeight = 640.dp
+    val sheetDragHandleWidth = 42.dp
+    val sheetDragHandleHeight = 4.dp
+    val sheetDragHandleTopPadding = 18.dp
+    val sheetDragHandleBottomPadding = 14.dp
     val bottomSheetBottomPadding = 28.dp
     val folderSheetListMaxHeight = 340.dp
     val dialogButtonRadius = BeamRadius.md
