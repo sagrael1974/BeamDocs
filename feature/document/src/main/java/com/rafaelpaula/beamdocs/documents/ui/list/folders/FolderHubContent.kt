@@ -421,7 +421,11 @@ fun FolderHubContent(
                                 } else {
                                     R.string.folders_all_folders_section
                                 },
-                                onCreateFolderClick = if (activeQuickFilter == null && folderShowFilters.isEmpty()) {
+                                onCreateFolderClick = if (
+                                    activeQuickFilter == null &&
+                                    folderShowFilters.isEmpty() &&
+                                    customItems.isNotEmpty()
+                                ) {
                                     { showCreateFolderSheet = true }
                                 } else {
                                     null

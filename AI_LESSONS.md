@@ -208,3 +208,5 @@ code.
   primary CTA or active mode.
 - Sort/filter sheets must keep control semantics stable: single-choice sorting
   uses radios in every state, while multi-select filters use checkboxes.
+- Empty states should expose one primary next action; hide duplicate utility-bar
+  actions that do the same thing until real content exists.
