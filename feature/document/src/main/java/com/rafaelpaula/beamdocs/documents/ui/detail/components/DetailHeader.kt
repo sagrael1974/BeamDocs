@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 
 @Composable
@@ -43,9 +44,9 @@ internal fun DetailHeader(document: DocumentDetailUiModel) {
             )
         }
         if (document.isSignedCopy) {
-            val statusColor = MaterialTheme.colorScheme.secondary
+            val palette = BeamColors.current
             Surface(
-                color = statusColor.copy(alpha = 0.12f),
+                color = palette.successCont,
                 shape = MaterialTheme.shapes.medium
             ) {
                 Row(
@@ -57,14 +58,14 @@ internal fun DetailHeader(document: DocumentDetailUiModel) {
                     Icon(
                         imageVector = BeamIcons.Success,
                         contentDescription = null,
-                        tint = statusColor,
+                        tint = palette.success,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.signed_status),
                         style = MaterialTheme.typography.labelLarge,
-                        color = statusColor,
+                        color = palette.success,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

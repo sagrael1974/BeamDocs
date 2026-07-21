@@ -19,15 +19,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailUiModel
 
 @Composable
 internal fun DocumentInfoSection(document: DocumentDetailUiModel) {
+    val palette = BeamColors.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+            containerColor = palette.surfaceMuted
         )
     ) {
         Column(
@@ -46,7 +48,8 @@ internal fun DocumentInfoSection(document: DocumentDetailUiModel) {
             if (document.isSignedCopy) {
                 StatusNotice(
                     text = stringResource(R.string.signed_status),
-                    color = MaterialTheme.colorScheme.secondary
+                    containerColor = palette.successCont,
+                    contentColor = palette.success
                 )
             }
         }
@@ -78,16 +81,20 @@ private fun InfoRow(label: String, value: String) {
 }
 
 @Composable
-private fun StatusNotice(text: String, color: Color) {
+private fun StatusNotice(
+    text: String,
+    containerColor: Color,
+    contentColor: Color
+) {
     Surface(
-        color = color.copy(alpha = 0.12f),
+        color = containerColor,
         shape = MaterialTheme.shapes.small
     ) {
         Text(
             text = text,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelMedium,
-            color = color,
+            color = contentColor,
             fontWeight = FontWeight.SemiBold
         )
     }

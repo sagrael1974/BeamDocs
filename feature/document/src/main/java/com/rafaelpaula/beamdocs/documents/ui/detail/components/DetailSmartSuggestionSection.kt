@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.detail.DetailSmartSuggestionDecision
@@ -73,6 +74,7 @@ internal fun DetailSmartSuggestionCard(
     val detailLines = listOfNotNull(suggestedNameLine, folderLine)
     val cardContentDescription = (listOf(title) + detailLines.map { (label, value) -> "$label: $value" })
         .joinToString(". ")
+    val palette = BeamColors.current
 
     Card(
         modifier = Modifier
@@ -82,9 +84,9 @@ internal fun DetailSmartSuggestionCard(
             },
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
+            containerColor = palette.secondaryCont
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+        border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.22f))
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -94,7 +96,7 @@ internal fun DetailSmartSuggestionCard(
                 Icon(
                     imageVector = BeamIcons.Sparkle,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = palette.secondary,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(10.dp))
@@ -102,7 +104,7 @@ internal fun DetailSmartSuggestionCard(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = palette.secondary
                 )
             }
 

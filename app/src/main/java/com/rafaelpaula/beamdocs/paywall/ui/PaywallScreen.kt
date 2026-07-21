@@ -51,7 +51,6 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamIconButton
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSemanticColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -222,10 +221,11 @@ private fun PaywallHero(content: PaywallContent) {
 
 @Composable
 private fun PaywallContextChip(@StringRes labelRes: Int) {
+    val palette = BeamColors.current
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        color = palette.secondaryCont,
+        contentColor = palette.onSecondaryCont
     ) {
         Row(
             modifier = Modifier.padding(
@@ -252,6 +252,7 @@ private fun PaywallContextChip(@StringRes labelRes: Int) {
 
 @Composable
 private fun PaywallPurchaseNote() {
+    val palette = BeamColors.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -259,7 +260,7 @@ private fun PaywallPurchaseNote() {
         Icon(
             imageVector = BeamIcons.Success,
             contentDescription = null,
-            tint = BeamSemanticColors.success,
+            tint = palette.success,
             modifier = Modifier.size(BeamUi.iconMd)
         )
         Spacer(Modifier.width(BeamUi.space8))
@@ -300,6 +301,7 @@ private fun PaywallValueCard(
     benefit: PaywallBenefit,
     modifier: Modifier = Modifier
 ) {
+    val palette = BeamColors.current
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = BeamSurface.surfaceRaised),
@@ -311,8 +313,8 @@ private fun PaywallValueCard(
         ) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                color = palette.secondaryCont,
+                contentColor = palette.onSecondaryCont
             ) {
                 Icon(
                     imageVector = benefit.kind.icon,
@@ -341,11 +343,12 @@ private fun PaywallValueCard(
 
 @Composable
 private fun PaywallTrustBlock() {
+    val palette = BeamColors.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f),
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        color = palette.surfaceMuted,
+        contentColor = palette.text
     ) {
         Column(
             modifier = Modifier.padding(BeamUi.space16),
@@ -406,12 +409,12 @@ private fun PaywallPlanCard(
 ) {
     val palette = BeamColors.current
     val containerColor = if (highlighted) {
-        MaterialTheme.colorScheme.primaryContainer
+        palette.secondaryCont
     } else {
         BeamSurface.surface
     }
     val contentColor = if (highlighted) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        palette.onSecondaryCont
     } else {
         MaterialTheme.colorScheme.onSurface
     }
@@ -435,8 +438,8 @@ private fun PaywallPlanCard(
                 if (highlighted) {
                     Surface(
                         shape = MaterialTheme.shapes.extraLarge,
-                        color = palette.primaryPressed,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        color = palette.secondary,
+                        contentColor = palette.onSecondary
                     ) {
                         Text(
                             text = stringResource(R.string.paywall_recommended),

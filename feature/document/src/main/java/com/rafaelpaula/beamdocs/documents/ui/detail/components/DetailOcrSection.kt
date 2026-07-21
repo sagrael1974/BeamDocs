@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,6 +29,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.needsRecovery
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
@@ -37,6 +37,7 @@ internal fun DetailOcrStatusSection(
     status: OcrStatus,
     onRetryOcr: () -> Unit
 ) {
+    val palette = BeamColors.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -51,11 +52,11 @@ internal fun DetailOcrStatusSection(
             ) {
                 val (icon, color, labelRes) = when (status) {
                     OcrStatus.NONE -> Triple(BeamIcons.Info, MaterialTheme.colorScheme.outline, R.string.ocr_status_none)
-                    OcrStatus.PENDING -> Triple(BeamIcons.Processing, MaterialTheme.colorScheme.primary, R.string.ocr_status_pending)
-                    OcrStatus.PROCESSING -> Triple(BeamIcons.Processing, MaterialTheme.colorScheme.primary, R.string.ocr_status_processing)
-                    OcrStatus.DONE -> Triple(BeamIcons.Success, MaterialTheme.colorScheme.primary, R.string.ocr_status_done)
-                    OcrStatus.NO_TEXT -> Triple(BeamIcons.Warning, MaterialTheme.colorScheme.tertiary, R.string.ocr_status_no_text)
-                    OcrStatus.FAILED -> Triple(BeamIcons.Error, MaterialTheme.colorScheme.error, R.string.ocr_status_failed)
+                    OcrStatus.PENDING -> Triple(BeamIcons.Processing, palette.secondary, R.string.ocr_status_pending)
+                    OcrStatus.PROCESSING -> Triple(BeamIcons.Processing, palette.secondary, R.string.ocr_status_processing)
+                    OcrStatus.DONE -> Triple(BeamIcons.Success, palette.success, R.string.ocr_status_done)
+                    OcrStatus.NO_TEXT -> Triple(BeamIcons.Warning, palette.warning, R.string.ocr_status_no_text)
+                    OcrStatus.FAILED -> Triple(BeamIcons.Error, palette.error, R.string.ocr_status_failed)
                 }
 
                 Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))

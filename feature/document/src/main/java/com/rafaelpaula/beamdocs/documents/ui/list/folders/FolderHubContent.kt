@@ -1230,19 +1230,19 @@ private fun Long.toLocalDate(zoneId: ZoneId): LocalDate =
     Instant.ofEpochMilli(this).atZone(zoneId).toLocalDate()
 
 private fun attentionContainerColor(palette: BeamPalette): Color =
-    if (palette.isDark) Color(0xFF2A2117) else Color(0xFFFFF6E6)
+    palette.surface
 
 private fun attentionStatusContainerColor(palette: BeamPalette): Color =
-    if (palette.isDark) Color(0xFF352817) else Color(0xFFFFE8B8)
+    palette.warningCont
 
 private fun attentionIconContainerColor(palette: BeamPalette): Color =
-    if (palette.isDark) Color(0xFF3A2B18) else Color(0xFFFFE1A3)
+    palette.warningCont
 
 private fun attentionBorderColor(palette: BeamPalette): Color =
-    if (palette.isDark) Color(0xFF7A5A2A) else Color(0xFFE6B45B)
+    palette.warning.copy(alpha = if (palette.isDark) 0.58f else 0.46f)
 
 private fun attentionContentColor(palette: BeamPalette): Color =
-    if (palette.isDark) Color(0xFFFFC875) else Color(0xFF7A4B00)
+    palette.warning
 
 @Composable
 private fun FolderHubSmartRailSkeleton() {
@@ -3036,14 +3036,14 @@ private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
     return FolderVisual(
         icon = icon,
         containerColor = if (isSystemFolder) {
-            palette.primaryCont.copy(alpha = if (palette.isDark) 0.72f else 1f)
+            palette.surfaceMuted
         } else {
             Color.Transparent
         },
         contentColor = if (isSystemFolder) {
-            folderPrimaryContentColor(palette)
+            palette.iconSecondary
         } else {
-            palette.textSub
+            palette.iconSecondary
         },
         containerRadius = if (isSystemFolder) BeamRadius.lg else BeamRadius.md,
         containerSize = if (isSystemFolder) BeamUi.folderIconContainer else 34.dp,
@@ -3233,7 +3233,7 @@ private fun FolderHubSearchEmpty(
 }
 
 private fun folderPrimaryContentColor(palette: BeamPalette): Color =
-    palette.primary
+    palette.iconSecondary
 
 private fun folderRootListIndexForFolder(
     folderIndex: Int,
