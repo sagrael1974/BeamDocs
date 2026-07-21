@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -27,9 +27,10 @@ fun BeamFilterChip(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val backgroundColor = if (selected) MaterialTheme.colorScheme.primaryContainer else BeamSurface.surfaceRaised
-    val textColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-    val borderColor = if (selected) palette.outlineStrong else palette.borderSoft
+    val stateLayer = BeamStateLayer.current
+    val backgroundColor = if (selected) stateLayer.selectedContainer else BeamSurface.surfaceRaised
+    val textColor = if (selected) palette.primary else palette.textPrimary
+    val borderColor = if (selected) stateLayer.selectedBorder else palette.borderSoft
 
     Surface(
         modifier = modifier

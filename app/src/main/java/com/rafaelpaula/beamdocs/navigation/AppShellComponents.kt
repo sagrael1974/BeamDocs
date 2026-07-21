@@ -73,6 +73,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSelectionChrome
@@ -196,20 +198,16 @@ private fun BeamDocsBottomNavigationItem(
     enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val palette = BeamColors.current
+    val stateLayer = BeamStateLayer.current
     val useWideLargeTextItems = LocalDensity.current.fontScale >= 1.3f
-    val contentColor = if (selected) visuals.selectedContentColor else palette.bottomNavContent
+    val contentColor = if (selected) visuals.selectedContentColor else visuals.inactiveContentColor
     val selectedContainerColor by animateColorAsState(
         targetValue = if (selected) visuals.selectedContainerColor else Color.Transparent,
         animationSpec = BeamMotion.fast(),
         label = "bottomNavSelectedContainer"
     )
     val selectedBorderColor by animateColorAsState(
-        targetValue = if (selected) {
-            visuals.selectedContentColor.copy(alpha = if (palette.isDark) 0.42f else 0.30f)
-        } else {
-            Color.Transparent
-        },
+        targetValue = if (selected) stateLayer.selectedBorder else Color.Transparent,
         animationSpec = BeamMotion.fast(),
         label = "bottomNavSelectedBorder"
     )
@@ -561,7 +559,11 @@ internal fun BeamDocsScanFab(
                                 modifier = Modifier
                                     .size(30.dp)
                                     .clip(CircleShape)
-                                    .background(palette.bottomNavScanContent.copy(alpha = 0.18f * importContentAlpha)),
+                                    .background(
+                                        palette.bottomNavScanContent.copy(
+                                            alpha = BeamStateAlpha.Selected * importContentAlpha
+                                        )
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -585,6 +587,7 @@ private fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
     BottomNavVisuals(
         selectedContainerColor = palette.bottomNavSelectedContainer,
         selectedContentColor = palette.bottomNavSelectedContent,
+        inactiveContentColor = palette.iconSecondary,
         scanSize = BeamUi.bottomNavScanSize,
         scanTopColor = palette.bottomNavScanTop,
         scanBottomColor = palette.bottomNavScanBottom
@@ -593,6 +596,7 @@ private fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
 private data class BottomNavVisuals(
     val selectedContainerColor: Color,
     val selectedContentColor: Color,
+    val inactiveContentColor: Color,
     val scanSize: Dp,
     val scanTopColor: Color,
     val scanBottomColor: Color
