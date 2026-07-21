@@ -1350,6 +1350,7 @@ private fun CreateFolderBottomSheet(
     var folderName by remember { mutableStateOf("") }
     val trimmedName = folderName.trim()
     val isError = folderName.length > MAX_FOLDER_NAME_LENGTH
+    val canCreateFolder = trimmedName.isNotEmpty() && !isError
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -1370,16 +1371,32 @@ private fun CreateFolderBottomSheet(
             )
             OutlinedTextField(
                 value = folderName,
-                onValueChange = { if (it.length <= MAX_FOLDER_NAME_LENGTH) folderName = it },
+                onValueChange = { folderName = it },
                 label = { Text(stringResource(R.string.folder_name_label)) },
                 singleLine = true,
                 isError = isError,
                 supportingText = {
-                    Text(
-                        text = "${folderName.length}/$MAX_FOLDER_NAME_LENGTH",
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.End
-                    )
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = when {
+                                isError -> stringResource(R.string.error_folder_name_too_long)
+                                trimmedName.isEmpty() -> stringResource(R.string.rename_empty_error)
+                                else -> stringResource(R.string.smart_create_folder)
+                            },
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.width(BeamUi.space8))
+                        Text(
+                            text = "${folderName.length}/$MAX_FOLDER_NAME_LENGTH",
+                            textAlign = TextAlign.End
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -1399,7 +1416,7 @@ private fun CreateFolderBottomSheet(
                 }
                 Button(
                     onClick = { onConfirm(trimmedName) },
-                    enabled = trimmedName.isNotEmpty() && !isError,
+                    enabled = canCreateFolder,
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = BeamUi.buttonHeight),
@@ -1411,7 +1428,7 @@ private fun CreateFolderBottomSheet(
                         disabledContentColor = palette.textMuted
                     )
                 ) {
-                    Text(text = stringResource(R.string.confirm))
+                    Text(text = stringResource(R.string.smart_create_folder))
                 }
             }
         }
@@ -1827,7 +1844,7 @@ private fun FolderHubAddFolderButton(
                         .clearAndSetSemantics {}
                 )
                 Text(
-                    text = stringResource(R.string.reminder_add_short),
+                    text = stringResource(R.string.new_folder_title),
                     style = BeamType.caption.copy(fontSize = 13.sp, letterSpacing = 0.04.em),
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -2493,17 +2510,12 @@ private fun FolderHubRowContent(
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.weight(1f)
                     )
                     if (isPinned) {
-                        Spacer(Modifier.width(BeamUi.space8))
-                        Icon(
-                            imageVector = BeamIcons.Pin,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clearAndSetSemantics {}
+                        Spacer(Modifier.width(FolderHubRhythm.closeGap))
+                        FolderPinnedIndicator(
+                            modifier = Modifier.clearAndSetSemantics {}
                         )
                     }
                 }
@@ -2562,6 +2574,35 @@ private fun FolderHubRowContent(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FolderPinnedIndicator(
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    val stateLayer = BeamStateLayer.current
+
+    Surface(
+        modifier = modifier
+            .width(28.dp)
+            .height(24.dp),
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = stateLayer.primaryRestingContainer,
+        contentColor = palette.primary,
+        border = BorderStroke(
+            width = BeamUi.borderHairline,
+            color = stateLayer.primaryBorder
+        )
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = BeamIcons.Pin,
+                contentDescription = null,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
         }
     }
 }
