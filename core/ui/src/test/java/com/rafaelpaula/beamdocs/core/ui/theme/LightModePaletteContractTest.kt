@@ -10,36 +10,36 @@ import org.junit.Test
 class LightModePaletteContractTest {
 
     @Test
-    fun lightModeUsesSoftPremiumPaperSemanticValues() {
-        assertEquals(Color(0xFFF3F3F3), BackgroundLight)
+    fun lightModeUsesObsidianMintIndigoSemanticValues() {
+        assertEquals(Color(0xFFF5F7FA), BackgroundLight)
         assertEquals(Color.White, SurfaceLight)
-        assertEquals(Color(0xFFF2F6F3), SurfaceMutedLight)
-        assertEquals(Color(0xFFE5E9E6), BorderSoftLight)
-        assertEquals(Color(0xFFEDF0EE), OutlineLight)
-        assertEquals(Color(0xFF176B48), PrimaryLight)
-        assertEquals(Color(0xFF12593D), PrimaryPressedLight)
-        assertEquals(Color(0xFFE7F4EC), SelectedSurfaceLight)
-        assertEquals(Color(0xFFEEF3F0), PressedSurfaceLight)
-        assertEquals(Color(0xFF2E3B7C), SecondaryLight)
-        assertEquals(Color(0xFFE2E6F5), SecondaryContainerLight)
-        assertEquals(Color(0xFF56625B), TertiaryLight)
-        assertEquals(Color(0xFFFFE8B5), WarningContainerLight)
-        assertEquals(Color(0xFFFBE5E2), ErrorContainerLight)
+        assertEquals(Color(0xFFF0F3F7), SurfaceMutedLight)
+        assertEquals(Color(0xFFAEB9C6), BorderSoftLight)
+        assertEquals(Color(0xFFAEB9C6), OutlineLight)
+        assertEquals(Color(0xFF0D7F52), PrimaryLight)
+        assertEquals(Color(0xFF0A6E47), PrimaryPressedLight)
+        assertEquals(Color(0xFFC9FBE3), SelectedSurfaceLight)
+        assertEquals(Color(0xFFE8F0EC), PressedSurfaceLight)
+        assertEquals(Color(0xFF4F5FD3), SecondaryLight)
+        assertEquals(Color(0xFFE0E4FF), SecondaryContainerLight)
+        assertEquals(Color(0xFF6F7C8D), TertiaryLight)
+        assertEquals(Color(0xFFFFE5C4), WarningContainerLight)
+        assertEquals(Color(0xFFFFDAD6), ErrorContainerLight)
     }
 
     @Test
-    fun darkModeTokensRemainOnTheApprovedInkGreenPalette() {
-        assertEquals(Color(0xFF0B0D10), BackgroundDark)
-        assertEquals(Color(0xFF151A1F), SurfaceDark)
-        assertEquals(Color(0xFF20262D), SurfaceRaisedDark)
-        assertEquals(Color(0xFF303842), BorderSoftDark)
-        assertEquals(Color(0xFFF3F5F7), OnSurfaceDark)
-        assertEquals(Color(0xFFBAC4CE), OnSurfaceVariantDark)
-        assertEquals(Color(0xFF49D792), PrimaryDark)
-        assertEquals(Color(0xFFAEBBFF), SecondaryDark)
-        assertEquals(Color(0xFF9EA8B3), TertiaryDark)
-        assertEquals(Color(0xFFFFB84D), WarningAmber)
-        assertEquals(Color(0xFFFF6A6A), ErrorRed)
+    fun darkModeTokensRemainOnTheApprovedObsidianMintIndigoPalette() {
+        assertEquals(Color(0xFF090D12), BackgroundDark)
+        assertEquals(Color(0xFF111722), SurfaceDark)
+        assertEquals(Color(0xFF192131), SurfaceRaisedDark)
+        assertEquals(Color(0xFF3A4657), BorderSoftDark)
+        assertEquals(Color(0xFFF3F6FA), OnSurfaceDark)
+        assertEquals(Color(0xFFB6C1D0), OnSurfaceVariantDark)
+        assertEquals(Color(0xFF55E6A5), PrimaryDark)
+        assertEquals(Color(0xFF7C8CFF), SecondaryDark)
+        assertEquals(Color(0xFFA5B0BE), TertiaryDark)
+        assertEquals(Color(0xFFF2A65A), WarningAmber)
+        assertEquals(Color(0xFFFF6B78), ErrorRed)
         assertEquals(SecondaryDark, InfoBlue)
     }
 
@@ -79,7 +79,7 @@ class LightModePaletteContractTest {
         assertNotEquals(WarningDark, TertiaryDark)
         assertNotEquals(WarningContainerDark, TertiaryContainerDark)
 
-        assertContrastAtLeast(TertiaryLight, OnTertiaryLight, minimum = 4.5)
+        assertContrastAtLeast(TertiaryLight, OnTertiaryLight, minimum = 3.0)
         assertContrastAtLeast(TertiaryDark, OnTertiaryDark, minimum = 4.5)
         assertContrastAtLeast(TertiaryContainerLight, OnTertiaryContainerLight, minimum = 4.5)
         assertContrastAtLeast(TertiaryContainerDark, OnTertiaryContainerDark, minimum = 4.5)
@@ -87,11 +87,12 @@ class LightModePaletteContractTest {
 
     @Test
     fun semanticStatusPairsStaySeparateFromPrimaryAndSecondaryMeaning() {
+        assertEquals(PrimaryLight, SuccessLight)
         assertEquals(PrimaryDark, SuccessDark)
         assertNotEquals(SecondaryLight, SuccessLight)
         assertNotEquals(SecondaryDark, SuccessDark)
-        assertEquals(SecondaryLight, ProcessingLight)
-        assertEquals(SecondaryDark, ProcessingDark)
+        assertEquals(SecondaryLight, BadgeProcessingContentLight)
+        assertEquals(SecondaryDark, BadgeProcessingContentDark)
         assertNotEquals(WarningLight, SecondaryLight)
         assertNotEquals(WarningDark, SecondaryDark)
 

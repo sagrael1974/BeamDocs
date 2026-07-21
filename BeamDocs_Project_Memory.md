@@ -97,18 +97,24 @@ Current product decisions:
   document, long-press enters multi-select, and the three-dot menu owns
   per-document actions such as sign, favorite, share, move and delete. Manual
   `oznacz do podpisu` task marking is not exposed in the saved-document UI.
-- Light and dark top-level surfaces are flat/tonal, not global gradients. Light
-  app background stays clean and near-white with green primary actions
-  (`#20794F`). Dark mode uses the ink `#0B0D10` / `#12161A` / `#181D22`
-  family with brand-green primary actions (`#49D792`) and no warm/brown card tint. Do
-  not make the same semantic card look different from separate call sites by
-  adding ad hoc style flags.
+- Light and dark top-level surfaces are flat/tonal, not global gradients.
+  BeamDocs now uses the Obsidian/Mint/Indigo palette: neutral paper/obsidian
+  surfaces dominate, Mint marks actions and selected states, Indigo marks
+  OCR/Smart/PRO, Amber marks attention, and Red marks destructive or failed
+  states. Do not make the same semantic card look different from separate call
+  sites by adding ad hoc style flags.
 - Color Migration Slice 1 established the token foundation for the
   Obsidian/Mint/Indigo direction in `:core:ui`: Material primary maps to Mint,
   secondary maps to Indigo, tertiary is a neutral fallback, `surfaceTint` stays
   transparent, inverse roles and `BeamStateAlpha` are explicit, and legacy
-  `accent`, `premium` and `processing` roles remain compatibility aliases until
-  the later component/screen migration slices remove or guard them.
+  `accent`, `premium` and `processing` roles were kept only as temporary
+  migration aliases during the later component/screen cleanup slices.
+- Color Migration Slice 7 finalizes Obsidian/Mint/Indigo as the current
+  BeamDocs palette direction. `BeamDocs_UI_System.md` owns the authoritative
+  token table and Material 3 mapping. Legacy `accent`, `premium` and
+  `processing` palette roles are no longer production token APIs; use Mint
+  `primary`, Indigo `secondary`, semantic badge roles, success/warning/error
+  roles or feature-local semantic mappings instead.
 - BeamDocs owns its production icon system through `BeamIcons` in `:core:ui`.
   Slices 1a-4 established the semantic registry, migrated global chrome, main
   screens, document operations, storage/privacy, status and technical/
@@ -846,19 +852,18 @@ When translating mockups into Compose:
 - Keep BeamDocs compact and tool-like, not like a marketing landing page.
 
 Current palette after theme reconciliation:
-- Light base uses Soft Premium Paper: app background `#F3F3F3`, primary
-  cards/surfaces and bottom-navigation shell `#FFFFFF`, muted controls
-  `#F2F6F3`, pressed subtle state `#EEF3F0`, standard border `#E5E9E6`,
-  subtle outline `#EDF0EE`, primary text `#111827`, secondary text `#4B5563`,
-  muted text `#69736D`, primary interactive/FAB/link green `#176B48`, pressed
-  `#12593D`, on-accent `#FFFFFF` and selected/accent background `#E7F4EC`.
-- Dark ink base: background `#0B0D10`, surface 1 `#12161A`, surface 2
-  `#181D22`, border `#252C34`, primary text `#F3F5F7`, secondary text
-  `#9AA3AE`, brand green `#49D792`, warning amber `#FFB84D`, danger
-  `#FF6A6A` and info blue `#6EA8FF`. Accent is reserved for interactive emphasis; document
-  titles, subtitles and metadata should remain neutral unless they are truly
-  actionable. Neutral tokens are hand-authored and must not be generated from
-  `primary` as a Material seed palette.
+- Obsidian/Mint/Indigo is the current source of truth. The authoritative token
+  values and Material 3 mapping live in `BeamDocs_UI_System.md`.
+- Light base: background `#F5F7FA`, cards/surfaces `#FFFFFF`, secondary
+  surfaces `#F0F3F7`, elevated surfaces `#E8EDF3`, primary text `#17202B`,
+  secondary text `#536172`, Mint action `#0D7F52`, Indigo OCR/Smart/PRO
+  `#4F5FD3`, warning `#A65A16` and error `#BA1A1A`.
+- Dark base: background `#090D12`, cards/surfaces `#111722`, secondary
+  surfaces `#0D1219`, elevated surfaces `#192131`, primary text `#F3F6FA`,
+  secondary text `#B6C1D0`, Mint action `#55E6A5`, Indigo OCR/Smart/PRO
+  `#7C8CFF`, warning `#F2A65A` and error `#FF6B78`.
+  Neutral tokens are hand-authored and must not be generated from `primary` as
+  a Material seed palette.
 
 UI consistency rules:
 - Prefer shared `BeamUi` tokens before adding local `dp` values.
@@ -875,7 +880,7 @@ UI consistency rules:
   Prefer one shared component contract over per-screen color/radius/border
   tweaks.
 - Light-mode cards and folder surfaces use white `#FFFFFF` on the shared
-  `#F3F3F3` canvas with their restrained border/shadow treatment. Dark-mode
+  `#F5F7FA` canvas with their restrained border/shadow treatment. Dark-mode
   default PDF cards, folder cards and PDF thumbnails rely on tonal contrast and
   are frameless; selected and accessibility-focused states retain their
   semantic borders.

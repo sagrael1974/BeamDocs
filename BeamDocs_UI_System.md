@@ -203,37 +203,108 @@ theme.
 
 Rules:
 
-- Light mode uses the Soft Premium Paper model: the app canvas is neutral light
-  gray (`#F3F3F3`), while saved-document cards, folder cards and the navigation
-  shell are white (`#FFFFFF`). Structure comes from the standard `#E5E9E6`
-  border, a subtle `#EDF0EE` outline and restrained `1dp` elevation for saved
-  document and folder cards, the navigation shell and the FAB. Screens must
-  consume this canvas through `MaterialTheme.colorScheme.background` or
-  `BeamColors.current.bg`; do not introduce a screen-local light background.
-  Muted utility surfaces use `#F2F6F3`,
-  pressed state uses `#EEF3F0`, selected state uses `#E7F4EC`, primary text is
-  `#111827`, secondary text is `#374151`, muted text is `#56625B`, accent is
-  `#176B48` and pressed accent is `#12593D`.
-- Dark mode uses the BeamDocs ink/green palette: background `#0B0D10`,
-  base surface `#151A1F`, muted surface `#1A2026`, elevated surface
-  `#20262D`, soft border `#303842`, subtle outline `#26303A` and strong
-  outline `#3A4652`. Primary text is `#F3F5F7`, secondary text `#BAC4CE`,
-  muted text `#AEB8C2`, tertiary text `#9EA8B3`, brand green `#49D792`,
-  warning amber `#FFB84D`, danger `#FF6A6A` and Indigo secondary
-  `#AEBBFF`.
-- Color Migration Slice 1 defines the active Material 3 semantic mapping:
-  primary is Mint for actions and selected states, secondary is Indigo for
-  Smart/OCR/PRO semantics, tertiary is a neutral fallback and never warning,
-  `surfaceTint` is transparent, inverse roles are explicit and `BeamStateAlpha`
-  owns standard state/scrim alpha values. Existing `accent`, `premium` and
-  `processing` tokens are temporary compatibility aliases only; do not add new
-  production usages while the migration is in progress.
-- Accent is for interactive emphasis such as buttons, FABs and selected fills;
-  do not use it as the generic color for every badge or metadata chip.
+- The active color system is Obsidian + Mint + Indigo. Neutral Obsidian/paper
+  surfaces must dominate the UI. Mint is for Scan, primary actions and selected
+  states. Indigo is for OCR, Smart Organization and PRO. Amber is for attention,
+  due-date and recoverable warning states. Red is for destructive and failed
+  states only.
+- Authoritative dark theme tokens:
+
+| Token | Value | Usage |
+| --- | --- | --- |
+| `background` | `#090D12` | Screen canvas. |
+| `surfaceLowest` | `#070A0E` | Lowest depth layer. |
+| `surfaceLow` | `#0D1219` | Secondary sections and muted controls. |
+| `surface` | `#111722` | Cards, fields and search. |
+| `surfaceHigh` | `#192131` | Bottom nav, sheets and modals. |
+| `surfaceHighest` | `#202A3B` | Strongly selected or elevated neutral surfaces. |
+| `surfaceBright` | `#263145` | Emphasized neutral surface. |
+| `textPrimary` | `#F3F6FA` | Titles and primary text. |
+| `textSecondary` | `#B6C1D0` | Body copy, counts and metadata. |
+| `textTertiary` | `#8C99AA` | Low-priority metadata. |
+| `textDisabled` | `#647080` | Disabled content only. |
+| `iconPrimary` | `#D7DEE7` | Standard active icons. |
+| `iconSecondary` | `#8C99AA` | Passive icons. |
+| `outlineStrong` | `#596679` | Inputs, focusable controls and important borders. |
+| `outline` | `#3A4657` | Cards and chips. |
+| `outlineVariant` / `divider` | `#273140` | Separators and decorative lines. |
+| `primary` / `onPrimary` | `#55E6A5` / `#052016` | Mint actions and Scan. |
+| `primaryPressed` | `#34D58C` | Pressed fallback when overlay is insufficient. |
+| `primaryContainer` / `onPrimaryContainer` | `#123A2B` / `#A7F5D0` | Selected/action containers. |
+| `secondary` / `onSecondary` | `#7C8CFF` / `#0B1238` | Indigo OCR/Smart/PRO. |
+| `secondaryContainer` / `onSecondaryContainer` | `#242B5A` / `#DDE1FF` | Smart/PRO containers. |
+| `success` / `successContainer` | `#55E6A5` / `#123A2B` | Small success states. |
+| `warning` / `warningContainer` | `#F2A65A` / `#472B0F` | Attention and due-date states. |
+| `error` / `errorContainer` | `#FF6B78` / `#4A1720` | Failed and destructive states. |
+| `tertiary` / `tertiaryContainer` | `#A5B0BE` / `#273140` | Neutral fallback only. |
+| `scrim` | `#000000` | Modal scrim. |
+
+- Authoritative light theme tokens:
+
+| Token | Value | Usage |
+| --- | --- | --- |
+| `background` | `#F5F7FA` | Screen canvas. |
+| `surfaceLowest` | `#FFFFFF` | Lowest light layer. |
+| `surfaceLow` | `#F0F3F7` | Subtle sections and muted controls. |
+| `surface` | `#FFFFFF` | Cards, fields and search. |
+| `surfaceHigh` | `#E8EDF3` | Sheets, nav and elevated surfaces. |
+| `surfaceHighest` | `#DDE3EA` | Strongly selected or elevated neutral surfaces. |
+| `surfaceBright` | `#FFFFFF` | Emphasized light neutral surface. |
+| `textPrimary` | `#17202B` | Primary text. |
+| `textSecondary` | `#536172` | Body copy and metadata. |
+| `textTertiary` | `#647184` | Low-priority metadata. |
+| `textDisabled` | `#8C96A3` | Disabled content only. |
+| `iconPrimary` | `#344050` | Standard active icons. |
+| `iconSecondary` | `#6F7C8D` | Passive icons. |
+| `outlineStrong` | `#7F8B9A` | Inputs and important borders. |
+| `outline` | `#AEB9C6` | Cards and chips. |
+| `outlineVariant` / `divider` | `#D2D9E1` | Separators. |
+| `primary` / `onPrimary` | `#0D7F52` / `#FFFFFF` | Mint actions and Scan. |
+| `primaryPressed` | `#0A6E47` | Pressed fallback when overlay is insufficient. |
+| `primaryContainer` / `onPrimaryContainer` | `#C9FBE3` / `#063520` | Selected/action containers. |
+| `secondary` / `onSecondary` | `#4F5FD3` / `#FFFFFF` | Indigo OCR/Smart/PRO. |
+| `secondaryContainer` / `onSecondaryContainer` | `#E0E4FF` / `#181E55` | Smart/PRO containers. |
+| `success` / `successContainer` | `#0D7F52` / `#C9FBE3` | Small success states. |
+| `warning` / `warningContainer` | `#A65A16` / `#FFE5C4` | Attention and due-date states. |
+| `error` / `errorContainer` | `#BA1A1A` / `#FFDAD6` | Failed and destructive states. |
+| `tertiary` / `tertiaryContainer` | `#6F7C8D` / `#D2D9E1` | Neutral fallback only. |
+| `scrim` | `#000000` | Modal scrim. |
+
+- Material 3 mapping is fixed: `background` maps to `background`; `surface`
+  maps to `surface`; `surfaceContainerLowest`, `surfaceContainerLow`,
+  `surfaceContainer`, `surfaceContainerHigh` and `surfaceContainerHighest`
+  map to the matching BeamDocs surface depth. `primary` is Mint, `secondary`
+  is Indigo, `tertiary` is neutral fallback, `error` is red, `outline` and
+  `outlineVariant` use the BeamDocs outline ladder, `surfaceTint` is always
+  `Color.Transparent`, and inverse roles are explicitly assigned calm values.
+- Dynamic Color must not override BeamDocs semantic colors. BeamDocs uses this
+  static brand palette in both themes.
+- `accent`, `premium` and `processing` are not production color roles. Use
+  `primary`, `secondary`, semantic badge tokens, success/warning/error tokens
+  or feature-local semantic mappings instead.
+- Icon color rules: standard active icons use `iconPrimary`; standard passive
+  icons use `iconSecondary`; selected navigation and Scan use Mint; Smart,
+  OCR and PRO use Indigo; warning uses Amber; destructive uses Red; disabled
+  uses `textDisabled`. Passive folder icons must not use Mint.
+- State overlays use `BeamStateAlpha`: pressed `0.12f`, focused `0.12f`,
+  selected `0.16f`, disabled content `0.38f`, disabled container `0.12f` and
+  modal scrim `0.60f`. Do not create local surface colors with alpha when a
+  semantic token or state overlay exists.
+- Placeholder and disabled states must be readable and structurally clear.
+  Disabled content uses `textDisabled`; disabled containers use a semantic
+  container plus `BeamStateAlpha.DisabledContainer`, not hand-tuned low alpha
+  text that falls below accessible contrast.
+- Paywall/PRO surfaces stay mostly neutral. Indigo marks PRO through badges,
+  icons, borders, selected plan details and highlighted benefits. The primary
+  purchase CTA remains Mint; do not make the default filled purchase button
+  Indigo.
 - Favorite, success and processing are separate semantic states. Favorite keeps
   dedicated favorite tokens using a muted cool olive-gold accent around hue
   95-100, not orange and not primary mint, so the star remains a calm visual
   distinguisher without competing with CTA, FAB or selected navigation states.
+- Success, including `Podpisano`, uses the success/Mint family only for small
+  status markers, chips and labels. Do not use Indigo for signed/success and
+  do not create large green success surfaces.
 - `primaryContainer` is reserved for selected, affirming or high-trust states.
   Ordinary badge-like elements start from a neutral or semantic badge container
   in both light and dark mode.

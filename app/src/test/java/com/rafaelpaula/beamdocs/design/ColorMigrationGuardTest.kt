@@ -9,7 +9,7 @@ import org.junit.Test
 class ColorMigrationGuardTest {
 
     @Test
-    fun `legacy accent premium and processing color roles do not increase`() {
+    fun `legacy accent premium and processing color roles are not production tokens`() {
         val productionSources = productionKotlinSources()
 
         val actual = mapOf(
@@ -19,11 +19,7 @@ class ColorMigrationGuardTest {
         )
 
         actual.forEach { (role, count) ->
-            val baseline = LegacyRoleBaseline.getValue(role)
-            assertTrue(
-                "Legacy $role color role usages increased to $count; baseline is $baseline.",
-                count <= baseline
-            )
+            assertEquals("Legacy $role color role must not exist in production token APIs.", 0, count)
         }
     }
 
@@ -112,14 +108,12 @@ class ColorMigrationGuardTest {
     }
 
     @Test
-    fun `core palette keeps the slice five semantic and grayscale contract`() {
+    fun `core palette keeps the final semantic and grayscale contract`() {
         val colorTokens = source("core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/Color.kt")
-        assertContains(colorTokens, "ProcessingLight = SecondaryLight")
-        assertContains(colorTokens, "ProcessingDark = SecondaryDark")
-        assertContains(colorTokens, "PremiumLight = SecondaryLight")
-        assertContains(colorTokens, "PremiumDark = SecondaryDark")
-        assertContains(colorTokens, "AccentLight = SecondaryLight")
-        assertContains(colorTokens, "AccentDark = ProcessingDark")
+        assertContains(colorTokens, "BadgeProcessingContainerLight = SecondaryContainerLight")
+        assertContains(colorTokens, "BadgeProcessingContentLight = SecondaryLight")
+        assertContains(colorTokens, "BadgeProcessingContainerDark = SecondaryContainerDark")
+        assertContains(colorTokens, "BadgeProcessingContentDark = SecondaryDark")
 
         val detailOcr = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailOcrSection.kt"
@@ -185,12 +179,6 @@ class ColorMigrationGuardTest {
 
     companion object {
         private val ProductionRoots = listOf("app", "core", "data", "domain", "feature", "ui")
-
-        private val LegacyRoleBaseline = mapOf(
-            "accent" to 8,
-            "premium" to 12,
-            "processing" to 14
-        )
 
         private val LegacyAccentRegex = Regex(
             """\.(accent|accentCont)\b|\b(AccentLight|AccentDark|AccentContainerLight|AccentContainerDark)\b"""
