@@ -104,8 +104,12 @@ These should not be blindly migrated in feature slices:
   attention in light/dark.
 - Slice 4: visually check Home empty, PostScan recovery, Settings theme/pro and
   Signature.
-- Slice 5: add non-increase guards for `accent`, then reduce or remove the
-  baseline as migrations land.
+- Slice 5: implemented on 2026-07-21. App unit tests now enforce non-increase
+  guards for legacy `accent`, `premium` and `processing` color roles, plus
+  scoped semantic guards for Paywall, Detail Smart/OCR/signed and Foldery
+  attention/folder visuals. Core UI tests now cover additional text, icon,
+  selected-state, secondary and structural contrast pairs. Reduce the guard
+  baselines as later migration slices remove compatibility aliases.
 
 ## Slice 0 Verification
 

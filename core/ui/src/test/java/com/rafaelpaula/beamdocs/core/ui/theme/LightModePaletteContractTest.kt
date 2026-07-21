@@ -104,6 +104,28 @@ class LightModePaletteContractTest {
     }
 
     @Test
+    fun primarySecondaryTextIconAndStructurePairsKeepAccessibleContrast() {
+        assertContrastAtLeast(BackgroundLight, OnSurfaceLight, minimum = 4.5)
+        assertContrastAtLeast(BackgroundLight, OnSurfaceVariantLight, minimum = 4.5)
+        assertContrastAtLeast(BackgroundLight, TextMutedLight, minimum = 4.5)
+        assertContrastAtLeast(BackgroundLight, PrimaryLight, minimum = 3.0)
+        assertContrastAtLeast(PrimaryContainerLight, PrimaryLight, minimum = 3.0)
+        assertContrastAtLeast(SelectedContainerLight, OnSelectedContainerLight, minimum = 4.5)
+        assertContrastAtLeast(SecondaryContainerLight, OnSecondaryContainerLight, minimum = 4.5)
+
+        assertContrastAtLeast(BackgroundDark, OnSurfaceDark, minimum = 4.5)
+        assertContrastAtLeast(BackgroundDark, OnSurfaceVariantDark, minimum = 4.5)
+        assertContrastAtLeast(BackgroundDark, TextMutedDark, minimum = 4.5)
+        assertContrastAtLeast(BackgroundDark, PrimaryDark, minimum = 3.0)
+        assertContrastAtLeast(PrimaryContainerDark, PrimaryDark, minimum = 3.0)
+        assertContrastAtLeast(SelectedContainerDark, OnSelectedContainerDark, minimum = 4.5)
+        assertContrastAtLeast(SecondaryContainerDark, OnSecondaryContainerDark, minimum = 4.5)
+
+        assertContrastAtLeast(BorderSoftLight, BackgroundLight, minimum = 1.1)
+        assertContrastAtLeast(OutlineStrongDark, BackgroundDark, minimum = 2.0)
+    }
+
+    @Test
     fun stateAlphaContractUsesNamedValues() {
         assertEquals(0.12f, BeamStateAlpha.Pressed)
         assertEquals(0.12f, BeamStateAlpha.Focused)
