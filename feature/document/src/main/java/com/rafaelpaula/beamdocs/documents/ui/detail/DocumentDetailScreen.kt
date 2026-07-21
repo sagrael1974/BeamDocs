@@ -1972,7 +1972,7 @@ private fun DetailOcrActionChip(
         border = BorderStroke(
             BeamUi.borderThin,
             if (document.ocrStatus == OcrStatus.DONE) {
-                palette.secondary.copy(alpha = if (palette.isDark) 0.58f else 0.42f)
+                palette.secondary.copy(alpha = if (palette.isDark) 0.32f else 0.42f)
             } else {
                 palette.borderSoft
             }

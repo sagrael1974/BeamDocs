@@ -149,6 +149,8 @@ private object FolderHubRhythm {
     val sectionGap = BeamUi.space24
     val sectionHeaderHeight = BeamUi.minTouchTarget
     val sectionHeaderActionHeight = 40.dp
+    val attentionPreviousToLabelGap = BeamUi.space24
+    val attentionLabelToCardGap = BeamUi.space12
     val smartPrimaryChipMinWidth = 112.dp
     val smartPrimaryChipMaxWidth = 144.dp
     val smartSecondaryChipMinWidth = 88.dp
@@ -370,7 +372,15 @@ fun FolderHubContent(
                                     .map { it.name }
                             }
                         )
-                        Spacer(modifier = Modifier.height(FolderHubRhythm.sectionGap))
+                        Spacer(
+                            modifier = Modifier.height(
+                                if (!isSearchActive && !isLoading && (savedReminderCount > 0 || unfiledDocumentCount > 0)) {
+                                    FolderHubRhythm.attentionPreviousToLabelGap
+                                } else {
+                                    FolderHubRhythm.sectionGap
+                                }
+                            )
+                        )
                     }
                     if (!isSearchActive) {
                         if (!isLoading && (savedReminderCount > 0 || unfiledDocumentCount > 0)) {
@@ -1030,7 +1040,7 @@ private fun FolderHubAttentionPanel(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap)
+        verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.attentionLabelToCardGap)
     ) {
         Text(
             text = stringResource(R.string.folders_attention_panel_title),
@@ -1045,8 +1055,8 @@ private fun FolderHubAttentionPanel(
             contentColor = palette.text,
             shape = RoundedCornerShape(BeamRadius.lg),
             border = BorderStroke(
-                1.dp,
-                attentionBorderColor(palette)
+                BeamUi.borderHairline,
+                attentionPanelBorderColor(palette)
             )
         ) {
             Column(
@@ -1281,6 +1291,9 @@ private fun attentionIconContainerColor(palette: BeamPalette): Color =
 
 private fun attentionBorderColor(palette: BeamPalette): Color =
     palette.warning.copy(alpha = if (palette.isDark) 0.58f else 0.46f)
+
+private fun attentionPanelBorderColor(palette: BeamPalette): Color =
+    palette.warning.copy(alpha = if (palette.isDark) 0.34f else 0.28f)
 
 private fun attentionContentColor(palette: BeamPalette): Color =
     palette.warning

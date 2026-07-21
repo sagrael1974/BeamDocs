@@ -86,7 +86,10 @@ internal fun DetailSmartSuggestionCard(
         colors = CardDefaults.cardColors(
             containerColor = palette.secondaryCont
         ),
-        border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.22f))
+        border = BorderStroke(
+            1.dp,
+            palette.secondary.copy(alpha = if (palette.isDark) 0.14f else 0.22f)
+        )
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
