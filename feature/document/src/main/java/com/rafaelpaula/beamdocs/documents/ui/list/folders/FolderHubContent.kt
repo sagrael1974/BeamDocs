@@ -145,12 +145,13 @@ private object FolderHubRhythm {
     val cardGap = BeamUi.space12
     val cardVerticalPadding = BeamUi.space12
     val cardHorizontalPadding = BeamUi.space16
-    val folderRowGap = BeamUi.space8
+    val folderRowGap = BeamUi.space4
     val folderRowVerticalPadding = BeamUi.space8
     val screenTopPadding = BeamUi.space16
     val sectionGap = BeamUi.space24
     val sectionHeaderHeight = BeamUi.minTouchTarget
     val sectionHeaderActionHeight = 40.dp
+    val searchControlHeight = 40.dp
     val attentionPreviousToLabelGap = BeamUi.space24
     val attentionLabelToCardGap = BeamUi.space12
     val smartPrimaryChipMinWidth = 112.dp
@@ -703,75 +704,88 @@ private fun FolderHubSearchRow(
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        val searchInteractionSource = remember { MutableInteractionSource() }
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .height(BeamUi.minTouchTarget)
-                .clip(RoundedCornerShape(BeamRadius.lg))
-                .background(palette.surface)
-                .border(
-                    width = BeamUi.borderHairline,
-                    color = if (searchFieldFocused) palette.focusedBorder else palette.borderSoft,
-                    shape = RoundedCornerShape(BeamRadius.lg)
-                )
-                .padding(start = BeamUi.space12, end = BeamUi.space4),
-            verticalAlignment = Alignment.CenterVertically
+                .clickable(
+                    interactionSource = searchInteractionSource,
+                    indication = null,
+                    onClick = { focusRequester.requestFocus() }
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = BeamIcons.Search,
-                contentDescription = null,
-                tint = palette.textSub,
+            Row(
                 modifier = Modifier
-                    .size(BeamUi.iconMd)
-                    .clearAndSetSemantics {}
-            )
-            Spacer(Modifier.width(BeamUi.space8))
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { onFocusChanged(it.isFocused) }
-                    .semantics {
-                        contentDescription = searchLabel
-                    },
-                singleLine = true,
-                textStyle = BeamType.buttonLabel.copy(color = palette.text),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(palette.primary),
-                decorationBox = { innerTextField ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.folder_search_placeholder),
-                                style = BeamType.buttonLabel,
-                                color = palette.textSub,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        innerTextField()
-                    }
-                }
-            )
-            AnimatedVisibility(
-                visible = query.isNotEmpty(),
-                enter = fadeIn(animationSpec = BeamMotion.fast()),
-                exit = fadeOut(animationSpec = BeamMotion.fast())
-            ) {
-                IconButton(
-                    onClick = {
-                        onQueryChange("")
-                        focusRequester.requestFocus()
-                    },
-                    modifier = Modifier.size(BeamUi.minTouchTarget)
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.Close,
-                        contentDescription = stringResource(R.string.cd_search_clear),
-                        tint = palette.textSub,
-                        modifier = Modifier.size(BeamUi.iconMd)
+                    .fillMaxWidth()
+                    .height(FolderHubRhythm.searchControlHeight)
+                    .clip(RoundedCornerShape(BeamRadius.lg))
+                    .background(palette.surface)
+                    .border(
+                        width = BeamUi.borderHairline,
+                        color = if (searchFieldFocused) palette.focusedBorder else palette.borderSoft,
+                        shape = RoundedCornerShape(BeamRadius.lg)
                     )
+                    .padding(start = BeamUi.space12, end = BeamUi.space4),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = BeamIcons.Search,
+                    contentDescription = null,
+                    tint = palette.textSub,
+                    modifier = Modifier
+                        .size(BeamUi.iconSm)
+                        .clearAndSetSemantics {}
+                )
+                Spacer(Modifier.width(BeamUi.space8))
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { onFocusChanged(it.isFocused) }
+                        .semantics {
+                            contentDescription = searchLabel
+                        },
+                    singleLine = true,
+                    textStyle = BeamType.buttonLabel.copy(color = palette.text),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(palette.primary),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.folder_search_placeholder),
+                                    style = BeamType.cardMeta,
+                                    color = palette.textTertiary.copy(alpha = if (palette.isDark) 0.88f else 0.78f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+                AnimatedVisibility(
+                    visible = query.isNotEmpty(),
+                    enter = fadeIn(animationSpec = BeamMotion.fast()),
+                    exit = fadeOut(animationSpec = BeamMotion.fast())
+                ) {
+                    IconButton(
+                        onClick = {
+                            onQueryChange("")
+                            focusRequester.requestFocus()
+                        },
+                        modifier = Modifier.size(FolderHubRhythm.searchControlHeight)
+                    ) {
+                        Icon(
+                            imageVector = BeamIcons.Close,
+                            contentDescription = stringResource(R.string.cd_search_clear),
+                            tint = palette.textSub,
+                            modifier = Modifier.size(BeamUi.iconSm)
+                        )
+                    }
                 }
             }
         }
@@ -797,23 +811,35 @@ private fun FolderHubFilterButton(
     var showSheet by remember { mutableStateOf(false) }
     val palette = BeamColors.current
     val filterLabel = stringResource(R.string.folder_filter_sort)
-    Surface(
-        onClick = { showSheet = true },
-        modifier = Modifier.size(BeamUi.minTouchTarget),
-        color = palette.surface,
-        contentColor = palette.textSub,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(
-            width = BeamUi.borderHairline,
-            color = palette.borderSoft
-        )
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = BeamIcons.Tune,
-                contentDescription = filterLabel,
-                modifier = Modifier.size(BeamUi.iconMd)
+    Box(
+        modifier = Modifier
+            .size(BeamUi.minTouchTarget)
+            .clickable(
+                role = Role.Button,
+                onClick = { showSheet = true }
             )
+            .semantics {
+                contentDescription = filterLabel
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier.size(FolderHubRhythm.searchControlHeight),
+            color = palette.surface,
+            contentColor = palette.textSub,
+            shape = RoundedCornerShape(BeamRadius.lg),
+            border = BorderStroke(
+                width = BeamUi.borderHairline,
+                color = palette.borderSoft
+            )
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = BeamIcons.Tune,
+                    contentDescription = null,
+                    modifier = Modifier.size(BeamUi.iconSm)
+                )
+            }
         }
     }
     if (showSheet) {
