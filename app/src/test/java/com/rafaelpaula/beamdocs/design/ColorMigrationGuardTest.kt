@@ -66,11 +66,15 @@ class ColorMigrationGuardTest {
         )
         assertMatches(
             folderHub,
-            Regex("""private fun attentionStatusContainerColor\(palette: BeamPalette\): Color\s*=\s*palette\.warningCont""")
+            Regex("""private fun attentionStatusContainerColor\(palette: BeamPalette\): Color\s*=\s*palette\.surfaceMuted""")
         )
         assertMatches(
             folderHub,
-            Regex("""private fun attentionIconContainerColor\(palette: BeamPalette\): Color\s*=\s*palette\.warningCont""")
+            Regex("""private fun attentionIconContainerColor\(palette: BeamPalette\): Color\s*=\s*palette\.surfaceMuted""")
+        )
+        assertMatches(
+            folderHub,
+            Regex("""private fun attentionIconContentColor\(palette: BeamPalette\): Color\s*=\s*palette\.iconSecondary""")
         )
         assertMatches(
             folderHub,

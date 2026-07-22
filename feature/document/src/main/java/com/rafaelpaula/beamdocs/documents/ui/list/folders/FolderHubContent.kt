@@ -1049,33 +1049,12 @@ private fun FolderHubAttentionPanel(
             color = attentionContentColor(palette),
             modifier = Modifier.semantics { heading() }
         )
-        Surface(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            color = attentionContainerColor(palette),
-            contentColor = palette.text,
-            shape = RoundedCornerShape(BeamRadius.lg),
-            border = BorderStroke(
-                BeamUi.borderHairline,
-                attentionPanelBorderColor(palette)
-            )
+            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = BeamUi.space4)
-            ) {
-                rows.forEachIndexed { index, row ->
-                    FolderHubAttentionRow(row = row)
-                    if (index < rows.lastIndex) {
-                        Box(
-                            modifier = Modifier
-                                .padding(start = FolderHubRhythm.cardHorizontalPadding + 32.dp + FolderHubRhythm.headerToContentGap)
-                                .fillMaxWidth()
-                                .height(BeamUi.borderHairline)
-                                .background(attentionBorderColor(palette).copy(alpha = if (palette.isDark) 0.36f else 0.54f))
-                        )
-                    }
-                }
+            rows.forEach { row ->
+                FolderHubAttentionRow(row = row)
             }
         }
     }
@@ -1085,61 +1064,69 @@ private fun FolderHubAttentionPanel(
 private fun FolderHubAttentionRow(row: FolderAttentionRow) {
     val palette = BeamColors.current
     val statusText = row.status.localizedText()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clickable(role = Role.Button, onClick = row.onClick)
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                contentDescription = "${row.title}. ${row.body}. $statusText"
-            }
-            .padding(horizontal = FolderHubRhythm.cardHorizontalPadding, vertical = BeamUi.space6),
-        horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = palette.surface,
+        contentColor = palette.text,
+        shape = RoundedCornerShape(BeamRadius.lg),
+        border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
     ) {
-        Surface(
-            modifier = Modifier.size(28.dp),
-            color = attentionIconContainerColor(palette),
-            contentColor = attentionContentColor(palette),
-            shape = RoundedCornerShape(BeamRadius.md),
-            border = BorderStroke(
-                BeamUi.borderHairline,
-                attentionBorderColor(palette).copy(alpha = if (palette.isDark) 0.52f else 0.72f)
-            )
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = row.icon,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(BeamUi.iconSm)
-                        .clearAndSetSemantics {}
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-        ) {
-            Text(
-                text = row.title,
-                style = BeamType.buttonLabel,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            FolderAttentionStatusPill(status = row.status, statusText = statusText)
-        }
-        Icon(
-            imageVector = BeamIcons.ChevronRight,
-            contentDescription = null,
+        Row(
             modifier = Modifier
-                .size(BeamUi.iconSm)
-                .clearAndSetSemantics {},
-            tint = palette.textSub
-        )
+                .fillMaxWidth()
+                .heightIn(min = 58.dp)
+                .clickable(role = Role.Button, onClick = row.onClick)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    contentDescription = "${row.title}. ${row.body}. $statusText"
+                }
+                .padding(horizontal = FolderHubRhythm.cardHorizontalPadding, vertical = BeamUi.space8),
+            horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                modifier = Modifier.size(28.dp),
+                color = attentionIconContainerColor(palette),
+                contentColor = attentionIconContentColor(palette),
+                shape = RoundedCornerShape(BeamRadius.md),
+                border = BorderStroke(
+                    BeamUi.borderHairline,
+                    BeamSurface.borderSubtle
+                )
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = row.icon,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(BeamUi.iconSm)
+                            .clearAndSetSemantics {}
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+            ) {
+                Text(
+                    text = row.title,
+                    style = BeamType.buttonLabel,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                FolderAttentionStatusPill(status = row.status, statusText = statusText)
+            }
+            Icon(
+                imageVector = BeamIcons.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(BeamUi.iconSm)
+                    .clearAndSetSemantics {},
+                tint = palette.textSub
+            )
+        }
     }
 }
 
@@ -1158,7 +1145,7 @@ private fun FolderAttentionStatusPill(
         color = attentionStatusContainerColor(palette),
         contentColor = attentionContentColor(palette),
         shape = RoundedCornerShape(BeamRadius.pill),
-        border = BorderStroke(BeamUi.borderHairline, attentionBorderColor(palette).copy(alpha = 0.72f))
+        border = BorderStroke(BeamUi.borderHairline, attentionBorderColor(palette).copy(alpha = 0.32f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = 2.dp),
@@ -1280,20 +1267,17 @@ private fun String.toLocalDateOrNull(): LocalDate? =
 private fun Long.toLocalDate(zoneId: ZoneId): LocalDate =
     Instant.ofEpochMilli(this).atZone(zoneId).toLocalDate()
 
-private fun attentionContainerColor(palette: BeamPalette): Color =
-    palette.surface
-
 private fun attentionStatusContainerColor(palette: BeamPalette): Color =
-    palette.warningCont
+    palette.surfaceMuted
 
 private fun attentionIconContainerColor(palette: BeamPalette): Color =
-    palette.warningCont
+    palette.surfaceMuted
+
+private fun attentionIconContentColor(palette: BeamPalette): Color =
+    palette.iconSecondary
 
 private fun attentionBorderColor(palette: BeamPalette): Color =
     palette.warning.copy(alpha = if (palette.isDark) 0.58f else 0.46f)
-
-private fun attentionPanelBorderColor(palette: BeamPalette): Color =
-    palette.warning.copy(alpha = if (palette.isDark) 0.34f else 0.28f)
 
 private fun attentionContentColor(palette: BeamPalette): Color =
     palette.warning
