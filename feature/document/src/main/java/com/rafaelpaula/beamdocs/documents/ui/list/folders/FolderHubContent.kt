@@ -145,6 +145,8 @@ private object FolderHubRhythm {
     val cardGap = BeamUi.space12
     val cardVerticalPadding = BeamUi.space12
     val cardHorizontalPadding = BeamUi.space16
+    val folderRowGap = BeamUi.space8
+    val folderRowVerticalPadding = BeamUi.space8
     val screenTopPadding = BeamUi.space16
     val sectionGap = BeamUi.space24
     val sectionHeaderHeight = BeamUi.minTouchTarget
@@ -159,11 +161,11 @@ private object FolderHubRhythm {
     val smartSecondaryMarkSize = 18.dp
     val smartRailFadeWidth = 28.dp
     val smartRailVisualHeight = 40.dp
-    val folderRowMinHeight = 80.dp
+    val folderRowMinHeight = 68.dp
     val createFolderRowMinHeight = 64.dp
     val createFolderIconContainer = 36.dp
     val folderRevealWidth = 104.dp
-    val folderTrailingWidth = 52.dp
+    val folderTrailingWidth = BeamUi.minTouchTarget
     const val customFolderHintThreshold = 3
 }
 
@@ -1319,7 +1321,7 @@ private fun FolderHubLoadingRow(index: Int) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = FolderHubRhythm.cardGap),
+            .padding(bottom = FolderHubRhythm.folderRowGap),
         color = Color.Transparent,
         contentColor = palette.text,
         shape = RoundedCornerShape(BeamRadius.lg),
@@ -1332,7 +1334,10 @@ private fun FolderHubLoadingRow(index: Int) {
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = FolderHubRhythm.folderRowMinHeight)
-                .padding(horizontal = FolderHubRhythm.cardHorizontalPadding, vertical = FolderHubRhythm.cardVerticalPadding),
+                .padding(
+                    horizontal = FolderHubRhythm.cardHorizontalPadding,
+                    vertical = FolderHubRhythm.folderRowVerticalPadding
+                ),
             horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -2040,7 +2045,7 @@ private fun FolderHubRow(
         isOpen = swipeOpen,
         onOpenChange = onSwipeOpenChange,
         onOptionsClick = onOptionsClick,
-        modifier = Modifier.padding(bottom = FolderHubRhythm.cardGap)
+        modifier = Modifier.padding(bottom = FolderHubRhythm.folderRowGap)
     ) { revealProgress, closeReveal, revealOpen ->
         FolderHubItemSurface(
             item = item,
@@ -2170,7 +2175,7 @@ private fun FolderHubSwipeRevealRow(
                 Column(
                     modifier = Modifier
                         .width(revealWidth)
-                        .padding(horizontal = BeamUi.space12, vertical = FolderHubRhythm.cardVerticalPadding),
+                        .padding(horizontal = BeamUi.space12, vertical = FolderHubRhythm.folderRowVerticalPadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterVertically)
                 ) {
@@ -2265,7 +2270,8 @@ private fun rememberFolderCardSurfaceState(
             isFocused -> stateLayer.focusedBorder
             isSelected -> stateLayer.selectedBorder
             isHighlighted -> stateLayer.selectedBorder
-            else -> palette.borderSoft
+            isHovered -> palette.borderSoft
+            else -> Color.Transparent
         },
         animationSpec = BeamMotion.fast(),
         label = borderLabel
@@ -2380,18 +2386,18 @@ private fun FolderHubItemSurface(
     )
     val trailingRadius by animateDpAsState(
         targetValue = if (!isSystemFolder && revealProgress > 0.06f) {
-            BeamRadius.md
+            BeamRadius.sm
         } else {
-            BeamRadius.lg
+            BeamRadius.md
         },
         animationSpec = BeamMotion.fast(),
         label = "folder_hub_card_trailing_radius"
     )
     val rowShape = RoundedCornerShape(
-        topStart = BeamRadius.lg,
+        topStart = BeamRadius.md,
         topEnd = trailingRadius,
         bottomEnd = trailingRadius,
-        bottomStart = BeamRadius.lg
+        bottomStart = BeamRadius.md
     )
     val optionsAlpha = (1f - revealProgress * 1.8f).coerceIn(0f, 1f)
     val documentCountLabel = pluralStringResource(
@@ -2516,9 +2522,9 @@ private fun FolderHubRowContent(
                 .fillMaxWidth()
                 .padding(
                     start = FolderHubRhythm.cardHorizontalPadding,
-                    top = FolderHubRhythm.cardVerticalPadding,
+                    top = FolderHubRhythm.folderRowVerticalPadding,
                     end = FolderHubRhythm.cardHorizontalPadding + trailingRevealReserve,
-                    bottom = FolderHubRhythm.cardVerticalPadding
+                    bottom = FolderHubRhythm.folderRowVerticalPadding
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -2571,7 +2577,7 @@ private fun FolderHubRowContent(
                     },
                     style = BeamType.cardMeta,
                     color = if (isSystemFolder) {
-                        MaterialTheme.colorScheme.onSurface
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -2610,7 +2616,7 @@ private fun FolderHubRowContent(
                             Icon(
                                 imageVector = BeamIcons.MoreVertical,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.56f),
                                 modifier = Modifier.size(BeamUi.iconMd)
                             )
                         }
@@ -2626,18 +2632,17 @@ private fun FolderPinnedIndicator(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val stateLayer = BeamStateLayer.current
 
     Surface(
         modifier = modifier
-            .width(28.dp)
-            .height(24.dp),
+            .width(26.dp)
+            .height(22.dp),
         shape = RoundedCornerShape(BeamRadius.pill),
-        color = stateLayer.primaryRestingContainer,
-        contentColor = palette.primary,
+        color = palette.surfaceMuted,
+        contentColor = palette.iconSecondary,
         border = BorderStroke(
             width = BeamUi.borderHairline,
-            color = stateLayer.primaryBorder
+            color = BeamSurface.borderSubtle
         )
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -3089,7 +3094,7 @@ private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
             palette.iconSecondary
         },
         containerRadius = if (isSystemFolder) BeamRadius.lg else BeamRadius.md,
-        containerSize = if (isSystemFolder) BeamUi.folderIconContainer else 34.dp,
+        containerSize = if (isSystemFolder) 36.dp else 32.dp,
         iconSize = if (isSystemFolder) BeamUi.iconLg else BeamUi.iconMd
     )
 }
