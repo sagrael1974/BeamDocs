@@ -182,23 +182,19 @@ internal fun SettingsSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = settingsPalette()
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space10)) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = palette.textMuted,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = BeamUi.space4)
+            modifier = Modifier.padding(horizontal = BeamUi.space20)
         )
-        Surface(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(BeamRadius.lg),
-            color = palette.surface,
-            border = BorderStroke(BeamUi.borderThin, palette.borderSoft),
-            shadowElevation = if (palette.isDark) 0.dp else BeamUi.documentCardShadowElevation
-        ) {
-            Column(content = content)
-        }
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4),
+            content = content
+        )
     }
 }
 
@@ -240,7 +236,13 @@ internal fun GroupedSettingsRow(
             !compactRow
         val showLeadingIcon = !adaptivePolicy.isVeryLargeFontScale
 
-        Column {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(BeamRadius.lg),
+            color = palette.surface,
+            shadowElevation = 0.dp
+        ) {
+            Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -256,7 +258,7 @@ internal fun GroupedSettingsRow(
                             Modifier
                         }
                     )
-                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.settingsRowVerticalPadding),
                 verticalAlignment = if (adaptivePolicy.useLargeTextRows) {
                     Alignment.Top
                 } else {
@@ -272,7 +274,7 @@ internal fun GroupedSettingsRow(
                         color = when {
                             danger -> palette.dangerCont
                             isProIcon -> palette.proCont
-                            else -> palette.bg
+                            else -> palette.surfaceMuted
                         }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -344,8 +346,6 @@ internal fun GroupedSettingsRow(
                     trailing()
                 }
             }
-            if (!last) {
-                HorizontalDivider(color = palette.borderSoft)
             }
         }
     }
@@ -447,7 +447,7 @@ private fun SettingsTrustFooter() {
         )
         Spacer(Modifier.width(BeamUi.space8))
         Text(
-            text = stringResource(R.string.privacy_local_only) + " Â· " + stringResource(R.string.privacy_no_cloud),
+            text = stringResource(R.string.privacy_local_only) + " - " + stringResource(R.string.privacy_no_cloud),
             style = MaterialTheme.typography.labelSmall,
             color = palette.textTertiary,
             maxLines = 1,
@@ -464,7 +464,7 @@ internal fun SettingsTrustFooterLargeText() {
             width = maxWidth,
             fontScale = LocalDensity.current.fontScale
         )
-        val footerText = stringResource(R.string.privacy_local_only) + " Â· " + stringResource(R.string.privacy_no_cloud)
+        val footerText = stringResource(R.string.privacy_local_only) + " - " + stringResource(R.string.privacy_no_cloud)
         if (adaptivePolicy.useLargeTextRows) {
             Column(
                 modifier = Modifier

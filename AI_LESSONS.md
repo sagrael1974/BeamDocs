@@ -213,3 +213,7 @@ code.
 - Bottom navigation style must be explicit: do not infer a floating rounded
   shell when Rafael expects a normal full-width bottom bar anchored to the
   bottom inset.
+- Settings grouped rows should separate with tiny tonal spacing between row
+  tiles, not with visible divider lines inside one continuous card.
+- Avoid pasted typographic separators in Settings copy when ASCII works; a
+  middle dot can surface as `Â·`/mojibake on device.

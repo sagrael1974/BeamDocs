@@ -274,10 +274,10 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(
                     start = metrics.screenPaddingHorizontal,
                     end = metrics.screenPaddingHorizontal,
-                    top = BeamUi.space12,
+                    top = BeamUi.space16,
                     bottom = metrics.adaptivePolicy.bottomBarContentPadding
                 ),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
             ) {
                 if (!isPro) {
                     item {
