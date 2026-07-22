@@ -255,10 +255,12 @@ fun BeamTopLevelSearchButton(
             if (alignWithTitle) Modifier.offset(y = -topLevelSearchTitleAlignmentOffset) else Modifier
         ),
         touchTargetSize = if (large) largeSearchTouchTargetSize else BeamUi.minTouchTarget,
-        visualSize = if (large) BeamUi.minTouchTarget else BeamUi.searchIconButtonVisualSize,
-        iconSize = if (large) BeamUi.iconLg else BeamUi.iconMd
+        visualSize = if (large) largeSearchVisualSize else BeamUi.searchIconButtonVisualSize,
+        iconSize = if (large) BeamUi.iconLg else BeamUi.iconMd,
+        borderWidth = if (large) BeamUi.borderHairline else BeamUi.borderThin
     )
 }
 
 private val topLevelSearchTitleAlignmentOffset = 12.dp
-private val largeSearchTouchTargetSize = 56.dp
+private val largeSearchTouchTargetSize = 48.dp
+private val largeSearchVisualSize = 42.dp

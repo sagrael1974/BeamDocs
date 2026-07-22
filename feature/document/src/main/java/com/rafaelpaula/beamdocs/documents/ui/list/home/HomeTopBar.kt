@@ -2,8 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDocsWordmark
@@ -61,11 +60,6 @@ internal fun HomeTopBar(
         },
         modifier = Modifier.semantics {
             if (selectionActive) liveRegion = LiveRegionMode.Polite
-        },
-        subtitleContent = {
-            // Preserve the two-line header geometry while the visible brand
-            // wordmark lives in the former Start title position.
-            Spacer(Modifier.height(20.dp))
         },
         action = {
             Row {
@@ -127,8 +121,8 @@ private fun HomeHeaderWordmark() {
     BeamDocsWordmark(
         style = BeamBrandTitleStyle.copy(
             fontWeight = FontWeight.Medium,
-            fontSize = BeamScreenTitleStyle.fontSize,
-            lineHeight = BeamScreenTitleStyle.lineHeight
+            fontSize = 24.sp,
+            lineHeight = 30.sp
         ),
         color = BeamColors.current.textSub
     )

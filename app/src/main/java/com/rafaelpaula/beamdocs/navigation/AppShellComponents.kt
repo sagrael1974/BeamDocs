@@ -98,51 +98,74 @@ internal fun BeamDocsBottomNavigation(
     val shellHeight = if (LocalDensity.current.fontScale >= 1.7f) {
         92.dp
     } else {
-        76.dp
+        74.dp
+    }
+    val navPillHeight = if (LocalDensity.current.fontScale >= 1.7f) {
+        78.dp
+    } else {
+        60.dp
     }
     Box(
         modifier = modifier
-            .fillMaxWidth()
-            .background(
-                if (palette.isDark) {
-                    palette.surfaceHigh.copy(alpha = 0.96f)
-                } else {
-                    palette.surface
-                }
-            )
-            .border(
-                BorderStroke(
-                    BeamUi.borderHairline,
-                    palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.72f)
-                )
-            ),
+            .fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(shellHeight)
-                .padding(horizontal = BeamUi.space8),
+                .padding(horizontal = BeamUi.space12),
             contentAlignment = Alignment.Center
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
+                horizontalArrangement = Arrangement.spacedBy(BeamUi.space10),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                bottomDestinations.take(2).forEachIndexed { index, destination ->
-                    BeamDocsBottomNavigationItem(
-                        destination = destination,
-                        selected = selectedDestination == destination,
-                        isFirst = index == 0,
-                        isLast = false,
-                        visuals = visuals,
-                        onClick = { onDestinationClick(destination.route) },
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f)
-                    )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(navPillHeight)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(
+                            if (palette.isDark) {
+                                palette.surfaceHigh.copy(alpha = 0.96f)
+                            } else {
+                                palette.surface
+                            }
+                        )
+                        .border(
+                            BorderStroke(
+                                BeamUi.borderHairline,
+                                palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.72f)
+                            ),
+                            RoundedCornerShape(percent = 50)
+                        )
+                        .padding(horizontal = BeamUi.space4),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(),
+                        horizontalArrangement = Arrangement.spacedBy(0.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        bottomDestinations.forEachIndexed { index, destination ->
+                            BeamDocsBottomNavigationItem(
+                                destination = destination,
+                                selected = selectedDestination == destination,
+                                isFirst = index == 0,
+                                isLast = index == bottomDestinations.lastIndex,
+                                visuals = visuals,
+                                onClick = { onDestinationClick(destination.route) },
+                                enabled = enabled,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
                 BeamDocsCenterScanAction(
                     onClick = {
@@ -162,20 +185,8 @@ internal fun BeamDocsBottomNavigation(
                     },
                     enabled = scanEnabled,
                     visuals = visuals,
-                    modifier = Modifier.width(68.dp)
+                    modifier = Modifier.size(56.dp)
                 )
-                bottomDestinations.drop(2).forEachIndexed { index, destination ->
-                    BeamDocsBottomNavigationItem(
-                        destination = destination,
-                        selected = selectedDestination == destination,
-                        isFirst = false,
-                        isLast = index == bottomDestinations.drop(2).lastIndex,
-                        visuals = visuals,
-                        onClick = { onDestinationClick(destination.route) },
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
             }
         }
     }
@@ -213,7 +224,7 @@ private fun BeamDocsBottomNavigationItem(
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .padding(vertical = BeamUi.space6),
+            .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -286,11 +297,11 @@ private fun BeamDocsCenterScanAction(
     }
     val contentAlpha = if (enabled) 1f else BeamStateAlpha.DisabledContent
     val containerAlpha = if (enabled) 1f else BeamStateAlpha.DisabledContainer
-    Box(modifier = modifier.fillMaxHeight()) {
-        Column(
+    Box(modifier = modifier) {
+        Box(
             modifier = Modifier
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(BeamRadius.md))
+                .size(56.dp)
+                .clip(CircleShape)
                 .combinedClickable(
                     enabled = enabled,
                     role = Role.Button,
@@ -312,53 +323,28 @@ private fun BeamDocsCenterScanAction(
                         )
                     }
                 }
-                .padding(vertical = BeamUi.space4),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    visuals.scanTopColor.copy(alpha = containerAlpha),
-                                    visuals.scanBottomColor.copy(alpha = containerAlpha)
-                                )
-                            )
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            visuals.scanTopColor.copy(alpha = containerAlpha),
+                            visuals.scanBottomColor.copy(alpha = containerAlpha)
                         )
-                        .border(
-                            BorderStroke(
-                                BeamUi.borderHairline,
-                                palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.46f else 0.30f)
-                            ),
-                            CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.Scan,
-                        contentDescription = null,
-                        tint = palette.bottomNavScanContent.copy(alpha = contentAlpha),
-                        modifier = Modifier.size(BeamUi.iconLg)
                     )
-                }
-            }
-            Text(
-                text = stringResource(R.string.scan_signature),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (enabled) visuals.selectedContentColor else visuals.inactiveContentColor.copy(
-                    alpha = BeamStateAlpha.DisabledContent
+                )
+                .border(
+                    BorderStroke(
+                        BeamUi.borderHairline,
+                        palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.46f else 0.30f)
+                    ),
+                    CircleShape
                 ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = BeamIcons.Scan,
+                contentDescription = null,
+                tint = palette.bottomNavScanContent.copy(alpha = contentAlpha),
+                modifier = Modifier.size(25.dp)
             )
         }
         DropdownMenu(

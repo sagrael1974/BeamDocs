@@ -464,39 +464,36 @@ Start / Home:
   Foldery widget, not as a bottom-nav item. Saved reminders do not add a clock
   badge to the Foldery bottom-nav item.
 - Scan is an embedded primary action inside the bottom shell, not a navigation
-  tab and not a `Scaffold.floatingActionButton`. The shell layout is two
-  destinations, center `Skanuj`, two destinations:
-  `Start - Foldery - Skanuj - Ulubione - Ustawienia`. Only `Start`,
-  `Foldery`, `Ulubione` and `Ustawienia` receive selected destination/tab
-  treatment.
-- The bottom shell uses a normal full-width bottom bar anchored to the bottom
-  inset. Do not render it as a floating rounded capsule, card-like dock,
-  max-width pill or shadowed detached surface.
-- Center `Skanuj` uses a calm Mint treatment: roughly 48-52dp visible
-  container, at least a 56dp touch target, a 24-26dp icon and bottom-shell
-  content height around 64-72dp plus the navigation inset. Avoid a notch, heavy
-  shadow, strong glow, large raised-center treatment or pulse.
-- Tapping center `Skanuj` starts normal scan. Long-press opens an anchored
+  tab and not a `Scaffold.floatingActionButton`. The shell layout is a floating
+  pill with four destinations plus a separate right-side `Skanuj` action.
+  Only `Start`, `Foldery`, `Ulubione` and `Ustawienia` receive selected
+  destination/tab treatment.
+- The bottom shell uses a floating nav pill for destinations and a separate
+  right-side circular Scan button, anchored above the bottom inset. Keep the
+  treatment calm and document-tool-like: no notch, heavy shadow, strong glow,
+  pulse or oversized social-style raised center.
+- Right-side `Skanuj` uses a calm Mint treatment: roughly 52-56dp visible/touch
+  container, a 24-26dp icon and no selected/tab label treatment. The icon can
+  stand alone visually; semantics provide the action name.
+- Tapping right-side `Skanuj` starts normal scan. Long-press opens an anchored
   import menu with `Importuj PDF`; it must not launch import directly. The same
   menu is opened by the custom accessibility action. The menu is transient UI
   state and closes on Back, outside tap, route change, scan/import start, shell
   hide or repeated long-press.
-- The center action owns semantics once for the whole control. The scan icon is
+- The Scan action owns semantics once for the whole control. The scan icon is
   decorative (`contentDescription = null`), children are merged, the role is
   `Button`, and the accessible label should resolve to `Skanuj dokument,
-  przycisk` with a custom accessibility action named `Importuj PDF`. Do not let
-  the visible `Skanuj` text be read a second time or expose selected/tab
-  semantics on the scan action.
-- In light mode, the selected bottom-nav destination uses secondary emphasis:
-  a quiet shaped container, calmer selected content and subtle border. The
-  center Scan action owns the primary action treatment so selected tabs do not compete
-  with Scan.
+  przycisk` with a custom accessibility action named `Importuj PDF`. Do not
+  expose selected/tab semantics on the scan action.
+- The selected bottom-nav destination uses Mint destination treatment. The
+  right-side Scan action owns the primary action treatment so selected tabs do
+  not compete with Scan.
 - Start, Foldery, Ulubione and Ustawienia share the same bottom-shell geometry
   when the shell is visible. Nested/task screens such as Detail, PDF Viewer,
   PostScanReview, signing, Settings subroutes, Paywall, App Lock and selection
   mode hide the normal shell. During scanner/import handoff the shell may remain
   visible, but Scan and Import are disabled.
-- Center Scan supports a layered discovery model for secondary add-document
+- Right-side Scan supports a layered discovery model for secondary add-document
   actions: empty Start exposes `Importuj PDF` as a secondary action, contextual
   overflow may include `Importuj PDF` where the screen already has natural list
   actions, long-press/custom accessibility action opens the anchored menu, and
@@ -505,11 +502,11 @@ Start / Home:
   not the primary import path.
 - Keep the approved bottom-nav labels unless a localization/accessibility pass
   proves a specific label cannot fit at PL/DE 150-200% font scale.
-- If the five-part shell cannot fit labels at narrow widths or large font
+- If the floating shell cannot fit labels at narrow widths or large font
   scales, use an explicitly approved responsive fallback such as icon-priority
   labels or controlled wrapping. Do not clip labels, overlap text, reduce touch
   targets below the contract or arbitrarily shrink typography.
-- If a visible import affordance is needed outside the center Scan long-press
+- If a visible import affordance is needed outside the right-side Scan long-press
   pattern, it must still read as adding/importing a PDF, not downloading or
   syncing, and it must be reconciled with the empty-state/overflow/coach-mark
   discoverability system.
@@ -597,7 +594,7 @@ Folders:
   Do not add swipe delete, full-swipe auto-open or multiple revealed actions.
   The in-row kebab must fade, disable or otherwise stop competing while reveal
   is open.
-- Keep the same global bottom shell on Folders, including the center Scan
+- Keep the same global bottom shell on Folders, including the right-side Scan
   action when the shell is visible. The Foldery item is selected; Scan remains
   an action, not a tab. Folders should be judged screen-to-screen against Start
   and should feel calmer than Start by avoiding extra local scan affordances.
@@ -744,7 +741,7 @@ Settings:
 - Privacy/security and backup controls should use plain language and avoid
   implying BeamDocs cloud.
 - Keep the global bottom shell treatment consistent on Settings: Ustawienia is
-  selected, center Scan remains an action rather than a tab, and Settings should
+  selected, right-side Scan remains an action rather than a tab, and Settings should
   not add extra local scan/import affordances.
 
 ---

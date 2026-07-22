@@ -161,7 +161,8 @@ fun SearchIconButton(
     enabled: Boolean = true,
     touchTargetSize: Dp = BeamUi.minTouchTarget,
     visualSize: Dp = BeamUi.searchIconButtonVisualSize,
-    iconSize: Dp = BeamUi.iconMd
+    iconSize: Dp = BeamUi.iconMd,
+    borderWidth: Dp = BeamUi.borderThin
 ) {
     val palette = BeamColors.current
     IconButton(
@@ -178,7 +179,7 @@ fun SearchIconButton(
                 )
                 .then(
                     if (palette.isDark) Modifier else Modifier.border(
-                        BeamUi.borderThin,
+                        borderWidth,
                         palette.borderSoft,
                         CircleShape
                     )

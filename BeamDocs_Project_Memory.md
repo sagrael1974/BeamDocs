@@ -60,25 +60,24 @@ Current product decisions:
   slice lands; do not treat older implemented navigation as a reason to
   reinterpret the target.
 - Redesign terminology is standardized for user-facing copy: bottom navigation
-  labels are `Start`, `Foldery`, `Skanuj`, `Ulubione` and `Ustawienia`, where
-  `Skanuj` is an embedded shell action rather than a destination/tab. Document
-  metadata labels are `Nazwa dokumentu` and `Folder`. Use route/code names such
-  as `Home`, `Folders` or `Settings` only when referring to existing
-  implementation identifiers.
+  destination labels are `Start`, `Foldery`, `Ulubione` and `Ustawienia`.
+  `Skanuj` remains the separate shell action label/semantics rather than a
+  destination/tab. Document metadata labels are `Nazwa dokumentu` and `Folder`.
+  Use route/code names such as `Home`, `Folders` or `Settings` only when
+  referring to existing implementation identifiers.
 - The primary shell action opens ML Kit Scanner directly. The bottom shell
-  target is four destinations plus one embedded center action:
-  `Start - Foldery - Skanuj - Ulubione - Ustawienia`. `Start`, `Foldery`,
-  `Ulubione` and `Ustawienia` are selectable destinations; `Skanuj` is a
-  button in the shell, not a route and not a selected tab. Tapping `Skanuj`
-  starts the normal ML Kit scan immediately. Long-press opens an anchored import
-  menu; it must not launch the SAF picker directly. The menu exposes
-  `Importuj PDF`, and the picker starts only after the user taps that menu
-  item.
+  target is four selectable destinations in a floating nav pill plus one
+  separate right-side Scan action button. `Start`, `Foldery`, `Ulubione` and
+  `Ustawienia` are selectable destinations; `Skanuj` is a button in the shell,
+  not a route and not a selected tab. Tapping `Skanuj` starts the normal ML Kit
+  scan immediately. Long-press opens an anchored import menu; it must not launch
+  the SAF picker directly. The menu exposes `Importuj PDF`, and the picker
+  starts only after the user taps that menu item.
 - PDF import has layered discoverability: empty Start keeps its secondary
   import action, contextual overflow may include `Importuj PDF` where a list or
   document context naturally has an overflow, and long-press/custom
-  accessibility action on the center `Skanuj` button opens the anchored menu as
-  the fast shortcut. Search stays a top-app-bar magnifier; do not add a
+  accessibility action on the right-side `Skanuj` button opens the anchored
+  menu as the fast shortcut. Search stays a top-app-bar magnifier; do not add a
   separate global `+`.
 - The import shortcut is taught with a one-time coach mark after the first
   successfully saved scan, shown only on a later idle top-level screen. Copy
@@ -95,13 +94,11 @@ Current product decisions:
   Foldery or Ulubione. Scan and Import use the same document-acquisition
   in-progress guard so scanner/import handoff can disable actions without
   changing shell selection.
-- The bottom shell component now renders the target five-slot layout:
-  `Start - Foldery - Skanuj - Ulubione - Ustawienia`. `Skanuj` is an embedded
-  center button wired to the existing ML Kit scan start path, not a route or tab,
-  and the legacy bottom-right Scan FAB has been removed from the app scaffold.
-  The shell uses a normal full-width bottom bar, not a floating rounded capsule
-  or card-like container. The anchored import menu is part of the center action;
-  the import coach mark remains a later shell slice.
+- The bottom shell component now renders four top-level destinations in a
+  floating nav pill with `Skanuj` as a separate right-side primary action
+  button wired to the existing ML Kit scan start path, not a route or tab. The
+  anchored import menu is part of that Scan action; the import coach mark
+  remains a later shell slice.
 - Home/Start production baseline from 2026-07-05 uses a vertical recent
   documents list, not a horizontal carousel. The carousel experiment and its
   test were removed in commit `1f321d77`; reintroducing a carousel requires a
@@ -421,10 +418,10 @@ Current product decisions:
   main content and no quick chips under search. The mockup-era document-plus
   import PDF action in the top bar is not part of the current production
   target; import is handled through empty/list-context affordances and the
-  center `Skanuj` long-press anchored menu.
+  right-side `Skanuj` long-press anchored menu.
   The then-existing bottom navigation used a central Scan FAB.
-  Later bottom-right FAB plans are also historical; the current target is the
-  four-destination bottom shell with an embedded center `Skanuj` action.
+  The current target is the four-destination bottom shell with a separate
+  right-side `Skanuj` action.
   Document cards should stand apart from the background in both light and dark
   mode, use PDF thumbnails, two-line-safe titles and date/page/folder metadata.
   The mockup-era `do podpisu` badge is no longer part of the current UI target.
@@ -963,7 +960,7 @@ Home:
   animation, scanner corner detection, scan line and PDF Ready confirmation.
   It should guide directly to scanning while still offering a secondary
   `Importuj PDF` action for users who already have a PDF on the device; do not
-  add glow, pulse or a coach mark to the center Scan action in this state.
+  add glow, pulse or a coach mark to the right-side Scan action in this state.
 - Saved local reminders belong to Foldery, not Start. Start should not render
   an upcoming-reminders widget. When any saved reminder exists, the Foldery
   bottom-nav item may show a subtle clock indicator; the Foldery root owns the
@@ -971,12 +968,12 @@ Home:
   Przypomnienia are not a top-level bottom-nav destination in the redesign target.
 - Bottom navigation target has four selectable top-level destinations:
   `Start`, `Foldery`, `Ulubione` and `Ustawienia`.
-- The bottom shell embeds `Skanuj` between `Foldery` and `Ulubione` as a
-  primary action, not a tab. Tap starts scan. Long-press opens an anchored menu
-  with `Importuj PDF`; the picker starts only from that menu item.
+- The bottom shell renders `Skanuj` as a separate right-side primary action,
+  not a tab. Tap starts scan. Long-press opens an anchored menu with
+  `Importuj PDF`; the picker starts only from that menu item.
 - Import remains secondary and discoverable through empty Start, contextual
-  overflow where it naturally belongs and the center `Skanuj` long-press/custom
-  accessibility action. Search remains the top-app-bar magnifier.
+  overflow where it naturally belongs and the right-side `Skanuj` long-press/
+  custom accessibility action. Search remains the top-app-bar magnifier.
 - Home recent documents should include documents already placed in folders.
 
 Folders:
@@ -1123,7 +1120,8 @@ Settings:
 - Free users see a Pro upgrade card; Pro users do not.
 - The 2026-06-27 mockup pack adds a Settings light/free and dark/pro direction:
   Settings stays a calm grouped menu, with active Settings bottom-nav state and
-  central Scan still treated as a global action rather than a tab.
+  the right-side Scan button still treated as a global action rather than a
+  tab.
 - Main Settings is a compact grouped menu. Sections cover appearance,
   documents, privacy/security and about. Document-specific settings open
   separate screens instead of embedding all controls in the main menu.
