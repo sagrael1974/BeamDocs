@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,5 +33,35 @@ class HomeDashboardContentTest {
     @Test
     fun `view all is shown when Home omits documents from the preview`() {
         assertTrue(shouldShowViewAllDocuments(totalDocumentCount = 6, visibleDocumentCount = 5))
+    }
+
+    @Test
+    fun `quick access stays hidden without folders or unfiled documents`() {
+        assertFalse(
+            shouldShowHomeQuickAccess(
+                folders = emptyList(),
+                counts = HomeViewCounts(unfiled = 0)
+            )
+        )
+    }
+
+    @Test
+    fun `quick access appears when folders exist`() {
+        assertTrue(
+            shouldShowHomeQuickAccess(
+                folders = listOf(FolderItem(id = 1L, name = "Work", createdAt = 1L)),
+                counts = HomeViewCounts(unfiled = 0)
+            )
+        )
+    }
+
+    @Test
+    fun `quick access appears when unfiled documents exist`() {
+        assertTrue(
+            shouldShowHomeQuickAccess(
+                folders = emptyList(),
+                counts = HomeViewCounts(unfiled = 2)
+            )
+        )
     }
 }

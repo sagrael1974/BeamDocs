@@ -238,4 +238,32 @@ class TopLevelNavigationContractTest {
         )
     }
 
+    @Test
+    fun `embedded scan action hides on first-start Home welcome`() {
+        val visibleHomeShell = BottomShellState(
+            visible = true,
+            scanEnabled = true,
+            selectedDestination = BottomDestination.Start
+        )
+
+        assertFalse(
+            shouldShowEmbeddedScanAction(
+                shellState = visibleHomeShell,
+                homeEmptyWelcomeVisible = true
+            )
+        )
+        assertTrue(
+            shouldShowEmbeddedScanAction(
+                shellState = visibleHomeShell,
+                homeEmptyWelcomeVisible = false
+            )
+        )
+        assertFalse(
+            shouldShowEmbeddedScanAction(
+                shellState = visibleHomeShell.copy(visible = false),
+                homeEmptyWelcomeVisible = false
+            )
+        )
+    }
+
 }

@@ -79,14 +79,15 @@ internal fun BeamDocsBottomNavigation(
     onImportPdfClick: () -> Unit,
     enabled: Boolean = true,
     scanEnabled: Boolean = enabled,
+    showScanAction: Boolean = true,
     importMenuDismissKey: Any? = Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     val visuals = bottomNavVisuals(palette = palette)
     var importMenuExpanded by remember { mutableStateOf(false) }
-    LaunchedEffect(enabled, scanEnabled) {
-        if (!enabled || !scanEnabled) {
+    LaunchedEffect(enabled, scanEnabled, showScanAction) {
+        if (!enabled || !scanEnabled || !showScanAction) {
             importMenuExpanded = false
         }
     }
@@ -167,26 +168,28 @@ internal fun BeamDocsBottomNavigation(
                         }
                     }
                 }
-                BeamDocsCenterScanAction(
-                    onClick = {
-                        importMenuExpanded = false
-                        onScanClick()
-                    },
-                    onImportMenuRequest = {
-                        if (scanEnabled) {
-                            importMenuExpanded = !importMenuExpanded
-                        }
-                    },
-                    importMenuExpanded = importMenuExpanded,
-                    onImportMenuDismiss = { importMenuExpanded = false },
-                    onImportPdfClick = {
-                        importMenuExpanded = false
-                        onImportPdfClick()
-                    },
-                    enabled = scanEnabled,
-                    visuals = visuals,
-                    modifier = Modifier.size(BeamUi.bottomNavScanSize)
-                )
+                if (showScanAction) {
+                    BeamDocsCenterScanAction(
+                        onClick = {
+                            importMenuExpanded = false
+                            onScanClick()
+                        },
+                        onImportMenuRequest = {
+                            if (scanEnabled) {
+                                importMenuExpanded = !importMenuExpanded
+                            }
+                        },
+                        importMenuExpanded = importMenuExpanded,
+                        onImportMenuDismiss = { importMenuExpanded = false },
+                        onImportPdfClick = {
+                            importMenuExpanded = false
+                            onImportPdfClick()
+                        },
+                        enabled = scanEnabled,
+                        visuals = visuals,
+                        modifier = Modifier.size(BeamUi.bottomNavScanSize)
+                    )
+                }
             }
         }
     }
@@ -383,6 +386,7 @@ internal fun BottomShellSlot(
     normalShellVisible: Boolean,
     enabled: Boolean,
     scanEnabled: Boolean,
+    showScanAction: Boolean = true,
     onDestinationClick: (String) -> Unit,
     onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
@@ -406,6 +410,7 @@ internal fun BottomShellSlot(
             onImportPdfClick = onImportPdfClick,
             enabled = navigationActive,
             scanEnabled = navigationActive && scanEnabled,
+            showScanAction = navigationActive && showScanAction,
             importMenuDismissKey = importMenuDismissKey,
             modifier = Modifier.selectionLayer(active = navigationActive)
         )

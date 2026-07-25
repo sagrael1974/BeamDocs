@@ -415,6 +415,26 @@ private fun DocumentDateAndPageRow(
 ) {
     val pageCountDescription = pluralStringResource(R.plurals.cd_page_count, pageCount, pageCount)
     val metadataColor = MaterialTheme.colorScheme.onSurfaceVariant
+    if (allowDateWrap) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        ) {
+            Text(
+                text = stringResource(R.string.document_added_date, formattedDate),
+                style = BeamType.cardMeta,
+                color = metadataColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            DocumentPageCountMeta(
+                pageCount = pageCount,
+                pageCountDescription = pageCountDescription,
+                metadataColor = metadataColor
+            )
+        }
+        return
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -432,28 +452,41 @@ private fun DocumentDateAndPageRow(
             style = BeamType.cardMeta,
             color = metadataColor
         )
-        Row(
-            modifier = Modifier.clearAndSetSemantics {
-                contentDescription = pageCountDescription
-            },
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = BeamIcons.PagesStack,
-                contentDescription = null,
-                tint = metadataColor,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(Modifier.width(BeamUi.space4))
-            Text(
-                text = pageCount.toString(),
-                style = BeamType.cardMeta,
-                color = metadataColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                softWrap = false
-            )
-        }
+        DocumentPageCountMeta(
+            pageCount = pageCount,
+            pageCountDescription = pageCountDescription,
+            metadataColor = metadataColor
+        )
+    }
+}
+
+@Composable
+private fun DocumentPageCountMeta(
+    pageCount: Int,
+    pageCountDescription: String,
+    metadataColor: Color
+) {
+    Row(
+        modifier = Modifier.clearAndSetSemantics {
+            contentDescription = pageCountDescription
+        },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = BeamIcons.PagesStack,
+            contentDescription = null,
+            tint = metadataColor,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(BeamUi.space4))
+        Text(
+            text = pageCount.toString(),
+            style = BeamType.cardMeta,
+            color = metadataColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false
+        )
     }
 }
 

@@ -4,17 +4,15 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,9 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -116,80 +114,24 @@ internal fun HomeDashboardContent(
                 }
             }
         } else {
-            BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
-                val recentHomeDocuments = documents.take(HOME_RECENT_PREVIEW_LIMIT)
-                val showViewAllDocuments = shouldShowViewAllDocuments(
-                    totalDocumentCount = documents.size,
-                    visibleDocumentCount = recentHomeDocuments.size
-                )
-                val showLowContentState = homeContentState == HomeContentState.SingleDocument
-                val recentListMaxHeight = homeRecentListMaxHeight(
-                    maxHeight = maxHeight,
-                    adaptivePolicy = layout.adaptivePolicy
-                )
-                if (showLowContentState) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxHeight(),
-                        userScrollEnabled = false,
-                        contentPadding = PaddingValues(
-                            start = layout.screenPaddingHorizontal,
-                            end = layout.screenPaddingHorizontal,
-                            top = rootHeaderTopPadding,
-                            bottom = homeBottomContentPadding
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(0.dp)
-                    ) {
-                        item {
-                            HomeTopBar(
-                                onSearchClick = onSearchClick,
-                                selectionCount = selectedIds.size,
-                                onClearSelection = onClearSelection,
-                                showImportAction = selectedIds.isEmpty(),
-                                importPdfEnabled = importPdfEnabled,
-                                onImportPdfClick = onImportPdfClick
-                            )
-                        }
-
-                        item {
-                            RecentDocumentsSection(
-                                modifier = Modifier.padding(top = HOME_HEADER_TO_RECENT_SECTION_SPACING),
-                                documents = recentHomeDocuments,
-                                thumbnailSize = BeamUi.homeCardThumbnailSize,
-                                cardVerticalPadding = BeamUi.homeCardVerticalPadding,
-                                listMaxHeight = recentListMaxHeight,
-                                showViewAll = showViewAllDocuments,
-                                listBottomPadding = BeamUi.topLevelBottomShellListPadding,
-                                remindersByDocumentId = remindersByDocumentId,
-                                onViewAllClick = onViewAllDocumentsClick,
-                                selectedIds = selectedIds,
-                                onDocumentClick = onDocumentClick,
-                                onDocumentPressStart = onDocumentPressStart,
-                                onDocumentLongClick = onDocumentLongClick,
-                                onAction = onDocumentMenuAction,
-                                onDocumentMenuExpandedChange = { _, expanded ->
-                                    onDocumentMenuExpandedChange(expanded)
-                                },
-                                onRequestThumbnail = onRequestThumbnail
-                            )
-                        }
-
-                        item {
-                            HomeLowContentState(
-                                modifier = Modifier.padding(top = BeamUi.space24)
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(
-                                start = layout.screenPaddingHorizontal,
-                                end = layout.screenPaddingHorizontal,
-                                top = rootHeaderTopPadding
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(HOME_HEADER_TO_RECENT_SECTION_SPACING)
-                    ) {
+            val recentHomeDocuments = documents.take(HOME_RECENT_PREVIEW_LIMIT)
+            val showViewAllDocuments = shouldShowViewAllDocuments(
+                totalDocumentCount = documents.size,
+                visibleDocumentCount = recentHomeDocuments.size
+            )
+            val showLowContentState = homeContentState == HomeContentState.SingleDocument
+            if (showLowContentState) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxHeight(),
+                    contentPadding = PaddingValues(
+                        start = layout.screenPaddingHorizontal,
+                        end = layout.screenPaddingHorizontal,
+                        top = rootHeaderTopPadding,
+                        bottom = homeBottomContentPadding
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    item {
                         HomeTopBar(
                             onSearchClick = onSearchClick,
                             selectionCount = selectedIds.size,
@@ -198,12 +140,14 @@ internal fun HomeDashboardContent(
                             importPdfEnabled = importPdfEnabled,
                             onImportPdfClick = onImportPdfClick
                         )
+                    }
+
+                    item {
                         RecentDocumentsSection(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.padding(top = HOME_HEADER_TO_RECENT_SECTION_SPACING),
                             documents = recentHomeDocuments,
                             thumbnailSize = BeamUi.homeCardThumbnailSize,
                             cardVerticalPadding = BeamUi.homeCardVerticalPadding,
-                            fillAvailableHeight = true,
                             showViewAll = showViewAllDocuments,
                             listBottomPadding = BeamUi.topLevelBottomShellListPadding,
                             remindersByDocumentId = remindersByDocumentId,
@@ -219,6 +163,67 @@ internal fun HomeDashboardContent(
                             onRequestThumbnail = onRequestThumbnail
                         )
                     }
+
+                    item {
+                        HomeNextActionsModule(
+                            onImportPdfClick = onImportPdfClick,
+                            onCreateFolderClick = { showCreateFolderDialog = true },
+                            modifier = Modifier.padding(top = BeamUi.space20)
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(
+                            start = layout.screenPaddingHorizontal,
+                            end = layout.screenPaddingHorizontal,
+                            top = rootHeaderTopPadding
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(HOME_HEADER_TO_RECENT_SECTION_SPACING)
+                ) {
+                    HomeTopBar(
+                        onSearchClick = onSearchClick,
+                        selectionCount = selectedIds.size,
+                        onClearSelection = onClearSelection,
+                        showImportAction = selectedIds.isEmpty(),
+                        importPdfEnabled = importPdfEnabled,
+                        onImportPdfClick = onImportPdfClick
+                    )
+                    if (shouldShowHomeQuickAccess(folders = folders, counts = counts)) {
+                        HomeQuickFilters(
+                            counts = counts,
+                            activeFilter = null,
+                            onFilterSelected = onQuickFilterSelected,
+                            folders = folders.take(HOME_QUICK_ACCESS_FOLDER_LIMIT),
+                            unfiledCount = counts.unfiled,
+                            onUnfiledClick = onUnfiledClick,
+                            onFolderClick = onFolderClick,
+                            onNewFolderClick = { showCreateFolderDialog = true },
+                            contentPadding = PaddingValues(horizontal = 0.dp)
+                        )
+                    }
+                    RecentDocumentsSection(
+                        modifier = Modifier.weight(1f),
+                        documents = recentHomeDocuments,
+                        thumbnailSize = BeamUi.homeCardThumbnailSize,
+                        cardVerticalPadding = BeamUi.homeCardVerticalPadding,
+                        fillAvailableHeight = true,
+                        showViewAll = showViewAllDocuments,
+                        listBottomPadding = BeamUi.topLevelBottomShellListPadding,
+                        remindersByDocumentId = remindersByDocumentId,
+                        onViewAllClick = onViewAllDocumentsClick,
+                        selectedIds = selectedIds,
+                        onDocumentClick = onDocumentClick,
+                        onDocumentPressStart = onDocumentPressStart,
+                        onDocumentLongClick = onDocumentLongClick,
+                        onAction = onDocumentMenuAction,
+                        onDocumentMenuExpandedChange = { _, expanded ->
+                            onDocumentMenuExpandedChange(expanded)
+                        },
+                        onRequestThumbnail = onRequestThumbnail
+                    )
                 }
             }
         }
@@ -236,90 +241,112 @@ internal fun HomeDashboardContent(
 }
 
 @Composable
-private fun HomeLowContentState(
+private fun HomeNextActionsModule(
+    onImportPdfClick: () -> Unit,
+    onCreateFolderClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = BeamUi.space8),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    ) {
+        Text(
+            text = stringResource(R.string.quick_actions_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        ) {
+            HomeNextActionChip(
+                label = stringResource(R.string.import_pdf),
+                icon = BeamIcons.Import,
+                onClick = onImportPdfClick,
+                modifier = Modifier.weight(1f)
+            )
+            HomeNextActionChip(
+                label = stringResource(R.string.quick_action_new_folder),
+                icon = BeamIcons.FolderPlus,
+                onClick = onCreateFolderClick,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(BeamRadius.pill))
+                .background(palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.62f else 1f))
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = BeamIcons.Lock,
+                contentDescription = null,
+                tint = palette.iconSecondary,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+            Spacer(Modifier.width(BeamUi.space8))
+            Text(
+                text = stringResource(R.string.home_trust_encrypted_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSub,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeNextActionChip(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     Surface(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = BeamUi.space8),
-        color = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.42f else 1f),
+            .heightIn(min = BeamUi.minTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick),
+        color = palette.surface,
         contentColor = palette.text,
-        shape = RoundedCornerShape(BeamRadius.md),
-        tonalElevation = 0.dp,
+        shape = RoundedCornerShape(BeamRadius.pill),
         border = androidx.compose.foundation.BorderStroke(
             BeamUi.borderHairline,
-            palette.borderSoft
+            palette.borderSoft.copy(alpha = if (palette.isDark) 0.72f else 0.90f)
         )
     ) {
         Row(
-            modifier = Modifier.padding(BeamUi.space16),
+            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(BeamUi.minTouchTarget)
-                    .clip(RoundedCornerShape(BeamRadius.md))
-                    .background(palette.surface)
-                    .border(
-                        BeamUi.borderHairline,
-                        palette.borderSoft.copy(alpha = if (palette.isDark) 0.72f else 0.64f),
-                        RoundedCornerShape(BeamRadius.md)
-                    ),
-                contentAlignment = androidx.compose.ui.Alignment.Center
-            ) {
-                Icon(
-                    imageVector = BeamIcons.Document,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-            }
-            Spacer(Modifier.width(BeamUi.space12))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                Text(
-                    text = stringResource(R.string.home_low_content_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = stringResource(R.string.home_low_content_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textSub,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(BeamUi.iconSm)
+            )
+            Spacer(Modifier.width(BeamUi.space8))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
 
-private fun homeRecentListMaxHeight(
-    maxHeight: Dp,
-    adaptivePolicy: BeamUi.AdaptivePolicy
-): Dp {
-    val reservedHeight = if (adaptivePolicy.useLargeTextRows) 456.dp else 332.dp
-    val minimumHeight = if (adaptivePolicy.useLargeTextRows) {
-        BeamUi.largeTextRowMinHeight * 3f + BeamUi.space8 * 2
-    } else {
-        val cardHeight = BeamUi.homeCardThumbnailSize + BeamUi.homeCardVerticalPadding * 2
-        cardHeight * HOME_RECENT_MIN_VISIBLE_DOCUMENTS.toFloat() +
-            BeamUi.space12 * (HOME_RECENT_MIN_VISIBLE_DOCUMENTS - 1).toFloat() +
-            10.dp
-    }
-    val maximumHeight = if (adaptivePolicy.useLargeTextRows) 420.dp else 560.dp
-    val safeMaximumHeight = maxOf(minimumHeight, maximumHeight)
-    return (maxHeight - reservedHeight).coerceIn(minimumHeight, safeMaximumHeight)
-}
-
-private const val HOME_RECENT_MIN_VISIBLE_DOCUMENTS = 4
 private val HOME_HEADER_TO_RECENT_SECTION_SPACING = BeamUi.space12
 
 internal enum class HomeContentState {
@@ -338,3 +365,10 @@ internal fun shouldShowViewAllDocuments(
     totalDocumentCount: Int,
     visibleDocumentCount: Int
 ): Boolean = totalDocumentCount > visibleDocumentCount
+
+internal fun shouldShowHomeQuickAccess(
+    folders: List<FolderItem>,
+    counts: HomeViewCounts
+): Boolean = folders.isNotEmpty() || counts.unfiled > 0
+
+private const val HOME_QUICK_ACCESS_FOLDER_LIMIT = 3

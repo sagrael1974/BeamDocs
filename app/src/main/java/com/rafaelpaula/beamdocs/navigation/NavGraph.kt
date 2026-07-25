@@ -624,6 +624,10 @@ fun NavGraph(
                                 shellState = bottomShellState,
                                 documentAcquisitionInProgress = documentAcquisitionInProgress
                             ),
+                            showScanAction = shouldShowEmbeddedScanAction(
+                                shellState = bottomShellState,
+                                homeEmptyWelcomeVisible = homeEmptyWelcomeVisible
+                            ),
                             onDestinationClick = { route ->
                                 if (route == Routes.FOLDERS && currentRoute == Routes.FOLDERS) {
                                     foldersTabReselectionVersion += 1
@@ -799,6 +803,13 @@ internal fun shouldEnableEmbeddedScanAction(
     shellState.visible &&
         shellState.scanEnabled &&
         !documentAcquisitionInProgress
+
+internal fun shouldShowEmbeddedScanAction(
+    shellState: BottomShellState,
+    homeEmptyWelcomeVisible: Boolean
+): Boolean =
+    shellState.visible &&
+        !homeEmptyWelcomeVisible
 
 private const val PDF_MIME_TYPE = "application/pdf"
 private const val PREPARING_REVIEW_LONG_DELAY_MILLIS = 9_000L
