@@ -404,7 +404,14 @@ Compatibility note: this file deliberately uses a BeamDocs Android extension of 
 
 The active BeamDocs color direction is Obsidian + Mint + Indigo. Neutral paper and Obsidian surfaces dominate; Mint is reserved for scan, primary action and selected state; Indigo is reserved for OCR, Smart Organization and Pro; Amber carries attention, due dates and recoverable warnings; Red carries destructive and failed states. Light mode uses white surfaces over a cool paper canvas; dark mode uses a deliberate Obsidian depth ladder rather than local black cards.
 
-Token layers should stay explicit. Primitive palette families are Obsidian, Mint, Indigo, Amber, Red and neutrals. Semantic roles are background, surface, content, action, scan, smart/OCR, warning and destructive. Component roles include document cards, rows, pills, search, bottom shell, document metadata, thumbnails, badges, reminders and favorite state. Dynamic Color must not override these semantic roles.
+Token layers should stay explicit and should be read in this order:
+
+- Core Palette: Obsidian and neutral surfaces, Mint, Indigo, Amber, Red and Favorite.
+- Semantic Roles: background, surface, text, primary, secondary, warning, error and success.
+- Component Tokens: bottom nav, badges, document card, pills, overdue and scan button.
+- Internal / Migration: teal aliases, alpha base colors, preview overlay and scrim.
+
+Primitive palette families explain the visual ingredients. Semantic roles explain what a color is allowed to mean in product UI. Component tokens keep repeated surfaces such as bottom nav, document metadata, pills, badges, overdue states and scan actions out of call-site recipes. Dynamic Color must not override these semantic roles.
 
 Some Kotlin tokens are aliases or alpha-derived values rather than independent hex decisions. `surfaceHigh`, `surfaceAlt`, `surfaceMuted`, `borderSoft`, success roles, bottom-nav roles and badge processing roles intentionally resolve to existing semantic colors. `document-thumbnail-border`, dark transparent document/folder containers and `preview-overlay-base` require opacity at the Compose call site; the YAML stores their base color and the prose/HTML names the alpha behavior.
 

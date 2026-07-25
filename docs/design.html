@@ -104,6 +104,18 @@
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
     }
+    .color-group {
+      margin-top: 24px;
+    }
+    .color-group:first-of-type {
+      margin-top: 0;
+    }
+    .color-group h3 {
+      margin-bottom: 6px;
+    }
+    .color-group .section-note {
+      margin-bottom: 12px;
+    }
     .swatch,
     .card,
     .specimen,
@@ -119,6 +131,21 @@
       border: 1px solid var(--color-outline-variant);
       background: var(--swatch);
       margin-bottom: 12px;
+    }
+    .swatch-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .swatch-pair .swatch-block {
+      height: 64px;
+      margin-bottom: 0;
+    }
+    .swatch-label {
+      color: var(--color-text-tertiary);
+      font: var(--type-label-medium);
+      margin-top: 4px;
     }
     .token {
       font: var(--type-label-large);
@@ -276,8 +303,8 @@
 
     <section>
       <h2>Colors</h2>
-      <p class="section-note">Light, dark, semantic and migration-alias color tokens from <code>docs/design.md</code>. Alpha-derived Compose tokens render with their base color and are called out in the prose source.</p>
-      <div id="colors" class="grid"></div>
+      <p class="section-note">Color tokens are grouped by product intent, not by Kotlin declaration order. Light/dark pairs share one swatch when both values exist; internal-only tokens remain visible in their own group.</p>
+      <div id="colors"></div>
     </section>
 
     <section>
@@ -473,6 +500,58 @@
       "search-field": ["search field", "surface, body-medium, lg radius, 56dp height"],
       "bottom-shell": ["bottom shell", "bottom-nav container/content roles, 70dp shell height"]
     };
+    const colorGroups = [
+      {
+        title: "Core Palette",
+        note: "Obsidian and neutral surfaces carry the app shell; Mint, Indigo, Amber, Red and Favorite supply the few meaningful accents.",
+        sources: [
+          ["Obsidian / neutral surfaces", "theme", ["background", "surface-lowest", "surface-low", "surface", "surface-raised", "surface-high", "surface-highest", "surface-bright", "surface-alt", "surface-muted", "outline", "outline-variant", "outline-strong", "divider", "border-soft"]],
+          ["Mint", "theme", ["primary", "primary-pressed", "primary-container", "on-primary", "on-primary-container", "selected-container", "on-selected-container", "selected-surface", "pressed-surface", "focused-border"]],
+          ["Indigo", "theme", ["secondary", "secondary-container", "on-secondary", "on-secondary-container", "badge-processing-container", "badge-processing-content"]],
+          ["Amber", "theme", ["warning", "warning-container", "on-warning", "on-warning-container", "badge-pending-container", "badge-pending-content"]],
+          ["Red", "theme", ["error", "error-container", "on-error", "on-error-container", "badge-error-container", "badge-error-content"]],
+          ["Favorite", "theme", ["favorite", "favorite-container", "badge-favorite-container", "badge-favorite-content"]]
+        ]
+      },
+      {
+        title: "Semantic Roles",
+        note: "Use these by role: canvas, surface, readable content, primary/secondary action and system states.",
+        sources: [
+          ["background", "theme", ["background"]],
+          ["surface", "theme", ["surface", "surface-low", "surface-high", "surface-highest", "surface-muted"]],
+          ["text", "theme", ["on-surface", "on-surface-variant", "text-sub", "text-muted", "text-tertiary", "text-disabled", "placeholder-text", "icon-primary", "icon-secondary"]],
+          ["primary", "theme", ["primary", "on-primary", "primary-container", "on-primary-container", "primary-container-text"]],
+          ["secondary", "theme", ["secondary", "on-secondary", "secondary-container", "on-secondary-container", "tertiary", "on-tertiary", "tertiary-container", "on-tertiary-container"]],
+          ["warning", "theme", ["warning", "on-warning", "warning-container", "on-warning-container"]],
+          ["error", "theme", ["error", "on-error", "error-container", "on-error-container"]],
+          ["success", "theme", ["success", "on-success", "success-container", "on-success-container"]]
+        ]
+      },
+      {
+        title: "Component Tokens",
+        note: "Component roles keep repeated UI surfaces out of local color recipes.",
+        sources: [
+          ["bottom nav", "theme", ["bottom-nav-container", "bottom-nav-border", "bottom-nav-content", "bottom-nav-selected-container", "bottom-nav-selected-content", "bottom-nav-scan-top", "bottom-nav-scan-bottom", "bottom-nav-scan-content", "bottom-nav-scan-halo"]],
+          ["badges", "theme", ["badge-pending-container", "badge-pending-content", "badge-pdf-container", "badge-pdf-content", "badge-deadline-container", "badge-deadline-content", "badge-success-container", "badge-success-content", "badge-processing-container", "badge-processing-content", "badge-favorite-container", "badge-favorite-content", "badge-error-container", "badge-error-content"]],
+          ["document card", "theme", ["document-thumbnail-border", "document-pill-container", "document-pill-border", "folder-chip-container", "folder-chip-content"]],
+          ["pills", "theme", ["document-pill-container", "document-pill-border", "folder-chip-container", "folder-chip-content"]],
+          ["overdue", "theme", ["overdue-container", "overdue-content", "overdue-border"]],
+          ["scan button", "theme", ["fab-container", "fab-content", "bottom-nav-scan-top", "bottom-nav-scan-bottom", "bottom-nav-scan-content", "bottom-nav-scan-halo"]]
+        ]
+      },
+      {
+        title: "Internal / Migration",
+        note: "These stay visible for migration, alpha recipes and internal rendering contracts; do not treat them as new product accents.",
+        sources: [
+          ["teal aliases", "migration-aliases", ["teal-400", "teal-600", "teal-900", "teal-container"]],
+          ["alpha base colors", "theme", ["document-thumbnail-border", "document-pill-container", "folder-chip-container"]],
+          ["preview overlay", "theme", ["preview-overlay-base"]],
+          ["scrim", "theme", ["scrim"]],
+          ["semantic fixed accents", "semantic", ["success-green", "error-red", "warning-amber", "info-blue"]],
+          ["inverse roles", "theme", ["inverse-surface", "inverse-on-surface", "inverse-primary"]]
+        ]
+      }
+    ];
 
     function dp(value) {
       return Number(String(value).replace("dp", "")) || 0;
@@ -511,10 +590,28 @@
     }
     function renderColors() {
       const target = document.getElementById("colors");
-      Object.entries(colors).forEach(([group, tokens]) => {
-        Object.entries(tokens).forEach(([name, value]) => {
-          target.insertAdjacentHTML("beforeend", `<div class="swatch"><div class="swatch-block" style="--swatch:${value}"></div><div class="token">colors.${group}.${name}</div><div class="value">${value}</div></div>`);
+      colorGroups.forEach((group) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "color-group";
+        wrapper.innerHTML = `<h3>${group.title}</h3><p class="section-note">${group.note}</p><div class="grid"></div>`;
+        const grid = wrapper.querySelector(".grid");
+        group.sources.forEach(([label, source, names]) => {
+          names.forEach((name) => {
+            const light = colors.light[name];
+            const dark = colors.dark[name];
+            const single = colors[source]?.[name];
+            if (source === "theme" && light && dark) {
+              grid.insertAdjacentHTML("beforeend", `<div class="swatch"><div class="swatch-pair"><div><div class="swatch-block" style="--swatch:${light}"></div><div class="swatch-label">light ${light}</div></div><div><div class="swatch-block" style="--swatch:${dark}"></div><div class="swatch-label">dark ${dark}</div></div></div><div class="token">${label}: colors.light/dark.${name}</div></div>`);
+            } else if (source === "theme" && (light || dark)) {
+              const theme = light ? "light" : "dark";
+              const value = light || dark;
+              grid.insertAdjacentHTML("beforeend", `<div class="swatch"><div class="swatch-block" style="--swatch:${value}"></div><div class="token">${label}: colors.${theme}.${name}</div><div class="value">${value}</div></div>`);
+            } else if (single) {
+              grid.insertAdjacentHTML("beforeend", `<div class="swatch"><div class="swatch-block" style="--swatch:${single}"></div><div class="token">${label}: colors.${source}.${name}</div><div class="value">${single}</div></div>`);
+            }
+          });
         });
+        target.appendChild(wrapper);
       });
     }
     function renderTypography() {
