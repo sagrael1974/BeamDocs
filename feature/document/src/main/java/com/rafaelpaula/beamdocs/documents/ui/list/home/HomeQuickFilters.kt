@@ -42,15 +42,9 @@ private sealed interface HomeChipData {
         val folder: FolderItem
     ) : HomeChipData
 
-    data class ActionChip(
-        override val label: String,
-        val action: HomeChipAction
+    data class UnfiledChip(
+        override val label: String
     ) : HomeChipData
-}
-
-private enum class HomeChipAction {
-    Unfiled,
-    NewFolder
 }
 
 @Composable
@@ -62,20 +56,16 @@ internal fun HomeQuickFilters(
     unfiledCount: Int = 0,
     onUnfiledClick: (() -> Unit)? = null,
     onFolderClick: ((FolderItem) -> Unit)? = null,
-    onNewFolderClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = BeamUi.compactPadding)
 ) {
     val chips = buildList {
         add(HomeChipData.QuickFilterChip(stringResource(R.string.all_documents), null))
         if (unfiledCount > 0 && onUnfiledClick != null) {
-            add(HomeChipData.ActionChip(stringResource(R.string.unfiled_documents), HomeChipAction.Unfiled))
+            add(HomeChipData.UnfiledChip(stringResource(R.string.unfiled_documents)))
         }
         folders.forEach { folder ->
             add(HomeChipData.FolderChip(folder.name, folder))
-        }
-        if (onNewFolderClick != null) {
-            add(HomeChipData.ActionChip(stringResource(R.string.add_folder_chip), HomeChipAction.NewFolder))
         }
     }
 
@@ -93,10 +83,7 @@ internal fun HomeQuickFilters(
                     when (item) {
                         is HomeChipData.QuickFilterChip -> onFilterSelected(item.filter)
                         is HomeChipData.FolderChip -> onFolderClick?.invoke(item.folder)
-                        is HomeChipData.ActionChip -> when (item.action) {
-                            HomeChipAction.Unfiled -> onUnfiledClick?.invoke()
-                            HomeChipAction.NewFolder -> onNewFolderClick?.invoke()
-                        }
+                        is HomeChipData.UnfiledChip -> onUnfiledClick?.invoke()
                     }
                 }
             )

@@ -3,9 +3,10 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,8 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -166,6 +167,7 @@ internal fun HomeDashboardContent(
 
                     item {
                         HomeNextActionsModule(
+                            onScanClick = onScanClick,
                             onImportPdfClick = onImportPdfClick,
                             onCreateFolderClick = { showCreateFolderDialog = true },
                             modifier = Modifier.padding(top = BeamUi.space20)
@@ -192,16 +194,13 @@ internal fun HomeDashboardContent(
                         onImportPdfClick = onImportPdfClick
                     )
                     if (shouldShowHomeQuickAccess(folders = folders, counts = counts)) {
-                        HomeQuickFilters(
+                        HomeQuickAccessRow(
                             counts = counts,
-                            activeFilter = null,
-                            onFilterSelected = onQuickFilterSelected,
                             folders = folders.take(HOME_QUICK_ACCESS_FOLDER_LIMIT),
-                            unfiledCount = counts.unfiled,
+                            onFilterSelected = onQuickFilterSelected,
                             onUnfiledClick = onUnfiledClick,
                             onFolderClick = onFolderClick,
-                            onNewFolderClick = { showCreateFolderDialog = true },
-                            contentPadding = PaddingValues(horizontal = 0.dp)
+                            onNewFolderClick = { showCreateFolderDialog = true }
                         )
                     }
                     RecentDocumentsSection(
@@ -241,7 +240,69 @@ internal fun HomeDashboardContent(
 }
 
 @Composable
+private fun HomeQuickAccessRow(
+    counts: HomeViewCounts,
+    folders: List<FolderItem>,
+    onFilterSelected: (QuickFilter?) -> Unit,
+    onUnfiledClick: () -> Unit,
+    onFolderClick: (FolderItem) -> Unit,
+    onNewFolderClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        HomeQuickFilters(
+            counts = counts,
+            activeFilter = null,
+            onFilterSelected = onFilterSelected,
+            folders = folders,
+            unfiledCount = counts.unfiled,
+            onUnfiledClick = onUnfiledClick,
+            onFolderClick = onFolderClick,
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 0.dp)
+        )
+        HomeCreateFolderAction(onClick = onNewFolderClick)
+    }
+}
+
+@Composable
+private fun HomeCreateFolderAction(
+    onClick: () -> Unit
+) {
+    val palette = BeamColors.current
+    val label = stringResource(R.string.quick_action_new_folder)
+    Surface(
+        modifier = Modifier
+            .size(BeamUi.minTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(BeamRadius.pill),
+        color = palette.surface,
+        contentColor = palette.iconPrimary,
+        border = BorderStroke(
+            BeamUi.borderHairline,
+            palette.borderSoft.copy(alpha = if (palette.isDark) 0.72f else 0.90f)
+        )
+    ) {
+        Box(
+            modifier = Modifier.size(BeamUi.minTouchTarget),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = BeamIcons.FolderPlus,
+                contentDescription = label,
+                tint = palette.iconPrimary,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
+        }
+    }
+}
+
+@Composable
 private fun HomeNextActionsModule(
+    onScanClick: () -> Unit,
     onImportPdfClick: () -> Unit,
     onCreateFolderClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -261,6 +322,13 @@ private fun HomeNextActionsModule(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        HomeNextActionChip(
+            label = stringResource(R.string.scan_paper_document),
+            icon = BeamIcons.Scan,
+            onClick = onScanClick,
+            prominent = true,
+            modifier = Modifier.fillMaxWidth()
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
@@ -279,12 +347,31 @@ private fun HomeNextActionsModule(
             )
         }
         Row(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            HomeTrustHint()
+        }
+    }
+}
+
+@Composable
+private fun HomeTrustHint() {
+    val palette = BeamColors.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = if (palette.isDark) palette.surface else palette.surfaceMuted,
+        contentColor = palette.textSub,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        border = BorderStroke(
+            BeamUi.borderHairline,
+            palette.borderSoft.copy(alpha = if (palette.isDark) 0.72f else 0.58f)
+        )
+    ) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(BeamRadius.pill))
-                .background(palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.62f else 1f))
                 .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = BeamIcons.Lock,
@@ -309,6 +396,7 @@ private fun HomeNextActionChip(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit,
+    prominent: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -316,23 +404,25 @@ private fun HomeNextActionChip(
         modifier = modifier
             .heightIn(min = BeamUi.minTouchTarget)
             .clickable(role = Role.Button, onClick = onClick),
-        color = palette.surface,
-        contentColor = palette.text,
+        color = if (prominent) palette.primary else palette.surface,
+        contentColor = if (prominent) palette.onPrimary else palette.text,
         shape = RoundedCornerShape(BeamRadius.pill),
-        border = androidx.compose.foundation.BorderStroke(
+        border = if (prominent) null else BorderStroke(
             BeamUi.borderHairline,
             palette.borderSoft.copy(alpha = if (palette.isDark) 0.72f else 0.90f)
         )
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
             horizontalArrangement = Arrangement.Center,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = palette.primary,
+                tint = if (prominent) palette.onPrimary else palette.primary,
                 modifier = Modifier.size(BeamUi.iconSm)
             )
             Spacer(Modifier.width(BeamUi.space8))
