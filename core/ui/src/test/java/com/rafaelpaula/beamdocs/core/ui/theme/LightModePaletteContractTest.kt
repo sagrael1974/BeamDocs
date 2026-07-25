@@ -10,41 +10,41 @@ import org.junit.Test
 class LightModePaletteContractTest {
 
     @Test
-    fun lightModeUsesObsidianMintIndigoSemanticValues() {
+    fun lightModeUsesQuietProfessionalSemanticValues() {
         assertEquals(Color(0xFFF5F7FA), BackgroundLight)
         assertEquals(Color.White, SurfaceLight)
         assertEquals(Color(0xFFF0F3F7), SurfaceMutedLight)
         assertEquals(Color(0xFFD2D9E1), BorderSoftLight)
         assertEquals(Color(0xFFAEB9C6), OutlineLight)
-        assertEquals(Color(0xFF0D7F52), PrimaryLight)
-        assertEquals(Color(0xFF0A6E47), PrimaryPressedLight)
-        assertEquals(Color(0xFFC9FBE3), SelectedSurfaceLight)
+        assertEquals(Color(0xFF2F6F5E), PrimaryLight)
+        assertEquals(Color(0xFF275C4F), PrimaryPressedLight)
+        assertEquals(Color(0xFFDDEBE6), SelectedSurfaceLight)
         assertEquals(Color(0xFFE8F0EC), PressedSurfaceLight)
-        assertEquals(Color(0xFF4F5FD3), SecondaryLight)
-        assertEquals(Color(0xFFE0E4FF), SecondaryContainerLight)
+        assertEquals(Color(0xFF53627F), SecondaryLight)
+        assertEquals(Color(0xFFE4E8F2), SecondaryContainerLight)
         assertEquals(Color(0xFF6F7C8D), TertiaryLight)
-        assertEquals(Color(0xFFFFE5C4), WarningContainerLight)
-        assertEquals(Color(0xFFFFDAD6), ErrorContainerLight)
+        assertEquals(Color(0xFFF3E4CF), WarningContainerLight)
+        assertEquals(Color(0xFFF2DADA), ErrorContainerLight)
     }
 
     @Test
-    fun darkModeTokensRemainOnTheApprovedObsidianMintIndigoPalette() {
+    fun darkModeTokensRemainOnTheApprovedQuietProfessionalPalette() {
         assertEquals(Color(0xFF090D12), BackgroundDark)
         assertEquals(Color(0xFF111722), SurfaceDark)
         assertEquals(Color(0xFF192131), SurfaceRaisedDark)
         assertEquals(Color(0xFF3A4657), BorderSoftDark)
         assertEquals(Color(0xFFF3F6FA), OnSurfaceDark)
         assertEquals(Color(0xFFB6C1D0), OnSurfaceVariantDark)
-        assertEquals(Color(0xFF55E6A5), PrimaryDark)
-        assertEquals(Color(0xFF7C8CFF), SecondaryDark)
+        assertEquals(Color(0xFF8FC7B8), PrimaryDark)
+        assertEquals(Color(0xFFA8B4D6), SecondaryDark)
         assertEquals(Color(0xFFA5B0BE), TertiaryDark)
-        assertEquals(Color(0xFFF2A65A), WarningAmber)
-        assertEquals(Color(0xFFFF6B78), ErrorRed)
+        assertEquals(Color(0xFFD2A66D), WarningAmber)
+        assertEquals(Color(0xFFE08A8A), ErrorRed)
         assertEquals(SecondaryDark, InfoBlue)
     }
 
     @Test
-    fun materialThemeMapsMintIndigoNeutralAndInverseRoles() {
+    fun materialThemeMapsSageSteelNeutralAndInverseRoles() {
         assertEquals(PrimaryLight, LightColorScheme.primary)
         assertEquals(OnPrimaryLight, LightColorScheme.onPrimary)
         assertEquals(PrimaryContainerLight, LightColorScheme.primaryContainer)

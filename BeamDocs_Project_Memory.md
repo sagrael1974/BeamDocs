@@ -120,22 +120,24 @@ Current product decisions:
   per-document actions such as sign, favorite, share, move and delete. Manual
   `oznacz do podpisu` task marking is not exposed in the saved-document UI.
 - Light and dark top-level surfaces are flat/tonal, not global gradients.
-  BeamDocs now uses the Obsidian/Mint/Indigo palette: neutral paper/obsidian
-  surfaces dominate, Mint marks actions and selected states, Indigo marks
-  OCR/Smart/PRO, Amber marks attention, and Red marks destructive or failed
-  states. Do not make the same semantic card look different from separate call
-  sites by adding ad hoc style flags.
-- Color Migration Slice 1 established the token foundation for the
-  Obsidian/Mint/Indigo direction in `:core:ui`: Material primary maps to Mint,
-  secondary maps to Indigo, tertiary is a neutral fallback, `surfaceTint` stays
+  BeamDocs now uses the Quiet Professional palette: neutral paper/obsidian
+  surfaces dominate, Sage marks actions and selected states, Steel marks
+  OCR/Smart/PRO, muted Brass marks attention, and Clay Red marks destructive or
+  failed states. Do not make the same semantic card look different from
+  separate call sites by adding ad hoc style flags.
+- Color Migration Slice 1 established the token foundation for the prior
+  Obsidian/Mint/Indigo direction in `:core:ui`: Material primary mapped to
+  Mint, secondary mapped to Indigo, tertiary was a neutral fallback,
+  `surfaceTint` stays
   transparent, inverse roles and `BeamStateAlpha` are explicit, and legacy
   `accent`, `premium` and `processing` roles were kept only as temporary
   migration aliases during the later component/screen cleanup slices.
-- Color Migration Slice 7 finalizes Obsidian/Mint/Indigo as the current
-  BeamDocs palette direction. `BeamDocs_UI_System.md` owns the authoritative
-  token table and Material 3 mapping. Legacy `accent`, `premium` and
-  `processing` palette roles are no longer production token APIs; use Mint
-  `primary`, Indigo `secondary`, semantic badge roles, success/warning/error
+- Color Migration Slice 7 finalized the prior Obsidian/Mint/Indigo cleanup
+  direction. Quiet Professional supersedes it as of 2026-07-25. `docs/design.md`,
+  `docs/design.html`, `BeamDocs_UI_System.md`, `Color.kt` and the palette
+  contract test must stay synchronized. Legacy `accent`, `premium` and
+  `processing` palette roles are no longer production token APIs; use Sage
+  `primary`, Steel `secondary`, semantic badge roles, success/warning/error
   roles or feature-local semantic mappings instead.
 - BeamDocs owns its production icon system through `BeamIcons` in `:core:ui`.
   Slices 1a-4 established the semantic registry, migrated global chrome, main
@@ -893,16 +895,16 @@ When translating mockups into Compose:
 - Keep BeamDocs compact and tool-like, not like a marketing landing page.
 
 Current palette after theme reconciliation:
-- Obsidian/Mint/Indigo is the current source of truth. The authoritative token
+- Quiet Professional is the current source of truth. The authoritative token
   values and Material 3 mapping live in `BeamDocs_UI_System.md`.
 - Light base: background `#F5F7FA`, cards/surfaces `#FFFFFF`, secondary
   surfaces `#F0F3F7`, elevated surfaces `#E8EDF3`, primary text `#17202B`,
-  secondary text `#536172`, Mint action `#0D7F52`, Indigo OCR/Smart/PRO
-  `#4F5FD3`, warning `#A65A16` and error `#BA1A1A`.
+  secondary text `#536172`, Sage action `#2F6F5E`, Steel OCR/Smart/PRO
+  `#53627F`, warning `#8A5A1F` and error `#9E3E3E`.
 - Dark base: background `#090D12`, cards/surfaces `#111722`, secondary
   surfaces `#0D1219`, elevated surfaces `#192131`, primary text `#F3F6FA`,
-  secondary text `#B6C1D0`, Mint action `#55E6A5`, Indigo OCR/Smart/PRO
-  `#7C8CFF`, warning `#F2A65A` and error `#FF6B78`.
+  secondary text `#B6C1D0`, Sage action `#8FC7B8`, Steel OCR/Smart/PRO
+  `#A8B4D6`, warning `#D2A66D` and error `#E08A8A`.
   Neutral tokens are hand-authored and must not be generated from `primary` as
   a Material seed palette.
 
@@ -1218,7 +1220,7 @@ Settings:
 
 Paywall:
 - Outcome-led, not a dense feature dump.
-- BeamDocs teal/token system, not the old blue-gradient direction.
+- BeamDocs Quiet Professional token system, not the old blue-gradient direction.
 - One-time purchase/no subscription should be visible when that remains the
   intended business model.
 - Free/Pro copy must match current product rules.

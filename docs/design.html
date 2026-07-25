@@ -17,13 +17,13 @@
       --color-text-tertiary: #647184;
       --color-outline: #AEB9C6;
       --color-outline-variant: #D2D9E1;
-      --color-primary: #0D7F52;
+      --color-primary: #2F6F5E;
       --color-on-primary: #FFFFFF;
-      --color-primary-container: #C9FBE3;
-      --color-on-primary-container: #063520;
-      --color-secondary: #4F5FD3;
-      --color-warning: #A65A16;
-      --color-error: #BA1A1A;
+      --color-primary-container: #DDEBE6;
+      --color-on-primary-container: #153B31;
+      --color-secondary: #53627F;
+      --color-warning: #8A5A1F;
+      --color-error: #9E3E3E;
       --radius-lg: 16px;
       --radius-xl: 20px;
       --radius-pill: 999px;
@@ -103,6 +103,51 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
+    }
+    .proposal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .proposal-card {
+      border: 1px solid var(--color-outline-variant);
+      border-radius: var(--radius-lg);
+      background: var(--color-surface);
+      padding: 16px;
+    }
+    .proposal-card.recommended {
+      border-color: var(--color-primary);
+    }
+    .mini-swatches {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 14px 0 12px;
+    }
+    .mini-swatch {
+      min-height: 54px;
+      border-radius: 12px;
+      border: 1px solid var(--color-outline-variant);
+      background: var(--swatch);
+    }
+    .token-list {
+      display: grid;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .token-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-top: 1px solid var(--color-outline-variant);
+      padding-top: 6px;
+      color: var(--color-text-secondary);
+      font: var(--type-label-medium);
+    }
+    .token-row strong {
+      color: var(--color-text-primary);
+      font-weight: 600;
     }
     .color-group {
       margin-top: 24px;
@@ -302,6 +347,106 @@
     </header>
 
     <section>
+      <h2>Palette Direction</h2>
+      <p class="section-note">Quiet Professional is now the active BeamDocs palette. It keeps the same semantic roles, then lowers chroma so the product reads as a precise private document workspace rather than a colorful dashboard. Paper + Ink + Sage remains only as a stricter future alternative.</p>
+      <div class="proposal-grid">
+        <div class="proposal-card">
+          <h3>Previous Loud Spots</h3>
+          <p>The old Mint, Indigo, Amber and Error values carried correct meaning, but fought the neutral paper/ink base when viewed together.</p>
+          <div class="mini-swatches">
+            <div class="mini-swatch" style="--swatch:#55E6A5"></div>
+            <div class="mini-swatch" style="--swatch:#34D58C"></div>
+            <div class="mini-swatch" style="--swatch:#C9FBE3"></div>
+            <div class="mini-swatch" style="--swatch:#7C8CFF"></div>
+            <div class="mini-swatch" style="--swatch:#F2A65A"></div>
+            <div class="mini-swatch" style="--swatch:#FF6B78"></div>
+          </div>
+          <div class="token-list">
+            <div class="token-row"><strong>Primary dark</strong><span>#55E6A5</span></div>
+            <div class="token-row"><strong>Secondary dark</strong><span>#7C8CFF</span></div>
+            <div class="token-row"><strong>Warning dark</strong><span>#F2A65A</span></div>
+            <div class="token-row"><strong>Error dark</strong><span>#FF6B78</span></div>
+          </div>
+        </div>
+        <div class="proposal-card recommended">
+          <h3>Quiet Professional</h3>
+          <p>Active Ink + Paper + Sage + Steel direction. Sage carries scan and primary action, Steel carries OCR/Smart/Pro, Brass carries attention, and Clay carries destructive/failure states.</p>
+          <div class="mini-swatches">
+            <div class="mini-swatch" style="--swatch:#2F6F5E"></div>
+            <div class="mini-swatch" style="--swatch:#DDEBE6"></div>
+            <div class="mini-swatch" style="--swatch:#53627F"></div>
+            <div class="mini-swatch" style="--swatch:#8A5A1F"></div>
+            <div class="mini-swatch" style="--swatch:#9E3E3E"></div>
+            <div class="mini-swatch" style="--swatch:#667846"></div>
+          </div>
+          <div class="token-list">
+            <div class="token-row"><strong>Primary light/dark</strong><span>#2F6F5E / #8FC7B8</span></div>
+            <div class="token-row"><strong>Primary pressed</strong><span>#275C4F / #77B7A7</span></div>
+            <div class="token-row"><strong>Primary container</strong><span>#DDEBE6 / #183C33</span></div>
+            <div class="token-row"><strong>On primary container</strong><span>#153B31 / #C7E5DC</span></div>
+            <div class="token-row"><strong>Secondary light/dark</strong><span>#53627F / #A8B4D6</span></div>
+            <div class="token-row"><strong>Secondary container</strong><span>#E4E8F2 / #2B344C</span></div>
+            <div class="token-row"><strong>On secondary container</strong><span>#26324A / #DCE2F5</span></div>
+            <div class="token-row"><strong>Warning light/dark</strong><span>#8A5A1F / #D2A66D</span></div>
+            <div class="token-row"><strong>Warning container</strong><span>#F3E4CF / #3B2B18</span></div>
+            <div class="token-row"><strong>Error light/dark</strong><span>#9E3E3E / #E08A8A</span></div>
+            <div class="token-row"><strong>Error container</strong><span>#F2DADA / #462323</span></div>
+            <div class="token-row"><strong>Success</strong><span>#2F6F5E / #8FC7B8</span></div>
+            <div class="token-row"><strong>Favorite</strong><span>#667846 / #B4C38A</span></div>
+            <div class="token-row"><strong>Favorite container</strong><span>#E9EEDC / #2B331F</span></div>
+            <div class="token-row"><strong>PDF badge</strong><span>#E3EAF3 / #253243</span></div>
+            <div class="token-row"><strong>Processing badge</strong><span>#E4E8F2 / #2B344C</span></div>
+          </div>
+        </div>
+        <div class="proposal-card">
+          <h3>Paper + Ink + Sage</h3>
+          <p>More minimal less-is-more alternative. Paper and ink carry almost everything; Sage is the single visible brand action color, while Smart/OCR, Warning, Error and Favorite stay quiet utility signals.</p>
+          <div class="mini-swatches">
+            <div class="mini-swatch" style="--swatch:#F7F8F6"></div>
+            <div class="mini-swatch" style="--swatch:#FFFFFF"></div>
+            <div class="mini-swatch" style="--swatch:#1D2523"></div>
+            <div class="mini-swatch" style="--swatch:#355E52"></div>
+            <div class="mini-swatch" style="--swatch:#657184"></div>
+            <div class="mini-swatch" style="--swatch:#CBD4CE"></div>
+          </div>
+          <div class="mini-swatches">
+            <div class="mini-swatch" style="--swatch:#0F1413"></div>
+            <div class="mini-swatch" style="--swatch:#151B19"></div>
+            <div class="mini-swatch" style="--swatch:#EEF3EF"></div>
+            <div class="mini-swatch" style="--swatch:#9BBEAF"></div>
+            <div class="mini-swatch" style="--swatch:#AEB7C8"></div>
+            <div class="mini-swatch" style="--swatch:#34413B"></div>
+          </div>
+          <div class="token-list">
+            <div class="token-row"><strong>Background</strong><span>#F7F8F6 / #0F1413</span></div>
+            <div class="token-row"><strong>Surface</strong><span>#FFFFFF / #151B19</span></div>
+            <div class="token-row"><strong>Surface low</strong><span>#EFF2EF / #121816</span></div>
+            <div class="token-row"><strong>Surface high</strong><span>#E6ECE8 / #1D2522</span></div>
+            <div class="token-row"><strong>Text primary</strong><span>#1D2523 / #EEF3EF</span></div>
+            <div class="token-row"><strong>Text secondary</strong><span>#5E6A66 / #AAB5AF</span></div>
+            <div class="token-row"><strong>Outline</strong><span>#CBD4CE / #34413B</span></div>
+            <div class="token-row"><strong>Primary</strong><span>#355E52 / #9BBEAF</span></div>
+            <div class="token-row"><strong>Primary container</strong><span>#E0EAE5 / #223B33</span></div>
+            <div class="token-row"><strong>Secondary</strong><span>#657184 / #AEB7C8</span></div>
+            <div class="token-row"><strong>Warning</strong><span>#8B6A2B / #C5A66A</span></div>
+            <div class="token-row"><strong>Error</strong><span>#9B4A46 / #D99A96</span></div>
+            <div class="token-row"><strong>Favorite</strong><span>#747D4E / #B7BE8C</span></div>
+          </div>
+        </div>
+        <div class="proposal-card">
+          <h3>Migration Rule</h3>
+          <p>Keep the token count because the app needs semantic roles, but reduce the number of visible accent families. Most screens should show neutrals plus one action color and, only when needed, one semantic state.</p>
+          <div class="token-list">
+            <div class="token-row"><strong>Do</strong><span>Neutral surfaces dominate</span></div>
+            <div class="token-row"><strong>Do</strong><span>One accent per workflow</span></div>
+            <div class="token-row"><strong>Do not</strong><span>Use feature color as decoration</span></div>
+            <div class="token-row"><strong>Do not</strong><span>Promote badges into brand colors</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
       <h2>Colors</h2>
       <p class="section-note">Color tokens are grouped by product intent, not by Kotlin declaration order. Light/dark pairs share one swatch when both values exist; internal-only tokens remain visible in their own group.</p>
       <div id="colors"></div>
@@ -344,8 +489,8 @@
           <h3>Do</h3>
           <ul>
             <li>Use BeamColors, BeamUi, BeamRadius, BeamType, BeamStateAlpha and BeamIcons first.</li>
-            <li>Keep Mint for scan, primary action and selected state.</li>
-            <li>Keep Indigo for OCR, Smart Organization and Pro.</li>
+            <li>Keep Sage for scan, primary action and selected state.</li>
+            <li>Keep Steel for OCR, Smart Organization and Pro.</li>
             <li>Update docs/design.md and docs/design.html together.</li>
             <li>Turn audit findings into screen-scoped cleanup slices.</li>
           </ul>
@@ -367,10 +512,10 @@
   <script>
     const colors = {
       light: {
-        "primary": "#0D7F52", "primary-pressed": "#0A6E47", "on-primary": "#FFFFFF",
-        "primary-container": "#C9FBE3", "on-primary-container": "#063520",
-        "secondary": "#4F5FD3", "on-secondary": "#FFFFFF", "secondary-container": "#E0E4FF",
-        "on-secondary-container": "#181E55", "tertiary": "#6F7C8D", "on-tertiary": "#FFFFFF",
+        "primary": "#2F6F5E", "primary-pressed": "#275C4F", "on-primary": "#FFFFFF",
+        "primary-container": "#DDEBE6", "on-primary-container": "#153B31",
+        "secondary": "#53627F", "on-secondary": "#FFFFFF", "secondary-container": "#E4E8F2",
+        "on-secondary-container": "#26324A", "tertiary": "#6F7C8D", "on-tertiary": "#FFFFFF",
         "tertiary-container": "#D2D9E1", "on-tertiary-container": "#344050",
         "background": "#F5F7FA", "surface-lowest": "#FFFFFF", "surface-low": "#F0F3F7",
         "surface": "#FFFFFF", "surface-raised": "#E8EDF3", "surface-high": "#E8EDF3",
@@ -380,37 +525,37 @@
         "document-pill-container": "#F0F3F7", "document-pill-border": "#D2D9E1",
         "folder-chip-container": "#F0F3F7", "folder-chip-content": "#536172",
         "outline": "#AEB9C6", "outline-variant": "#D2D9E1", "outline-strong": "#7F8B9A",
-        "selected-container": "#C9FBE3", "on-selected-container": "#063520",
-        "error": "#BA1A1A", "on-error": "#FFFFFF", "error-container": "#FFDAD6",
-        "on-error-container": "#410002", "warning": "#A65A16", "on-warning": "#FFFFFF",
-        "warning-container": "#FFE5C4", "on-warning-container": "#3A1C02",
+        "selected-container": "#DDEBE6", "on-selected-container": "#153B31",
+        "error": "#9E3E3E", "on-error": "#FFFFFF", "error-container": "#F2DADA",
+        "on-error-container": "#410002", "warning": "#8A5A1F", "on-warning": "#FFFFFF",
+        "warning-container": "#F3E4CF", "on-warning-container": "#3A1C02",
         "text-sub": "#536172", "text-muted": "#647184", "text-tertiary": "#647184",
         "text-disabled": "#8C96A3", "placeholder-text": "#647184", "icon-primary": "#344050",
-        "icon-secondary": "#6F7C8D", "primary-container-text": "#063520", "success": "#0D7F52",
-        "on-success": "#FFFFFF", "success-container": "#C9FBE3", "on-success-container": "#063520",
-        "favorite": "#457326", "favorite-container": "#EEF6DF", "inverse-surface": "#20262D",
-        "inverse-on-surface": "#F3F5F7", "inverse-primary": "#55E6A5", "scrim": "#000000",
-        "preview-overlay-base": "#0F1A23", "selected-surface": "#C9FBE3", "pressed-surface": "#E8F0EC",
-        "focused-border": "#0D7F52", "fab-container": "#0D7F52", "fab-content": "#FFFFFF",
+        "icon-secondary": "#6F7C8D", "primary-container-text": "#153B31", "success": "#2F6F5E",
+        "on-success": "#FFFFFF", "success-container": "#DDEBE6", "on-success-container": "#153B31",
+        "favorite": "#667846", "favorite-container": "#E9EEDC", "inverse-surface": "#20262D",
+        "inverse-on-surface": "#F3F5F7", "inverse-primary": "#8FC7B8", "scrim": "#000000",
+        "preview-overlay-base": "#0F1A23", "selected-surface": "#DDEBE6", "pressed-surface": "#E8F0EC",
+        "focused-border": "#2F6F5E", "fab-container": "#2F6F5E", "fab-content": "#FFFFFF",
         "bottom-nav-container": "#FFFFFF", "bottom-nav-border": "#D2D9E1",
-        "bottom-nav-content": "#536172", "bottom-nav-selected-container": "#DDF0E5",
-        "bottom-nav-selected-content": "#0D7F52", "bottom-nav-scan-top": "#0D7F52",
-        "bottom-nav-scan-bottom": "#0D7F52", "bottom-nav-scan-content": "#FFFFFF",
-        "bottom-nav-scan-halo": "#FFFFFF", "badge-pending-container": "#FFF1C7",
-        "badge-pending-content": "#6B4A00", "badge-pdf-container": "#DDEBFF",
-        "badge-pdf-content": "#164B8F", "badge-deadline-container": "#E9ECF4",
+        "bottom-nav-content": "#536172", "bottom-nav-selected-container": "#DDEBE6",
+        "bottom-nav-selected-content": "#2F6F5E", "bottom-nav-scan-top": "#2F6F5E",
+        "bottom-nav-scan-bottom": "#2F6F5E", "bottom-nav-scan-content": "#FFFFFF",
+        "bottom-nav-scan-halo": "#FFFFFF", "badge-pending-container": "#F3E4CF",
+        "badge-pending-content": "#8A5A1F", "badge-pdf-container": "#E3EAF3",
+        "badge-pdf-content": "#314A66", "badge-deadline-container": "#E9ECF4",
         "badge-deadline-content": "#3F4B66", "overdue-container": "#FFEDE5",
         "overdue-content": "#8C2B12", "overdue-border": "#F2B39B",
-        "badge-success-container": "#DDF4E7", "badge-success-content": "#176C43",
-        "badge-processing-container": "#E0E4FF", "badge-processing-content": "#4F5FD3",
-        "badge-favorite-container": "#EEF6DF", "badge-favorite-content": "#457326",
-        "badge-error-container": "#FCE8E6", "badge-error-content": "#BA1A1A"
+        "badge-success-container": "#DDEBE6", "badge-success-content": "#2F6F5E",
+        "badge-processing-container": "#E4E8F2", "badge-processing-content": "#53627F",
+        "badge-favorite-container": "#E9EEDC", "badge-favorite-content": "#667846",
+        "badge-error-container": "#FCE8E6", "badge-error-content": "#9E3E3E"
       },
       dark: {
-        "primary": "#55E6A5", "primary-pressed": "#34D58C", "on-primary": "#052016",
-        "primary-container": "#123A2B", "on-primary-container": "#A7F5D0",
-        "secondary": "#7C8CFF", "on-secondary": "#0B1238", "secondary-container": "#242B5A",
-        "on-secondary-container": "#DDE1FF", "tertiary": "#A5B0BE", "on-tertiary": "#111722",
+        "primary": "#8FC7B8", "primary-pressed": "#77B7A7", "on-primary": "#052016",
+        "primary-container": "#183C33", "on-primary-container": "#C7E5DC",
+        "secondary": "#A8B4D6", "on-secondary": "#0B1238", "secondary-container": "#2B344C",
+        "on-secondary-container": "#DCE2F5", "tertiary": "#A5B0BE", "on-tertiary": "#111722",
         "tertiary-container": "#273140", "on-tertiary-container": "#CED6DF",
         "background": "#090D12", "surface-lowest": "#070A0E", "surface-low": "#0D1219",
         "surface": "#111722", "surface-raised": "#192131", "surface-high": "#192131",
@@ -420,37 +565,37 @@
         "document-pill-container": "#000000", "document-pill-border": "#3A4657",
         "folder-chip-container": "#000000", "folder-chip-content": "#8C99AA",
         "outline": "#3A4657", "outline-variant": "#273140", "outline-strong": "#596679",
-        "selected-container": "#123A2B", "on-selected-container": "#A7F5D0",
-        "error": "#FF6B78", "on-error": "#320008", "error-container": "#4A1720",
-        "on-error-container": "#FFD9DE", "warning": "#F2A65A", "on-warning": "#2B1702",
-        "warning-container": "#472B0F", "on-warning-container": "#FFDDB7",
+        "selected-container": "#183C33", "on-selected-container": "#C7E5DC",
+        "error": "#E08A8A", "on-error": "#320008", "error-container": "#462323",
+        "on-error-container": "#FFD9DE", "warning": "#D2A66D", "on-warning": "#2B1702",
+        "warning-container": "#3B2B18", "on-warning-container": "#FFDDB7",
         "text-sub": "#B6C1D0", "text-muted": "#8C99AA", "text-tertiary": "#8C99AA",
         "text-disabled": "#647080", "placeholder-text": "#8C99AA", "icon-primary": "#D7DEE7",
-        "icon-secondary": "#8C99AA", "success": "#55E6A5", "on-success": "#052016",
-        "success-container": "#123A2B", "on-success-container": "#A7F5D0",
-        "favorite": "#9DD279", "favorite-container": "#26331C", "inverse-surface": "#E9ECEF",
-        "inverse-on-surface": "#111827", "inverse-primary": "#0D7F52", "scrim": "#000000",
-        "preview-overlay-base": "#0F1A23", "selected-surface": "#123A2B", "pressed-surface": "#1D2635",
-        "focused-border": "#55E6A5", "fab-container": "#55E6A5", "fab-content": "#052016",
+        "icon-secondary": "#8C99AA", "success": "#8FC7B8", "on-success": "#052016",
+        "success-container": "#183C33", "on-success-container": "#C7E5DC",
+        "favorite": "#B4C38A", "favorite-container": "#2B331F", "inverse-surface": "#E9ECEF",
+        "inverse-on-surface": "#111827", "inverse-primary": "#2F6F5E", "scrim": "#000000",
+        "preview-overlay-base": "#0F1A23", "selected-surface": "#183C33", "pressed-surface": "#1D2635",
+        "focused-border": "#8FC7B8", "fab-container": "#8FC7B8", "fab-content": "#052016",
         "bottom-nav-container": "#192131", "bottom-nav-border": "#3A4657",
-        "bottom-nav-content": "#B6C1D0", "bottom-nav-selected-container": "#173D2D",
-        "bottom-nav-selected-content": "#A7F5D0", "bottom-nav-scan-top": "#55E6A5",
-        "bottom-nav-scan-bottom": "#34D58C", "bottom-nav-scan-content": "#052016",
+        "bottom-nav-content": "#B6C1D0", "bottom-nav-selected-container": "#183C33",
+        "bottom-nav-selected-content": "#C7E5DC", "bottom-nav-scan-top": "#8FC7B8",
+        "bottom-nav-scan-bottom": "#77B7A7", "bottom-nav-scan-content": "#052016",
         "bottom-nav-scan-halo": "#090D12", "badge-pending-container": "#0D1219",
-        "badge-pending-content": "#B6C1D0", "badge-pdf-container": "#17314F",
-        "badge-pdf-content": "#A8CFFF", "badge-deadline-container": "#252A36",
+        "badge-pending-content": "#B6C1D0", "badge-pdf-container": "#253243",
+        "badge-pdf-content": "#B8CBE3", "badge-deadline-container": "#252A36",
         "badge-deadline-content": "#B9C3DA", "overdue-container": "#3A2118",
         "overdue-content": "#FFB89C", "overdue-border": "#7A3F2B",
-        "badge-success-container": "#143624", "badge-success-content": "#7DDCA8",
-        "badge-processing-container": "#242B5A", "badge-processing-content": "#7C8CFF",
-        "badge-favorite-container": "#26331C", "badge-favorite-content": "#9DD279",
+        "badge-success-container": "#183C33", "badge-success-content": "#8FC7B8",
+        "badge-processing-container": "#2B344C", "badge-processing-content": "#A8B4D6",
+        "badge-favorite-container": "#2B331F", "badge-favorite-content": "#B4C38A",
         "badge-error-container": "#4A1F1D", "badge-error-content": "#FFB4AB"
       },
       semantic: {
-        "success-green": "#55E6A5", "error-red": "#FF6B78", "warning-amber": "#F2A65A", "info-blue": "#7C8CFF"
+        "success-green": "#8FC7B8", "error-red": "#E08A8A", "warning-amber": "#D2A66D", "info-blue": "#A8B4D6"
       },
       "migration-aliases": {
-        "teal-400": "#55E6A5", "teal-600": "#0D7F52", "teal-900": "#002020", "teal-container": "#C9FBE3"
+        "teal-400": "#8FC7B8", "teal-600": "#2F6F5E", "teal-900": "#002020", "teal-container": "#DDEBE6"
       }
     };
 
@@ -503,13 +648,13 @@
     const colorGroups = [
       {
         title: "Core Palette",
-        note: "Obsidian and neutral surfaces carry the app shell; Mint, Indigo, Amber, Red and Favorite supply the few meaningful accents.",
+        note: "Obsidian and neutral surfaces carry the app shell; Sage, Steel, Brass, Clay Red and Favorite supply the few meaningful accents.",
         sources: [
           ["Obsidian / neutral surfaces", "theme", ["background", "surface-lowest", "surface-low", "surface", "surface-raised", "surface-high", "surface-highest", "surface-bright", "surface-alt", "surface-muted", "outline", "outline-variant", "outline-strong", "divider", "border-soft"]],
-          ["Mint", "theme", ["primary", "primary-pressed", "primary-container", "on-primary", "on-primary-container", "selected-container", "on-selected-container", "selected-surface", "pressed-surface", "focused-border"]],
-          ["Indigo", "theme", ["secondary", "secondary-container", "on-secondary", "on-secondary-container", "badge-processing-container", "badge-processing-content"]],
-          ["Amber", "theme", ["warning", "warning-container", "on-warning", "on-warning-container", "badge-pending-container", "badge-pending-content"]],
-          ["Red", "theme", ["error", "error-container", "on-error", "on-error-container", "badge-error-container", "badge-error-content"]],
+          ["Sage", "theme", ["primary", "primary-pressed", "primary-container", "on-primary", "on-primary-container", "selected-container", "on-selected-container", "selected-surface", "pressed-surface", "focused-border"]],
+          ["Steel", "theme", ["secondary", "secondary-container", "on-secondary", "on-secondary-container", "badge-processing-container", "badge-processing-content"]],
+          ["Brass", "theme", ["warning", "warning-container", "on-warning", "on-warning-container", "badge-pending-container", "badge-pending-content"]],
+          ["Clay Red", "theme", ["error", "error-container", "on-error", "on-error-container", "badge-error-container", "badge-error-content"]],
           ["Favorite", "theme", ["favorite", "favorite-container", "badge-favorite-container", "badge-favorite-content"]]
         ]
       },

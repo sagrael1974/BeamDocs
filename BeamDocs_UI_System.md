@@ -211,11 +211,11 @@ theme.
 
 Rules:
 
-- The active color system is Obsidian + Mint + Indigo. Neutral Obsidian/paper
-  surfaces must dominate the UI. Mint is for Scan, primary actions and selected
-  states. Indigo is for OCR, Smart Organization and PRO. Amber is for attention,
-  due-date and recoverable warning states. Red is for destructive and failed
-  states only.
+- The active color system is Quiet Professional: Ink + Paper + Sage + Steel.
+  Neutral Obsidian/paper surfaces must dominate the UI. Sage is for Scan,
+  primary actions and selected states. Steel is for OCR, Smart Organization and
+  PRO. Muted Brass is for attention, due-date and recoverable warning states.
+  Clay Red is for destructive and failed states only.
 - Authoritative dark theme tokens:
 
 | Token | Value | Usage |
@@ -236,14 +236,14 @@ Rules:
 | `outlineStrong` | `#596679` | Inputs, focusable controls and important borders. |
 | `outline` | `#3A4657` | Cards and chips. |
 | `outlineVariant` / `divider` | `#273140` | Separators and decorative lines. |
-| `primary` / `onPrimary` | `#55E6A5` / `#052016` | Mint actions and Scan. |
-| `primaryPressed` | `#34D58C` | Pressed fallback when overlay is insufficient. |
-| `primaryContainer` / `onPrimaryContainer` | `#123A2B` / `#A7F5D0` | Selected/action containers. |
-| `secondary` / `onSecondary` | `#7C8CFF` / `#0B1238` | Indigo OCR/Smart/PRO. |
-| `secondaryContainer` / `onSecondaryContainer` | `#242B5A` / `#DDE1FF` | Smart/PRO containers. |
-| `success` / `successContainer` | `#55E6A5` / `#123A2B` | Small success states. |
-| `warning` / `warningContainer` | `#F2A65A` / `#472B0F` | Attention and due-date states. |
-| `error` / `errorContainer` | `#FF6B78` / `#4A1720` | Failed and destructive states. |
+| `primary` / `onPrimary` | `#8FC7B8` / `#052016` | Sage actions and Scan. |
+| `primaryPressed` | `#77B7A7` | Pressed fallback when overlay is insufficient. |
+| `primaryContainer` / `onPrimaryContainer` | `#183C33` / `#C7E5DC` | Selected/action containers. |
+| `secondary` / `onSecondary` | `#A8B4D6` / `#0B1238` | Steel OCR/Smart/PRO. |
+| `secondaryContainer` / `onSecondaryContainer` | `#2B344C` / `#DCE2F5` | Smart/PRO containers. |
+| `success` / `successContainer` | `#8FC7B8` / `#183C33` | Small success states. |
+| `warning` / `warningContainer` | `#D2A66D` / `#3B2B18` | Attention and due-date states. |
+| `error` / `errorContainer` | `#E08A8A` / `#462323` | Failed and destructive states. |
 | `tertiary` / `tertiaryContainer` | `#A5B0BE` / `#273140` | Neutral fallback only. |
 | `scrim` | `#000000` | Modal scrim. |
 
@@ -267,22 +267,22 @@ Rules:
 | `outlineStrong` | `#7F8B9A` | Inputs and important borders. |
 | `outline` | `#AEB9C6` | Controls, chips and stronger structural borders. |
 | `outlineVariant` / `divider` | `#D2D9E1` | Ordinary card borders, separators and decorative lines. |
-| `primary` / `onPrimary` | `#0D7F52` / `#FFFFFF` | Mint actions and Scan. |
-| `primaryPressed` | `#0A6E47` | Pressed fallback when overlay is insufficient. |
-| `primaryContainer` / `onPrimaryContainer` | `#C9FBE3` / `#063520` | Selected/action containers. |
-| `secondary` / `onSecondary` | `#4F5FD3` / `#FFFFFF` | Indigo OCR/Smart/PRO. |
-| `secondaryContainer` / `onSecondaryContainer` | `#E0E4FF` / `#181E55` | Smart/PRO containers. |
-| `success` / `successContainer` | `#0D7F52` / `#C9FBE3` | Small success states. |
-| `warning` / `warningContainer` | `#A65A16` / `#FFE5C4` | Attention and due-date states. |
-| `error` / `errorContainer` | `#BA1A1A` / `#FFDAD6` | Failed and destructive states. |
+| `primary` / `onPrimary` | `#2F6F5E` / `#FFFFFF` | Sage actions and Scan. |
+| `primaryPressed` | `#275C4F` | Pressed fallback when overlay is insufficient. |
+| `primaryContainer` / `onPrimaryContainer` | `#DDEBE6` / `#153B31` | Selected/action containers. |
+| `secondary` / `onSecondary` | `#53627F` / `#FFFFFF` | Steel OCR/Smart/PRO. |
+| `secondaryContainer` / `onSecondaryContainer` | `#E4E8F2` / `#26324A` | Smart/PRO containers. |
+| `success` / `successContainer` | `#2F6F5E` / `#DDEBE6` | Small success states. |
+| `warning` / `warningContainer` | `#8A5A1F` / `#F3E4CF` | Attention and due-date states. |
+| `error` / `errorContainer` | `#9E3E3E` / `#F2DADA` | Failed and destructive states. |
 | `tertiary` / `tertiaryContainer` | `#6F7C8D` / `#D2D9E1` | Neutral fallback only. |
 | `scrim` | `#000000` | Modal scrim. |
 
 - Material 3 mapping is fixed: `background` maps to `background`; `surface`
   maps to `surface`; `surfaceContainerLowest`, `surfaceContainerLow`,
   `surfaceContainer`, `surfaceContainerHigh` and `surfaceContainerHighest`
-  map to the matching BeamDocs surface depth. `primary` is Mint, `secondary`
-  is Indigo, `tertiary` is neutral fallback, `error` is red, `outline` and
+  map to the matching BeamDocs surface depth. `primary` is Sage, `secondary`
+  is Steel, `tertiary` is neutral fallback, `error` is Clay Red, `outline` and
   `outlineVariant` use the BeamDocs outline ladder, `surfaceTint` is always
   `Color.Transparent`, and inverse roles are explicitly assigned calm values.
 - Dynamic Color must not override BeamDocs semantic colors. BeamDocs uses this
@@ -291,12 +291,12 @@ Rules:
   `primary`, `secondary`, semantic badge tokens, success/warning/error tokens
   or feature-local semantic mappings instead.
 - Icon color rules: standard active icons use `iconPrimary`; standard passive
-  icons use `iconSecondary`; selected navigation and Scan use Mint; Smart,
-  OCR and PRO use Indigo; warning uses Amber; destructive uses Red; disabled
-  uses `textDisabled`. Passive folder icons must not use Mint.
+  icons use `iconSecondary`; selected navigation and Scan use Sage; Smart,
+  OCR and PRO use Steel; warning uses muted Brass; destructive uses Clay Red;
+  disabled uses `textDisabled`. Passive folder icons must not use Sage.
 - `Nieprzypisane` on a fresh saved document is neutral folder metadata. Promote
-  it to Amber only after it remains unfiled for several days, or when a separate
-  due-date/reminder state needs attention.
+  it to muted Brass only after it remains unfiled for several days, or when a
+  separate due-date/reminder state needs attention.
 - State overlays use `BeamStateAlpha`: pressed `0.12f`, focused `0.12f`,
   selected `0.16f`, disabled content `0.38f`, disabled container `0.12f` and
   modal scrim `0.60f`. Do not create local surface colors with alpha when a
@@ -305,16 +305,16 @@ Rules:
   Disabled content uses `textDisabled`; disabled containers use a semantic
   container plus `BeamStateAlpha.DisabledContainer`, not hand-tuned low alpha
   text that falls below accessible contrast.
-- Paywall/PRO surfaces stay mostly neutral. Indigo marks PRO through badges,
+- Paywall/PRO surfaces stay mostly neutral. Steel marks PRO through badges,
   icons, borders, selected plan details and highlighted benefits. The primary
-  purchase CTA remains Mint; do not make the default filled purchase button
-  Indigo.
+  purchase CTA remains Sage; do not make the default filled purchase button
+  Steel.
 - Favorite, success and processing are separate semantic states. Favorite keeps
   dedicated favorite tokens using a muted cool olive-gold accent around hue
-  95-100, not orange and not primary mint, so the star remains a calm visual
+  95-100, not orange and not primary Sage, so the star remains a calm visual
   distinguisher without competing with CTA, FAB or selected navigation states.
-- Success, including `Podpisano`, uses the success/Mint family only for small
-  status markers, chips and labels. Do not use Indigo for signed/success and
+- Success, including `Podpisano`, uses the success/Sage family only for small
+  status markers, chips and labels. Do not use Steel for signed/success and
   do not create large green success surfaces.
 - `primaryContainer` is reserved for selected, affirming or high-trust states.
   Ordinary badge-like elements start from a neutral or semantic badge container
@@ -349,7 +349,7 @@ Rules:
   neutral canvas-colored containers with `textSub` tint. Keep Pro and danger
   icon pairs semantic rather than forcing them into the neutral treatment.
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
-  roles from the manual ink/green palette; do not swap surface roles
+  roles from the Quiet Professional palette; do not swap surface roles
   locally in components to tune one screen in isolation.
 - In dark mode, default saved-document and folder cards are frameless: their
   surface contrast is the separator. Selected and accessibility-focused states
@@ -480,7 +480,7 @@ Start / Home:
   right-side circular Scan button, anchored above the bottom inset. Keep the
   treatment calm and document-tool-like: no notch, heavy shadow, strong glow,
   pulse or oversized social-style raised center.
-- Right-side `Skanuj` uses a calm Mint treatment: roughly 52-56dp visible/touch
+- Right-side `Skanuj` uses a calm Sage treatment: roughly 52-56dp visible/touch
   container, a 24-26dp icon and no selected/tab label treatment. The icon can
   stand alone visually; semantics provide the action name.
 - Tapping right-side `Skanuj` starts normal scan. Long-press opens an anchored
@@ -493,7 +493,7 @@ Start / Home:
   `Button`, and the accessible label should resolve to `Skanuj dokument,
   przycisk` with a custom accessibility action named `Importuj PDF`. Do not
   expose selected/tab semantics on the scan action.
-- The selected bottom-nav destination uses Mint destination treatment. The
+- The selected bottom-nav destination uses Sage destination treatment. The
   right-side Scan action owns the primary action treatment so selected tabs do
   not compete with Scan.
 - Start, Foldery, Ulubione and Ustawienia share the same bottom-shell geometry
@@ -589,7 +589,7 @@ Folders:
   colorful user-folder identities for now. A populated folder may get slightly
   stronger presence through a very subtle cool blue-neutral shadow or hairline
   depth treatment, not through a saturated fill, icon recolor or Smart/PRO-style
-  Indigo status. Smart-created and manually created folders use the same row
+  Steel status. Smart-created and manually created folders use the same row
   treatment.
 - `Bez folderu` remains the existing unfiled filter/state. It should be exposed
   through the smart/quick organization layer, not as a heavy standalone root
@@ -663,7 +663,7 @@ Ulubione:
 - The saved-reminder thumbnail marker means a saved document deadline/reminder,
   not OCR processing, recency or a generic time state. Use the same calendar
   language as Detail (`Event`) with `badgeDeadlineContainer` and
-  `badgeDeadlineContent`; do not use teal/primary, premium or decorative clock
+  `badgeDeadlineContent`; do not use Sage/primary, premium or decorative clock
   coloring for this marker.
 
 PostScanReview:
@@ -705,9 +705,9 @@ Document Detail:
   truncation. `Przypomnij` must not ship as a dead tile; its implementation and
   Przypomnienia integration belong to the release slice that wires the reminder flow.
 - Reminder visual states are: no reminder = neutral bell and `Przypomnij`;
-  scheduled = neutral rail action with a compact Amber bell/dot/badge and the
+  scheduled = neutral rail action with a compact muted Brass bell/dot/badge and the
   date in accessibility/detail copy; overdue = compact attention marker using
-  reminder/overdue tokens. Do not use a large Mint selected container for
+  reminder/overdue tokens. Do not use a large Sage selected container for
   `Przypomnij` unless the user is actually selecting a reminder-editing mode.
   Today is not overdue; yesterday is overdue, based on the local device date or
   an injected test date.

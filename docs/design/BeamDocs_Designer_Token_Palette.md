@@ -1,7 +1,7 @@
 # BeamDocs Designer Token Palette
 
 Status: designer review pack.
-Last updated: 2026-07-12.
+Last updated: 2026-07-25.
 
 This file gives a designer one compact source for evaluating BeamDocs visual
 tokens: light and dark palettes, radius, elevation, spacing, typography,
@@ -10,6 +10,8 @@ component sizes, interaction states and component recipes.
 Source of truth for implemented values:
 
 - `core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/Color.kt`
+- `docs/design.md`
+- `docs/design.html`
 - `core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/BeamUi.kt`
 - `core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/Theme.kt`
 - `BeamDocs_UI_System.md`
@@ -30,9 +32,9 @@ BeamDocs should feel like a private, local-first document desk:
 - fast for scan, review, save, organize, sign and export
 - premium through spacing, hierarchy and restrained depth
 - accessible on 360dp phones, Polish/German copy and 150-200% font scale
-- neutral-first surfaces, with green/mint reserved for real interaction
-- decorative indigo is reserved for illustration accents and must stay visually
-  distinct from processing blue
+- neutral-first surfaces, with Sage reserved for real interaction
+- Steel is reserved for OCR, Smart Organization and PRO emphasis and must stay
+  quieter than the primary action
 
 Do not use decorative gradients, heavy shadows, card-heavy layouts or
 cloud-sounding visual language. Document content should stay the main object.
@@ -41,41 +43,41 @@ cloud-sounding visual language. Document content should stay the main object.
 
 ## Light Palette
 
-Light mode uses a Soft Premium Paper model: off-white app canvas, white
-document surfaces and green for primary workflow emphasis.
+Light mode uses the Quiet Professional paper model: cool paper canvas, white
+document surfaces and restrained Sage for primary workflow emphasis.
 
 | Token | Hex / value | Use |
 | --- | --- | --- |
-| `background` | `#FAFBFA` | App canvas, full-screen root. |
-| `surface` | `#FFFFFF` | Cards, rows, sheets, nav shell. |
-| `surfaceRaised` | `#FFFFFF` | Raised content where elevation/border carries depth. |
+| `background` | `#F5F7FA` | App canvas, full-screen root. |
+| `surfaceLowest` | `#FFFFFF` | Lowest light layer. |
+| `surfaceLow` | `#F0F3F7` | Subtle sections and muted controls. |
+| `surface` | `#FFFFFF` | Cards, rows, fields and search. |
+| `surfaceRaised` / `surfaceHigh` | `#E8EDF3` | Sheets, nav and elevated surfaces. |
+| `surfaceHighest` | `#DDE3EA` | Strong selected or elevated neutral surfaces. |
 | `surfaceAlt` | `#FFFFFF` | Alternate surface, currently same as surface. |
-| `surfaceMuted` | `#F2F6F3` | Search fields, neutral icon containers, utility fills. |
-| `borderSoft` | `#E5E9E6` | Standard card/row/nav border. |
-| `outlineSubtle` | `#EDF0EE` | Extra subtle outline and Material outline variant. |
-| `textPrimary` | `#111827` | Primary text, document titles. |
-| `textSecondary` | `#4B5563` | Dates, metadata, inactive labels. |
-| `textMuted` | `#69736D` | Low-emphasis helper text. |
-| `primary` | `#176B48` | Main CTA, selected icon/text, focused border. |
-| `primaryPressed` | `#12593D` | Pressed primary controls. |
+| `surfaceMuted` | `#F0F3F7` | Search fields, neutral icon containers, utility fills. |
+| `borderSoft` / `divider` | `#D2D9E1` | Standard card/row/nav border and divider. |
+| `outline` | `#AEB9C6` | Controls, chips and stronger structural borders. |
+| `outlineStrong` | `#7F8B9A` | Inputs, focusable controls and important borders. |
+| `textPrimary` | `#17202B` | Primary text, document titles. |
+| `textSecondary` | `#536172` | Dates, metadata, inactive labels. |
+| `textMuted` | `#647184` | Low-emphasis helper text. |
+| `textDisabled` | `#8C96A3` | Disabled content only. |
+| `primary` | `#2F6F5E` | Sage main CTA, selected icon/text, focused border. |
+| `primaryPressed` | `#275C4F` | Pressed primary controls. |
 | `onPrimary` | `#FFFFFF` | Text/icons on primary controls. |
-| `selectedSurface` | `#E7F4EC` | Selected nav/chip/action background. |
-| `pressedSurface` | `#EEF3F0` | Press feedback for neutral controls. |
-| `fabContainer` | `#176B48` | Scan FAB. |
+| `primaryContainer` / `onPrimaryContainer` | `#DDEBE6` / `#153B31` | Selected/action containers. |
+| `secondary` / `onSecondary` | `#53627F` / `#FFFFFF` | Steel OCR/Smart/PRO. |
+| `secondaryContainer` / `onSecondaryContainer` | `#E4E8F2` / `#26324A` | Smart/PRO containers. |
+| `selectedSurface` | `#DDEBE6` | Selected nav/chip/action background. |
+| `pressedSurface` | `#E8F0EC` | Press feedback for neutral controls. |
+| `focusedBorder` | `#2F6F5E` | Focus ring/border. |
+| `fabContainer` | `#2F6F5E` | Scan FAB. |
 | `fabContent` | `#FFFFFF` | Scan FAB icon/content. |
-| `danger` | `#B3261E` | Destructive actions and true errors. |
-| `dangerContainer` | `#FBE5E2` | Error/destructive soft container. |
-| `success` | `#1F8A5B` | Completed/success state. |
-| `successContainer` | `#D5EBDD` | Success soft container. |
-| `processing` | `#2563EB` | OCR/work-in-progress state only. |
-| `processingContainer` | `#DDEBFF` | Processing soft container. |
-| `favorite` | `#457326` | Favorite star/content. |
-| `favoriteContainer` | `#EEF6DF` | Favorite soft container. |
-| `accent` | `#2E3B7C` | Decorative illustration accent only: empty-state hero and future onboarding. Never badges, status or CTAs. |
-| `accentContainer` | `#E2E6F5` | Decorative illustration accent container only. Never badges, status or CTAs. |
-| `premium` | `#B7791F` | Pro/premium emphasis, not generic warning. |
-| `premiumContainer` | `#FFE8B5` | Premium soft container. |
-| `premiumText` | `#4A3000` | Text on premium container. |
+| `error` / `errorContainer` | `#9E3E3E` / `#F2DADA` | Destructive actions and true errors. |
+| `warning` / `warningContainer` | `#8A5A1F` / `#F3E4CF` | Attention and due-date states. |
+| `success` / `successContainer` | `#2F6F5E` / `#DDEBE6` | Completed/success state, small only. |
+| `favorite` / `favoriteContainer` | `#667846` / `#E9EEDC` | Favorite star/content. |
 | `previewOverlay` | `#0F1A23` at 65% | Overlay on PDF/image preview. |
 | `onPreviewOverlay` | `#FFFFFF` | Text/icons on preview overlay. |
 
@@ -83,65 +85,67 @@ document surfaces and green for primary workflow emphasis.
 
 | Token | Hex / value | Use |
 | --- | --- | --- |
-| `documentPillContainer` | `#F1F7F3` | Folder/category pill fill. |
-| `documentPillBorder` | `#DCEBE2` | Folder/category pill border. |
+| `documentPillContainer` | `#F0F3F7` | Folder/category pill fill. |
+| `documentPillBorder` | `#D2D9E1` | Folder/category pill border. |
 | `documentThumbnailBorder` | black at 8% | PDF thumbnail border. |
-| `badgePendingContainer` | `#FFF1C7` | Pending / needs attention badge. |
-| `badgePendingContent` | `#6B4A00` | Pending badge content. |
-| `badgePdfContainer` | `#DDEBFF` | PDF/file-type badge. |
-| `badgePdfContent` | `#164B8F` | PDF/file-type badge content. |
+| `badgePendingContainer` | `#F3E4CF` | Pending / needs attention badge. |
+| `badgePendingContent` | `#8A5A1F` | Pending badge content. |
+| `badgePdfContainer` | `#E3EAF3` | PDF/file-type badge. |
+| `badgePdfContent` | `#314A66` | PDF/file-type badge content. |
 | `badgeDeadlineContainer` | `#E9ECF4` | Reminder/deadline badge. |
 | `badgeDeadlineContent` | `#3F4B66` | Reminder/deadline content. |
 | `overdueContainer` | `#FFEDE5` | Overdue reminder only. |
 | `overdueContent` | `#8C2B12` | Overdue reminder content. |
 | `overdueBorder` | `#F2B39B` | Overdue reminder border. |
-| `badgeSuccessContainer` | `#DDF4E7` | Done/success badge. |
-| `badgeSuccessContent` | `#176C43` | Done/success badge content. |
-| `badgeProcessingContainer` | `#DDEBFF` | OCR/export processing badge. |
-| `badgeProcessingContent` | `#2563EB` | OCR/export processing content. |
-| `badgeFavoriteContainer` | `#EEF6DF` | Favorite badge. |
-| `badgeFavoriteContent` | `#457326` | Favorite badge content. |
+| `badgeSuccessContainer` | `#DDEBE6` | Done/success badge. |
+| `badgeSuccessContent` | `#2F6F5E` | Done/success badge content. |
+| `badgeProcessingContainer` | `#E4E8F2` | OCR/export processing badge. |
+| `badgeProcessingContent` | `#53627F` | OCR/export processing content. |
+| `badgeFavoriteContainer` | `#E9EEDC` | Favorite badge. |
+| `badgeFavoriteContent` | `#667846` | Favorite badge content. |
 | `badgeErrorContainer` | `#FCE8E6` | Error badge. |
-| `badgeErrorContent` | `#B3261E` | Error badge content. |
+| `badgeErrorContent` | `#9E3E3E` | Error badge content. |
 
 ---
 
 ## Dark Palette
 
-Dark mode is not a tinted version of light mode. It uses neutral depth with mint
-reserved for primary actions and selected interactive states.
+Dark mode is not a tinted version of light mode. It uses neutral Obsidian depth
+with Sage reserved for primary actions and selected interactive states.
 
 | Token | Hex / value | Use |
 | --- | --- | --- |
-| `background` | `#121212` | App canvas/root. |
-| `surface` | `#1C1C1C` | Base content surface. |
-| `surfaceRaised` | `#242424` | Featured/floating content, bottom nav. |
-| `surfaceAlt` | `#242424` | Alternate raised surface. |
-| `surfaceMuted` | `#1C1C1C` | Embedded controls; keep neutral. |
-| `borderSoft` | `#2E2E2E` | Standard dark border. |
-| `outlineStrong` | `#2E2E2E` | Strong/focus-capable outline base. |
-| `textPrimary` | `#F2F2F2` | Primary text, document titles. |
-| `textSecondary` | `#A8A8A8` | Dates, metadata, inactive labels. |
-| `textMuted` | `#8F8F8F` | Low-emphasis helper text. |
-| `primary` | `#76E4B1` | Main CTA, selected icon/text, focused border. |
-| `primaryPressed` | `#4BCF91` | Pressed primary controls. |
-| `onPrimary` | `#0F2A1D` | Text/icons on primary controls. |
-| `selectedSurface` | `#16332A` | Selected nav/chip/action background. |
-| `pressedSurface` | `#242424` | Press feedback for neutral controls. |
-| `fabContainer` | `#76E4B1` | Scan FAB. |
-| `fabContent` | `#0F2A1D` | Scan FAB icon/content. |
-| `danger` | `#E05252` | Destructive actions and true errors. |
-| `dangerContainer` | `#6D2D1A` | Error/destructive soft container. |
-| `success` | `#3FB8D8` | Completed/success state. |
-| `successContainer` | `#3FB8D8` at 18% | Success soft container. |
-| `processing` | `#93C5FD` | OCR/work-in-progress state only. |
-| `processingContainer` | `#17314F` | Processing soft container. |
-| `favorite` | `#9DD279` | Favorite star/content. |
-| `favoriteContainer` | `#26331C` | Favorite soft container. |
-| `accent` | `#A6B4EE` | Decorative illustration accent only: empty-state hero and future onboarding. Never badges, status or CTAs. |
-| `accentContainer` | `#1E2547` | Decorative illustration accent container only. Never badges, status or CTAs. |
-| `premium` | `#4DB6AC` | Pro/premium emphasis only. |
-| `premiumContainer` | `#4DB6AC` at 18% | Premium soft container. |
+| `background` | `#090D12` | App canvas/root. |
+| `surfaceLowest` | `#070A0E` | Lowest depth layer. |
+| `surfaceLow` | `#0D1219` | Secondary sections and muted controls. |
+| `surface` | `#111722` | Cards, fields and search. |
+| `surfaceRaised` / `surfaceHigh` | `#192131` | Featured/floating content, bottom nav, sheets. |
+| `surfaceHighest` | `#202A3B` | Strong selected or elevated neutral surfaces. |
+| `surfaceBright` | `#263145` | Emphasized neutral surface. |
+| `surfaceAlt` | `#192131` | Alternate raised surface. |
+| `surfaceMuted` | `#0D1219` | Embedded controls; keep neutral. |
+| `borderSoft` / `outline` | `#3A4657` | Standard dark border. |
+| `outlineStrong` | `#596679` | Strong/focus-capable outline base. |
+| `outlineVariant` / `divider` | `#273140` | Dividers and subtle decorative lines. |
+| `textPrimary` | `#F3F6FA` | Primary text, document titles. |
+| `textSecondary` | `#B6C1D0` | Dates, metadata, inactive labels. |
+| `textMuted` | `#8C99AA` | Low-emphasis helper text. |
+| `textDisabled` | `#647080` | Disabled content only. |
+| `primary` | `#8FC7B8` | Sage main CTA, selected icon/text, focused border. |
+| `primaryPressed` | `#77B7A7` | Pressed primary controls. |
+| `onPrimary` | `#052016` | Text/icons on primary controls. |
+| `primaryContainer` / `onPrimaryContainer` | `#183C33` / `#C7E5DC` | Selected/action containers. |
+| `secondary` / `onSecondary` | `#A8B4D6` / `#0B1238` | Steel OCR/Smart/PRO. |
+| `secondaryContainer` / `onSecondaryContainer` | `#2B344C` / `#DCE2F5` | Smart/PRO containers. |
+| `selectedSurface` | `#183C33` | Selected nav/chip/action background. |
+| `pressedSurface` | `#1D2635` | Press feedback for neutral controls. |
+| `focusedBorder` | `#8FC7B8` | Focus ring/border. |
+| `fabContainer` | `#8FC7B8` | Scan FAB. |
+| `fabContent` | `#052016` | Scan FAB icon/content. |
+| `error` / `errorContainer` | `#E08A8A` / `#462323` | Destructive actions and true errors. |
+| `warning` / `warningContainer` | `#D2A66D` / `#3B2B18` | Attention and due-date states. |
+| `success` / `successContainer` | `#8FC7B8` / `#183C33` | Completed/success state, small only. |
+| `favorite` / `favoriteContainer` | `#B4C38A` / `#2B331F` | Favorite star/content. |
 | `previewOverlay` | `#0F1A23` at 65% | Overlay on PDF/image preview. |
 | `onPreviewOverlay` | `#FFFFFF` | Text/icons on preview overlay. |
 
@@ -150,23 +154,23 @@ reserved for primary actions and selected interactive states.
 | Token | Hex / value | Use |
 | --- | --- | --- |
 | `documentPillContainer` | transparent | Folder/category pill fill. |
-| `documentPillBorder` | `#2E2E2E` | Folder/category pill border. |
+| `documentPillBorder` | `#273140` | Folder/category pill border. |
 | `documentThumbnailBorder` | white at 14% | PDF thumbnail border. |
-| `badgePendingContainer` | `#242424` | Pending / needs attention badge. |
-| `badgePendingContent` | `#A8A8A8` | Pending badge content. |
-| `badgePdfContainer` | `#17314F` | PDF/file-type badge. |
-| `badgePdfContent` | `#A8CFFF` | PDF/file-type badge content. |
+| `badgePendingContainer` | `#0D1219` | Pending / needs attention badge. |
+| `badgePendingContent` | `#B6C1D0` | Pending badge content. |
+| `badgePdfContainer` | `#253243` | PDF/file-type badge. |
+| `badgePdfContent` | `#B8CBE3` | PDF/file-type badge content. |
 | `badgeDeadlineContainer` | `#252A36` | Reminder/deadline badge. |
 | `badgeDeadlineContent` | `#B9C3DA` | Reminder/deadline content. |
 | `overdueContainer` | `#3A2118` | Overdue reminder only. |
 | `overdueContent` | `#FFB89C` | Overdue reminder content. |
 | `overdueBorder` | `#7A3F2B` | Overdue reminder border. |
-| `badgeSuccessContainer` | `#143624` | Done/success badge. |
-| `badgeSuccessContent` | `#7DDCA8` | Done/success badge content. |
-| `badgeProcessingContainer` | `#17314F` | OCR/export processing badge. |
-| `badgeProcessingContent` | `#93C5FD` | OCR/export processing content. |
-| `badgeFavoriteContainer` | `#26331C` | Favorite badge. |
-| `badgeFavoriteContent` | `#9DD279` | Favorite badge content. |
+| `badgeSuccessContainer` | `#183C33` | Done/success badge. |
+| `badgeSuccessContent` | `#8FC7B8` | Done/success badge content. |
+| `badgeProcessingContainer` | `#2B344C` | OCR/export processing badge. |
+| `badgeProcessingContent` | `#A8B4D6` | OCR/export processing content. |
+| `badgeFavoriteContainer` | `#2B331F` | Favorite badge. |
+| `badgeFavoriteContent` | `#B4C38A` | Favorite badge content. |
 | `badgeErrorContainer` | `#4A1F1D` | Error badge. |
 | `badgeErrorContent` | `#FFB4AB` | Error badge content. |
 
@@ -176,15 +180,15 @@ reserved for primary actions and selected interactive states.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `bottomNavContainer` | `#FFFFFF` | `#242424` | Floating bottom navigation shell. |
-| `bottomNavBorder` | `#E5E9E6` | `#2E2E2E` | Shell border. |
-| `bottomNavContent` | `#4B5563` | `#A8A8A8` | Unselected item icon/text. |
-| `bottomNavSelectedContainer` | `#E7F4EC` | `#16332A` | Selected item shaped background. |
-| `bottomNavSelectedContent` | `#176B48` | `#76E4B1` | Selected item icon/text. |
-| `bottomNavScanTop` | `#176B48` | `#76E4B1` | Scan FAB top/solid fill. |
-| `bottomNavScanBottom` | `#176B48` | `#4BCF91` | Scan FAB bottom/pressed tone. |
-| `bottomNavScanContent` | `#FFFFFF` | `#0F2A1D` | Scan FAB icon. |
-| `bottomNavScanHalo` | `#FFFFFF` | `#121212` | FAB halo/background blend. |
+| `bottomNavContainer` | `#FFFFFF` | `#192131` | Floating bottom navigation shell. |
+| `bottomNavBorder` | `#D2D9E1` | `#3A4657` | Shell border. |
+| `bottomNavContent` | `#536172` | `#B6C1D0` | Unselected item icon/text. |
+| `bottomNavSelectedContainer` | `#DDEBE6` | `#183C33` | Selected item shaped background. |
+| `bottomNavSelectedContent` | `#2F6F5E` | `#C7E5DC` | Selected item icon/text. |
+| `bottomNavScanTop` | `#2F6F5E` | `#8FC7B8` | Scan FAB top/solid fill. |
+| `bottomNavScanBottom` | `#2F6F5E` | `#77B7A7` | Scan FAB bottom/pressed tone. |
+| `bottomNavScanContent` | `#FFFFFF` | `#052016` | Scan FAB icon. |
+| `bottomNavScanHalo` | `#FFFFFF` | `#090D12` | FAB halo/background blend. |
 
 Rules:
 
@@ -269,7 +273,7 @@ Rules:
 - Avoid heavy shadows and glow.
 - Folder rows should be calmer than document cards.
 - Dark mode depth should come mainly from neutral surface levels:
-  `#121212` -> `#1C1C1C` -> `#242424` -> selected/floating state.
+  `#090D12` -> `#0D1219` -> `#111722` -> `#192131` -> selected/floating state.
 
 ---
 
@@ -533,9 +537,9 @@ Use this checklist when judging mockups, screenshots or implementation:
 - Does the screen have one clear primary job?
 - Does the primary action win the squint test?
 - Are document title, preview, folder, page count and status easy to scan?
-- Are green/mint accents reserved for interaction, not passive decoration?
-- Is decorative indigo kept out of badges, status chips, CTAs and processing
-  states?
+- Are Sage accents reserved for interaction, not passive decoration?
+- Is Steel kept to OCR, Smart Organization and PRO instead of becoming a generic
+  decorative accent?
 - Does dark mode use neutral depth instead of tinted primary surfaces?
 - Do selected states have structure beyond color?
 - Are destructive actions separated and confirmation-protected?
@@ -556,10 +560,10 @@ Use this checklist when judging mockups, screenshots or implementation:
   list surfaces move fully to border-only separation?
 - Are dark `surfaceMuted` and `surface` too close for search fields and embedded
   controls, or is the subtle depth acceptable with borders?
-- Should `success` in dark stay cyan-blue (`#3FB8D8`) or move closer to the
-  green family while still remaining distinct from primary mint?
-- Should premium/pro use teal in dark (`#4DB6AC`) or a warmer token, given the
-  rule that gold/yellow must not become a generic dark-mode primary?
+- Are Sage selected containers quiet enough in populated document lists, or do
+  they need a thinner structural cue for dense states?
+- Are Steel OCR/Smart/PRO badges still readable without feeling like a second
+  primary action family?
 - Are 76dp thumbnails the right visual balance for saved-document cards across
   Start, Foldery and Ulubione?
 
