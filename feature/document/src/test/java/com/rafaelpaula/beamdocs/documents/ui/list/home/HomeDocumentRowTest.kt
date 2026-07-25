@@ -2,11 +2,38 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeDocumentRowTest {
+    @Test
+    fun `document card keeps shared 76dp thumbnail contract`() {
+        assertEquals(76.dp, stableDocumentThumbnailSize(BeamUi.documentCardThumbnailSize))
+        assertEquals(76.dp, stableDocumentThumbnailSize(96.dp))
+    }
+
+    @Test
+    fun `document card keeps shared 92dp outer rhythm`() {
+        assertEquals(
+            92.dp,
+            documentCardOuterMinHeight(
+                thumbnailSize = BeamUi.documentCardThumbnailSize,
+                verticalPadding = BeamUi.documentCardVerticalPadding
+            )
+        )
+        assertEquals(
+            92.dp,
+            documentCardOuterMinHeight(
+                thumbnailSize = 64.dp,
+                verticalPadding = BeamUi.documentCardVerticalPadding
+            )
+        )
+    }
+
     @Test
     fun `fresh unfiled document stays neutral`() {
         val document = document(createdAtMillis = NOW - days(2), folderId = null)

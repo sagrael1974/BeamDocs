@@ -93,7 +93,9 @@ internal fun HomeDocumentCard(
         onRequestThumbnail(document.id, document.thumbnailRef)
     }
     PremiumContentCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = documentCardOuterMinHeight(thumbnailSize, verticalPadding)),
         selected = isSelected
     ) {
         HomeDocumentRow(
@@ -145,10 +147,7 @@ internal fun HomeDocumentRow(
         fontScale = LocalDensity.current.fontScale
     )
     val textGroupSpacing = if (policy.useLargeTextRows) BeamUi.space8 else BeamUi.space6
-    val stableThumbnailSize = thumbnailSize.coerceIn(
-        minimumValue = BeamUi.documentThumbnailMinSize,
-        maximumValue = BeamUi.documentThumbnailMaxSize
-    )
+    val stableThumbnailSize = stableDocumentThumbnailSize(thumbnailSize)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -183,6 +182,12 @@ internal fun HomeDocumentRow(
                     DocumentThumbnailStatusIndicators(
                         ocrStatus = document.ocrStatus
                     )
+                    reminder?.let {
+                        ReminderThumbnailIndicator(
+                            reminder = it,
+                            modifier = Modifier.align(Alignment.TopEnd)
+                        )
+                    }
                     if (document.isFavorite) {
                         FavoriteThumbnailIndicator(
                             modifier = Modifier.align(Alignment.BottomEnd)
@@ -247,6 +252,20 @@ internal fun HomeDocumentRow(
             }
         }
     }
+}
+
+internal fun stableDocumentThumbnailSize(thumbnailSize: Dp): Dp =
+    thumbnailSize.coerceIn(
+        minimumValue = BeamUi.documentThumbnailMinSize,
+        maximumValue = BeamUi.documentThumbnailMaxSize
+    )
+
+internal fun documentCardOuterMinHeight(
+    thumbnailSize: Dp,
+    verticalPadding: Dp
+): Dp {
+    val visualHeight = stableDocumentThumbnailSize(thumbnailSize) + verticalPadding + verticalPadding
+    return maxOf(BeamUi.documentCardOuterMinHeight, visualHeight)
 }
 
 /**
@@ -363,6 +382,32 @@ private fun FavoriteThumbnailIndicator(
             .semantics {
                 contentDescription = favoriteDescription
             }
+    )
+}
+
+@Composable
+private fun ReminderThumbnailIndicator(
+    reminder: DocumentReminderUiModel,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    val reminderDescription = "${stringResource(R.string.reminders_screen_title)} ${reminder.formattedDueDate}"
+    DocumentThumbnailCornerIcon(
+        icon = BeamIcons.Reminder,
+        contentDescription = reminderDescription,
+        containerColor = when (reminder.status) {
+            ReminderStatus.OVERDUE -> palette.overdueContainer
+            else -> palette.badgeDeadlineContainer
+        },
+        contentColor = when (reminder.status) {
+            ReminderStatus.OVERDUE -> palette.overdueContent
+            else -> palette.badgeDeadlineContent
+        },
+        borderColor = when (reminder.status) {
+            ReminderStatus.OVERDUE -> palette.overdueBorder
+            else -> palette.borderSoft.copy(alpha = if (palette.isDark) 0.60f else 0.72f)
+        },
+        modifier = modifier
     )
 }
 
@@ -495,6 +540,7 @@ private fun DocumentThumbnailCornerIcon(
     contentDescription: String,
     containerColor: Color,
     contentColor: Color,
+    borderColor: Color? = null,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -510,7 +556,7 @@ private fun DocumentThumbnailCornerIcon(
         contentColor = contentColor,
         border = BorderStroke(
             BeamUi.borderHairline,
-            palette.borderSoft.copy(alpha = if (palette.isDark) 0.60f else 0.72f)
+            borderColor ?: palette.borderSoft.copy(alpha = if (palette.isDark) 0.60f else 0.72f)
         )
     ) {
         Box(contentAlignment = Alignment.Center) {

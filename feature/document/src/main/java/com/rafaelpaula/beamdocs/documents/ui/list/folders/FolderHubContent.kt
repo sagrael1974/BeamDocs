@@ -221,6 +221,9 @@ fun FolderHubContent(
     val customItems = remember(hub.items) {
         hub.items.filter { it.kind == FolderHubItemKind.CUSTOM_FOLDER }
     }
+    val remindersByDocumentId = remember(reminders) {
+        reminders.associateBy { it.documentId }
+    }
     val savedReminderCount = remember(reminders) { reminders.size }
     val unfiledDocumentCount = hub.summary.unfiledDocuments
     val query = searchQuery.trim()
@@ -458,6 +461,7 @@ fun FolderHubContent(
                             documentItems = visibleDocumentItems,
                             query = searchQuery,
                             documentSearchStatus = searchUiState.documentSearchStatus,
+                            remindersByDocumentId = remindersByDocumentId,
                             selectedFolderIds = selectedFolderIds,
                             isSelectionMode = isFolderSelectionMode,
                             openSwipeFolderId = openSwipeFolderId,
@@ -548,6 +552,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResultRows(
     documentItems: List<DocumentUiModel>,
     query: String,
     documentSearchStatus: DocumentSearchStatus,
+    remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     selectedFolderIds: Set<Long>,
     isSelectionMode: Boolean,
     openSwipeFolderId: Long?,
@@ -598,6 +603,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResultRows(
                     document = document,
                     isSelected = false,
                     isSelectionMode = false,
+                    reminder = remindersByDocumentId[document.id],
                     onClick = {
                         onDocumentAction(DocumentsAction.DocumentClick(document))
                     },
