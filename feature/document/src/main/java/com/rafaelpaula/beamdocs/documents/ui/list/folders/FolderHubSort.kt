@@ -1,5 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
+import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import java.text.Collator
 import java.util.Locale
 
@@ -15,7 +18,68 @@ enum class FolderHubShowFilter {
     EMPTY_FOLDERS
 }
 
+internal enum class FolderOrganizerHeroMode {
+    WAITING,
+    SORTED
+}
+
+internal data class FolderOrganizerHeroState(
+    val unfiledDocumentCount: Int,
+    val mode: FolderOrganizerHeroMode
+) {
+    val hasPrimaryAction: Boolean
+        get() = mode == FolderOrganizerHeroMode.WAITING
+}
+
+internal enum class FolderRootMetaKind {
+    DOCUMENT_COUNT,
+    EMPTY
+}
+
 const val MaxPinnedFolders = 4
+
+internal fun organizerHeroStateFor(unfiledDocumentCount: Int): FolderOrganizerHeroState {
+    val count = unfiledDocumentCount.coerceAtLeast(0)
+    return FolderOrganizerHeroState(
+        unfiledDocumentCount = count,
+        mode = if (count > 0) FolderOrganizerHeroMode.WAITING else FolderOrganizerHeroMode.SORTED
+    )
+}
+
+internal fun activeFolderFilterCount(filters: Set<FolderHubShowFilter>): Int =
+    filters.size
+
+internal fun visibleActiveFolderFilterCount(
+    filters: Set<FolderHubShowFilter>,
+    isSearchActive: Boolean
+): Int =
+    if (isSearchActive) 0 else activeFolderFilterCount(filters)
+
+internal fun shouldShowOrganizerHero(
+    isSearchActive: Boolean,
+    isLoading: Boolean
+): Boolean =
+    !isSearchActive && !isLoading
+
+internal fun folderLibraryTitleRes(
+    isSearchActive: Boolean,
+    activeQuickFilter: QuickFilter?
+): Int =
+    when {
+        isSearchActive -> R.string.folders_search_results_title
+        activeQuickFilter == QuickFilter.Unfiled -> R.string.unfiled_documents
+        activeQuickFilter == QuickFilter.Recent -> R.string.quick_filter_recent
+        else -> R.string.folders_your_folders_section
+    }
+
+internal fun folderRootMetaKind(documentCount: Int): FolderRootMetaKind =
+    if (documentCount > 0) FolderRootMetaKind.DOCUMENT_COUNT else FolderRootMetaKind.EMPTY
+
+internal fun FolderViewMode.toggle(): FolderViewMode =
+    when (this) {
+        FolderViewMode.LIST -> FolderViewMode.GRID
+        FolderViewMode.GRID -> FolderViewMode.LIST
+    }
 
 fun sortFolderCards(
     customItems: List<FolderHubItemUiModel>,

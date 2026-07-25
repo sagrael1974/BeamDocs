@@ -743,6 +743,7 @@
     <string name="correction_memory_forget_issuer_confirm">Zapomnij wzorzec</string>
     <string name="correction_memory_forget_issuer_done">Nauczony wzorzec usunięty.</string>
     <string name="folders_hub_subtitle">Lokalna organizacja</string>
+    <string name="folders_organize_screen_title">Porz&#261;dkuj</string>
     <string name="folders_hub_private_pill">Prywatnie</string>
     <string name="folders_hub_summary">%1$d folderów · Lokalna organizacja</string>
     <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
@@ -795,6 +796,23 @@
     <string name="folders_action_center_review">Przejrzyj</string>
     <string name="folders_action_center_done">Gotowe</string>
     <string name="folders_hub_at_a_glance">W skrócie</string>
+    <plurals name="folders_unfiled_summary">
+        <item quantity="one">%1$d dokument bez folderu</item>
+        <item quantity="few">%1$d dokumenty bez folderu</item>
+        <item quantity="many">%1$d dokument&#243;w bez folderu</item>
+        <item quantity="other">%1$d dokumentu bez folderu</item>
+    </plurals>
+    <plurals name="folders_organizer_hero_waiting_title">
+        <item quantity="one">%1$d dokument czeka</item>
+        <item quantity="few">%1$d dokumenty czekaj&#261;</item>
+        <item quantity="many">%1$d dokument&#243;w czeka</item>
+        <item quantity="other">%1$d dokumentu czeka</item>
+    </plurals>
+    <string name="folders_organizer_hero_waiting_body">Dodaj nowe skany do folder&#243;w, aby szybciej znale&#378;&#263; je p&#243;&#378;niej.</string>
+    <string name="folders_organizer_hero_sort_now">Sortuj teraz</string>
+    <string name="folders_organizer_hero_done_title">Wszystko uporz&#261;dkowane</string>
+    <string name="folders_organizer_hero_done_body">Nowe skany pojawi&#261; si&#281; tutaj, gdy nie b&#281;d&#261; jeszcze mia&#322;y folderu.</string>
+    <string name="folders_reminder_compact_status">Przypomnienia &#183; %1$s</string>
     <string name="folders_hub_total_label">Razem</string>
     <string name="folders_organization_title">Organizacja dokumentów</string>
     <string name="folders_organization_body">Foldery są lokalne i pomagają szybko wrócić do spraw.</string>
@@ -833,6 +851,7 @@
     <string name="folder_updated_meta">%1$s • aktualizowano %2$s</string>
     <string name="folder_created_meta">%1$s • utworzono %2$s</string>
     <string name="folder_empty_meta">%1$s • brak aktywności</string>
+    <string name="folder_empty_root_meta">Pusty</string>
     <string name="folder_activity_today">dzisiaj</string>
     <string name="folder_activity_yesterday">wczoraj</string>
     <string name="folder_pinned_to_top">Folder przypięty</string>
@@ -849,7 +868,13 @@
     <string name="folders_search_results_title">Wyniki</string>
     <string name="folders_search_no_results_title">Brak wyników</string>
     <string name="folder_filter_sort">Sortuj i filtruj foldery</string>
-    <string name="folder_sort_filter_sheet_title">Sortuj i filtruj</string>
+    <plurals name="folders_active_filters_status">
+        <item quantity="one">%1$d filtr aktywny &#183; Resetuj</item>
+        <item quantity="few">%1$d filtry aktywne &#183; Resetuj</item>
+        <item quantity="many">%1$d filtr&#243;w aktywnych &#183; Resetuj</item>
+        <item quantity="other">%1$d filtra aktywnego &#183; Resetuj</item>
+    </plurals>
+    <string name="folder_sort_filter_sheet_title">Dostosuj widok</string>
     <string name="folder_sort_filter_section_sort">Sortowanie</string>
     <string name="folder_sort_filter_section_show">Pokaż</string>
     <string name="folder_sort_newest">Najnowszy dokument</string>

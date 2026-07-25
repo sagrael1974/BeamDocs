@@ -745,7 +745,7 @@ private fun FoldersRootTopBar() {
 @Composable
 private fun FoldersSummaryTopBarContent() {
     BeamTopLevelHeader(
-        title = stringResource(R.string.folders),
+        title = stringResource(R.string.folders_organize_screen_title),
         modifier = Modifier
             .padding(
                 start = BeamUi.space16,

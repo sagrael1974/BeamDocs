@@ -734,6 +734,7 @@
     <string name="correction_memory_forget_issuer_confirm">Forget pattern</string>
     <string name="correction_memory_forget_issuer_done">Learned pattern forgotten.</string>
     <string name="folders_hub_subtitle">Local organization</string>
+    <string name="folders_organize_screen_title">Organize</string>
     <string name="folders_hub_private_pill">Private</string>
     <string name="folders_hub_summary">%1$d folders · Private local organization</string>
     <string name="folders_top_bar_subtitle">%1$s - %2$s</string>
@@ -773,6 +774,19 @@
     </plurals>
     <string name="folders_action_center_review">Review</string>
     <string name="folders_action_center_done">Done</string>
+    <plurals name="folders_unfiled_summary">
+        <item quantity="one">%1$d document without a folder</item>
+        <item quantity="other">%1$d documents without a folder</item>
+    </plurals>
+    <plurals name="folders_organizer_hero_waiting_title">
+        <item quantity="one">%1$d document is waiting</item>
+        <item quantity="other">%1$d documents are waiting</item>
+    </plurals>
+    <string name="folders_organizer_hero_waiting_body">Put new scans into folders so you can find them faster later.</string>
+    <string name="folders_organizer_hero_sort_now">Sort now</string>
+    <string name="folders_organizer_hero_done_title">Everything filed</string>
+    <string name="folders_organizer_hero_done_body">New scans appear here when they do not have a folder yet.</string>
+    <string name="folders_reminder_compact_status">Reminders &#183; %1$s</string>
     <string name="folders_hub_at_a_glance">At a glance</string>
     <string name="folders_hub_total_label">Total</string>
     <string name="folders_organization_title">Document organization</string>
@@ -812,6 +826,7 @@
     <string name="folder_updated_meta">%1$s • updated %2$s</string>
     <string name="folder_created_meta">%1$s • created %2$s</string>
     <string name="folder_empty_meta">%1$s • no activity yet</string>
+    <string name="folder_empty_root_meta">Empty</string>
     <string name="folder_activity_today">today</string>
     <string name="folder_activity_yesterday">yesterday</string>
     <string name="folder_pinned_to_top">Folder pinned</string>
@@ -828,7 +843,11 @@
     <string name="folders_search_results_title">Results</string>
     <string name="folders_search_no_results_title">No results</string>
     <string name="folder_filter_sort">Sort and filter folders</string>
-    <string name="folder_sort_filter_sheet_title">Sort and filter</string>
+    <plurals name="folders_active_filters_status">
+        <item quantity="one">%1$d filter active &#183; Reset</item>
+        <item quantity="other">%1$d filters active &#183; Reset</item>
+    </plurals>
+    <string name="folder_sort_filter_sheet_title">Adjust view</string>
     <string name="folder_sort_filter_section_sort">Sort</string>
     <string name="folder_sort_filter_section_show">Show</string>
     <string name="folder_sort_newest">Newest document</string>

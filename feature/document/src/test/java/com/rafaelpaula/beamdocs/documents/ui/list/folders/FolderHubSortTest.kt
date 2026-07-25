@@ -1,7 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
+import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FolderHubSortTest {
@@ -209,6 +214,76 @@ class FolderHubSortTest {
 
         assertEquals(listOf(2L), rootItems.map { it.folder?.id })
         assertEquals(listOf(1L, 2L), searchItems.map { it.folder?.id })
+    }
+
+    @Test
+    fun `organizer hero exposes primary action only for unfiled documents`() {
+        val waiting = organizerHeroStateFor(unfiledDocumentCount = 2)
+        val sorted = organizerHeroStateFor(unfiledDocumentCount = 0)
+
+        assertEquals(FolderOrganizerHeroMode.WAITING, waiting.mode)
+        assertEquals(2, waiting.unfiledDocumentCount)
+        assertTrue(waiting.hasPrimaryAction)
+        assertEquals(FolderOrganizerHeroMode.SORTED, sorted.mode)
+        assertFalse(sorted.hasPrimaryAction)
+    }
+
+    @Test
+    fun `active filter status counts show filters only`() {
+        assertEquals(
+            2,
+            activeFolderFilterCount(
+                setOf(FolderHubShowFilter.PINNED_ONLY, FolderHubShowFilter.WITH_REMINDERS)
+            )
+        )
+        assertEquals(0, activeFolderFilterCount(emptySet()))
+    }
+
+    @Test
+    fun `active filter status is hidden while search ignores folder filters`() {
+        val filters = setOf(FolderHubShowFilter.PINNED_ONLY, FolderHubShowFilter.EMPTY_FOLDERS)
+
+        assertEquals(2, visibleActiveFolderFilterCount(filters, isSearchActive = false))
+        assertEquals(0, visibleActiveFolderFilterCount(filters, isSearchActive = true))
+    }
+
+    @Test
+    fun `organizer hero is hidden during loading and search`() {
+        assertTrue(shouldShowOrganizerHero(isSearchActive = false, isLoading = false))
+        assertFalse(shouldShowOrganizerHero(isSearchActive = false, isLoading = true))
+        assertFalse(shouldShowOrganizerHero(isSearchActive = true, isLoading = false))
+    }
+
+    @Test
+    fun `library title stays your folders for root organizer`() {
+        assertEquals(
+            R.string.folders_your_folders_section,
+            folderLibraryTitleRes(isSearchActive = false, activeQuickFilter = null)
+        )
+        assertEquals(
+            R.string.folders_search_results_title,
+            folderLibraryTitleRes(isSearchActive = true, activeQuickFilter = null)
+        )
+        assertEquals(
+            R.string.unfiled_documents,
+            folderLibraryTitleRes(isSearchActive = false, activeQuickFilter = QuickFilter.Unfiled)
+        )
+        assertEquals(
+            R.string.quick_filter_recent,
+            folderLibraryTitleRes(isSearchActive = false, activeQuickFilter = QuickFilter.Recent)
+        )
+    }
+
+    @Test
+    fun `root folder metadata is count or empty only`() {
+        assertEquals(FolderRootMetaKind.DOCUMENT_COUNT, folderRootMetaKind(documentCount = 2))
+        assertEquals(FolderRootMetaKind.EMPTY, folderRootMetaKind(documentCount = 0))
+    }
+
+    @Test
+    fun `folder view toggle switches between list and grid`() {
+        assertEquals(FolderViewMode.GRID, FolderViewMode.LIST.toggle())
+        assertEquals(FolderViewMode.LIST, FolderViewMode.GRID.toggle())
     }
 
     private fun folderItem(
