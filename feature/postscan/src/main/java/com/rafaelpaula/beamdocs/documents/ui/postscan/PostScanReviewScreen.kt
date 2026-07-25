@@ -34,7 +34,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -89,9 +88,9 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageRepositoryEntryPoints
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.ShareManager
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
-import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuDivider
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
@@ -125,6 +124,7 @@ import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import java.time.Instant
@@ -989,7 +989,11 @@ private fun PostScanReviewContent(
         ModalBottomSheet(
             onDismissRequest = { showOcrTextViewer = false },
             sheetState = sheetState,
-            modifier = Modifier.fillMaxHeight(0.92f)
+            modifier = Modifier.fillMaxHeight(0.92f),
+            dragHandle = { BeamBottomSheetDragHandle() },
+            shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+            containerColor = BeamColors.current.surfaceHigh,
+            contentColor = BeamColors.current.text
         ) {
             OcrTextViewerSheetContent(
                 modifier = Modifier.fillMaxHeight(),
@@ -1050,7 +1054,6 @@ internal fun PostScanToolRail(
                     label = stringResource(R.string.sign_document_action_short),
                     icon = BeamIcons.Signature,
                     onClick = onSign,
-                    style = BeamQuickActionStyle.Emphasized,
                     enabled = canSign
                 )
             )
@@ -1197,7 +1200,10 @@ private fun PostScanDetailsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        dragHandle = { BeamBottomSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = BeamColors.current.surfaceHigh,
+        contentColor = BeamColors.current.text
     ) {
         Column(
             modifier = Modifier
@@ -1252,7 +1258,10 @@ private fun AddReminderSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        dragHandle = { BeamBottomSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = BeamColors.current.surfaceHigh,
+        contentColor = BeamColors.current.text
     ) {
         Column(
             modifier = Modifier

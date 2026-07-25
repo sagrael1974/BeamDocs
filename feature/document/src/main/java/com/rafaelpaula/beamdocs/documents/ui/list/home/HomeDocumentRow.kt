@@ -239,7 +239,6 @@ internal fun HomeDocumentRow(
                         folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
                         isUnfiled = document.folderId == null,
                         unfiledNeedsAttention = document.isUnfiledAttentionState(),
-                        reminder = reminder,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -313,7 +312,6 @@ private fun DocumentMetadataIndicators(
     folderName: String,
     isUnfiled: Boolean,
     unfiledNeedsAttention: Boolean,
-    reminder: DocumentReminderUiModel?,
     modifier: Modifier = Modifier
 ) {
     FlowRow(
@@ -326,9 +324,6 @@ private fun DocumentMetadataIndicators(
             folderName = folderName,
             isUnfiledAttention = isUnfiled && unfiledNeedsAttention
         )
-        reminder?.let {
-            DocumentReminderInlineIndicator(reminder = it)
-        }
     }
 }
 
@@ -493,46 +488,6 @@ internal fun DocumentUiModel.isUnfiledAttentionState(
 private const val UNFILED_ATTENTION_THRESHOLD_DAYS = 3L
 private const val UNFILED_ATTENTION_THRESHOLD_MILLIS =
     UNFILED_ATTENTION_THRESHOLD_DAYS * 24L * 60L * 60L * 1000L
-
-@Composable
-private fun DocumentReminderInlineIndicator(
-    reminder: DocumentReminderUiModel,
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    val reminderDescription = "${stringResource(R.string.reminders_screen_title)} ${reminder.formattedDueDate}"
-    val contentColor = when (reminder.status) {
-        ReminderStatus.OVERDUE -> palette.overdueContent
-        ReminderStatus.TODAY,
-        ReminderStatus.TOMORROW,
-        ReminderStatus.UPCOMING -> palette.warning
-        ReminderStatus.LATER -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Row(
-        modifier = modifier
-            .heightIn(min = BeamUi.documentMetadataItemMinHeight)
-            .semantics {
-                contentDescription = reminderDescription
-            },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = BeamIcons.Reminder,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(BeamUi.documentChipIcon)
-        )
-        Spacer(Modifier.width(BeamUi.space4))
-        Text(
-            text = reminder.formattedDueDate,
-            style = BeamType.caption,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            softWrap = false
-        )
-    }
-}
 
 @Composable
 private fun DocumentThumbnailCornerIcon(
