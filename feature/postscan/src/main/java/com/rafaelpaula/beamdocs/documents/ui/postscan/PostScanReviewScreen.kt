@@ -36,7 +36,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -75,7 +74,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
@@ -92,6 +90,9 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
+import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickAction
+import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActionStyle
+import com.rafaelpaula.beamdocs.core.ui.components.BeamQuickActions
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuDivider
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
@@ -1022,79 +1023,37 @@ internal fun PostScanToolRail(
     onSign: () -> Unit,
     canSign: Boolean
 ) {
+    val palette = postScanPalette()
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
+        color = palette.surface,
         shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
     ) {
-        Row(
+        BeamQuickActions(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(BeamUi.space8),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PostScanToolButton(
-                label = stringResource(R.string.post_scan_action_share),
-                icon = BeamIcons.Share,
-                onClick = onShare,
-                modifier = Modifier.weight(1f)
+            preferredColumns = 3,
+            actions = listOf(
+                BeamQuickAction(
+                    label = stringResource(R.string.post_scan_action_share),
+                    icon = BeamIcons.Share,
+                    onClick = onShare
+                ),
+                BeamQuickAction(
+                    label = stringResource(R.string.post_scan_action_add_reminder),
+                    icon = BeamIcons.Reminder,
+                    onClick = onAdd
+                ),
+                BeamQuickAction(
+                    label = stringResource(R.string.sign_document_action_short),
+                    icon = BeamIcons.Signature,
+                    onClick = onSign,
+                    style = BeamQuickActionStyle.Emphasized,
+                    enabled = canSign
+                )
             )
-            PostScanToolButton(
-                label = stringResource(R.string.post_scan_action_add_reminder),
-                icon = BeamIcons.Add,
-                onClick = onAdd,
-                modifier = Modifier.weight(1f)
-            )
-            PostScanToolButton(
-                label = stringResource(R.string.sign_document_action_short),
-                icon = BeamIcons.Signature,
-                onClick = onSign,
-                modifier = Modifier.weight(1f),
-                enabled = canSign
-            )
-        }
-    }
-}
-
-@Composable
-internal fun PostScanToolButton(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    muted: Boolean = false,
-    enabled: Boolean = true
-) {
-    val contentColor = if (muted) {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
-        shape = RoundedCornerShape(BeamRadius.md),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            horizontal = BeamUi.space8,
-            vertical = BeamUi.space8
-        )
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(BeamUi.iconSm)
-        )
-        Spacer(Modifier.width(BeamUi.space4))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
         )
     }
 }

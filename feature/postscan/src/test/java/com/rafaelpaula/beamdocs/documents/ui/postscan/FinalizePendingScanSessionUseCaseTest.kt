@@ -76,7 +76,16 @@ class FinalizePendingScanSessionUseCaseTest {
 
         assertEquals(FinalizePendingScanSessionResult.AlreadyFinalized(42L), result)
         verify(documentStore, never()).securePdf(any())
-        verify(documentsRepository, never()).savePendingDocumentForSession(any(), any(), any(), any(), any(), any(), any())
+        verify(documentsRepository, never()).savePendingDocumentForSession(
+            any(),
+            any(),
+            any(),
+            any(),
+            any(),
+            any(),
+            any(),
+            any()
+        )
         verify(sessionRepository).attachFinalizedArtifacts(
             sessionId = eq("session-1"),
             documentId = eq(42L),
@@ -90,7 +99,18 @@ class FinalizePendingScanSessionUseCaseTest {
         whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
         whenever(documentStore.generateThumbnail("staged.pdf")).thenReturn(null)
         whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.pdf")
-        whenever(documentsRepository.savePendingDocumentForSession(any(), any(), any(), isNull(), any(), any(), any()))
+        whenever(
+            documentsRepository.savePendingDocumentForSession(
+                pendingSessionId = any(),
+                fileName = any(),
+                fileUri = any(),
+                thumbnailUri = isNull(),
+                pageCount = any(),
+                fileSizeBytes = isNull(),
+                requiresSignature = any(),
+                sourceType = any()
+            )
+        )
             .thenReturn(42L)
 
         val result = useCase("session-1")
@@ -120,8 +140,17 @@ class FinalizePendingScanSessionUseCaseTest {
             updatedAt = any()
         )
         verify(documentStore).deleteArtifact("thumb.jpg")
-        verify(documentsRepository, never()).saveDocument(any(), any(), any(), any(), any(), any(), any())
-        verify(documentsRepository, never()).savePendingDocumentForSession(any(), any(), any(), any(), any(), any(), any())
+        verify(documentsRepository, never()).saveDocument(any(), any(), any(), any(), any(), any(), any(), any())
+        verify(documentsRepository, never()).savePendingDocumentForSession(
+            any(),
+            any(),
+            any(),
+            any(),
+            any(),
+            any(),
+            any(),
+            any()
+        )
     }
 
     @Test

@@ -71,6 +71,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
@@ -203,7 +204,9 @@ private fun SignDocumentScreen(
     onCancel: () -> Unit,
     onSave: () -> Unit
 ) {
+    val palette = BeamColors.current
     Scaffold(
+        containerColor = palette.bg,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.sign_document_title)) },
@@ -213,7 +216,9 @@ private fun SignDocumentScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = palette.bg,
+                    titleContentColor = palette.text,
+                    navigationIconContentColor = palette.text
                 )
             )
         },
@@ -278,15 +283,6 @@ private fun SignContent(
                     .padding(top = BeamUi.space16, bottom = BeamUi.space12),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
-                SignatureSourcePanel(
-                    hasSignature = state.signaturePreview != null,
-                    hasSavedSignature = state.hasSavedSignature,
-                    foundField = state.foundSignatureField,
-                    onUseSavedSignature = onUseSavedSignature,
-                    onScanSignature = onScanSignature,
-                    onPickSignature = onPickSignature
-                )
-
                 DocumentPreview(
                     pageBitmap = state.pagePreview,
                     signatureBitmap = state.signaturePreview,
@@ -298,21 +294,32 @@ private fun SignContent(
                         .height(BeamUi.Preview.postScanHeight)
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-                    Text(
-                        text = stringResource(R.string.signature_size),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Slider(
-                        value = state.placement.widthPercent,
-                        onValueChange = {
-                            onPlacementChange(
-                                state.placement.copy(widthPercent = it.coerceIn(0.18f, 0.62f))
-                            )
-                        },
-                        valueRange = 0.18f..0.62f,
-                        enabled = state.signaturePreview != null && state.pagePreview != null && !state.isSaving
-                    )
+                SignatureSourcePanel(
+                    hasSignature = state.signaturePreview != null,
+                    hasSavedSignature = state.hasSavedSignature,
+                    foundField = state.foundSignatureField,
+                    onUseSavedSignature = onUseSavedSignature,
+                    onScanSignature = onScanSignature,
+                    onPickSignature = onPickSignature
+                )
+
+                if (state.signaturePreview != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+                        Text(
+                            text = stringResource(R.string.signature_size),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Slider(
+                            value = state.placement.widthPercent,
+                            onValueChange = {
+                                onPlacementChange(
+                                    state.placement.copy(widthPercent = it.coerceIn(0.18f, 0.62f))
+                                )
+                            },
+                            valueRange = 0.18f..0.62f,
+                            enabled = state.pagePreview != null && !state.isSaving
+                        )
+                    }
                 }
 
                 Row(
@@ -328,8 +335,9 @@ private fun SignContent(
                     Spacer(Modifier.width(BeamUi.space8))
                     Text(
                         text = stringResource(R.string.signing_trust_original_stays),
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = BeamColors.current.textSub
                     )
                 }
             }
@@ -462,8 +470,11 @@ private fun SignatureSourcePanel(
                     } else {
                         stringResource(R.string.add_signature_prompt)
                     },
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Text(
@@ -473,7 +484,7 @@ private fun SignatureSourcePanel(
                     stringResource(R.string.signature_first_time_body)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = palette.textSub
             )
 
             BeamQuickActions(

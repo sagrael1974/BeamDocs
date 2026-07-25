@@ -2552,7 +2552,7 @@ private fun detailBottomRailShellHeight(fontScale: Float): Dp =
     }
 private val DetailPreviewStatusChipHeight = 32.dp
 private val DetailPageIndicatorMaxWidth = 132.dp
-private val DetailOcrChipMaxWidth = 176.dp
+private val DetailOcrChipMaxWidth = 260.dp
 private val DetailSmartChipMaxWidth = 176.dp
 private val DetailRailIconSize = BeamUi.iconMd
 private val DetailRailAttentionDotSize = 7.dp

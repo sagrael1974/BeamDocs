@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepositor
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
@@ -89,7 +90,7 @@ class SaveSignedCopyUseCaseTest {
 
         assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.TooManyPages), result)
         verify(documentStore, never()).securePdf(any())
-        verify(documentsRepository, never()).saveSignedCopyWithinLimit(any(), any(), any(), any(), any(), any())
+        verify(documentsRepository, never()).saveSignedCopyWithinLimit(any(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -103,7 +104,7 @@ class SaveSignedCopyUseCaseTest {
 
         assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.InvalidPlacement), result)
         verify(documentStore, never()).securePdf(any())
-        verify(documentsRepository, never()).saveSignedCopyWithinLimit(any(), any(), any(), any(), any(), any())
+        verify(documentsRepository, never()).saveSignedCopyWithinLimit(any(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -120,7 +121,7 @@ class SaveSignedCopyUseCaseTest {
         assertEquals(SaveSignedCopyResult.Failure(SaveSignedCopyError.SaveFailed), result)
         verify(documentStore).deleteArtifact("plain/signed.pdf")
         verify(documentStore).deleteArtifact("plain/signed.jpg")
-        verify(documentsRepository, never()).saveSignedCopyWithinLimit(any(), any(), any(), any(), any(), any())
+        verify(documentsRepository, never()).saveSignedCopyWithinLimit(any(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -138,7 +139,8 @@ class SaveSignedCopyUseCaseTest {
                 "secure/signed.pdf",
                 "plain/signed.jpg",
                 2,
-                com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit.Free()
+                null,
+                DocumentCreationLimit.Free()
             )
 
         val result = useCase(7L, placement)
@@ -165,7 +167,8 @@ class SaveSignedCopyUseCaseTest {
                 "secure/signed.pdf",
                 "plain/signed.jpg",
                 2,
-                com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit.Free()
+                null,
+                DocumentCreationLimit.Free()
             )
         ).thenReturn(DocumentCreationResult.Created(42L))
 
@@ -194,8 +197,17 @@ class SaveSignedCopyUseCaseTest {
             .thenReturn(SignedPdfOutcome.Success(signedPdfResult()))
         whenever(documentStore.generateThumbnail("plain/signed.pdf")).thenReturn("plain/signed.jpg")
         whenever(documentStore.securePdf("plain/signed.pdf")).thenReturn("secure/signed.pdf")
-        whenever(documentsRepository.saveSignedCopyWithinLimit(any(), any(), any(), any(), any(), any()))
-            .thenReturn(DocumentCreationResult.LimitReached)
+        whenever(
+            documentsRepository.saveSignedCopyWithinLimit(
+                7L,
+                "Contract - signed.pdf",
+                "secure/signed.pdf",
+                "plain/signed.jpg",
+                2,
+                null,
+                DocumentCreationLimit.Free()
+            )
+        ).thenReturn(DocumentCreationResult.LimitReached)
 
         val result = useCase(7L, placement)
 

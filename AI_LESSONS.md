@@ -25,6 +25,7 @@ code.
 - When a token-driven HTML mirror has a theme toggle, update every CSS alias
   consumed by the page, not only the canonical token variables.
 - A failing verification gate is part of the active task: diagnose and repair the scoped cause before reporting completion; do not merely label it unrelated or defer it without Rafael's explicit approval.
+- If targeted tests fail because their harness drifted from current contracts, fix the harness in the same verification pass instead of treating it as out-of-scope.
 - Before changing BeamDocs code or UI, read the relevant source-of-truth docs
   from `AGENTS.md` and follow existing architecture, privacy and UI-system
   patterns.
