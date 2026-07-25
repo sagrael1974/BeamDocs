@@ -191,6 +191,8 @@ object BeamSemanticColors {
     val warning: Color = WarningAmber
     val destructive: Color = ErrorRed
     val info: Color = InfoBlue
+    // Migration alias for the historical signing teal. Prefer semantic
+    // component tokens for new signature surfaces.
     val signature: Color = Teal600
     val favorite: Color = FavoriteLight
     val ocrProcessing: Color = SecondaryLight

@@ -205,7 +205,10 @@ val BadgeFavoriteContentDark = FavoriteDark
 val BadgeErrorContainerDark = Color(0xFF4A1F1D)
 val BadgeErrorContentDark = Color(0xFFFFB4AB)
 
-// --- Legacy & Extras ---
+// --- Migration aliases ---
+// Keep these names until old call sites are deliberately migrated in a later
+// screen-scoped cleanup. New UI should use Mint/primary, semantic status tokens
+// or feature-local mappings instead of Teal* names.
 val Teal400 = PrimaryDark
 val Teal600 = PrimaryLight
 val Teal900 = Color(0xFF002020)

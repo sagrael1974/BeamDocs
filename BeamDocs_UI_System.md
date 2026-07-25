@@ -10,9 +10,17 @@ Use this file together with:
 - `BeamDocs_Project_Memory.md` for current product decisions and active screen
   baselines.
 - `BeamDocs_App_Flow.md` when a UI change touches navigation or critical flows.
+- `docs/design.md` for canonical visual token names, token values and migration
+  rules. `docs/design.html` is the dependency-free human-readable mirror of
+  the same foundation.
 
 This file is not a feature roadmap. Do not add screens, tabs, flows, billing
 rules or product scope just because a component or pattern is described here.
+
+`BeamDocs_UI_System.md` remains the Android product and UX guidance layer:
+screen behavior, workflow expectations, accessibility, Compose guidance and QA
+standards live here. Token source-of-truth work should start from
+`docs/design.md` and the current `:core:ui` implementation.
 
 The 2026-07-04 `BeamDocs Redesign Plan - Final Consolidated Implementation
 Slices` remains historical redesign context, but the 2026-07-05 production Home

@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeamDocs Foundation Design System</title>
+  <style>
+    :root {
+      --font-ui: "Roboto Flex", Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-brand: "Source Serif 4", Georgia, serif;
+      --color-background: #F5F7FA;
+      --color-surface: #FFFFFF;
+      --color-surface-low: #F0F3F7;
+      --color-surface-high: #E8EDF3;
+      --color-text-primary: #17202B;
+      --color-text-secondary: #536172;
+      --color-text-tertiary: #647184;
+      --color-outline: #AEB9C6;
+      --color-outline-variant: #D2D9E1;
+      --color-primary: #0D7F52;
+      --color-on-primary: #FFFFFF;
+      --color-primary-container: #C9FBE3;
+      --color-on-primary-container: #063520;
+      --color-secondary: #4F5FD3;
+      --color-warning: #A65A16;
+      --color-error: #BA1A1A;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --radius-pill: 999px;
+      --space-8: 8px;
+      --space-12: 12px;
+      --space-16: 16px;
+      --space-24: 24px;
+      --space-32: 32px;
+      --type-body-large: 400 16px/24px var(--font-ui);
+      --type-body-medium: 400 14px/20px var(--font-ui);
+      --type-label-large: 600 14px/20px var(--font-ui);
+      --type-label-medium: 600 12px/16px var(--font-ui);
+      --type-title-medium: 600 16px/22px var(--font-ui);
+      --type-screen-title: 700 27px/34px var(--font-ui);
+      --type-headline-medium: 700 23px/30px var(--font-ui);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--color-background);
+      color: var(--color-text-primary);
+      font: var(--type-body-large);
+      letter-spacing: 0;
+    }
+    .page {
+      width: min(1160px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 40px 0 64px;
+    }
+    header,
+    section {
+      border-bottom: 1px solid var(--color-outline-variant);
+      padding: 32px 0;
+    }
+    header { padding-top: 0; }
+    h1 {
+      margin: 0 0 12px;
+      font: var(--type-screen-title);
+    }
+    h2 {
+      margin: 0 0 16px;
+      font: var(--type-headline-medium);
+    }
+    h3 {
+      margin: 0 0 8px;
+      font: 600 20px/26px var(--font-ui);
+    }
+    p {
+      margin: 0;
+      max-width: 860px;
+      color: var(--color-text-secondary);
+    }
+    code {
+      border: 1px solid var(--color-outline-variant);
+      border-radius: 8px;
+      background: var(--color-surface-low);
+      padding: 2px 6px;
+    }
+    button {
+      min-height: 48px;
+      border: 1px solid var(--color-outline);
+      border-radius: var(--radius-pill);
+      background: var(--color-surface);
+      color: var(--color-text-primary);
+      padding: 0 16px;
+      font: var(--type-label-large);
+      cursor: pointer;
+    }
+    .topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .swatch,
+    .card,
+    .specimen,
+    .component-card {
+      border: 1px solid var(--color-outline-variant);
+      border-radius: var(--radius-lg);
+      background: var(--color-surface);
+      padding: 16px;
+    }
+    .swatch-block {
+      height: 72px;
+      border-radius: 12px;
+      border: 1px solid var(--color-outline-variant);
+      background: var(--swatch);
+      margin-bottom: 12px;
+    }
+    .token {
+      font: var(--type-label-large);
+      overflow-wrap: anywhere;
+    }
+    .value,
+    .meta {
+      color: var(--color-text-tertiary);
+      font: var(--type-label-medium);
+      margin-top: 2px;
+    }
+    .section-note {
+      margin-bottom: 16px;
+    }
+    .specimen {
+      display: grid;
+      grid-template-columns: minmax(180px, 300px) 1fr;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .spacing-row,
+    .simple-row {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .bar {
+      height: 18px;
+      min-width: 4px;
+      width: var(--bar-width);
+      border-radius: var(--radius-pill);
+      background: var(--color-primary);
+    }
+    .radius-sample {
+      width: 120px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+      color: var(--color-on-primary-container);
+      background: var(--color-primary-container);
+      border: 1px solid var(--color-outline-variant);
+      border-radius: var(--sample-radius);
+    }
+    .shadow-sample {
+      min-height: 72px;
+      display: grid;
+      place-items: center;
+      background: var(--color-surface);
+      border: 1px solid var(--color-outline-variant);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--sample-shadow);
+    }
+    .component-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .demo-primary-button {
+      min-height: 52px;
+      border: 0;
+      border-radius: var(--radius-lg);
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      padding: 0 16px;
+      font: var(--type-label-large);
+    }
+    .demo-document-card {
+      min-height: 76px;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--color-outline-variant);
+      background: var(--color-surface);
+      padding: 8px 16px;
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    .thumb {
+      width: 76px;
+      height: 76px;
+      border-radius: 10px;
+      background: var(--color-surface-low);
+      border: 1px solid var(--color-outline-variant);
+    }
+    .pill {
+      display: inline-flex;
+      min-height: 20px;
+      align-items: center;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--color-outline-variant);
+      background: var(--color-surface-low);
+      color: var(--color-text-secondary);
+      padding: 2px 10px;
+      font: var(--type-label-medium);
+    }
+    .search {
+      min-height: 56px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-outline-variant);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      color: var(--color-text-secondary);
+    }
+    .bottom-shell {
+      min-height: 70px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-outline-variant);
+      background: var(--color-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 8px;
+      padding: 8px;
+      color: var(--color-text-secondary);
+      font: var(--type-label-medium);
+    }
+    .bottom-shell span:first-child {
+      background: var(--color-primary-container);
+      color: var(--color-primary);
+      border-radius: var(--radius-pill);
+      padding: 8px 16px;
+    }
+    .dos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    li {
+      margin-bottom: 8px;
+      color: var(--color-text-secondary);
+    }
+    @media (max-width: 700px) {
+      .page { width: min(100% - 32px, 1160px); padding-top: 28px; }
+      .specimen,
+      .spacing-row,
+      .simple-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="topline">
+        <div>
+          <h1>BeamDocs Foundation Design System</h1>
+          <p>Human-readable mirror of <code>docs/design.md</code>. It renders every token declared in the foundation artifact and stays dependency-free.</p>
+        </div>
+        <button type="button" onclick="toggleTheme()">Toggle theme</button>
+      </div>
+    </header>
+
+    <section>
+      <h2>Colors</h2>
+      <p class="section-note">Light, dark, semantic and migration-alias color tokens from <code>docs/design.md</code>. Alpha-derived Compose tokens render with their base color and are called out in the prose source.</p>
+      <div id="colors" class="grid"></div>
+    </section>
+
+    <section>
+      <h2>Typography</h2>
+      <div id="typography"></div>
+    </section>
+
+    <section>
+      <h2>Spacing</h2>
+      <div id="spacing"></div>
+    </section>
+
+    <section>
+      <h2>Radius</h2>
+      <div id="rounded" class="grid"></div>
+    </section>
+
+    <section>
+      <h2>Elevation & Depth</h2>
+      <div id="elevation" class="grid"></div>
+    </section>
+
+    <section>
+      <h2>State Alpha</h2>
+      <div id="stateAlpha"></div>
+    </section>
+
+    <section>
+      <h2>Components</h2>
+      <div id="components" class="component-grid"></div>
+    </section>
+
+    <section>
+      <h2>Do's And Don'ts</h2>
+      <div class="dos">
+        <div class="card">
+          <h3>Do</h3>
+          <ul>
+            <li>Use BeamColors, BeamUi, BeamRadius, BeamType, BeamStateAlpha and BeamIcons first.</li>
+            <li>Keep Mint for scan, primary action and selected state.</li>
+            <li>Keep Indigo for OCR, Smart Organization and Pro.</li>
+            <li>Update docs/design.md and docs/design.html together.</li>
+            <li>Turn audit findings into screen-scoped cleanup slices.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Don't</h3>
+          <ul>
+            <li>Do not redesign screens from this foundation artifact alone.</li>
+            <li>Do not add raw colors, local radii, local alpha recipes or one-off shadows when tokens fit.</li>
+            <li>Do not import production Material Icons instead of BeamIcons.</li>
+            <li>Do not remove legacy aliases in this foundation slice.</li>
+            <li>Do not imply cloud processing, tracking or required accounts through visual language.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const colors = {
+      light: {
+        "primary": "#0D7F52", "primary-pressed": "#0A6E47", "on-primary": "#FFFFFF",
+        "primary-container": "#C9FBE3", "on-primary-container": "#063520",
+        "secondary": "#4F5FD3", "on-secondary": "#FFFFFF", "secondary-container": "#E0E4FF",
+        "on-secondary-container": "#181E55", "tertiary": "#6F7C8D", "on-tertiary": "#FFFFFF",
+        "tertiary-container": "#D2D9E1", "on-tertiary-container": "#344050",
+        "background": "#F5F7FA", "surface-lowest": "#FFFFFF", "surface-low": "#F0F3F7",
+        "surface": "#FFFFFF", "surface-raised": "#E8EDF3", "surface-high": "#E8EDF3",
+        "surface-highest": "#DDE3EA", "surface-bright": "#FFFFFF", "surface-alt": "#FFFFFF",
+        "surface-muted": "#F0F3F7", "on-surface": "#17202B", "on-surface-variant": "#536172",
+        "divider": "#D2D9E1", "border-soft": "#D2D9E1", "document-thumbnail-border": "#000000",
+        "document-pill-container": "#F0F3F7", "document-pill-border": "#D2D9E1",
+        "folder-chip-container": "#F0F3F7", "folder-chip-content": "#536172",
+        "outline": "#AEB9C6", "outline-variant": "#D2D9E1", "outline-strong": "#7F8B9A",
+        "selected-container": "#C9FBE3", "on-selected-container": "#063520",
+        "error": "#BA1A1A", "on-error": "#FFFFFF", "error-container": "#FFDAD6",
+        "on-error-container": "#410002", "warning": "#A65A16", "on-warning": "#FFFFFF",
+        "warning-container": "#FFE5C4", "on-warning-container": "#3A1C02",
+        "text-sub": "#536172", "text-muted": "#647184", "text-tertiary": "#647184",
+        "text-disabled": "#8C96A3", "placeholder-text": "#647184", "icon-primary": "#344050",
+        "icon-secondary": "#6F7C8D", "primary-container-text": "#063520", "success": "#0D7F52",
+        "on-success": "#FFFFFF", "success-container": "#C9FBE3", "on-success-container": "#063520",
+        "favorite": "#457326", "favorite-container": "#EEF6DF", "inverse-surface": "#20262D",
+        "inverse-on-surface": "#F3F5F7", "inverse-primary": "#55E6A5", "scrim": "#000000",
+        "preview-overlay-base": "#0F1A23", "selected-surface": "#C9FBE3", "pressed-surface": "#E8F0EC",
+        "focused-border": "#0D7F52", "fab-container": "#0D7F52", "fab-content": "#FFFFFF",
+        "bottom-nav-container": "#FFFFFF", "bottom-nav-border": "#D2D9E1",
+        "bottom-nav-content": "#536172", "bottom-nav-selected-container": "#DDF0E5",
+        "bottom-nav-selected-content": "#0D7F52", "bottom-nav-scan-top": "#0D7F52",
+        "bottom-nav-scan-bottom": "#0D7F52", "bottom-nav-scan-content": "#FFFFFF",
+        "bottom-nav-scan-halo": "#FFFFFF", "badge-pending-container": "#FFF1C7",
+        "badge-pending-content": "#6B4A00", "badge-pdf-container": "#DDEBFF",
+        "badge-pdf-content": "#164B8F", "badge-deadline-container": "#E9ECF4",
+        "badge-deadline-content": "#3F4B66", "overdue-container": "#FFEDE5",
+        "overdue-content": "#8C2B12", "overdue-border": "#F2B39B",
+        "badge-success-container": "#DDF4E7", "badge-success-content": "#176C43",
+        "badge-processing-container": "#E0E4FF", "badge-processing-content": "#4F5FD3",
+        "badge-favorite-container": "#EEF6DF", "badge-favorite-content": "#457326",
+        "badge-error-container": "#FCE8E6", "badge-error-content": "#BA1A1A"
+      },
+      dark: {
+        "primary": "#55E6A5", "primary-pressed": "#34D58C", "on-primary": "#052016",
+        "primary-container": "#123A2B", "on-primary-container": "#A7F5D0",
+        "secondary": "#7C8CFF", "on-secondary": "#0B1238", "secondary-container": "#242B5A",
+        "on-secondary-container": "#DDE1FF", "tertiary": "#A5B0BE", "on-tertiary": "#111722",
+        "tertiary-container": "#273140", "on-tertiary-container": "#CED6DF",
+        "background": "#090D12", "surface-lowest": "#070A0E", "surface-low": "#0D1219",
+        "surface": "#111722", "surface-raised": "#192131", "surface-high": "#192131",
+        "surface-highest": "#202A3B", "surface-bright": "#263145", "surface-alt": "#192131",
+        "surface-muted": "#0D1219", "on-surface": "#F3F6FA", "on-surface-variant": "#B6C1D0",
+        "divider": "#273140", "border-soft": "#3A4657", "document-thumbnail-border": "#FFFFFF",
+        "document-pill-container": "#000000", "document-pill-border": "#3A4657",
+        "folder-chip-container": "#000000", "folder-chip-content": "#8C99AA",
+        "outline": "#3A4657", "outline-variant": "#273140", "outline-strong": "#596679",
+        "selected-container": "#123A2B", "on-selected-container": "#A7F5D0",
+        "error": "#FF6B78", "on-error": "#320008", "error-container": "#4A1720",
+        "on-error-container": "#FFD9DE", "warning": "#F2A65A", "on-warning": "#2B1702",
+        "warning-container": "#472B0F", "on-warning-container": "#FFDDB7",
+        "text-sub": "#B6C1D0", "text-muted": "#8C99AA", "text-tertiary": "#8C99AA",
+        "text-disabled": "#647080", "placeholder-text": "#8C99AA", "icon-primary": "#D7DEE7",
+        "icon-secondary": "#8C99AA", "success": "#55E6A5", "on-success": "#052016",
+        "success-container": "#123A2B", "on-success-container": "#A7F5D0",
+        "favorite": "#9DD279", "favorite-container": "#26331C", "inverse-surface": "#E9ECEF",
+        "inverse-on-surface": "#111827", "inverse-primary": "#0D7F52", "scrim": "#000000",
+        "preview-overlay-base": "#0F1A23", "selected-surface": "#123A2B", "pressed-surface": "#1D2635",
+        "focused-border": "#55E6A5", "fab-container": "#55E6A5", "fab-content": "#052016",
+        "bottom-nav-container": "#192131", "bottom-nav-border": "#3A4657",
+        "bottom-nav-content": "#B6C1D0", "bottom-nav-selected-container": "#173D2D",
+        "bottom-nav-selected-content": "#A7F5D0", "bottom-nav-scan-top": "#55E6A5",
+        "bottom-nav-scan-bottom": "#34D58C", "bottom-nav-scan-content": "#052016",
+        "bottom-nav-scan-halo": "#090D12", "badge-pending-container": "#0D1219",
+        "badge-pending-content": "#B6C1D0", "badge-pdf-container": "#17314F",
+        "badge-pdf-content": "#A8CFFF", "badge-deadline-container": "#252A36",
+        "badge-deadline-content": "#B9C3DA", "overdue-container": "#3A2118",
+        "overdue-content": "#FFB89C", "overdue-border": "#7A3F2B",
+        "badge-success-container": "#143624", "badge-success-content": "#7DDCA8",
+        "badge-processing-container": "#242B5A", "badge-processing-content": "#7C8CFF",
+        "badge-favorite-container": "#26331C", "badge-favorite-content": "#9DD279",
+        "badge-error-container": "#4A1F1D", "badge-error-content": "#FFB4AB"
+      },
+      semantic: {
+        "success-green": "#55E6A5", "error-red": "#FF6B78", "warning-amber": "#F2A65A", "info-blue": "#7C8CFF"
+      },
+      "migration-aliases": {
+        "teal-400": "#55E6A5", "teal-600": "#0D7F52", "teal-900": "#002020", "teal-container": "#C9FBE3"
+      }
+    };
+
+    const typography = {
+      "brand-title": ["Source Serif 4", "30sp", 400, "36sp"],
+      "screen-title": ["Roboto Flex", "27sp", 700, "34sp"],
+      "display-large": ["Roboto Flex", "40sp", 600, "48sp"],
+      "display-medium": ["Roboto Flex", "36sp", 600, "44sp"],
+      "display-small": ["Roboto Flex", "32sp", 600, "40sp"],
+      "headline-large": ["Roboto Flex", "29sp", 700, "36sp"],
+      "headline-medium": ["Roboto Flex", "23sp", 700, "30sp"],
+      "headline-small": ["Roboto Flex", "22sp", 600, "30sp"],
+      "title-large": ["Roboto Flex", "20sp", 600, "26sp"],
+      "title-medium": ["Roboto Flex", "16sp", 600, "22sp"],
+      "title-small": ["Roboto Flex", "15sp", 700, "20sp"],
+      "body-large": ["Roboto Flex", "16sp", 400, "24sp"],
+      "body-medium": ["Roboto Flex", "14sp", 400, "20sp"],
+      "body-small": ["Roboto Flex", "12sp", 400, "16sp"],
+      "label-large": ["Roboto Flex", "14sp", 600, "20sp"],
+      "label-medium": ["Roboto Flex", "12sp", 600, "16sp"],
+      "label-small": ["Roboto Flex", "11sp", 500, "16sp"]
+    };
+
+    const rounded = {
+      "xs": "6dp", "sm": "8dp", "compact-action": "10dp", "md": "12dp",
+      "lg": "16dp", "xl": "20dp", "sheet": "24dp", "pill": "999dp"
+    };
+    const spacing = {
+      "space-4": "4dp", "space-6": "6dp", "space-8": "8dp", "space-10": "10dp",
+      "space-12": "12dp", "space-16": "16dp", "space-20": "20dp", "space-24": "24dp",
+      "space-32": "32dp", "space-40": "40dp", "space-48": "48dp", "min-touch-target": "48dp",
+      "compact-padding": "16dp", "medium-padding": "24dp", "expanded-padding": "32dp",
+      "button-height": "52dp", "input-height": "56dp", "document-card-thumbnail-size": "76dp",
+      "document-card-vertical-padding": "8dp", "bottom-nav-shell-height": "70dp",
+      "bottom-nav-large-text-shell-height": "88dp", "bottom-nav-item-height": "50dp",
+      "bottom-nav-scan-size": "58dp"
+    };
+    const elevation = { "none": "0dp", "raised": "2dp", "floating": "6dp", "modal": "8dp" };
+    const stateAlpha = {
+      "pressed": "0.12", "focused": "0.12", "selected": "0.16",
+      "disabled-content": "0.38", "disabled-container": "0.12", "modal-scrim": "0.60"
+    };
+    const components = {
+      "primary-button": ["primary button", "background {colors.light.primary}, text {colors.light.on-primary}, 52dp high"],
+      "document-card": ["document card", "surface, title-medium, xl radius, 76dp thumbnail rhythm"],
+      "metadata-pill": ["metadata pill", "neutral container, label-medium, pill radius, 20dp visual height"],
+      "search-field": ["search field", "surface, body-medium, lg radius, 56dp height"],
+      "bottom-shell": ["bottom shell", "bottom-nav container/content roles, 70dp shell height"]
+    };
+
+    function dp(value) {
+      return Number(String(value).replace("dp", "")) || 0;
+    }
+    function sp(value) {
+      return Number(String(value).replace("sp", "")) || 0;
+    }
+    function cssName(prefix, group, name) {
+      return `--${prefix}-${group ? group + "-" : ""}${name}`;
+    }
+    function setVars() {
+      const root = document.documentElement;
+      Object.entries(colors).forEach(([group, tokens]) => {
+        Object.entries(tokens).forEach(([name, value]) => root.style.setProperty(cssName("color", group, name), value));
+      });
+      Object.entries(typography).forEach(([name, spec]) => {
+        const family = spec[0] === "Source Serif 4" ? "var(--font-brand)" : "var(--font-ui)";
+        root.style.setProperty(`--type-${name}`, `${spec[2]} ${sp(spec[1])}px/${sp(spec[3])}px ${family}`);
+      });
+      Object.entries(rounded).forEach(([name, value]) => root.style.setProperty(`--radius-${name}`, `${dp(value)}px`));
+      Object.entries(spacing).forEach(([name, value]) => root.style.setProperty(`--${name}`, `${dp(value)}px`));
+      applyTheme();
+    }
+    function applyTheme() {
+      const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+      const root = document.documentElement;
+      Object.entries(colors[theme]).forEach(([name, value]) => root.style.setProperty(`--color-${name}`, value));
+      root.style.setProperty("--color-text-primary", colors[theme]["on-surface"]);
+      root.style.setProperty("--color-text-secondary", colors[theme]["on-surface-variant"]);
+      root.style.setProperty("--color-text-tertiary", colors[theme]["text-muted"]);
+    }
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme();
+    }
+    function renderColors() {
+      const target = document.getElementById("colors");
+      Object.entries(colors).forEach(([group, tokens]) => {
+        Object.entries(tokens).forEach(([name, value]) => {
+          target.insertAdjacentHTML("beforeend", `<div class="swatch"><div class="swatch-block" style="--swatch:${value}"></div><div class="token">colors.${group}.${name}</div><div class="value">${value}</div></div>`);
+        });
+      });
+    }
+    function renderTypography() {
+      const target = document.getElementById("typography");
+      Object.entries(typography).forEach(([name, spec]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="specimen"><div><div class="token">typography.${name}</div><div class="value">${spec[0]}, ${spec[1]}/${spec[3]}, ${spec[2]}, 0sp</div></div><div style="font:var(--type-${name})">BeamDocs document workspace</div></div>`);
+      });
+    }
+    function renderSpacing() {
+      const target = document.getElementById("spacing");
+      Object.entries(spacing).forEach(([name, value]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="spacing-row"><div><div class="token">spacing.${name}</div><div class="value">${value}</div></div><div class="bar" style="--bar-width:${Math.max(dp(value), 4)}px"></div></div>`);
+      });
+    }
+    function renderRounded() {
+      const target = document.getElementById("rounded");
+      Object.entries(rounded).forEach(([name, value]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="card"><div class="radius-sample" style="--sample-radius:${dp(value)}px">${value}</div><div class="token">rounded.${name}</div></div>`);
+      });
+    }
+    function renderElevation() {
+      const target = document.getElementById("elevation");
+      const shadows = { none: "none", raised: "0 2px 8px rgb(15 23 42 / 0.10)", floating: "0 6px 18px rgb(15 23 42 / 0.16)", modal: "0 8px 30px rgb(15 23 42 / 0.22)" };
+      Object.entries(elevation).forEach(([name, value]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="card"><div class="shadow-sample" style="--sample-shadow:${shadows[name]}">${value}</div><div class="token">elevation.${name}</div></div>`);
+      });
+    }
+    function renderStateAlpha() {
+      const target = document.getElementById("stateAlpha");
+      Object.entries(stateAlpha).forEach(([name, value]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="simple-row"><div><div class="token">stateAlpha.${name}</div><div class="value">${value}</div></div><div class="bar" style="--bar-width:${Number(value) * 180}px; opacity:${value}"></div></div>`);
+      });
+    }
+    function renderComponents() {
+      const target = document.getElementById("components");
+      const demos = {
+        "primary-button": `<button class="demo-primary-button" type="button">Skanuj</button>`,
+        "document-card": `<div class="demo-document-card"><div class="thumb"></div><div><div class="token">Umowa mieszkania</div><span class="pill">Folder</span></div></div>`,
+        "metadata-pill": `<span class="pill">3 pages</span>`,
+        "search-field": `<div class="search">Search documents</div>`,
+        "bottom-shell": `<div class="bottom-shell"><span>Start</span><span>Foldery</span><span>Ulubione</span></div>`
+      };
+      Object.entries(components).forEach(([name, spec]) => {
+        target.insertAdjacentHTML("beforeend", `<div class="component-card"><h3>${spec[0]}</h3>${demos[name]}<div class="meta">components.${name}: ${spec[1]}</div></div>`);
+      });
+    }
+    setVars();
+    renderColors();
+    renderTypography();
+    renderSpacing();
+    renderRounded();
+    renderElevation();
+    renderStateAlpha();
+    renderComponents();
+  </script>
+</body>
+</html>
