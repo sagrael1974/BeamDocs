@@ -51,11 +51,11 @@
     <string name="detail_action_open_externally">Open externally</string>
     <string name="pdf_viewer_rotate_view">Rotate view</string>
     <string name="pdf_viewer_page_indicator">%1$d of %2$d</string>
-    <string name="pdf_viewer_error">Could not open this PDF.</string>
-    <string name="pdf_preview_error_open_failed">Could not open the document.</string>
-    <string name="pdf_preview_error_unsupported">This PDF cannot be shown in preview.</string>
-    <string name="pdf_preview_error_missing">The document is no longer available.</string>
-    <string name="pdf_preview_error_corrupted">The PDF file looks corrupted.</string>
+    <string name="pdf_viewer_error">BeamDocs could not open this PDF. The document stays saved locally.</string>
+    <string name="pdf_preview_error_open_failed">BeamDocs could not show the preview. Try opening the PDF from the menu.</string>
+    <string name="pdf_preview_error_unsupported">This PDF cannot be shown in preview, but the saved file is unchanged.</string>
+    <string name="pdf_preview_error_missing">The local document file is no longer available.</string>
+    <string name="pdf_preview_error_corrupted">This PDF looks corrupted. The saved document record is unchanged.</string>
     <string name="share_pdf">Share PDF</string>
     <string name="action_share">Share</string>
     <string name="share">Share</string>
@@ -120,20 +120,20 @@
     <string name="back">Back</string>
 
     <!-- Error Messages -->
-    <string name="error_scan_failed">Could not complete the scan. Please try again.</string>
-    <string name="error_save_failed">Could not save the PDF document.</string>
-    <string name="error_pdf_unreadable">This PDF could not be opened. Try another file.</string>
-    <string name="error_pdf_too_large">This PDF is too large for BeamDocs right now.</string>
+    <string name="error_scan_failed">Could not complete the scan. Try again when the scanner is ready.</string>
+    <string name="error_save_failed">Could not save the PDF. No new document was added.</string>
+    <string name="error_pdf_unreadable">BeamDocs could not read this PDF. Choose another PDF; the original file stays unchanged.</string>
+    <string name="error_pdf_too_large">This PDF is too large for BeamDocs right now. Choose a smaller PDF.</string>
     <string name="error_pdf_too_many_pages">BeamDocs supports PDFs up to 30 pages.</string>
-    <string name="error_share_failed">No app found to share the file.</string>
-    <string name="error_file_missing">The document file is unavailable.</string>
-    <string name="error_no_storage">Not enough storage space on your device.</string>
+    <string name="error_share_failed">No app can share this PDF. The document stays saved in BeamDocs.</string>
+    <string name="error_file_missing">The local document file is unavailable.</string>
+    <string name="error_no_storage">Not enough storage space on your device. Free up space and try again.</string>
     <string name="error_load_failed">Could not load documents.</string>
     <string name="error_rename_failed">Could not rename the document.</string>
     <string name="error_delete_failed">Could not delete the document.</string>
-    <string name="error_share_no_app">Could not find an app to share the file.</string>
-    <string name="error_open_no_app">No app found to open this PDF.</string>
-    <string name="error_print_failed">Could not start printing this PDF.</string>
+    <string name="error_share_no_app">No app can share this PDF. The document stays saved in BeamDocs.</string>
+    <string name="error_open_no_app">No app can open this PDF externally. You can still view it in BeamDocs.</string>
+    <string name="error_print_failed">Could not start printing this PDF. The document stays unchanged.</string>
     <string name="error_apply_suggestion_failed">Could not apply the suggestion.</string>
     <string name="error_save_changes_failed">Could not save changes.</string>
     <string name="error_move_failed">Could not move the document.</string>
@@ -398,7 +398,7 @@
     <string name="privacy_share_to_apps_desc">When you open or share a PDF with email, cloud storage, or another app, that action happens outside BeamDocs and is always your choice.</string>
     <string name="app_lock_title">App Lock</string>
     <string name="app_lock_desc">Require your device lock after BeamDocs has been in the background for a short time.</string>
-    <string name="app_lock_device_lock_required">Set up a device screen lock first, then turn on App Lock.</string>
+    <string name="app_lock_device_lock_required">Set up a device screen lock first. BeamDocs uses Android’s device lock and does not create a separate PIN.</string>
     <string name="app_lock_prompt_title">Unlock BeamDocs</string>
     <string name="app_lock_prompt_body">Use your device lock to continue.</string>
     <string name="app_lock_locked_title">BeamDocs is locked</string>
@@ -556,7 +556,7 @@
     <string name="backup_auto_enabled_desc">On. New scans, imports, and signed copies are copied automatically.</string>
     <string name="backup_auto_incomplete_desc">On, but run the first full backup to protect existing documents.</string>
     <string name="backup_finished">Backup finished.</string>
-    <string name="backup_failed">Backup failed. Check folder access and try again.</string>
+    <string name="backup_failed">Backup failed. Check folder access and storage space, then try again. Your BeamDocs library is unchanged.</string>
     <string name="backup_last_never">Never run</string>
     <string name="backup_last_completed">Completed: %1$d PDF(s) copied</string>
     <string name="backup_last_completed_with_issues">Completed with issues: %1$d copied, %2$d skipped, %3$d failed</string>
@@ -575,7 +575,7 @@
     <string name="restore_auto_running">Restoring</string>
     <string name="restore_auto_finished">Restore finished.</string>
     <string name="restore_auto_finished_with_issues">Restore finished with some skipped or failed PDFs.</string>
-    <string name="restore_auto_failed">Restore failed. Check folder access and try again.</string>
+    <string name="restore_auto_failed">Restore failed. Check folder access and try again. Your current library was not changed.</string>
     <string name="restore_auto_no_manifest">No backup manifest found. Choose the main backup folder, a Manual session folder, or an Auto month folder, not a folder with PDFs only.</string>
     <string name="restore_auto_refresh_required">The manifest changed. Refresh the preview before restoring.</string>
     <string name="restore_auto_result_summary">Restored %1$d, skipped %2$d, failed %3$d</string>

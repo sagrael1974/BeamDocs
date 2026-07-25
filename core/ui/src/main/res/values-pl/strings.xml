@@ -36,11 +36,11 @@
     <string name="detail_action_open_externally">Otwórz zewnętrznie</string>
     <string name="pdf_viewer_rotate_view">Obróć widok</string>
     <string name="pdf_viewer_page_indicator">%1$d z %2$d</string>
-    <string name="pdf_viewer_error">Nie udało się otworzyć tego PDF.</string>
-    <string name="pdf_preview_error_open_failed">Nie uda&#322;o si&#281; otworzy&#263; dokumentu</string>
-    <string name="pdf_preview_error_unsupported">Ten PDF nie mo&#380;e by&#263; wy&#347;wietlony w podgl&#261;dzie</string>
-    <string name="pdf_preview_error_missing">Dokument nie jest ju&#380; dost&#281;pny</string>
-    <string name="pdf_preview_error_corrupted">Plik PDF wygl&#261;da na uszkodzony</string>
+    <string name="pdf_viewer_error">Nie udało się otworzyć tego PDF. Dokument nadal jest zapisany lokalnie.</string>
+    <string name="pdf_preview_error_open_failed">Nie udało się pokazać podglądu. Spróbuj otworzyć PDF z menu.</string>
+    <string name="pdf_preview_error_unsupported">Tego PDF nie można pokazać w podglądzie, ale zapisany plik nie został zmieniony.</string>
+    <string name="pdf_preview_error_missing">Lokalny plik dokumentu nie jest już dostępny.</string>
+    <string name="pdf_preview_error_corrupted">Ten PDF wygląda na uszkodzony. Wpis dokumentu nie został zmieniony.</string>
     <string name="share_pdf">Udostępnij PDF</string>
     <string name="action_share">Udostępnij</string>
     <string name="rename">Zmień nazwę</string>
@@ -141,20 +141,20 @@
     <string name="back">Wróć</string>
 
     <!-- Error Messages -->
-    <string name="error_scan_failed">Nie udało się ukończyć skanowania. Spróbuj ponownie.</string>
-    <string name="error_save_failed">Nie udało się zapisać dokumentu PDF.</string>
-    <string name="error_pdf_unreadable">Nie udało się otworzyć tego PDF. Spróbuj użyć innego pliku.</string>
-    <string name="error_pdf_too_large">Ten PDF jest obecnie zbyt duży dla BeamDocs.</string>
+    <string name="error_scan_failed">Nie udało się ukończyć skanowania. Spróbuj ponownie, gdy skaner będzie gotowy.</string>
+    <string name="error_save_failed">Nie udało się zapisać PDF. Nie dodano nowego dokumentu.</string>
+    <string name="error_pdf_unreadable">BeamDocs nie odczytał tego PDF. Wybierz inny PDF; oryginalny plik pozostaje bez zmian.</string>
+    <string name="error_pdf_too_large">Ten PDF jest obecnie zbyt duży dla BeamDocs. Wybierz mniejszy PDF.</string>
     <string name="error_pdf_too_many_pages">BeamDocs obsługuje PDF-y do 30 stron.</string>
-    <string name="error_share_failed">Nie znaleziono aplikacji do udostępnienia pliku.</string>
-    <string name="error_file_missing">Plik dokumentu jest niedostępny.</string>
-    <string name="error_no_storage">Brak wolnego miejsca na urządzeniu.</string>
+    <string name="error_share_failed">Żadna aplikacja nie może udostępnić tego PDF. Dokument pozostaje zapisany w BeamDocs.</string>
+    <string name="error_file_missing">Lokalny plik dokumentu jest niedostępny.</string>
+    <string name="error_no_storage">Brak wolnego miejsca na urządzeniu. Zwolnij miejsce i spróbuj ponownie.</string>
     <string name="error_load_failed">Nie udało się załadować dokumentów.</string>
     <string name="error_rename_failed">Nie udało się zmienić nazwy dokumentu.</string>
     <string name="error_delete_failed">Nie udało się usunąć dokumentu.</string>
-    <string name="error_share_no_app">Nie znaleziono aplikacji do udostępnienia pliku.</string>
-    <string name="error_open_no_app">Nie znaleziono aplikacji do otwarcia tego PDF.</string>
-    <string name="error_print_failed">Nie udało się rozpocząć drukowania tego PDF.</string>
+    <string name="error_share_no_app">Żadna aplikacja nie może udostępnić tego PDF. Dokument pozostaje zapisany w BeamDocs.</string>
+    <string name="error_open_no_app">Żadna aplikacja nie może otworzyć tego PDF zewnętrznie. Nadal możesz wyświetlić go w BeamDocs.</string>
+    <string name="error_print_failed">Nie udało się rozpocząć drukowania tego PDF. Dokument nie został zmieniony.</string>
     <string name="error_apply_suggestion_failed">Nie udało się zastosować sugestii.</string>
     <string name="error_save_changes_failed">Nie udało się zapisać zmian.</string>
     <string name="error_move_failed">Nie udało się przenieść dokumentu.</string>
@@ -401,7 +401,7 @@
     <string name="privacy_local_only_desc">Twoje dokumenty nigdy nie trafiają do chmury.</string>
     <string name="app_lock_title">Blokada aplikacji</string>
     <string name="app_lock_desc">Wymagaj blokady urządzenia, gdy BeamDocs było przez chwilę w tle.</string>
-    <string name="app_lock_device_lock_required">Najpierw ustaw blokadę ekranu urządzenia, a potem włącz blokadę aplikacji.</string>
+    <string name="app_lock_device_lock_required">Najpierw ustaw blokadę ekranu urządzenia. BeamDocs używa blokady Androida i nie tworzy osobnego PIN-u.</string>
     <string name="app_lock_prompt_title">Odblokuj BeamDocs</string>
     <string name="app_lock_prompt_body">Użyj blokady urządzenia, aby kontynuować.</string>
     <string name="app_lock_locked_title">BeamDocs jest zablokowane</string>
@@ -564,7 +564,7 @@
     <string name="backup_auto_enabled_desc">Włączony. Nowe skany, importy i podpisane kopie są kopiowane automatycznie.</string>
     <string name="backup_auto_incomplete_desc">Włączony, ale uruchom pierwszy pełny backup, aby zabezpieczyć istniejące dokumenty.</string>
     <string name="backup_finished">Backup zakończony.</string>
-    <string name="backup_failed">Backup nie powiódł się. Sprawdź dostęp do folderu i spróbuj ponownie.</string>
+    <string name="backup_failed">Backup nie powiódł się. Sprawdź dostęp do folderu i wolne miejsce, potem spróbuj ponownie. Biblioteka BeamDocs nie została zmieniona.</string>
     <string name="backup_last_never">Nigdy nie uruchomiono</string>
     <string name="backup_last_completed">Zakończono: skopiowano PDF-y: %1$d</string>
     <string name="backup_last_completed_with_issues">Zakończono z problemami: skopiowano %1$d, pominięto %2$d, błędów %3$d</string>
@@ -583,7 +583,7 @@
     <string name="restore_auto_running">Przywracanie</string>
     <string name="restore_auto_finished">Przywracanie zakończone.</string>
     <string name="restore_auto_finished_with_issues">Przywracanie zakończone z pominiętymi lub błędnymi PDF-ami.</string>
-    <string name="restore_auto_failed">Przywracanie nie powiodło się. Sprawdź dostęp do folderu i spróbuj ponownie.</string>
+    <string name="restore_auto_failed">Przywracanie nie powiodło się. Sprawdź dostęp do folderu i spróbuj ponownie. Obecna biblioteka nie została zmieniona.</string>
     <string name="restore_auto_no_manifest">Nie znaleziono manifestu backupu. Wybierz główny folder backupu, folder sesji Manual albo folder miesiąca Auto, nie folder z samymi PDF-ami.</string>
     <string name="restore_auto_refresh_required">Manifest się zmienił. Odśwież podgląd przed przywróceniem.</string>
     <string name="restore_auto_result_summary">Przywrócono %1$d, pominięto %2$d, błędów %3$d</string>

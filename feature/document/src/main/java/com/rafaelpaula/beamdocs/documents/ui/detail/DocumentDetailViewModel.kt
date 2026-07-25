@@ -464,17 +464,17 @@ class DocumentDetailViewModel @Inject constructor(
 
     override fun onShareFailed(errorType: String) {
         analytics.trackShareFailed(flowId, errorType)
-        errorTracker.logNonFatal(Exception("Share failed: $errorType"), "share_failed")
+        errorTracker.logNonFatalReason("share_failed")
         _events.trySend(DocumentDetailEvent.ShowError(R.string.error_share_no_app))
     }
 
     override fun onOpenFailed(errorType: String) {
-        errorTracker.logNonFatal(Exception("Open PDF failed: $errorType"), "open_pdf_failed")
+        errorTracker.logNonFatalReason("open_pdf_failed")
         _events.trySend(DocumentDetailEvent.ShowError(R.string.error_open_no_app))
     }
 
     override fun onPrintFailed(errorType: String) {
-        errorTracker.logNonFatal(Exception("Print PDF failed: $errorType"), "print_pdf_failed")
+        errorTracker.logNonFatalReason("print_pdf_failed")
         _events.trySend(DocumentDetailEvent.ShowError(R.string.error_print_failed))
     }
 

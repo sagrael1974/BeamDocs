@@ -44,11 +44,11 @@
 
     <!-- Error Codes used in UI -->
     <string name="error_pro_limit_reached">Mehrseitiges Scannen ist eine PRO-Funktion. Upgrade auf PRO, um mehr Seiten zu scannen.</string>
-    <string name="error_no_storage">Nicht genügend Speicherplatz auf dem Gerät.</string>
-    <string name="error_scan_failed">Scan fehlgeschlagen. Bitte erneut versuchen.</string>
-    <string name="error_save_failed">PDF konnte nicht gespeichert werden.</string>
-    <string name="error_pdf_unreadable">Diese PDF konnte nicht geöffnet werden. Wähle eine andere Datei.</string>
-    <string name="error_pdf_too_large">Diese PDF ist derzeit zu groß für BeamDocs.</string>
+    <string name="error_no_storage">Nicht genügend Speicherplatz auf dem Gerät. Gib Speicher frei und versuche es erneut.</string>
+    <string name="error_scan_failed">Scan konnte nicht abgeschlossen werden. Versuche es erneut, wenn der Scanner bereit ist.</string>
+    <string name="error_save_failed">PDF konnte nicht gespeichert werden. Es wurde kein neues Dokument hinzugefügt.</string>
+    <string name="error_pdf_unreadable">BeamDocs konnte diese PDF nicht lesen. Wähle eine andere PDF; die Originaldatei bleibt unverändert.</string>
+    <string name="error_pdf_too_large">Diese PDF ist derzeit zu groß für BeamDocs. Wähle eine kleinere PDF.</string>
     <string name="error_pdf_too_many_pages">BeamDocs unterstützt PDFs mit bis zu 30 Seiten.</string>
 
     <!-- Document Detail -->
@@ -69,11 +69,11 @@
     <string name="detail_action_open_externally">Extern öffnen</string>
     <string name="pdf_viewer_rotate_view">Ansicht drehen</string>
     <string name="pdf_viewer_page_indicator">%1$d von %2$d</string>
-    <string name="pdf_viewer_error">Dieses PDF konnte nicht geöffnet werden.</string>
-    <string name="pdf_preview_error_open_failed">Das Dokument konnte nicht geoeffnet werden.</string>
-    <string name="pdf_preview_error_unsupported">Dieses PDF kann in der Vorschau nicht angezeigt werden.</string>
-    <string name="pdf_preview_error_missing">Das Dokument ist nicht mehr verfuegbar.</string>
-    <string name="pdf_preview_error_corrupted">Die PDF-Datei scheint beschaedigt zu sein.</string>
+    <string name="pdf_viewer_error">Diese PDF konnte nicht geöffnet werden. Das Dokument bleibt lokal gespeichert.</string>
+    <string name="pdf_preview_error_open_failed">Die Vorschau konnte nicht angezeigt werden. Versuche, die PDF über das Menü zu öffnen.</string>
+    <string name="pdf_preview_error_unsupported">Diese PDF kann nicht in der Vorschau angezeigt werden, aber die gespeicherte Datei bleibt unverändert.</string>
+    <string name="pdf_preview_error_missing">Die lokale Dokumentdatei ist nicht mehr verfügbar.</string>
+    <string name="pdf_preview_error_corrupted">Diese PDF scheint beschädigt zu sein. Der Dokumenteintrag bleibt unverändert.</string>
     <string name="share_pdf">PDF teilen</string>
     <string name="action_share">Teilen</string>
     <string name="share">Teilen</string>
@@ -115,14 +115,14 @@
     <string name="back">Zurück</string>
 
     <!-- Error Messages -->
-    <string name="error_share_failed">Keine App zum Teilen der Datei gefunden.</string>
-    <string name="error_file_missing">Die Dokumentendatei ist nicht verfügbar.</string>
+    <string name="error_share_failed">Keine App kann diese PDF teilen. Das Dokument bleibt in BeamDocs gespeichert.</string>
+    <string name="error_file_missing">Die lokale Dokumentdatei ist nicht verfügbar.</string>
     <string name="error_load_failed">Dokumente konnten nicht geladen werden.</string>
     <string name="error_rename_failed">Das Dokument konnte nicht umbenannt werden.</string>
     <string name="error_delete_failed">Das Dokument konnte nicht gelöscht werden.</string>
-    <string name="error_share_no_app">Keine App zum Teilen der Datei gefunden.</string>
-    <string name="error_open_no_app">Keine App zum Öffnen dieses PDFs gefunden.</string>
-    <string name="error_print_failed">Drucken dieses PDFs konnte nicht gestartet werden.</string>
+    <string name="error_share_no_app">Keine App kann diese PDF teilen. Das Dokument bleibt in BeamDocs gespeichert.</string>
+    <string name="error_open_no_app">Keine App kann diese PDF extern öffnen. Du kannst sie weiter in BeamDocs ansehen.</string>
+    <string name="error_print_failed">Drucken dieser PDF konnte nicht gestartet werden. Das Dokument bleibt unverändert.</string>
     <string name="error_apply_suggestion_failed">Vorschlag konnte nicht angewendet werden.</string>
     <string name="error_save_changes_failed">Änderungen konnten nicht gespeichert werden.</string>
     <string name="error_move_failed">Das Dokument konnte nicht verschoben werden.</string>
@@ -393,7 +393,7 @@
     <string name="privacy_local_only_desc">Deine Dokumente berühren niemals die Cloud.</string>
     <string name="app_lock_title">App-Sperre</string>
     <string name="app_lock_desc">Ger&#228;tesperre verlangen, nachdem BeamDocs kurz im Hintergrund war.</string>
-    <string name="app_lock_device_lock_required">Richte zuerst eine Ger&#228;tesperre ein und aktiviere dann die App-Sperre.</string>
+    <string name="app_lock_device_lock_required">Richte zuerst eine Ger&#228;tesperre ein. BeamDocs verwendet die Android-Ger&#228;tesperre und erstellt keine eigene PIN.</string>
     <string name="app_lock_prompt_title">BeamDocs entsperren</string>
     <string name="app_lock_prompt_body">Verwende deine Ger&#228;tesperre, um fortzufahren.</string>
     <string name="app_lock_locked_title">BeamDocs ist gesperrt</string>
@@ -560,7 +560,7 @@
     <string name="backup_auto_enabled_desc">Ein. Neue Scans, Importe und signierte Kopien werden automatisch kopiert.</string>
     <string name="backup_auto_incomplete_desc">Ein, aber starte das erste vollständige Backup, um vorhandene Dokumente zu schützen.</string>
     <string name="backup_finished">Backup abgeschlossen.</string>
-    <string name="backup_failed">Backup fehlgeschlagen. Prüfe den Ordnerzugriff und versuche es erneut.</string>
+    <string name="backup_failed">Backup fehlgeschlagen. Prüfe Ordnerzugriff und freien Speicher und versuche es erneut. Deine BeamDocs-Bibliothek bleibt unverändert.</string>
     <string name="backup_last_never">Noch nie ausgeführt</string>
     <string name="backup_last_completed">Abgeschlossen: %1$d PDF(s) kopiert</string>
     <string name="backup_last_completed_with_issues">Mit Problemen abgeschlossen: %1$d kopiert, %2$d übersprungen, %3$d fehlgeschlagen</string>
@@ -579,7 +579,7 @@
     <string name="restore_auto_running">Wird wiederhergestellt</string>
     <string name="restore_auto_finished">Wiederherstellung abgeschlossen.</string>
     <string name="restore_auto_finished_with_issues">Wiederherstellung mit übersprungenen oder fehlgeschlagenen PDFs abgeschlossen.</string>
-    <string name="restore_auto_failed">Wiederherstellung fehlgeschlagen. Prüfe den Ordnerzugriff und versuche es erneut.</string>
+    <string name="restore_auto_failed">Wiederherstellung fehlgeschlagen. Prüfe den Ordnerzugriff und versuche es erneut. Deine aktuelle Bibliothek wurde nicht geändert.</string>
     <string name="restore_auto_no_manifest">Kein Backup-Manifest gefunden. Wähle den Haupt-Backup-Ordner, einen Manual-Sitzungsordner oder einen Auto-Monatsordner, nicht nur einen PDF-Ordner.</string>
     <string name="restore_auto_refresh_required">Das Manifest wurde geändert. Aktualisiere die Vorschau vor der Wiederherstellung.</string>
     <string name="restore_auto_result_summary">%1$d wiederhergestellt, %2$d übersprungen, %3$d fehlgeschlagen</string>

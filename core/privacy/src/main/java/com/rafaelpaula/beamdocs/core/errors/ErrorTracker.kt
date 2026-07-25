@@ -14,6 +14,11 @@ class ErrorTracker @Inject constructor(
         privacyLogger.warn(SafeErrorCode.fromReasonCode(context))
     }
 
+    /** Record a local-only non-fatal reason when no throwable detail is needed. */
+    fun logNonFatalReason(context: String) {
+        privacyLogger.warn(SafeErrorCode.fromReasonCode(context))
+    }
+
     /** Kept as a local no-op so callers do not imply a remote diagnostics SDK. */
     fun setKey(key: String, value: String) {
         Unit
