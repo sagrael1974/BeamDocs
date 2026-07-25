@@ -13,21 +13,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @Composable
 internal fun ThumbnailBox(
     thumbnailUri: String?,
-    size: Dp = 64.dp,
+    size: Dp = BeamUi.thumbnailSize,
     width: Dp? = null,
     height: Dp? = null
 ) {
     Box(
         modifier = Modifier
             .then(if (width != null && height != null) Modifier.size(width, height) else Modifier.size(size))
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(BeamUi.thumbnailRadius))
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {

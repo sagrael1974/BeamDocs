@@ -654,9 +654,9 @@ private fun DocumentPreview(
         Box(
             modifier = Modifier
                 .size(pageWidthDp, pageHeightDp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(BeamRadius.sm))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
+                .border(BeamUi.borderThin, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(BeamRadius.sm)),
             contentAlignment = Alignment.TopStart
         ) {
             Image(
