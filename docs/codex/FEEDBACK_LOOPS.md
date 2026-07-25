@@ -40,6 +40,17 @@ Codex should tighten the loop between change, evidence and follow-up.
 4. Do not log raw OCR text, entity values, titles, paths or URIs.
 5. Run targeted intelligence tests and corpus gates when behavior changes.
 
+## Release QA Loop
+
+1. Start from `docs/qa/release-qa-matrix.md`.
+2. Verify the candidate build on a 360dp-class device across light/dark,
+   Polish/German and 1.0/1.5/2.0 font scale where required.
+3. Capture only local, non-sensitive artifacts unless Rafael asks to preserve
+   a specific artifact.
+4. Convert failures into small scoped follow-up fixes instead of broadening the
+   release pass.
+5. Restore device overrides such as `font_scale`, `wm size` and `wm density`.
+
 ## Review Feedback Loop
 
 When review feedback exposes a repeated pattern:

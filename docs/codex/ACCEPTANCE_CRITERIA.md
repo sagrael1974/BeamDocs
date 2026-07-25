@@ -58,3 +58,5 @@ Use these criteria before calling a task done.
 - Debug-only model/runtime assets are excluded unless explicitly approved.
 - Manifest permissions and dependencies match the privacy/Data Safety story.
 - Release build/checks are run or clearly deferred.
+- `docs/qa/release-qa-matrix.md` is completed or any missing rows are tracked
+  as scoped release follow-ups.

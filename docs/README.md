@@ -15,6 +15,9 @@ work requires it.
 - `docs/codex/ACCEPTANCE_CRITERIA.md` - done criteria by change type.
 - `docs/codex/REVIEW_CHECKLIST.md` - practical code review checklist.
 - `docs/codex/FEEDBACK_LOOPS.md` - reproducible local feedback loops.
+- `docs/qa/release-qa-matrix.md` - final release QA matrix for light/dark,
+  PL/DE, 360dp-class width, 100/150/200% font scale, core workflows and trust
+  smoke.
 
 ## Product And Architecture
 
@@ -41,6 +44,12 @@ work requires it.
   contract for the Foldery Redesign V1 implementation series.
 - `docs/design/BeamDocs_Redesign_Screen_Architect_Gate.md` - Slice 0.5
   screen-architect gate for Home Redesign, Ulubione and Detail preview-first.
+
+## QA
+
+- `docs/qa/release-qa-matrix.md` - repeatable Slice 7 / release QA checklist
+  for top-level screens, search, PostScanReview, Detail/OCR, Paywall, Sign,
+  Settings, backup and App Lock.
 
 ## Local Artifacts
 

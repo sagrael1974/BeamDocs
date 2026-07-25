@@ -1,6 +1,6 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-07-21
+Last updated: 2026-07-25
 
 This file is the short operational memory for agents working in the BeamDocs
 repo. It should stay compact. Use:
@@ -1969,6 +1969,13 @@ P6 required screenshot QA still includes broader matrix coverage:
 - PostScanReview normal/free/import, quick actions and discard cleanup.
 - Paywall per source, PL/DE, 360px width, light/dark, 150%/200%.
 - Sign flow first-time, saved signature, signed copy detail.
+
+Release QA Slice 7 now has a durable repo checklist at
+`docs/qa/release-qa-matrix.md`. Use it for the final light/dark, PL/DE,
+360dp-class width, 100/150/200% font-scale, core workflow and trust/App Lock
+pass. The checklist is implemented; executing the full matrix remains a release
+candidate activity and should produce small follow-up fixes rather than broad
+in-pass redesign.
 
 ## Open Follow-Ups
 

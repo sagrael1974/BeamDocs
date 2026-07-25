@@ -134,6 +134,10 @@ Install debug APK:
 Use device/screenshot QA for UI work when practical, especially Polish/German,
 small screens, light/dark and 150%/200% font scale.
 
+For the final release QA pass, use `docs/qa/release-qa-matrix.md` as the
+screen/state checklist and record any blocked or deferred rows with a concrete
+owner.
+
 ## OCR QA Export
 
 Use only for local, redacted OCR/Smart QA:
