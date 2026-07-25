@@ -247,6 +247,8 @@ Rules:
 | `BeamRadius.compactAction` | 10dp | Thumbnail radius and compact icon surfaces. |
 | `BeamRadius.md` | 12dp | Inputs, buttons, action sheet rows. |
 | `BeamRadius.lg` | 16dp | Rows, standard controls, banners. |
+| `BeamRadius.bottomShell` | 18dp | Bottom shell outer radius. |
+| `BeamRadius.bottomShellInner` | 12dp | Bottom shell nested item press radius. |
 | `BeamRadius.xl` | 20dp | Document/content cards. |
 | `BeamRadius.sheet` | 24dp | Bottom sheets, dialogs, modal surfaces. |
 | `BeamRadius.pill` | 999dp | Chips, badges, pill buttons. |
@@ -333,6 +335,10 @@ Rules:
 | `iconLg` | 24dp | Primary action icon. |
 | `buttonHeight` | 52dp | Primary/secondary button height. |
 | `inputHeight` | 56dp | Text field/search field height. |
+| `topLevelHeaderMinHeight` | 56dp | Single-line top-level header minimum. |
+| `topLevelHeaderWithSubtitleMinHeight` | 92dp | Top-level header with subtitle/supporting row. |
+| `topLevelSearchTitleAlignmentOffset` | 12dp | Search button optical offset beside subtitle headers. |
+| `topLevelSearchLargeVisualSize` | 42dp | Large top-level search button visual circle. |
 | `statusChipHeight` | 28dp | Compact visual status chip. |
 | `chipHeight` | 36dp | Visual chip height; touch wrapper remains 48dp. |
 | `compactPillVisualHeight` | 40dp | Slim visible pill inside 48dp target. |
@@ -346,6 +352,9 @@ Rules:
 | `thumbnailCompact` | 64dp | Compact thumbnail. |
 | `thumbnailMedium` | 72dp | Medium thumbnail. |
 | `thumbnailDetail` | 120dp | Detail context thumbnail. |
+| `thumbnailStatusMarkerPadding` | 4dp | Tiny thumbnail marker inset. |
+| `thumbnailStatusMarkerSize` | 12dp | Tiny thumbnail marker size. |
+| `thumbnailPlaceholderIconSize` | 24dp | Placeholder PDF icon size inside thumbnails. |
 | `documentTrailingActionIconSize` | 22dp | Favorite/menu visible icon. |
 | `actionTileMinHeight` | 64dp | Detail/action tile min height. |
 | `actionIconContainer` | 44dp | Action tile icon container. |
@@ -355,6 +364,7 @@ Rules:
 | `bottomNavSelectedItemWidth` | 64dp | Selected nav item container width. |
 | `bottomNavSelectedItemHeight` | 44dp | Selected nav item container height. |
 | `bottomNavScanSize` | 58dp | Scan FAB visual size. |
+| `bottomNavScanIconSize` | 25dp | Scan FAB visible icon size. |
 | `settingsProIconContainer` | 48dp | Settings Pro row icon container. |
 | `signaturePreviewWidth` | 100dp | Saved signature preview width. |
 | `signaturePreviewHeight` | 64dp | Saved signature preview height. |

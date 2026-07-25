@@ -21,6 +21,8 @@ object BeamRadius {
     val compactAction = 10.dp
     val md = 12.dp
     val lg = 16.dp
+    val bottomShell = 18.dp
+    val bottomShellInner = 12.dp
     val xl = 20.dp
     val sheet = 24.dp
     val pill = 999.dp
@@ -696,6 +698,8 @@ object BeamUi {
     val documentCardShadowElevation = 0.dp
     val documentCardThumbnailSize = 76.dp
     val documentCardVerticalPadding = space8
+    val documentCardOuterMinHeight =
+        documentCardThumbnailSize + documentCardVerticalPadding + documentCardVerticalPadding
     val homeCardThumbnailSize = documentCardThumbnailSize
     val homeCardVerticalPadding = documentCardVerticalPadding
     val compactActionVisualHeight = space32
@@ -705,17 +709,25 @@ object BeamUi {
     val documentThumbnailMinSize = thumbnailCompact
     val documentThumbnailMaxSize = documentCardThumbnailSize
     val thumbnailRadius = BeamRadius.compactAction
+    val thumbnailStatusMarkerPadding = space4
+    val thumbnailStatusMarkerSize = 12.dp
+    val thumbnailPlaceholderIconSize = iconLg
     val documentTrailingActionIconSize = 22.dp
+    val topLevelHeaderMinHeight = 56.dp
+    val topLevelHeaderWithSubtitleMinHeight = 92.dp
+    val topLevelSearchTitleAlignmentOffset = space12
+    val topLevelSearchLargeVisualSize = 42.dp
     val bottomNavShellHeight = 70.dp
     val bottomNavLargeTextShellHeight = 88.dp
-    val bottomNavShellRadius = 18.dp
-    val bottomNavNestedCornerRadius = bottomNavShellRadius - space6
+    val bottomNavShellRadius = BeamRadius.bottomShell
+    val bottomNavNestedCornerRadius = BeamRadius.bottomShellInner
     val bottomNavItemHeight = 50.dp
     val bottomNavSelectedItemWidth = 64.dp
     val bottomNavSelectedItemHeight = 44.dp
     val bottomNavIconSize = iconMd
     val bottomNavSelectedIconSize = iconMd + 3.dp
     val bottomNavScanSize = 58.dp
+    val bottomNavScanIconSize = iconLg + 1.dp
     val bottomNavScanHalo = 0.dp
     val topLevelBottomShellListPadding = space24
 

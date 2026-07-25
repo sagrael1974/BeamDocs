@@ -96,14 +96,14 @@ internal fun BeamDocsBottomNavigation(
         }
     }
     val shellHeight = if (LocalDensity.current.fontScale >= 1.7f) {
-        92.dp
+        BeamUi.bottomNavLargeTextShellHeight
     } else {
-        74.dp
+        BeamUi.bottomNavShellHeight
     }
     val navPillHeight = if (LocalDensity.current.fontScale >= 1.7f) {
-        78.dp
+        BeamUi.bottomNavLargeTextShellHeight - BeamUi.space10
     } else {
-        60.dp
+        BeamUi.bottomNavShellHeight - BeamUi.space10
     }
     Box(
         modifier = modifier
@@ -185,7 +185,7 @@ internal fun BeamDocsBottomNavigation(
                     },
                     enabled = scanEnabled,
                     visuals = visuals,
-                    modifier = Modifier.size(56.dp)
+                    modifier = Modifier.size(BeamUi.bottomNavScanSize)
                 )
             }
         }
@@ -300,7 +300,7 @@ private fun BeamDocsCenterScanAction(
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(BeamUi.bottomNavScanSize)
                 .clip(CircleShape)
                 .combinedClickable(
                     enabled = enabled,
@@ -344,7 +344,7 @@ private fun BeamDocsCenterScanAction(
                 imageVector = BeamIcons.Scan,
                 contentDescription = null,
                 tint = palette.bottomNavScanContent.copy(alpha = contentAlpha),
-                modifier = Modifier.size(25.dp)
+                modifier = Modifier.size(BeamUi.bottomNavScanIconSize)
             )
         }
         DropdownMenu(
@@ -364,7 +364,7 @@ private fun BeamDocsCenterScanAction(
                 onClick = onImportPdfClick,
                 enabled = enabled,
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = BeamUi.minTouchTarget)
                     .focusRequester(importItemFocusRequester)
             )
         }

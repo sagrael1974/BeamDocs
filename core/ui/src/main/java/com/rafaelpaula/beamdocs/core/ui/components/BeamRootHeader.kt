@@ -36,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
@@ -180,7 +179,11 @@ fun BeamTopLevelHeader(
     )
     val dividerColor = palette.borderSoft.copy(alpha = if (scrolled) 1f else 0f)
     val hasSubtitle = subtitle != null || subtitleContent != null
-    val headerHeight = if (hasSubtitle) 92.dp else 56.dp
+    val headerHeight = if (hasSubtitle) {
+        BeamUi.topLevelHeaderWithSubtitleMinHeight
+    } else {
+        BeamUi.topLevelHeaderMinHeight
+    }
 
     Surface(
         modifier = modifier
@@ -205,9 +208,13 @@ fun BeamTopLevelHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = if (action == null) 0.dp else BeamUi.space12)
+                modifier = (if (action == null) {
+                    Modifier.weight(1f)
+                } else {
+                    Modifier
+                        .weight(1f)
+                        .padding(end = BeamUi.space12)
+                })
                     .semantics(mergeDescendants = true) { heading() }
             ) {
                 titleContent()
@@ -252,15 +259,11 @@ fun BeamTopLevelSearchButton(
         contentDescription = contentDescription,
         onClick = onClick,
         modifier = modifier.then(
-            if (alignWithTitle) Modifier.offset(y = -topLevelSearchTitleAlignmentOffset) else Modifier
+            if (alignWithTitle) Modifier.offset(y = -BeamUi.topLevelSearchTitleAlignmentOffset) else Modifier
         ),
-        touchTargetSize = if (large) largeSearchTouchTargetSize else BeamUi.minTouchTarget,
-        visualSize = if (large) largeSearchVisualSize else BeamUi.searchIconButtonVisualSize,
+        touchTargetSize = BeamUi.minTouchTarget,
+        visualSize = if (large) BeamUi.topLevelSearchLargeVisualSize else BeamUi.searchIconButtonVisualSize,
         iconSize = if (large) BeamUi.iconLg else BeamUi.iconMd,
         borderWidth = if (large) BeamUi.borderHairline else BeamUi.borderThin
     )
 }
-
-private val topLevelSearchTitleAlignmentOffset = 12.dp
-private val largeSearchTouchTargetSize = 48.dp
-private val largeSearchVisualSize = 42.dp

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -134,6 +135,23 @@ class LightModePaletteContractTest {
         assertEquals(0.38f, BeamStateAlpha.DisabledContent)
         assertEquals(0.12f, BeamStateAlpha.DisabledContainer)
         assertEquals(0.60f, BeamStateAlpha.ModalScrim)
+    }
+
+    @Test
+    fun coreUiRhythmTokensMatchDesignSystemAudit() {
+        assertEquals(18.dp, BeamRadius.bottomShell)
+        assertEquals(12.dp, BeamRadius.bottomShellInner)
+        assertEquals(76.dp, BeamUi.documentCardThumbnailSize)
+        assertEquals(8.dp, BeamUi.documentCardVerticalPadding)
+        assertEquals(92.dp, BeamUi.documentCardOuterMinHeight)
+        assertEquals(70.dp, BeamUi.bottomNavShellHeight)
+        assertEquals(88.dp, BeamUi.bottomNavLargeTextShellHeight)
+        assertEquals(18.dp, BeamUi.bottomNavShellRadius)
+        assertEquals(12.dp, BeamUi.bottomNavNestedCornerRadius)
+        assertEquals(50.dp, BeamUi.bottomNavItemHeight)
+        assertEquals(64.dp, BeamUi.bottomNavSelectedItemWidth)
+        assertEquals(44.dp, BeamUi.bottomNavSelectedItemHeight)
+        assertEquals(58.dp, BeamUi.bottomNavScanSize)
     }
 
     private fun assertContrastAtLeast(background: Color, foreground: Color, minimum: Double) {

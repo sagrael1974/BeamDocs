@@ -422,12 +422,20 @@ spacing:
   document-card-thumbnail-size: 76dp
   document-card-vertical-padding: 8dp
   document-card-outer-min-height: 92dp
+  thumbnail-status-marker-padding: 4dp
+  thumbnail-status-marker-size: 12dp
+  thumbnail-placeholder-icon-size: 24dp
+  top-level-header-min-height: 56dp
+  top-level-header-with-subtitle-min-height: 92dp
+  top-level-search-title-alignment-offset: 12dp
+  top-level-search-large-visual-size: 42dp
   bottom-nav-shell-height: 70dp
   bottom-nav-large-text-shell-height: 88dp
   bottom-nav-item-height: 50dp
   bottom-nav-selected-item-width: 64dp
   bottom-nav-selected-item-height: 44dp
   bottom-nav-scan-size: 58dp
+  bottom-nav-scan-icon-size: 25dp
 elevation:
   none: 0dp
   raised: 2dp
@@ -519,7 +527,7 @@ Interactive text and important readable content should not go below 14sp. `BeamT
 
 BeamDocs uses a 4dp grid with an 8dp rhythm. The central spacing steps are 4, 8, 12, 16, 20, 24, 32 and 48dp, with 6, 10 and 40dp available where current components already require them. Main phone content usually uses 20dp horizontal rhythm, while `BeamUi.layoutFor` adapts compact, medium and expanded width classes.
 
-Use `BeamUi` spacing, size and adaptive-policy tokens before local `dp` values. Fixed-format controls such as bottom shell, thumbnails, pills, icon slots, counters and tiles need stable dimensions so text, hover/pressed states and loading content cannot shift the layout. Saved-document cards use a 76dp thumbnail with 8dp vertical padding, so the outer card rhythm is about 92dp even though the row content minimum remains `documentRowMinHeight = 76dp`. The bottom shell uses a 70dp shell, 18dp outer radius, 50dp item target, 64dp selected width, 44dp selected height and a 58dp scan action. Local exceptions are allowed for canvas geometry, icon/vector drawing, previews and screenshot/debug-only code, but they should be named and documented when they graduate into product surfaces.
+Use `BeamUi` spacing, size and adaptive-policy tokens before local `dp` values. Fixed-format controls such as bottom shell, thumbnails, pills, icon slots, counters and tiles need stable dimensions so text, hover/pressed states and loading content cannot shift the layout. Top-level headers use named 56dp and 92dp minimum heights, with a 12dp search title-alignment offset and a 42dp large search visual target. Saved-document cards use a 76dp thumbnail with 8dp vertical padding, so the outer card rhythm is about 92dp even though the row content minimum remains `documentRowMinHeight = 76dp`. The bottom shell uses a 70dp shell, 18dp outer radius, 50dp item target, 64dp selected width, 44dp selected height, a 58dp scan action and a 25dp scan icon. Local exceptions are allowed for canvas geometry, icon/vector drawing, previews and screenshot/debug-only code, but they should be named and documented when they graduate into product surfaces.
 
 ## Elevation & Depth
 

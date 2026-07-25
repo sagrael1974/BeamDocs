@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -76,11 +75,11 @@ fun BeamThumbnail(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(4.dp)
-                    .size(12.dp)
+                    .padding(BeamUi.thumbnailStatusMarkerPadding)
+                    .size(BeamUi.thumbnailStatusMarkerSize)
                     .clip(RoundedCornerShape(BeamRadius.pill))
                     .background(palette.success)
-                    .border(1.dp, BeamSurface.surface, RoundedCornerShape(BeamRadius.pill))
+                    .border(BeamUi.borderThin, BeamSurface.surface, RoundedCornerShape(BeamRadius.pill))
             )
         }
     }
@@ -92,6 +91,6 @@ private fun PdfPlaceholder() {
         imageVector = BeamIcons.PdfDocument,
         contentDescription = null,
         tint = BeamColors.current.iconSecondary,
-        modifier = Modifier.size(24.dp)
+        modifier = Modifier.size(BeamUi.thumbnailPlaceholderIconSize)
     )
 }
