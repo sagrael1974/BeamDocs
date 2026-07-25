@@ -73,6 +73,7 @@ internal fun DocumentsList(
     showNextStepHint: Boolean,
     listState: LazyListState,
     bottomContentPadding: Dp = BeamUi.listBottomActionPadding,
+    horizontalContentPadding: Dp = BeamUi.space20,
     onDocumentMenuExpandedChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -94,7 +95,7 @@ internal fun DocumentsList(
                     onAction(DocumentsAction.SetCategoryFilter(null))
                     onAction(DocumentsAction.SetQuickFilter(null))
                 },
-                modifier = Modifier.padding(horizontal = BeamUi.space32)
+                modifier = Modifier.padding(horizontal = horizontalContentPadding + BeamUi.space12)
             )
         }
         return
@@ -106,7 +107,12 @@ internal fun DocumentsList(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag(DocumentListTestTags.List),
-            contentPadding = PaddingValues(bottom = bottomContentPadding, top = BeamUi.space8),
+            contentPadding = PaddingValues(
+                start = horizontalContentPadding,
+                top = BeamUi.space8,
+                end = horizontalContentPadding,
+                bottom = bottomContentPadding
+            ),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             items(documents, key = { it.id }) { doc ->
@@ -130,7 +136,6 @@ internal fun DocumentsList(
                     onRequestThumbnail = onRequestThumbnail,
                     modifier = Modifier
                         .testTag(DocumentListTestTags.card(doc.id))
-                        .padding(horizontal = BeamUi.space16)
                         .animateItem()
                 )
             }
@@ -140,7 +145,7 @@ internal fun DocumentsList(
                     OrganizationHint(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = BeamUi.space24, vertical = BeamUi.space16)
+                            .padding(horizontal = BeamUi.space4, vertical = BeamUi.space16)
                     )
                 }
             }
@@ -154,7 +159,7 @@ internal fun DocumentsList(
                         text = stringResource(R.string.ocr_search_hint),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(horizontal = BeamUi.space24, vertical = BeamUi.space8),
+                        modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
                         textAlign = TextAlign.Center
                     )
                 }

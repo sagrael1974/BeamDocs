@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
@@ -260,12 +261,14 @@ fun DocumentsScreen(
                 .padding(padding)
         ) {
             val fontScale = LocalDensity.current.fontScale
-            val adaptivePolicy = BeamUi.adaptivePolicyFor(
+            val layoutMetrics = BeamUi.layoutFor(
                 width = maxWidth,
                 height = maxHeight,
                 fontScale = fontScale
             )
+            val adaptivePolicy = layoutMetrics.adaptivePolicy
             val topLevelScrollableBottomPadding = BeamUi.topLevelScrollableBottomPadding(adaptivePolicy)
+            val documentListHorizontalPadding = layoutMetrics.screenPaddingHorizontal
             val documentListBottomPadding = when {
                 topLevelMode == DocumentsTopLevelMode.Folders -> BeamUi.topLevelBottomShellListPadding
                 else -> topLevelScrollableBottomPadding
@@ -320,8 +323,9 @@ fun DocumentsScreen(
                         } else if (topLevelMode == DocumentsTopLevelMode.Favorites) {
                             FavoritesEmptyState(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = BeamUi.space32)
+                                    .fillMaxSize(),
+                                horizontalPadding = documentListHorizontalPadding + BeamUi.space12,
+                                bottomContentPadding = documentListBottomPadding
                             )
                         } else if (topLevelMode == DocumentsTopLevelMode.Home && isSearchMode) {
                             DocumentsList(
@@ -337,6 +341,7 @@ fun DocumentsScreen(
                                 showNextStepHint = false,
                                 listState = listState,
                                 bottomContentPadding = documentListBottomPadding,
+                                horizontalContentPadding = documentListHorizontalPadding,
                                 onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -354,6 +359,7 @@ fun DocumentsScreen(
                                 showNextStepHint = false,
                                 listState = listState,
                                 bottomContentPadding = documentListBottomPadding,
+                                horizontalContentPadding = documentListHorizontalPadding,
                                 onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -451,8 +457,9 @@ fun DocumentsScreen(
                         ) {
                             FavoritesEmptyState(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = BeamUi.space32)
+                                    .fillMaxSize(),
+                                horizontalPadding = documentListHorizontalPadding + BeamUi.space12,
+                                bottomContentPadding = documentListBottomPadding
                             )
                         } else {
                             Column(modifier = Modifier.fillMaxSize()) {
@@ -491,6 +498,7 @@ fun DocumentsScreen(
                                         !isSelectionMode,
                                     listState = listState,
                                     bottomContentPadding = documentListBottomPadding,
+                                    horizontalContentPadding = documentListHorizontalPadding,
                                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -673,10 +681,17 @@ private fun FavoritesRootTopBar(
 
 @Composable
 private fun FavoritesEmptyState(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = BeamUi.space32,
+    bottomContentPadding: Dp = BeamUi.space24
 ) {
     Column(
-        modifier = modifier.padding(vertical = BeamUi.space48),
+        modifier = modifier.padding(
+            start = horizontalPadding,
+            top = BeamUi.space48,
+            end = horizontalPadding,
+            bottom = bottomContentPadding
+        ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
