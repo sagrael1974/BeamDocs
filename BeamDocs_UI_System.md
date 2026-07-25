@@ -494,12 +494,13 @@ Start / Home:
   mode hide the normal shell. During scanner/import handoff the shell may remain
   visible, but Scan and Import are disabled.
 - Right-side Scan supports a layered discovery model for secondary add-document
-  actions: empty Start exposes `Importuj PDF` as a secondary action, contextual
-  overflow may include `Importuj PDF` where the screen already has natural list
-  actions, long-press/custom accessibility action opens the anchored menu, and
-  a one-time coach mark after the first successful saved scan may teach the
-  shortcut. Settings/help may remain a fallback explanation, but Settings is
-  not the primary import path.
+  actions: empty Start exposes `Importuj PDF` as a secondary action, populated
+  Start exposes icon-only `Importuj PDF` beside Search in one borderless tonal
+  top-action pill, contextual overflow may include `Importuj PDF` where a
+  non-Home screen already has natural list actions, long-press/custom
+  accessibility action opens the anchored menu, and a one-time coach mark after
+  the first successful saved scan may teach the shortcut. Settings/help may
+  remain a fallback explanation, but Settings is not the primary import path.
 - Keep the approved bottom-nav labels unless a localization/accessibility pass
   proves a specific label cannot fit at PL/DE 150-200% font scale.
 - If the floating shell cannot fit labels at narrow widths or large font
@@ -515,6 +516,10 @@ Start / Home:
 - Search on Start is a header action in the redesign target. When search opens a
   full list/drill-down, that surface can use the shared subtle search field
   language with a stable 52dp height and 48dp utility targets.
+- Populated Start groups top actions in one borderless tonal pill: left
+  `Importuj PDF` using `BeamIcons.Import`, right Search using `BeamIcons.Search`.
+  Use equal 48dp touch targets, neutral icon color and no visible labels inside
+  the pill. The pill should feel like a utility cluster, not a CTA.
 - Recent document cards need enough surface contrast in both light and dark
   mode through tonal layers. Avoid decorative frames/borders on default cards;
   selected, focused, warning and destructive states may add structure when the
@@ -536,9 +541,9 @@ Folders:
 - Folders root must not show a recent-scans carousel; recent documents belong
   on Home.
 - The current production direction uses one final root layout: search, a
-  lightweight smart rail, a supporting activity panel, utility row and
-  full-width custom folder row cards. Folder rows are the primary visual anchor;
-  every layer between search and folder rows must stay lighter than the list.
+  conditional lightweight shortcut-chip row, utility row and full-width custom
+  folder row cards. Folder rows are the primary visual anchor; every layer
+  between search and folder rows must stay lighter than the list.
 - Folder filtering and sorting is owned by the search-adjacent sliders/tune
   button, which opens the `Sort and filter` / `Sortuj i filtruj` bottom sheet.
   Do not reintroduce a separate sort dropdown in the utility row. The control
@@ -547,23 +552,37 @@ Folders:
 - The utility row shows the section title and create-folder affordance. Do not
   reintroduce a visible `View: List` status badge, root grid/list switch or
   second sort/filter chip there.
-- The `Wymaga uwagi` panel is the first-look priority surface on Foldery. It
-  uses a restrained amber/dark-amber tint, explicit warning/reminder
-  iconography and a compact microstatus such as due timing or oldest unfiled
-  age; do not communicate priority by color alone.
-- Smart rail chips are shortcuts, not folder cards. Keep at most three primary
-  chips, integrate count inline with the label, and keep labels fully readable:
-  `Dokumenty`, `Ostatnie` and `Nieprzypisane` must not use ellipsis. Prefer one
-  horizontal row with a clear scroll/fade/peek affordance over a visually heavy
-  two-row chip block. Use a 40dp visible pill inside a 48dp touch target; place
-  the rail 16dp after the root content and leave 24dp before the utility row.
-- The activity panel is supporting context only. Cap it at three useful rows,
-  keep row height and separators compact/subtle, and never show fake activity
-  or technical copy.
+- Foldery no longer uses a large `Wymaga uwagi` / Action Center panel on the
+  root. Use conditional shortcut chips under search instead. Show `Bez folderu`
+  only when at least one document is unassigned, and open the unassigned
+  document list on tap. Show `Przypomnienia` only when saved reminders exist,
+  and open the reminders list on tap. Do not show counts, a row heading,
+  date/deadline microcopy, or an `Ostatnie` chip; recent documents belong on
+  Start.
+- Shortcut chips are navigation shortcuts, not folder cards. Keep the visible
+  chip slim inside a 48dp touch target. `Bez folderu` stays neutral. The
+  `Przypomnienia` chip uses a neutral bell icon plus a small amber dot when
+  active; do not tint the whole chip amber for normal active reminders. Reserve
+  stronger amber treatment for a separately defined overdue or aged-attention
+  state.
 - Custom folder rows should stay minimal: muted folder icon container,
   user-provided name, calm document-count metadata, optional pinned indicator
   and stable trailing options area. Do not add synthetic subtitles for ordinary
-  folders or restore count bubbles that compete with the row label.
+  folders or restore count bubbles that compete with the row label. On the
+  root, populated folders use only the document count as metadata, for example
+  `2 dokumenty`; empty folders use the short `Pusty` label and read quieter
+  than populated rows. Do not show created/updated dates in ordinary root
+  folder rows.
+- When pinned folders exist, split the folder list into a small `Przypięte`
+  section followed by the remaining folders. The section label provides the
+  hierarchy; the pin mark can remain a supporting indicator but should not be
+  the only way to understand why a folder is higher in the list.
+- Folder icons must stay clearly visible for all custom folders. Avoid
+  colorful user-folder identities for now. A populated folder may get slightly
+  stronger presence through a very subtle cool blue-neutral shadow or hairline
+  depth treatment, not through a saturated fill, icon recolor or Smart/PRO-style
+  Indigo status. Smart-created and manually created folders use the same row
+  treatment.
 - `Bez folderu` remains the existing unfiled filter/state. It should be exposed
   through the smart/quick organization layer, not as a heavy standalone root
   section unless a separate product decision changes the Foldery hierarchy.

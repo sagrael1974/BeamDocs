@@ -74,11 +74,12 @@ Current product decisions:
   the SAF picker directly. The menu exposes `Importuj PDF`, and the picker
   starts only after the user taps that menu item.
 - PDF import has layered discoverability: empty Start keeps its secondary
-  import action, contextual overflow may include `Importuj PDF` where a list or
-  document context naturally has an overflow, and long-press/custom
-  accessibility action on the right-side `Skanuj` button opens the anchored
-  menu as the fast shortcut. Search stays a top-app-bar magnifier; do not add a
-  separate global `+`.
+  import action, populated Home exposes icon-only `Importuj PDF` beside Search
+  in a single tonal top-action pill, contextual overflow may include
+  `Importuj PDF` where a non-Home list or document context naturally has an
+  overflow, and long-press/custom accessibility action on the right-side
+  `Skanuj` button opens the anchored menu as the fast shortcut. Search stays a
+  top-app-bar magnifier; do not add a separate global `+`.
 - The import shortcut is taught with a one-time coach mark after the first
   successfully saved scan, shown only on a later idle top-level screen. Copy
   should be plain, for example: `Przytrzymaj Skanuj, aby dodac PDF z
@@ -415,10 +416,11 @@ Current product decisions:
   `design/beamdocs-home-v2-mockup.html`. It is a
   mockup pack only, not production UI. The current direction keeps BeamDocs as
   a compact scanner hub: Home uses a clear top search, recent documents as the
-  main content and no quick chips under search. The mockup-era document-plus
-  import PDF action in the top bar is not part of the current production
-  target; import is handled through empty/list-context affordances and the
-  right-side `Skanuj` long-press anchored menu.
+  main content and no quick chips under search. The current Home top action
+  groups `Importuj PDF` and Search into one borderless tonal pill when the
+  populated state can expose import directly; empty/list-context affordances
+  and the right-side `Skanuj` long-press anchored menu remain part of the
+  import discovery model.
   The then-existing bottom navigation used a central Scan FAB.
   The current target is the four-destination bottom shell with a separate
   right-side `Skanuj` action.
@@ -543,6 +545,25 @@ Current product decisions:
   filters. The panel uses amber/dark-amber tint, explicit warning/reminder
   iconography and localized microstatus text such as due timing or oldest
   unfiled age, so priority is structural and not color-only.
+- Foldery shortcut direction from 2026-07-23 supersedes the larger
+  `Wymaga uwagi` / Action Center treatment for the root. Foldery should stay a
+  calm organizer, with only lightweight chips under search when actionable
+  states exist: `Bez folderu` for unassigned documents and `Przypomnienia` for
+  saved reminders. Hide each chip at zero, do not show counts on the root, do
+  not add an `Ostatnie` chip because recent documents belong on Start, and do
+  not use deadline-style wording such as `Terminy`. `Przypomnienia` uses a
+  neutral bell plus a small amber dot for active reminders; stronger amber
+  treatment is reserved for a later explicit overdue/aged-attention state.
+- Foldery row hierarchy direction from 2026-07-23 keeps custom folders as
+  folder objects, not document preview rows. When pinned folders exist, show a
+  distinct `Przypięte` section above the remaining custom folders instead of
+  relying only on sort order plus a tiny pin mark. Empty folders should read
+  quieter and use the short meta `Pusty`; ordinary populated folders should use
+  only the document count on the root, for example `2 dokumenty`, without
+  created/updated dates. Populated folders may gain presence through a very
+  subtle cool blue-neutral shadow or hairline depth treatment, while keeping
+  icons clearly visible and avoiding colorful per-folder identities. Smart-made
+  and manually created folders look the same.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
   between Home, Foldery, Przypomnienia and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the
@@ -971,24 +992,28 @@ Home:
 - The bottom shell renders `Skanuj` as a separate right-side primary action,
   not a tab. Tap starts scan. Long-press opens an anchored menu with
   `Importuj PDF`; the picker starts only from that menu item.
-- Import remains secondary and discoverable through empty Start, contextual
-  overflow where it naturally belongs and the right-side `Skanuj` long-press/
-  custom accessibility action. Search remains the top-app-bar magnifier.
+- Import remains secondary and discoverable through empty Start, populated
+  Home's icon-only import action next to Search, contextual overflow where it
+  naturally belongs outside Home and the right-side `Skanuj` long-press/custom
+  accessibility action. Search remains the top-app-bar magnifier.
 - Home recent documents should include documents already placed in folders.
 
 Folders:
 - Current Foldery root direction is a dedicated local organizer: simple title
-  plus search, lightweight smart rail, supporting activity panel, utility row
-  with one sort chip, and full-width custom folder row cards with icon, name,
-  calm document-count metadata and options only.
+  plus search, a conditional shortcut-chip row, utility row and full-width
+  custom folder row cards with icon, name, calm document-count metadata and
+  options only. The shortcut row shows only existing actionable states:
+  `Bez folderu` opens unassigned documents and `Przypomnienia` opens the saved
+  reminders list. The row has no heading, no counts and no `Ostatnie` shortcut.
 - Folders root must not show a `Recent scans` carousel. Recent documents belong
   on Home; Foldery is now a dedicated organizer with quick organization
   shortcuts, supporting activity context and folder rows only.
 - `Unfiled` is a system UI item, always first, included in document counts, and
   cannot be pinned, renamed or deleted.
 - Custom folders support `Pinned`; pinned folders sort above unpinned folders,
-  and each group sorts by `createdAt`, then folder name. The sorting contract is
-  owned by `FolderHubUiMapper` so list and grid stay consistent.
+  and should render in a visible `Przypięte` section when any pinned folder
+  exists. Each group then follows the active sort. The sorting contract is owned
+  by `FolderHubUiMapper` so list and grid stay consistent.
 - The Foldery root exposes pinned custom folders as quick shortcut cards capped
   at four items. Shortcuts use stable oldest-first ordering and do not expose
   row management controls; full custom folder rows remain the management source

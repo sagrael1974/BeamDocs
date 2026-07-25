@@ -144,10 +144,9 @@ internal fun HomeDashboardContent(
                                 onSearchClick = onSearchClick,
                                 selectionCount = selectedIds.size,
                                 onClearSelection = onClearSelection,
-                                showOverflowMenu = selectedIds.isEmpty(),
+                                showImportAction = selectedIds.isEmpty(),
                                 importPdfEnabled = importPdfEnabled,
-                                onImportPdfClick = onImportPdfClick,
-                                onViewAllDocumentsClick = onViewAllDocumentsClick
+                                onImportPdfClick = onImportPdfClick
                             )
                         }
 
@@ -195,10 +194,9 @@ internal fun HomeDashboardContent(
                             onSearchClick = onSearchClick,
                             selectionCount = selectedIds.size,
                             onClearSelection = onClearSelection,
-                            showOverflowMenu = selectedIds.isEmpty(),
+                            showImportAction = selectedIds.isEmpty(),
                             importPdfEnabled = importPdfEnabled,
-                            onImportPdfClick = onImportPdfClick,
-                            onViewAllDocumentsClick = onViewAllDocumentsClick
+                            onImportPdfClick = onImportPdfClick
                         )
                         RecentDocumentsSection(
                             modifier = Modifier.weight(1f),

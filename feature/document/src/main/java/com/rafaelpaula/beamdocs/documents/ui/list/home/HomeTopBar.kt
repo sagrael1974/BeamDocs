@@ -1,34 +1,35 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDocsWordmark
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
-import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelSearchButton
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -37,13 +38,11 @@ internal fun HomeTopBar(
     onSearchClick: () -> Unit,
     selectionCount: Int = 0,
     onClearSelection: () -> Unit = {},
-    showOverflowMenu: Boolean = false,
+    showImportAction: Boolean = false,
     importPdfEnabled: Boolean = true,
-    onImportPdfClick: () -> Unit = {},
-    onViewAllDocumentsClick: () -> Unit = {}
+    onImportPdfClick: () -> Unit = {}
 ) {
     val selectionActive = selectionCount > 0
-    var overflowExpanded by remember { mutableStateOf(false) }
     BeamTopLevelHeader(
         titleContent = {
             if (selectionActive) {
@@ -74,46 +73,65 @@ internal fun HomeTopBar(
                         )
                     }
                 } else {
-                    BeamTopLevelSearchButton(onClick = onSearchClick, large = true)
-                    if (showOverflowMenu) {
-                        Box(Modifier.size(56.dp)) {
-                            IconButton(
-                                onClick = { overflowExpanded = true },
-                                modifier = Modifier.size(BeamUi.minTouchTarget)
-                            ) {
-                                Icon(
-                                    imageVector = BeamIcons.MoreVertical,
-                                    contentDescription = stringResource(R.string.post_scan_more_actions)
-                                )
-                            }
-                            BeamDropdownMenu(
-                                expanded = overflowExpanded,
-                                onDismissRequest = { overflowExpanded = false }
-                            ) {
-                                BeamMenuRow(
-                                    icon = BeamIcons.PdfDocument,
-                                    label = stringResource(R.string.import_pdf),
-                                    enabled = importPdfEnabled,
-                                    onClick = {
-                                        overflowExpanded = false
-                                        onImportPdfClick()
-                                    }
-                                )
-                                BeamMenuRow(
-                                    icon = BeamIcons.Document,
-                                    label = stringResource(R.string.view_all),
-                                    onClick = {
-                                        overflowExpanded = false
-                                        onViewAllDocumentsClick()
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    HomeTopActionPill(
+                        showImport = showImportAction,
+                        importPdfEnabled = importPdfEnabled,
+                        onImportPdfClick = onImportPdfClick,
+                        onSearchClick = onSearchClick
+                    )
                 }
             }
         }
     )
+}
+
+@Composable
+private fun HomeTopActionPill(
+    showImport: Boolean,
+    importPdfEnabled: Boolean,
+    onImportPdfClick: () -> Unit,
+    onSearchClick: () -> Unit
+) {
+    val palette = BeamColors.current
+    val iconColor = palette.textSub
+    val disabledIconColor = iconColor.copy(alpha = BeamStateAlpha.DisabledContent)
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(BeamRadius.pill))
+            .background(if (palette.isDark) palette.surfaceMuted else palette.surfaceHigh)
+            .padding(horizontal = BeamUi.space4, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (showImport) {
+            IconButton(
+                onClick = onImportPdfClick,
+                enabled = importPdfEnabled,
+                modifier = Modifier
+                    .size(BeamUi.minTouchTarget)
+                    .semantics { role = Role.Button }
+            ) {
+                Icon(
+                    imageVector = BeamIcons.Import,
+                    contentDescription = stringResource(R.string.import_pdf),
+                    tint = if (importPdfEnabled) iconColor else disabledIconColor,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+            }
+        }
+        IconButton(
+            onClick = onSearchClick,
+            modifier = Modifier
+                .size(BeamUi.minTouchTarget)
+                .semantics { role = Role.Button }
+        ) {
+            Icon(
+                imageVector = BeamIcons.Search,
+                contentDescription = stringResource(R.string.search_documents_pro),
+                tint = iconColor,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
+        }
+    }
 }
 
 @Composable
