@@ -113,6 +113,7 @@ import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.components.CompactPillControl
@@ -853,13 +854,16 @@ private fun FolderHubFilterButton(
         ModalBottomSheet(
             onDismissRequest = { showSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = palette.surface,
+            dragHandle = { BeamBottomSheetDragHandle() },
+            shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+            containerColor = palette.surfaceHigh,
             contentColor = palette.text
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = BeamUi.space20)
+                    .padding(top = BeamUi.space4)
                     .padding(bottom = BeamUi.space24),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
@@ -1446,13 +1450,16 @@ private fun CreateFolderBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        dragHandle = { BeamBottomSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = palette.surfaceHigh,
+        contentColor = palette.text
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = BeamUi.space20)
+                .padding(top = BeamUi.space4)
                 .padding(bottom = BeamUi.space32),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
@@ -1463,7 +1470,7 @@ private fun CreateFolderBottomSheet(
             )
             OutlinedTextField(
                 value = folderName,
-                onValueChange = { folderName = it },
+                onValueChange = { if (it.length <= MAX_FOLDER_NAME_LENGTH) folderName = it },
                 label = { Text(stringResource(R.string.folder_name_label)) },
                 singleLine = true,
                 isError = isError,

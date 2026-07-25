@@ -50,6 +50,7 @@ sealed class DocumentDetailAction {
     data object DiscardPostScanReview : DocumentDetailAction()
     data class MoveToFolder(val folderId: Long?) : DocumentDetailAction()
     data class CreateFolder(val name: String) : DocumentDetailAction()
+    data class CreateAndMoveToFolder(val name: String) : DocumentDetailAction()
     data class AddDocumentReminder(
         val existingReminderId: String? = null,
         val title: String,

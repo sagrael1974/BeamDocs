@@ -439,6 +439,8 @@ class DocumentDetailViewModel @Inject constructor(
                 moveToFolder(action.folderId)
             is DocumentDetailAction.CreateFolder ->
                 createFolder(action.name)
+            is DocumentDetailAction.CreateAndMoveToFolder ->
+                createAndMoveToFolder(action.name)
 
             is DocumentDetailAction.IgnoreSmartSuggestion ->
                 ignoreSmartSuggestion()
@@ -826,18 +828,7 @@ class DocumentDetailViewModel @Inject constructor(
         val doc = currentDoc() ?: return
         viewModelScope.launch {
             try {
-                repository.moveDocumentsToFolder(listOf(doc.id), folderId)
-                demoteMemoryFolderIfCorrected(doc, folderId)
-                foldersRepository.recordFolderPreference(doc.category, folderId)
-
-                // Record correction memory (Explicit user action: Move)
-                correctionMemoryRepository.recordFolderCorrection(
-                    analysisType = doc.analysisType,
-                    issuer = doc.analysisIssuer,
-                    folderId = folderId,
-                    confidence = doc.analysisConfidence
-                )
-
+                applyMoveToFolder(doc, folderId)
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "detail_move_to_folder_failed")
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_move_failed))
@@ -921,6 +912,37 @@ class DocumentDetailViewModel @Inject constructor(
                 _events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
             }
         }
+    }
+
+    private fun createAndMoveToFolder(name: String) {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                val folderId = foldersRepository.createFolder(name)
+                applyMoveToFolder(doc, folderId)
+            } catch (e: FolderException.FolderAlreadyExists) {
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_folder_already_exists))
+            } catch (e: FolderException.FolderNameTooLong) {
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_folder_name_too_long))
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "detail_create_and_move_folder_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_move_failed))
+            }
+        }
+    }
+
+    private suspend fun applyMoveToFolder(doc: DocumentDetailUiModel, folderId: Long?) {
+        repository.moveDocumentsToFolder(listOf(doc.id), folderId)
+        demoteMemoryFolderIfCorrected(doc, folderId)
+        foldersRepository.recordFolderPreference(doc.category, folderId)
+
+        // Record correction memory (Explicit user action: Move)
+        correctionMemoryRepository.recordFolderCorrection(
+            analysisType = doc.analysisType,
+            issuer = doc.analysisIssuer,
+            folderId = folderId,
+            confidence = doc.analysisConfidence
+        )
     }
 
     private fun applySuggestedName(name: String) {

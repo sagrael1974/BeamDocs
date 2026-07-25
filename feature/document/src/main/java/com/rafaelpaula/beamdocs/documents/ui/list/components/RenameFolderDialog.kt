@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
@@ -17,7 +18,8 @@ fun RenameFolderDialog(
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf(currentName) }
-    val isError = name.trim().isEmpty() || name.length > MAX_FOLDER_NAME_LENGTH
+    val trimmedName = name.trim()
+    val isError = trimmedName.isEmpty() || name.length > MAX_FOLDER_NAME_LENGTH
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -31,9 +33,15 @@ fun RenameFolderDialog(
                     singleLine = true,
                     isError = isError,
                     supportingText = {
-                        if (name.length > MAX_FOLDER_NAME_LENGTH) {
-                            Text(stringResource(R.string.error_folder_name_too_long))
-                        }
+                        Text(
+                            text = if (name.length > MAX_FOLDER_NAME_LENGTH) {
+                                stringResource(R.string.error_folder_name_too_long)
+                            } else {
+                                "${name.length}/$MAX_FOLDER_NAME_LENGTH"
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.End
+                        )
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -41,7 +49,7 @@ fun RenameFolderDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(name) },
+                onClick = { onConfirm(trimmedName) },
                 enabled = !isError,
                 modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
                 shape = RoundedCornerShape(BeamUi.dialogButtonRadius)

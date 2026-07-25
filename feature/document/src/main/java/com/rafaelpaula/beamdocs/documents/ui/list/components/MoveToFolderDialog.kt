@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
@@ -145,14 +146,20 @@ fun MoveToFolderDialog(
             confirmButton = {
                 Button(
                     onClick = {
-                        if (newFolderName.isNotBlank()) {
-                            onCreateAndMove(newFolderName)
+                        if (newFolderName.trim().isNotEmpty()) {
+                            onCreateAndMove(newFolderName.trim())
                             showCreateDialog = false
                         }
                     },
-                    enabled = newFolderName.isNotBlank(),
+                    enabled = newFolderName.trim().isNotEmpty(),
                     modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                    shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+                    shape = RoundedCornerShape(BeamUi.dialogButtonRadius),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.primary,
+                        contentColor = palette.onPrimary,
+                        disabledContainerColor = palette.surfaceMuted,
+                        disabledContentColor = palette.textMuted
+                    )
                 ) { Text(stringResource(R.string.create_and_move)) }
             },
             dismissButton = {

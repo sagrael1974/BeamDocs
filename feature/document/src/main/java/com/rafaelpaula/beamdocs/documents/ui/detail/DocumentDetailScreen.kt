@@ -36,7 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -115,6 +114,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
@@ -131,13 +131,13 @@ import com.rafaelpaula.beamdocs.documents.ui.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentTypePickerDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailMoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSuggestionCard
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.intelligence.AnalysisSummaryUi
+import com.rafaelpaula.beamdocs.documents.ui.list.components.MoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.smart.folderSuggestionName
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -924,7 +924,11 @@ fun DocumentDetailScreen(
         val sheetDocument = successState.document
         ModalBottomSheet(
             onDismissRequest = { showOverflowSheet = false },
-            sheetState = overflowSheetState
+            sheetState = overflowSheetState,
+            dragHandle = { BeamBottomSheetDragHandle() },
+            shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+            containerColor = BeamColors.current.surfaceHigh,
+            contentColor = BeamColors.current.text
         ) {
             DetailOverflowSheetContent(
                 document = sheetDocument,
@@ -969,11 +973,16 @@ fun DocumentDetailScreen(
     }
 
     if (showMoveFolderDialog && doc != null) {
-        DetailMoveToFolderDialog(
+        MoveToFolderDialog(
             folders = folders,
             selectedFolderId = doc.folderId,
+            showSelectedFolderCheck = true,
             onMove = { folderId ->
                 onAction(DocumentDetailAction.MoveToFolder(folderId))
+                showMoveFolderDialog = false
+            },
+            onCreateAndMove = { name ->
+                onAction(DocumentDetailAction.CreateAndMoveToFolder(name))
                 showMoveFolderDialog = false
             },
             onDismiss = { showMoveFolderDialog = false }
@@ -1582,7 +1591,10 @@ private fun DetailDocumentInfoSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        dragHandle = { BeamBottomSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = BeamColors.current.surfaceHigh,
+        contentColor = BeamColors.current.text
     ) {
         Column(
             modifier = Modifier
@@ -1688,7 +1700,10 @@ private fun AddOrEditReminderSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        dragHandle = { BeamBottomSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = BeamUi.sheetTopRadius, topEnd = BeamUi.sheetTopRadius),
+        containerColor = BeamColors.current.surfaceHigh,
+        contentColor = BeamColors.current.text
     ) {
         Column(
             modifier = Modifier
