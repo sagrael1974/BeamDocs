@@ -396,6 +396,8 @@ rounded:
   compact-action: 10dp
   md: 12dp
   lg: 16dp
+  bottom-shell: 18dp
+  bottom-shell-inner: 12dp
   xl: 20dp
   sheet: 24dp
   pill: 999dp
@@ -419,9 +421,12 @@ spacing:
   input-height: 56dp
   document-card-thumbnail-size: 76dp
   document-card-vertical-padding: 8dp
+  document-card-outer-min-height: 92dp
   bottom-nav-shell-height: 70dp
   bottom-nav-large-text-shell-height: 88dp
   bottom-nav-item-height: 50dp
+  bottom-nav-selected-item-width: 64dp
+  bottom-nav-selected-item-height: 44dp
   bottom-nav-scan-size: 58dp
 elevation:
   none: 0dp
@@ -449,7 +454,7 @@ components:
     typography: "{typography.title-medium}"
     rounded: "{rounded.xl}"
     padding: 8dp 16dp
-    height: 76dp
+    height: 92dp
   metadata-pill:
     backgroundColor: "{colors.light.document-pill-container}"
     textColor: "{colors.light.on-surface-variant}"
@@ -468,7 +473,7 @@ components:
     backgroundColor: "{colors.light.bottom-nav-container}"
     textColor: "{colors.light.bottom-nav-content}"
     typography: "{typography.label-medium}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.bottom-shell}"
     height: 70dp
     padding: 8dp
 ---
@@ -506,15 +511,15 @@ Some Kotlin tokens are aliases or alpha-derived values rather than independent h
 
 ## Typography
 
-Roboto Flex is the production UI family and uses variable weight axes through `R.font.roboto_flex`. Source Serif 4 is reserved for the `BeamDocs` wordmark only. Screen titles should use the sans-serif screen-title rhythm, not the brand serif. Letter spacing is `0sp` across the scale; do not tighten display text with negative tracking.
+Roboto Flex is the production UI family and uses variable weight axes through `R.font.roboto_flex`. Source Serif 4 is reserved for the `BeamDocs` wordmark only. Top-level root titles use the dedicated `screen-title` rhythm at 27sp/700/34sp through `BeamScreenTitleStyle`, not the generic Material `headline-large` token. `headline-large` remains available for rare larger in-flow headings and legacy `BeamType.screenTitle` call sites. Letter spacing is `0sp` across the scale; do not tighten display text with negative tracking.
 
-Interactive text and important readable content should not go below 14sp. Labels at 12sp are for badges and compact captions, not primary actions. Polish and German strings must be allowed to wrap, stack or reflow at 150% and 200% font scale before any truncation strategy is accepted.
+Interactive text and important readable content should not go below 14sp. `BeamType.sectionTitle` maps to the compact `title-small` rhythm (15sp/700/20sp) for section labels that must sit above dense cards without competing with document titles. Labels at 12sp are for badges and compact captions, not primary actions. Polish and German strings must be allowed to wrap, stack or reflow at 150% and 200% font scale before any truncation strategy is accepted.
 
 ## Layout
 
 BeamDocs uses a 4dp grid with an 8dp rhythm. The central spacing steps are 4, 8, 12, 16, 20, 24, 32 and 48dp, with 6, 10 and 40dp available where current components already require them. Main phone content usually uses 20dp horizontal rhythm, while `BeamUi.layoutFor` adapts compact, medium and expanded width classes.
 
-Use `BeamUi` spacing, size and adaptive-policy tokens before local `dp` values. Fixed-format controls such as bottom shell, thumbnails, pills, icon slots, counters and tiles need stable dimensions so text, hover/pressed states and loading content cannot shift the layout. Local exceptions are allowed for canvas geometry, icon/vector drawing, previews and screenshot/debug-only code, but they should be named and documented when they graduate into product surfaces.
+Use `BeamUi` spacing, size and adaptive-policy tokens before local `dp` values. Fixed-format controls such as bottom shell, thumbnails, pills, icon slots, counters and tiles need stable dimensions so text, hover/pressed states and loading content cannot shift the layout. Saved-document cards use a 76dp thumbnail with 8dp vertical padding, so the outer card rhythm is about 92dp even though the row content minimum remains `documentRowMinHeight = 76dp`. The bottom shell uses a 70dp shell, 18dp outer radius, 50dp item target, 64dp selected width, 44dp selected height and a 58dp scan action. Local exceptions are allowed for canvas geometry, icon/vector drawing, previews and screenshot/debug-only code, but they should be named and documented when they graduate into product surfaces.
 
 ## Elevation & Depth
 
@@ -524,7 +529,7 @@ Do not use shadows to make an unclear hierarchy feel premium. If an element need
 
 ## Shapes
 
-Shape is soft but controlled. Small details use 6-8dp, compact controls use 10-12dp, rows and standard controls use 16dp, document/content cards use 20dp, and sheets use 24dp. Pills use the explicit 999dp token. Document thumbnails intentionally keep a more rectangular 10dp geometry so PDF previews still feel like documents, not generic rounded tiles.
+Shape is soft but controlled. Small details use 6-8dp, compact controls use 10-12dp, rows and standard controls use 16dp, the bottom shell uses its own 18dp radius, document/content cards use 20dp, and sheets use 24dp. Pills use the explicit 999dp token. Document thumbnails intentionally keep a more rectangular 10dp geometry so PDF previews still feel like documents, not generic rounded tiles.
 
 Do not make every object equally rounded. Radius should communicate component class: rows, cards, chips, previews, modal sheets and bottom shell each have their own visual contract.
 

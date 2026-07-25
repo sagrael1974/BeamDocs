@@ -144,7 +144,8 @@ Use the existing Material/BeamDocs typography roles first. The target rhythm is:
 | Role | Target size | Weight | Line height | Use |
 | --- | ---: | ---: | ---: | --- |
 | Display small | 32sp | 600 | 40sp | Rare onboarding/paywall hero moments. |
-| Headline large | 29sp | 700 | 36sp | Large screen headings and top-level screen title rhythm. |
+| Screen title | 27sp | 700 | 34sp | Top-level root titles through `BeamScreenTitleStyle`. |
+| Headline large | 29sp | 700 | 36sp | Rare larger in-flow headings and legacy `BeamType.screenTitle` call sites. |
 | Headline medium | 23sp | 700 | 30sp | Strong main section headings. |
 | Title large | 20sp | 600 | 26sp | App bars, document titles, important cards. |
 | Title medium | 16sp | 600 | 22sp | Card titles, row labels, compact headings. |
@@ -163,6 +164,10 @@ Rules:
 - The stylized serif `BeamBrandTitleStyle` is reserved for the Home/first-start
   `BeamDocs` brand wordmark. Ordinary top-level screen titles should use the
   sans-serif screen-title role, currently `BeamScreenTitleStyle`.
+- `BeamType.sectionTitle` maps to the compact `titleSmall` rhythm
+  (15sp/700/20sp). Use it for section labels above dense content; use
+  `titleLarge` only for app bars, document titles and genuinely important
+  cards.
 - Document names should generally allow two lines before ellipsizing.
 - Long localized labels, especially Polish and German, must remain usable at
   150% and 200% font scale.
@@ -192,7 +197,9 @@ Rules:
 - Saved-document cards with title, added-date and metadata rows use a thumbnail
   around `76dp` so the preview visually balances the three-line text block
   without increasing the card height; pair it with compact `8dp` vertical card
-  padding rather than roomy row padding.
+  padding rather than roomy row padding. The practical outer card rhythm is
+  about `92dp` (`76dp` thumbnail plus top/bottom padding), while the row content
+  minimum remains `documentRowMinHeight = 76dp`.
 - Avoid heavy shadows. Prefer tonal/elevation surfaces and subtle outlines.
 - Do not nest cards inside cards. Use sections, rows, dividers or full-width
   surfaces instead.
@@ -480,6 +487,9 @@ Start / Home:
   right-side circular Scan button, anchored above the bottom inset. Keep the
   treatment calm and document-tool-like: no notch, heavy shadow, strong glow,
   pulse or oversized social-style raised center.
+- Bottom shell geometry is fixed-format: `70dp` shell height, `18dp` outer
+  radius, `50dp` destination target height, `64dp x 44dp` selected destination
+  container and `58dp` Scan visual size. Large-font shell height is `88dp`.
 - Right-side `Skanuj` uses a calm Sage treatment: roughly 52-56dp visible/touch
   container, a 24-26dp icon and no selected/tab label treatment. The icon can
   stand alone visually; semantics provide the action name.

@@ -196,6 +196,9 @@ Rules:
 - Selected tab is secondary emphasis; Scan owns primary emphasis.
 - Settings hides the Scan FAB.
 - Top-level document screens keep the same FAB size and placement.
+- Shell geometry follows production `BeamUi`: 70dp normal height, 88dp
+  large-font height, 18dp outer radius, 50dp destination target height,
+  64dp x 44dp selected destination container and 58dp Scan visual size.
 
 ---
 
@@ -213,6 +216,7 @@ Rules:
 | `space32` | 32dp | Spacious states and large section separation. |
 | `space40` | 40dp | Rare large layout gap. |
 | `space48` | 48dp | Major separation and touch-target baseline. |
+| `documentCardOuterMinHeight` | 92dp | Derived saved-document card rhythm: 76dp thumbnail plus 8dp top/bottom padding. |
 
 Layout padding:
 
@@ -298,8 +302,9 @@ Beam semantic roles:
 
 | Token | Source | Use |
 | --- | --- | --- |
-| `BeamType.screenTitle` | `headlineLarge` | Top-level screen title. |
-| `BeamType.sectionTitle` | `titleLarge` | Section heading. |
+| `BeamScreenTitleStyle` | `screenTitle` | Top-level root title: 27sp / 700 / 34sp. |
+| `BeamType.screenTitle` | `headlineLarge` | Legacy/generic large heading role, not the normal top-level root title. |
+| `BeamType.sectionTitle` | `titleSmall` | Compact section heading above dense cards/lists. |
 | `BeamType.cardTitle` | `titleMedium` | Card/document title. |
 | `BeamType.cardMeta` | `bodyMedium` | Metadata. |
 | `BeamType.buttonLabel` | `labelLarge` | Buttons. |
@@ -333,6 +338,7 @@ Rules:
 | `compactPillVisualHeight` | 40dp | Slim visible pill inside 48dp target. |
 | `listRowMinHeight` | 56dp | Dense list row. |
 | `documentRowMinHeight` | 76dp | Document row/card visual balance. |
+| `documentCardOuterMinHeight` | 92dp | Approximate saved-document card outer rhythm with 76dp thumbnail and 8dp vertical padding. |
 | `folderRowMinHeight` | 72dp | Folder row. |
 | `settingsRowMinHeight` | 68dp | Settings row. |
 | `largeTextRowMinHeight` | 88dp | Large-font row fallback. |
@@ -347,7 +353,7 @@ Rules:
 | `bottomNavLargeTextShellHeight` | 88dp | Bottom nav large-font shell. |
 | `bottomNavItemHeight` | 50dp | Bottom nav item target area. |
 | `bottomNavSelectedItemWidth` | 64dp | Selected nav item container width. |
-| `bottomNavSelectedItemHeight` | 48dp | Selected nav item container height. |
+| `bottomNavSelectedItemHeight` | 44dp | Selected nav item container height. |
 | `bottomNavScanSize` | 58dp | Scan FAB visual size. |
 | `settingsProIconContainer` | 48dp | Settings Pro row icon container. |
 | `signaturePreviewWidth` | 100dp | Saved signature preview width. |
