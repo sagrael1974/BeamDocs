@@ -108,6 +108,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.components.PremiumRow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
@@ -1935,14 +1936,16 @@ private fun rememberFolderCardSurfaceState(
 ): FolderCardSurfaceState {
     val palette = BeamColors.current
     val stateLayer = BeamStateLayer.current
+    val restingContainer = if (palette.isDark) palette.surfaceHigh else palette.surface
+    val hoveredContainer = if (palette.isDark) palette.surfaceHighest else palette.surfaceMuted
     val containerColor by animateColorAsState(
         targetValue = when {
             isPressed -> stateLayer.pressedContainer
             isSelected -> stateLayer.selectedContainer
             isHighlighted -> stateLayer.selectedContainer
             isFocused -> stateLayer.selectedContainer
-            isHovered -> palette.surfaceMuted
-            else -> palette.surface
+            isHovered -> hoveredContainer
+            else -> restingContainer
         },
         animationSpec = BeamMotion.fast(),
         label = containerLabel
@@ -1966,6 +1969,7 @@ private fun rememberFolderCardSurfaceState(
     return FolderCardSurfaceState(
         containerColor = containerColor,
         borderColor = borderColor,
+        shadowElevation = if (palette.isDark) BeamElevation.none else BeamElevation.raised,
         scale = scale
     )
 }
@@ -2059,7 +2063,7 @@ private fun FolderHubItemSurface(
         shape = rowShape,
         containerColor = surfaceState.containerColor,
         borderColor = surfaceState.borderColor,
-        shadowElevation = BeamUi.documentCardShadowElevation
+        shadowElevation = surfaceState.shadowElevation
     ) {
         FolderHubRowContent(
             item = item,
@@ -2255,6 +2259,7 @@ private fun FolderPinnedIndicator(
 private data class FolderCardSurfaceState(
     val containerColor: Color,
     val borderColor: Color,
+    val shadowElevation: Dp,
     val scale: Float
 )
 
