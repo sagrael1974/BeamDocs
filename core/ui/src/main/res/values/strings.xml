@@ -751,42 +751,13 @@
         <item quantity="one">%1$d document has a saved reminder</item>
         <item quantity="other">%1$d documents have saved reminders</item>
     </plurals>
-    <string name="folders_attention_status_due_overdue">Due date passed</string>
-    <string name="folders_attention_status_due_today">Due today</string>
-    <string name="folders_attention_status_due_tomorrow">Due tomorrow</string>
-    <plurals name="folders_attention_status_due_in_days">
-        <item quantity="one">Due in %1$d day</item>
-        <item quantity="other">Due in %1$d days</item>
-    </plurals>
-    <string name="folders_attention_status_due_later">Scheduled reminder</string>
     <string name="folders_attention_unfiled_title">Unfiled documents</string>
     <plurals name="folders_attention_unfiled_body">
         <item quantity="one">%1$d document to organize</item>
         <item quantity="other">%1$d documents to organize</item>
     </plurals>
-    <plurals name="folders_attention_status_unfiled_today">
-        <item quantity="one">%1$d unfiled today</item>
-        <item quantity="other">%1$d unfiled today</item>
-    </plurals>
-    <plurals name="folders_attention_status_unfiled_age_days">
-        <item quantity="one">%1$d unfiled for %2$d days</item>
-        <item quantity="other">%1$d unfiled for %2$d days</item>
-    </plurals>
     <string name="folders_action_center_review">Review</string>
     <string name="folders_action_center_done">Done</string>
-    <plurals name="folders_unfiled_summary">
-        <item quantity="one">%1$d document without a folder</item>
-        <item quantity="other">%1$d documents without a folder</item>
-    </plurals>
-    <plurals name="folders_organizer_hero_waiting_title">
-        <item quantity="one">%1$d document is waiting</item>
-        <item quantity="other">%1$d documents are waiting</item>
-    </plurals>
-    <string name="folders_organizer_hero_waiting_body">Put new scans into folders so you can find them faster later.</string>
-    <string name="folders_organizer_hero_sort_now">Sort now</string>
-    <string name="folders_organizer_hero_done_title">Everything filed</string>
-    <string name="folders_organizer_hero_done_body">New scans appear here when they do not have a folder yet.</string>
-    <string name="folders_reminder_compact_status">Reminders &#183; %1$s</string>
     <string name="folders_hub_at_a_glance">At a glance</string>
     <string name="folders_hub_total_label">Total</string>
     <string name="folders_organization_title">Document organization</string>

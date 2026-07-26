@@ -753,42 +753,13 @@
         <item quantity="one">%1$d Dokument mit gespeicherter Erinnerung</item>
         <item quantity="other">%1$d Dokumente mit gespeicherten Erinnerungen</item>
     </plurals>
-    <string name="folders_attention_status_due_overdue">Termin verpasst</string>
-    <string name="folders_attention_status_due_today">Termin heute</string>
-    <string name="folders_attention_status_due_tomorrow">Termin morgen</string>
-    <plurals name="folders_attention_status_due_in_days">
-        <item quantity="one">Termin in %1$d Tag</item>
-        <item quantity="other">Termin in %1$d Tagen</item>
-    </plurals>
-    <string name="folders_attention_status_due_later">Erinnerung geplant</string>
     <string name="folders_attention_unfiled_title">Dokumente ohne Ordner</string>
     <plurals name="folders_attention_unfiled_body">
         <item quantity="one">%1$d Dokument zum Organisieren</item>
         <item quantity="other">%1$d Dokumente zum Organisieren</item>
     </plurals>
-    <plurals name="folders_attention_status_unfiled_today">
-        <item quantity="one">%1$d ohne Ordner heute</item>
-        <item quantity="other">%1$d ohne Ordner heute</item>
-    </plurals>
-    <plurals name="folders_attention_status_unfiled_age_days">
-        <item quantity="one">%1$d ohne Ordner seit %2$d Tagen</item>
-        <item quantity="other">%1$d ohne Ordner seit %2$d Tagen</item>
-    </plurals>
     <string name="folders_action_center_review">Pr&#252;fen</string>
     <string name="folders_action_center_done">Erledigt</string>
-    <plurals name="folders_unfiled_summary">
-        <item quantity="one">%1$d Dokument ohne Ordner</item>
-        <item quantity="other">%1$d Dokumente ohne Ordner</item>
-    </plurals>
-    <plurals name="folders_organizer_hero_waiting_title">
-        <item quantity="one">%1$d Dokument wartet</item>
-        <item quantity="other">%1$d Dokumente warten</item>
-    </plurals>
-    <string name="folders_organizer_hero_waiting_body">Lege neue Scans in Ordner, damit du sie sp&#228;ter schneller findest.</string>
-    <string name="folders_organizer_hero_sort_now">Jetzt sortieren</string>
-    <string name="folders_organizer_hero_done_title">Alles einsortiert</string>
-    <string name="folders_organizer_hero_done_body">Neue Scans erscheinen hier, wenn sie noch keinen Ordner haben.</string>
-    <string name="folders_reminder_compact_status">Erinnerungen &#183; %1$s</string>
     <string name="folders_hub_at_a_glance">Auf einen Blick</string>
     <string name="folders_hub_total_label">Gesamt</string>
     <string name="folders_organization_title">Dokumente organisieren</string>

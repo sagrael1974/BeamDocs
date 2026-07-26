@@ -104,8 +104,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.annotation.PluralsRes
-import androidx.annotation.StringRes
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -131,7 +129,6 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
-import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -226,9 +223,22 @@ fun FolderHubContent(
     }
     val savedReminderCount = remember(reminders) { reminders.size }
     val unfiledDocumentCount = hub.summary.unfiledDocuments
-    val organizerHeroState = organizerHeroStateFor(unfiledDocumentCount = unfiledDocumentCount)
     val query = searchQuery.trim()
     val isSearchActive = searchActive || query.isNotBlank()
+    val shortcutItems = remember(unfiledDocumentCount, savedReminderCount, isSearchActive) {
+        folderHubShortcutItems(
+            unfiledDocumentCount = unfiledDocumentCount,
+            reminderCount = savedReminderCount,
+            isSearchActive = isSearchActive
+        )
+    }
+    val hasRootShortcutRow = remember(unfiledDocumentCount, savedReminderCount) {
+        folderHubShortcutItems(
+            unfiledDocumentCount = unfiledDocumentCount,
+            reminderCount = savedReminderCount,
+            isSearchActive = false
+        ).isNotEmpty()
+    }
     val baseItems = remember(hub.items, customItems, activeQuickFilter, folderShowFilters, isSearchActive) {
         if (isSearchActive) {
             customItems
@@ -303,7 +313,8 @@ fun FolderHubContent(
         val latestFolderViewMode by rememberUpdatedState(folderViewMode)
         val latestRootFolderStartIndex by rememberUpdatedState(
             folderRootListIndexForFolder(
-                folderIndex = 0
+                folderIndex = 0,
+                hasShortcutRow = hasRootShortcutRow
             )
         )
         LaunchedEffect(listState.isScrollInProgress) {
@@ -363,33 +374,19 @@ fun FolderHubContent(
                         .weight(1f),
                     contentPadding = PaddingValues(bottom = listBottomPadding)
                 ) {
-                    if (shouldShowOrganizerHero(isSearchActive = isSearchActive, isLoading = isLoading)) {
-                        item(key = "folder_organizer_summary") {
-                            Text(
-                                text = pluralStringResource(
-                                    R.plurals.folders_unfiled_summary,
-                                    unfiledDocumentCount,
-                                    unfiledDocumentCount
-                                ),
-                                style = BeamType.cardMeta,
-                                color = BeamColors.current.textSub,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(FolderHubRhythm.headerToContentGap))
-                            FolderHubOrganizerHero(
-                                state = organizerHeroState,
-                                onSortNowClick = {
-                                    onDocumentListFilterSelected(DocumentListFilter.UNASSIGNED)
+                    if (shortcutItems.isNotEmpty()) {
+                        item(key = "folder_shortcuts") {
+                            FolderHubShortcutRow(
+                                shortcuts = shortcutItems,
+                                onShortcutClick = { target ->
+                                    when (target) {
+                                        is FolderHubShortcutTarget.DocumentList ->
+                                            onDocumentListFilterSelected(target.filter)
+                                        FolderHubShortcutTarget.Reminders ->
+                                            onViewAllRemindersClick()
+                                    }
                                 }
                             )
-                            if (!isLoading && savedReminderCount > 0) {
-                                Spacer(modifier = Modifier.height(FolderHubRhythm.closeGap))
-                                FolderHubReminderCompactRow(
-                                    reminders = reminders,
-                                    onClick = onViewAllRemindersClick
-                                )
-                            }
                             Spacer(modifier = Modifier.height(FolderHubRhythm.sectionGap))
                         }
                     }
@@ -1287,131 +1284,50 @@ private fun FolderHubSectionHeader(
 }
 
 @Composable
-private fun FolderHubOrganizerHero(
-    state: FolderOrganizerHeroState,
-    onSortNowClick: () -> Unit
+private fun FolderHubShortcutRow(
+    shortcuts: List<FolderHubShortcutItem>,
+    onShortcutClick: (FolderHubShortcutTarget) -> Unit
 ) {
-    val palette = BeamColors.current
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = palette.surface,
-        contentColor = palette.text,
-        shape = RoundedCornerShape(BeamRadius.xl),
-        border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(FolderHubRhythm.cardHorizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
-                verticalAlignment = Alignment.Top
-            ) {
-                Surface(
-                    modifier = Modifier.size(44.dp),
-                    shape = RoundedCornerShape(BeamRadius.lg),
-                    color = if (state.hasPrimaryAction) palette.primaryCont else palette.surfaceMuted,
-                    contentColor = if (state.hasPrimaryAction) palette.primary else palette.iconSecondary,
-                    border = if (state.hasPrimaryAction) {
-                        null
-                    } else {
-                        BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
-                    }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (state.hasPrimaryAction) BeamIcons.Archive else BeamIcons.Check,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(BeamUi.iconMd)
-                                .clearAndSetSemantics {}
-                        )
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-                ) {
-                    Text(
-                        text = if (state.hasPrimaryAction) {
-                            pluralStringResource(
-                                R.plurals.folders_organizer_hero_waiting_title,
-                                state.unfiledDocumentCount,
-                                state.unfiledDocumentCount
-                            )
-                        } else {
-                            stringResource(R.string.folders_organizer_hero_done_title)
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.text,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = stringResource(
-                            if (state.hasPrimaryAction) {
-                                R.string.folders_organizer_hero_waiting_body
-                            } else {
-                                R.string.folders_organizer_hero_done_body
-                            }
-                        ),
-                        style = BeamType.cardMeta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            if (state.hasPrimaryAction) {
-                Button(
-                    onClick = onSortNowClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = BeamUi.buttonHeight),
-                    shape = RoundedCornerShape(BeamRadius.pill),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = palette.primary,
-                        contentColor = palette.onPrimary
-                    )
-                ) {
-                    Text(
-                        text = stringResource(R.string.folders_organizer_hero_sort_now),
-                        style = BeamType.buttonLabel,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
+        shortcuts.forEach { shortcut ->
+            FolderHubShortcutPill(
+                shortcut = shortcut,
+                onClick = { onShortcutClick(shortcut.target) }
+            )
         }
     }
 }
 
 @Composable
-private fun FolderHubReminderCompactRow(
-    reminders: List<DocumentReminderUiModel>,
+private fun FolderHubShortcutPill(
+    shortcut: FolderHubShortcutItem,
     onClick: () -> Unit
 ) {
     val palette = BeamColors.current
-    val today = remember { LocalDate.now() }
-    val statusText = attentionReminderStatus(reminders = reminders, today = today).localizedText()
+    val label = stringResource(shortcut.labelRes())
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        color = palette.surfaceMuted,
+        modifier = Modifier
+            .widthIn(min = 140.dp)
+            .heightIn(min = BeamUi.minTouchTarget),
+        color = palette.surface,
         contentColor = palette.textSub,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
+        shape = RoundedCornerShape(BeamRadius.pill),
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = BeamUi.minTouchTarget)
-                .padding(horizontal = FolderHubRhythm.cardHorizontalPadding, vertical = BeamUi.space8),
+            modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = BeamIcons.Reminder,
+                imageVector = shortcut.icon(),
                 contentDescription = null,
                 tint = palette.iconSecondary,
                 modifier = Modifier
@@ -1419,108 +1335,38 @@ private fun FolderHubReminderCompactRow(
                     .clearAndSetSemantics {}
             )
             Text(
-                text = stringResource(R.string.folders_reminder_compact_status, statusText),
-                style = BeamType.cardMeta,
+                text = label,
+                style = BeamType.buttonLabel,
+                fontWeight = FontWeight.SemiBold,
                 color = palette.textSub,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.widthIn(max = 168.dp)
             )
-            Icon(
-                imageVector = BeamIcons.ChevronRight,
-                contentDescription = null,
-                tint = palette.iconSecondary,
-                modifier = Modifier
-                    .size(BeamUi.iconSm)
-                    .clearAndSetSemantics {}
-            )
+            if (shortcut.kind == FolderHubShortcutKind.REMINDERS) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(RoundedCornerShape(BeamRadius.pill))
+                        .background(palette.warning)
+                        .clearAndSetSemantics {}
+                )
+            }
         }
     }
 }
 
-@Composable
-private fun FolderAttentionStatus.localizedText(): String =
-    pluralRes?.let { res ->
-        pluralStringResource(res, quantity, quantity, secondaryQuantity)
-    } ?: stringResource(checkNotNull(stringRes))
-
-internal data class FolderAttentionStatus(
-    val icon: ImageVector,
-    @StringRes val stringRes: Int? = null,
-    @PluralsRes val pluralRes: Int? = null,
-    val quantity: Int = 0,
-    val secondaryQuantity: Int = 0
-)
-
-internal fun attentionReminderStatus(
-    reminders: List<DocumentReminderUiModel>,
-    today: LocalDate
-): FolderAttentionStatus {
-    val nearest = reminders.minByOrNull { it.dueDateIso }
-    val dueDate = nearest?.dueDateIso?.toLocalDateOrNull()
-    val status = dueDate?.toAttentionReminderStatus(today) ?: nearest?.status
-    return when (status) {
-        ReminderStatus.OVERDUE -> FolderAttentionStatus(
-            icon = BeamIcons.Warning,
-            stringRes = R.string.folders_attention_status_due_overdue
-        )
-        ReminderStatus.TODAY -> FolderAttentionStatus(
-            icon = BeamIcons.Reminder,
-            stringRes = R.string.folders_attention_status_due_today
-        )
-        ReminderStatus.TOMORROW -> FolderAttentionStatus(
-            icon = BeamIcons.Reminder,
-            stringRes = R.string.folders_attention_status_due_tomorrow
-        )
-        ReminderStatus.UPCOMING -> FolderAttentionStatus(
-            icon = BeamIcons.Reminder,
-            pluralRes = R.plurals.folders_attention_status_due_in_days,
-            quantity = dueDate?.let { ChronoUnit.DAYS.between(today, it).toInt().coerceAtLeast(2) } ?: 2
-        )
-        ReminderStatus.LATER, null -> FolderAttentionStatus(
-            icon = BeamIcons.Reminder,
-            stringRes = R.string.folders_attention_status_due_later
-        )
-    }
-}
-
-internal fun attentionUnfiledStatus(
-    unfiledDocuments: List<DocumentUiModel>,
-    today: LocalDate,
-    zoneId: ZoneId
-): FolderAttentionStatus {
-    val oldest = unfiledDocuments
-        .filter { it.createdAtMillis > 0L }
-        .minByOrNull { it.createdAtMillis }
-    val oldestDate = oldest?.createdAtMillis?.toLocalDate(zoneId)
-    val ageDays = oldestDate?.let { ChronoUnit.DAYS.between(it, today).toInt().coerceAtLeast(0) } ?: 0
-    return if (ageDays == 0) {
-        FolderAttentionStatus(
-            icon = BeamIcons.Document,
-            pluralRes = R.plurals.folders_attention_status_unfiled_today,
-            quantity = unfiledDocuments.size
-        )
-    } else {
-        FolderAttentionStatus(
-            icon = BeamIcons.Document,
-            pluralRes = R.plurals.folders_attention_status_unfiled_age_days,
-            quantity = unfiledDocuments.size,
-            secondaryQuantity = ageDays
-        )
-    }
-}
-
-private fun LocalDate.toAttentionReminderStatus(today: LocalDate): ReminderStatus =
-    when {
-        isBefore(today) -> ReminderStatus.OVERDUE
-        isEqual(today) -> ReminderStatus.TODAY
-        isEqual(today.plusDays(1)) -> ReminderStatus.TOMORROW
-        !isAfter(today.plusDays(7)) -> ReminderStatus.UPCOMING
-        else -> ReminderStatus.LATER
+private fun FolderHubShortcutItem.labelRes(): Int =
+    when (kind) {
+        FolderHubShortcutKind.UNFILED -> R.string.folders_unfiled_title
+        FolderHubShortcutKind.REMINDERS -> R.string.reminders_screen_title
     }
 
-private fun String.toLocalDateOrNull(): LocalDate? =
-    runCatching { LocalDate.parse(this) }.getOrNull()
+private fun FolderHubShortcutItem.icon(): ImageVector =
+    when (kind) {
+        FolderHubShortcutKind.UNFILED -> BeamIcons.Archive
+        FolderHubShortcutKind.REMINDERS -> BeamIcons.Reminder
+    }
 
 private fun Long.toLocalDate(zoneId: ZoneId): LocalDate =
     Instant.ofEpochMilli(this).atZone(zoneId).toLocalDate()
@@ -3573,12 +3419,13 @@ private fun folderPrimaryContentColor(palette: BeamPalette): Color =
     palette.iconSecondary
 
 private fun folderRootListIndexForFolder(
-    folderIndex: Int
+    folderIndex: Int,
+    hasShortcutRow: Boolean
 ): Int {
-    val organizerSummary = 1
+    val shortcutRow = if (hasShortcutRow) 1 else 0
     val selectionBar = 1
     val libraryHeader = 1
-    return organizerSummary + selectionBar + libraryHeader + folderIndex
+    return shortcutRow + selectionBar + libraryHeader + folderIndex
 }
 
 private const val FolderCreateFromSearchTimeoutMillis = 1_500L

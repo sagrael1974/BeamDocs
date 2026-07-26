@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
@@ -18,18 +19,20 @@ enum class FolderHubShowFilter {
     EMPTY_FOLDERS
 }
 
-internal enum class FolderOrganizerHeroMode {
-    WAITING,
-    SORTED
+internal enum class FolderHubShortcutKind {
+    UNFILED,
+    REMINDERS
 }
 
-internal data class FolderOrganizerHeroState(
-    val unfiledDocumentCount: Int,
-    val mode: FolderOrganizerHeroMode
-) {
-    val hasPrimaryAction: Boolean
-        get() = mode == FolderOrganizerHeroMode.WAITING
+internal sealed interface FolderHubShortcutTarget {
+    data class DocumentList(val filter: DocumentListFilter) : FolderHubShortcutTarget
+    data object Reminders : FolderHubShortcutTarget
 }
+
+internal data class FolderHubShortcutItem(
+    val kind: FolderHubShortcutKind,
+    val target: FolderHubShortcutTarget
+)
 
 internal enum class FolderRootMetaKind {
     DOCUMENT_COUNT,
@@ -38,13 +41,33 @@ internal enum class FolderRootMetaKind {
 
 const val MaxPinnedFolders = 4
 
-internal fun organizerHeroStateFor(unfiledDocumentCount: Int): FolderOrganizerHeroState {
-    val count = unfiledDocumentCount.coerceAtLeast(0)
-    return FolderOrganizerHeroState(
-        unfiledDocumentCount = count,
-        mode = if (count > 0) FolderOrganizerHeroMode.WAITING else FolderOrganizerHeroMode.SORTED
-    )
-}
+internal fun folderHubShortcutItems(
+    unfiledDocumentCount: Int,
+    reminderCount: Int,
+    isSearchActive: Boolean
+): List<FolderHubShortcutItem> =
+    if (isSearchActive) {
+        emptyList()
+    } else {
+        buildList {
+            if (unfiledDocumentCount > 0) {
+                add(
+                    FolderHubShortcutItem(
+                        kind = FolderHubShortcutKind.UNFILED,
+                        target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED)
+                    )
+                )
+            }
+            if (reminderCount > 0) {
+                add(
+                    FolderHubShortcutItem(
+                        kind = FolderHubShortcutKind.REMINDERS,
+                        target = FolderHubShortcutTarget.Reminders
+                    )
+                )
+            }
+        }
+    }
 
 internal fun activeFolderFilterCount(filters: Set<FolderHubShowFilter>): Int =
     filters.size
@@ -54,12 +77,6 @@ internal fun visibleActiveFolderFilterCount(
     isSearchActive: Boolean
 ): Int =
     if (isSearchActive) 0 else activeFolderFilterCount(filters)
-
-internal fun shouldShowOrganizerHero(
-    isSearchActive: Boolean,
-    isLoading: Boolean
-): Boolean =
-    !isSearchActive && !isLoading
 
 internal fun folderLibraryTitleRes(
     isSearchActive: Boolean,

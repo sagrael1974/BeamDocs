@@ -764,16 +764,6 @@
         <item quantity="many">%1$d nadchodzących terminów</item>
         <item quantity="other">%1$d nadchodzącego terminu</item>
     </plurals>
-    <string name="folders_attention_status_due_overdue">Termin po czasie</string>
-    <string name="folders_attention_status_due_today">Termin dzisiaj</string>
-    <string name="folders_attention_status_due_tomorrow">Termin jutro</string>
-    <plurals name="folders_attention_status_due_in_days">
-        <item quantity="one">%1$d dzien do terminu</item>
-        <item quantity="few">%1$d dni do terminu</item>
-        <item quantity="many">%1$d dni do terminu</item>
-        <item quantity="other">%1$d dnia do terminu</item>
-    </plurals>
-    <string name="folders_attention_status_due_later">Zaplanowane przypomnienie</string>
     <string name="folders_attention_unfiled_title">Nieprzypisane dokumenty</string>
     <plurals name="folders_attention_unfiled_body">
         <item quantity="one">%1$d do uporządkowania</item>
@@ -781,38 +771,9 @@
         <item quantity="many">%1$d do uporządkowania</item>
         <item quantity="other">%1$d do uporządkowania</item>
     </plurals>
-    <plurals name="folders_attention_status_unfiled_today">
-        <item quantity="one">%1$d nieprzypisany dzisiaj</item>
-        <item quantity="few">%1$d nieprzypisane dzisiaj</item>
-        <item quantity="many">%1$d nieprzypisanych dzisiaj</item>
-        <item quantity="other">%1$d nieprzypisanego dzisiaj</item>
-    </plurals>
-    <plurals name="folders_attention_status_unfiled_age_days">
-        <item quantity="one">%1$d nieprzypisany od %2$d dni</item>
-        <item quantity="few">%1$d nieprzypisane od %2$d dni</item>
-        <item quantity="many">%1$d nieprzypisanych od %2$d dni</item>
-        <item quantity="other">%1$d nieprzypisanego od %2$d dni</item>
-    </plurals>
     <string name="folders_action_center_review">Przejrzyj</string>
     <string name="folders_action_center_done">Gotowe</string>
     <string name="folders_hub_at_a_glance">W skrócie</string>
-    <plurals name="folders_unfiled_summary">
-        <item quantity="one">%1$d dokument bez folderu</item>
-        <item quantity="few">%1$d dokumenty bez folderu</item>
-        <item quantity="many">%1$d dokument&#243;w bez folderu</item>
-        <item quantity="other">%1$d dokumentu bez folderu</item>
-    </plurals>
-    <plurals name="folders_organizer_hero_waiting_title">
-        <item quantity="one">%1$d dokument czeka</item>
-        <item quantity="few">%1$d dokumenty czekaj&#261;</item>
-        <item quantity="many">%1$d dokument&#243;w czeka</item>
-        <item quantity="other">%1$d dokumentu czeka</item>
-    </plurals>
-    <string name="folders_organizer_hero_waiting_body">Dodaj nowe skany do folder&#243;w, aby szybciej znale&#378;&#263; je p&#243;&#378;niej.</string>
-    <string name="folders_organizer_hero_sort_now">Sortuj teraz</string>
-    <string name="folders_organizer_hero_done_title">Wszystko uporz&#261;dkowane</string>
-    <string name="folders_organizer_hero_done_body">Nowe skany pojawi&#261; si&#281; tutaj, gdy nie b&#281;d&#261; jeszcze mia&#322;y folderu.</string>
-    <string name="folders_reminder_compact_status">Przypomnienia &#183; %1$s</string>
     <string name="folders_hub_total_label">Razem</string>
     <string name="folders_organization_title">Organizacja dokumentów</string>
     <string name="folders_organization_body">Foldery są lokalne i pomagają szybko wrócić do spraw.</string>

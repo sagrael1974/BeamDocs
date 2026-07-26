@@ -1,11 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -217,15 +217,55 @@ class FolderHubSortTest {
     }
 
     @Test
-    fun `organizer hero exposes primary action only for unfiled documents`() {
-        val waiting = organizerHeroStateFor(unfiledDocumentCount = 2)
-        val sorted = organizerHeroStateFor(unfiledDocumentCount = 0)
+    fun `folder shortcuts are hidden when there is nothing to route to`() {
+        val shortcuts = folderHubShortcutItems(
+            unfiledDocumentCount = 0,
+            reminderCount = 0,
+            isSearchActive = false
+        )
 
-        assertEquals(FolderOrganizerHeroMode.WAITING, waiting.mode)
-        assertEquals(2, waiting.unfiledDocumentCount)
-        assertTrue(waiting.hasPrimaryAction)
-        assertEquals(FolderOrganizerHeroMode.SORTED, sorted.mode)
-        assertFalse(sorted.hasPrimaryAction)
+        assertTrue(shortcuts.isEmpty())
+    }
+
+    @Test
+    fun `folder shortcuts expose unfiled routing only when unfiled documents exist`() {
+        val shortcuts = folderHubShortcutItems(
+            unfiledDocumentCount = 2,
+            reminderCount = 0,
+            isSearchActive = false
+        )
+
+        assertEquals(listOf(FolderHubShortcutKind.UNFILED), shortcuts.map { it.kind })
+        assertEquals(
+            FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED),
+            shortcuts.single().target
+        )
+    }
+
+    @Test
+    fun `folder shortcuts expose reminders routing only when reminders exist`() {
+        val shortcuts = folderHubShortcutItems(
+            unfiledDocumentCount = 0,
+            reminderCount = 1,
+            isSearchActive = false
+        )
+
+        assertEquals(listOf(FolderHubShortcutKind.REMINDERS), shortcuts.map { it.kind })
+        assertEquals(FolderHubShortcutTarget.Reminders, shortcuts.single().target)
+    }
+
+    @Test
+    fun `folder shortcuts keep unfiled before reminders when both exist`() {
+        val shortcuts = folderHubShortcutItems(
+            unfiledDocumentCount = 3,
+            reminderCount = 2,
+            isSearchActive = false
+        )
+
+        assertEquals(
+            listOf(FolderHubShortcutKind.UNFILED, FolderHubShortcutKind.REMINDERS),
+            shortcuts.map { it.kind }
+        )
     }
 
     @Test
@@ -248,10 +288,14 @@ class FolderHubSortTest {
     }
 
     @Test
-    fun `organizer hero is hidden during loading and search`() {
-        assertTrue(shouldShowOrganizerHero(isSearchActive = false, isLoading = false))
-        assertFalse(shouldShowOrganizerHero(isSearchActive = false, isLoading = true))
-        assertFalse(shouldShowOrganizerHero(isSearchActive = true, isLoading = false))
+    fun `folder shortcuts are hidden during search`() {
+        val shortcuts = folderHubShortcutItems(
+            unfiledDocumentCount = 2,
+            reminderCount = 1,
+            isSearchActive = true
+        )
+
+        assertTrue(shortcuts.isEmpty())
     }
 
     @Test
