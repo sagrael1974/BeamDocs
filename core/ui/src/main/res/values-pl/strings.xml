@@ -743,7 +743,7 @@
     <string name="correction_memory_forget_issuer_confirm">Zapomnij wzorzec</string>
     <string name="correction_memory_forget_issuer_done">Nauczony wzorzec usunięty.</string>
     <string name="folders_hub_subtitle">Lokalna organizacja</string>
-    <string name="folders_organize_screen_title">Porz&#261;dkuj</string>
+    <string name="folders_organize_screen_title">Organizuj</string>
     <string name="folders_hub_private_pill">Prywatnie</string>
     <string name="folders_hub_summary">%1$d folderów · Lokalna organizacja</string>
     <string name="folders_top_bar_subtitle">%1$s - %2$s</string>

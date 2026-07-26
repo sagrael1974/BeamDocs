@@ -65,6 +65,10 @@ Current product decisions:
   destination/tab. Document metadata labels are `Nazwa dokumentu` and `Folder`.
   Use route/code names such as `Home`, `Folders` or `Settings` only when
   referring to existing implementation identifiers.
+- The Foldery bottom navigation label remains the destination name
+  (`Foldery`/`Ordner`/`Folders`), while the Foldery root screen header uses a
+  task-oriented title (`Organizuj`/`Ordnen`/`Organize`) so the screen reads as
+  an organization workspace rather than a generic file-manager folder list.
 - The primary shell action opens ML Kit Scanner directly. The bottom shell
   target is four selectable destinations in a floating nav pill plus one
   separate right-side Scan action button. `Start`, `Foldery`, `Ulubione` and

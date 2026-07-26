@@ -28,7 +28,9 @@ decision supersedes its recent-document carousel and global-gradient direction.
 Current Home uses a vertical recent-document list, flat/tonal backgrounds and a
 shared saved-document card contract. Standard user-facing labels for the
 redesign are `Start`, `Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu`
-and `Folder`; use legacy names only when describing existing code/routes.
+and `Folder`; use legacy names only when describing existing code/routes. The
+Foldery bottom-nav destination stays noun-based, while the Foldery root header
+uses the task-oriented title `Organizuj` / `Ordnen` / `Organize`.
 
 ---
 
