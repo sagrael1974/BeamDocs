@@ -221,5 +221,8 @@ code.
   bottom inset.
 - Settings grouped rows should separate with tiny tonal spacing between row
   tiles, not with visible divider lines inside one continuous card.
+- Search icon actions that reveal an inline search field need an explicit
+  expanded/open state; do not make field visibility depend only on text-field
+  focus.
 - Avoid pasted typographic separators in Settings copy when ASCII works; a
   middle dot can surface as `Â·`/mojibake on device.

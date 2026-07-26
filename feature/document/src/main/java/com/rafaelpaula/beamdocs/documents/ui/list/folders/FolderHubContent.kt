@@ -246,14 +246,16 @@ fun FolderHubContent(
     val hasAnyDocuments = hub.summary.totalDocuments > 0
     var selectedFolderIds by remember { mutableStateOf(emptySet<Long>()) }
     var openSwipeFolderId by remember { mutableStateOf<Long?>(null) }
+    var searchExpanded by remember { mutableStateOf(false) }
     var searchFieldFocused by remember { mutableStateOf(false) }
     var highlightedFolderId by remember { mutableStateOf<Long?>(null) }
     val searchFocusManager = LocalFocusManager.current
     BackHandler(enabled = searchFieldFocused) {
         searchFocusManager.clearFocus()
     }
-    BackHandler(enabled = !searchFieldFocused && query.isNotBlank()) {
+    BackHandler(enabled = !searchFieldFocused && (query.isNotBlank() || searchExpanded)) {
         onSearchQueryChange("")
+        searchExpanded = false
     }
     val selectableFolderIds = remember(visibleFolderItems) {
         visibleFolderItems.mapNotNull { it.folder?.id }.toSet()
@@ -298,6 +300,7 @@ fun FolderHubContent(
             val created = folderCreatedFromSearch ?: return@LaunchedEffect
             searchFocusManager.clearFocus()
             onSearchQueryChange("")
+            searchExpanded = false
             withTimeoutOrNull<Unit>(FolderCreateFromSearchTimeoutMillis) {
                 var currentIndex = latestVisibleFolderItems.indexOfFirst { item ->
                     item.folder?.id == created.folder.id
@@ -394,6 +397,7 @@ fun FolderHubContent(
                                 folderShowFilterKeys = emptyList()
                             },
                             onSearchExpand = {
+                                searchExpanded = true
                                 searchFieldFocused = true
                             },
                             sort = folderSort,
@@ -414,7 +418,7 @@ fun FolderHubContent(
                             }
                         )
                         AnimatedVisibility(
-                            visible = searchActive || searchQuery.isNotBlank() || searchFieldFocused,
+                            visible = searchActive || searchExpanded || searchQuery.isNotBlank(),
                             enter = fadeIn(animationSpec = BeamMotion.fast()) +
                                 expandVertically(animationSpec = BeamMotion.fast()),
                             exit = fadeOut(animationSpec = BeamMotion.fast()) +
@@ -424,7 +428,7 @@ fun FolderHubContent(
                                 FolderHubSearchRow(
                                     query = searchQuery,
                                     searchFieldFocused = searchFieldFocused,
-                                    requestFocusOnShow = searchFieldFocused,
+                                    requestFocusOnShow = searchExpanded,
                                     onQueryChange = onSearchQueryChange,
                                     onFocusChanged = { searchFieldFocused = it }
                                 )
