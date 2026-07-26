@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -218,6 +219,11 @@ private fun BeamDocsBottomNavigationItem(
 ) {
     val useWideLargeTextItems = LocalDensity.current.fontScale >= 1.3f
     val contentColor = if (selected) visuals.selectedContentColor else visuals.inactiveContentColor
+    val selectedContainerColor by animateColorAsState(
+        targetValue = if (selected) visuals.selectedContainerColor else Color.Transparent,
+        animationSpec = BeamMotion.fast(),
+        label = "bottomNavSelectedContainer"
+    )
     val iconSize by animateDpAsState(
         targetValue = if (selected) BeamUi.bottomNavSelectedIconSize else BeamUi.bottomNavIconSize,
         animationSpec = BeamMotion.fast(),
@@ -241,7 +247,7 @@ private fun BeamDocsBottomNavigationItem(
             })
                 .heightIn(min = BeamUi.bottomNavSelectedItemHeight)
                 .clip(bottomNavItemPressShape(isFirst = isFirst, isLast = isLast))
-                .background(Color.Transparent)
+                .background(selectedContainerColor)
                 .selectable(
                     selected = selected,
                     onClick = onClick,
@@ -436,13 +442,15 @@ private fun bottomNavItemPressShape(
 
 private fun bottomNavVisuals(palette: BeamPalette): BottomNavVisuals =
     BottomNavVisuals(
+        selectedContainerColor = palette.bottomNavSelectedContainer,
         selectedContentColor = palette.bottomNavSelectedContent,
-        inactiveContentColor = palette.iconSecondary,
+        inactiveContentColor = palette.bottomNavContent,
         scanTopColor = palette.bottomNavScanTop,
         scanBottomColor = palette.bottomNavScanBottom
     )
 
 private data class BottomNavVisuals(
+    val selectedContainerColor: Color,
     val selectedContentColor: Color,
     val inactiveContentColor: Color,
     val scanTopColor: Color,

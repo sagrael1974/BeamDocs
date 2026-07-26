@@ -16,6 +16,15 @@ code.
 
 ## Lessons
 
+- Selected bottom navigation tabs need structural affordance, such as the
+  bottom-nav selected container, not only selected icon/text color.
+- Foldery helper hints after real folder content should stay secondary or be
+  omitted; do not make creating more folders look like the next primary task.
+- Form validation errors in sheets should appear only after user intent, such
+  as submit or blur; do not show empty-field errors on first render.
+- Empty folder detail states should not repeat the folder name from the app bar
+  or show sort/search-result chrome; use folder/document semantics and a useful
+  navigation CTA.
 - Treat an approved implementation plan as a checklist, not guidance: do every
   step and every verification item in scope, and explicitly report any item
   that cannot be completed instead of skipping or silently substituting it.

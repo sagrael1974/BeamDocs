@@ -244,6 +244,7 @@
     <string name="quick_action_sign_compact">Ondertekenen</string>
     <string name="create_and_move">Maken en verplaatsen</string>
     <string name="folder_name_label">Mapnaam</string>
+    <string name="folder_name_placeholder">bijv. Rekeningen</string>
     <string name="error_folder_name_too_long">Naam te lang (max. 32 tekens)</string>
     <string name="error_folder_already_exists">Er bestaat al een map met deze naam.</string>
     <string name="error_folder_create_failed">Map kon niet worden aangemaakt.</string>
@@ -296,6 +297,7 @@
     <string name="empty_unsorted_documents">Geen ongesorteerde documenten.</string>
     <string name="empty_to_sign_documents">Geen documenten om te ondertekenen.</string>
     <string name="empty_folder_documents">Deze map is leeg.</string>
+    <string name="empty_folder_view_all_documents">Alle documenten tonen</string>
     <string name="empty_receipts_documents">Geen bonnen in deze weergave.</string>
     <string name="empty_recent_documents">Geen recente documenten.</string>
     <string name="empty_this_month_documents">Geen documenten van deze maand.</string>

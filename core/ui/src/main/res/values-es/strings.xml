@@ -239,6 +239,7 @@
     <string name="quick_action_sign_compact">Firmar</string>
     <string name="create_and_move">Crear y mover</string>
     <string name="folder_name_label">Nombre de la carpeta</string>
+    <string name="folder_name_placeholder">p. ej. Facturas</string>
     <string name="error_folder_name_too_long">Nombre demasiado largo (máx. 32 caracteres)</string>
     <string name="error_folder_already_exists">Ya existe una carpeta con este nombre.</string>
     <string name="error_folder_create_failed">No se pudo crear la carpeta.</string>
@@ -289,6 +290,7 @@
     <string name="empty_unsorted_documents">No hay documentos sin clasificar.</string>
     <string name="empty_to_sign_documents">No hay documentos para firmar.</string>
     <string name="empty_folder_documents">Esta carpeta está vacía.</string>
+    <string name="empty_folder_view_all_documents">Mostrar todos los documentos</string>
     <string name="empty_receipts_documents">No hay recibos en esta vista.</string>
     <string name="empty_recent_documents">No hay documentos recientes.</string>
     <string name="empty_this_month_documents">No hay documentos de este mes.</string>

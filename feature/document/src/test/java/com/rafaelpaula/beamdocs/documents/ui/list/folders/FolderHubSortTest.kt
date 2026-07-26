@@ -5,6 +5,8 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -396,6 +398,99 @@ class FolderHubSortTest {
             R.string.quick_filter_recent,
             folderLibraryTitleRes(isSearchActive = false, activeQuickFilter = QuickFilter.Recent)
         )
+    }
+
+    @Test
+    fun `folder root utility header is hidden for first empty folder state`() {
+        val shouldShow = shouldShowFolderRootUtilityHeader(
+            isSearchActive = false,
+            activeQuickFilter = null,
+            showFilters = emptySet(),
+            customFolderCount = 0,
+            query = ""
+        )
+
+        assertFalse(shouldShow)
+    }
+
+    @Test
+    fun `folder root utility header remains visible outside first empty folder state`() {
+        assertTrue(
+            shouldShowFolderRootUtilityHeader(
+                isSearchActive = false,
+                activeQuickFilter = null,
+                showFilters = emptySet(),
+                customFolderCount = 1,
+                query = ""
+            )
+        )
+        assertTrue(
+            shouldShowFolderRootUtilityHeader(
+                isSearchActive = true,
+                activeQuickFilter = null,
+                showFilters = emptySet(),
+                customFolderCount = 0,
+                query = ""
+            )
+        )
+        assertTrue(
+            shouldShowFolderRootUtilityHeader(
+                isSearchActive = false,
+                activeQuickFilter = null,
+                showFilters = setOf(FolderHubShowFilter.EMPTY_FOLDERS),
+                customFolderCount = 0,
+                query = ""
+            )
+        )
+        assertTrue(
+            shouldShowFolderRootUtilityHeader(
+                isSearchActive = false,
+                activeQuickFilter = QuickFilter.Unfiled,
+                showFilters = emptySet(),
+                customFolderCount = 0,
+                query = ""
+            )
+        )
+    }
+
+    @Test
+    fun `folder name empty error waits for submit or blur intent`() {
+        assertNull(
+            folderNameValidationIssue(
+                folderName = "",
+                revealEmptyError = false
+            )
+        )
+        assertEquals(
+            FolderNameValidationIssue.EMPTY,
+            folderNameValidationIssue(
+                folderName = "",
+                revealEmptyError = true
+            )
+        )
+    }
+
+    @Test
+    fun `folder name validation allows trimmed names and blocks too long names`() {
+        assertNull(
+            folderNameValidationIssue(
+                folderName = "  Rechnungen  ",
+                revealEmptyError = true
+            )
+        )
+        assertTrue(canSubmitFolderName("  Rechnungen  "))
+        assertFalse(canSubmitFolderName("   "))
+
+        val tooLongName = "A".repeat(33)
+
+        assertEquals(
+            FolderNameValidationIssue.TOO_LONG,
+            folderNameValidationIssue(
+                folderName = tooLongName,
+                revealEmptyError = false
+            )
+        )
+        assertFalse(canSubmitFolderName(tooLongName))
     }
 
     @Test

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,6 +56,22 @@ import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+
+internal enum class DocumentListEmptyStateKind {
+    SearchResults,
+    Folder,
+    Default
+}
+
+internal fun documentListEmptyStateKind(
+    query: String,
+    currentFilter: FolderFilter
+): DocumentListEmptyStateKind =
+    when {
+        query.isNotBlank() -> DocumentListEmptyStateKind.SearchResults
+        currentFilter is FolderFilter.Folder -> DocumentListEmptyStateKind.Folder
+        else -> DocumentListEmptyStateKind.Default
+    }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -251,8 +268,16 @@ private fun FilteredEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        val emptyStateKind = documentListEmptyStateKind(
+            query = query,
+            currentFilter = currentFilter
+        )
         Icon(
-            imageVector = BeamIcons.Search,
+            imageVector = when (emptyStateKind) {
+                DocumentListEmptyStateKind.Folder -> BeamIcons.Folder
+                DocumentListEmptyStateKind.SearchResults,
+                DocumentListEmptyStateKind.Default -> BeamIcons.Search
+            },
             contentDescription = null,
             modifier = Modifier.size(BeamUi.thumbnailCompact),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
@@ -287,6 +312,11 @@ private fun FilteredEmptyState(
             Spacer(Modifier.height(BeamUi.space16))
             TextButton(onClick = onClearSearch) {
                 Text(stringResource(R.string.clear_search))
+            }
+        } else if (emptyStateKind == DocumentListEmptyStateKind.Folder) {
+            Spacer(Modifier.height(BeamUi.space16))
+            Button(onClick = onResetFilters) {
+                Text(stringResource(R.string.empty_folder_view_all_documents))
             }
         } else if (hasActiveViewFilter) {
             Spacer(Modifier.height(BeamUi.space16))

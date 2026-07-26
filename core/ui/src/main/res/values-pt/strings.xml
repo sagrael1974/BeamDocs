@@ -239,6 +239,7 @@
     <string name="quick_action_sign_compact">Assinar</string>
     <string name="create_and_move">Criar e mover</string>
     <string name="folder_name_label">Nome da pasta</string>
+    <string name="folder_name_placeholder">ex. Contas</string>
     <string name="error_folder_name_too_long">Nome muito longo (máx. 32 caracteres)</string>
     <string name="error_folder_already_exists">Já existe uma pasta com este nome.</string>
     <string name="error_folder_create_failed">Não foi possível criar a pasta.</string>
@@ -289,6 +290,7 @@
     <string name="empty_unsorted_documents">Nenhum documento não classificado.</string>
     <string name="empty_to_sign_documents">Nenhum documento para assinar.</string>
     <string name="empty_folder_documents">Esta pasta está vazia.</string>
+    <string name="empty_folder_view_all_documents">Mostrar todos os documentos</string>
     <string name="empty_receipts_documents">Nenhum recibo nesta visualização.</string>
     <string name="empty_recent_documents">Nenhum documento recente.</string>
     <string name="empty_this_month_documents">Nenhum documento deste mês.</string>

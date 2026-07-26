@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import java.text.Collator
 import java.util.Locale
@@ -16,6 +17,11 @@ enum class FolderHubShowFilter {
     PINNED_ONLY,
     WITH_REMINDERS,
     EMPTY_FOLDERS
+}
+
+internal enum class FolderNameValidationIssue {
+    EMPTY,
+    TOO_LONG
 }
 
 internal enum class FolderHubShortcutKind {
@@ -91,6 +97,38 @@ internal fun folderLibraryTitleRes(
         activeQuickFilter == QuickFilter.Unfiled -> R.string.unfiled_documents
         activeQuickFilter == QuickFilter.Recent -> R.string.quick_filter_recent
         else -> R.string.folders_your_folders_section
+    }
+
+internal fun shouldShowFolderRootUtilityHeader(
+    isSearchActive: Boolean,
+    activeQuickFilter: QuickFilter?,
+    showFilters: Set<FolderHubShowFilter>,
+    customFolderCount: Int,
+    query: String
+): Boolean =
+    isSearchActive ||
+        activeQuickFilter != null ||
+        showFilters.isNotEmpty() ||
+        customFolderCount > 0 ||
+        query.isNotBlank()
+
+internal fun folderNameValidationIssue(
+    folderName: String,
+    revealEmptyError: Boolean
+): FolderNameValidationIssue? =
+    when {
+        folderName.length > MAX_FOLDER_NAME_LENGTH -> FolderNameValidationIssue.TOO_LONG
+        folderName.trim().isEmpty() && revealEmptyError -> FolderNameValidationIssue.EMPTY
+        else -> null
+    }
+
+internal fun canSubmitFolderName(folderName: String): Boolean =
+    folderName.trim().isNotEmpty() && folderName.length <= MAX_FOLDER_NAME_LENGTH
+
+internal fun FolderNameValidationIssue.errorTextRes(): Int =
+    when (this) {
+        FolderNameValidationIssue.EMPTY -> R.string.rename_empty_error
+        FolderNameValidationIssue.TOO_LONG -> R.string.error_folder_name_too_long
     }
 
 internal fun folderRootMetaKind(documentCount: Int): FolderRootMetaKind =

@@ -242,6 +242,7 @@
     <string name="empty_unsorted_documents">Keine unsortierten Dokumente.</string>
     <string name="empty_to_sign_documents">Keine Dokumente zu unterschreiben.</string>
     <string name="empty_folder_documents">Dieser Ordner ist leer.</string>
+    <string name="empty_folder_view_all_documents">Alle Dokumente anzeigen</string>
     <string name="empty_receipts_documents">Keine Belege in dieser Ansicht.</string>
     <string name="empty_recent_documents">Keine letzten Dokumente.</string>
     <string name="empty_unassigned_documents">Alle Dokumente haben einen Ordner.</string>
@@ -367,6 +368,7 @@
     <string name="quick_action_sign_compact">Signieren</string>
     <string name="create_and_move">Erstellen und verschieben</string>
     <string name="folder_name_label">Ordnername</string>
+    <string name="folder_name_placeholder">z. B. Rechnungen</string>
     <string name="error_folder_name_too_long">Name zu lang (max. 32 Zeichen)</string>
     <string name="error_folder_already_exists">Ein Ordner mit diesem Namen existiert bereits.</string>
     <string name="error_folder_create_failed">Ordner konnte nicht erstellt werden.</string>

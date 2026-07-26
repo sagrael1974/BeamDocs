@@ -455,8 +455,18 @@ fun DocumentsScreen(
                                 bottomContentPadding = documentListBottomPadding
                             )
                         } else {
+                            val hideHeaderToolbarForEmptyFolder = shouldHideHeaderToolbarForEmptyFolder(
+                                isSearchMode = isSearchMode,
+                                currentFilter = currentFilter,
+                                documentCount = state.documents.size
+                            )
                             Column(modifier = Modifier.fillMaxSize()) {
-                                if (!isSearchMode && topLevelMode != DocumentsTopLevelMode.Favorites && !forceDocumentList) {
+                                if (
+                                    !isSearchMode &&
+                                    topLevelMode != DocumentsTopLevelMode.Favorites &&
+                                    !forceDocumentList &&
+                                    !hideHeaderToolbarForEmptyFolder
+                                ) {
                                     DocumentsHeaderToolbar(
                                         sortOrder = sortOrder,
                                         currentFilter = currentFilter,
@@ -570,6 +580,15 @@ private enum class DocumentsContentState {
     Success,
     Error
 }
+
+internal fun shouldHideHeaderToolbarForEmptyFolder(
+    isSearchMode: Boolean,
+    currentFilter: FolderFilter,
+    documentCount: Int
+): Boolean =
+    !isSearchMode &&
+        currentFilter is FolderFilter.Folder &&
+        documentCount == 0
 
 private fun DocumentListFilter.titleRes(): Int =
     when (this) {

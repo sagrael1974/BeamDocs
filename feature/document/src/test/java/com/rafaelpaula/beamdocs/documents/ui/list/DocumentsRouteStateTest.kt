@@ -48,4 +48,29 @@ class DocumentsRouteStateTest {
 
         assertFalse(actualResult)
     }
+
+    @Test
+    fun `empty concrete folder hides document header toolbar`() {
+        assertTrue(
+            shouldHideHeaderToolbarForEmptyFolder(
+                isSearchMode = false,
+                currentFilter = FolderFilter.Folder(id = 7L, name = "test"),
+                documentCount = 0
+            )
+        )
+        assertFalse(
+            shouldHideHeaderToolbarForEmptyFolder(
+                isSearchMode = true,
+                currentFilter = FolderFilter.Folder(id = 7L, name = "test"),
+                documentCount = 0
+            )
+        )
+        assertFalse(
+            shouldHideHeaderToolbarForEmptyFolder(
+                isSearchMode = false,
+                currentFilter = FolderFilter.Folder(id = 7L, name = "test"),
+                documentCount = 1
+            )
+        )
+    }
 }

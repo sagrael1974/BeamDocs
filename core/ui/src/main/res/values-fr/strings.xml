@@ -238,6 +238,7 @@
     <string name="quick_action_sign_compact">Signer</string>
     <string name="create_and_move">Créer et déplacer</string>
     <string name="folder_name_label">Nom du dossier</string>
+    <string name="folder_name_placeholder">p. ex. Factures</string>
     <string name="error_folder_name_too_long">Nom trop long (max. 32 caractères)</string>
     <string name="error_folder_already_exists">Un dossier avec ce nom existe déjà.</string>
     <string name="error_folder_create_failed">Impossible de créer le dossier.</string>
@@ -289,6 +290,7 @@
     <string name="empty_unsorted_documents">Aucun document non classé.</string>
     <string name="empty_to_sign_documents">Aucun document à signer.</string>
     <string name="empty_folder_documents">Ce dossier est vide.</string>
+    <string name="empty_folder_view_all_documents">Afficher tous les documents</string>
     <string name="empty_receipts_documents">Aucun reçu dans cette vue.</string>
     <string name="empty_recent_documents">Aucun document récent.</string>
     <string name="empty_this_month_documents">Aucun document de ce mois.</string>

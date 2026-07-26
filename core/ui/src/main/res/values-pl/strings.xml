@@ -263,6 +263,7 @@
     <string name="empty_unsorted_documents">Brak nieprzypisanych dokumentów.</string>
     <string name="empty_to_sign_documents">Brak dokumentów do podpisu.</string>
     <string name="empty_folder_documents">Ten folder jest pusty.</string>
+    <string name="empty_folder_view_all_documents">Pokaż wszystkie dokumenty</string>
     <string name="empty_receipts_documents">Brak rachunków w tym widoku.</string>
     <string name="empty_recent_documents">Brak ostatnich dokumentów.</string>
     <string name="empty_unassigned_documents">Wszystkie dokumenty mają folder.</string>
@@ -375,6 +376,7 @@
     <string name="quick_action_sign_compact">Podpisz</string>
     <string name="create_and_move">Utwórz i przenieś</string>
     <string name="folder_name_label">Nazwa folderu</string>
+    <string name="folder_name_placeholder">np. Rachunki</string>
     <string name="error_folder_name_too_long">Nazwa zbyt długa (maks. 32 znaki)</string>
     <string name="error_folder_already_exists">Folder o tej nazwie juz istnieje.</string>
     <string name="error_folder_create_failed">Nie udało się utworzyć folderu.</string>
