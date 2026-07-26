@@ -1936,8 +1936,8 @@ private fun rememberFolderCardSurfaceState(
 ): FolderCardSurfaceState {
     val palette = BeamColors.current
     val stateLayer = BeamStateLayer.current
-    val restingContainer = if (palette.isDark) palette.surfaceHigh else palette.surface
-    val hoveredContainer = if (palette.isDark) palette.surfaceHighest else palette.surfaceMuted
+    val restingContainer = palette.surface
+    val hoveredContainer = palette.surfaceMuted
     val containerColor by animateColorAsState(
         targetValue = when {
             isPressed -> stateLayer.pressedContainer
