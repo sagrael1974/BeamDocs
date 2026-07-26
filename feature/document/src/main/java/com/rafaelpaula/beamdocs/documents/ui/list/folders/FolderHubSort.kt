@@ -39,6 +39,11 @@ internal enum class FolderRootMetaKind {
     EMPTY
 }
 
+internal data class FolderRootSections(
+    val pinnedItems: List<FolderHubItemUiModel>,
+    val regularItems: List<FolderHubItemUiModel>
+)
+
 const val MaxPinnedFolders = 4
 
 internal fun folderHubShortcutItems(
@@ -91,6 +96,14 @@ internal fun folderLibraryTitleRes(
 
 internal fun folderRootMetaKind(documentCount: Int): FolderRootMetaKind =
     if (documentCount > 0) FolderRootMetaKind.DOCUMENT_COUNT else FolderRootMetaKind.EMPTY
+
+internal fun splitPinnedFolderSections(
+    items: List<FolderHubItemUiModel>
+): FolderRootSections =
+    FolderRootSections(
+        pinnedItems = items.filter { it.isPinned && it.kind == FolderHubItemKind.CUSTOM_FOLDER },
+        regularItems = items.filterNot { it.isPinned && it.kind == FolderHubItemKind.CUSTOM_FOLDER }
+    )
 
 internal fun FolderViewMode.toggle(): FolderViewMode =
     when (this) {

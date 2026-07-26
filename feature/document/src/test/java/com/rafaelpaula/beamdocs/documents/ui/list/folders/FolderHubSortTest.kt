@@ -217,6 +217,40 @@ class FolderHubSortTest {
     }
 
     @Test
+    fun `root folder sections split pinned folders from regular folders`() {
+        val sections = splitPinnedFolderSections(
+            listOf(
+                folderItem(id = 1L, name = "Regular A", isPinned = false),
+                folderItem(id = 2L, name = "Pinned A", isPinned = true),
+                folderItem(id = 3L, name = "Regular B", isPinned = false),
+                folderItem(id = 4L, name = "Pinned B", isPinned = true)
+            )
+        )
+
+        assertEquals(listOf(2L, 4L), sections.pinnedItems.map { it.folder?.id })
+        assertEquals(listOf(1L, 3L), sections.regularItems.map { it.folder?.id })
+    }
+
+    @Test
+    fun `root folder sections preserve existing sorted order inside each group`() {
+        val sorted = sortFolderCards(
+            customItems = listOf(
+                folderItem(id = 5L, name = "Zeta", isPinned = false),
+                folderItem(id = 2L, name = "Beta", isPinned = true),
+                folderItem(id = 1L, name = "Alpha", isPinned = true),
+                folderItem(id = 4L, name = "Delta", isPinned = false),
+                folderItem(id = 3L, name = "Charlie", isPinned = false)
+            ),
+            sort = FolderUiSort.NAME_ASC
+        )
+
+        val sections = splitPinnedFolderSections(sorted)
+
+        assertEquals(listOf(1L, 2L), sections.pinnedItems.map { it.folder?.id })
+        assertEquals(listOf(3L, 4L, 5L), sections.regularItems.map { it.folder?.id })
+    }
+
+    @Test
     fun `folder shortcuts are hidden when there is nothing to route to`() {
         val shortcuts = folderHubShortcutItems(
             unfiledDocumentCount = 0,

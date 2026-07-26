@@ -9,7 +9,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -74,16 +73,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -102,7 +92,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
@@ -112,11 +101,9 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheetDragHandle
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
-import com.rafaelpaula.beamdocs.core.ui.components.CompactPillControl
 import com.rafaelpaula.beamdocs.core.ui.components.PremiumRow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -131,10 +118,6 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDocumentCard
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 
 private object FolderHubRhythm {
     val closeGap = BeamUi.space8
@@ -149,14 +132,6 @@ private object FolderHubRhythm {
     val sectionHeaderHeight = BeamUi.minTouchTarget
     val sectionHeaderActionHeight = 40.dp
     val searchControlHeight = 40.dp
-    val smartPrimaryChipMinWidth = 112.dp
-    val smartPrimaryChipMaxWidth = 144.dp
-    val smartSecondaryChipMinWidth = 88.dp
-    val smartSecondaryChipMaxWidth = 116.dp
-    val smartPrimaryMarkSize = 24.dp
-    val smartSecondaryMarkSize = 18.dp
-    val smartRailFadeWidth = 28.dp
-    val smartRailVisualHeight = 40.dp
     val folderRowMinHeight = 68.dp
     val folderGridTileMinHeight = 96.dp
     val createFolderRowMinHeight = 64.dp
@@ -203,16 +178,12 @@ fun FolderHubContent(
             .toSet()
     }
     val unfiledName = stringResource(R.string.folders_unfiled_title)
-    val foldersName = stringResource(R.string.folders)
-    val remindersName = stringResource(R.string.reminders_screen_title)
-    val hub = remember(documents, folders, reminders, unfiledName, foldersName, remindersName) {
+    val hub = remember(documents, folders, reminders, unfiledName) {
         FolderHubUiMapper.map(
             documents = documents,
             folders = folders,
             reminders = reminders,
-            unfiledName = unfiledName,
-            foldersName = foldersName,
-            remindersName = remindersName
+            unfiledName = unfiledName
         )
     }
     val customItems = remember(hub.items) {
@@ -311,10 +282,12 @@ fun FolderHubContent(
         val latestVisibleFolderItems by rememberUpdatedState(visibleFolderItems)
         val latestListState by rememberUpdatedState(listState)
         val latestFolderViewMode by rememberUpdatedState(folderViewMode)
-        val latestRootFolderStartIndex by rememberUpdatedState(
-            folderRootListIndexForFolder(
-                folderIndex = 0,
-                hasShortcutRow = hasRootShortcutRow
+        val latestUsePinnedSections by rememberUpdatedState(
+            shouldUsePinnedFolderSections(
+                isSearchActive = isSearchActive,
+                activeQuickFilter = activeQuickFilter,
+                showFilters = folderShowFilters,
+                items = visibleFolderItems
             )
         )
         LaunchedEffect(listState.isScrollInProgress) {
@@ -332,7 +305,7 @@ fun FolderHubContent(
             val created = folderCreatedFromSearch ?: return@LaunchedEffect
             searchFocusManager.clearFocus()
             onSearchQueryChange("")
-            val index = withTimeoutOrNull<Int>(FolderCreateFromSearchTimeoutMillis) {
+            withTimeoutOrNull<Unit>(FolderCreateFromSearchTimeoutMillis) {
                 var currentIndex = latestVisibleFolderItems.indexOfFirst { item ->
                     item.folder?.id == created.folder.id
                 }
@@ -342,14 +315,16 @@ fun FolderHubContent(
                         item.folder?.id == created.folder.id
                     }
                 }
-                currentIndex
             } ?: return@LaunchedEffect
-            val listRowIndex = if (latestFolderViewMode == FolderViewMode.GRID) {
-                index / FolderGridColumns
-            } else {
-                index
-            }
-            latestListState.animateScrollToItem(index = latestRootFolderStartIndex + listRowIndex)
+            latestListState.animateScrollToItem(
+                index = folderRootListIndexForFolder(
+                    folderId = created.folder.id,
+                    visibleItems = latestVisibleFolderItems,
+                    folderViewMode = latestFolderViewMode,
+                    hasShortcutRow = hasRootShortcutRow,
+                    usePinnedSections = latestUsePinnedSections
+                )
+            )
             highlightedFolderId = created.folder.id
             delay(FolderCreatedHighlightMillis)
             if (highlightedFolderId == created.folder.id) {
@@ -528,33 +503,25 @@ fun FolderHubContent(
                                 selectedFolderIds + folderId
                             }
                         }
-                        if (folderViewMode == FolderViewMode.GRID) {
-                            folderGridRows(
-                                items = visibleFolderItems,
-                                selectedFolderIds = selectedFolderIds,
-                                isSelectionMode = isFolderSelectionMode,
-                                openSwipeFolderId = openSwipeFolderId,
-                                onSwipeFolderChange = { folderId -> openSwipeFolderId = folderId },
-                                onFolderClick = onFolderClick,
-                                onSystemUnfiledClick = { onQuickFilterSelected(QuickFilter.Unfiled) },
-                                onFolderOptionsClick = onFolderOptionsClick,
-                                onFolderSelectionChange = onFolderSelectionChange,
-                                highlightedFolderId = highlightedFolderId
-                            )
-                        } else {
-                            folderRows(
-                                items = visibleFolderItems,
-                                selectedFolderIds = selectedFolderIds,
-                                isSelectionMode = isFolderSelectionMode,
-                                openSwipeFolderId = openSwipeFolderId,
-                                onSwipeFolderChange = { folderId -> openSwipeFolderId = folderId },
-                                onFolderClick = onFolderClick,
-                                onSystemUnfiledClick = { onQuickFilterSelected(QuickFilter.Unfiled) },
-                                onFolderOptionsClick = onFolderOptionsClick,
-                                onFolderSelectionChange = onFolderSelectionChange,
-                                highlightedFolderId = highlightedFolderId
-                            )
-                        }
+                        folderRootRows(
+                            items = visibleFolderItems,
+                            folderViewMode = folderViewMode,
+                            usePinnedSections = shouldUsePinnedFolderSections(
+                                isSearchActive = isSearchActive,
+                                activeQuickFilter = activeQuickFilter,
+                                showFilters = folderShowFilters,
+                                items = visibleFolderItems
+                            ),
+                            selectedFolderIds = selectedFolderIds,
+                            isSelectionMode = isFolderSelectionMode,
+                            openSwipeFolderId = openSwipeFolderId,
+                            onSwipeFolderChange = { folderId -> openSwipeFolderId = folderId },
+                            onFolderClick = onFolderClick,
+                            onSystemUnfiledClick = { onQuickFilterSelected(QuickFilter.Unfiled) },
+                            onFolderOptionsClick = onFolderOptionsClick,
+                            onFolderSelectionChange = onFolderSelectionChange,
+                            highlightedFolderId = highlightedFolderId
+                        )
                         if (!isSearchActive && activeQuickFilter == null && folderShowFilters.isEmpty()) {
                             if (customItems.isNotEmpty() && customItems.size < FolderHubRhythm.customFolderHintThreshold) {
                                 item(key = "custom_folder_growth_hint") {
@@ -662,6 +629,122 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResultRows(
                 }
             )
         }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.folderRootRows(
+    items: List<FolderHubItemUiModel>,
+    folderViewMode: FolderViewMode,
+    usePinnedSections: Boolean,
+    selectedFolderIds: Set<Long>,
+    isSelectionMode: Boolean,
+    openSwipeFolderId: Long?,
+    onSwipeFolderChange: (Long?) -> Unit,
+    onFolderClick: (FolderItem) -> Unit,
+    onSystemUnfiledClick: () -> Unit,
+    onFolderOptionsClick: (FolderItem) -> Unit,
+    onFolderSelectionChange: (Long) -> Unit,
+    highlightedFolderId: Long? = null
+) {
+    if (!usePinnedSections) {
+        folderRowsForMode(
+            items = items,
+            folderViewMode = folderViewMode,
+            selectedFolderIds = selectedFolderIds,
+            isSelectionMode = isSelectionMode,
+            openSwipeFolderId = openSwipeFolderId,
+            onSwipeFolderChange = onSwipeFolderChange,
+            onFolderClick = onFolderClick,
+            onSystemUnfiledClick = onSystemUnfiledClick,
+            onFolderOptionsClick = onFolderOptionsClick,
+            onFolderSelectionChange = onFolderSelectionChange,
+            highlightedFolderId = highlightedFolderId
+        )
+        return
+    }
+
+    val sections = splitPinnedFolderSections(items)
+    val pinnedItems = sections.pinnedItems
+    val regularItems = sections.regularItems
+    if (pinnedItems.isNotEmpty()) {
+        item(key = "folder_section_pinned") {
+            FolderHubSectionHeader(title = stringResource(R.string.folders_section_pinned))
+        }
+        folderRowsForMode(
+            items = pinnedItems,
+            keyPrefix = "pinned-folder",
+            folderViewMode = folderViewMode,
+            selectedFolderIds = selectedFolderIds,
+            isSelectionMode = isSelectionMode,
+            openSwipeFolderId = openSwipeFolderId,
+            onSwipeFolderChange = onSwipeFolderChange,
+            onFolderClick = onFolderClick,
+            onSystemUnfiledClick = onSystemUnfiledClick,
+            onFolderOptionsClick = onFolderOptionsClick,
+            onFolderSelectionChange = onFolderSelectionChange,
+            highlightedFolderId = highlightedFolderId
+        )
+    }
+    if (regularItems.isNotEmpty()) {
+        folderRowsForMode(
+            items = regularItems,
+            keyPrefix = "regular-folder",
+            folderViewMode = folderViewMode,
+            selectedFolderIds = selectedFolderIds,
+            isSelectionMode = isSelectionMode,
+            openSwipeFolderId = openSwipeFolderId,
+            onSwipeFolderChange = onSwipeFolderChange,
+            onFolderClick = onFolderClick,
+            onSystemUnfiledClick = onSystemUnfiledClick,
+            onFolderOptionsClick = onFolderOptionsClick,
+            onFolderSelectionChange = onFolderSelectionChange,
+            highlightedFolderId = highlightedFolderId
+        )
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.folderRowsForMode(
+    items: List<FolderHubItemUiModel>,
+    folderViewMode: FolderViewMode,
+    keyPrefix: String = "folder",
+    selectedFolderIds: Set<Long>,
+    isSelectionMode: Boolean,
+    openSwipeFolderId: Long?,
+    onSwipeFolderChange: (Long?) -> Unit,
+    onFolderClick: (FolderItem) -> Unit,
+    onSystemUnfiledClick: () -> Unit,
+    onFolderOptionsClick: (FolderItem) -> Unit,
+    onFolderSelectionChange: (Long) -> Unit,
+    highlightedFolderId: Long? = null
+) {
+    if (folderViewMode == FolderViewMode.GRID) {
+        folderGridRows(
+            items = items,
+            keyPrefix = "$keyPrefix-grid",
+            selectedFolderIds = selectedFolderIds,
+            isSelectionMode = isSelectionMode,
+            openSwipeFolderId = openSwipeFolderId,
+            onSwipeFolderChange = onSwipeFolderChange,
+            onFolderClick = onFolderClick,
+            onSystemUnfiledClick = onSystemUnfiledClick,
+            onFolderOptionsClick = onFolderOptionsClick,
+            onFolderSelectionChange = onFolderSelectionChange,
+            highlightedFolderId = highlightedFolderId
+        )
+    } else {
+        folderRows(
+            items = items,
+            keyPrefix = keyPrefix,
+            selectedFolderIds = selectedFolderIds,
+            isSelectionMode = isSelectionMode,
+            openSwipeFolderId = openSwipeFolderId,
+            onSwipeFolderChange = onSwipeFolderChange,
+            onFolderClick = onFolderClick,
+            onSystemUnfiledClick = onSystemUnfiledClick,
+            onFolderOptionsClick = onFolderOptionsClick,
+            onFolderSelectionChange = onFolderSelectionChange,
+            highlightedFolderId = highlightedFolderId
+        )
     }
 }
 
@@ -1368,35 +1451,6 @@ private fun FolderHubShortcutItem.icon(): ImageVector =
         FolderHubShortcutKind.REMINDERS -> BeamIcons.Reminder
     }
 
-private fun Long.toLocalDate(zoneId: ZoneId): LocalDate =
-    Instant.ofEpochMilli(this).atZone(zoneId).toLocalDate()
-
-@Composable
-private fun FolderHubSmartRailSkeleton() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-    ) {
-        FolderHubSkeletonBlock(
-            modifier = Modifier
-                .width(FolderHubRhythm.smartPrimaryChipMaxWidth)
-                .height(BeamUi.chipHeight)
-        )
-        FolderHubSkeletonBlock(
-            modifier = Modifier
-                .width(FolderHubRhythm.smartPrimaryChipMinWidth)
-                .height(BeamUi.chipHeight)
-        )
-        FolderHubSkeletonBlock(
-            modifier = Modifier
-                .width(FolderHubRhythm.smartSecondaryChipMinWidth)
-                .height(BeamUi.chipHeight)
-        )
-    }
-}
-
 @Composable
 private fun FolderHubLoadingRow(index: Int) {
     val palette = BeamColors.current
@@ -1634,261 +1688,6 @@ private fun CreateFolderListRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun FolderHubSmartRail(
-    collections: List<FolderSmartCollectionUiModel>,
-    documentCount: Int,
-    onAllSelected: () -> Unit,
-    onTargetSelected: (FolderSmartCollectionTarget) -> Unit
-) {
-    val scrollState = rememberScrollState()
-    val palette = BeamColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.headerToContentGap)) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(scrollState),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                FolderNavigationChip(
-                    label = stringResource(R.string.documents_header),
-                    count = documentCount,
-                    onClick = onAllSelected
-                )
-                collections.forEach { collection ->
-                    FolderNavigationChip(
-                        collection = collection,
-                        onClick = { onTargetSelected(collection.target) }
-                    )
-                }
-                // Reserve the fade width so the last shortcut is never obscured at rest.
-                Spacer(modifier = Modifier.width(FolderHubRhythm.smartRailFadeWidth))
-            }
-            if (scrollState.maxValue > scrollState.value) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .width(FolderHubRhythm.smartRailFadeWidth)
-                        .height(BeamUi.minTouchTarget)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    palette.bg
-                                )
-                            )
-                        )
-                )
-            }
-            if (scrollState.value > 0) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .width(FolderHubRhythm.smartRailFadeWidth)
-                        .height(BeamUi.minTouchTarget)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    palette.bg,
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FolderNavigationChip(
-    label: String,
-    count: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FolderNavigationChipSurface(
-        label = label,
-        count = count,
-        onClick = onClick,
-        modifier = modifier
-    )
-}
-
-@Composable
-private fun FolderNavigationChip(
-    collection: FolderSmartCollectionUiModel,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FolderNavigationChipSurface(
-        label = stringResource(collection.labelRes),
-        count = collection.count,
-        onClick = onClick,
-        modifier = modifier
-    )
-}
-
-@Composable
-private fun FolderNavigationChipSurface(
-    label: String,
-    count: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    CompactPillControl(
-        onClick = onClick,
-        modifier = modifier,
-        visualHeight = FolderHubRhythm.smartRailVisualHeight,
-        description = "$label, ${pluralStringResource(R.plurals.folder_document_count, count, count)}",
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space4)
-    ) {
-        Text(
-            text = label,
-            style = BeamType.caption.copy(letterSpacing = 0.04.em),
-            fontWeight = FontWeight.Medium,
-            maxLines = 1
-        )
-        Text(
-            text = "($count)",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.70f),
-            maxLines = 1,
-            overflow = TextOverflow.Clip
-        )
-        Icon(
-            imageVector = BeamIcons.ChevronRight,
-            contentDescription = null,
-            tint = palette.textSub,
-            modifier = Modifier
-                .size(BeamUi.iconSm)
-                .clearAndSetSemantics {}
-        )
-    }
-}
-
-@Composable
-private fun FolderHubActivityPanel(
-    rows: List<FolderActivityUiModel>,
-    onTargetSelected: (FolderActivityTarget) -> Unit
-) {
-    if (rows.isEmpty()) return
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = BeamColors.current.surfaceMuted.copy(alpha = if (BeamColors.current.isDark) 0.40f else 0.46f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(BeamUi.borderHairline, BeamColors.current.borderSoft.copy(alpha = 0.44f))
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = FolderHubRhythm.cardHorizontalPadding,
-                vertical = FolderHubRhythm.cardVerticalPadding
-            ),
-            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap)
-        ) {
-            Text(
-                text = stringResource(R.string.folders_activity_title),
-                style = BeamType.caption.copy(letterSpacing = 0.04.em),
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }
-            )
-            rows.take(3).forEachIndexed { index, row ->
-                FolderHubActivityRow(
-                    row = row,
-                    onClick = {
-                        row.target?.let(onTargetSelected)
-                    }
-                )
-                if (index < rows.take(3).lastIndex) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(BeamUi.borderHairline)
-                            .background(BeamColors.current.borderSoft.copy(alpha = 0.16f))
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FolderHubActivityRow(
-    row: FolderActivityUiModel,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val target = row.target
-    val containerColor by animateColorAsState(
-        targetValue = if (isPressed && target != null) {
-            BeamColors.current.pressedSurface
-        } else {
-            Color.Transparent
-        },
-        animationSpec = BeamMotion.fast(),
-        label = "folder_activity_row_container"
-    )
-    val rowModifier = if (target != null) {
-        Modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            role = Role.Button,
-            onClick = onClick
-        )
-    } else {
-        Modifier
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = BeamUi.minTouchTarget)
-            .clip(RoundedCornerShape(BeamRadius.md))
-            .background(containerColor)
-            .then(rowModifier)
-            .padding(vertical = BeamUi.space4),
-        horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FolderDocumentMark(
-            type = row.kind.toDocumentMarkType(),
-            modifier = Modifier
-                .size(22.dp)
-                .graphicsLayer { alpha = 0.50f }
-                .clearAndSetSemantics {}
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(FolderHubRhythm.closeGap)
-        ) {
-            Text(
-                text = row.title,
-                style = BeamType.caption,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = stringResource(row.actionRes, row.place, row.timeLabel),
-                style = BeamType.caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.76f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -2290,71 +2089,6 @@ private fun rememberFolderCardSurfaceState(
     )
 }
 
-@Composable
-private fun rememberSmartCollectionSurfaceState(
-    isPressed: Boolean,
-    isHovered: Boolean,
-    isFocused: Boolean,
-    isSelected: Boolean,
-    isPrimary: Boolean
-): SmartCollectionSurfaceState {
-    val palette = BeamColors.current
-    val stateLayer = BeamStateLayer.current
-    val containerColor by animateColorAsState(
-        targetValue = when {
-            isPressed -> stateLayer.pressedContainer
-            isSelected -> stateLayer.selectedContainer
-            isHovered && isPrimary -> stateLayer.primaryHoveredContainer
-            isPrimary -> stateLayer.primaryRestingContainer
-            else -> Color.Transparent
-        },
-        animationSpec = BeamMotion.fast(),
-        label = "folder_smart_chip_container"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = when {
-            isFocused -> stateLayer.focusedBorder
-            isSelected -> stateLayer.selectedBorder
-            isPrimary -> stateLayer.primaryBorder
-            else -> stateLayer.neutralBorder
-        },
-        animationSpec = BeamMotion.fast(),
-        label = "folder_smart_chip_border"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = when {
-            isSelected -> palette.primary
-            isPrimary -> palette.text
-            else -> stateLayer.secondaryContent
-        },
-        animationSpec = BeamMotion.fast(),
-        label = "folder_smart_chip_content"
-    )
-    val metaColor by animateColorAsState(
-        targetValue = when {
-            isSelected -> palette.primary.copy(alpha = 0.72f)
-            isPrimary -> stateLayer.secondaryMeta
-            else -> stateLayer.tertiaryMeta
-        },
-        animationSpec = BeamMotion.fast(),
-        label = "folder_smart_chip_meta"
-    )
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.992f else 1f,
-        animationSpec = BeamMotion.springCritical(),
-        label = "folder_smart_chip_scale"
-    )
-    return SmartCollectionSurfaceState(
-        shape = RoundedCornerShape(if (isPrimary) BeamRadius.lg else BeamRadius.md),
-        containerColor = containerColor,
-        borderColor = borderColor,
-        contentColor = contentColor,
-        metaColor = metaColor,
-        indicatorColor = palette.primary,
-        scale = scale
-    )
-}
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FolderHubItemSurface(
@@ -2374,8 +2108,6 @@ private fun FolderHubItemSurface(
     val isPressed by interactionSource.collectIsPressedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val folderVisual = rememberFolderVisual(item)
-    val folderAccentContent = folderVisual.contentColor
     val surfaceState = rememberFolderCardSurfaceState(
         isPressed = isPressed,
         isHovered = isHovered,
@@ -2451,8 +2183,6 @@ private fun FolderHubItemSurface(
             item = item,
             isSystemFolder = isSystemFolder,
             isPinned = isPinned,
-            folderVisual = folderVisual,
-            folderAccentContent = folderAccentContent,
             metaLabel = metaLabel,
             minHeight = minHeight,
             selected = selected,
@@ -2475,29 +2205,10 @@ private fun folderMetaLabel(
 }
 
 @Composable
-private fun formatFolderRelativeActivity(millis: Long): String {
-    val zoneId = ZoneId.systemDefault()
-    val activityDate = millis.toLocalDate(zoneId)
-    val today = LocalDate.now(zoneId)
-    val days = ChronoUnit.DAYS.between(activityDate, today).coerceAtLeast(0)
-    return when (days) {
-        0L -> stringResource(R.string.folder_activity_today)
-        1L -> stringResource(R.string.folder_activity_yesterday)
-        else -> pluralStringResource(
-            R.plurals.folder_activity_days_ago,
-            days.toInt(),
-            days.toInt()
-        )
-    }
-}
-
-@Composable
 private fun FolderHubRowContent(
     item: FolderHubItemUiModel,
     isSystemFolder: Boolean,
     isPinned: Boolean,
-    folderVisual: FolderVisual,
-    folderAccentContent: Color,
     metaLabel: String,
     minHeight: Dp,
     selected: Boolean,
@@ -2505,6 +2216,11 @@ private fun FolderHubRowContent(
     optionsAlpha: Float,
     onOptionsClick: () -> Unit
 ) {
+    val palette = BeamColors.current
+    val folderAccentContent = palette.iconSecondary
+    val folderMetaColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+        alpha = if (item.documentCount > 0) 0.88f else 0.70f
+    )
     val folderOptionsLabel = stringResource(R.string.cd_folder_options)
     val trailingRevealReserve = if (isSystemFolder) 0.dp else FolderHubRhythm.folderRevealWidth * revealProgress
     Box(
@@ -2524,8 +2240,9 @@ private fun FolderHubRowContent(
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FolderHubIconBox(
-                visual = folderVisual,
+            FolderHubFolderIcon(
+                item = item,
+                isSystemFolder = isSystemFolder,
                 modifier = Modifier.clearAndSetSemantics {}
             )
             Spacer(Modifier.width(FolderHubRhythm.closeGap))
@@ -2575,7 +2292,7 @@ private fun FolderHubRowContent(
                     color = if (isSystemFolder) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
-                        folderVisual.metaColor
+                        folderMetaColor
                     },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -2657,591 +2374,61 @@ private data class FolderCardSurfaceState(
     val scale: Float
 )
 
-private data class SmartCollectionSurfaceState(
-    val shape: RoundedCornerShape,
-    val containerColor: Color,
-    val borderColor: Color,
-    val contentColor: Color,
-    val metaColor: Color,
-    val indicatorColor: Color,
-    val scale: Float
-)
-
 @Composable
-private fun FolderDocumentMark(
-    type: FolderDocumentMarkType,
-    contentAlpha: Float = 1f,
+private fun FolderHubFolderIcon(
+    item: FolderHubItemUiModel,
+    isSystemFolder: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val ink = folderPrimaryContentColor(palette)
-    val fillColor = ink.copy(alpha = (if (palette.isDark) 0.10f else 0.08f) * contentAlpha)
-    val strokeColor = ink.copy(alpha = (if (palette.isDark) 0.22f else 0.18f) * contentAlpha)
-    val detailColor = ink.copy(alpha = (if (palette.isDark) 0.28f else 0.20f) * contentAlpha)
-    Canvas(modifier = modifier) {
-        val strokeWidth = (size.minDimension * 0.035f).coerceIn(1.1.dp.toPx(), 2.dp.toPx())
-        when (type) {
-            FolderDocumentMarkType.FolderStack -> drawFolderDocumentStack(
-                fillColor = fillColor,
-                strokeColor = strokeColor,
-                detailColor = detailColor,
-                strokeWidth = strokeWidth
-            )
-            FolderDocumentMarkType.GenericStack -> drawStackedDocuments(
-                fillColor = fillColor,
-                strokeColor = strokeColor,
-                detailColor = detailColor,
-                strokeWidth = strokeWidth
-            )
-            FolderDocumentMarkType.RecentStack -> {
-                drawStackedDocuments(
-                    fillColor = fillColor,
-                    strokeColor = strokeColor,
-                    detailColor = detailColor,
-                    strokeWidth = strokeWidth
-                )
-                drawRecentGlyph(color = detailColor, strokeWidth = strokeWidth)
+    val isActive = item.documentCount > 0
+    val containerColor = if (isSystemFolder) {
+        palette.surfaceMuted
+    } else {
+        palette.surfaceMuted.copy(
+            alpha = if (isActive) {
+                if (palette.isDark) 0.72f else 1f
+            } else {
+                if (palette.isDark) 0.42f else 0.74f
             }
-            FolderDocumentMarkType.LoosePages -> drawLoosePages(
-                fillColor = fillColor,
-                strokeColor = strokeColor,
-                detailColor = detailColor,
-                strokeWidth = strokeWidth
-            )
-            FolderDocumentMarkType.Invoice -> drawInvoiceDocument(
-                fillColor = fillColor,
-                strokeColor = strokeColor,
-                detailColor = detailColor,
-                strokeWidth = strokeWidth
-            )
-            FolderDocumentMarkType.Travel -> drawTravelDocument(
-                fillColor = fillColor,
-                strokeColor = strokeColor,
-                detailColor = detailColor,
-                strokeWidth = strokeWidth
-            )
-            FolderDocumentMarkType.Archive -> drawArchiveStack(
-                fillColor = fillColor,
-                strokeColor = strokeColor,
-                detailColor = detailColor,
-                strokeWidth = strokeWidth
-            )
-            FolderDocumentMarkType.Deadlines -> drawDeadlineMark(
-                fillColor = fillColor,
-                strokeColor = strokeColor,
-                detailColor = detailColor,
-                strokeWidth = strokeWidth
-            )
-        }
-    }
-}
-
-private enum class FolderDocumentMarkType {
-    FolderStack,
-    GenericStack,
-    RecentStack,
-    LoosePages,
-    Invoice,
-    Travel,
-    Archive,
-    Deadlines
-}
-
-private fun FolderSmartCollectionMarkType.toDocumentMarkType(): FolderDocumentMarkType =
-    when (this) {
-        FolderSmartCollectionMarkType.Recent -> FolderDocumentMarkType.RecentStack
-        FolderSmartCollectionMarkType.Unfiled -> FolderDocumentMarkType.LoosePages
-        FolderSmartCollectionMarkType.Deadlines -> FolderDocumentMarkType.Deadlines
-    }
-
-private fun FolderActivityKind.toDocumentMarkType(): FolderDocumentMarkType =
-    when (this) {
-        FolderActivityKind.RECENT_DOCUMENT -> FolderDocumentMarkType.RecentStack
-        FolderActivityKind.FOLDER_CREATED -> FolderDocumentMarkType.GenericStack
-        FolderActivityKind.REMINDER -> FolderDocumentMarkType.Deadlines
-    }
-
-private fun DrawScope.drawFolderDocumentStack(
-    fillColor: Color,
-    strokeColor: Color,
-    detailColor: Color,
-    strokeWidth: Float
-) {
-    val folderTop = size.height * 0.24f
-    val folderLeft = size.width * 0.08f
-    val folderWidth = size.width * 0.78f
-    val folderHeight = size.height * 0.54f
-    val corner = CornerRadius(size.minDimension * 0.08f, size.minDimension * 0.08f)
-    drawRoundRect(
-        color = fillColor,
-        topLeft = Offset(folderLeft, folderTop),
-        size = Size(folderWidth, folderHeight),
-        cornerRadius = corner
-    )
-    drawRoundRect(
-        color = strokeColor,
-        topLeft = Offset(folderLeft, folderTop),
-        size = Size(folderWidth, folderHeight),
-        cornerRadius = corner,
-        style = Stroke(width = strokeWidth)
-    )
-    val tabPath = Path().apply {
-        moveTo(folderLeft + size.width * 0.04f, folderTop)
-        lineTo(folderLeft + size.width * 0.22f, folderTop)
-        lineTo(folderLeft + size.width * 0.30f, folderTop - size.height * 0.10f)
-        lineTo(folderLeft + size.width * 0.47f, folderTop - size.height * 0.10f)
-        lineTo(folderLeft + size.width * 0.55f, folderTop)
-        close()
-    }
-    drawPath(path = tabPath, color = fillColor)
-    drawPath(path = tabPath, color = strokeColor, style = Stroke(width = strokeWidth))
-
-    val pageSize = Size(size.width * 0.42f, size.height * 0.56f)
-    val pageTopLeft = Offset(size.width * 0.34f, size.height * 0.18f)
-    drawDocumentPage(
-        topLeft = pageTopLeft + Offset(size.width * 0.08f, size.height * 0.08f),
-        pageSize = pageSize,
-        fillColor = fillColor,
-        strokeColor = strokeColor,
-        strokeWidth = strokeWidth
-    )
-    drawDocumentPage(
-        topLeft = pageTopLeft,
-        pageSize = pageSize,
-        fillColor = fillColor,
-        strokeColor = strokeColor,
-        strokeWidth = strokeWidth
-    )
-    drawDocumentLines(
-        topLeft = pageTopLeft,
-        pageSize = pageSize,
-        color = detailColor,
-        strokeWidth = strokeWidth
-    )
-}
-
-private fun DrawScope.drawStackedDocuments(
-    fillColor: Color,
-    strokeColor: Color,
-    detailColor: Color,
-    strokeWidth: Float
-) {
-    val pageWidth = size.width * 0.54f
-    val pageHeight = size.height * 0.72f
-    val startX = size.width * 0.12f
-    val startY = size.height * 0.12f
-    drawDocumentPage(
-        topLeft = Offset(startX + pageWidth * 0.20f, startY - pageHeight * 0.02f),
-        pageSize = Size(pageWidth, pageHeight),
-        fillColor = fillColor,
-        strokeColor = strokeColor,
-        strokeWidth = strokeWidth
-    )
-    drawDocumentPage(
-        topLeft = Offset(startX + pageWidth * 0.10f, startY + pageHeight * 0.09f),
-        pageSize = Size(pageWidth, pageHeight),
-        fillColor = fillColor,
-        strokeColor = strokeColor,
-        strokeWidth = strokeWidth
-    )
-    val frontTopLeft = Offset(startX, startY + pageHeight * 0.20f)
-    drawDocumentPage(
-        topLeft = frontTopLeft,
-        pageSize = Size(pageWidth, pageHeight),
-        fillColor = fillColor,
-        strokeColor = strokeColor,
-        strokeWidth = strokeWidth
-    )
-    drawDocumentLines(
-        topLeft = frontTopLeft,
-        pageSize = Size(pageWidth, pageHeight),
-        color = detailColor,
-        strokeWidth = strokeWidth
-    )
-}
-
-private fun DrawScope.drawLoosePages(
-    fillColor: Color,
-    strokeColor: Color,
-    detailColor: Color,
-    strokeWidth: Float
-) {
-    val pageSize = Size(size.width * 0.48f, size.height * 0.62f)
-    translate(left = size.width * 0.10f, top = size.height * 0.20f) {
-        drawDocumentPage(
-            topLeft = Offset.Zero,
-            pageSize = pageSize,
-            fillColor = fillColor,
-            strokeColor = strokeColor,
-            strokeWidth = strokeWidth
-        )
-        drawDocumentLines(
-            topLeft = Offset.Zero,
-            pageSize = pageSize,
-            color = detailColor,
-            strokeWidth = strokeWidth
         )
     }
-    translate(left = size.width * 0.38f, top = size.height * 0.10f) {
-        drawDocumentPage(
-            topLeft = Offset.Zero,
-            pageSize = pageSize,
-            fillColor = fillColor,
-            strokeColor = strokeColor,
-            strokeWidth = strokeWidth
+    val borderColor = if (isSystemFolder) {
+        null
+    } else {
+        BeamSurface.borderSubtle.copy(
+            alpha = if (isActive) {
+                if (palette.isDark) 0.42f else 0.72f
+            } else {
+                if (palette.isDark) 0.26f else 0.48f
+            }
         )
     }
-    drawCircle(
-        color = detailColor,
-        radius = size.minDimension * 0.055f,
-        center = Offset(size.width * 0.80f, size.height * 0.78f)
-    )
-}
-
-private fun DrawScope.drawInvoiceDocument(
-    fillColor: Color,
-    strokeColor: Color,
-    detailColor: Color,
-    strokeWidth: Float
-) {
-    val pageTopLeft = Offset(size.width * 0.18f, size.height * 0.08f)
-    val pageSize = Size(size.width * 0.58f, size.height * 0.78f)
-    drawDocumentPage(
-        topLeft = pageTopLeft,
-        pageSize = pageSize,
-        fillColor = fillColor,
-        strokeColor = strokeColor,
-        strokeWidth = strokeWidth
-    )
-    repeat(4) { index ->
-        val y = pageTopLeft.y + pageSize.height * (0.24f + index * 0.13f)
-        drawLine(
-            color = detailColor,
-            start = Offset(pageTopLeft.x + pageSize.width * 0.16f, y),
-            end = Offset(pageTopLeft.x + pageSize.width * 0.82f, y),
-            strokeWidth = strokeWidth,
-            cap = StrokeCap.Round
-        )
+    val iconAlpha = when {
+        isSystemFolder -> 1f
+        isActive -> 0.92f
+        else -> 0.56f
     }
-}
-
-private fun DrawScope.drawTravelDocument(
-    fillColor: Color,
-    strokeColor: Color,
-    detailColor: Color,
-    strokeWidth: Float
-) {
-    val ticketTopLeft = Offset(size.width * 0.12f, size.height * 0.18f)
-    val ticketSize = Size(size.width * 0.74f, size.height * 0.54f)
-    drawRoundRect(
-        color = fillColor,
-        topLeft = ticketTopLeft,
-        size = ticketSize,
-        cornerRadius = CornerRadius(ticketSize.height * 0.12f)
-    )
-    drawRoundRect(
-        color = strokeColor,
-        topLeft = ticketTopLeft,
-        size = ticketSize,
-        cornerRadius = CornerRadius(ticketSize.height * 0.12f),
-        style = Stroke(width = strokeWidth)
-    )
-    drawLine(
-        color = detailColor,
-        start = Offset(ticketTopLeft.x + ticketSize.width * 0.30f, ticketTopLeft.y + ticketSize.height * 0.16f),
-        end = Offset(ticketTopLeft.x + ticketSize.width * 0.30f, ticketTopLeft.y + ticketSize.height * 0.84f),
-        strokeWidth = strokeWidth,
-        cap = StrokeCap.Round
-    )
-    drawLine(
-        color = detailColor,
-        start = Offset(ticketTopLeft.x + ticketSize.width * 0.46f, ticketTopLeft.y + ticketSize.height * 0.35f),
-        end = Offset(ticketTopLeft.x + ticketSize.width * 0.78f, ticketTopLeft.y + ticketSize.height * 0.35f),
-        strokeWidth = strokeWidth,
-        cap = StrokeCap.Round
-    )
-}
-
-private fun DrawScope.drawArchiveStack(
-    fillColor: Color,
-    strokeColor: Color,
-    detailColor: Color,
-    strokeWidth: Float
-) {
-    val boxTopLeft = Offset(size.width * 0.12f, size.height * 0.28f)
-    val boxSize = Size(size.width * 0.72f, size.height * 0.42f)
-    drawRoundRect(
-        color = fillColor,
-        topLeft = boxTopLeft,
-        size = boxSize,
-        cornerRadius = CornerRadius(boxSize.height * 0.10f)
-    )
-    drawRoundRect(
-        color = strokeColor,
-        topLeft = boxTopLeft,
-        size = boxSize,
-        cornerRadius = CornerRadius(boxSize.height * 0.10f),
-        style = Stroke(width = strokeWidth)
-    )
-    drawLine(
-        color = detailColor,
-        start = Offset(boxTopLeft.x + boxSize.width * 0.18f, boxTopLeft.y + boxSize.height * 0.34f),
-        end = Offset(boxTopLeft.x + boxSize.width * 0.82f, boxTopLeft.y + boxSize.height * 0.34f),
-        strokeWidth = strokeWidth,
-        cap = StrokeCap.Round
-    )
-    drawDocumentPage(
-        topLeft = Offset(size.width * 0.20f, size.height * 0.08f),
-        pageSize = Size(size.width * 0.46f, size.height * 0.36f),
-        fillColor = fillColor,
-        strokeColor = strokeColor,
-        strokeWidth = strokeWidth
-    )
-}
-
-private fun DrawScope.drawDeadlineMark(
-    fillColor: Color,
-    strokeColor: Color,
-    detailColor: Color,
-    strokeWidth: Float
-) {
-    val calendarTopLeft = Offset(size.width * 0.16f, size.height * 0.18f)
-    val calendarSize = Size(size.width * 0.68f, size.height * 0.62f)
-    drawRoundRect(
-        color = fillColor,
-        topLeft = calendarTopLeft,
-        size = calendarSize,
-        cornerRadius = CornerRadius(calendarSize.height * 0.10f)
-    )
-    drawRoundRect(
-        color = strokeColor,
-        topLeft = calendarTopLeft,
-        size = calendarSize,
-        cornerRadius = CornerRadius(calendarSize.height * 0.10f),
-        style = Stroke(width = strokeWidth)
-    )
-    val headerY = calendarTopLeft.y + calendarSize.height * 0.28f
-    drawLine(
-        color = detailColor,
-        start = Offset(calendarTopLeft.x + calendarSize.width * 0.12f, headerY),
-        end = Offset(calendarTopLeft.x + calendarSize.width * 0.88f, headerY),
-        strokeWidth = strokeWidth,
-        cap = StrokeCap.Round
-    )
-    repeat(2) { index ->
-        val x = calendarTopLeft.x + calendarSize.width * (0.28f + index * 0.44f)
-        drawLine(
-            color = detailColor,
-            start = Offset(x, calendarTopLeft.y - calendarSize.height * 0.08f),
-            end = Offset(x, calendarTopLeft.y + calendarSize.height * 0.12f),
-            strokeWidth = strokeWidth,
-            cap = StrokeCap.Round
-        )
-    }
-    drawCircle(
-        color = detailColor,
-        radius = size.minDimension * 0.055f,
-        center = Offset(calendarTopLeft.x + calendarSize.width * 0.68f, calendarTopLeft.y + calendarSize.height * 0.62f)
-    )
-}
-
-private fun DrawScope.drawRecentGlyph(
-    color: Color,
-    strokeWidth: Float
-) {
-    val radius = size.minDimension * 0.10f
-    val center = Offset(size.width * 0.78f, size.height * 0.30f)
-    drawCircle(
-        color = color,
-        radius = radius,
-        style = Stroke(width = strokeWidth)
-    )
-    drawLine(
-        color = color,
-        start = center,
-        end = Offset(center.x, center.y - radius * 0.55f),
-        strokeWidth = strokeWidth,
-        cap = StrokeCap.Round
-    )
-    drawLine(
-        color = color,
-        start = center,
-        end = Offset(center.x + radius * 0.48f, center.y + radius * 0.28f),
-        strokeWidth = strokeWidth,
-        cap = StrokeCap.Round
-    )
-}
-
-private fun DrawScope.drawDocumentPage(
-    topLeft: Offset,
-    pageSize: Size,
-    fillColor: Color,
-    strokeColor: Color,
-    strokeWidth: Float
-) {
-    val radius = pageSize.minDimension * 0.08f
-    drawRoundRect(
-        color = fillColor,
-        topLeft = topLeft,
-        size = pageSize,
-        cornerRadius = CornerRadius(radius)
-    )
-    drawRoundRect(
-        color = strokeColor,
-        topLeft = topLeft,
-        size = pageSize,
-        cornerRadius = CornerRadius(radius),
-        style = Stroke(width = strokeWidth)
-    )
-}
-
-private fun DrawScope.drawDocumentLines(
-    topLeft: Offset,
-    pageSize: Size,
-    color: Color,
-    strokeWidth: Float
-) {
-    val lineStartX = topLeft.x + pageSize.width * 0.18f
-    val lineEndX = topLeft.x + pageSize.width * 0.78f
-    repeat(3) { index ->
-        val y = topLeft.y + pageSize.height * (0.30f + index * 0.16f)
-        drawLine(
-            color = color,
-            start = Offset(lineStartX, y),
-            end = Offset(lineEndX - index * pageSize.width * 0.08f, y),
-            strokeWidth = strokeWidth,
-            cap = StrokeCap.Round
-        )
-    }
-}
-
-@Composable
-private fun FolderHubIconBox(
-    visual: FolderVisual,
-    modifier: Modifier = Modifier
-) {
     Surface(
-        modifier = modifier
-            .size(visual.containerSize),
-        shape = RoundedCornerShape(visual.containerRadius),
-        color = visual.containerColor,
-        contentColor = visual.contentColor,
-        border = visual.borderColor?.let { BorderStroke(BeamUi.borderHairline, it) }
+        modifier = modifier.size(36.dp),
+        shape = RoundedCornerShape(BeamRadius.lg),
+        color = containerColor,
+        contentColor = palette.iconSecondary,
+        border = borderColor?.let { BorderStroke(BeamUi.borderHairline, it) }
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            val documentMarkType = visual.documentMarkType
-            if (documentMarkType != null) {
-                FolderDocumentMark(
-                    type = documentMarkType,
-                    contentAlpha = visual.contentAlpha,
-                    modifier = Modifier.size(visual.markSize)
-                )
-            } else {
-                val icon = visual.icon
-                if (icon != null) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = visual.contentColor.copy(alpha = visual.contentAlpha),
-                        modifier = Modifier.size(visual.iconSize)
-                    )
-                }
-            }
+            Icon(
+                imageVector = if (isSystemFolder) BeamIcons.Archive else BeamIcons.Folder,
+                contentDescription = null,
+                tint = palette.iconSecondary.copy(alpha = iconAlpha),
+                modifier = Modifier.size(if (isSystemFolder) BeamUi.iconLg else BeamUi.iconMd)
+            )
         }
     }
 }
-
-@Composable
-private fun rememberFolderVisual(item: FolderHubItemUiModel): FolderVisual {
-    val palette = BeamColors.current
-    val isSystemFolder = item.kind == FolderHubItemKind.SYSTEM_UNFILED
-    if (isSystemFolder) {
-        return FolderVisual(
-            icon = BeamIcons.Archive,
-            documentMarkType = null,
-            containerColor = palette.surfaceMuted,
-            borderColor = null,
-            contentColor = palette.iconSecondary,
-            metaColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            contentAlpha = 1f,
-            containerRadius = BeamRadius.lg,
-            containerSize = 36.dp,
-            iconSize = BeamUi.iconLg,
-            markSize = 0.dp
-        )
-    }
-
-    val visualState = item.toFolderVisualState()
-    val activeContainerAlpha = if (palette.isDark) 0.54f else 0.72f
-    val quietContainerAlpha = if (palette.isDark) 0.32f else 0.52f
-    return FolderVisual(
-        icon = null,
-        documentMarkType = when (visualState) {
-            FolderVisualState.Active -> FolderDocumentMarkType.FolderStack
-            FolderVisualState.Empty -> FolderDocumentMarkType.LoosePages
-        },
-        containerColor = palette.surfaceMuted.copy(
-            alpha = if (visualState == FolderVisualState.Active) activeContainerAlpha else quietContainerAlpha
-        ),
-        borderColor = BeamSurface.borderSubtle.copy(
-            alpha = when {
-                item.hasReminder -> 0.72f
-                visualState == FolderVisualState.Active -> 0.50f
-                else -> 0.42f
-            }
-        ).let { neutralBorder ->
-            if (item.kind == FolderHubItemKind.CUSTOM_FOLDER) {
-                if (palette.isDark) {
-                    palette.text.copy(alpha = 0.28f)
-                } else {
-                    palette.secondary.copy(alpha = 0.42f)
-                }
-            } else {
-                neutralBorder
-            }
-        },
-        contentColor = palette.iconSecondary,
-        metaColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-            alpha = if (visualState == FolderVisualState.Active) 0.88f else 0.74f
-        ),
-        contentAlpha = when (visualState) {
-            FolderVisualState.Active -> 1f
-            FolderVisualState.Empty -> 0.58f
-        },
-        containerRadius = BeamRadius.md,
-        containerSize = 36.dp,
-        iconSize = BeamUi.iconMd,
-        markSize = when (visualState) {
-            FolderVisualState.Active -> 28.dp
-            FolderVisualState.Empty -> 25.dp
-        }
-    )
-}
-
-private data class FolderVisual(
-    val icon: ImageVector?,
-    val documentMarkType: FolderDocumentMarkType?,
-    val containerColor: Color,
-    val borderColor: Color?,
-    val contentColor: Color,
-    val metaColor: Color,
-    val contentAlpha: Float,
-    val containerRadius: Dp,
-    val containerSize: Dp,
-    val iconSize: Dp,
-    val markSize: Dp
-)
-
-private enum class FolderVisualState {
-    Active,
-    Empty
-}
-
-private fun FolderHubItemUiModel.toFolderVisualState(): FolderVisualState =
-    if (documentCount > 0) FolderVisualState.Active else FolderVisualState.Empty
 
 @Composable
 private fun FolderHubNoCustomFoldersEmpty(
@@ -3415,18 +2602,63 @@ private fun FolderHubSearchEmpty(
     }
 }
 
-private fun folderPrimaryContentColor(palette: BeamPalette): Color =
-    palette.iconSecondary
+private fun shouldUsePinnedFolderSections(
+    isSearchActive: Boolean,
+    activeQuickFilter: QuickFilter?,
+    showFilters: Set<FolderHubShowFilter>,
+    items: List<FolderHubItemUiModel>
+): Boolean =
+    !isSearchActive &&
+        activeQuickFilter == null &&
+        showFilters.isEmpty() &&
+        splitPinnedFolderSections(items).pinnedItems.isNotEmpty()
 
 private fun folderRootListIndexForFolder(
-    folderIndex: Int,
-    hasShortcutRow: Boolean
+    folderId: Long,
+    visibleItems: List<FolderHubItemUiModel>,
+    folderViewMode: FolderViewMode,
+    hasShortcutRow: Boolean,
+    usePinnedSections: Boolean
 ): Int {
-    val shortcutRow = if (hasShortcutRow) 1 else 0
-    val selectionBar = 1
-    val libraryHeader = 1
-    return shortcutRow + selectionBar + libraryHeader + folderIndex
+    val contentStartIndex = if (hasShortcutRow) 3 else 2
+    if (!usePinnedSections) {
+        val folderIndex = visibleItems.indexOfFirst { it.folder?.id == folderId }.coerceAtLeast(0)
+        return contentStartIndex + folderRowIndex(folderIndex, folderViewMode)
+    }
+
+    val sections = splitPinnedFolderSections(visibleItems)
+    val pinnedItems = sections.pinnedItems
+    val regularItems = sections.regularItems
+    val pinnedIndex = pinnedItems.indexOfFirst { it.folder?.id == folderId }
+    if (pinnedIndex >= 0) {
+        return contentStartIndex + 1 + folderRowIndex(pinnedIndex, folderViewMode)
+    }
+
+    val regularIndex = regularItems.indexOfFirst { it.folder?.id == folderId }.coerceAtLeast(0)
+    val pinnedHeader = if (pinnedItems.isNotEmpty()) 1 else 0
+    val pinnedRows = folderRowCount(pinnedItems.size, folderViewMode)
+    return contentStartIndex + pinnedHeader + pinnedRows + folderRowIndex(regularIndex, folderViewMode)
 }
+
+private fun folderRowIndex(
+    folderIndex: Int,
+    folderViewMode: FolderViewMode
+): Int =
+    if (folderViewMode == FolderViewMode.GRID) {
+        folderIndex / FolderGridColumns
+    } else {
+        folderIndex
+    }
+
+private fun folderRowCount(
+    itemCount: Int,
+    folderViewMode: FolderViewMode
+): Int =
+    if (folderViewMode == FolderViewMode.GRID) {
+        (itemCount + FolderGridColumns - 1) / FolderGridColumns
+    } else {
+        itemCount
+    }
 
 private const val FolderCreateFromSearchTimeoutMillis = 1_500L
 private const val FolderCreateFromSearchPollMillis = 50L
