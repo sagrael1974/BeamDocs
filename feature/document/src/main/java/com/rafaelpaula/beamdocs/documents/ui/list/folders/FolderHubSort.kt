@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
-import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import java.text.Collator
@@ -104,12 +103,6 @@ internal fun splitPinnedFolderSections(
         pinnedItems = items.filter { it.isPinned && it.kind == FolderHubItemKind.CUSTOM_FOLDER },
         regularItems = items.filterNot { it.isPinned && it.kind == FolderHubItemKind.CUSTOM_FOLDER }
     )
-
-internal fun FolderViewMode.toggle(): FolderViewMode =
-    when (this) {
-        FolderViewMode.LIST -> FolderViewMode.GRID
-        FolderViewMode.GRID -> FolderViewMode.LIST
-    }
 
 fun sortFolderCards(
     customItems: List<FolderHubItemUiModel>,

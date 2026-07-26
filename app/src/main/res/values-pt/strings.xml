@@ -596,10 +596,6 @@
     <string name="folder_pinned_meta">Fixada • %1$s</string>
     <string name="folder_pinned_to_top">Pasta fixada</string>
     <string name="folder_unpinned_from_top">Pasta desafixada</string>
-    <string name="folder_view_grid">Vista em grade</string>
-    <string name="folder_view_list">Vista em lista</string>
-    <string name="cd_folder_view_grid">Alternar para vista em grade</string>
-    <string name="cd_folder_view_list">Alternar para vista em lista</string>
     <string name="cd_folder_options">Op&#231;&#245;es da pasta</string>
     <string name="folders_your_folders_section">Suas pastas</string>
     <string name="folders_local_trust_hint">Organizado neste dispositivo. Sem nuvem.</string>

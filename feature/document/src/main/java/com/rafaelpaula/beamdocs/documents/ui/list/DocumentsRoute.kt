@@ -96,8 +96,6 @@ fun DocumentsRoute(
     }
     val uiState by uiStateFlow.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
-    val folderViewMode by viewModel.folderViewMode.collectAsStateWithLifecycle()
-    val folderViewModeUserChanged by viewModel.folderViewModeUserChanged.collectAsStateWithLifecycle()
     val fallbackFolderHubSearchQuery = remember { mutableStateOf("") }
     val folderHubSearchQueryState = folderHubSearchStateHolder
         ?.query
@@ -350,8 +348,6 @@ fun DocumentsRoute(
         categoryFilter = categoryFilter,
         quickFilter = quickFilter,
         folders = folders,
-        folderViewMode = folderViewMode,
-        folderViewModeUserChanged = folderViewModeUserChanged,
         snackbarHostState = snackbarHostState,
         onHomeEmptyChanged = onHomeEmptyChanged,
         onRequestThumbnail = viewModel::requestThumbnail,

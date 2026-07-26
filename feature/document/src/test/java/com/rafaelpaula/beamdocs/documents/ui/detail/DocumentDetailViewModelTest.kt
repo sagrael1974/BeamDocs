@@ -12,7 +12,6 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemorySignalFingerprint
@@ -1026,8 +1025,6 @@ private class FakeOcrScheduler : OcrScheduler {
 
 private class FakeDocumentSettingsRepository : DocumentSettingsRepository {
     override val scanCountFlow = MutableStateFlow(0)
-    override val folderViewModeFlow = MutableStateFlow(FolderViewMode.LIST)
-    override val folderViewModeUserChangedFlow = MutableStateFlow(false)
     var incrementScanCountCalls = 0
         private set
 
@@ -1035,7 +1032,6 @@ private class FakeDocumentSettingsRepository : DocumentSettingsRepository {
         incrementScanCountCalls += 1
     }
 
-    override suspend fun setFolderViewMode(mode: FolderViewMode) = Unit
 }
 
 private class FakeDocumentRemindersRepository(

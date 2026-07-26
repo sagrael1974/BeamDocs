@@ -41,7 +41,6 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelSearchButton
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -84,8 +83,6 @@ fun DocumentsScreen(
     categoryFilter: String?,
     quickFilter: QuickFilter?,
     folders: List<FolderItem>,
-    folderViewMode: FolderViewMode,
-    folderViewModeUserChanged: Boolean,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onHomeEmptyChanged: (Boolean) -> Unit = {},
     onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> },
@@ -295,7 +292,6 @@ fun DocumentsScreen(
                                 documents = emptyList(),
                                 folders = folders,
                                 reminders = emptyList(),
-                                folderViewMode = folderViewMode,
                                 isLoading = uiState is DocumentsUiState.Loading,
                                 searchQuery = folderSearchQuery,
                                 searchUiState = folderSearchUiState,
@@ -316,7 +312,6 @@ fun DocumentsScreen(
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
-                                onFolderViewModeChange = { onAction(DocumentsAction.SetFolderViewMode(it)) },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
                                 onCreateFolderFromSearch = { onAction(DocumentsAction.CreateFolderFromSearch(it)) }
                             )
@@ -425,7 +420,6 @@ fun DocumentsScreen(
                                 documents = state.documents,
                                 folders = folders,
                                 reminders = state.allReminders,
-                                folderViewMode = folderViewMode,
                                 isLoading = false,
                                 searchQuery = folderSearchQuery,
                                 searchUiState = folderSearchUiState,
@@ -446,7 +440,6 @@ fun DocumentsScreen(
                                     onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
                                 },
                                 onFolderOptionsClick = { onAction(DocumentsAction.RequestDeleteFolder(it)) },
-                                onFolderViewModeChange = { onAction(DocumentsAction.SetFolderViewMode(it)) },
                                 onCreateFolder = { onAction(DocumentsAction.CreateFolder(it)) },
                                 onCreateFolderFromSearch = { onAction(DocumentsAction.CreateFolderFromSearch(it)) }
                             )

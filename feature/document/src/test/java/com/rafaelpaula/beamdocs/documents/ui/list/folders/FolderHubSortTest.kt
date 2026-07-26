@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
-import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
@@ -356,12 +355,6 @@ class FolderHubSortTest {
     fun `root folder metadata is count or empty only`() {
         assertEquals(FolderRootMetaKind.DOCUMENT_COUNT, folderRootMetaKind(documentCount = 2))
         assertEquals(FolderRootMetaKind.EMPTY, folderRootMetaKind(documentCount = 0))
-    }
-
-    @Test
-    fun `folder view toggle switches between list and grid`() {
-        assertEquals(FolderViewMode.GRID, FolderViewMode.LIST.toggle())
-        assertEquals(FolderViewMode.LIST, FolderViewMode.GRID.toggle())
     }
 
     private fun folderItem(

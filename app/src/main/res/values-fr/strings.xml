@@ -596,10 +596,6 @@
     <string name="folder_pinned_meta">Épinglé • %1$s</string>
     <string name="folder_pinned_to_top">Dossier épinglé</string>
     <string name="folder_unpinned_from_top">Dossier désépinglé</string>
-    <string name="folder_view_grid">Vue grille</string>
-    <string name="folder_view_list">Vue liste</string>
-    <string name="cd_folder_view_grid">Passer en vue grille</string>
-    <string name="cd_folder_view_list">Passer en vue liste</string>
     <string name="cd_folder_options">Options du dossier</string>
     <string name="folders_your_folders_section">Vos dossiers</string>
     <string name="folders_local_trust_hint">Organis&#233; sur cet appareil. Sans cloud.</string>

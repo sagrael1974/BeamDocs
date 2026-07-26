@@ -596,10 +596,6 @@
     <string name="folder_pinned_meta">Fijada • %1$s</string>
     <string name="folder_pinned_to_top">Carpeta fijada</string>
     <string name="folder_unpinned_from_top">Carpeta desfijada</string>
-    <string name="folder_view_grid">Vista de cuadrícula</string>
-    <string name="folder_view_list">Vista de lista</string>
-    <string name="cd_folder_view_grid">Cambiar a vista de cuadrícula</string>
-    <string name="cd_folder_view_list">Cambiar a vista de lista</string>
     <string name="cd_folder_options">Opciones de carpeta</string>
     <string name="folders_your_folders_section">Tus carpetas</string>
     <string name="folders_local_trust_hint">Organizado en este dispositivo. Sin nube.</string>

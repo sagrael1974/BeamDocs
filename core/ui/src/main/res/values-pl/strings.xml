@@ -818,10 +818,6 @@
     <string name="folder_pinned_to_top">Folder przypięty</string>
     <string name="folder_unpinned_from_top">Folder odpięty</string>
     <string name="folder_pin_limit_reached">Możesz przypiąć maksymalnie 4 foldery. Odepnij jeden, aby przypiąć kolejny.</string>
-    <string name="folder_view_grid">Widok siatki</string>
-    <string name="folder_view_list">Widok listy</string>
-    <string name="cd_folder_view_grid">Przełącz na widok siatki</string>
-    <string name="cd_folder_view_list">Przełącz na widok listy</string>
     <string name="cd_folder_options">Opcje folderu</string>
     <string name="cd_create_folder">Utw&#243;rz nowy folder</string>
     <string name="folders_all_folders_section">Wszystkie foldery</string>

@@ -9,7 +9,6 @@ import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
-import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
@@ -150,12 +149,6 @@ class DocumentsViewModel @Inject constructor(
 
     val folders: StateFlow<List<FolderItem>> = foldersRepository.getFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val folderViewMode: StateFlow<FolderViewMode> = settingsRepository.folderViewModeFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), FolderViewMode.LIST)
-
-    val folderViewModeUserChanged: StateFlow<Boolean> = settingsRepository.folderViewModeUserChangedFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private val filterInputs = combine(
         _topLevelMode,
@@ -454,7 +447,6 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.ConfirmDeleteFolder -> confirmDeleteFolder(action.folderId)
             is DocumentsAction.RenameFolder -> renameFolder(action.folderId, action.newName)
             is DocumentsAction.SetFolderPinned -> setFolderPinned(action.folderId, action.pinned)
-            is DocumentsAction.SetFolderViewMode -> setFolderViewMode(action.mode)
             is DocumentsAction.CreateFolder -> createFolder(action.name)
             is DocumentsAction.CreateFolderFromSearch -> createFolderFromSearch(action.query)
             is DocumentsAction.SetCategoryFilter -> setCategoryFilter(action.category)
@@ -766,17 +758,6 @@ class DocumentsViewModel @Inject constructor(
                 _events.emit(DocumentsEvent.FolderPinnedChanged(pinned))
             } catch (e: Exception) {
                 errorTracker.logNonFatal(e, "set_folder_pinned_failed")
-                _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
-            }
-        }
-    }
-
-    private fun setFolderViewMode(mode: FolderViewMode) {
-        viewModelScope.launch {
-            try {
-                settingsRepository.setFolderViewMode(mode)
-            } catch (e: Exception) {
-                errorTracker.logNonFatal(e, "set_folder_view_mode_failed")
                 _events.emit(DocumentsEvent.Error(R.string.error_save_changes_failed))
             }
         }

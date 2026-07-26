@@ -656,10 +656,6 @@
     <string name="folder_pinned_to_top">Dossier épinglé</string>
     <string name="folder_unpinned_from_top">Dossier désépinglé</string>
     <string name="folder_pin_limit_reached">Vous pouvez épingler jusqu’à 4 dossiers. Désépinglez-en un pour en épingler un autre.</string>
-    <string name="folder_view_grid">Vue grille</string>
-    <string name="folder_view_list">Vue liste</string>
-    <string name="cd_folder_view_grid">Passer en vue grille</string>
-    <string name="cd_folder_view_list">Passer en vue liste</string>
     <string name="cd_folder_options">Options du dossier</string>
     <string name="folders_all_folders_section">Tous les dossiers</string>
     <string name="folders_your_folders_section">Vos dossiers</string>

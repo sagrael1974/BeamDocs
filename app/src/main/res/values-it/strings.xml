@@ -611,10 +611,6 @@
     <string name="folder_pinned_meta">Fissata • %1$s</string>
     <string name="folder_pinned_to_top">Cartella fissata</string>
     <string name="folder_unpinned_from_top">Cartella sbloccata</string>
-    <string name="folder_view_grid">Vista griglia</string>
-    <string name="folder_view_list">Vista elenco</string>
-    <string name="cd_folder_view_grid">Passa alla vista griglia</string>
-    <string name="cd_folder_view_list">Passa alla vista elenco</string>
     <string name="cd_folder_options">Opzioni cartella</string>
     <string name="folders_your_folders_section">Le tue cartelle</string>
     <string name="folders_local_trust_hint">Organizzato su questo dispositivo. Niente cloud.</string>

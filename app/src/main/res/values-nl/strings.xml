@@ -603,10 +603,6 @@
     <string name="folder_pinned_meta">Vastgezet • %1$s</string>
     <string name="folder_pinned_to_top">Map vastgezet</string>
     <string name="folder_unpinned_from_top">Map losgemaakt</string>
-    <string name="folder_view_grid">Rasterweergave</string>
-    <string name="folder_view_list">Lijstweergave</string>
-    <string name="cd_folder_view_grid">Schakel naar rasterweergave</string>
-    <string name="cd_folder_view_list">Schakel naar lijstweergave</string>
     <string name="cd_folder_options">Mapopties</string>
     <string name="folders_your_folders_section">Je mappen</string>
     <string name="folders_local_trust_hint">Geordend op dit apparaat. Geen cloud.</string>

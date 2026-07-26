@@ -94,7 +94,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
-import com.rafaelpaula.beamdocs.core.preferences.FolderViewMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
@@ -133,7 +132,6 @@ private object FolderHubRhythm {
     val sectionHeaderActionHeight = 40.dp
     val searchControlHeight = 40.dp
     val folderRowMinHeight = 68.dp
-    val folderGridTileMinHeight = 96.dp
     val createFolderRowMinHeight = 64.dp
     val createFolderIconContainer = 36.dp
     val folderRevealWidth = 104.dp
@@ -141,14 +139,11 @@ private object FolderHubRhythm {
     const val customFolderHintThreshold = 3
 }
 
-private const val FolderGridColumns = 2
-
 @Composable
 fun FolderHubContent(
     documents: List<DocumentUiModel>,
     folders: List<FolderItem>,
     reminders: List<DocumentReminderUiModel>,
-    folderViewMode: FolderViewMode,
     isLoading: Boolean = false,
     searchQuery: String = "",
     searchUiState: FolderHubSearchUiState = FolderHubSearchUiState(rawQuery = searchQuery),
@@ -165,7 +160,6 @@ fun FolderHubContent(
     onRequestThumbnail: (Long, String?) -> Unit = { _, _ -> },
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
-    onFolderViewModeChange: (FolderViewMode) -> Unit,
     onCreateFolder: (String) -> Unit,
     onCreateFolderFromSearch: (String) -> Unit = {}
 ) {
@@ -281,7 +275,6 @@ fun FolderHubContent(
         val listState = if (isSearchActive) searchListState else rootListState
         val latestVisibleFolderItems by rememberUpdatedState(visibleFolderItems)
         val latestListState by rememberUpdatedState(listState)
-        val latestFolderViewMode by rememberUpdatedState(folderViewMode)
         val latestUsePinnedSections by rememberUpdatedState(
             shouldUsePinnedFolderSections(
                 isSearchActive = isSearchActive,
@@ -320,7 +313,6 @@ fun FolderHubContent(
                 index = folderRootListIndexForFolder(
                     folderId = created.folder.id,
                     visibleItems = latestVisibleFolderItems,
-                    folderViewMode = latestFolderViewMode,
                     hasShortcutRow = hasRootShortcutRow,
                     usePinnedSections = latestUsePinnedSections
                 )
@@ -401,7 +393,6 @@ fun FolderHubContent(
                             onResetFilters = {
                                 folderShowFilterKeys = emptyList()
                             },
-                            folderViewMode = folderViewMode,
                             onSearchExpand = {
                                 searchFieldFocused = true
                             },
@@ -417,9 +408,6 @@ fun FolderHubContent(
                                 folderShowFilterKeys = FolderHubShowFilter.entries
                                     .filter { it in nextFilters }
                                     .map { it.name }
-                            },
-                            onViewModeToggle = {
-                                onFolderViewModeChange(folderViewMode.toggle())
                             },
                             onCreateFolderClick = {
                                 showCreateFolderSheet = true
@@ -505,7 +493,6 @@ fun FolderHubContent(
                         }
                         folderRootRows(
                             items = visibleFolderItems,
-                            folderViewMode = folderViewMode,
                             usePinnedSections = shouldUsePinnedFolderSections(
                                 isSearchActive = isSearchActive,
                                 activeQuickFilter = activeQuickFilter,
@@ -634,7 +621,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResultRows(
 
 private fun androidx.compose.foundation.lazy.LazyListScope.folderRootRows(
     items: List<FolderHubItemUiModel>,
-    folderViewMode: FolderViewMode,
     usePinnedSections: Boolean,
     selectedFolderIds: Set<Long>,
     isSelectionMode: Boolean,
@@ -647,9 +633,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRootRows(
     highlightedFolderId: Long? = null
 ) {
     if (!usePinnedSections) {
-        folderRowsForMode(
+        folderRows(
             items = items,
-            folderViewMode = folderViewMode,
             selectedFolderIds = selectedFolderIds,
             isSelectionMode = isSelectionMode,
             openSwipeFolderId = openSwipeFolderId,
@@ -670,10 +655,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRootRows(
         item(key = "folder_section_pinned") {
             FolderHubSectionHeader(title = stringResource(R.string.folders_section_pinned))
         }
-        folderRowsForMode(
+        folderRows(
             items = pinnedItems,
             keyPrefix = "pinned-folder",
-            folderViewMode = folderViewMode,
             selectedFolderIds = selectedFolderIds,
             isSelectionMode = isSelectionMode,
             openSwipeFolderId = openSwipeFolderId,
@@ -686,55 +670,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRootRows(
         )
     }
     if (regularItems.isNotEmpty()) {
-        folderRowsForMode(
+        folderRows(
             items = regularItems,
             keyPrefix = "regular-folder",
-            folderViewMode = folderViewMode,
-            selectedFolderIds = selectedFolderIds,
-            isSelectionMode = isSelectionMode,
-            openSwipeFolderId = openSwipeFolderId,
-            onSwipeFolderChange = onSwipeFolderChange,
-            onFolderClick = onFolderClick,
-            onSystemUnfiledClick = onSystemUnfiledClick,
-            onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange,
-            highlightedFolderId = highlightedFolderId
-        )
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.folderRowsForMode(
-    items: List<FolderHubItemUiModel>,
-    folderViewMode: FolderViewMode,
-    keyPrefix: String = "folder",
-    selectedFolderIds: Set<Long>,
-    isSelectionMode: Boolean,
-    openSwipeFolderId: Long?,
-    onSwipeFolderChange: (Long?) -> Unit,
-    onFolderClick: (FolderItem) -> Unit,
-    onSystemUnfiledClick: () -> Unit,
-    onFolderOptionsClick: (FolderItem) -> Unit,
-    onFolderSelectionChange: (Long) -> Unit,
-    highlightedFolderId: Long? = null
-) {
-    if (folderViewMode == FolderViewMode.GRID) {
-        folderGridRows(
-            items = items,
-            keyPrefix = "$keyPrefix-grid",
-            selectedFolderIds = selectedFolderIds,
-            isSelectionMode = isSelectionMode,
-            openSwipeFolderId = openSwipeFolderId,
-            onSwipeFolderChange = onSwipeFolderChange,
-            onFolderClick = onFolderClick,
-            onSystemUnfiledClick = onSystemUnfiledClick,
-            onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange,
-            highlightedFolderId = highlightedFolderId
-        )
-    } else {
-        folderRows(
-            items = items,
-            keyPrefix = keyPrefix,
             selectedFolderIds = selectedFolderIds,
             isSelectionMode = isSelectionMode,
             openSwipeFolderId = openSwipeFolderId,
@@ -798,92 +736,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
             }
         )
     }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.folderGridRows(
-    items: List<FolderHubItemUiModel>,
-    keyPrefix: String = "folder_grid",
-    selectedFolderIds: Set<Long>,
-    isSelectionMode: Boolean,
-    openSwipeFolderId: Long?,
-    onSwipeFolderChange: (Long?) -> Unit,
-    onFolderClick: (FolderItem) -> Unit,
-    onSystemUnfiledClick: () -> Unit,
-    onFolderOptionsClick: (FolderItem) -> Unit,
-    onFolderSelectionChange: (Long) -> Unit,
-    highlightedFolderId: Long? = null
-) {
-    items(
-        items = items.chunked(FolderGridColumns),
-        key = { rowItems ->
-            rowItems.joinToString(
-                separator = "-",
-                prefix = "$keyPrefix-"
-            ) { item -> "${item.kind.name}-${item.folder?.id ?: 0L}" }
-        }
-    ) { rowItems ->
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = FolderHubRhythm.folderRowGap),
-            horizontalArrangement = Arrangement.spacedBy(FolderHubRhythm.cardGap)
-        ) {
-            rowItems.forEach { item ->
-                val folderId = item.folder?.id
-                FolderHubGridTile(
-                    item = item,
-                    selected = folderId != null && folderId in selectedFolderIds,
-                    highlighted = folderId != null && folderId == highlightedFolderId,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        handleFolderHubItemClick(
-                            item = item,
-                            isSelectionMode = isSelectionMode,
-                            hasOpenSwipe = openSwipeFolderId != null,
-                            onSwipeFolderChange = onSwipeFolderChange,
-                            onFolderClick = onFolderClick,
-                            onSystemUnfiledClick = onSystemUnfiledClick,
-                            onFolderSelectionChange = onFolderSelectionChange
-                        )
-                    },
-                    onLongClick = {
-                        onSwipeFolderChange(null)
-                        item.folder?.let { folder -> onFolderSelectionChange(folder.id) }
-                    },
-                    onOptionsClick = {
-                        onSwipeFolderChange(null)
-                        item.folder?.let(onFolderOptionsClick)
-                    }
-                )
-            }
-            repeat(FolderGridColumns - rowItems.size) {
-                Spacer(modifier = Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun FolderHubGridTile(
-    item: FolderHubItemUiModel,
-    selected: Boolean,
-    highlighted: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onOptionsClick: () -> Unit
-) {
-    FolderHubItemSurface(
-        item = item,
-        minHeight = FolderHubRhythm.folderGridTileMinHeight,
-        selected = selected,
-        highlighted = highlighted,
-        revealProgress = 0f,
-        modifier = modifier,
-        onClick = onClick,
-        onLongClick = onLongClick,
-        onOptionsClick = onOptionsClick
-    )
 }
 
 private fun handleFolderHubItemClick(
@@ -1228,14 +1080,12 @@ private fun FolderHubLibraryHeader(
     titleRes: Int,
     activeFilterCount: Int,
     onResetFilters: () -> Unit,
-    folderViewMode: FolderViewMode,
     onSearchExpand: () -> Unit,
     sort: FolderUiSort,
     showFilters: Set<FolderHubShowFilter>,
     showSort: Boolean,
     onSortChange: (FolderUiSort) -> Unit,
     onShowFilterChange: (FolderHubShowFilter) -> Unit,
-    onViewModeToggle: () -> Unit,
     onCreateFolderClick: () -> Unit
 ) {
     Row(
@@ -1293,17 +1143,6 @@ private fun FolderHubLibraryHeader(
                 onShowFilterChange = onShowFilterChange
             )
         }
-        FolderHubToolButton(
-            icon = if (folderViewMode == FolderViewMode.LIST) BeamIcons.Selection else BeamIcons.Reorder,
-            contentDescription = stringResource(
-                if (folderViewMode == FolderViewMode.LIST) {
-                    R.string.cd_folder_view_grid
-                } else {
-                    R.string.cd_folder_view_list
-                }
-            ),
-            onClick = onViewModeToggle
-        )
         FolderHubAddFolderButton(onClick = onCreateFolderClick)
     }
 }
@@ -2616,14 +2455,13 @@ private fun shouldUsePinnedFolderSections(
 private fun folderRootListIndexForFolder(
     folderId: Long,
     visibleItems: List<FolderHubItemUiModel>,
-    folderViewMode: FolderViewMode,
     hasShortcutRow: Boolean,
     usePinnedSections: Boolean
 ): Int {
     val contentStartIndex = if (hasShortcutRow) 3 else 2
     if (!usePinnedSections) {
         val folderIndex = visibleItems.indexOfFirst { it.folder?.id == folderId }.coerceAtLeast(0)
-        return contentStartIndex + folderRowIndex(folderIndex, folderViewMode)
+        return contentStartIndex + folderIndex
     }
 
     val sections = splitPinnedFolderSections(visibleItems)
@@ -2631,34 +2469,13 @@ private fun folderRootListIndexForFolder(
     val regularItems = sections.regularItems
     val pinnedIndex = pinnedItems.indexOfFirst { it.folder?.id == folderId }
     if (pinnedIndex >= 0) {
-        return contentStartIndex + 1 + folderRowIndex(pinnedIndex, folderViewMode)
+        return contentStartIndex + 1 + pinnedIndex
     }
 
     val regularIndex = regularItems.indexOfFirst { it.folder?.id == folderId }.coerceAtLeast(0)
     val pinnedHeader = if (pinnedItems.isNotEmpty()) 1 else 0
-    val pinnedRows = folderRowCount(pinnedItems.size, folderViewMode)
-    return contentStartIndex + pinnedHeader + pinnedRows + folderRowIndex(regularIndex, folderViewMode)
+    return contentStartIndex + pinnedHeader + pinnedItems.size + regularIndex
 }
-
-private fun folderRowIndex(
-    folderIndex: Int,
-    folderViewMode: FolderViewMode
-): Int =
-    if (folderViewMode == FolderViewMode.GRID) {
-        folderIndex / FolderGridColumns
-    } else {
-        folderIndex
-    }
-
-private fun folderRowCount(
-    itemCount: Int,
-    folderViewMode: FolderViewMode
-): Int =
-    if (folderViewMode == FolderViewMode.GRID) {
-        (itemCount + FolderGridColumns - 1) / FolderGridColumns
-    } else {
-        itemCount
-    }
 
 private const val FolderCreateFromSearchTimeoutMillis = 1_500L
 private const val FolderCreateFromSearchPollMillis = 50L

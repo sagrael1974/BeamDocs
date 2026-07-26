@@ -803,10 +803,6 @@
     <string name="folder_pinned_to_top">Folder pinned</string>
     <string name="folder_unpinned_from_top">Folder unpinned</string>
     <string name="folder_pin_limit_reached">You can pin up to 4 folders. Unpin one to pin another.</string>
-    <string name="folder_view_grid">Grid view</string>
-    <string name="folder_view_list">List view</string>
-    <string name="cd_folder_view_grid">Switch to grid view</string>
-    <string name="cd_folder_view_list">Switch to list view</string>
     <string name="cd_folder_options">Folder options</string>
     <string name="cd_create_folder">Create new folder</string>
     <string name="folders_all_folders_section">All folders</string>

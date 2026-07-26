@@ -663,10 +663,6 @@
     <string name="folder_pinned_to_top">Map vastgezet</string>
     <string name="folder_unpinned_from_top">Map losgemaakt</string>
     <string name="folder_pin_limit_reached">Je kunt maximaal 4 mappen vastzetten. Maak er een los om een andere vast te zetten.</string>
-    <string name="folder_view_grid">Rasterweergave</string>
-    <string name="folder_view_list">Lijstweergave</string>
-    <string name="cd_folder_view_grid">Schakel naar rasterweergave</string>
-    <string name="cd_folder_view_list">Schakel naar lijstweergave</string>
     <string name="cd_folder_options">Mapopties</string>
     <string name="folders_all_folders_section">Alle mappen</string>
     <string name="folders_your_folders_section">Je mappen</string>

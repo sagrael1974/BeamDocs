@@ -40,8 +40,6 @@ class DataStoreSettingsRepository @Inject constructor(
     private val BACKUP_LAST_FAILED_COUNT_KEY = intPreferencesKey("backup_last_failed_count")
     private val BACKUP_LAST_ERROR_TYPE_KEY = stringPreferencesKey("backup_last_error_type")
     private val BACKUP_INITIAL_FULL_COMPLETED_KEY = booleanPreferencesKey("backup_initial_full_completed")
-    private val FOLDER_VIEW_MODE_KEY = stringPreferencesKey("folder_view_mode")
-    private val FOLDER_VIEW_MODE_USER_CHANGED_KEY = booleanPreferencesKey("folder_view_mode_user_changed")
     private val APP_LOCK_ENABLED_KEY = booleanPreferencesKey("app_lock_enabled")
 
     override val languageFlow: Flow<String> = context.dataStore.data.map { preferences ->
@@ -93,23 +91,6 @@ class DataStoreSettingsRepository @Inject constructor(
     override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) {
         context.dataStore.edit { preferences ->
             preferences[DOCUMENT_NAMING_MODE_KEY] = mode.name
-        }
-    }
-
-    override val folderViewModeFlow: Flow<FolderViewMode> = context.dataStore.data.map { preferences ->
-        preferences[FOLDER_VIEW_MODE_KEY]
-            ?.let { value -> enumValueOrNull<FolderViewMode>(value) }
-            ?: FolderViewMode.LIST
-    }
-
-    override val folderViewModeUserChangedFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[FOLDER_VIEW_MODE_USER_CHANGED_KEY] ?: false
-    }
-
-    override suspend fun setFolderViewMode(mode: FolderViewMode) {
-        context.dataStore.edit { preferences ->
-            preferences[FOLDER_VIEW_MODE_KEY] = mode.name
-            preferences[FOLDER_VIEW_MODE_USER_CHANGED_KEY] = true
         }
     }
 

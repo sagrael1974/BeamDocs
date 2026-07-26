@@ -677,10 +677,6 @@
     <string name="folder_pinned_meta">Angeheftet • %1$s</string>
     <string name="folder_pinned_to_top">Ordner angeheftet</string>
     <string name="folder_unpinned_from_top">Ordner gelöst</string>
-    <string name="folder_view_grid">Rasteransicht</string>
-    <string name="folder_view_list">Listenansicht</string>
-    <string name="cd_folder_view_grid">Zur Rasteransicht wechseln</string>
-    <string name="cd_folder_view_list">Zur Listenansicht wechseln</string>
     <string name="cd_folder_options">Ordneroptionen</string>
     <string name="folders_your_folders_section">Deine Ordner</string>
     <string name="folders_local_trust_hint">Lokal organisiert. Ohne Cloud.</string>
