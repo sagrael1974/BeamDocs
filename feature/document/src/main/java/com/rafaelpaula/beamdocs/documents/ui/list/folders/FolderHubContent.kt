@@ -657,11 +657,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRootRows(
     val regularItems = sections.regularItems
     if (pinnedItems.isNotEmpty()) {
         item(key = "folder_section_pinned") {
-            FolderHubSectionHeader(title = stringResource(R.string.folders_section_pinned))
+            FolderHubRootGroupHeader(title = stringResource(R.string.folders_section_pinned))
         }
         folderRows(
             items = pinnedItems,
             keyPrefix = "pinned-folder",
+            showPinnedIndicator = false,
             selectedFolderIds = selectedFolderIds,
             isSelectionMode = isSelectionMode,
             openSwipeFolderId = openSwipeFolderId,
@@ -674,6 +675,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRootRows(
         )
     }
     if (regularItems.isNotEmpty()) {
+        if (pinnedItems.isNotEmpty()) {
+            item(key = "folder_section_other") {
+                FolderHubRootGroupHeader(
+                    title = stringResource(R.string.folders_section_other),
+                    topPadding = FolderHubRhythm.headerToContentGap
+                )
+            }
+        }
         folderRows(
             items = regularItems,
             keyPrefix = "regular-folder",
@@ -693,6 +702,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRootRows(
 private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
     items: List<FolderHubItemUiModel>,
     keyPrefix: String = "folder",
+    showPinnedIndicator: Boolean = true,
     selectedFolderIds: Set<Long>,
     isSelectionMode: Boolean,
     openSwipeFolderId: Long?,
@@ -714,6 +724,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderRows(
             highlighted = folderId != null && folderId == highlightedFolderId,
             selectionMode = isSelectionMode,
             swipeOpen = folderId != null && folderId == openSwipeFolderId,
+            showPinnedIndicator = showPinnedIndicator,
             onSwipeOpenChange = { isOpen ->
                 if (folderId != null) {
                     onSwipeFolderChange(if (isOpen) folderId else null)
@@ -1210,6 +1221,25 @@ private fun FolderHubSectionHeader(
 }
 
 @Composable
+private fun FolderHubRootGroupHeader(
+    title: String,
+    topPadding: Dp = BeamUi.space8
+) {
+    Text(
+        text = title,
+        style = BeamType.sectionTitle,
+        color = BeamColors.current.textSub,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
+            .semantics { heading() }
+            .padding(top = topPadding, bottom = FolderHubRhythm.headerToContentGap)
+    )
+}
+
+@Composable
 private fun FolderHubShortcutRow(
     shortcuts: List<FolderHubShortcutItem>,
     onShortcutClick: (FolderHubShortcutTarget) -> Unit
@@ -1678,6 +1708,7 @@ private fun FolderHubRow(
     highlighted: Boolean,
     selectionMode: Boolean,
     swipeOpen: Boolean,
+    showPinnedIndicator: Boolean,
     onSwipeOpenChange: (Boolean) -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -1697,6 +1728,7 @@ private fun FolderHubRow(
             selected = selected,
             highlighted = highlighted,
             revealProgress = revealProgress,
+            showPinnedIndicator = showPinnedIndicator,
             modifier = Modifier.fillMaxWidth(),
             onClick = {
                 if (revealOpen) {
@@ -1940,6 +1972,7 @@ private fun FolderHubItemSurface(
     selected: Boolean,
     highlighted: Boolean,
     revealProgress: Float,
+    showPinnedIndicator: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -2026,6 +2059,7 @@ private fun FolderHubItemSurface(
             item = item,
             isSystemFolder = isSystemFolder,
             isPinned = isPinned,
+            showPinnedIndicator = showPinnedIndicator,
             metaLabel = metaLabel,
             minHeight = minHeight,
             selected = selected,
@@ -2052,6 +2086,7 @@ private fun FolderHubRowContent(
     item: FolderHubItemUiModel,
     isSystemFolder: Boolean,
     isPinned: Boolean,
+    showPinnedIndicator: Boolean,
     metaLabel: String,
     minHeight: Dp,
     selected: Boolean,
@@ -2117,7 +2152,7 @@ private fun FolderHubRowContent(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    if (isPinned) {
+                    if (isPinned && showPinnedIndicator) {
                         Spacer(Modifier.width(FolderHubRhythm.closeGap))
                         FolderPinnedIndicator(
                             modifier = Modifier.clearAndSetSemantics {}
@@ -2456,7 +2491,7 @@ private fun shouldUsePinnedFolderSections(
         showFilters.isEmpty() &&
         splitPinnedFolderSections(items).pinnedItems.isNotEmpty()
 
-private fun folderRootListIndexForFolder(
+internal fun folderRootListIndexForFolder(
     folderId: Long,
     visibleItems: List<FolderHubItemUiModel>,
     hasShortcutRow: Boolean,
@@ -2478,7 +2513,8 @@ private fun folderRootListIndexForFolder(
 
     val regularIndex = regularItems.indexOfFirst { it.folder?.id == folderId }.coerceAtLeast(0)
     val pinnedHeader = if (pinnedItems.isNotEmpty()) 1 else 0
-    return contentStartIndex + pinnedHeader + pinnedItems.size + regularIndex
+    val otherHeader = if (pinnedItems.isNotEmpty() && regularItems.isNotEmpty()) 1 else 0
+    return contentStartIndex + pinnedHeader + pinnedItems.size + otherHeader + regularIndex
 }
 
 private const val FolderCreateFromSearchTimeoutMillis = 1_500L

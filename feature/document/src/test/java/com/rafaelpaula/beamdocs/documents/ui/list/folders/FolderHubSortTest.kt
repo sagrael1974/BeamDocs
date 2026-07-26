@@ -250,6 +250,53 @@ class FolderHubSortTest {
     }
 
     @Test
+    fun `root folder list index accounts for pinned and other section headers`() {
+        val items = listOf(
+            folderItem(id = 1L, name = "Pinned A", isPinned = true),
+            folderItem(id = 2L, name = "Pinned B", isPinned = true),
+            folderItem(id = 3L, name = "Regular A", isPinned = false),
+            folderItem(id = 4L, name = "Regular B", isPinned = false)
+        )
+
+        assertEquals(
+            4,
+            folderRootListIndexForFolder(
+                folderId = 1L,
+                visibleItems = items,
+                hasShortcutRow = true,
+                usePinnedSections = true
+            )
+        )
+        assertEquals(
+            7,
+            folderRootListIndexForFolder(
+                folderId = 3L,
+                visibleItems = items,
+                hasShortcutRow = true,
+                usePinnedSections = true
+            )
+        )
+    }
+
+    @Test
+    fun `root folder list index does not add other section when only pinned folders exist`() {
+        val items = listOf(
+            folderItem(id = 1L, name = "Pinned A", isPinned = true),
+            folderItem(id = 2L, name = "Pinned B", isPinned = true)
+        )
+
+        assertEquals(
+            4,
+            folderRootListIndexForFolder(
+                folderId = 2L,
+                visibleItems = items,
+                hasShortcutRow = false,
+                usePinnedSections = true
+            )
+        )
+    }
+
+    @Test
     fun `folder shortcuts are hidden when there is nothing to route to`() {
         val shortcuts = folderHubShortcutItems(
             unfiledDocumentCount = 0,
