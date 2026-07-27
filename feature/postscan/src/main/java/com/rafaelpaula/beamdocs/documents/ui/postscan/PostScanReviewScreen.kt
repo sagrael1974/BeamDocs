@@ -80,6 +80,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
@@ -728,7 +729,17 @@ private fun PostScanReviewContent(
 
     BeamAdaptiveContent { metrics ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val previewHeight = (maxHeight * 0.70f).coerceAtLeast(BeamUi.Preview.postScanHeight)
+            // Compute the preview from the height left for scrolling content once
+            // the sticky Save bar has taken its share, so a large font scale makes
+            // content scroll instead of the preview crowding out Save.
+            val availableContentHeight =
+                (maxHeight - postScanBottomBarHeight(metrics.adaptivePolicy))
+                    .coerceAtLeast(0.dp)
+            val previewHeight = postScanPreviewHeight(
+                availableContentHeight = availableContentHeight,
+                preferredPreviewHeight = BeamUi.Preview.documentDetailHeight,
+                minimumPreviewHeight = BeamUi.Preview.postScanHeight
+            )
 
         Column(
             modifier = Modifier.fillMaxSize()
@@ -758,9 +769,21 @@ private fun PostScanReviewContent(
                 summary = autoPrefillSummary,
                 onClick = { showDetailsSheet = true },
                 onUndo = {
-                    name = document.displayName
-                    selectedFolderId = document.folderId
-                    showProposedFolder = false
+                    // Undo is a form patch: revert only the fields Smart auto-set,
+                    // leaving any manually chosen name/folder untouched.
+                    val patch = postScanUndoPatch(
+                        nameAutoFilled = hasAutoPrefilledName,
+                        folderAutoFilled = hasAutoPrefilledFolder,
+                        currentName = name,
+                        currentFolderId = selectedFolderId,
+                        baselineName = document.displayName,
+                        baselineFolderId = document.folderId
+                    )
+                    name = patch.name
+                    selectedFolderId = patch.folderId
+                    if (patch.clearProposedFolder) {
+                        showProposedFolder = false
+                    }
                     hasAutoPrefilledName = false
                     hasAutoPrefilledFolder = false
                     autoPrefilledNameValue = null
@@ -785,23 +808,19 @@ private fun PostScanReviewContent(
                     suggestedFolderName != null
                 )
         ) {
-            SmartHintRow(
+            SmartReviewStrip(
                 ocrStatus = smartCardStatus,
                 suggestedName = smartCardSuggestedName,
                 learnedTitleProposal = learnedTitleProposal,
                 proposedFolderName = suggestedFolderName.takeIf { selectedFolder == null },
                 categoryLabelRes = document.categoryLabel,
                 analysisSummary = analysisSummary,
-                recognitionState = null,
                 namePrivacyState = namePrivacyState,
-                canUndoAutoPrefill = false,
-                autoPrefilledFolder = false,
                 canCreateSuggestedFolder = selectedFolder == null &&
                     !suggestedFolderName.isNullOrBlank() &&
                     folders.none { it.name.equals(suggestedFolderName, ignoreCase = true) } &&
                     canCreateFolder,
-                onUndoAutoPrefill = {},
-                onApplyManual = {
+                onApplyName = {
                     smartCardSuggestedName?.let {
                         name = it
                         titleCorrectionIsExplicit = false
@@ -1122,63 +1141,6 @@ private fun PostScanDueDateRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-        }
-    }
-}
-
-@Composable
-private fun SmartAutoPrefillStrip(
-    summary: String,
-    onClick: () -> Unit,
-    onUndo: () -> Unit
-) {
-    val palette = postScanPalette()
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        color = palette.surface,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(BeamUi.borderThin, palette.borderSoft)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = BeamUi.minTouchTarget)
-                .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            Icon(
-                imageVector = BeamIcons.Sparkle,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.smart_auto_prefill_title),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textMuted,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.text,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            TextButton(onClick = onUndo) {
-                Text(
-                    text = stringResource(R.string.smart_prefill_undo),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }

@@ -90,7 +90,7 @@ class ColorMigrationGuardTest {
         )
 
         val postScanSmartHint = source(
-            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/components/SmartHintRow.kt"
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/components/SmartReviewStrip.kt"
         )
         assertDoesNotContain(postScanSmartHint, "palette.primary")
         assertDoesNotContain(postScanSmartHint, "palette.primaryCont")
