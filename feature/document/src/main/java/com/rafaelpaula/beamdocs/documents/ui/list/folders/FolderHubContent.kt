@@ -1156,11 +1156,7 @@ private fun FolderHubShortcutRow(
             FolderHubShortcutPill(
                 shortcut = shortcut,
                 onClick = { onShortcutClick(shortcut.target) },
-                modifier = when (shortcuts.size) {
-                    1 -> Modifier.fillMaxWidth()
-                    2 -> Modifier.weight(1f)
-                    else -> Modifier.widthIn(min = 140.dp)
-                }
+                modifier = Modifier.widthIn(min = 132.dp, max = 172.dp)
             )
         }
     }
@@ -1185,7 +1181,6 @@ private fun FolderHubShortcutPill(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
                 .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
@@ -1224,8 +1219,8 @@ private fun FolderHubShortcutPill(
 
 private fun FolderHubShortcutItem.labelRes(): Int =
     when (kind) {
-        FolderHubShortcutKind.UNFILED -> R.string.folders_unfiled_title
-        FolderHubShortcutKind.REMINDERS -> R.string.reminders_screen_title
+        FolderHubShortcutKind.UNFILED -> R.string.folders_shortcut_unfiled_title
+        FolderHubShortcutKind.REMINDERS -> R.string.folders_shortcut_reminders_title
     }
 
 private fun FolderHubShortcutItem.icon(): ImageVector =

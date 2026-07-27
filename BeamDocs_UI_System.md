@@ -584,7 +584,8 @@ Folders:
   `Przypomnienia` chip uses a neutral bell icon plus a small amber dot when
   active; do not tint the whole chip amber for normal active reminders. Reserve
   stronger amber treatment for a separately defined overdue or aged-attention
-  state.
+  state. Localized shortcut labels may be shorter than the destination title
+  when that improves chip fit, for example German `Unsortiert` and `Fristen`.
 - Custom folder rows should stay minimal: muted folder icon container,
   user-provided name, calm document-count metadata, optional pinned indicator
   and stable trailing options area. Do not add synthetic subtitles for ordinary

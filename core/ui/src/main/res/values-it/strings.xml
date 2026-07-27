@@ -640,6 +640,8 @@
     <string name="folders_organization_body">Le cartelle sono locali e aiutano a ritrovare rapidamente le pratiche.</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Senza cartella</string>
+    <string name="folders_shortcut_unfiled_title">Senza cartella</string>
+    <string name="folders_shortcut_reminders_title">Promemoria</string>
     <string name="folders_unfiled_subtitle">Documenti da assegnare</string>
     <string name="folders_recent_scans">Scansioni recenti</string>
     <string name="folders_quick_access_title">Accesso rapido</string>

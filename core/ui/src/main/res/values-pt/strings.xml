@@ -625,6 +625,8 @@
     <string name="folders_organization_body">As pastas são locais e ajudam você a voltar rápido aos assuntos.</string>
     <string name="folders_inbox_label">ENTRADA</string>
     <string name="folders_unfiled_title">Sem pasta</string>
+    <string name="folders_shortcut_unfiled_title">Sem pasta</string>
+    <string name="folders_shortcut_reminders_title">Lembretes</string>
     <string name="folders_unfiled_subtitle">Documentos para atribuir</string>
     <string name="folders_recent_scans">Digitaliza&#231;&#245;es recentes</string>
     <string name="folders_quick_access_title">Acesso r&#225;pido</string>

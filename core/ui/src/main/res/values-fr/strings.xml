@@ -625,6 +625,8 @@
     <string name="folders_organization_body">Les dossiers sont locaux et aident à retrouver rapidement vos affaires.</string>
     <string name="folders_inbox_label">BOÎTE</string>
     <string name="folders_unfiled_title">Sans dossier</string>
+    <string name="folders_shortcut_unfiled_title">Sans dossier</string>
+    <string name="folders_shortcut_reminders_title">Rappels</string>
     <string name="folders_unfiled_subtitle">Documents à classer</string>
     <string name="folders_recent_scans">Scans r&#233;cents</string>
     <string name="folders_quick_access_title">Acc&#232;s rapide</string>

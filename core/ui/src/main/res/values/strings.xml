@@ -766,6 +766,8 @@
     <string name="folders_organization_body">Folders are local and help you get back to things quickly.</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Unfiled</string>
+    <string name="folders_shortcut_unfiled_title">Unsorted</string>
+    <string name="folders_shortcut_reminders_title">Due dates</string>
     <string name="folders_unfiled_subtitle">Documents to assign</string>
     <string name="folders_recent_scans">Recent scans</string>
     <string name="folders_quick_access_title">Quick access</string>

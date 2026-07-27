@@ -632,6 +632,8 @@
     <string name="folders_organization_body">Mappen zijn lokaal en helpen je snel terug naar zaken te gaan.</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Zonder map</string>
+    <string name="folders_shortcut_unfiled_title">Zonder map</string>
+    <string name="folders_shortcut_reminders_title">Herinneringen</string>
     <string name="folders_unfiled_subtitle">Documenten om toe te wijzen</string>
     <string name="folders_recent_scans">Recente scans</string>
     <string name="folders_quick_access_title">Snelle toegang</string>

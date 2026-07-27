@@ -781,6 +781,8 @@
     <string name="folders_organization_body">Foldery są lokalne i pomagają szybko wrócić do spraw.</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Bez folderu</string>
+    <string name="folders_shortcut_unfiled_title">Bez folderu</string>
+    <string name="folders_shortcut_reminders_title">Przypomnienia</string>
     <string name="folders_unfiled_subtitle">Dokumenty do przypisania</string>
     <string name="folders_recent_scans">Ostatnie skany</string>
     <string name="folders_quick_access_title">Szybki dostęp</string>

@@ -567,9 +567,11 @@ Current product decisions:
   states exist: `Bez folderu` for unassigned documents and `Przypomnienia` for
   saved reminders. Hide each chip at zero, do not show counts on the root, do
   not add an `Ostatnie` chip because recent documents belong on Start, and do
-  not use deadline-style wording such as `Terminy`. `Przypomnienia` uses a
-  neutral bell plus a small amber dot for active reminders; stronger amber
-  treatment is reserved for a later explicit overdue/aged-attention state.
+  not use Polish deadline-style wording such as `Terminy`. Localized shortcut
+  labels may be shorter when they fit the document-organizer context, such as
+  German `Unsortiert` and `Fristen`. `Przypomnienia` uses a neutral bell plus a
+  small amber dot for active reminders; stronger amber treatment is reserved
+  for a later explicit overdue/aged-attention state.
 - Foldery row hierarchy direction from 2026-07-23 keeps custom folders as
   folder objects, not document preview rows. When pinned folders exist, show a
   distinct `Przypięte` section above the remaining custom folders instead of
