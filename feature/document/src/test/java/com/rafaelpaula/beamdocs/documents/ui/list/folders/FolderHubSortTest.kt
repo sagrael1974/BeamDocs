@@ -322,6 +322,7 @@ class FolderHubSortTest {
             FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED),
             shortcuts.single().target
         )
+        assertEquals(2, shortcuts.single().count)
     }
 
     @Test
@@ -334,6 +335,7 @@ class FolderHubSortTest {
 
         assertEquals(listOf(FolderHubShortcutKind.REMINDERS), shortcuts.map { it.kind })
         assertEquals(FolderHubShortcutTarget.Reminders, shortcuts.single().target)
+        assertEquals(1, shortcuts.single().count)
     }
 
     @Test
@@ -348,6 +350,7 @@ class FolderHubSortTest {
             listOf(FolderHubShortcutKind.UNFILED, FolderHubShortcutKind.REMINDERS),
             shortcuts.map { it.kind }
         )
+        assertEquals(listOf(3, 2), shortcuts.map { it.count })
     }
 
     @Test

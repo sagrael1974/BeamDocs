@@ -738,7 +738,7 @@
     <string name="correction_memory_forget_issuer_confirm">Muster vergessen</string>
     <string name="correction_memory_forget_issuer_done">Gelerntes Muster vergessen.</string>
     <string name="folders_hub_subtitle">Lokale Organisation</string>
-    <string name="folders_organize_screen_title">Ordnen</string>
+    <string name="folders_organize_screen_title">Ordner</string>
     <string name="folders_hub_private_pill">Privat</string>
     <string name="folders_hub_summary">%1$d Ordner · Lokale Organisation</string>
     <string name="folders_top_bar_subtitle">%1$s - %2$s</string>

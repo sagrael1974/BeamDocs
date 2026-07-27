@@ -1203,6 +1203,8 @@ private fun FolderHubShortcutPill(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 168.dp)
             )
+            Spacer(Modifier.width(BeamUi.space8))
+            FolderHubShortcutCountBadge(count = shortcut.count)
             if (shortcut.kind == FolderHubShortcutKind.REMINDERS) {
                 Spacer(Modifier.width(BeamUi.space8))
                 Box(
@@ -1214,6 +1216,29 @@ private fun FolderHubShortcutPill(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun FolderHubShortcutCountBadge(count: Int) {
+    val palette = BeamColors.current
+    Surface(
+        color = palette.surfaceMuted,
+        contentColor = palette.textSub,
+        shape = RoundedCornerShape(BeamRadius.pill),
+        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+    ) {
+        Text(
+            text = count.coerceAtMost(99).toString(),
+            style = BeamType.caption,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.textSub,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier
+                .widthIn(min = 22.dp)
+                .padding(horizontal = BeamUi.space4, vertical = 2.dp)
+        )
     }
 }
 

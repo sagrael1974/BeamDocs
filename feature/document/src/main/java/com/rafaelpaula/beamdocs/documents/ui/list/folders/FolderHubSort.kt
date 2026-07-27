@@ -36,7 +36,8 @@ internal sealed interface FolderHubShortcutTarget {
 
 internal data class FolderHubShortcutItem(
     val kind: FolderHubShortcutKind,
-    val target: FolderHubShortcutTarget
+    val target: FolderHubShortcutTarget,
+    val count: Int
 )
 
 internal enum class FolderRootMetaKind {
@@ -64,7 +65,8 @@ internal fun folderHubShortcutItems(
                 add(
                     FolderHubShortcutItem(
                         kind = FolderHubShortcutKind.UNFILED,
-                        target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED)
+                        target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED),
+                        count = unfiledDocumentCount
                     )
                 )
             }
@@ -72,7 +74,8 @@ internal fun folderHubShortcutItems(
                 add(
                     FolderHubShortcutItem(
                         kind = FolderHubShortcutKind.REMINDERS,
-                        target = FolderHubShortcutTarget.Reminders
+                        target = FolderHubShortcutTarget.Reminders,
+                        count = reminderCount
                     )
                 )
             }
