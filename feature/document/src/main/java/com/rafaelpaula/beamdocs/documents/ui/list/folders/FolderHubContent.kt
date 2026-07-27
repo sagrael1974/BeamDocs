@@ -42,7 +42,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
@@ -69,8 +68,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -115,6 +112,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.list.components.TopLevelInlineSearchRow
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
@@ -153,6 +151,7 @@ fun FolderHubContent(
     searchUiState: FolderHubSearchUiState = FolderHubSearchUiState(rawQuery = searchQuery),
     folderCreatedFromSearch: FolderHubCreatedFolderEvent? = null,
     tabReselectionVersion: Int = 0,
+    searchOpenRequestVersion: Int = 0,
     searchActive: Boolean = false,
     activeQuickFilter: QuickFilter? = null,
     onSearchQueryChange: (String) -> Unit = {},
@@ -247,8 +246,14 @@ fun FolderHubContent(
         searchUiState.documentSearchStatus == DocumentSearchStatus.Completed &&
         visibleFolderItems.isEmpty() &&
         visibleDocumentItems.isEmpty()
+    var selectedFolderIds by remember { mutableStateOf(emptySet<Long>()) }
+    var openSwipeFolderId by remember { mutableStateOf<Long?>(null) }
+    var searchExpanded by remember { mutableStateOf(false) }
+    var searchFieldFocused by remember { mutableStateOf(false) }
+    var highlightedFolderId by remember { mutableStateOf<Long?>(null) }
     val showFolderUtilityHeader = shouldShowFolderRootUtilityHeader(
         isSearchActive = isSearchActive,
+        searchExpanded = searchExpanded,
         activeQuickFilter = activeQuickFilter,
         showFilters = folderShowFilters,
         customFolderCount = customItems.size,
@@ -262,11 +267,6 @@ fun FolderHubContent(
         customFolderCount = customItems.size
     )
     val hasAnyDocuments = hub.summary.totalDocuments > 0
-    var selectedFolderIds by remember { mutableStateOf(emptySet<Long>()) }
-    var openSwipeFolderId by remember { mutableStateOf<Long?>(null) }
-    var searchExpanded by remember { mutableStateOf(false) }
-    var searchFieldFocused by remember { mutableStateOf(false) }
-    var highlightedFolderId by remember { mutableStateOf<Long?>(null) }
     val searchFocusManager = LocalFocusManager.current
     BackHandler(enabled = searchFieldFocused) {
         searchFocusManager.clearFocus()
@@ -277,6 +277,12 @@ fun FolderHubContent(
     }
     LaunchedEffect(isFoldersRootWithoutCustomFoldersVisible) {
         onRootWithoutCustomFoldersVisibleChanged(isFoldersRootWithoutCustomFoldersVisible)
+    }
+    LaunchedEffect(searchOpenRequestVersion) {
+        if (searchOpenRequestVersion > 0) {
+            searchExpanded = true
+            searchFieldFocused = true
+        }
     }
     val selectableFolderIds = remember(visibleFolderItems) {
         visibleFolderItems.mapNotNull { it.folder?.id }.toSet()
@@ -418,10 +424,6 @@ fun FolderHubContent(
                                 onResetFilters = {
                                     folderShowFilterKeys = emptyList()
                                 },
-                                onSearchExpand = {
-                                    searchExpanded = true
-                                    searchFieldFocused = true
-                                },
                                 sort = folderSort,
                                 showFilters = folderShowFilters,
                                 showSort = !isSearchActive,
@@ -447,10 +449,10 @@ fun FolderHubContent(
                                     shrinkVertically(animationSpec = BeamMotion.fast())
                             ) {
                                 Column {
-                                    FolderHubSearchRow(
+                                    TopLevelInlineSearchRow(
                                         query = searchQuery,
-                                        searchFieldFocused = searchFieldFocused,
-                                        requestFocusOnShow = searchExpanded,
+                                        placeholder = stringResource(R.string.folder_search_placeholder),
+                                        openRequestVersion = searchOpenRequestVersion,
                                         onQueryChange = onSearchQueryChange,
                                         onFocusChanged = { searchFieldFocused = it }
                                     )
@@ -795,115 +797,6 @@ private fun handleFolderHubItemClick(
     }
 }
 
-@Composable
-private fun FolderHubSearchRow(
-    query: String,
-    searchFieldFocused: Boolean,
-    requestFocusOnShow: Boolean,
-    onQueryChange: (String) -> Unit,
-    onFocusChanged: (Boolean) -> Unit
-) {
-    val palette = BeamColors.current
-    val focusRequester = remember { FocusRequester() }
-    val searchLabel = stringResource(R.string.folder_search_placeholder)
-    LaunchedEffect(requestFocusOnShow) {
-        if (requestFocusOnShow) {
-            focusRequester.requestFocus()
-        }
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        val searchInteractionSource = remember { MutableInteractionSource() }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(BeamUi.minTouchTarget)
-                .clickable(
-                    interactionSource = searchInteractionSource,
-                    indication = null,
-                    onClick = { focusRequester.requestFocus() }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(FolderHubRhythm.searchControlHeight)
-                    .clip(RoundedCornerShape(BeamRadius.lg))
-                    .background(palette.surface)
-                    .border(
-                        width = BeamUi.borderHairline,
-                        color = if (searchFieldFocused) palette.focusedBorder else palette.borderSoft,
-                        shape = RoundedCornerShape(BeamRadius.lg)
-                    )
-                    .padding(start = BeamUi.space12, end = BeamUi.space4),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = BeamIcons.Search,
-                    contentDescription = null,
-                    tint = palette.textSub,
-                    modifier = Modifier
-                        .size(BeamUi.iconSm)
-                        .clearAndSetSemantics {}
-                )
-                Spacer(Modifier.width(BeamUi.space8))
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(focusRequester)
-                        .onFocusChanged { onFocusChanged(it.isFocused) }
-                        .semantics {
-                            contentDescription = searchLabel
-                        },
-                    singleLine = true,
-                    textStyle = BeamType.buttonLabel.copy(color = palette.text),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(palette.primary),
-                    decorationBox = { innerTextField ->
-                        Box(contentAlignment = Alignment.CenterStart) {
-                            if (query.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.folder_search_placeholder),
-                                    style = BeamType.cardMeta,
-                                    color = palette.textTertiary.copy(alpha = if (palette.isDark) 0.88f else 0.78f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            innerTextField()
-                        }
-                    }
-                )
-                AnimatedVisibility(
-                    visible = query.isNotEmpty(),
-                    enter = fadeIn(animationSpec = BeamMotion.fast()),
-                    exit = fadeOut(animationSpec = BeamMotion.fast())
-                ) {
-                    IconButton(
-                        onClick = {
-                            onQueryChange("")
-                            focusRequester.requestFocus()
-                        },
-                        modifier = Modifier.size(FolderHubRhythm.searchControlHeight)
-                    ) {
-                        Icon(
-                            imageVector = BeamIcons.Close,
-                            contentDescription = stringResource(R.string.cd_search_clear),
-                            tint = palette.textSub,
-                            modifier = Modifier.size(BeamUi.iconSm)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FolderHubFilterButton(
@@ -1111,7 +1004,6 @@ private fun FolderHubLibraryHeader(
     titleRes: Int,
     activeFilterCount: Int,
     onResetFilters: () -> Unit,
-    onSearchExpand: () -> Unit,
     sort: FolderUiSort,
     showFilters: Set<FolderHubShowFilter>,
     showSort: Boolean,
@@ -1161,11 +1053,6 @@ private fun FolderHubLibraryHeader(
                 }
             }
         }
-        FolderHubToolButton(
-            icon = BeamIcons.Search,
-            contentDescription = stringResource(R.string.folder_search_placeholder),
-            onClick = onSearchExpand
-        )
         if (showSort) {
             FolderHubFilterButton(
                 sort = sort,

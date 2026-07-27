@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,7 +40,6 @@ import androidx.activity.compose.BackHandler
 import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
-import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelSearchButton
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
@@ -55,7 +56,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubContent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 
 // ─────────────────────────────────────────────
@@ -97,7 +100,15 @@ fun DocumentsScreen(
 
     var showSortDialog by remember { mutableStateOf(false) }
     var moveRequest by remember { mutableStateOf<MoveRequest?>(null) }
-    var isSearchMode by remember { mutableStateOf(searchQuery.isNotEmpty()) }
+    var isSearchMode by remember { mutableStateOf(false) }
+    var homeSearchOpenRequestVersion by remember { mutableStateOf(0) }
+    var homeSearchExpanded by remember { mutableStateOf(false) }
+    var homeSearchFocused by remember { mutableStateOf(false) }
+    var favoritesSearchOpenRequestVersion by remember { mutableStateOf(0) }
+    var favoritesSearchExpanded by remember { mutableStateOf(false) }
+    var favoritesSearchFocused by remember { mutableStateOf(false) }
+    var folderSearchOpenRequestVersion by remember { mutableStateOf(0) }
+    val focusManager = LocalFocusManager.current
 
     LaunchedEffect(bulkMoveRequestVersion) {
         if (bulkMoveRequestVersion > 0) {
@@ -122,9 +133,14 @@ fun DocumentsScreen(
     val hasActiveHomeDrillDown =
         currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null
     val isAtTopLevelRoot = currentFilter is FolderFilter.All && categoryFilter == null && quickFilter == null
+    val isHomeRoot = topLevelMode == DocumentsTopLevelMode.Home &&
+        isAtTopLevelRoot &&
+        !forceDocumentList &&
+        !isSelectionMode
+    val isHomeInlineSearchActive = isHomeRoot && searchQuery.isNotBlank()
     val showHomeDashboard = topLevelMode == DocumentsTopLevelMode.Home &&
         uiState is DocumentsUiState.Success &&
-        !isSearchMode &&
+        !isHomeInlineSearchActive &&
         isAtTopLevelRoot &&
         !forceDocumentList
     val isFoldersRoot = topLevelMode == DocumentsTopLevelMode.Folders &&
@@ -147,7 +163,7 @@ fun DocumentsScreen(
     }
     val showHomeEmptyWelcome = topLevelMode == DocumentsTopLevelMode.Home &&
         uiState is DocumentsUiState.Empty &&
-        !isSearchMode &&
+        !isHomeInlineSearchActive &&
         !isSelectionMode &&
         !forceDocumentList
     val hasDocumentsForOverflow = (uiState as? DocumentsUiState.Success)
@@ -162,6 +178,24 @@ fun DocumentsScreen(
         if (topLevelMode != DocumentsTopLevelMode.Folders || !showFoldersRoot) {
             onFoldersRootWithoutCustomFoldersVisibleChanged(false)
         }
+    }
+
+    BackHandler(enabled = isHomeRoot && homeSearchFocused) {
+        focusManager.clearFocus()
+    }
+
+    BackHandler(enabled = isHomeRoot && !homeSearchFocused && (homeSearchExpanded || searchQuery.isNotBlank())) {
+        homeSearchExpanded = false
+        onAction(DocumentsAction.SearchQueryChanged(""))
+    }
+
+    BackHandler(enabled = isFavoritesRoot && favoritesSearchFocused) {
+        focusManager.clearFocus()
+    }
+
+    BackHandler(enabled = isFavoritesRoot && !favoritesSearchFocused && (favoritesSearchExpanded || searchQuery.isNotBlank())) {
+        favoritesSearchExpanded = false
+        onAction(DocumentsAction.SearchQueryChanged(""))
     }
 
     BackHandler(enabled = isSearchMode) {
@@ -203,21 +237,21 @@ fun DocumentsScreen(
     Scaffold(
         topBar = {
             if (isFoldersRoot) {
-                FoldersRootTopBar()
+                FoldersRootTopBar(
+                    importPdfEnabled = importPdfEnabled,
+                    onImportPdfClick = { onAction(DocumentsAction.ImportPdfClick) },
+                    onSearchClick = { folderSearchOpenRequestVersion += 1 }
+                )
             } else if (isFavoritesRoot) {
                 FavoritesRootTopBar(
-                    searchMode = isSearchMode,
-                    searchQuery = searchQuery,
                     scrolled = topLevelHeaderScrolled,
-                    onSearchClick = { isSearchMode = true },
-                    onSearchQueryChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
-                    onSearchClose = {
-                        isSearchMode = false
-                        onAction(DocumentsAction.SearchQueryChanged(""))
+                    onSearchClick = {
+                        favoritesSearchExpanded = true
+                        favoritesSearchOpenRequestVersion += 1
                     }
                 )
-            } else if (showHomeDashboard || showHomeEmptyWelcome) {
-                // Dashboard and first-start states render their own brand/header.
+            } else if (showHomeDashboard || showHomeEmptyWelcome || isHomeInlineSearchActive) {
+                // Home root states render their own brand/header.
             } else if (isSearchMode) {
                 SearchTopAppBar(
                     query = searchQuery,
@@ -303,6 +337,7 @@ fun DocumentsScreen(
                                 searchUiState = folderSearchUiState,
                                 folderCreatedFromSearch = folderCreatedFromSearch,
                                 tabReselectionVersion = foldersTabReselectionVersion,
+                                searchOpenRequestVersion = folderSearchOpenRequestVersion,
                                 searchActive = false,
                                 activeQuickFilter = quickFilter,
                                 onSearchQueryChange = onFolderSearchQueryChange,
@@ -324,29 +359,53 @@ fun DocumentsScreen(
                                     onFoldersRootWithoutCustomFoldersVisibleChanged
                             )
                         } else if (topLevelMode == DocumentsTopLevelMode.Favorites) {
-                            FavoritesEmptyState(
-                                modifier = Modifier
-                                    .fillMaxSize(),
-                                horizontalPadding = documentListHorizontalPadding + BeamUi.space12,
-                                bottomContentPadding = documentListBottomPadding
-                            )
-                        } else if (topLevelMode == DocumentsTopLevelMode.Home && isSearchMode) {
-                            DocumentsList(
+                            FavoritesRootContent(
                                 documents = emptyList(),
+                                query = searchQuery,
+                                searchExpanded = favoritesSearchExpanded,
+                                searchOpenRequestVersion = favoritesSearchOpenRequestVersion,
                                 selectedIds = selectedIds,
-                                searchQuery = searchQuery,
+                                remindersByDocumentId = emptyMap(),
                                 documentListFilter = documentListFilter,
                                 currentFilter = currentFilter,
                                 quickFilter = quickFilter,
-                                hasActiveViewFilter = currentFilter !is FolderFilter.All || categoryFilter != null || quickFilter != null,
-                                onAction = handleAction,
-                                onRequestThumbnail = onRequestThumbnail,
-                                showNextStepHint = false,
                                 listState = listState,
                                 bottomContentPadding = documentListBottomPadding,
                                 horizontalContentPadding = documentListHorizontalPadding,
-                                onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
-                                modifier = Modifier.fillMaxSize()
+                                showEmptyState = searchQuery.isBlank(),
+                                onSearchQueryChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
+                                onSearchFocusChanged = { favoritesSearchFocused = it },
+                                onAction = handleAction,
+                                onDocumentPressStart = onDocumentPressStart,
+                                onRequestThumbnail = onRequestThumbnail,
+                                onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
+                            )
+                        } else if (topLevelMode == DocumentsTopLevelMode.Home && searchQuery.isNotBlank()) {
+                            HomeSearchResultsContent(
+                                documents = emptyList(),
+                                query = searchQuery,
+                                searchExpanded = homeSearchExpanded,
+                                searchOpenRequestVersion = homeSearchOpenRequestVersion,
+                                selectedIds = selectedIds,
+                                documentListFilter = documentListFilter,
+                                currentFilter = currentFilter,
+                                quickFilter = quickFilter,
+                                listState = listState,
+                                bottomContentPadding = documentListBottomPadding,
+                                horizontalContentPadding = documentListHorizontalPadding,
+                                importPdfEnabled = importPdfEnabled,
+                                onSearchClick = {
+                                    homeSearchExpanded = true
+                                    homeSearchOpenRequestVersion += 1
+                                },
+                                onSearchQueryChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
+                                onSearchFocusChanged = { homeSearchFocused = it },
+                                onImportPdfClick = { onAction(DocumentsAction.ImportPdfClick) },
+                                onClearSelection = { onAction(DocumentsAction.ClearSelection) },
+                                onAction = handleAction,
+                                onDocumentPressStart = onDocumentPressStart,
+                                onRequestThumbnail = onRequestThumbnail,
+                                onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                             )
                         } else if (forceDocumentList) {
                             DocumentsList(
@@ -372,7 +431,15 @@ fun DocumentsScreen(
                                 folders = folders,
                                 counts = HomeViewCounts(), // Empty state
                                 remindersByDocumentId = emptyMap(),
-                                onSearchClick = { isSearchMode = true },
+                                onSearchClick = {
+                                    homeSearchExpanded = true
+                                    homeSearchOpenRequestVersion += 1
+                                },
+                                searchQuery = searchQuery,
+                                searchExpanded = homeSearchExpanded,
+                                searchOpenRequestVersion = homeSearchOpenRequestVersion,
+                                onSearchQueryChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
+                                onSearchFocusChanged = { homeSearchFocused = it },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                                 onDocumentClick = { },
                                 onDocumentLongClick = { },
@@ -404,7 +471,15 @@ fun DocumentsScreen(
                                 counts = state.homeViewCounts,
                                 remindersByDocumentId = remindersByDocumentId,
                                 selectedIds = selectedIds,
-                                onSearchClick = { isSearchMode = true },
+                                onSearchClick = {
+                                    homeSearchExpanded = true
+                                    homeSearchOpenRequestVersion += 1
+                                },
+                                searchQuery = searchQuery,
+                                searchExpanded = homeSearchExpanded,
+                                searchOpenRequestVersion = homeSearchOpenRequestVersion,
+                                onSearchQueryChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
+                                onSearchFocusChanged = { homeSearchFocused = it },
                                 onSettingsClick = { onAction(DocumentsAction.SettingsClick) },
                                 onDocumentClick = { onAction(DocumentsAction.DocumentClick(it)) },
                                 onDocumentPressStart = onDocumentPressStart,
@@ -433,6 +508,7 @@ fun DocumentsScreen(
                                 searchUiState = folderSearchUiState,
                                 folderCreatedFromSearch = folderCreatedFromSearch,
                                 tabReselectionVersion = foldersTabReselectionVersion,
+                                searchOpenRequestVersion = folderSearchOpenRequestVersion,
                                 searchActive = false,
                                 activeQuickFilter = quickFilter,
                                 onSearchQueryChange = onFolderSearchQueryChange,
@@ -453,16 +529,54 @@ fun DocumentsScreen(
                                 onRootWithoutCustomFoldersVisibleChanged =
                                     onFoldersRootWithoutCustomFoldersVisibleChanged
                             )
-                        } else if (
-                            topLevelMode == DocumentsTopLevelMode.Favorites &&
-                            state.documents.isEmpty() &&
-                            searchQuery.isBlank()
-                        ) {
-                            FavoritesEmptyState(
-                                modifier = Modifier
-                                    .fillMaxSize(),
-                                horizontalPadding = documentListHorizontalPadding + BeamUi.space12,
-                                bottomContentPadding = documentListBottomPadding
+                        } else if (isHomeInlineSearchActive) {
+                            HomeSearchResultsContent(
+                                documents = state.documents,
+                                query = searchQuery,
+                                searchExpanded = homeSearchExpanded,
+                                searchOpenRequestVersion = homeSearchOpenRequestVersion,
+                                selectedIds = selectedIds,
+                                documentListFilter = documentListFilter,
+                                currentFilter = currentFilter,
+                                quickFilter = quickFilter,
+                                listState = listState,
+                                bottomContentPadding = documentListBottomPadding,
+                                horizontalContentPadding = documentListHorizontalPadding,
+                                importPdfEnabled = importPdfEnabled,
+                                onSearchClick = {
+                                    homeSearchExpanded = true
+                                    homeSearchOpenRequestVersion += 1
+                                },
+                                onSearchQueryChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
+                                onSearchFocusChanged = { homeSearchFocused = it },
+                                onImportPdfClick = { onAction(DocumentsAction.ImportPdfClick) },
+                                onClearSelection = { onAction(DocumentsAction.ClearSelection) },
+                                onAction = handleAction,
+                                onDocumentPressStart = onDocumentPressStart,
+                                onRequestThumbnail = onRequestThumbnail,
+                                onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
+                            )
+                        } else if (topLevelMode == DocumentsTopLevelMode.Favorites) {
+                            FavoritesRootContent(
+                                documents = state.documents,
+                                query = searchQuery,
+                                searchExpanded = favoritesSearchExpanded,
+                                searchOpenRequestVersion = favoritesSearchOpenRequestVersion,
+                                selectedIds = selectedIds,
+                                remindersByDocumentId = remindersByDocumentId,
+                                documentListFilter = documentListFilter,
+                                currentFilter = currentFilter,
+                                quickFilter = quickFilter,
+                                listState = listState,
+                                bottomContentPadding = documentListBottomPadding,
+                                horizontalContentPadding = documentListHorizontalPadding,
+                                showEmptyState = state.documents.isEmpty() && searchQuery.isBlank(),
+                                onSearchQueryChange = { onAction(DocumentsAction.SearchQueryChanged(it)) },
+                                onSearchFocusChanged = { favoritesSearchFocused = it },
+                                onAction = handleAction,
+                                onDocumentPressStart = onDocumentPressStart,
+                                onRequestThumbnail = onRequestThumbnail,
+                                onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                             )
                         } else {
                             val hideHeaderToolbarForEmptyFolder = shouldHideHeaderToolbarForEmptyFolder(
@@ -607,6 +721,193 @@ private fun DocumentListFilter.titleRes(): Int =
         DocumentListFilter.UNASSIGNED -> R.string.folders_unfiled_title
     }
 
+@Composable
+private fun HomeSearchResultsContent(
+    documents: List<DocumentUiModel>,
+    query: String,
+    searchExpanded: Boolean,
+    searchOpenRequestVersion: Int,
+    selectedIds: Set<Long>,
+    documentListFilter: DocumentListFilter?,
+    currentFilter: FolderFilter,
+    quickFilter: QuickFilter?,
+    listState: LazyListState,
+    bottomContentPadding: Dp,
+    horizontalContentPadding: Dp,
+    importPdfEnabled: Boolean,
+    onSearchClick: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onSearchFocusChanged: (Boolean) -> Unit,
+    onImportPdfClick: () -> Unit,
+    onClearSelection: () -> Unit,
+    onAction: (DocumentsAction) -> Unit,
+    onDocumentPressStart: (DocumentUiModel) -> Unit,
+    onRequestThumbnail: (Long, String?) -> Unit,
+    onDocumentMenuExpandedChange: (Boolean) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.padding(
+                start = horizontalContentPadding,
+                end = horizontalContentPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
+            HomeTopBar(
+                onSearchClick = onSearchClick,
+                selectionCount = selectedIds.size,
+                onClearSelection = onClearSelection,
+                showImportAction = selectedIds.isEmpty(),
+                importPdfEnabled = importPdfEnabled,
+                onImportPdfClick = onImportPdfClick
+            )
+            InlineDocumentSearchRow(
+                query = query,
+                expanded = searchExpanded,
+                openRequestVersion = searchOpenRequestVersion,
+                onQueryChange = onSearchQueryChange,
+                onFocusChanged = onSearchFocusChanged
+            )
+        }
+        DocumentsList(
+            documents = documents,
+            selectedIds = selectedIds,
+            searchQuery = query,
+            documentListFilter = documentListFilter,
+            currentFilter = currentFilter,
+            quickFilter = quickFilter,
+            hasActiveViewFilter = currentFilter !is FolderFilter.All || quickFilter != null,
+            onAction = onAction,
+            onDocumentPressStart = onDocumentPressStart,
+            onRequestThumbnail = onRequestThumbnail,
+            showNextStepHint = false,
+            listState = listState,
+            bottomContentPadding = bottomContentPadding,
+            horizontalContentPadding = horizontalContentPadding,
+            onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun FavoritesRootContent(
+    documents: List<DocumentUiModel>,
+    query: String,
+    searchExpanded: Boolean,
+    searchOpenRequestVersion: Int,
+    selectedIds: Set<Long>,
+    remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
+    documentListFilter: DocumentListFilter?,
+    currentFilter: FolderFilter,
+    quickFilter: QuickFilter?,
+    listState: LazyListState,
+    bottomContentPadding: Dp,
+    horizontalContentPadding: Dp,
+    showEmptyState: Boolean,
+    onSearchQueryChange: (String) -> Unit,
+    onSearchFocusChanged: (Boolean) -> Unit,
+    onAction: (DocumentsAction) -> Unit,
+    onDocumentPressStart: (DocumentUiModel) -> Unit,
+    onRequestThumbnail: (Long, String?) -> Unit,
+    onDocumentMenuExpandedChange: (Boolean) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        InlineDocumentSearchArea(
+            query = query,
+            expanded = searchExpanded,
+            openRequestVersion = searchOpenRequestVersion,
+            horizontalPadding = horizontalContentPadding,
+            onQueryChange = onSearchQueryChange,
+            onFocusChanged = onSearchFocusChanged
+        )
+        if (showEmptyState) {
+            FavoritesEmptyState(
+                modifier = Modifier.weight(1f),
+                horizontalPadding = horizontalContentPadding + BeamUi.space12,
+                bottomContentPadding = bottomContentPadding
+            )
+        } else {
+            DocumentsList(
+                documents = documents,
+                selectedIds = selectedIds,
+                remindersByDocumentId = remindersByDocumentId,
+                searchQuery = query,
+                documentListFilter = documentListFilter,
+                currentFilter = currentFilter,
+                quickFilter = quickFilter,
+                hasActiveViewFilter = currentFilter !is FolderFilter.All || quickFilter != null,
+                onAction = onAction,
+                onDocumentPressStart = onDocumentPressStart,
+                onRequestThumbnail = onRequestThumbnail,
+                showNextStepHint = false,
+                listState = listState,
+                bottomContentPadding = bottomContentPadding,
+                horizontalContentPadding = horizontalContentPadding,
+                onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun InlineDocumentSearchArea(
+    query: String,
+    expanded: Boolean,
+    openRequestVersion: Int,
+    horizontalPadding: Dp,
+    onQueryChange: (String) -> Unit,
+    onFocusChanged: (Boolean) -> Unit
+) {
+    AnimatedVisibility(
+        visible = expanded || query.isNotBlank(),
+        modifier = Modifier.padding(
+            start = horizontalPadding,
+            top = BeamUi.space8,
+            end = horizontalPadding,
+            bottom = BeamUi.space8
+        ),
+        enter = fadeIn(animationSpec = BeamMotion.fast()) +
+            expandVertically(animationSpec = BeamMotion.fast()),
+        exit = fadeOut(animationSpec = BeamMotion.fast()) +
+            shrinkVertically(animationSpec = BeamMotion.fast())
+    ) {
+        TopLevelInlineSearchRow(
+            query = query,
+            placeholder = stringResource(R.string.search_documents_pro),
+            openRequestVersion = openRequestVersion,
+            onQueryChange = onQueryChange,
+            onFocusChanged = onFocusChanged
+        )
+    }
+}
+
+@Composable
+private fun InlineDocumentSearchRow(
+    query: String,
+    expanded: Boolean,
+    openRequestVersion: Int,
+    onQueryChange: (String) -> Unit,
+    onFocusChanged: (Boolean) -> Unit
+) {
+    AnimatedVisibility(
+        visible = expanded || query.isNotBlank(),
+        enter = fadeIn(animationSpec = BeamMotion.fast()) +
+            expandVertically(animationSpec = BeamMotion.fast()),
+        exit = fadeOut(animationSpec = BeamMotion.fast()) +
+            shrinkVertically(animationSpec = BeamMotion.fast())
+    ) {
+        TopLevelInlineSearchRow(
+            query = query,
+            placeholder = stringResource(R.string.search_documents_pro),
+            openRequestVersion = openRequestVersion,
+            onQueryChange = onQueryChange,
+            onFocusChanged = onFocusChanged
+        )
+    }
+}
+
 private sealed class MoveRequest {
     data object Bulk : MoveRequest()
     data class Single(val documentId: Long) : MoveRequest()
@@ -639,65 +940,32 @@ private fun MoveRequest.resolveDialogSelection(
 
 @Composable
 private fun FavoritesRootTopBar(
-    searchMode: Boolean,
-    searchQuery: String,
     scrolled: Boolean,
-    onSearchClick: () -> Unit,
-    onSearchQueryChange: (String) -> Unit,
-    onSearchClose: () -> Unit
+    onSearchClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier
             .statusBarsPadding()
-            .padding(top = BeamUi.space8)
-            .animateContentSize(
-                animationSpec = tween(
-                    durationMillis = BeamMotion.durationSheet,
-                    easing = BeamMotion.easingStandard
-                )
-            ),
+            .padding(top = BeamUi.space8),
         color = MaterialTheme.colorScheme.background
     ) {
-        AnimatedContent(
-            targetState = searchMode,
-            label = "favorites_search_top_bar_transition",
-            transitionSpec = {
-                fadeIn(
-                    animationSpec = tween(
-                        durationMillis = BeamMotion.durationColor,
-                        delayMillis = BeamMotion.delaySearchEnter,
-                        easing = BeamMotion.easingStandard
-                    )
-                ) togetherWith fadeOut(
-                    animationSpec = tween(durationMillis = BeamMotion.durationQuickExit)
-                ) using
-                    SizeTransform(clip = false)
-            }
-        ) { isSearchActive ->
-            if (isSearchActive) {
-                SearchTopAppBar(
-                    query = searchQuery,
-                    onQueryChange = onSearchQueryChange,
-                    placeholder = stringResource(R.string.search_documents_pro),
-                    onClose = onSearchClose
-                )
-            } else {
-                BeamTopLevelHeader(
-                    title = stringResource(R.string.favorites),
-                    scrolled = scrolled,
-                    modifier = Modifier.padding(
-                        start = BeamUi.space16,
-                        end = BeamUi.space16
-                    ),
-                    action = {
-                        BeamTopLevelSearchButton(
-                            onClick = onSearchClick,
-                            alignWithTitle = false
-                        )
-                    }
+        BeamTopLevelHeader(
+            title = stringResource(R.string.favorites),
+            scrolled = scrolled,
+            modifier = Modifier.padding(
+                start = BeamUi.space16,
+                end = BeamUi.space16
+            ),
+            action = {
+                TopActionPill(
+                    showImport = false,
+                    importPdfEnabled = true,
+                    onImportPdfClick = {},
+                    searchContentDescription = stringResource(R.string.search_documents_pro),
+                    onSearchClick = onSearchClick
                 )
             }
-        }
+        )
     }
 }
 
@@ -753,26 +1021,47 @@ private fun FavoritesEmptyState(
 }
 
 @Composable
-private fun FoldersRootTopBar() {
+private fun FoldersRootTopBar(
+    importPdfEnabled: Boolean,
+    onImportPdfClick: () -> Unit,
+    onSearchClick: () -> Unit
+) {
     Surface(
         modifier = Modifier
             .statusBarsPadding()
             .padding(top = BeamUi.space8),
         color = MaterialTheme.colorScheme.background
     ) {
-        FoldersSummaryTopBarContent()
+        FoldersSummaryTopBarContent(
+            importPdfEnabled = importPdfEnabled,
+            onImportPdfClick = onImportPdfClick,
+            onSearchClick = onSearchClick
+        )
     }
 }
 
 @Composable
-private fun FoldersSummaryTopBarContent() {
+private fun FoldersSummaryTopBarContent(
+    importPdfEnabled: Boolean,
+    onImportPdfClick: () -> Unit,
+    onSearchClick: () -> Unit
+) {
     BeamTopLevelHeader(
         title = stringResource(R.string.folders_organize_screen_title),
         modifier = Modifier
             .padding(
                 start = BeamUi.space16,
                 end = BeamUi.space16
+            ),
+        action = {
+            TopActionPill(
+                showImport = true,
+                importPdfEnabled = importPdfEnabled,
+                onImportPdfClick = onImportPdfClick,
+                searchContentDescription = stringResource(R.string.folder_search_placeholder),
+                onSearchClick = onSearchClick
             )
+        }
     )
 }
 

@@ -101,12 +101,14 @@ internal fun folderLibraryTitleRes(
 
 internal fun shouldShowFolderRootUtilityHeader(
     isSearchActive: Boolean,
+    searchExpanded: Boolean = false,
     activeQuickFilter: QuickFilter?,
     showFilters: Set<FolderHubShowFilter>,
     customFolderCount: Int,
     query: String
 ): Boolean =
     isSearchActive ||
+        searchExpanded ||
         activeQuickFilter != null ||
         showFilters.isNotEmpty() ||
         customFolderCount > 0 ||

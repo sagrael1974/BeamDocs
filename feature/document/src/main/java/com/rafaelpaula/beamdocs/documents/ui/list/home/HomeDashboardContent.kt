@@ -1,7 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -26,6 +31,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.HOME_RECENT_PREVIEW_LIMIT
 import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
+import com.rafaelpaula.beamdocs.documents.ui.list.components.TopLevelInlineSearchRow
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 @Composable
@@ -36,6 +42,11 @@ internal fun HomeDashboardContent(
     remindersByDocumentId: Map<Long, DocumentReminderUiModel> = emptyMap(),
     selectedIds: Set<Long>,
     onSearchClick: () -> Unit,
+    searchQuery: String = "",
+    searchExpanded: Boolean = false,
+    searchOpenRequestVersion: Int = 0,
+    onSearchQueryChange: (String) -> Unit = {},
+    onSearchFocusChanged: (Boolean) -> Unit = {},
     onSettingsClick: () -> Unit,
     onDocumentClick: (DocumentUiModel) -> Unit,
     onDocumentPressStart: (DocumentUiModel) -> Unit = {},
@@ -78,6 +89,13 @@ internal fun HomeDashboardContent(
                     selectionCount = selectedIds.size,
                     onClearSelection = onClearSelection
                 )
+                HomeInlineSearchRow(
+                    query = searchQuery,
+                    expanded = searchExpanded,
+                    openRequestVersion = searchOpenRequestVersion,
+                    onQueryChange = onSearchQueryChange,
+                    onFocusChanged = onSearchFocusChanged
+                )
                 AnimatedVisibility(
                     visible = listVisible,
                     modifier = Modifier.weight(1f),
@@ -115,6 +133,16 @@ internal fun HomeDashboardContent(
                             showImportAction = selectedIds.isEmpty(),
                             importPdfEnabled = importPdfEnabled,
                             onImportPdfClick = onImportPdfClick
+                        )
+                    }
+                    item {
+                        HomeInlineSearchRow(
+                            query = searchQuery,
+                            expanded = searchExpanded,
+                            openRequestVersion = searchOpenRequestVersion,
+                            onQueryChange = onSearchQueryChange,
+                            onFocusChanged = onSearchFocusChanged,
+                            modifier = Modifier.padding(top = HOME_HEADER_TO_RECENT_SECTION_SPACING)
                         )
                     }
 
@@ -160,6 +188,13 @@ internal fun HomeDashboardContent(
                         importPdfEnabled = importPdfEnabled,
                         onImportPdfClick = onImportPdfClick
                     )
+                    HomeInlineSearchRow(
+                        query = searchQuery,
+                        expanded = searchExpanded,
+                        openRequestVersion = searchOpenRequestVersion,
+                        onQueryChange = onSearchQueryChange,
+                        onFocusChanged = onSearchFocusChanged
+                    )
                     RecentDocumentsSection(
                         modifier = Modifier.weight(1f),
                         documents = recentHomeDocuments,
@@ -187,6 +222,33 @@ internal fun HomeDashboardContent(
 }
 
 private val HOME_HEADER_TO_RECENT_SECTION_SPACING = BeamUi.space12
+
+@Composable
+private fun HomeInlineSearchRow(
+    query: String,
+    expanded: Boolean,
+    openRequestVersion: Int,
+    onQueryChange: (String) -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = expanded || query.isNotBlank(),
+        modifier = modifier,
+        enter = fadeIn(animationSpec = BeamMotion.fast()) +
+            expandVertically(animationSpec = BeamMotion.fast()),
+        exit = fadeOut(animationSpec = BeamMotion.fast()) +
+            shrinkVertically(animationSpec = BeamMotion.fast())
+    ) {
+        TopLevelInlineSearchRow(
+            query = query,
+            placeholder = stringResource(R.string.search_documents_pro),
+            openRequestVersion = openRequestVersion,
+            onQueryChange = onQueryChange,
+            onFocusChanged = onFocusChanged
+        )
+    }
+}
 
 internal enum class HomeContentState {
     Empty,
