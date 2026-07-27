@@ -135,9 +135,9 @@ class DocumentsViewModelThumbnailTest {
             .first { it.documents.isNotEmpty() }
 
         assertEquals(0, repository.getDocumentsCallCount)
-        assertEquals(listOf(7, 10), repository.recentDocumentLimits)
+        assertEquals(listOf(6, 10), repository.recentDocumentLimits)
         assertEquals(0, repository.resolveCallCount)
-        assertEquals((1L..7L).toList(), state.documents.map { it.id })
+        assertEquals((1L..6L).toList(), state.documents.map { it.id })
         assertEquals(10, state.homeViewCounts.recent)
         state.documents.forEach { document ->
             assertNull(document.thumbnailUri)
@@ -163,7 +163,7 @@ class DocumentsViewModelThumbnailTest {
             .first { it.homeReminders.isNotEmpty() }
 
         assertEquals(0, repository.getDocumentsCallCount)
-        assertEquals(listOf(7, 10), repository.recentDocumentLimits)
+        assertEquals(listOf(6, 10), repository.recentDocumentLimits)
         assertEquals(listOf(12L), state.homeReminders.map { it.documentId })
         assertEquals("", state.homeReminders.single().documentName)
         assertEquals(1, state.allReminders.size)

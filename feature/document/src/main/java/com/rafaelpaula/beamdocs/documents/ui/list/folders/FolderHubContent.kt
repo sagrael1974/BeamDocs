@@ -2182,7 +2182,7 @@ private fun FolderHubRowContent(
                             Icon(
                                 imageVector = BeamIcons.MoreVertical,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.56f),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(BeamUi.iconMd)
                             )
                         }
@@ -2298,10 +2298,10 @@ private fun FolderArchiveIndexGlyph(
 ) {
     val palette = BeamColors.current
     val strokeColor = palette.iconSecondary.copy(
-        alpha = if (active) 0.88f else if (palette.isDark) 0.72f else 0.52f
+        alpha = if (active) 0.92f else if (palette.isDark) 0.78f else 0.58f
     )
     val detailColor = palette.iconSecondary.copy(
-        alpha = if (active) 0.42f else if (palette.isDark) 0.32f else 0.24f
+        alpha = if (active) 0.46f else if (palette.isDark) 0.36f else 0.28f
     )
     val tabColor = palette.primary.copy(
         alpha = if (palette.isDark) 0.86f else 0.92f

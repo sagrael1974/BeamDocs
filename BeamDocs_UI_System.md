@@ -128,7 +128,9 @@ Rules:
 - Populated top-level lists that live above the bottom shell should use enough
   viewport height to reach visually close to the nav shell. Keep safety as
   scroll content padding for the shell and system insets instead of shortening
-  the list container and leaving dead space.
+  the list container and leaving dead space. `BeamUi.topLevelScrollableBottomPadding`
+  includes the measured bottom-shell slot plus the adaptive end padding so final
+  list actions, such as `Zobacz wszystkie`, can scroll above the floating shell.
 - Home top-level sections should keep a clear block rhythm. The quick access
   rail to the next content section uses `BeamUi.space20`; a section title to
   its direct content, such as the recent document list, stays tighter at
@@ -351,8 +353,10 @@ Rules:
   spacing, grouping or surface contrast when that communicates structure more
   calmly.
 - Saved-document cards on Home, Ulubione, Foldery/search lists and equivalent
-  surfaces share a white surface, standard border and restrained `1dp` shadow
-  in light mode. Folder cards use the same surface-separation contract.
+  surfaces share a white surface with restrained light-mode lift rather than a
+  default resting border. Folder cards use the same surface-separation
+  contract. Selected and accessibility-focused states retain structural
+  borders.
 - Settings uses the same canvas/card contract: grouped settings sections are
   white cards on the global canvas, while ordinary leading icons sit in compact
   neutral canvas-colored containers with `textSub` tint. Keep Pro and danger

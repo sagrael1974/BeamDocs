@@ -123,9 +123,9 @@ Current product decisions:
   filter and selection before applying the requested list filter, so Home,
   Foldery and Ulubione do not leak list state into each other. Home `Zobacz
   wszystkie` enters `ALL`. `Ostatnie` means the top 10 newest committed
-  documents, not a rolling 7-day window; Home renders the top 7 inline, while
+  documents, not a rolling 7-day window; Home renders the top 6 inline, while
   the full `RECENT` drill-down and Foldery badge use the same top-10 policy.
-  Home `Zobacz wszystkie` appears only when more than 7 committed documents
+  Home `Zobacz wszystkie` appears only when more than 6 committed documents
   exist and opens the full `ALL` document list.
 - Recent PDF cards share one repeated `HomeDocumentCard` visual contract across
   Home, Ulubione, Foldery/search lists and other saved-document list surfaces.

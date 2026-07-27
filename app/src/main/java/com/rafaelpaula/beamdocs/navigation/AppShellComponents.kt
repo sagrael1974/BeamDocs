@@ -98,15 +98,11 @@ internal fun BeamDocsBottomNavigation(
         }
     }
     val shellHeight = if (LocalDensity.current.fontScale >= 1.7f) {
-        BeamUi.bottomNavLargeTextShellHeight
+        BeamUi.bottomNavLargeTextSlotHeight
     } else {
-        BeamUi.bottomNavShellHeight
+        BeamUi.bottomNavSlotHeight
     }
-    val navPillHeight = if (LocalDensity.current.fontScale >= 1.7f) {
-        BeamUi.bottomNavLargeTextShellHeight - BeamUi.space10
-    } else {
-        BeamUi.bottomNavShellHeight - BeamUi.space10
-    }
+    val navPillHeight = shellHeight
     Box(
         modifier = modifier
             .fillMaxWidth(),

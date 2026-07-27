@@ -16,6 +16,8 @@ code.
 
 ## Lessons
 
+- When Rafael asks to check, review or assess a UI idea, do not modify code
+  until he explicitly asks to add, change or implement it.
 - Selected bottom navigation tabs need structural affordance, such as the
   bottom-nav selected container, not only selected icon/text color.
 - Foldery helper hints after real folder content should stay secondary or be

@@ -146,12 +146,26 @@ class LightModePaletteContractTest {
         assertEquals(92.dp, BeamUi.documentCardOuterMinHeight)
         assertEquals(70.dp, BeamUi.bottomNavShellHeight)
         assertEquals(88.dp, BeamUi.bottomNavLargeTextShellHeight)
+        assertEquals(60.dp, BeamUi.bottomNavSlotHeight)
+        assertEquals(78.dp, BeamUi.bottomNavLargeTextSlotHeight)
         assertEquals(18.dp, BeamUi.bottomNavShellRadius)
         assertEquals(12.dp, BeamUi.bottomNavNestedCornerRadius)
         assertEquals(50.dp, BeamUi.bottomNavItemHeight)
         assertEquals(64.dp, BeamUi.bottomNavSelectedItemWidth)
         assertEquals(44.dp, BeamUi.bottomNavSelectedItemHeight)
         assertEquals(58.dp, BeamUi.bottomNavScanSize)
+        assertEquals(
+            84.dp,
+            BeamUi.topLevelScrollableBottomPadding(
+                BeamUi.layoutFor(width = 390.dp, fontScale = 1f).adaptivePolicy
+            )
+        )
+        assertEquals(
+            126.dp,
+            BeamUi.topLevelScrollableBottomPadding(
+                BeamUi.layoutFor(width = 390.dp, fontScale = 1.7f).adaptivePolicy
+            )
+        )
     }
 
     private fun assertContrastAtLeast(background: Color, foreground: Color, minimum: Double) {

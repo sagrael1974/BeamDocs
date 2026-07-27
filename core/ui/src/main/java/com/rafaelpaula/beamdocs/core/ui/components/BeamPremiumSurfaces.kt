@@ -70,8 +70,12 @@ fun PremiumContentCard(
         },
         contentColor = if (enabled) palette.text else stateLayer.disabledContent,
         tonalElevation = BeamElevation.none,
-        shadowElevation = if (selected) BeamElevation.none else BeamUi.documentCardShadowElevation,
-        border = if (palette.isDark && !focused && !selected) {
+        shadowElevation = if (selected || palette.isDark) {
+            BeamElevation.none
+        } else {
+            BeamUi.documentCardShadowElevation
+        },
+        border = if (!focused && !selected) {
             null
         } else {
             BorderStroke(

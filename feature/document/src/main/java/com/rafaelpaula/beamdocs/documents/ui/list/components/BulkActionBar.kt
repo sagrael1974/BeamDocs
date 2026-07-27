@@ -54,9 +54,9 @@ fun BulkActionBar(
 ) {
     val density = LocalDensity.current
     val shellHeight = if (density.fontScale >= 1.7f) {
-        BeamUi.bottomNavLargeTextShellHeight
+        BeamUi.bottomNavLargeTextSlotHeight
     } else {
-        BeamUi.bottomNavShellHeight
+        BeamUi.bottomNavSlotHeight
     }
     val actionLabels = listOf(
         stringResource(R.string.bulk_action_move),
@@ -85,9 +85,7 @@ fun BulkActionBar(
             .fillMaxWidth()
             .padding(
                 start = BeamUi.space16,
-                top = BeamUi.space8,
-                end = BeamUi.space16,
-                bottom = BeamUi.space12
+                end = BeamUi.space16
             ),
         contentAlignment = Alignment.Center
     ) {

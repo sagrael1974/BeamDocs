@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,6 +60,14 @@ internal fun RecentDocumentsSection(
     onRequestThumbnail: (Long, String?) -> Unit
 ) {
     Column(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.recent_documents),
+            style = BeamType.sectionTitle,
+            color = BeamColors.current.textSub,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(BeamUi.space12))
         if (fillAvailableHeight || listMaxHeight != null) {
             LazyColumn(
                 modifier = if (fillAvailableHeight) {

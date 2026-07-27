@@ -695,7 +695,7 @@ object BeamUi {
     val statusChipHeight = 28.dp
     val documentStatusChipPaddingVertical = 3.dp
     val documentCardSelectedBorderWidth = 1.5.dp
-    val documentCardShadowElevation = 0.dp
+    val documentCardShadowElevation = BeamElevation.raised
     val documentCardThumbnailSize = 76.dp
     val documentCardVerticalPadding = space8
     val documentCardOuterMinHeight =
@@ -719,6 +719,8 @@ object BeamUi {
     val topLevelSearchLargeVisualSize = 42.dp
     val bottomNavShellHeight = 70.dp
     val bottomNavLargeTextShellHeight = 88.dp
+    val bottomNavSlotHeight = bottomNavShellHeight - space10
+    val bottomNavLargeTextSlotHeight = bottomNavLargeTextShellHeight - space10
     val bottomNavShellRadius = BeamRadius.bottomShell
     val bottomNavNestedCornerRadius = BeamRadius.bottomShellInner
     val bottomNavItemHeight = 50.dp
@@ -732,7 +734,14 @@ object BeamUi {
     val topLevelBottomShellListPadding = space24
 
     fun topLevelScrollableBottomPadding(adaptivePolicy: AdaptivePolicy): Dp =
-        adaptivePolicy.bottomBarContentPadding
+        topLevelBottomShellHeight(adaptivePolicy) + adaptivePolicy.bottomBarContentPadding
+
+    fun topLevelBottomShellHeight(adaptivePolicy: AdaptivePolicy): Dp =
+        if (adaptivePolicy.isVeryLargeFontScale) {
+            bottomNavLargeTextSlotHeight
+        } else {
+            bottomNavSlotHeight
+        }
 
     object Preview {
         val documentDetailHeight = 340.dp
