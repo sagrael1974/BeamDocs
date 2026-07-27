@@ -637,6 +637,263 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `apply smart name renames, clears suggestion and records accepted fingerprint`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            suggestedName = "Invoice 2026",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = settingsRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.ApplySmartName("Invoice 2026"))
+        runCurrent()
+
+        assertEquals(
+            listOf(RenameCall(7L, "Invoice 2026", DocumentNameSource.SMART_APPLIED)),
+            documentsRepository.renameCalls
+        )
+        assertEquals(
+            listOf(Triple(7L, "invoice", null as String?)),
+            documentsRepository.smartMetadataUpdates
+        )
+        assertEquals(
+            setOf(
+                SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()
+            ),
+            settingsRepository.acceptedSmartKeys[7L].orEmpty()
+        )
+    }
+
+    @Test
+    fun `apply smart folder moves document without touching name or category`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Invoice.pdf",
+            fileUri = "secure/invoice.bdpdf",
+            thumbnailUri = "secure/invoice.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            folderId = null,
+            suggestedName = "Invoice 2026",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(FolderItem(id = 8L, name = "Invoices", createdAt = 1L))
+        )
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = settingsRepository,
+            foldersRepository = foldersRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.ApplySmartFolder(folderName = "Invoices"))
+        runCurrent()
+
+        assertEquals(listOf(8L), documentsRepository.movedFolderIds)
+        assertEquals(emptyList<RenameCall>(), documentsRepository.renameCalls)
+        assertEquals(
+            emptyList<Triple<Long, String?, String?>>(),
+            documentsRepository.smartMetadataUpdates
+        )
+        assertEquals(listOf("invoice" to 8L), foldersRepository.recordedFolderPreferences)
+        assertEquals(
+            setOf(
+                SmartSuggestionFingerprint.forFolder("Invoices", 0.91f).storageKey()
+            ),
+            settingsRepository.acceptedSmartKeys[7L].orEmpty()
+        )
+    }
+
+    @Test
+    fun `apply smart folder with confirmed category keeps name suggestion alive`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            folderId = null,
+            suggestedName = "Invoice 2026",
+            category = "other",
+            analysisType = "OTHER",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(FolderItem(id = 8L, name = "Invoices", createdAt = 1L))
+        )
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository(),
+            foldersRepository = foldersRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.ApplySmartFolder(folderName = "Invoices", category = "invoice")
+        )
+        runCurrent()
+
+        assertEquals(listOf(8L), documentsRepository.movedFolderIds)
+        assertEquals(
+            listOf(Triple(7L, "invoice", "Invoice 2026" as String?)),
+            documentsRepository.smartMetadataUpdates
+        )
+    }
+
+    @Test
+    fun `ignore smart name persists fingerprint and keeps category`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            suggestedName = "Invoice 2026",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = settingsRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.IgnoreSmartName)
+        runCurrent()
+
+        assertEquals(
+            setOf(
+                SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()
+            ),
+            settingsRepository.ignoredSmartKeys[7L].orEmpty()
+        )
+        assertEquals(
+            listOf(Triple(7L, "invoice", null as String?)),
+            documentsRepository.smartMetadataUpdates
+        )
+        assertEquals(emptyList<RenameCall>(), documentsRepository.renameCalls)
+        assertEquals(emptyList<Long?>(), documentsRepository.movedFolderIds)
+    }
+
+    @Test
+    fun `enrichment exposes ignored fingerprint keys on ui model`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            suggestedName = "Invoice 2026",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val ignoredKey = SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()
+        settingsRepository.recordSmartSuggestionIgnored(7L, ignoredKey)
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(document),
+            settingsRepository = settingsRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+
+        val state = viewModel.uiState.value as DocumentDetailUiState.Success
+        assertEquals(setOf(ignoredKey), state.document.ignoredSmartFingerprintKeys)
+    }
+
+    @Test
+    fun `apply smart edited suggestion confirms name folder and category as one set`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1,
+            folderId = null,
+            suggestedName = "Invoice 2026",
+            category = "invoice",
+            analysisType = "INVOICE",
+            analysisConfidence = 0.91f,
+            ocrStatus = OcrStatus.DONE
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val foldersRepository = FakeFoldersRepository(
+            folders = listOf(FolderItem(id = 8L, name = "Invoices", createdAt = 1L))
+        )
+        val settingsRepository = FakeDocumentSettingsRepository()
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = settingsRepository,
+            foldersRepository = foldersRepository
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(
+            DocumentDetailAction.ApplySmartEditedSuggestion(
+                name = "Invoice 2026 edited",
+                category = "invoice",
+                folderName = "Invoices"
+            )
+        )
+        runCurrent()
+
+        assertEquals(
+            listOf(RenameCall(7L, "Invoice 2026 edited", DocumentNameSource.USER)),
+            documentsRepository.renameCalls
+        )
+        assertEquals(
+            listOf(Triple(7L, "invoice", null as String?)),
+            documentsRepository.smartMetadataUpdates
+        )
+        assertEquals(listOf(8L), documentsRepository.movedFolderIds)
+        assertEquals(listOf("invoice" to 8L), foldersRepository.recordedFolderPreferences)
+        assertEquals(
+            setOf(
+                SmartSuggestionFingerprint.forName("Invoice 2026", 0.91f).storageKey()
+            ),
+            settingsRepository.acceptedSmartKeys[7L].orEmpty()
+        )
+    }
+
+    @Test
     fun `adding detail reminder stores reminder and schedules committed document`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
@@ -872,6 +1129,7 @@ private class FakeDocumentsRepository(
     val renameCalls = mutableListOf<RenameCall>()
     val nameSourceUpdates = mutableListOf<Pair<Long, DocumentNameSource>>()
     val analysisUpdates = mutableListOf<AnalysisUpdateCall>()
+    val smartMetadataUpdates = mutableListOf<Triple<Long, String?, String?>>()
     var readyOcrLayoutJsonRequests = 0
         private set
 
@@ -952,7 +1210,9 @@ private class FakeDocumentsRepository(
     override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) = Unit
     override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
-    override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) = Unit
+    override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) {
+        smartMetadataUpdates += Triple(id, category, suggestedName)
+    }
     override suspend fun updateOcrSuccessWithAnalysis(
         id: Long,
         text: String,
@@ -1027,11 +1287,23 @@ private class FakeDocumentSettingsRepository : DocumentSettingsRepository {
     override val scanCountFlow = MutableStateFlow(0)
     var incrementScanCountCalls = 0
         private set
+    val ignoredSmartKeys = mutableMapOf<Long, MutableSet<String>>()
+    val acceptedSmartKeys = mutableMapOf<Long, MutableSet<String>>()
 
     override suspend fun incrementScanCount() {
         incrementScanCountCalls += 1
     }
 
+    override suspend fun getIgnoredSmartSuggestionKeys(documentId: Long): Set<String> =
+        ignoredSmartKeys[documentId].orEmpty()
+
+    override suspend fun recordSmartSuggestionIgnored(documentId: Long, fingerprintKey: String) {
+        ignoredSmartKeys.getOrPut(documentId) { mutableSetOf() } += fingerprintKey
+    }
+
+    override suspend fun recordSmartSuggestionAccepted(documentId: Long, fingerprintKey: String) {
+        acceptedSmartKeys.getOrPut(documentId) { mutableSetOf() } += fingerprintKey
+    }
 }
 
 private class FakeDocumentRemindersRepository(

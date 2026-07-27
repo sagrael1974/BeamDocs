@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
@@ -40,6 +41,8 @@ class DataStoreSettingsRepository @Inject constructor(
     private val BACKUP_LAST_FAILED_COUNT_KEY = intPreferencesKey("backup_last_failed_count")
     private val BACKUP_LAST_ERROR_TYPE_KEY = stringPreferencesKey("backup_last_error_type")
     private val BACKUP_INITIAL_FULL_COMPLETED_KEY = booleanPreferencesKey("backup_initial_full_completed")
+    private val SMART_IGNORED_SUGGESTIONS_KEY = stringSetPreferencesKey("smart_ignored_suggestions")
+    private val SMART_ACCEPTED_SUGGESTIONS_KEY = stringSetPreferencesKey("smart_accepted_suggestions")
     private val APP_LOCK_ENABLED_KEY = booleanPreferencesKey("app_lock_enabled")
     private val HAS_SEEN_WELCOME_VALUE_KEY = booleanPreferencesKey("has_seen_welcome_value_screen")
 
@@ -67,6 +70,43 @@ class DataStoreSettingsRepository @Inject constructor(
             preferences[SCAN_COUNT_KEY] = current + 1
         }
     }
+
+    override suspend fun getIgnoredSmartSuggestionKeys(documentId: Long): Set<String> =
+        smartSuggestionKeysFor(documentId, SMART_IGNORED_SUGGESTIONS_KEY)
+
+    override suspend fun recordSmartSuggestionIgnored(documentId: Long, fingerprintKey: String) {
+        addSmartSuggestionEntry(SMART_IGNORED_SUGGESTIONS_KEY, documentId, fingerprintKey)
+    }
+
+    override suspend fun recordSmartSuggestionAccepted(documentId: Long, fingerprintKey: String) {
+        addSmartSuggestionEntry(SMART_ACCEPTED_SUGGESTIONS_KEY, documentId, fingerprintKey)
+    }
+
+    private suspend fun smartSuggestionKeysFor(
+        documentId: Long,
+        preferenceKey: androidx.datastore.preferences.core.Preferences.Key<Set<String>>
+    ): Set<String> {
+        val prefix = smartSuggestionEntryPrefix(documentId)
+        return context.dataStore.data.first()[preferenceKey]
+            .orEmpty()
+            .filter { entry -> entry.startsWith(prefix) }
+            .map { entry -> entry.removePrefix(prefix) }
+            .toSet()
+    }
+
+    private suspend fun addSmartSuggestionEntry(
+        preferenceKey: androidx.datastore.preferences.core.Preferences.Key<Set<String>>,
+        documentId: Long,
+        fingerprintKey: String
+    ) {
+        if (fingerprintKey.isBlank()) return
+        context.dataStore.edit { preferences ->
+            preferences[preferenceKey] = preferences[preferenceKey].orEmpty() +
+                (smartSuggestionEntryPrefix(documentId) + fingerprintKey)
+        }
+    }
+
+    private fun smartSuggestionEntryPrefix(documentId: Long): String = "$documentId|"
 
     override val themeModeFlow: Flow<ThemeMode> = context.dataStore.data.map { preferences ->
         val themeName = preferences[THEME_MODE_KEY] ?: ThemeMode.SYSTEM.name

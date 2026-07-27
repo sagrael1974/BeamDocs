@@ -285,6 +285,7 @@ class DocumentDetailViewModel @Inject constructor(
                     learnedTitleProposal = enrichment.learnedTitleProposal,
                     canAutoPrefillLearnedTitle = enrichment.canAutoPrefillLearnedTitle,
                     hasCorrectionMemoryForIssuer = enrichment.hasCorrectionMemoryForIssuer,
+                    ignoredSmartFingerprintKeys = enrichment.ignoredSmartFingerprintKeys,
                     folderName = enrichment.folderName,
                     ocrLayoutJson = enrichment.ocrLayoutJson,
                     dueDateCandidate = enrichment.dueDateCandidate,
@@ -319,6 +320,7 @@ class DocumentDetailViewModel @Inject constructor(
         val learnedTitleProposal = resolveLearnedTitleProposal(doc)
         val hasCorrectionMemoryForIssuer = correctionMemoryRepository
             .hasCorrectionsForIssuer(doc.analysisIssuer)
+        val ignoredSmartFingerprintKeys = settingsRepository.getIgnoredSmartSuggestionKeys(doc.id)
         val ocrLayoutJson = if (doc.ocrStatus == OcrStatus.DONE) {
             repository.getReadyOcrLayoutJson(doc.id)
         } else {
@@ -337,6 +339,7 @@ class DocumentDetailViewModel @Inject constructor(
             learnedTitleProposal = learnedTitleProposal?.name,
             canAutoPrefillLearnedTitle = learnedTitleProposal?.canAutoPrefill == true,
             hasCorrectionMemoryForIssuer = hasCorrectionMemoryForIssuer,
+            ignoredSmartFingerprintKeys = ignoredSmartFingerprintKeys,
             folderName = folderName,
             ocrLayoutJson = ocrLayoutJson,
             dueDateCandidate = dueDateCandidate,
@@ -351,6 +354,7 @@ class DocumentDetailViewModel @Inject constructor(
         val learnedTitleProposal: String?,
         val canAutoPrefillLearnedTitle: Boolean,
         val hasCorrectionMemoryForIssuer: Boolean,
+        val ignoredSmartFingerprintKeys: Set<String>,
         val folderName: String?,
         val ocrLayoutJson: String?,
         val dueDateCandidate: DocumentDueDateCandidate?,
@@ -421,6 +425,18 @@ class DocumentDetailViewModel @Inject constructor(
 
             is DocumentDetailAction.ApplySmartSuggestion ->
                 applySmartSuggestion(action.name, action.category, action.folderName)
+
+            is DocumentDetailAction.ApplySmartName ->
+                applySmartName(action.name)
+
+            is DocumentDetailAction.ApplySmartFolder ->
+                applySmartFolder(action.folderName, action.category)
+
+            is DocumentDetailAction.ApplySmartEditedSuggestion ->
+                applySmartEditedSuggestion(action.name, action.category, action.folderName)
+
+            is DocumentDetailAction.IgnoreSmartName ->
+                ignoreSmartName()
 
             is DocumentDetailAction.SavePostScanReview ->
                 savePostScanReview(
@@ -581,6 +597,149 @@ class DocumentDetailViewModel @Inject constructor(
                 errorTracker.logNonFatal(e, "ignore_smart_suggestion_failed")
             }
         }
+    }
+
+    private fun applySmartName(name: String) {
+        val doc = currentDoc() ?: return
+        val trimmed = name.trim().takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch {
+            try {
+                if (trimmed != doc.displayName) {
+                    repository.renameDocumentWithNameSource(
+                        doc.id,
+                        trimmed,
+                        DocumentNameSource.SMART_APPLIED
+                    )
+                    recordTitleCorrectionIfChanged(doc, trimmed)
+                }
+                repository.updateSmartMetadata(doc.id, doc.category, null)
+                smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
+                recordAcceptedNameFingerprint(doc, fallbackName = trimmed)
+                _events.send(DocumentDetailEvent.SmartSuggestionApplied)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "apply_smart_name_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_apply_suggestion_failed))
+            }
+        }
+    }
+
+    private fun applySmartFolder(folderName: String, category: String?) {
+        val doc = currentDoc() ?: return
+        val proposed = folderName.trim().takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch {
+            try {
+                val effectiveCategory = category ?: doc.category
+                val targetFolderId =
+                    ensureFolder(effectiveCategory, doc.analysisConfidence, proposed) ?: return@launch
+                demoteMemoryFolderIfCorrected(doc, targetFolderId)
+                repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
+                foldersRepository.recordFolderPreference(effectiveCategory, targetFolderId)
+                correctionMemoryRepository.recordFolderCorrection(
+                    analysisType = doc.analysisType,
+                    issuer = doc.analysisIssuer,
+                    folderId = targetFolderId,
+                    confidence = doc.analysisConfidence
+                )
+                // Category is applied only when the caller passed one, i.e. the
+                // user explicitly confirmed it. Keeps the name suggestion alive.
+                if (category != null && category != doc.category) {
+                    repository.updateSmartMetadata(doc.id, category, doc.suggestedName)
+                }
+                settingsRepository.recordSmartSuggestionAccepted(
+                    doc.id,
+                    SmartSuggestionFingerprint
+                        .forFolder(proposed, doc.analysisConfidence)
+                        .storageKey()
+                )
+                _events.send(DocumentDetailEvent.SmartSuggestionApplied)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "apply_smart_folder_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_apply_suggestion_failed))
+            }
+        }
+    }
+
+    private fun applySmartEditedSuggestion(name: String, category: String?, folderName: String?) {
+        val doc = currentDoc() ?: return
+        viewModelScope.launch {
+            try {
+                val trimmed = name.trim()
+                val matchesSuggestion = trimmed.isNotBlank() && trimmed == doc.suggestedName?.trim()
+                if (trimmed.isNotBlank() && trimmed != doc.displayName) {
+                    repository.renameDocumentWithNameSource(
+                        doc.id,
+                        trimmed,
+                        if (matchesSuggestion) {
+                            DocumentNameSource.SMART_APPLIED
+                        } else {
+                            DocumentNameSource.USER
+                        }
+                    )
+                    recordTitleCorrectionIfChanged(doc, trimmed)
+                }
+                val effectiveCategory = category ?: doc.category
+                val targetFolderId = folderName
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { ensureFolder(effectiveCategory, doc.analysisConfidence, it) }
+                repository.updateSmartMetadata(doc.id, effectiveCategory, null)
+                smartNamingShadowStatsRecorder.recordEvent(
+                    if (matchesSuggestion) SmartNamingShadowEvent.APPLIED else SmartNamingShadowEvent.EDITED
+                )
+                recordAcceptedNameFingerprint(doc, fallbackName = null)
+
+                if (targetFolderId != null) {
+                    demoteMemoryFolderIfCorrected(doc, targetFolderId)
+                    repository.moveDocumentsToFolder(listOf(doc.id), targetFolderId)
+                    foldersRepository.recordFolderPreference(effectiveCategory, targetFolderId)
+                    correctionMemoryRepository.recordFolderCorrection(
+                        analysisType = doc.analysisType,
+                        issuer = doc.analysisIssuer,
+                        folderId = targetFolderId,
+                        confidence = doc.analysisConfidence
+                    )
+                }
+                _events.send(DocumentDetailEvent.SmartSuggestionApplied)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "apply_smart_edited_suggestion_failed")
+                _events.send(DocumentDetailEvent.ShowError(R.string.error_apply_suggestion_failed))
+            }
+        }
+    }
+
+    private fun ignoreSmartName() {
+        val doc = currentDoc() ?: return
+        val suggested = doc.suggestedName?.trim()?.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch {
+            try {
+                settingsRepository.recordSmartSuggestionIgnored(
+                    doc.id,
+                    SmartSuggestionFingerprint
+                        .forName(suggested, doc.analysisConfidence)
+                        .storageKey()
+                )
+                // Clears only the suggested name; category and folder signal stay.
+                repository.updateSmartMetadata(doc.id, doc.category, null)
+                smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.IGNORED)
+            } catch (e: Exception) {
+                errorTracker.logNonFatal(e, "ignore_smart_name_failed")
+            }
+        }
+    }
+
+    private suspend fun recordAcceptedNameFingerprint(
+        doc: DocumentDetailUiModel,
+        fallbackName: String?
+    ) {
+        val acceptedValue = doc.suggestedName?.trim()?.takeIf { it.isNotBlank() }
+            ?: fallbackName?.trim()?.takeIf { it.isNotBlank() }
+            ?: return
+        settingsRepository.recordSmartSuggestionAccepted(
+            doc.id,
+            SmartSuggestionFingerprint
+                .forName(acceptedValue, doc.analysisConfidence)
+                .storageKey()
+        )
     }
 
     private fun savePostScanReview(

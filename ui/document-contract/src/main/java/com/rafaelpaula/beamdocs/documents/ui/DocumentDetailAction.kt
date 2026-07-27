@@ -30,6 +30,32 @@ sealed class DocumentDetailAction {
         val category: String?,
         val folderName: String?
     ) : DocumentDetailAction()
+
+    /** Direct apply of a high-confidence suggested name from a visible CTA. */
+    data class ApplySmartName(val name: String) : DocumentDetailAction()
+
+    /**
+     * Direct apply of a high-confidence folder proposal. [category] is only
+     * non-null when the user explicitly confirmed it (e.g. in the review
+     * dialog); the plain CTA passes null and leaves the category untouched.
+     */
+    data class ApplySmartFolder(
+        val folderName: String,
+        val category: String? = null
+    ) : DocumentDetailAction()
+
+    /** User reviewed/edited the suggestion and confirmed this exact set. */
+    data class ApplySmartEditedSuggestion(
+        val name: String,
+        val category: String?,
+        val folderName: String?
+    ) : DocumentDetailAction()
+
+    /**
+     * Ignores only the suggested name (persisted per fingerprint). Keeps the
+     * category and any folder signal intact.
+     */
+    data object IgnoreSmartName : DocumentDetailAction()
     data class SavePostScanReview(
         val name: String,
         val folderId: Long?,
